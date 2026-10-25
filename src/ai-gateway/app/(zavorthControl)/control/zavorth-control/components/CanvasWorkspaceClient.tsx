@@ -20,7 +20,7 @@ import {
 import type {
   CanvasTelemetryEventTargetLike,
 } from '../../../../../../domain/surface/canvas/index.js';
-import { CanvasStudioWorkspace } from '../../../../../../presentation/surface/canvas/CanvasStudioWorkspace.js';
+import { CanvasStudioWorkspace } from '../../../../../../domain/surface/canvas/presentation/CanvasStudioWorkspace.js';
 import type { ICanvasGenerationProviderPort } from '../../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 import type { CanvasGenerationRequest } from '../../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 

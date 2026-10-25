@@ -38,8 +38,6 @@ export interface ZavorthGhostCursorState {
   readonly laserProgress?: number;
   readonly pathLength?: number;
   readonly isDimmed?: boolean;
-  /** Active line range in workspace/editor for pair-programming presence (SPEC-001 Pillar VII). */
-  readonly activeLineRange?: { readonly startLine: number; readonly endLine: number; readonly file?: string } | null;
 }
 
 /**
@@ -273,41 +271,30 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
             viewBox="0 0 24 24"
             fill="currentColor"
             xmlns="http://www.w3.org/2000/svg"
-            className="text-(--ui-text-primary) drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] flex-shrink-0"
+            className="text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] flex-shrink-0"
           >
             <path d="M3 3l7 18 3-7 7-3L3 3z" />
           </svg>
         </div>
 
         {/* Minimalist Dark Glass Presence Pill */}
-        <div className="agent-micro-badge flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-mono font-semibold tracking-wider text-white shadow-xl select-none bg-(--ui-bg-chrome)/95 border border-white/20 backdrop-blur-md">
+        <div className="agent-micro-badge flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-mono font-semibold tracking-wider text-ui-base shadow-xl select-none bg-ui-bg-elevado border border-ui-base/10 backdrop-blur-md">
           <span>{displayOperator}</span>
 
-          {/* Clean Action Label or Pair-Programming Presence (SPEC-001 Pillar VII) */}
+          {/* Clean Action Label */}
           <AnimatePresence mode="wait">
-            {state?.activeLineRange ? (
-              <motion.span
-                key={`line-${state.activeLineRange.startLine}-${state.activeLineRange.endLine}`}
-                initial={{ opacity: 0, y: 2 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -2 }}
-                transition={{ duration: 0.12 }}
-                className="text-(--ui-yellow) text-[10px] font-semibold"
-              >
-                · {state.action === 'calculating-mutation' ? 'Editing' : 'Reading'} L{state.activeLineRange.startLine}-L{state.activeLineRange.endLine}
-              </motion.span>
-            ) : actionText ? (
+            {actionText && (
               <motion.span
                 key={actionText}
                 initial={{ opacity: 0, y: 2 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -2 }}
                 transition={{ duration: 0.12 }}
-                className="text-(--ui-text-secondary) text-[10px] font-normal"
+                className="text-zinc-300 text-[10px] font-normal"
               >
                 · {actionText}
               </motion.span>
-            ) : null}
+            )}
           </AnimatePresence>
 
           {/* Rollback Trigger for Interventions */}
@@ -318,7 +305,7 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
                 e.stopPropagation();
                 onRollback();
               }}
-              className="pointer-events-auto ml-1 rounded px-1.5 py-0.2 text-[9.5px] text-(--ui-text-secondary) hover:text-(--ui-text-primary) bg-white/10 hover:bg-white/20 border border-white/15 transition-colors cursor-pointer"
+              className="pointer-events-auto ml-1 rounded px-1.5 py-0.2 text-[9.5px] text-zinc-300 hover:text-white bg-white/10 hover:bg-white/20 border border-white/15 transition-colors cursor-pointer"
               title={`${resolveGhostCursorActionLabel('rollback-title', actionLabels)} ${diffHash}`}
               aria-label={`${resolveGhostCursorActionLabel('rollback-title', actionLabels)} ${diffHash}`}
             >

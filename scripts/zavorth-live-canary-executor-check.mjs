@@ -49,7 +49,7 @@ function ruleMarkers() {
     ['src/services/ZavorthLiveCanaryControlledExecutorService.ts', ['checkpoint-10-live-canary-controlled-executor', 'ZavorthLiveCanaryApplyGateRollbackDrillService', 'ZavorthProviderLiveCanaryService', 'supportsAdapter']],
     ['scripts/zavorth-live-canary-executor.ts', ['--execute-local', '--execute-provider', '--idempotency-key', '--operator-confirmed']],
     ['src/sdk/contracts.ts', ['ZavorthLiveCanaryControlledExecutorContract']],
-    ['src/sdk/index.ts', ['ZavorthLiveCanaryControlledExecutorService']],
+    ['src/sdk/public.ts', ['ZavorthLiveCanaryControlledExecutorService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

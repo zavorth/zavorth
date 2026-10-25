@@ -73,11 +73,6 @@ import { PREVIEW_BROWSER_ATTR, registerPreviewNav } from './preview-nav'
 import { registerPreviewPageReader } from './preview-reader'
 import { registerPreviewScriptRunner } from './preview-script-runner'
 import { RealProfileConsentDialog } from './real-profile-consent-dialog'
-import { StudioPane } from '@/app/right-sidebar/studio/StudioPane'
-import { DesktopPrismWidgetHost } from '@/components/chat/prism-widget-host'
-import { BotInspectorPane } from '@/app/bots/BotInspectorPane'
-import { CapabilityInspectorPane } from '@/app/capabilities/CapabilityInspectorPane'
-import { TokenomicsInspectorPane } from './TokenomicsInspectorPane'
 
 type PreviewWebview = HTMLElement & {
   canGoBack?: () => boolean
@@ -1357,16 +1352,6 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
           {!isWebPreview &&
             (target.kind === 'artifact' ? (
               <ArtifactPreview target={target} />
-            ) : target.kind === 'studio' ? (
-              <StudioPane />
-            ) : target.kind === 'widget' ? (
-              <DesktopPrismWidgetHost fullView widgetId={target.widgetId || target.source || target.url.replace(/^widget:/, '')} />
-            ) : target.kind === 'bot' ? (
-              <BotInspectorPane botId={target.botId || target.url.replace(/^bot:\/\//, '')} />
-            ) : target.kind === 'capability' ? (
-              <CapabilityInspectorPane capabilityId={target.capabilityId || target.url.replace(/^capability:\/\//, '')} />
-            ) : target.kind === 'tokenomics' ? (
-              <TokenomicsInspectorPane sessionId={target.url.replace(/^tokenomics:\/\//, '')} />
             ) : (
               <LocalFilePreview reloadKey={localReloadKey} target={target} />
             ))}

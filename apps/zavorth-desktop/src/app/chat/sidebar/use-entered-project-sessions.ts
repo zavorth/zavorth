@@ -4,6 +4,8 @@ import { fetchProjectSessions } from '@/store/projects'
 
 import type { SidebarProjectTree } from './projects/workspace-groups'
 
+// The mounted drill-in owns its outcome. A global error flag lets a departed
+// project's slow failure overwrite the next project's successful load.
 export function useEnteredProjectSessions(
   projectId: string | undefined,
   ready: boolean,
@@ -13,49 +15,45 @@ export function useEnteredProjectSessions(
   const [project, setProject] = useState<SidebarProjectTree | null>(null)
   const [failed, setFailed] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [retryCounter, setRetryCounter] = useState(0)
+  const [retryToken, setRetryToken] = useState(0)
 
   useEffect(() => {
     setProject(null)
   }, [projectId, scope])
 
   useEffect(() => {
-    let isCancelled = false
+    let cancelled = false
     setFailed(false)
 
     if (!projectId || !ready) {
       setProject(null)
       setLoading(false)
+
       return
     }
 
     setLoading(true)
     void fetchProjectSessions(projectId)
-      .then(fetchedProject => {
-        if (!isCancelled) {
-          setProject(fetchedProject)
+      .then(next => {
+        if (!cancelled) {
+          setProject(next)
         }
       })
       .catch(() => {
-        if (!isCancelled) {
+        if (!cancelled) {
           setFailed(true)
         }
       })
       .finally(() => {
-        if (!isCancelled) {
+        if (!cancelled) {
           setLoading(false)
         }
       })
 
     return () => {
-      isCancelled = true
+      cancelled = true
     }
-  }, [projectId, ready, treeRevision, scope, retryCounter])
+  }, [projectId, ready, treeRevision, scope, retryToken])
 
-  return {
-    failed,
-    loading,
-    project,
-    retry: () => setRetryCounter(count => count + 1)
-  }
+  return { project, failed, loading, retry: () => setRetryToken(token => token + 1) }
 }

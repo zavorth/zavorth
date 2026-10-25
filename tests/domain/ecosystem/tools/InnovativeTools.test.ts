@@ -96,11 +96,8 @@ describe('ZavorthMcpMarketplaceTool', () => {
 
   it('records real installation records and lists installed', async () => {
     const install = await tool.execute({ action: 'install', server_id: 'filesystem' });
-    // Post secrets-out-of-manifest design: a server already present in the
-    // live manifest is confirmed, not rewritten. Both branches confirm the
-    // install record; the installed listing below proves persistence.
-    expect(install).toContain('filesystem');
-    expect(install).toMatch(/install record (recorded|confirmed)/);
+    expect(install).toContain('install recorded');
+    expect(install).toContain('config/mcp-servers.json');
 
     const installed = await tool.execute({ action: 'installed' });
     expect(installed).toContain('filesystem');

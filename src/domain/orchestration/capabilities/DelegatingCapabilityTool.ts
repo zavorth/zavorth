@@ -31,11 +31,6 @@ export interface DelegationRequest {
   readonly dryRun?: boolean;
   /** Activity-driven budget (P7.b revised): idleTimeoutMs is the only automatic cut. */
   readonly budget?: ExecutionBudgetSpec;
-  /** Messaging channel attribution (P7.d): when the delegation originates
-   * from a channel, the streaming plane routes updates back to it. */
-  readonly channel?: string;
-  /** The channel chat the delegation belongs to (P7.d attribution). */
-  readonly surfaceChatId?: string;
 }
 
 export interface DelegationOutcome {
@@ -123,22 +118,6 @@ export interface DelegatingCapabilityToolRuntime {
     ExecutionBudgetSupervisor,
     'openSession' | 'evaluate' | 'cancel' | 'closeSession' | 'sessionOf'
   > | null;
-  /** Delegation streaming plane (P7.d): when wired, every delegation
-   * publishes started/tick/heartbeat/completed/failed to every surface. */
-  readonly delegationStream?: {
-    readonly startDelegation: (input: {
-      readonly executionId: string;
-      readonly agentId: string;
-      readonly capabilityId: string;
-      readonly transportKind?: string | null;
-      readonly isolationKind?: string | null;
-      readonly sessionId?: string | null;
-      readonly channel?: string | null;
-      readonly surfaceChatId?: string | null;
-    }) => void;
-    readonly completeDelegation: (agentId: string, detail?: { readonly exitCode?: number | null }) => boolean;
-    readonly failDelegation: (agentId: string, reason: string) => boolean;
-  } | null;
 }
 
 /**
@@ -166,7 +145,6 @@ export class DelegatingCapabilityTool {
     'openSession' | 'evaluate' | 'cancel' | 'closeSession' | 'sessionOf'
   > | null;
   private readonly emit: ((event: BudgetEvent) => void) | null;
-  private readonly delegationStream: DelegatingCapabilityToolRuntime['delegationStream'];
 
   constructor(runtime: DelegatingCapabilityToolRuntime = {}) {
     this.arsenal = runtime.arsenal ?? new DefaultArsenal();
@@ -177,7 +155,6 @@ export class DelegatingCapabilityTool {
     this.reliabilityLedger = runtime.reliabilityLedger ?? null;
     this.budgetSupervisor = runtime.budgetSupervisor ?? null;
     this.emit = runtime.emit ?? null;
-    this.delegationStream = runtime.delegationStream ?? null;
   }
 
   public async delegate(request: DelegationRequest): Promise<DelegationOutcome> {
@@ -251,18 +228,15 @@ export class DelegatingCapabilityTool {
       };
     }
 
-    // Streaming plane (P7.d): every delegation owns a stable execution id —
-    // with or without a budget — so every surface tracks the same stream.
-    const executionId = nextDelegationExecutionId();
-
     // Budget supervision (P7.b revised): opens when the caller declares an
     // activity-driven budget; the ONLY automatic stop is output silence
     // (enforced by the isolation adapter's stall ladder on the real streams).
     let budgetExecutionId: string | null = null;
     if (this.budgetSupervisor && request.budget) {
-      budgetExecutionId = executionId;
+      const generatedId = nextDelegationExecutionId();
+      budgetExecutionId = generatedId;
       try {
-        this.budgetSupervisor.openSession({ executionId, agentId, spec: request.budget });
+        this.budgetSupervisor.openSession({ executionId: generatedId, agentId, spec: request.budget });
       } catch (error: unknown) {
         logger.warn('[DelegatingCapabilityTool] budget supervision could not open; continuing unsupervised', error);
         budgetExecutionId = null;
@@ -295,19 +269,6 @@ export class DelegatingCapabilityTool {
       isolationKind = preparation.kind;
     }
 
-    // Streaming plane (P7.d): from this point on the delegation lifecycle is
-    // published (started → ticks → completed/failed) to every surface.
-    this.delegationStream?.startDelegation({
-      executionId,
-      agentId,
-      capabilityId,
-      transportKind: decision.selected,
-      isolationKind,
-      sessionId: request.sessionId,
-      channel: request.channel ?? null,
-      surfaceChatId: request.surfaceChatId ?? null,
-    });
-
     let receipt: Awaited<ReturnType<ZavorthExternalAgentGatewayService['invoke']>>;
     try {
       receipt = await this.gateway.invoke({
@@ -318,15 +279,13 @@ export class DelegatingCapabilityTool {
         dryRun: !(request.approvalGranted === true && request.dryRun === false),
       });
     } catch (error: unknown) {
-      const failureReason = `Delegated invoke failed: ${error instanceof Error ? error.message : String(error)}`;
-      this.delegationStream?.failDelegation(agentId, failureReason);
       return {
         status: 'blocked',
         capabilityId,
         provenance: manifest.provenance,
         transportKind: decision.selected,
         isolationKind,
-        reason: failureReason,
+        reason: `Delegated invoke failed: ${error instanceof Error ? error.message : String(error)}`,
       };
     } finally {
       if (this.isolation && preparedIsolation) {
@@ -338,11 +297,6 @@ export class DelegatingCapabilityTool {
     }
 
     const delegated = receipt.status === 'completed';
-    if (delegated) {
-      this.delegationStream?.completeDelegation(agentId, {});
-    } else {
-      this.delegationStream?.failDelegation(agentId, `Gateway invoke ended with status "${receipt.status}".`);
-    }
     return {
       status: delegated ? 'delegated' : 'blocked',
       capabilityId,

@@ -34,9 +34,6 @@ describe('ModelSelectionService', () => {
     enabled: true,
     requiresApiKey: true,
     secretRef: 'secret-123',
-    // Per-operation selection resolves the model from the provider pin, so a
-    // provider without a default model is not selectable (ADR-007).
-    defaultModel: 'test-model',
     createdAt: 'now',
     updatedAt: 'now'
   };

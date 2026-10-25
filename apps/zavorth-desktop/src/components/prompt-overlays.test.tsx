@@ -1,7 +1,3 @@
-/**
- * Test suite: PromptOverlays
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -44,7 +40,7 @@ afterEach(() => {
 })
 
 describe('PromptOverlays', () => {
-  it('displays the full command from the sudo request before accepting a password', () => {
+  it('shows the full command from the sudo request before accepting a password', () => {
     const command = `sudo install -m 755 '${'/tmp/path segment/'.repeat(24)}helper' /usr/local/bin/helper\n&& sudo /usr/local/bin/helper --version`
     const respond = vi.fn()
 
@@ -123,6 +119,7 @@ describe('PromptOverlays', () => {
 
     $activeSessionId.set('s1')
     $gateway.set({ request } as never)
+    // No server request registered under this id: it expired / was cancelled.
     setSudoRequest({ requestId: 'sudo-1', sessionId: 's1' })
 
     renderPrompts()

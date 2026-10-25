@@ -14,7 +14,7 @@
 
 import { describe, expect, it } from '@jest/globals';
 import { createElement } from 'react';
-import { renderStatic } from '../presentation/surface/canvas/renderHelper.js';
+import { renderStatic } from '../domain/surface/canvas/presentation/renderHelper.js';
 import {
   useCanvasDynamicLocale,
   normalizeCanvasLocaleTag,
@@ -26,7 +26,7 @@ import {
 import {
   CANVAS_LOCALE_CATALOG,
   resolveCanvasLocaleFromCatalog,
-} from '../../src/presentation/surface/canvas/canvasLocaleCatalog.js';
+} from '../../src/domain/surface/canvas/presentation/canvasLocaleCatalog.js';
 
 describe('shouldResolveDynamically — static catalog skip-list (no network)', () => {
   it('never hits the network for locales inside the static catalog', () => {

@@ -13,24 +13,9 @@
     "ignoreDeprecations": "5.0",
     "composite": true,
     "declaration": true,
-    "declarationDir": "build/electron-types",
-    "rootDir": "../..",
-    "outDir": "build/electron-tsc"
+    "rootDir": "..",
+    "outDir": "build/electron-types"
   },
-  "include": [
-    "electron",
-    "../shared/src/data-url-read-max.ts",
-    "../shared/src/translucency.ts",
-    "../../src/services/ui-extensions/UiExtensionRegistry.ts",
-    "../../src/contracts/ui/UiExtensionContract.ts",
-    "../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.ts",
-    "../../src/contracts/runtime/RuntimeCapabilityDescriptor.ts",
-    "../../src/logger.ts",
-    "../../src/privacy/PrivacyRedactor.ts",
-    "../../src/domain/security/privacy/PrivacyRedactor.ts",
-    "../../src/domain/surface/presentation/wire/CanonicalWireContracts.ts",
-    "../../src/domain/surface/presentation/wire/CanonicalWireProtocol.ts",
-    "../../src/utils/errorLike.ts"
-  ],
+  "include": ["electron", "../shared/src/data-url-read-max.ts", "../shared/src/translucency.ts"],
   "exclude": ["src", "electron/**/*.e2e.mts"]
 }

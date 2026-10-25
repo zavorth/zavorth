@@ -2,16 +2,6 @@ import type { AgentToolSecurityDefinition } from '../AgentSecurityPolicyEngine.j
 
 export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition[] = [
   {
-    toolName: 'provider_author',
-    surface: 'native-tool',
-    capabilities: ['filesystem', 'network'],
-    // The tool drafts LLM-authored provider code: it writes files and calls a
-    // remote API, and the artifact only runs after an operator approval.
-    defaultRisk: 'dangerous',
-    requiresConfirmation: true,
-    description: 'Provider authoring — drafts and verifies a provider plugin, then waits for operator approval.',
-  },
-  {
     toolName: 'zavorth_rag_builder',
     surface: 'native-tool',
     capabilities: ['filesystem', 'network'],
@@ -442,6 +432,17 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
     defaultRisk: 'safe',
     requiresConfirmation: false,
     description: 'Pin, update, or unpin living dashboard widgets across Web Control, Desktop, CLI, and mobile Mini Apps.',
+  },
+  {
+    toolName: 'zavorth_show_widget',
+    surface: 'native-tool',
+    capabilities: ['execution', 'local-observation'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    canExfiltrateData: false,
+    canExecuteCode: true,
+    canMutateHost: false,
+    description: 'Renders sandboxed interactive widgets with AST-validated HTML/CSS/JS inside the chat or dashboard surface; code runs in the widget sandbox, never on the host.',
   },
   {
     toolName: 'zavorth_sales_negotiator',

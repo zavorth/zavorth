@@ -19,61 +19,56 @@ export interface PendingConfirm extends ConfirmRequest {
 }
 
 export const $confirmRequest = atom<null | PendingConfirm>(null)
-let autoIncrementRequestId = 0
+let nextRequestId = 0
 
-export function confirm(options: ConfirmRequest): Promise<boolean> {
-  const currentAsk = $confirmRequest.get()
-
-  if (currentAsk?.phase) {
+// Imperative front door to ConfirmDialog, for handlers that want the answer
+// inline the way window.confirm gave it — `if (!ok) return`. Pass onConfirm
+// to use the shared dialog's progress, completion and inline error states.
+export function confirm(request: ConfirmRequest): Promise<boolean> {
+  // An action already in progress must not lose its owner or completion UI.
+  if ($confirmRequest.get()?.phase) {
     return Promise.resolve(false)
   }
 
+  // One modal at a time: a second ask supersedes an unanswered question.
   settleConfirm(false)
 
-  return new Promise<boolean>(resolveCallback => {
-    autoIncrementRequestId += 1
-    $confirmRequest.set({
-      ...options,
-      id: autoIncrementRequestId,
-      resolve: resolveCallback
-    })
+  return new Promise<boolean>(resolve => {
+    $confirmRequest.set({ ...request, id: ++nextRequestId, resolve })
   })
 }
 
-export async function runConfirm(pendingTarget: PendingConfirm): Promise<void> {
-  const activePrompt = $confirmRequest.get()
-
-  if (activePrompt !== pendingTarget || pendingTarget.phase) {
+/** Run the captured request, not a replacement that arrived during I/O. */
+export async function runConfirm(pending: PendingConfirm): Promise<void> {
+  if ($confirmRequest.get() !== pending || pending.phase) {
     return
   }
 
-  if (!pendingTarget.onConfirm) {
-    settleConfirm(true, pendingTarget)
+  if (!pending.onConfirm) {
+    settleConfirm(true, pending)
+
     return
   }
 
-  pendingTarget.phase = 'running'
+  pending.phase = 'running'
 
   try {
-    await pendingTarget.onConfirm()
-    pendingTarget.phase = 'done'
+    await pending.onConfirm()
+    pending.phase = 'done'
   } catch (error) {
-    delete pendingTarget.phase
+    delete pending.phase
     throw error
   }
 }
 
-export function settleConfirm(confirmedDecision: boolean, specificPrompt?: PendingConfirm): void {
-  const currentPrompt = $confirmRequest.get()
+/** Answer the open request, if there still is one. Idempotent. */
+export function settleConfirm(confirmed: boolean, expected?: PendingConfirm): void {
+  const pending = $confirmRequest.get()
 
-  if (
-    !currentPrompt ||
-    currentPrompt.phase === 'running' ||
-    (specificPrompt && currentPrompt !== specificPrompt)
-  ) {
+  if (!pending || pending.phase === 'running' || (expected && pending !== expected)) {
     return
   }
 
   $confirmRequest.set(null)
-  currentPrompt.resolve(confirmedDecision)
+  pending.resolve(confirmed)
 }

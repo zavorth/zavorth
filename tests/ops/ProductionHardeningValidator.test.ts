@@ -40,7 +40,7 @@ services:
       - zavorth_tmp:/usr/src/app/tmp
       - zavorth_memory:/usr/src/app/memory
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:33333/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:33333/api/auth/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
     logging:
       driver: json-file
       options:
@@ -51,7 +51,7 @@ services:
     );
 
     fs.writeFileSync(
-      path.join(root, 'Dockerfile'),
+      path.join(root, 'deploy', 'production.Dockerfile'),
       `
 FROM node:20-alpine
 VOLUME ["/usr/src/app/data", "/usr/src/app/tmp", "/usr/src/app/memory"]
@@ -60,7 +60,7 @@ ENV ZAVORTH_PROFILE=ops \
     ZAVORTH_ALLOW_STARTUP_INSTALL=false
 USER zavorth
 EXPOSE 33333
-CMD ["node", "dist/src/host.js"]
+CMD ["node", "dist/host.js"]
 `,
       'utf8',
     );

@@ -1,9 +1,8 @@
 // Android Sync Versioning script supports Zavorth repository automation.
 import path from "node:path";
-import { syncAndroidVersioning } from "./lib/android-version.ts";
-import { parseVersionSyncArgs } from "./lib/version-script-args.ts";
+import { parseVersionSyncArgs, syncAndroidVersioning } from "./lib/android-version.ts";
 
-export { parseVersionSyncArgs as parseArgs } from "./lib/version-script-args.ts";
+export { parseVersionSyncArgs as parseArgs } from "./lib/android-version.ts";
 
 function printUsage(): void {
   process.stdout.write(

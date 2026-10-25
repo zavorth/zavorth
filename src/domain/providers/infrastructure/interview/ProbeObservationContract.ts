@@ -84,7 +84,6 @@ export type InterviewActionType =
   | 'set_manual_models'
   | 'custom_endpoint'
   | 'declarative_wire'
-  | 'delegate_authoring'
   | 'retry'
   | 'abort';
 
@@ -124,14 +123,7 @@ export interface ProviderInterviewSession {
   id: string;
   providerId: string;
   baseUrl: string;
-  /**
-   * In-memory plaintext key used for probing during the session. Never
-   * persisted: the state store redacts it and the durable credential lives
-   * in the vault behind `secretRef`.
-   */
   apiKey?: string;
-  /** Vault reference for the durable credential (Phase 3). */
-  secretRef?: string;
   currentObservation: ProbeObservation;
   status: 'probing' | 'interviewing' | 'compiling' | 'validating' | 'completed' | 'failed';
   appliedPatches: ProviderPatch[];

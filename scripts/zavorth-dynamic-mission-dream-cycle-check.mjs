@@ -36,7 +36,7 @@ function filesExist() {
     'src/contracts/MnemosDreamCycleContract.ts',
     'src/services/ZavorthDepthModeService.ts',
     'src/services/ZavorthDynamicMissionHarnessService.ts',
-    'src/services/MnemosDreamCycleService.ts',
+    'src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.ts',
     'scripts/zavorth-dynamic-mission-harness.ts',
     'scripts/mnemos-dream-cycle.ts',
     'tests/services/ZavorthDynamicMissionHarnessAndDreamCycle.test.ts',
@@ -57,7 +57,7 @@ function markersPresent() {
       'adversarial-verification',
       'tournament',
     ]],
-    ['src/services/MnemosDreamCycleService.ts', [
+    ['src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.ts', [
       'sourceStoreImmutable',
       'separateCandidateStore',
       'quarantine-secret',
@@ -82,7 +82,7 @@ function markersPresent() {
       'MnemosDreamCycleContract',
       'ZavorthDepthModeContract',
     ]],
-    ['src/sdk/index.ts', [
+    ['src/sdk/public.ts', [
       'ZavorthDynamicMissionHarnessService',
       'MnemosDreamCycleService',
       'ZavorthDepthModeService',

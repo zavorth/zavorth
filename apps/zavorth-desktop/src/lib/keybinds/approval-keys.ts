@@ -5,26 +5,27 @@ import { queryAllVisible } from '@/components/pane-shell/pane-visibility'
 import { isEditableTarget } from './combo'
 import { composerFocusBlockedBySurface, isActivateOnEnterTarget } from './composer-focus-keys'
 
-let activeApprovalTargetStack: HTMLElement | null = null
+let heldStack: HTMLElement | null = null
 
 export function releaseApprovalKey(): void {
-  activeApprovalTargetStack = null
+  heldStack = null
 }
 
-function resolveActiveApprovalStack(): HTMLElement | undefined {
-  const currentComposer = getActiveComposer()
-  const visibleStacks = queryAllVisible<HTMLElement>('[data-approval-stack]')
+function activeApprovalStack(): HTMLElement | undefined {
+  const target = getActiveComposer()
 
-  return visibleStacks.find((stackElement: HTMLElement) => {
-    const parentSurface = stackElement.closest<HTMLElement>('[data-composer-target]')
-    const hasActiveItem = Boolean(stackElement.querySelector('[data-stack-active="true"]'))
-    const isInert = Boolean(stackElement.closest('[inert]'))
-    const surfaceMatches = !parentSurface || parentSurface.dataset.composerTarget === currentComposer
+  return queryAllVisible<HTMLElement>('[data-approval-stack]').find(stack => {
+    const surface = stack.closest<HTMLElement>('[data-composer-target]')
 
-    return hasActiveItem && !isInert && surfaceMatches
+    return (
+      Boolean(stack.querySelector('[data-stack-active="true"]')) &&
+      !stack.closest('[inert]') &&
+      (!surface || surface.dataset.composerTarget === target)
+    )
   })
 }
 
+/** One dispatch per keydown, never one listener per card or per session. */
 export function handleApprovalKey(event: KeyboardEvent): boolean {
   if (
     event.defaultPrevented ||
@@ -35,56 +36,59 @@ export function handleApprovalKey(event: KeyboardEvent): boolean {
     composerFocusBlockedBySurface()
   ) {
     releaseApprovalKey()
+
     return false
   }
 
-  const stack = resolveActiveApprovalStack()
-  const eventTarget = event.target instanceof HTMLElement ? event.target : null
-  const runElement = eventTarget?.closest<HTMLElement>('[data-approval-run]')
-  const inEmptyComposer = Boolean(
-    eventTarget?.closest(`[data-slot="${RICH_INPUT_SLOT}"]`) && !eventTarget.textContent?.trim()
-  )
+  const stack = activeApprovalStack()
+  const target = event.target instanceof HTMLElement ? event.target : null
+  const runTarget = target?.closest<HTMLElement>('[data-approval-run]')
+  const emptyComposer = target?.closest(`[data-slot="${RICH_INPUT_SLOT}"]`) && !target.textContent?.trim()
 
+  // A held key must have begun on THIS stack, not in a composer, terminal,
+  // dialog, or another session that happened to disappear while it was held.
   if (event.repeat) {
-    if (!activeApprovalTargetStack) {
+    if (!heldStack) {
       return false
     }
 
     event.preventDefault()
     event.stopPropagation()
 
-    if (stack !== activeApprovalTargetStack || event.key !== 'Enter') {
+    if (stack !== heldStack || event.key !== 'Enter') {
       return true
     }
   } else {
-    if (!stack || (isEditableTarget(eventTarget) && !inEmptyComposer)) {
+    if (!stack || (isEditableTarget(target) && !emptyComposer)) {
       return false
     }
 
-    if (event.key === 'Enter' && isActivateOnEnterTarget(eventTarget) && !runElement && !inEmptyComposer) {
+    if (event.key === 'Enter' && isActivateOnEnterTarget(target) && !runTarget && !emptyComposer) {
       return false
     }
 
-    if (runElement && !stack.contains(runElement)) {
+    if (runTarget && !stack.contains(runTarget)) {
       return false
     }
 
-    activeApprovalTargetStack = stack
+    heldStack = stack
     event.preventDefault()
     event.stopPropagation()
   }
 
-  const querySelector = event.key === 'Enter' ? '[data-approval-run]' : '[data-approval-deny]'
+  const selector = event.key === 'Enter' ? '[data-approval-run]' : '[data-approval-deny]'
 
-  const targetButton =
-    event.key === 'Enter' && !event.repeat && runElement
-      ? (runElement as HTMLButtonElement)
-      : Array.from(stack?.querySelectorAll<HTMLButtonElement>(querySelector) ?? []).find(
-          (btn: HTMLButtonElement) => !btn.closest('[inert]')
+  const button =
+    event.key === 'Enter' && !event.repeat && runTarget
+      ? (runTarget as HTMLButtonElement)
+      : Array.from(stack?.querySelectorAll<HTMLButtonElement>(selector) ?? []).find(
+          button => !button.closest('[inert]')
         )
 
-  if (targetButton && !targetButton.disabled) {
-    targetButton.click()
+  // While the first reply is in flight, repeat does nothing. Once the exact
+  // card is removed, the next keydown sees the next card. No implicit allow-all.
+  if (button && !button.disabled) {
+    button.click()
   }
 
   return true

@@ -7,41 +7,37 @@ interface PaneBodyProps {
   children: ReactNode
 }
 
+/** Collapse the zone, not its guests. Retaining the last visible viewport lets
+ * background browser input use the same page coordinates while the restore
+ * rail occupies only a sliver of the layout. Never detach/reparent a webview. */
 export function PaneBody({ hidden, children }: PaneBodyProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [cachedDimensions, setCachedDimensions] = useState<{ width: number; height: number }>()
+  const ref = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState<{ width: number; height: number }>()
 
-  const handleResize = useCallback(
+  // Rides the app's ONE shared observer (see use-resize-observer.ts); the
+  // hidden body is a fixed box, so only visible measurements are remembered.
+  const remember = useCallback(
     (entries: readonly ResizeObserverEntry[]) => {
-      const contentBox = entries[0]?.contentRect
+      const rect = entries[0]?.contentRect
 
-      if (!hidden && contentBox && contentBox.width > 0 && contentBox.height > 0) {
-        setCachedDimensions(prev =>
-          prev?.width === contentBox.width && prev.height === contentBox.height
-            ? prev
-            : { width: contentBox.width, height: contentBox.height }
+      if (!hidden && rect && rect.width > 0 && rect.height > 0) {
+        setSize(previous =>
+          previous?.width === rect.width && previous.height === rect.height
+            ? previous
+            : { width: rect.width, height: rect.height }
         )
       }
     },
     [hidden]
   )
 
-  useResizeObserver(handleResize, containerRef)
+  useResizeObserver(remember, ref)
 
   return (
     <div
       className="relative min-h-0 min-w-0 flex-1 overflow-hidden"
-      ref={containerRef}
-      style={
-        hidden
-          ? {
-              position: 'absolute',
-              visibility: 'hidden',
-              pointerEvents: 'none',
-              ...cachedDimensions
-            }
-          : undefined
-      }
+      ref={ref}
+      style={hidden ? { position: 'absolute', visibility: 'hidden', pointerEvents: 'none', ...size } : undefined}
     >
       {children}
     </div>

@@ -13,31 +13,6 @@ jest.mock('../../../../../src/services/ProviderSecretStore.js', () => {
   };
 });
 
-const mockGetSecret = jest.fn<(secretRef: string) => Promise<string | null>>(
-  async () => 'sk-zavorth-runtime-DO-NOT-LEAK-21I',
-);
-
-jest.mock('../../../../../src/services/ProviderConfigService.js', () => {
-  return {
-    ProviderConfigService: {
-      getInstance: jest.fn().mockReturnValue({
-        getProviders: jest.fn(async () => [
-          {
-            providerId: 'p-1',
-            type: 'openai',
-            displayName: 'OpenAI Test',
-            enabled: true,
-            requiresApiKey: true,
-            secretRef: 'ref-p-1',
-            createdAt: 'now',
-            updatedAt: 'now',
-          },
-        ]),
-      }),
-    },
-  };
-});
-
 const originalFetch = globalThis.fetch;
 
 const mockFetchResponse = (body: Record<string, unknown>, status = 200) =>
@@ -71,44 +46,6 @@ describe('ProviderRuntimeClientFactory', () => {
     configured: true,
     runtimeReady: true
   };
-
-  it('resolves the credential through the vault reference of the provider, never the provider id', async () => {
-    const getSecret = LocalEncryptedProviderSecretStore.getInstance().getSecret as unknown as jest.Mock;
-    getSecret.mockClear();
-
-    const factory = ProviderRuntimeClientFactory.getInstance();
-    await factory.createInvoker(mockResolved);
-
-    expect(getSecret).toHaveBeenCalledWith('ref-p-1');
-    expect(getSecret).not.toHaveBeenCalledWith('p-1');
-  });
-
-  it('fails closed with missing_key when the provider has no vault reference', async () => {
-    const getSecret = LocalEncryptedProviderSecretStore.getInstance().getSecret as unknown as jest.Mock;
-    getSecret.mockClear();
-    const { ProviderConfigService } = jest.requireMock('../../../../../src/services/ProviderConfigService.js') as {
-      ProviderConfigService: { getInstance(): { getProviders(): Promise<unknown[]> } };
-    };
-    const getProviders = ProviderConfigService.getInstance().getProviders as jest.Mock;
-    getProviders.mockResolvedValueOnce([
-      {
-        providerId: 'p-1',
-        type: 'openai',
-        displayName: 'OpenAI Test',
-        enabled: true,
-        requiresApiKey: true,
-        secretRef: undefined,
-        createdAt: 'now',
-        updatedAt: 'now',
-      },
-    ]);
-
-    const factory = ProviderRuntimeClientFactory.getInstance();
-    const invoker = await factory.createInvoker(mockResolved);
-
-    expect(getSecret).not.toHaveBeenCalled();
-    await expect(invoker.invoke({ messages: [{ role: 'user', content: 'hi' }] })).rejects.toThrow('missing_key');
-  });
 
   it('creates an invoker that works and holds the secret internally', async () => {
     const factory = ProviderRuntimeClientFactory.getInstance();

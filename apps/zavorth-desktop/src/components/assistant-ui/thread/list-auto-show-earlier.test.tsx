@@ -1,7 +1,3 @@
-/**
- * Test suite: ListAutoShowEarlier
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { AssistantRuntimeProvider, type ThreadMessage, useExternalStoreRuntime } from '@assistant-ui/react'
 import { act, render } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -14,6 +10,8 @@ stubThreadEnvironment()
 stubThreadViewportSize()
 
 const CLIENT_H = 600
+// A prepend grows the content: the backfill anchor is consumed only by a
+// taller tree, so the fixture's scrollHeight must track what is mounted.
 const GROUP_H = 400
 const scrollHeightNow = () => CLIENT_H + document.querySelectorAll('[data-slot="aui_message-group"]').length * GROUP_H
 
@@ -36,6 +34,9 @@ async function settle(ticks = 20) {
   })
 }
 
+// Heavy enough that the transcript outgrows RENDER_BUDGET (600 units) and the
+// list hides older turns behind "Show earlier" — the shape of a branched
+// session that inherits a long parent history.
 const heavyText = 'x'.repeat(5000)
 const createdAt = new Date('2026-08-01T00:00:00.000Z')
 
@@ -95,11 +96,14 @@ describe('top-edge auto Show earlier', () => {
     const { container } = render(<Harness messages={heavyTranscript(turns)} />)
     const viewport = container.querySelector('[data-slot="aui_thread-viewport"]') as HTMLElement
 
+    // Let the stepped first-paint → full-page backfill finish; from here only
+    // Show earlier grows the DOM.
     const windowed = await settledGroupCount(container)
 
     expect(windowed).toBeGreaterThan(0)
     expect(windowed).toBeLessThan(turns)
 
+    // Leave the bottom lock the way a reader does: a scroll-up event.
     viewport.scrollTop = scrollHeightNow() - CLIENT_H
     act(() => viewport.dispatchEvent(new Event('scroll')))
     viewport.scrollTop = 2000
@@ -111,6 +115,8 @@ describe('top-edge auto Show earlier', () => {
 
     expect(mountedGroups(container)).toBe(windowed)
 
+    // At the clamped top the browser emits no further scroll events — only
+    // the wheel says "I want to read earlier".
     viewport.scrollTop = 0
     act(() => viewport.dispatchEvent(new Event('scroll')))
     await settle(5)

@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ko: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Zavorth 채널",
+    "envReadiness": "환경 준비 상태(토큰 존재, 값 숨김):",
+    "nextSteps": "다음 단계:",
+    "tokenEnvSet": "토큰 환경 설정됨",
+    "notSet": "설정 안 됨",
+    "channelManifests": "기능 매니페스트(채널 태그):",
+    "noChannelManifests": "채널 태그가 있는 기능 매니페스트를 찾을 수 없습니다.",
+    "tagline": "로컬 우선 거버넌스 AI 에이전트 런타임",
+    "usage": "사용법:",
+    "usageHome": "제품 홈(오프라인)",
+    "usageCapability": "기능 실행",
+    "usageCode": "Code TUI 열기",
+    "usageHelp": "이 화면",
+    "usageVersion": "버전 출력",
+    "quickStart": "빠른 시작:",
+    "qsDoctor": "터미널 준비 상태 진단",
+    "qsSetup": "공급자 및 신뢰 구성",
+    "qsStart": "거버넌스 런타임 시작",
+    "qsProviders": "공급자 상태",
+    "qsHome": "요약 상태 및 다음 단계",
+    "qsCapabilities": "전체 명령 목록",
+    "codeTui": "Code TUI:",
+    "codeShell": "코딩 셸(대화형)",
+    "codeVersion": "Code TUI 버전",
+    "commands": "명령:",
+    "moreCount": "+{count}개 더",
+    "more": "더 보기: zavorth capabilities",
+    "panelHelp": "Zavorth 도움말"
+  },
   "common": {
     "save": "저장",
     "saving": "저장 중...",
@@ -337,8 +367,7 @@ export const ko: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ 영구적으로 승인"
         },
         "reject": "✗ 거부"
-      },
-      "queueTitle": "대기 중인 승인 ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -359,207 +388,8 @@ export const ko: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "심층 유효성 검사로 인해 {path}에 대한 변경이 차단되었습니다.",
         "inform_goal": "selfmod가 달성하길 원하는 목표를 설명하세요.",
         "no_safe_files": "이 목표에 대해 안전하게 수정할 수 있는 파일을 찾을 수 없습니다.",
-        "no_registry": "미리보기가 기록되었습니다. 이 런타임에는 중앙 승인 레지스트리가 없으므로 여기서 결정할 것이 없습니다."
+        "no_registry": "미리보기가 기록되었습니다. 이 런타임에는 중앙 승인 레지스트리가 없으므로 여기에서 결정할 사항이 없습니다."
       }
-    }
-  },
-  "native": {
-    "tagline": "로컬 우선 거버넌스 AI 에이전트 런타임",
-    "usage": "사용법:",
-    "usageHome": "제품 홈 (오프라인)",
-    "usageCapability": "기능 실행",
-    "usageCode": "Code TUI 열기",
-    "usageHelp": "이 화면",
-    "usageVersion": "버전 출력",
-    "quickStart": "빠른 시작:",
-    "qsDoctor": "터미널 준비 상태 진단",
-    "qsSetup": "프로바이더 구성 및 신뢰 설정",
-    "qsStart": "거버넌스 런타임 시작",
-    "qsProviders": "프로바이더 상태",
-    "qsHome": "짧은 상태 및 다음 단계",
-    "qsCapabilities": "전체 명령 목록",
-    "codeShell": "코딩 셸 (대화형)",
-    "codeVersion": "코드 TUI 버전",
-    "commands": "명령어:",
-    "moreCount": "+{count} 더 많음",
-    "more": "더보기: zavorth 기능",
-    "panelHelp": "Zavorth 도움말",
-    "panelChannels": "Zavorth 채널",
-    "envReadiness": "환경 준비 상태 (토큰 존재, 값 숨김):",
-    "nextSteps": "다음 단계:",
-    "tokenEnvSet": "토큰 환경 설정됨",
-    "notSet": "설정되지 않음",
-    "channelManifests": "기능 매니페스트 (channel-tagged):",
-    "noChannelManifests": "channel-tagged 기능 매니페스트를 찾을 수 없습니다.",
-    "codeTui": "코드 TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "간단한 상태와 다음 단계"
-    },
-    "chat": {
-      "description": "에이전트와 채팅"
-    },
-    "channels": {
-      "description": "연결된 채널",
-      "pair": "채널 페어링",
-      "status": "채널 상태",
-      "doctor": "채널 진단",
-      "message": "채널 메시지 보내기",
-      "webhooks": "채널 웹훅",
-      "gateway": "채널 게이트웨이"
-    },
-    "memory": {
-      "description": "메모리 평면",
-      "search": "메모리 검색"
-    },
-    "install": {
-      "description": "추가 기능 설치",
-      "plugins": "플러그인 관리",
-      "skills": "스킬 관리",
-      "packages": "패키지 관리",
-      "browse": "추가 기능 찾아보기"
-    },
-    "daemon": {
-      "description": "데몬 수명 주기",
-      "start": "데몬 시작",
-      "stop": "데몬 중지",
-      "status": "데몬 상태",
-      "deploy": "데몬 배포"
-    },
-    "doctor": {
-      "description": "시스템 진단",
-      "explain": "검사 설명",
-      "dns": "DNS 검사",
-      "proxy": "프록시 검사"
-    },
-    "tasks": {
-      "description": "작업 및 자동화",
-      "board": "작업 보드",
-      "workflows": "워크플로",
-      "goals": "목표",
-      "cron": "예약된 작업",
-      "swarm": "병렬 작업"
-    },
-    "config": {
-      "description": "구성",
-      "setup": "안내 설정",
-      "locale": "언어 설정",
-      "skin": "모양",
-      "rules": "규칙"
-    },
-    "security": {
-      "description": "보안",
-      "secrets": "비밀",
-      "sandbox": "샌드박스",
-      "pairing": "페어링",
-      "qr": "QR 코드"
-    },
-    "network": {
-      "description": "네트워크",
-      "nodes": "메시 노드",
-      "satellite": "위성"
-    },
-    "docs": {
-      "description": "문서"
-    },
-    "backup": {
-      "description": "백업",
-      "reset": "상태 초기화"
-    },
-    "help": {
-      "description": "명령 도움말"
-    },
-    "version": {
-      "description": "제품 버전"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "기본",
-        "channels": "채널",
-        "runtime": "런타임",
-        "plugins": "플러그인",
-        "system": "시스템",
-        "operations": "운영",
-        "config": "구성",
-        "security": "보안"
-      }
-    },
-    "shell": {
-      "placeholder": "Zavorth에게 질문",
-      "multilineHint": "새 줄은 Shift+Enter",
-      "dailyHint": "Enter로 보냅니다. Shift+Enter로 줄을 추가합니다. /로 명령을 엽니다. v로 음성을 전환합니다.",
-      "opsHint": "Tab으로 섹션 전환. a 승인. r 거부. d 연기. Ctrl+C로 안전하게 중단합니다.",
-      "section": {
-        "chat": "채팅",
-        "approvals": "승인",
-        "diffs": "차이점",
-        "tasks": "작업",
-        "memory": "메모리",
-        "providers": "공급자",
-        "channels": "채널",
-        "voice": "음성",
-        "sandbox": "샌드박스",
-        "logs": "로그"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "동작 검색",
-          "preview": "동작 미리보기"
-        },
-        "approvals": {
-          "open": "승인 검토"
-        },
-        "diff": {
-          "open": "차이점 열기"
-        },
-        "ide": {
-          "open": "편집기에서 열기"
-        },
-        "providers": {
-          "pick": "모델 선택"
-        },
-        "sandbox": {
-          "status": "샌드박스 상태"
-        },
-        "satellite": {
-          "foundation": "기기 기반 확인"
-        },
-        "swarm": {
-          "cloud-pool": "스웜 클라우드 풀 확인",
-          "configure": "스웜 실행 구성",
-          "plan": "병렬 작업 계획"
-        },
-        "voice": {
-          "toggle": "음성 깨우기 전환"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "대화형 채팅 세션은 에이전트 런타임이 시작합니다.",
-      "chatHint": "`zavorth chat`를 실행하여 터미널 채팅을 시작하세요.",
-      "channelsStatus": "채널 목록은 기본 `zavorth channels` 경로에서 제공됩니다.",
-      "channelsHint": "`zavorth channels <name> pair`를 실행하여 채널을 페어링하세요.",
-      "memoryHint": "메모리 검색과 검사는 mnemos 서비스가 처리합니다.",
-      "installHint": "`zavorth install plugins` 또는 `zavorth install skills`를 실행하여 추가 기능을 관리하세요.",
-      "daemonStatus": "데몬 수명 주기는 기본 `zavorth daemon` 경로에서 제공됩니다.",
-      "daemonHint": "`zavorth daemon start`를 실행하여 24/7 런타임을 시작하세요.",
-      "doctorStatus": "전체 시스템 진단은 기본 `zavorth doctor` 경로에서 제공됩니다.",
-      "doctorHint": "`zavorth doctor`를 실행하여 상태, 네트워크, 데이터베이스를 검사하세요.",
-      "tasksHint": "작업 보드, 워크플로, 목표, cron이 여기서 관리됩니다.",
-      "configHint": "`zavorth config setup`를 실행하여 안내 마법사를 여세요.",
-      "securityStatus": "금고와 샌드박스 상태는 기본 보안 경로에서 제공됩니다.",
-      "securityHint": "`zavorth secrets` 또는 `zavorth sandbox`를 실행하여 실시간 상태를 확인하세요.",
-      "networkHint": "메시 노드, 위성, DNS가 여기서 검사됩니다.",
-      "docsHint": "문서 생성은 docs 서비스가 처리합니다.",
-      "backupHint": "`zavorth backup create`를 실행하여 스냅샷을 만드세요.",
-      "helpHint": "`zavorth <command>`을 실행하거나 채팅에서 /를 누르세요.",
-      "versionStatus": "제품 버전은 기본 `zavorth --version` 경로에서 보고됩니다.",
-      "versionHint": "`zavorth doctor`를 실행하여 전체 시스템 진단을 받으세요."
     }
   }
 });

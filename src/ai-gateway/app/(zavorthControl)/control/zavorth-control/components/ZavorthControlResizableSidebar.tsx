@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { IconPalette, IconTerminal, IconPuzzle, IconSearch } from '@tabler/icons-react';
 import { CanvasWorkspaceClient } from './CanvasWorkspaceClient';
 import { ZavorthControlDeveloperWorkspace } from './ZavorthControlDeveloperWorkspace';
 import { ZavorthControlSkillCatalog, ZavorthControlContextRail } from './ZavorthControlContextRail';
-import { CanvasArtifactDrawer, type CanvasArtifact } from './CanvasArtifactDrawer';
-import { ZavorthPdfViewer } from './ZavorthPdfViewer';
 import type { ZavorthControlModel, ZavorthControlFocusedSectorViewModel } from './ZavorthControlControlShell';
 import type { CanvasPanelProps } from './ZavorthControlCanvasPanel.js';
 import type { CanvasRuntimeTelemetryBridge } from '../../../../../../domain/surface/canvas/index.js';
 
-export type SidebarSlotId = 'studio' | 'terminal' | 'skills' | 'inspect' | 'pdf';
+export type SidebarSlotId = 'studio' | 'terminal' | 'skills' | 'inspect';
 
 export interface ZavorthControlResizableSidebarProps {
   readonly initialSlot?: SidebarSlotId;
@@ -25,22 +24,13 @@ export interface ZavorthControlResizableSidebarProps {
   readonly canvasPanelProps?: CanvasPanelProps;
   /** Host-side telemetry bridge forwarded to the canvas workspace client. */
   readonly canvasRuntimeBridge?: CanvasRuntimeTelemetryBridge;
-  /** Currently active visual artifact (ADR-001 unified right-sidebar integration). */
-  readonly currentArtifact?: CanvasArtifact | null;
-  /** PDF document payload when viewing or streaming a PDF on the surface. */
-  readonly pdfData?: {
-    readonly fileName?: string;
-    readonly bytes?: Uint8Array | ArrayBuffer | string;
-    readonly url?: string;
-  } | null;
 }
 
-const SIDEBAR_TABS: readonly { readonly id: SidebarSlotId; readonly label: string; readonly icon: string }[] = [
-  { id: 'studio', label: 'Studio / Artifacts', icon: '🎨' },
-  { id: 'pdf', label: 'PDF Viewer', icon: '📄' },
-  { id: 'inspect', label: 'Context & Timeline', icon: '🧭' },
-  { id: 'skills', label: 'Skills', icon: '🧩' },
-  { id: 'terminal', label: 'Terminal', icon: '⚡' },
+const SIDEBAR_TABS: readonly { readonly id: SidebarSlotId; readonly label: string; readonly icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'studio', label: 'Studio Canvas', icon: IconPalette },
+  { id: 'terminal', label: 'IconTerminal', icon: IconTerminal },
+  { id: 'skills', label: 'Skills', icon: IconPuzzle },
+  { id: 'inspect', label: 'Inspector', icon: IconSearch },
 ];
 
 export function ZavorthControlResizableSidebar({
@@ -56,18 +46,11 @@ export function ZavorthControlResizableSidebar({
   maxWidth = 1100,
   canvasPanelProps,
   canvasRuntimeBridge,
-  currentArtifact,
-  pdfData,
 }: ZavorthControlResizableSidebarProps) {
   const [currentSlot, setCurrentSlot] = useState<SidebarSlotId>(activeSlot || initialSlot);
   const [width, setWidth] = useState<number>(defaultWidth);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
-  const [activePdf, setActivePdf] = useState<{
-    fileName?: string;
-    bytes?: Uint8Array | ArrayBuffer | string;
-    url?: string;
-  } | null>(pdfData || null);
   const isDraggingRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -75,30 +58,6 @@ export function ZavorthControlResizableSidebar({
       setCurrentSlot(activeSlot);
     }
   }, [activeSlot, currentSlot]);
-
-  useEffect(() => {
-    if (pdfData) {
-      setActivePdf(pdfData);
-    }
-  }, [pdfData]);
-
-  // Listen to external PDF open requests (e.g. from chat links or file citations)
-  useEffect(() => {
-    const handleOpenPdf = (e: Event) => {
-      const customEvent = e as CustomEvent<{
-        fileName?: string;
-        bytes?: Uint8Array | ArrayBuffer | string;
-        url?: string;
-      }>;
-      if (customEvent.detail) {
-        setActivePdf(customEvent.detail);
-        setCurrentSlot('pdf');
-        onSelectSlot?.('pdf');
-      }
-    };
-    window.addEventListener('zavorth:open-pdf', handleOpenPdf);
-    return () => window.removeEventListener('zavorth:open-pdf', handleOpenPdf);
-  }, [onSelectSlot]);
 
   const handleTabClick = (slotId: SidebarSlotId) => {
     setCurrentSlot(slotId);
@@ -164,21 +123,6 @@ export function ZavorthControlResizableSidebar({
   const renderActiveContent = () => {
     switch (currentSlot) {
       case 'studio': {
-        if (currentArtifact) {
-          return (
-            <div className="zv-resizable-sidebar__content-pane zv-resizable-sidebar__content-pane--canvas">
-              <CanvasArtifactDrawer
-                open={true}
-                artifact={currentArtifact}
-                onClose={() => {
-                  onSelectSlot?.('inspect');
-                  setCurrentSlot('inspect');
-                }}
-                embedded={true}
-              />
-            </div>
-          );
-        }
         // Typed props object spread into the client: CanvasWorkspaceClient
         // accepts `runtimeBridge` (wired by the controller lane in parallel),
         // and the spread keeps this shell compiling identically before and
@@ -206,22 +150,6 @@ export function ZavorthControlResizableSidebar({
         return (
           <div className="zv-resizable-sidebar__content-pane zv-resizable-sidebar__content-pane--scrollable">
             <ZavorthControlSkillCatalog viewModel={viewModel} />
-          </div>
-        );
-      case 'pdf':
-        return (
-          <div className="zv-resizable-sidebar__content-pane zv-resizable-sidebar__content-pane--pdf h-full w-full">
-            <ZavorthPdfViewer
-              fileName={activePdf?.fileName || 'document.pdf'}
-              bytes={activePdf?.bytes}
-              url={activePdf?.url}
-              onClose={() => {
-                onSelectSlot?.('studio');
-                setCurrentSlot('studio');
-              }}
-              onMaximize={toggleExpanded}
-              isMaximized={isExpanded}
-            />
           </div>
         );
       case 'inspect':
@@ -271,7 +199,9 @@ export function ZavorthControlResizableSidebar({
                 }`}
                 onClick={() => handleTabClick(tab.id)}
               >
-                <span className="zv-resizable-sidebar__tab-icon">{tab.icon}</span>
+                <span className="zv-resizable-sidebar__tab-icon">
+                  <tab.icon className="zv-resizable-sidebar__tab-icon-svg" />
+                </span>
                 <span className="zv-resizable-sidebar__tab-label">{tab.label}</span>
               </button>
             ))}

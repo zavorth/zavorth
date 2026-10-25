@@ -86,7 +86,7 @@ export class DiagnosticsExporterService {
           const value = parts.slice(1).join('=').trim();
           if (key) {
             if (/(TOKEN|SECRET|PASSWORD|API_KEY|KEY|AUTH|PASS)/i.test(key)) {
-              result[key] = '[REDACTED_SECRET]';
+              result[key] = '[redacted-secret]';
             } else {
               result[key] = this.normalizer.sanitizeText(value);
             }
@@ -111,7 +111,7 @@ export class DiagnosticsExporterService {
         key.startsWith('DEEPSEEK_')
       ) {
         if (/(TOKEN|SECRET|PASSWORD|API_KEY|KEY|AUTH|PASS)/i.test(key)) {
-          result[key] = '[REDACTED_SECRET]';
+          result[key] = '[redacted-secret]';
         } else if (value) {
           result[key] = this.normalizer.sanitizeText(value);
         }

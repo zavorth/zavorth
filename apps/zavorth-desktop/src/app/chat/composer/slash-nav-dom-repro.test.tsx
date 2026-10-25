@@ -1,7 +1,3 @@
-/**
- * Test suite: SlashNavDomRepro
- * Sovereign Zavorth Desktop Verification Contract
- */
 import type { Unstable_TriggerAdapter, Unstable_TriggerItem } from '@assistant-ui/core'
 import { act, fireEvent, render } from '@testing-library/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -10,6 +6,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { useLiveCompletionAdapter } from './hooks/use-live-completion-adapter'
 import { detectTrigger, type TriggerState } from './text-utils'
 
+// Faithful mirror of index.tsx's trigger wiring, driven through REAL DOM
+// keydown+keyup events on a contentEditable. Exercises the parts a direct
+// reducer-call repro misses: the keyup -> refreshTrigger path, the
+// keydown-set "consumed" ref that guards it, and per-press keydown+keyup
+// ordering (critical for Escape, whose keydown nulls `trigger` before keyup).
 function Harness({
   onState
 }: {
@@ -81,6 +82,8 @@ function Harness({
     setTriggerActive(0)
   }
 
+  // Exact copies of index.tsx handlers, including the keydown-set "consumed"
+  // ref that the keyup consults.
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (trigger && triggerItems.length > 0) {
       if (event.key === 'ArrowDown') {
@@ -116,6 +119,8 @@ function Harness({
       return
     }
 
+    // index.tsx defers via setTimeout(refreshTrigger, 0); call synchronously
+    // here so the test deterministically observes the keyup-driven refresh.
     refreshTrigger()
   }
 
@@ -145,6 +150,7 @@ describe('slash menu navigation — real DOM keydown+keyup', () => {
     const { getByTestId } = render(<Harness onState={s => (latest = s)} />)
     const editor = getByTestId('editor')
 
+    // Simulate typing '/'.
     await act(async () => {
       editor.textContent = '/'
       fireEvent.input(editor)
@@ -154,6 +160,7 @@ describe('slash menu navigation — real DOM keydown+keyup', () => {
     expect(latest.open).toBe(true)
     expect(latest.items.length).toBe(5)
 
+    // ArrowDown 6x with REAL keydown+keyup pairs. Bug = stuck [0,1,0,1,...].
     const seen: number[] = [latest.active]
 
     for (let i = 0; i < 6; i++) {
@@ -167,6 +174,7 @@ describe('slash menu navigation — real DOM keydown+keyup', () => {
 
     expect(seen).toEqual([0, 1, 2, 3, 4, 0, 1])
 
+    // Escape: keydown closes; keyup must NOT reopen (the '/' is still in text).
     await act(async () => {
       fireEvent.keyDown(editor, { key: 'Escape' })
       fireEvent.keyUp(editor, { key: 'Escape' })

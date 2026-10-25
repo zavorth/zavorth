@@ -1,7 +1,3 @@
-/**
- * Test suite: CompetingContracts
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { summarizeToolRun } from '@/components/assistant-ui/tool/run-summary'

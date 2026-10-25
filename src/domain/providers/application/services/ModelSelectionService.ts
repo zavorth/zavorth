@@ -2,7 +2,6 @@ import type { ProviderConfig } from './ProviderConfigService.js';
 import { ProviderCapability, ProviderModelRegistry } from './ProviderModelRegistry.js';
 import type { ResilientRoutePolicy } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { logger } from '../../../../logger.js';
-import { ProviderSelectionError } from './ProviderOperationSelection.js';
 
 type ProviderConfigModule = typeof import('./ProviderConfigService.js');
 
@@ -42,11 +41,6 @@ export interface ResolvedProviderRuntime {
   capabilities: ProviderCapability[];
   configured: boolean;
   runtimeReady: boolean;
-  /**
-   * Selection result only: it never carries credential material. The vault
-   * reference is resolved by the boundary that needs the key, so receipts,
-   * routes and audit trails stay free of credential metadata.
-   */
 }
 
 export class ModelSelectionService {
@@ -106,14 +100,7 @@ export class ModelSelectionService {
       throw new Error('provider_disabled');
     }
 
-    const modelId = requestedModelId || provider.defaultModel;
-    if (!modelId) {
-      throw new ProviderSelectionError(
-        'MODEL_REQUIRED',
-        `Provider '${provider.providerId}' has no model configured for this operation.`,
-        { providerId: provider.providerId },
-      );
-    }
+    const modelId = requestedModelId || provider.defaultModel || 'default';
     const caps = ProviderModelRegistry.getCapabilities(provider.type, modelId);
 
     if (requiredCapability && !ProviderModelRegistry.hasCapability(caps, requiredCapability)) {
@@ -160,7 +147,7 @@ export class ModelSelectionService {
       baseUrl: provider.baseUrl,
       capabilities: supportedCaps,
       configured,
-      runtimeReady,
+      runtimeReady
     };
   }
 }

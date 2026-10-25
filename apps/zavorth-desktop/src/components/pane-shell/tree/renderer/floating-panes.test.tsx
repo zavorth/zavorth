@@ -1,7 +1,11 @@
 /**
- * Test suite: FloatingPanes
- * Sovereign Zavorth Desktop Verification Contract
+ * Live-behavior test for FloatingPanes: mounts the REAL component into a real
+ * DOM and drives real pointer/resize events. This is the closest thing to
+ * "running it" without an Electron main process — it exercises the rendered
+ * element's computed geometry, not the pure geometry module (that's
+ * floating-rect.test.ts).
  */
+
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -17,6 +21,7 @@ const card = () => document.querySelector<HTMLElement>('[data-floating-pane="hud
 
 const grab = () => card()!.querySelector('header')!
 
+/** jsdom has no real pointer events; PointerEvent falls back to MouseEvent. */
 function pointer(target: Element, type: string, x: number, y: number) {
   const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y })
 
@@ -52,6 +57,7 @@ describe('FloatingPanes (live DOM)', () => {
   beforeEach(() => {
     window.localStorage.clear()
     resizeWindow(1440, 900)
+    // setPointerCapture / releasePointerCapture don't exist in jsdom.
     Element.prototype.setPointerCapture = vi.fn()
     Element.prototype.releasePointerCapture = vi.fn()
   })
@@ -70,13 +76,14 @@ describe('FloatingPanes (live DOM)', () => {
 
     expect(el).toBeTruthy()
     expect(el.className).toContain('fixed')
+    // 1440 - 224 - 12 margin = 1204; titlebar 34 + 12 = 46.
     expect(el.style.left).toBe('1204px')
     expect(el.style.top).toBe('46px')
     expect(el.style.width).toBe('224px')
     expect(document.querySelector('[data-testid="hud-body"]')?.textContent).toBe('live')
   })
 
-  it('mounts and displays nothing for a non-floating placement', () => {
+  it('renders nothing for a non-floating placement', () => {
     registerHud({ placement: 'right', width: '224px' })
     mount.render(<FloatingPanes />)
 
@@ -121,6 +128,7 @@ describe('FloatingPanes (live DOM)', () => {
 
     resizeWindow(1000, 700)
 
+    // Tracks the edge: 1000 - 224 - 12 = 764.
     expect(card()!.style.left).toBe('764px')
   })
 
@@ -135,7 +143,7 @@ describe('FloatingPanes (live DOM)', () => {
     expect(Number.parseFloat(card()!.style.top)).toBeGreaterThanOrEqual(34)
   })
 
-  it('collapses to the header and discards the body, and does not drag from the button', () => {
+  it('collapses to the header and drops the body, and does not drag from the button', () => {
     registerHud({ anchor: 'top-left', height: '132px', placement: 'floating', width: '224px' })
     mount.render(<FloatingPanes />)
 
@@ -143,8 +151,11 @@ describe('FloatingPanes (live DOM)', () => {
     const toggle = card()!.querySelector('button')!
     const chevron = () => toggle.querySelector('i')!
 
+    // Expanded: down chevron (fold). Collapsed: up chevron (restore).
     expect(chevron().className).toContain('codicon-chevron-down')
 
+    // The button is inside the drag handle — [data-floating-no-drag] must
+    // stop it starting a drag.
     pointer(toggle, 'pointerdown', 100, 100)
     pointer(grab(), 'pointermove', 400, 400)
     pointer(grab(), 'pointerup', 400, 400)
@@ -160,7 +171,7 @@ describe('FloatingPanes (live DOM)', () => {
     expect(chevron().className).toContain('codicon-chevron-up')
   })
 
-  it('mounts and displays one card per floating contribution', () => {
+  it('renders one card per floating contribution', () => {
     registerHud({ anchor: 'top-left', placement: 'floating', width: '224px' })
     disposers.push(
       registry.register({

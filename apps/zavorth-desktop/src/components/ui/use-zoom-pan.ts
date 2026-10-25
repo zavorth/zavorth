@@ -9,99 +9,98 @@ import {
 
 import { isSmartZoomWheel } from '@/lib/trackpad-gestures'
 
-interface TransformState {
+interface Transform {
   scale: number
   x: number
   y: number
 }
 
-const MINIMUM_ZOOM_SCALE = 0.25
-const MAXIMUM_ZOOM_SCALE = 8
-const WHEEL_ZOOM_FACTOR = 1.1
-const BUTTON_ZOOM_FACTOR = 1.25
+const MIN_SCALE = 0.25
+const MAX_SCALE = 8
+const WHEEL_STEP = 1.1
+const BUTTON_STEP = 1.25
 
-const clampZoomScale = (scale: number): number =>
-  Math.min(MAXIMUM_ZOOM_SCALE, Math.max(MINIMUM_ZOOM_SCALE, scale))
+const clamp = (scale: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
 
+/**
+ * Headless pan/zoom transform. Wheel zooms toward the cursor, drag pans, buttons
+ * zoom toward centre. Returns the transform style plus the surface handlers, so
+ * any content (SVG, image, canvas) can be made pan/zoomable.
+ */
 export function useZoomPan() {
-  const [transform, setTransform] = useState<TransformState>({ scale: 1, x: 0, y: 0 })
-  const dragOriginRef = useRef<{ x: number; y: number } | null>(null)
-  const [isPanningActive, setIsPanningActive] = useState(false)
+  const [transform, setTransform] = useState<Transform>({ scale: 1, x: 0, y: 0 })
+  const drag = useRef<{ x: number; y: number } | null>(null)
+  const [panning, setPanning] = useState(false)
 
-  const applyZoomAtCoordinates = useCallback((factor: number, cx = 0, cy = 0) => {
+  // Zoom toward (cx, cy), measured from the surface centre, keeping that point fixed.
+  const zoomAt = useCallback((factor: number, cx = 0, cy = 0) => {
     setTransform(prev => {
-      const nextScale = clampZoomScale(prev.scale * factor)
-      const ratio = nextScale / prev.scale
+      const scale = clamp(prev.scale * factor)
+      const k = scale / prev.scale
 
-      return {
-        scale: nextScale,
-        x: cx - ratio * (cx - prev.x),
-        y: cy - ratio * (cy - prev.y)
-      }
+      return { scale, x: cx - k * (cx - prev.x), y: cy - k * (cy - prev.y) }
     })
   }, [])
 
-  const handleWheel = useCallback(
+  const onWheel = useCallback(
     (event: ReactWheelEvent) => {
       event.preventDefault()
 
+      // macOS smart zoom (two-finger double-tap) → reset, not zoom-in.
       if (isSmartZoomWheel(event)) {
         setTransform({ scale: 1, x: 0, y: 0 })
+
         return
       }
 
       const rect = event.currentTarget.getBoundingClientRect()
-      const centerX = event.clientX - rect.left - rect.width / 2
-      const centerY = event.clientY - rect.top - rect.height / 2
+      const cx = event.clientX - rect.left - rect.width / 2
+      const cy = event.clientY - rect.top - rect.height / 2
 
-      applyZoomAtCoordinates(event.deltaY < 0 ? WHEEL_ZOOM_FACTOR : 1 / WHEEL_ZOOM_FACTOR, centerX, centerY)
+      zoomAt(event.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP, cx, cy)
     },
-    [applyZoomAtCoordinates]
+    [zoomAt]
   )
 
-  const handlePointerDown = useCallback((event: ReactPointerEvent) => {
+  const onPointerDown = useCallback((event: ReactPointerEvent) => {
     event.currentTarget.setPointerCapture(event.pointerId)
     setTransform(prev => {
-      dragOriginRef.current = { x: event.clientX - prev.x, y: event.clientY - prev.y }
+      drag.current = { x: event.clientX - prev.x, y: event.clientY - prev.y }
+
       return prev
     })
-    setIsPanningActive(true)
+    setPanning(true)
   }, [])
 
-  const handlePointerMove = useCallback((event: ReactPointerEvent) => {
-    if (!dragOriginRef.current) {
+  const onPointerMove = useCallback((event: ReactPointerEvent) => {
+    if (!drag.current) {
       return
     }
 
-    const start = dragOriginRef.current
+    const start = drag.current
+
     setTransform(prev => ({ ...prev, x: event.clientX - start.x, y: event.clientY - start.y }))
   }, [])
 
-  const handlePointerEnd = useCallback(() => {
-    dragOriginRef.current = null
-    setIsPanningActive(false)
+  const endPan = useCallback(() => {
+    drag.current = null
+    setPanning(false)
   }, [])
 
-  const resetTransform = useCallback(() => setTransform({ scale: 1, x: 0, y: 0 }), [])
-  const zoomIn = useCallback(() => applyZoomAtCoordinates(BUTTON_ZOOM_FACTOR), [applyZoomAtCoordinates])
-  const zoomOut = useCallback(() => applyZoomAtCoordinates(1 / BUTTON_ZOOM_FACTOR), [applyZoomAtCoordinates])
+  const reset = useCallback(() => setTransform({ scale: 1, x: 0, y: 0 }), [])
+  const zoomIn = useCallback(() => zoomAt(BUTTON_STEP), [zoomAt])
+  const zoomOut = useCallback(() => zoomAt(1 / BUTTON_STEP), [zoomAt])
 
-  const styleProperties: CSSProperties = {
+  const style: CSSProperties = {
     transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`
   }
 
   return {
-    panning: isPanningActive,
-    reset: resetTransform,
+    panning,
+    reset,
     scale: transform.scale,
-    stageProps: {
-      onPointerDown: handlePointerDown,
-      onPointerLeave: handlePointerEnd,
-      onPointerMove: handlePointerMove,
-      onPointerUp: handlePointerEnd,
-      onWheel: handleWheel
-    },
-    style: styleProperties,
+    stageProps: { onPointerDown, onPointerLeave: endPan, onPointerMove, onPointerUp: endPan, onWheel },
+    style,
     zoomIn,
     zoomOut
   }

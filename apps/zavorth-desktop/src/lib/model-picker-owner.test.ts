@@ -1,7 +1,3 @@
-/**
- * Test suite: ModelPickerOwner
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { resolveModelPickerOwner } from './model-picker-owner'

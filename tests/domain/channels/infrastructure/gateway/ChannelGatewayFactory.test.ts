@@ -6,7 +6,6 @@ import { PLATFORM_KEYS } from '../../../../../src/contracts/core/PlatformContrac
 import { GatewayRuntime } from '../../../../../src/gateways/core/GatewayRuntime.js';
 import { ZavorthPresentationAdapterService } from '../../../../../src/services/ZavorthPresentationAdapterService.js';
 import { getChannelCapabilitiesService } from '../../../../../src/domain/channels/application/capabilities/ZavorthChannelCapabilitiesService.js';
-import './helpers/loadAllChannelPlugins.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -36,7 +35,7 @@ describe('ChannelGatewayFactory', () => {
 
   it.each(ChannelGatewayFactory.listSupportedChannelIds())('%s persists an unconfigured send as a local outbox receipt', async (channelId) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), `zavorth-${channelId}-`));
-    const gateway = ChannelGatewayFactory.createGateway(channelId, {
+    const gateway = ChannelGatewayFactory.createFromId(channelId, {
       eventBus: asPartial({ emit: jest.fn() }),
       policyManager: asPartial({ verifyAccess: jest.fn(async () => true) }),
       outboxDir: path.join(root, 'outbox'),

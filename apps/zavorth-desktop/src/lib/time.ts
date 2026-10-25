@@ -1,16 +1,17 @@
-/**
- * Zavorth Temporal & Chrono Utilities.
- * Unified DateTime formatting, relative time calculation, and activity bucket partitioning.
- */
+// Canonical time/date formatting. Shared `Intl` instances (created once, not
+// per-render) + relative-time helpers. Every surface that shows a timestamp or
+// an age pulls from here so the rendered strings stay consistent app-wide.
 
-export const SECOND = 1_000
+export const SECOND = 1000
 export const MINUTE = 60_000
 export const HOUR = 3_600_000
 export const DAY = 86_400_000
 
-// Cached Intl Formatters for performance
+// ── Absolute date/time formatters ──────────────────────────────────────────
+// `hh:mm` clock (thread today/yesterday lines).
 export const fmtClock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
+// Compact "day + clock", no year/seconds (artifacts, thread fallback, cron runs).
 export const fmtDayTime = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
   hour: 'numeric',
@@ -18,30 +19,48 @@ export const fmtDayTime = new Intl.DateTimeFormat(undefined, {
   month: 'short'
 })
 
+// Medium date + short time (command center session detail).
 export const fmtDateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+
+// Date only, "5 Jun 2026" (starmap tooltip).
 export const fmtDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+
+// Month name alone / with year — session-list date-bucket dividers ("September",
+// "September 2025").
 export const fmtMonth = new Intl.DateTimeFormat(undefined, { month: 'long' })
 export const fmtMonthYear = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' })
 
-const relativeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' })
+// ── Relative time ──────────────────────────────────────────────────────────
+const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' })
 
-export function relativeTime(targetTimestamp: number, currentTimestamp = Date.now()): string {
-  const delta = targetTimestamp - currentTimestamp
-  const absoluteDelta = Math.abs(delta)
-  const direction = delta < 0 ? -1 : 1
+// Localized bidirectional "in 5 min" / "2 hr ago" — coarsest sensible unit so a
+// daily job reads "in 14 hr", not "in 840 min".
+export function relativeTime(targetMs: number, nowMs = Date.now()): string {
+  const diff = targetMs - nowMs
+  const abs = Math.abs(diff)
+  const sign = diff < 0 ? -1 : 1
 
-  if (absoluteDelta < MINUTE) {
-    return relativeFormatter.format(direction * Math.round(absoluteDelta / SECOND), 'second')
+  if (abs < MINUTE) {
+    return rtf.format(sign * Math.round(abs / SECOND), 'second')
   }
-  if (absoluteDelta < HOUR) {
-    return relativeFormatter.format(direction * Math.round(absoluteDelta / MINUTE), 'minute')
+
+  if (abs < HOUR) {
+    return rtf.format(sign * Math.round(abs / MINUTE), 'minute')
   }
-  if (absoluteDelta < DAY) {
-    return relativeFormatter.format(direction * Math.round(absoluteDelta / HOUR), 'hour')
+
+  if (abs < DAY) {
+    return rtf.format(sign * Math.round(abs / HOUR), 'hour')
   }
-  return relativeFormatter.format(direction * Math.round(absoluteDelta / DAY), 'day')
+
+  return rtf.format(sign * Math.round(abs / DAY), 'day')
 }
 
+// A dated divider bucket below the sidebar's unlabelled "recent" head cluster
+// (see session-date-groups.ts for the clustering). Buckets are coarse,
+// non-overlapping calendar ranges — one divider per *cluster* of activity,
+// never one per day, and never a rolling window like "previous 7 days" that
+// semantically overlaps the groups above it. `kind` drives the label; `at` is
+// the session's nominal day start (ms) for month formatting.
 export type SessionBucketKind = 'lastWeek' | 'month' | 'monthYear' | 'thisMonth' | 'thisWeek' | 'today' | 'yesterday'
 
 export interface SessionBucket {
@@ -50,6 +69,7 @@ export interface SessionBucket {
   kind: SessionBucketKind
 }
 
+// Fixed divider labels, resolved from i18n (month labels come from Intl).
 export interface SessionBucketLabels {
   lastWeek: string
   thisMonth: string
@@ -58,89 +78,114 @@ export interface SessionBucketLabels {
   yesterday: string
 }
 
-export function startOfLocalDay(epochMs: number): number {
-  const d = new Date(epochMs)
+export const startOfLocalDay = (ms: number): number => {
+  const d = new Date(ms)
+
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 }
 
+// The human day doesn't end at midnight — it ends when you sleep. Sessions
+// from the small hours belong to the previous evening's run, so the day
+// boundary sits at 4 AM local (same trick activity/sleep trackers use).
+// A 12:30 AM session groups with 11:50 PM instead of splitting off.
 export const DAY_ROLLOVER_HOUR = 4
 
-export function nominalDayStart(epochMs: number): number {
-  return startOfLocalDay(epochMs - DAY_ROLLOVER_HOUR * HOUR)
-}
+// Start of the *nominal* local day a timestamp belongs to, honoring the 4 AM
+// rollover: Saturday 1 AM → start of Friday.
+export const nominalDayStart = (ms: number): number => startOfLocalDay(ms - DAY_ROLLOVER_HOUR * HOUR)
 
+// Locale-aware first day of week in JS getDay() convention (0=Sun … 6=Sat).
+// Intl.Locale weekInfo reports 1=Mon … 7=Sun; unsupported → Monday.
 export function localeWeekStartDay(): number {
   try {
-    const localeObj = new Intl.Locale(new Intl.DateTimeFormat().resolvedOptions().locale)
-    const weekMetadata = (localeObj as { getWeekInfo?: () => { firstDay?: number }; weekInfo?: { firstDay?: number } })
-    const day = (weekMetadata.getWeekInfo?.() ?? weekMetadata.weekInfo)?.firstDay
-    return typeof day === 'number' ? day % 7 : 1
+    const locale = new Intl.Locale(new Intl.DateTimeFormat().resolvedOptions().locale)
+    const withWeekInfo = locale as { getWeekInfo?: () => { firstDay?: number }; weekInfo?: { firstDay?: number } }
+    const firstDay = (withWeekInfo.getWeekInfo?.() ?? withWeekInfo.weekInfo)?.firstDay
+
+    return typeof firstDay === 'number' ? firstDay % 7 : 1
   } catch {
     return 1
   }
 }
 
-export function startOfLocalWeek(epochMs: number, weekStartsOn: number): number {
-  const d = new Date(startOfLocalDay(epochMs))
-  const offset = (d.getDay() - weekStartsOn + 7) % 7
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - offset).getTime()
+// Start of the local calendar week containing `ms` (DST-safe Date field math).
+export function startOfLocalWeek(ms: number, weekStartsOn: number): number {
+  const d = new Date(startOfLocalDay(ms))
+  const back = (d.getDay() - weekStartsOn + 7) % 7
+
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - back).getTime()
 }
 
+// Coarse calendar bucket for a Unix-seconds timestamp. Granularity coarsens
+// with age: earlier today → yesterday → earlier this week → last week →
+// earlier this month → month → month + year. Empty ranges simply never emit a
+// bucket, so a sparse tail jumps straight to its month or month-year. The
+// newest run of sessions never reaches here (it is the unlabelled head — see
+// session-date-groups.ts), which is what makes "Earlier today" truthful.
 export function calendarBucket(
-  unixSeconds: number,
-  currentMs = Date.now(),
-  startDayOfWeek = localeWeekStartDay()
+  seconds: number,
+  nowMs = Date.now(),
+  weekStartsOn = localeWeekStartDay()
 ): SessionBucket {
-  const sessionDayNominal = nominalDayStart(unixSeconds * SECOND)
-  const todayNominal = nominalDayStart(currentMs)
-  const daysDifference = Math.round((todayNominal - sessionDayNominal) / DAY)
+  const nominal = nominalDayStart(seconds * SECOND)
+  const todayNominal = nominalDayStart(nowMs)
+  const dayDiff = Math.round((todayNominal - nominal) / DAY)
 
-  if (daysDifference <= 0) {
-    return { at: sessionDayNominal, key: 'today', kind: 'today' }
-  }
-  if (daysDifference === 1) {
-    return { at: sessionDayNominal, key: 'yesterday', kind: 'yesterday' }
+  if (dayDiff <= 0) {
+    return { at: nominal, key: 'today', kind: 'today' }
   }
 
-  const thisWeekStart = startOfLocalWeek(todayNominal, startDayOfWeek)
-  if (sessionDayNominal >= thisWeekStart) {
-    return { at: sessionDayNominal, key: 'this-week', kind: 'thisWeek' }
+  if (dayDiff === 1) {
+    return { at: nominal, key: 'yesterday', kind: 'yesterday' }
   }
 
-  const prevWeekRef = new Date(thisWeekStart)
-  const lastWeekStart = new Date(prevWeekRef.getFullYear(), prevWeekRef.getMonth(), prevWeekRef.getDate() - 7).getTime()
-  if (sessionDayNominal >= lastWeekStart) {
-    return { at: sessionDayNominal, key: 'last-week', kind: 'lastWeek' }
+  const weekStart = startOfLocalWeek(todayNominal, weekStartsOn)
+
+  if (nominal >= weekStart) {
+    return { at: nominal, key: 'this-week', kind: 'thisWeek' }
   }
 
-  const sessionDate = new Date(sessionDayNominal)
-  const nowDate = new Date(todayNominal)
-  const inCurrentYear = sessionDate.getFullYear() === nowDate.getFullYear()
+  const ws = new Date(weekStart)
 
-  if (inCurrentYear && sessionDate.getMonth() === nowDate.getMonth()) {
-    return { at: sessionDayNominal, key: 'this-month', kind: 'thisMonth' }
+  if (nominal >= new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() - 7).getTime()) {
+    return { at: nominal, key: 'last-week', kind: 'lastWeek' }
   }
 
-  const monthYearKey = `${sessionDate.getFullYear()}-${sessionDate.getMonth()}`
-  return inCurrentYear
-    ? { at: sessionDayNominal, key: `m-${monthYearKey}`, kind: 'month' }
-    : { at: sessionDayNominal, key: `my-${monthYearKey}`, kind: 'monthYear' }
+  const d = new Date(nominal)
+  const now = new Date(todayNominal)
+  const sameYear = d.getFullYear() === now.getFullYear()
+
+  if (sameYear && d.getMonth() === now.getMonth()) {
+    return { at: nominal, key: 'this-month', kind: 'thisMonth' }
+  }
+
+  const ym = `${d.getFullYear()}-${d.getMonth()}`
+
+  return sameYear ? { at: nominal, key: `m-${ym}`, kind: 'month' } : { at: nominal, key: `my-${ym}`, kind: 'monthYear' }
 }
 
-export function sessionBucketLabel(bucket: SessionBucket, localizedLabels: SessionBucketLabels): string {
+// Localized divider label for a bucket: fixed relative strings from i18n,
+// Intl-formatted month / month-year for the rest.
+export function sessionBucketLabel(bucket: SessionBucket, labels: SessionBucketLabels): string {
   switch (bucket.kind) {
     case 'today':
-      return localizedLabels.today
+      return labels.today
+
     case 'yesterday':
-      return localizedLabels.yesterday
+      return labels.yesterday
+
     case 'thisWeek':
-      return localizedLabels.thisWeek
+      return labels.thisWeek
+
     case 'lastWeek':
-      return localizedLabels.lastWeek
+      return labels.lastWeek
+
     case 'thisMonth':
-      return localizedLabels.thisMonth
+      return labels.thisMonth
+
     case 'month':
       return fmtMonth.format(bucket.at)
+
     case 'monthYear':
       return fmtMonthYear.format(bucket.at)
   }
@@ -148,20 +193,28 @@ export function sessionBucketLabel(bucket: SessionBucket, localizedLabels: Sessi
 
 export type ElapsedUnit = 'day' | 'hour' | 'minute' | 'second'
 
-export function coarseElapsed(durationMs: number): { unit: ElapsedUnit; value: number } {
-  const boundedMs = Math.max(0, durationMs)
-  if (boundedMs >= DAY) {
-    return { unit: 'day', value: Math.floor(boundedMs / DAY) }
+// Coarsest elapsed bucket for a (clamped-nonnegative) duration, floored. The
+// caller owns rendering — compact "5m", "5m ago", etc. — so no format is baked
+// in here.
+export function coarseElapsed(deltaMs: number): { unit: ElapsedUnit; value: number } {
+  const ms = Math.max(0, deltaMs)
+
+  if (ms >= DAY) {
+    return { unit: 'day', value: Math.floor(ms / DAY) }
   }
-  if (boundedMs >= HOUR) {
-    return { unit: 'hour', value: Math.floor(boundedMs / HOUR) }
+
+  if (ms >= HOUR) {
+    return { unit: 'hour', value: Math.floor(ms / HOUR) }
   }
-  if (boundedMs >= MINUTE) {
-    return { unit: 'minute', value: Math.floor(boundedMs / MINUTE) }
+
+  if (ms >= MINUTE) {
+    return { unit: 'minute', value: Math.floor(ms / MINUTE) }
   }
-  return { unit: 'second', value: Math.floor(boundedMs / SECOND) }
+
+  return { unit: 'second', value: Math.floor(ms / SECOND) }
 }
 
+// Localized strings for `formatAgo`; shaped to accept `t.agents` directly.
 export interface AgoLabels {
   ageNow: string
   ageSeconds: (seconds: number) => string
@@ -170,15 +223,16 @@ export interface AgoLabels {
   ageDays: (days: number) => string
 }
 
-export function formatAgo(targetTimestamp: number, labelCatalog: AgoLabels, currentMs = Date.now()): string {
-  const { unit, value } = coarseElapsed(currentMs - targetTimestamp)
+// Compact localized "2h ago" / "3m ago" / "now" for a past timestamp, bucketed
+// via `coarseElapsed` so every age label reads consistently.
+export function formatAgo(fromMs: number, labels: AgoLabels, nowMs = Date.now()): string {
+  const { unit, value } = coarseElapsed(nowMs - fromMs)
+
   if (unit === 'second') {
-    return value < 2 ? labelCatalog.ageNow : labelCatalog.ageSeconds(value)
+    return value < 2 ? labels.ageNow : labels.ageSeconds(value)
   }
-  const formatters = {
-    day: labelCatalog.ageDays,
-    hour: labelCatalog.ageHours,
-    minute: labelCatalog.ageMinutes
-  }
-  return formatters[unit](value)
+
+  const by = { day: labels.ageDays, hour: labels.ageHours, minute: labels.ageMinutes }
+
+  return by[unit](value)
 }

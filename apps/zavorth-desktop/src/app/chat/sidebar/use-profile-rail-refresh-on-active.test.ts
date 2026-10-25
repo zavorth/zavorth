@@ -1,7 +1,3 @@
-/**
- * Test suite: UseProfileRailRefreshOnActive
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -49,6 +45,8 @@ describe('useProfileRailRefreshOnActive', () => {
   })
 
   it('does NOT refresh when visibilitychange fires while the document is hidden', async () => {
+    // Backgrounding/tab-switching away must not trigger a redundant refresh
+    // -- only becoming visible/focused again should.
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
     renderHook(() => useProfileRailRefreshOnActive())
     refreshActiveProfile.mockClear()
@@ -76,6 +74,8 @@ describe('useProfileRailRefreshOnActive', () => {
   })
 
   it('does not accumulate listeners across repeated mount/unmount cycles', async () => {
+    // A leaked listener from a prior mount would double- (or N-times-)
+    // refresh on a single focus event after remounting.
     const first = renderHook(() => useProfileRailRefreshOnActive())
     first.unmount()
 

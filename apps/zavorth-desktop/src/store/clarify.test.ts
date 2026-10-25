@@ -1,7 +1,3 @@
-/**
- * Test suite: Clarify
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -72,7 +68,7 @@ describe('clarify store', () => {
     expect($clarifyRequests.get()['session-b']?.requestId).toBe('req-b')
   })
 
-  it('disregards a stale clear whose request id no longer conforms to', () => {
+  it('ignores a stale clear whose request id no longer matches', () => {
     setClarifyRequest(clarify('session-a', 'req-a2'))
 
     clearClarifyRequest('req-a1', 'session-a')
@@ -106,7 +102,7 @@ describe('skipClarifyRequest', () => {
     $gateway.set(null)
   })
 
-  it('answers the session\u2019s clarify with an empty answer and discards it', async () => {
+  it('answers the session\u2019s clarify with an empty answer and drops it', async () => {
     const respond = vi.fn()
 
     rememberServerRequest({ fail: vi.fn(), id: 'req-a', method: 'clarify', params: {}, respond })
@@ -117,10 +113,12 @@ describe('skipClarifyRequest', () => {
 
     expect(respond).toHaveBeenCalledWith({ answer: '' })
     expect(hasClarifyRequest('session-a')).toBe(false)
+    // A background session's question is untouched — only the one being typed
+    // over is skipped.
     expect(hasClarifyRequest('session-b')).toBe(true)
   })
 
-  it('maintains unchanged state when the session has no clarify parked', async () => {
+  it('is a no-op when the session has no clarify parked', async () => {
     await expect(skipClarifyRequest('session-a')).resolves.toBe(false)
     expect(request).not.toHaveBeenCalled()
   })
@@ -134,12 +132,12 @@ describe('skipClarifyRequest', () => {
 })
 
 describe('normalizeChoices', () => {
-  it('resolves empty array for null/undefined', () => {
+  it('returns empty array for null/undefined', () => {
     expect(normalizeChoices(null)).toEqual([])
     expect(normalizeChoices(undefined)).toEqual([])
   })
 
-  it('resolves empty array for non-array input', () => {
+  it('returns empty array for non-array input', () => {
     expect(normalizeChoices('hello')).toEqual([])
     expect(normalizeChoices(42)).toEqual([])
     expect(normalizeChoices({})).toEqual([])
@@ -149,32 +147,32 @@ describe('normalizeChoices', () => {
     expect(normalizeChoices(['a', 42, 'b', null, 'c'])).toEqual(['a', 'b', 'c'])
   })
 
-  it('discards blank and whitespace-only strings', () => {
+  it('drops blank and whitespace-only strings', () => {
     expect(normalizeChoices(['a', '', 'b', '   ', 'c'])).toEqual(['a', 'b', 'c'])
   })
 
-  it('discards strings with newlines', () => {
+  it('drops strings with newlines', () => {
     expect(normalizeChoices(['a', 'b\nc', 'd'])).toEqual(['a', 'd'])
   })
 
-  it('discards strings over 200 chars', () => {
+  it('drops strings over 200 chars', () => {
     const long = 'x'.repeat(201)
     const ok = 'y'.repeat(200)
     expect(normalizeChoices(['a', long, ok])).toEqual(['a', ok])
   })
 
-  it('discards empty items and keeps valid ones', () => {
+  it('drops empty items and keeps valid ones', () => {
     expect(normalizeChoices(['valid', '  ', '', 'also valid'])).toEqual(['valid', 'also valid'])
   })
 
-  it('resolves empty array when nothing survives', () => {
+  it('returns empty array when nothing survives', () => {
     expect(normalizeChoices(['', '  ', null, undefined])).toEqual([])
     expect(normalizeChoices([])).toEqual([])
   })
 })
 
 describe('normalizeQuestions', () => {
-  it('resolves empty array for non-array input', () => {
+  it('returns empty array for non-array input', () => {
     expect(normalizeQuestions(null)).toEqual([])
     expect(normalizeQuestions('x')).toEqual([])
     expect(normalizeQuestions({})).toEqual([])
@@ -192,7 +190,7 @@ describe('normalizeQuestions', () => {
     ])
   })
 
-  it('discards entries missing qid or question text', () => {
+  it('drops entries missing qid or question text', () => {
     const result = normalizeQuestions([
       { qid: '', question: 'no qid' },
       { qid: 'q1', question: '   ' },

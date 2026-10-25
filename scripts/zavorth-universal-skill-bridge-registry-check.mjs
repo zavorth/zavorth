@@ -51,7 +51,7 @@ function ruleFilesExist() {
     'src/services/UniversalSkillBridgeRegistryService.ts',
     'scripts/zavorth-universal-skill-bridge-registry.ts',
     'scripts/zavorth-universal-skill-bridge-registry-check.mjs',
-    'tests/services/UniversalSkillBridgeRegistryService.test.ts',
+    'tests/domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.test.ts',
     'src/services/SkillCatalogApiService.ts',
     'src/services/SkillLibraryPresentationService.ts',
     'src/services/ZavorthControlLegacyRouteService.ts',

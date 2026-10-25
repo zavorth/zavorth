@@ -16,12 +16,11 @@ export function registerCoreAgentTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new AgentManagerTool());
   toolRegistry.register(new CapabilityDiscoveryTool());
 
-  // Mid-turn capability activation meta-tool. The discovery service is the
-  // canonical NaturalCapabilityDiscoveryService (structured-signal index —
-  // no vector/cosine intent guessing); the registered adapter is the
-  // runtime-facing half of the circuit closed in
-  // AgentRunToolCallRepair.handleActivateCapabilitiesCall, which materializes
-  // activated tools for the next native round.
+  // Mid-turn semantic capability activation meta-tool. The discovery service is
+  // the canonical NaturalCapabilityDiscoveryService (offline deterministic
+  // embedder by default); the registered adapter is the runtime-facing half of
+  // the circuit closed in AgentRunToolCallRepair.handleActivateCapabilitiesCall,
+  // which materializes activated tools for the next native round.
   toolRegistry.register(
     new ActivateCapabilitiesTool(new NaturalCapabilityDiscoveryService()),
     undefined,

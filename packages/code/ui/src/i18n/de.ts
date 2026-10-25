@@ -60,7 +60,7 @@ export const dict = {
   "ui.sessionTurn.status.makingEdits": "Änderungen vornehmen",
   "ui.sessionTurn.status.runningCommands": "Befehle ausführen",
   "ui.sessionTurn.status.thinking": "Denken",
-  "ui.sessionTurn.status.thinkingWithTopic": "Denken - {{topic}}",
+  "ui.sessionTurn.status.thinkingWithTopic": "Denken ? {{topic}}",
   "ui.sessionTurn.status.gatheringThoughts": "Gedanken sammeln",
   "ui.sessionTurn.status.consideringNextSteps": "Nächste Schritte erwägen",
 
@@ -162,18 +162,4 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Fehler kopieren",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
-  "ui.inlineSandbox.initializing": "Widget-Umgebung wird initialisiert...",
-  "ui.inlineSandbox.loadingComponents": "Visuelle Komponenten werden geladen...",
-  "ui.inlineSandbox.preparingView": "Dynamische interaktive Ansicht wird vorbereitet...",
-  "ui.inlineSandbox.defaultTitle": "Dynamisches Widget",
-  "ui.inlineSandbox.copied": "Kopiert",
-  "ui.inlineSandbox.copyCode": "Code kopieren",
-  "ui.inlineSandbox.pinned": "Angepinnt",
-  "ui.inlineSandbox.pin": "An das Dashboard anheften",
-  "ui.dashboard.title": "Übersicht",
-  "ui.dashboard.pinnedCount": "{{count}} angepinnte Widgets",
-  "ui.dashboard.refresh": "Aktualisieren",
-  "ui.dashboard.emptyTitle": "Noch keine angepinnten Widgets",
-  "ui.dashboard.emptyDescription": "Heften Sie Widgets aus dem Chat an, um sie hier zu sehen.",
-  "ui.dashboard.unpin": "Lösen"
 } satisfies Partial<Record<Keys, string>>

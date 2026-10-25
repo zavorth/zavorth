@@ -1,3 +1,9 @@
+/**
+ * The three build cards: choosing what to make, handing it to a session of its own, and reporting progress. Unlike the
+ * setup cards these read the directive attrs, which the model writes, so each card validates the payload before it
+ * renders.
+ */
+
 import { useAuiState } from '@assistant-ui/react'
 import { useStore } from '@nanostores/react'
 import { useEffect, useMemo } from 'react'
@@ -27,181 +33,191 @@ import { $onboardingAnswers, markStepCommitted } from '@/store/onboarding-answer
 import { assertSessionOwnerResolved } from '@/store/session-owner-resolution'
 import { isSessionOwnerRoute } from '@/store/session-request-router'
 
-const FALLBACK_SELECTION_PROMPT = "Let's figure it out together"
+/** A tapped option is submitted as the user's own visible message rather than as a hidden [setup] note, so the
+ *  model's next message answers a real turn. */
+const FALLBACK_OPTION = "Let's figure it out together"
 
+/**
+ * The last question card before the handoff. The model asks what the user wants to build first, then places this card
+ * with options it wrote from the conversation so far:
+ * `::onboarding{step="first" options="Find emails I need to reply to|Plan my day around meetings|…"}`.
+ */
 export function FirstBuildCard({ attrs, locked }: CardProps) {
-  const sessionView = useSessionView()
-  const activeSessionId = useStore(sessionView.$storedId)
-  const targetSurface = sessionView.kind === 'tile' ? `tile:${activeSessionId}` : 'main'
-  const activeMessageId = useAuiState(state => state.message.id)
+  const view = useSessionView()
+  const storedId = useStore(view.$storedId)
+  const target = view.kind === 'tile' ? `tile:${storedId}` : 'main'
+  // The pick lives with the other answers, not in component state: the
+  // visible submit rebuilds the transcript and a local flag came back null,
+  // leaving every chip clickable after one had already been sent. A typed
+  // reply in the composer closes the card the same way a chip does.
+  const messageId = useAuiState(state => state.message.id)
 
-  const isAnsweredByComposer = answeredAfter(useStore(sessionView.$messages), activeMessageId)
+  const answeredInComposer = answeredAfter(useStore(view.$messages), messageId)
 
-  const committedStep =
+  const committed =
     useStore($onboardingAnswers)
       .committed.find(step => step.startsWith('first:'))
       ?.slice(6) ?? null
 
-  const activeSelection = committedStep ?? (isAnsweredByComposer ? '' : null)
+  const picked = committed ?? (answeredInComposer ? '' : null)
 
-  const uniqueCandidates = new Set<string>()
+  // The 60-character limit keeps an option on one chip. The dedupe is case-insensitive because models repeat
+  // themselves. Fewer than 2 usable options falls back to FALLBACK_OPTION, because the model's prose has already
+  // told the user to pick one below.
+  const seen = new Set<string>()
 
-  const candidateOptions = (attrs.options ?? '')
+  const parsed = (attrs.options ?? '')
     .split('|')
-    .map(opt => opt.trim().replace(/\s+/g, ' '))
-    .filter(opt => {
-      const lower = opt.toLowerCase()
+    .map(option => option.trim().replace(/\s+/g, ' '))
+    .filter(option => {
+      const key = option.toLowerCase()
 
-      if (opt.length === 0 || opt.length > 60 || uniqueCandidates.has(lower)) {
+      if (option.length === 0 || option.length > 60 || seen.has(key)) {
         return false
       }
 
-      uniqueCandidates.add(lower)
+      seen.add(key)
+
       return true
     })
     .slice(0, 4)
 
-  const finalOptionsList = candidateOptions.length < 2 ? [FALLBACK_SELECTION_PROMPT] : candidateOptions
+  const options = parsed.length < 2 ? [FALLBACK_OPTION] : parsed
 
-  const handleSelectOption = (chosenOption: string) => {
-    if (activeSelection !== null || locked) {
+  const pick = (option: string) => {
+    if (picked !== null || locked) {
       return
     }
 
-    if (requestComposerSubmit(chosenOption, { target: targetSurface })) {
-      markStepCommitted(`first:${chosenOption}`)
+    if (requestComposerSubmit(option, { target })) {
+      markStepCommitted(`first:${option}`)
     }
   }
 
   return (
     <div className="my-3 grid min-w-0 max-w-md gap-4" data-onboarding-card inert={locked || undefined}>
       <div className="flex min-w-0 max-w-full flex-wrap gap-2">
-        {finalOptionsList.map(optionText => (
-          <Chip
-            key={optionText}
-            label={optionText}
-            on={activeSelection === optionText}
-            onToggle={() => handleSelectOption(optionText)}
-            variant="pill"
-          />
+        {options.map(option => (
+          <Chip key={option} label={option} on={picked === option} onToggle={() => pick(option)} variant="pill" />
         ))}
       </div>
     </div>
   )
 }
 
+/**
+ * Moves the first build out of this chat. Setup emits
+ * `::onboarding{step="handoff" task="…" brief="…"}` once the task is decided. This card sets the request atom, and
+ * the wiring effect then creates a session on the user's default profile, seeds it, and moves the user there.
+ *
+ * The `first` step already settled what to build, so this card asks nothing and only reports the state of the handoff.
+ * The request atom and the accepted receipt stop a re-parse, a re-mount, or a relaunch from starting a second handoff,
+ * and a locked (replayed) transcript never starts one.
+ */
 export function HandoffCard({ attrs, locked }: CardProps) {
-  const sessionView = useSessionView()
-  const activeStoredId = useStore(sessionView.$storedId)
-  const activeRuntimeId = useStore(sessionView.$runtimeId)
-  const taskTitle = (attrs.task ?? '').trim().slice(0, 60)
-  const taskBrief = (attrs.brief ?? '').trim().slice(0, 240)
-  const handoffPlan = parseHandoffPlan(attrs.plan)
-  const handoffState = useStore($setupHandoff)
+  const view = useSessionView()
+  const storedId = useStore(view.$storedId)
+  const runtimeId = useStore(view.$runtimeId)
+  const task = (attrs.task ?? '').trim().slice(0, 60)
+  const brief = (attrs.brief ?? '').trim().slice(0, 240)
+  const plan = parseHandoffPlan(attrs.plan)
+  const state = useStore($setupHandoff)
 
-  const receiptStatus = useMemo(() => {
+  const receipt = useMemo(() => {
     try {
       return {
-        completed: Boolean(activeStoredId && readGuideHandoffReceipt(activeStoredId).receipt?.status === 'accepted'),
+        completed: !!storedId && readGuideHandoffReceipt(storedId).receipt?.status === 'accepted',
         error: null
       }
-    } catch (err) {
-      return { completed: false, error: String(err) }
+    } catch (error) {
+      return { completed: false, error: String(error) }
     }
-  }, [activeStoredId, handoffState?.phase])
+  }, [storedId, state?.phase])
 
-  const errorMessage = useStore($handoffError) ?? receiptStatus.error
-  const isReceiptCompleted = receiptStatus.completed
+  const error = useStore($handoffError) ?? receipt.error
+  const completed = receipt.completed
 
   useEffect(() => {
-    if (
-      !taskTitle ||
-      !taskBrief ||
-      locked ||
-      !activeStoredId ||
-      !activeRuntimeId ||
-      $setupHandoff.get() ||
-      isReceiptCompleted
-    ) {
+    if (!task || !brief || locked || !storedId || !runtimeId || $setupHandoff.get() || completed) {
       return
     }
 
-    let isDisposed = false
-    void resolveSessionOwner(activeStoredId)
+    let cancelled = false
+    void resolveSessionOwner(storedId)
       .then(owner => {
-        assertSessionOwnerResolved(owner, { method: 'onboarding.handoff', sessionId: activeStoredId })
+        assertSessionOwnerResolved(owner, { method: 'onboarding.handoff', sessionId: storedId })
 
-        if (!isDisposed) {
-          requestSetupHandoff(taskTitle, taskBrief, handoffPlan, {
+        if (!cancelled) {
+          requestSetupHandoff(task, brief, plan, {
+            storedId,
+            runtimeId,
             connectionId: isSessionOwnerRoute(owner) ? owner.connectionId : null,
-            profile: isSessionOwnerRoute(owner) ? owner.profile : owner || SETUP_PROFILE,
-            runtimeId: activeRuntimeId,
-            storedId: activeStoredId
+            profile: isSessionOwnerRoute(owner) ? owner.profile : owner || SETUP_PROFILE
           })
         }
       })
-      .catch(err => {
-        if (!isDisposed) {
-          $handoffError.set(String(err))
-          $setupHandoff.set({ brief: taskBrief, phase: 'error', plan: handoffPlan, task: taskTitle })
+      .catch(error => {
+        if (!cancelled) {
+          $handoffError.set(String(error))
+          $setupHandoff.set({ task, brief, plan, phase: 'error' })
         }
       })
 
     return () => {
-      isDisposed = true
+      cancelled = true
     }
-  }, [taskBrief, locked, handoffPlan, taskTitle, activeStoredId, activeRuntimeId, isReceiptCompleted])
+  }, [brief, locked, plan, task, storedId, runtimeId, completed])
 
-  if (!taskTitle || !taskBrief) {
+  if (!task || !brief) {
     return null
   }
 
-  const isFinished = handoffState?.phase === 'done' || (handoffState === null && isReceiptCompleted)
-  const hasFailed = handoffState?.phase === 'error' || errorMessage !== null
-  const displayTitle = handoffState?.sessionTitle ?? firstTaskTitle(taskTitle)
+  const settled = state?.phase === 'done' || (state === null && completed)
+  const failed = state?.phase === 'error' || error !== null
+  const title = state?.sessionTitle ?? firstTaskTitle(task)
 
-  const handleRetryHandoff = async () => {
-    if (handoffState?.phase !== 'error') {
+  const retry = async () => {
+    if (state?.phase !== 'error') {
       return
     }
 
     try {
-      if (receiptStatus.error && activeStoredId) {
-        quarantineHandoffReceipt(guideHandoffReceiptKey(activeStoredId))
+      if (receipt.error && storedId) {
+        quarantineHandoffReceipt(guideHandoffReceiptKey(storedId))
       }
 
-      if (!handoffState.guide && activeStoredId && activeRuntimeId) {
-        const ownerRecord = await resolveSessionOwner(activeStoredId)
-        assertSessionOwnerResolved(ownerRecord, { method: 'onboarding.handoff', sessionId: activeStoredId })
+      if (!state.guide && storedId && runtimeId) {
+        const owner = await resolveSessionOwner(storedId)
+        assertSessionOwnerResolved(owner, { method: 'onboarding.handoff', sessionId: storedId })
         $setupHandoff.set({
-          ...handoffState,
+          ...state,
           guide: {
-            connectionId: isSessionOwnerRoute(ownerRecord) ? ownerRecord.connectionId : null,
-            profile: isSessionOwnerRoute(ownerRecord) ? ownerRecord.profile : ownerRecord || SETUP_PROFILE,
-            runtimeId: activeRuntimeId,
-            storedId: activeStoredId
+            storedId,
+            runtimeId,
+            connectionId: isSessionOwnerRoute(owner) ? owner.connectionId : null,
+            profile: isSessionOwnerRoute(owner) ? owner.profile : owner || SETUP_PROFILE
           }
         })
       }
 
       retrySetupHandoff()
-    } catch (err) {
-      $handoffError.set(String(err))
+    } catch (error) {
+      $handoffError.set(String(error))
     }
   }
 
   return (
     <div className="my-3 flex max-w-md items-center gap-2 text-sm" data-onboarding-card>
-      <StatusDot live={!isFinished && !hasFailed} />
+      <StatusDot live={!settled && !failed} />
       <span className="text-(--ui-text-secondary)">
-        {hasFailed
-          ? (errorMessage ?? 'The first build could not be started. Retry to check its session.')
-          : isFinished
-            ? `${displayTitle} was started — find it in your sessions`
-            : `Opening ${displayTitle}\u2026`}
+        {failed
+          ? (error ?? 'The first build could not be started. Retry to check its session.')
+          : settled
+            ? `${title} was started — find it in your sessions`
+            : `Opening ${title}\u2026`}
       </span>
-      {handoffState?.phase === 'error' && (
-        <Button disabled={locked} onClick={() => void handleRetryHandoff()} size="sm" variant="text">
+      {state?.phase === 'error' && (
+        <Button disabled={locked} onClick={() => void retry()} size="sm" variant="text">
           Retry first build
         </Button>
       )}
@@ -209,44 +225,45 @@ export function HandoffCard({ attrs, locked }: CardProps) {
   )
 }
 
+/** The earlier steps are derived from this transcript on every render, so a re-mount cannot lose or repeat them. */
 export function ProgressCard({ attrs, locked }: CardProps) {
-  const sessionView = useSessionView()
-  const currentMessages = useStore(sessionView.$messages)
-  const currentMessageId = useAuiState(state => state.message.id)
-  const cardTitle = (attrs.title ?? '').trim() || 'Working on it'
+  const view = useSessionView()
+  const messages = useStore(view.$messages)
+  const messageId = useAuiState(state => state.message.id)
+  const title = (attrs.title ?? '').trim() || 'Working on it'
 
-  const messageIndex = currentMessages.findIndex(m => m.id === currentMessageId)
-  const precedingMessages = messageIndex < 0 ? [] : currentMessages.slice(0, messageIndex)
+  const index = messages.findIndex(message => message.id === messageId)
+  const previous = index < 0 ? [] : messages.slice(0, index)
 
-  const aggregatedSteps = precedingMessages.flatMap(msg => {
-    const rawDirectives = msg.parts.flatMap(p =>
-      p.type === 'text' ? (segmentTranscriptDirectives(p.text) ?? []) : []
+  const steps = previous.flatMap(message => {
+    const directives = message.parts.flatMap(part =>
+      part.type === 'text' ? (segmentTranscriptDirectives(part.text) ?? []) : []
     )
 
-    const latestDirective = rawDirectives
+    const progress = directives
       .filter(
-        seg =>
-          seg.kind === 'directive' &&
-          seg.directive.name === 'onboarding' &&
-          seg.directive.attrs.step === 'progress'
+        segment =>
+          segment.kind === 'directive' &&
+          segment.directive.name === 'onboarding' &&
+          segment.directive.attrs.step === 'progress'
       )
       .at(-1)
 
-    return latestDirective?.kind === 'directive'
-      ? [{ id: msg.id, title: latestDirective.directive.attrs.title?.trim() || 'Working on it' }]
+    return progress?.kind === 'directive'
+      ? [{ id: message.id, title: progress.directive.attrs.title?.trim() || 'Working on it' }]
       : []
   })
 
   return (
     <div className="my-3 grid max-w-md gap-1.5" data-onboarding-card>
-      {[...aggregatedSteps, { id: currentMessageId, title: cardTitle }].map(stepItem => {
-        const isCurrentStep = stepItem.id === currentMessageId
+      {[...steps, { id: messageId, title }].map(step => {
+        const current = step.id === messageId
 
         return (
-          <div className="flex items-center gap-2 text-sm" key={stepItem.id}>
-            <StatusDot live={isCurrentStep && locked} muted={!isCurrentStep} />
-            <span className={isCurrentStep ? 'text-(--ui-text-secondary)' : 'text-(--ui-text-quaternary)'}>
-              {isCurrentStep && locked ? `${stepItem.title}…` : stepItem.title}
+          <div className="flex items-center gap-2 text-sm" key={step.id}>
+            <StatusDot live={current && locked} muted={!current} />
+            <span className={current ? 'text-(--ui-text-secondary)' : 'text-(--ui-text-quaternary)'}>
+              {current && locked ? `${step.title}…` : step.title}
             </span>
           </div>
         )

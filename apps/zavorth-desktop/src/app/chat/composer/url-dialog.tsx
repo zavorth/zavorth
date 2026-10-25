@@ -31,21 +31,21 @@ export function UrlDialog({
   value: string
 }) {
   const { t } = useI18n()
-  const composerLocale = t.composer
-  const sanitizedValue = value.trim()
-  const isValidUrlStructure = sanitizedValue.length > 0 && URL_HINT.test(sanitizedValue)
+  const c = t.composer
+  const trimmed = value.trim()
+  const looksLikeUrl = trimmed.length > 0 && URL_HINT.test(trimmed)
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent bodyClassName="gap-5" className="max-w-md">
         <DialogHeader>
-          <DialogTitle icon={Globe}>{composerLocale.attachUrlTitle}</DialogTitle>
-          <DialogDescription>{composerLocale.attachUrlDesc}</DialogDescription>
+          <DialogTitle icon={Globe}>{c.attachUrlTitle}</DialogTitle>
+          <DialogDescription>{c.attachUrlDesc}</DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-4"
-          onSubmit={event => {
-            event.preventDefault()
+          onSubmit={e => {
+            e.preventDefault()
             onSubmit()
           }}
         >
@@ -54,15 +54,15 @@ export function UrlDialog({
               autoComplete="off"
               autoCorrect="off"
               inputMode="url"
-              onChange={event => onChange(event.target.value)}
-              placeholder={composerLocale.urlPlaceholder}
+              onChange={e => onChange(e.target.value)}
+              placeholder={c.urlPlaceholder}
               ref={inputRef}
               spellCheck={false}
               value={value}
             />
-            {sanitizedValue.length > 0 && !isValidUrlStructure && (
+            {trimmed.length > 0 && !looksLikeUrl && (
               <p className="text-xs text-muted-foreground/85">
-                {composerLocale.urlHintPre}
+                {c.urlHintPre}
                 <span className="font-mono">https://…</span>
               </p>
             )}
@@ -71,8 +71,8 @@ export function UrlDialog({
             <Button onClick={() => onOpenChange(false)} type="button" variant="ghost">
               {t.common.cancel}
             </Button>
-            <Button disabled={!isValidUrlStructure} type="submit">
-              {composerLocale.attach}
+            <Button disabled={!looksLikeUrl} type="submit">
+              {c.attach}
             </Button>
           </DialogFooter>
         </form>

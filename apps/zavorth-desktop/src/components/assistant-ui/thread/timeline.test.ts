@@ -1,11 +1,11 @@
-/**
- * Test suite: Timeline
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ownViewport } from './timeline'
 
+/**
+ * Several chat surfaces are mounted at once — side by side in a split, and
+ * stacked as kept-alive inactive tabs. A timeline scrolls its OWN thread.
+ */
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -28,13 +28,13 @@ describe('ownViewport', () => {
     expect(ownViewport(document.getElementById('timeline-workspace'))?.id).toBe('viewport-workspace')
   })
 
-  it('disregards a kept-alive tab that conforms to first', () => {
+  it('ignores a kept-alive tab that matches first', () => {
     document.body.innerHTML = surface('workspace', true) + surface('session-tile:b')
 
     expect(ownViewport(document.getElementById('timeline-session-tile:b'))?.id).toBe('viewport-session-tile:b')
   })
 
-  it('defaults to the document when there is no surface around it', () => {
+  it('falls back to the document when there is no surface around it', () => {
     document.body.innerHTML = '<div data-slot="aui_thread-viewport" id="viewport-lone"></div>'
 
     expect(ownViewport(null)?.id).toBe('viewport-lone')

@@ -1,20 +1,25 @@
 import { atom, computed, type ReadableAtom } from 'nanostores'
 
 const $toolDiffs = atom<Record<string, string>>({})
-const memoizedDiffSelectors = new Map<string, ReadableAtom<string>>()
 
-export function recordToolDiff(toolCallId: string, diffContent: string): void {
-  if (!toolCallId || !diffContent) {
+// Per-tool derived atoms, cached by toolCallId. A `ToolEntry` subscribes only
+// to its own id's diff, so recording a diff for one tool re-renders that one
+// row -- not every mounted tool row. computed() only notifies when the derived
+// string actually changes, so unrelated writes to the map are inert here.
+const inlineDiffCache = new Map<string, ReadableAtom<string>>()
+
+export function recordToolDiff(toolCallId: string, diff: string) {
+  if (!toolCallId || !diff) {
     return
   }
 
-  const currentDiffs = $toolDiffs.get()
+  const current = $toolDiffs.get()
 
-  if (currentDiffs[toolCallId] === diffContent) {
+  if (current[toolCallId] === diff) {
     return
   }
 
-  $toolDiffs.set({ ...currentDiffs, [toolCallId]: diffContent })
+  $toolDiffs.set({ ...current, [toolCallId]: diff })
 }
 
 export function getToolDiff(toolCallId: string): string {
@@ -22,12 +27,12 @@ export function getToolDiff(toolCallId: string): string {
 }
 
 export function $toolInlineDiff(toolCallId: string): ReadableAtom<string> {
-  let cachedAtom = memoizedDiffSelectors.get(toolCallId)
+  let cached = inlineDiffCache.get(toolCallId)
 
-  if (!cachedAtom) {
-    cachedAtom = computed($toolDiffs, diffs => (toolCallId ? diffs[toolCallId] || '' : ''))
-    memoizedDiffSelectors.set(toolCallId, cachedAtom)
+  if (!cached) {
+    cached = computed($toolDiffs, diffs => (toolCallId ? diffs[toolCallId] || '' : ''))
+    inlineDiffCache.set(toolCallId, cached)
   }
 
-  return cachedAtom
+  return cached
 }

@@ -55,7 +55,7 @@ export const dict = {
   "ui.sessionTurn.status.makingEdits": "Application des modifications",
   "ui.sessionTurn.status.runningCommands": "Exécution des commandes",
   "ui.sessionTurn.status.thinking": "Réflexion",
-  "ui.sessionTurn.status.thinkingWithTopic": "Réflexion - {{topic}}",
+  "ui.sessionTurn.status.thinkingWithTopic": "Réflexion ? {{topic}}",
   "ui.sessionTurn.status.gatheringThoughts": "Rassemblement des idées",
   "ui.sessionTurn.status.consideringNextSteps": "Examen des prochaines étapes",
 
@@ -157,18 +157,4 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Copier l'erreur",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
-  "ui.inlineSandbox.initializing": "Initialisation de l'environnement du widget...",
-  "ui.inlineSandbox.loadingComponents": "Chargement des composants visuels...",
-  "ui.inlineSandbox.preparingView": "Préparation de la vue interactive dynamique...",
-  "ui.inlineSandbox.defaultTitle": "Widget dynamique",
-  "ui.inlineSandbox.copied": "Copié",
-  "ui.inlineSandbox.copyCode": "Copier le code",
-  "ui.inlineSandbox.pinned": "Épinglé",
-  "ui.inlineSandbox.pin": "Épingler au tableau de bord",
-  "ui.dashboard.title": "Tableau de bord",
-  "ui.dashboard.pinnedCount": "{{count}} widgets épinglés",
-  "ui.dashboard.refresh": "Actualiser",
-  "ui.dashboard.emptyTitle": "Aucun widget épinglé pour le moment",
-  "ui.dashboard.emptyDescription": "Épinglez des widgets depuis le chat pour les voir ici.",
-  "ui.dashboard.unpin": "Désépingler"
 }

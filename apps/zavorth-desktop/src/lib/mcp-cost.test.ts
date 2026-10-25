@@ -1,7 +1,3 @@
-/**
- * Test suite: McpCost
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { estimateServerTokens, mcpServerUsagePrefix, sanitizeMcpNameComponent, serverUsageCount } from './mcp-cost'
@@ -13,15 +9,16 @@ describe('estimateServerTokens', () => {
       { name: 'b', schema_chars: 401 }
     ]
 
+    // 100 + ceil(100.25) = 100 + 101
     expect(estimateServerTokens({}, tools)).toBe(201)
   })
 
-  it('resolves null when no tool carries schema_chars (older backend)', () => {
+  it('returns null when no tool carries schema_chars (older backend)', () => {
     expect(estimateServerTokens({}, [{ name: 'a' }, { name: 'b', description: 'x' }])).toBe(null)
     expect(estimateServerTokens({}, [])).toBe(null)
   })
 
-  it('disregards invalid schema_chars values', () => {
+  it('ignores invalid schema_chars values', () => {
     expect(
       estimateServerTokens({}, [
         { name: 'a', schema_chars: 0 },
@@ -39,6 +36,7 @@ describe('estimateServerTokens', () => {
 
     expect(estimateServerTokens({ tools: { exclude: ['drop'] } }, tools)).toBe(10)
     expect(estimateServerTokens({ tools: { include: ['keep'] } }, tools)).toBe(10)
+    // Everything filtered out → no estimate rather than a misleading 0.
     expect(estimateServerTokens({ tools: { include: ['other'] } }, tools)).toBe(null)
   })
 })
@@ -69,12 +67,14 @@ describe('serverUsageCount', () => {
     expect(serverUsageCount('other', calls)).toBe(50)
   })
 
-  it('resolves 0 for servers with no analytics rows', () => {
+  it('returns 0 for servers with no analytics rows', () => {
     expect(serverUsageCount('ghost', calls)).toBe(0)
     expect(serverUsageCount('linear-app', {})).toBe(0)
   })
 
   it('does not cross server boundaries on underscore-heavy names', () => {
+    // `linear` must not swallow `linear_app`'s tools: the double-underscore
+    // delimiter after the sanitized server name is part of the prefix.
     expect(serverUsageCount('linear', calls)).toBe(0)
   })
 })

@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 const requiredFiles = [
-  'src/contracts/ZavorthAdaptiveLearningOsContract.ts',
-  'src/contracts/ZavorthAdaptiveLearningSemanticContract.ts',
+  'src/contracts/native/ZavorthAdaptiveLearningOsContract.ts',
+  'src/contracts/native/ZavorthAdaptiveLearningSemanticContract.ts',
   'src/services/ZavorthAdaptiveLearningOsService.ts',
   'src/services/ZavorthAdaptiveTechnicalSafetyScannerService.ts',
   'src/services/ZavorthAdaptiveSemanticClassifierService.ts',
@@ -22,8 +22,8 @@ for (const file of requiredFiles) {
 }
 
 const service = read('src/services/ZavorthAdaptiveLearningOsService.ts');
-const contract = read('src/contracts/ZavorthAdaptiveLearningOsContract.ts');
-const semanticContract = read('src/contracts/ZavorthAdaptiveLearningSemanticContract.ts');
+const contract = read('src/contracts/native/ZavorthAdaptiveLearningOsContract.ts');
+const semanticContract = read('src/contracts/native/ZavorthAdaptiveLearningSemanticContract.ts');
 const technicalScanner = read('src/services/ZavorthAdaptiveTechnicalSafetyScannerService.ts');
 const semanticClassifier = read('src/services/ZavorthAdaptiveSemanticClassifierService.ts');
 const multilingualRecall = read('src/services/ZavorthAdaptiveMultilingualRecallService.ts');

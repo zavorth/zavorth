@@ -1,7 +1,5 @@
 import '@xterm/xterm/css/xterm.css'
 
-import type { ReactElement } from 'react'
-
 import { Button } from '@/components/ui/button'
 import { KbdCombo } from '@/components/ui/kbd'
 import { Loader } from '@/components/ui/loader'
@@ -12,10 +10,14 @@ import { reportTerminalShell } from './terminals'
 import { useAgentTerminal } from './use-agent-terminal'
 import { useTerminalSession } from './use-terminal-session'
 
-const TERMINAL_INSTANCE_CONTAINER_CLASS =
-  'absolute inset-0 flex flex-col bg-(--ui-terminal-surface-background) px-2 pb-2 pt-0'
+// Absolute-stacked so inactive tabs keep layout size (a display:none host goes
+// 0×0 and renders garbled on re-show); visibility toggles which one is seen.
+const INSTANCE_CLASS = 'absolute inset-0 flex flex-col bg-(--ui-terminal-surface-background) px-2 pb-2 pt-0'
 
-const TERMINAL_HOST_ELEMENT_CLASS =
+// xterm host. The screen/viewport overrides matter for the DOM renderer (the
+// WebGL fast-path paints the canvas from ITheme.background instead) — both
+// resolve to the same token, so the two renderers can't disagree.
+const HOST_CLASS =
   'h-full min-h-0 overflow-hidden text-(--ui-text-secondary) [&_.xterm]:h-full [&_.xterm-screen]:bg-(--ui-terminal-surface-background)! [&_.xterm-viewport]:bg-(--ui-terminal-surface-background)!'
 
 interface TerminalInstanceProps {
@@ -27,6 +29,8 @@ interface TerminalInstanceProps {
   reviveBuffer?: string
 }
 
+/** One persistent xterm+PTY. Every open tab stays mounted (so its shell and
+ *  scrollback survive tab switches); only the active one is shown. */
 export function TerminalInstance({
   id,
   active,
@@ -34,22 +38,23 @@ export function TerminalInstance({
   onAddSelectionToChat,
   restoreCwd,
   reviveBuffer
-}: TerminalInstanceProps): ReactElement {
+}: TerminalInstanceProps) {
   const { t } = useI18n()
 
   const { addSelectionToChat, hostRef, selection, selectionStyle, status } = useTerminalSession({
-    active,
-    cwd,
     id,
+    cwd,
+    active,
     onAddSelectionToChat,
-    onShell: detectedShell => reportTerminalShell(id, detectedShell),
     restoreCwd,
-    reviveBuffer
+    reviveBuffer,
+    onShell: shell => reportTerminalShell(id, shell)
   })
 
   return (
     <div
-      className={cn(TERMINAL_INSTANCE_CONTAINER_CLASS, active ? 'visible' : 'invisible pointer-events-none')}
+      className={cn(INSTANCE_CLASS, active ? 'visible' : 'invisible pointer-events-none')}
+      // Focus-scope marker so isFocusWithin('[data-terminal]') can route ⌘W here.
       data-terminal=""
     >
       {status === 'starting' && (
@@ -80,7 +85,9 @@ export function TerminalInstance({
           </Button>
         </div>
       )}
-      <div className={TERMINAL_HOST_ELEMENT_CLASS} ref={hostRef} />
+      {/* Outer div paints the terminal inset; inner div is the xterm host so the
+          canvas sizes to the content area and p-2 stays as terminal padding. */}
+      <div className={HOST_CLASS} ref={hostRef} />
     </div>
   )
 }
@@ -91,19 +98,19 @@ interface AgentTerminalInstanceProps {
   procId: string
 }
 
-export function AgentTerminalInstance({
-  active,
-  id,
-  procId
-}: AgentTerminalInstanceProps): ReactElement {
+/** Read-only mirror of an agent background process — a write-only xterm streamed
+ *  live from the backend output (no PTY, no input). */
+export function AgentTerminalInstance({ active, id, procId }: AgentTerminalInstanceProps) {
   const { hostRef } = useAgentTerminal({ active, id, procId })
 
   return (
     <div
-      className={cn(TERMINAL_INSTANCE_CONTAINER_CLASS, active ? 'visible' : 'invisible pointer-events-none')}
+      className={cn(INSTANCE_CLASS, active ? 'visible' : 'invisible pointer-events-none')}
+      // Same focus-scope marker as the user terminal so isFocusWithin('[data-terminal]')
+      // routes ⌘W here and closes the focused agent tab (not a preview).
       data-terminal=""
     >
-      <div className={TERMINAL_HOST_ELEMENT_CLASS} ref={hostRef} />
+      <div className={HOST_CLASS} ref={hostRef} />
     </div>
   )
 }

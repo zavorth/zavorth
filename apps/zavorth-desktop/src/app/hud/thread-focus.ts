@@ -3,39 +3,47 @@ import { type RefObject, useEffect } from 'react'
 import { focusComposerInput } from '@/app/chat/composer/focus'
 import { RICH_INPUT_SLOT } from '@/app/chat/composer/rich-editor'
 
-const INTERACTIVE_TARGET_SELECTORS =
-  'a[href], button, input, textarea, select, [contenteditable], [role="button"], [role="link"]'
+const THREAD_INTERACTIVE = 'a[href], button, input, textarea, select, [contenteditable], [role="button"], [role="link"]'
 
+/**
+ * In HUD mode the band is for reading over another app — clicking a line is not
+ * leaving the composer. Without this, mousedown on the scrollback blurs the
+ * input, the band fades, and the focus ring vanishes mid-read.
+ */
 export function useHudThreadFocus(rootRef: RefObject<HTMLElement | null>): void {
   useEffect(() => {
-    const rootElement = rootRef.current
-    if (!rootElement) {
+    const root = rootRef.current
+
+    if (!root) {
       return
     }
 
-    const handlePointerDown = (evt: PointerEvent) => {
-      if (evt.button !== 0) {
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0) {
         return
       }
 
-      const eventTarget = evt.target
-      if (!(eventTarget instanceof Element)) {
+      const target = event.target
+
+      if (!(target instanceof Element)) {
         return
       }
 
-      if (!eventTarget.closest('[data-slot="composer-bounds"]')) {
+      if (!target.closest('[data-slot="composer-bounds"]')) {
         return
       }
 
-      if (eventTarget.closest(INTERACTIVE_TARGET_SELECTORS)) {
+      if (target.closest(THREAD_INTERACTIVE)) {
         return
       }
 
-      evt.preventDefault()
-      focusComposerInput(rootElement.querySelector<HTMLElement>(`[data-slot="${RICH_INPUT_SLOT}"]`))
+      event.preventDefault()
+
+      focusComposerInput(root.querySelector<HTMLElement>(`[data-slot="${RICH_INPUT_SLOT}"]`))
     }
 
-    rootElement.addEventListener('pointerdown', handlePointerDown, true)
-    return () => rootElement.removeEventListener('pointerdown', handlePointerDown, true)
+    root.addEventListener('pointerdown', onPointerDown, true)
+
+    return () => root.removeEventListener('pointerdown', onPointerDown, true)
   }, [rootRef])
 }

@@ -1,10 +1,5 @@
 import { ZavorthControlOperationsOverviewReaderBridgeService } from '../../../../../src/domain/surface/presentation/zavorthControl/ZavorthControlOperationsOverviewReaderBridgeService.js';
 
-// Contention budget: these suites build the full ZavorthControlService graph
-// (giant fixture + import graph). They take 1-2 minutes each even solo; under
-// full-group parallel workers the budget must cover starvation.
-jest.setTimeout(600000);
-
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
   <T>(input: unknown): T;

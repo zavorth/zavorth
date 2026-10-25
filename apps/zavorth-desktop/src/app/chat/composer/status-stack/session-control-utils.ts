@@ -7,6 +7,7 @@ interface SessionSliceStore<T> {
   listen(listener: () => void): () => void
 }
 
+/** Subscribe to one stable per-session store entry without reacting to other sessions' writes. */
 export function useSessionValue<T>(store: SessionSliceStore<T>, sessionId: string | null): T | undefined {
   const subscribe = useCallback((onChange: () => void) => store.listen(onChange), [store])
 
@@ -14,11 +15,11 @@ export function useSessionValue<T>(store: SessionSliceStore<T>, sessionId: strin
 }
 
 export interface ConfirmState {
-  confirmLabel?: string
+  title: string
   description: string
   destructive?: boolean
+  confirmLabel?: string
   onConfirm: () => Promise<void> | void
-  title: string
 }
 
 export function formatApproximateTime(targetTimestamp: number): string {
@@ -56,6 +57,7 @@ export function formatApproximateTime(targetTimestamp: number): string {
   return `~${days}d`
 }
 
+/** Formats a countdown precisely without exposing the user's local timezone. */
 export function formatHeartbeatCountdown(targetTimestamp: number, now = Date.now()): string {
   const targetMs = targetTimestamp > 1e11 ? targetTimestamp : targetTimestamp * 1000
   const remainingSeconds = Math.max(0, Math.ceil((targetMs - now) / 1000))

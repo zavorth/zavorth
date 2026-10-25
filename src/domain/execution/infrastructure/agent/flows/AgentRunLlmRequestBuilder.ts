@@ -22,7 +22,7 @@ import { formatAgentToolModelGuidance } from '../../../../../services/AgentToolM
 import { getProductSurfaceRuntime } from '../../../../../services/ZavorthProductSurfaceRuntimeService.js';
 import { ZavorthUniversalToolCallingAdapterService } from '../../../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
 import { ModelToolCallingCapabilityTracker } from '../../../../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
-import { resolveSurfaceCapabilityContext } from '../../../../../domain/channels/application/capabilities/SurfaceCapabilityGate.js';
+import { resolveSurfaceCapabilityContext } from '../../../../../channels/capabilities/SurfaceCapabilityGate.js';
 import { buildSurfaceCapabilitiesBlock } from '../../../../../services/DynamicSystemPromptService.js';
 import { filterToolsByCapabilityContext } from '../../../../../shared/runtime/agent/tools/ToolExposureProfile.js';
 import { readExplicitProviderSelection } from '../../../../../config/sections/providerConfig.js';

@@ -49,7 +49,7 @@ function ruleMarkers() {
     ['src/services/ZavorthLiveCanaryApplyGateRollbackDrillService.ts', ['checkpoint-9-live-canary-apply-gate-rollback-drill', 'ZavorthLiveCanaryExecutionAdapterReviewService', 'liveActionExecutorBundled: false', 'containsSensitiveTarget']],
     ['scripts/zavorth-live-canary-apply-gate.ts', ['--final-trigger', '--final-phrase', '--rollback-drill', '--default-final-phrase']],
     ['src/sdk/contracts.ts', ['ZavorthLiveCanaryApplyGateRollbackDrillContract']],
-    ['src/sdk/index.ts', ['ZavorthLiveCanaryApplyGateRollbackDrillService']],
+    ['src/sdk/public.ts', ['ZavorthLiveCanaryApplyGateRollbackDrillService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

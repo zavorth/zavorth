@@ -1,7 +1,3 @@
-/**
- * Test suite: SessionControl
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { $sessionControlBySession, clearAllSessionControl, type SessionControlSnapshot } from '@/store/session-control'

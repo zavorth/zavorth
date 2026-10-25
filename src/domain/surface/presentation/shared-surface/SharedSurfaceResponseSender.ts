@@ -5,4 +5,4 @@
  * implementations are unchanged; this old path keeps re-exporting them
  * forever (re-export contract).
  */
-export * from '../../../../gateways/SharedSurfaceResponseSender.js';
+export * from '../../../../gateways/channels/shared/SharedSurfaceResponseSender.js';

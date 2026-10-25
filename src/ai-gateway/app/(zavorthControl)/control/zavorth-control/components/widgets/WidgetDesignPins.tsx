@@ -12,11 +12,11 @@ import { CheckCircle2, Loader2, Sparkles, Undo2 } from 'lucide-react';
 import { CloseIcon } from './canvasStudioIcons.js';
 import {
   ZavorthMalleableElementEditor,
-} from '../../../../../../../presentation/surface/editor/ZavorthMalleableElementEditor.js';
+} from '../../../../../../../domain/surface/presentation/components/ZavorthMalleableElementEditor.js';
 import type {
   CanvasTransformMatrix,
   SelectedNodeTarget,
-} from '../../../../../../../presentation/surface/editor/ZavorthMalleableElementEditor.js';
+} from '../../../../../../../domain/surface/presentation/components/ZavorthMalleableElementEditor.js';
 import type { ZavorthGhostCursorState } from '../ZavorthGhostCursor.js';
 import type {
   CanvasDesignPin,

@@ -4,57 +4,75 @@ interface ActiveTerminalResizeOptions {
   onFit: () => void
 }
 
+/**
+ * Observe one visible xterm host.
+ *
+ * Inactive terminals never call this helper, so their preserved DOM/PTY stays
+ * mounted without paying for ResizeObserver delivery or FitAddon work. The
+ * first frame owns activation and ignores the observer's initial delivery;
+ * later resize bursts are coalesced to one fit per animation frame.
+ */
 export function observeActiveTerminalResize(
-  hostElement: HTMLElement,
+  host: HTMLElement,
   { fitOnActivate = true, onActivate, onFit }: ActiveTerminalResizeOptions
 ): () => void {
-  let isActivated = false
-  let pendingFrameHandle = 0
-  let isInitialResizeAcknowledged = false
-  let isObserverTerminated = false
+  let activated = false
+  let frame = 0
+  let initialResizeDelivered = false
+  let stopped = false
 
-  const triggerFitOnNextFrame = () => {
-    if (!isActivated || isObserverTerminated || pendingFrameHandle !== 0) {
+  const scheduleFit = () => {
+    if (!activated || stopped || frame !== 0) {
       return
     }
 
-    pendingFrameHandle = window.requestAnimationFrame(() => {
-      pendingFrameHandle = 0
-      if (!isObserverTerminated) {
+    frame = window.requestAnimationFrame(() => {
+      frame = 0
+
+      if (!stopped) {
         onFit()
       }
     })
   }
 
-  const resizeObserver = new ResizeObserver(() => {
-    if (!isInitialResizeAcknowledged) {
-      isInitialResizeAcknowledged = true
+  const observer = new ResizeObserver(() => {
+    // ResizeObserver's initial delivery is asynchronous in browsers and may
+    // arrive before OR after the activation rAF. Activation already fits the
+    // current box, so absorb that first delivery in either ordering.
+    if (!initialResizeDelivered) {
+      initialResizeDelivered = true
+
       return
     }
-    triggerFitOnNextFrame()
+
+    scheduleFit()
   })
 
-  resizeObserver.observe(hostElement)
+  observer.observe(host)
 
-  pendingFrameHandle = window.requestAnimationFrame(() => {
-    pendingFrameHandle = 0
-    if (isObserverTerminated) {
+  frame = window.requestAnimationFrame(() => {
+    frame = 0
+
+    if (stopped) {
       return
     }
 
-    isActivated = true
+    activated = true
+
     if (fitOnActivate) {
       onFit()
     }
+
     onActivate()
   })
 
   return () => {
-    isObserverTerminated = true
-    resizeObserver.disconnect()
-    if (pendingFrameHandle !== 0) {
-      window.cancelAnimationFrame(pendingFrameHandle)
-      pendingFrameHandle = 0
+    stopped = true
+    observer.disconnect()
+
+    if (frame !== 0) {
+      window.cancelAnimationFrame(frame)
+      frame = 0
     }
   }
 }

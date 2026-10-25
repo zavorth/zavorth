@@ -1,40 +1,33 @@
-:root {
-  --zavorth-wake-surface-pad: 5px;
-  --zavorth-wake-light-h: 28px;
-  --zavorth-wake-light-w: 120px;
-  --zavorth-wake-glow-primary: rgba(124, 58, 237, 0.62);
-  --zavorth-wake-border-subtle: rgba(216, 180, 254, 0.82);
-  --zavorth-wake-halo-sm: 0 0 10px rgba(124, 58, 237, 0.7);
-  --zavorth-wake-halo-lg: 0 0 24px rgba(168, 85, 247, 0.48);
-}
-
 .wake-indicator-surface {
-  position: relative;
-  display: flex;
   align-items: flex-start;
-  justify-content: center;
-  width: 100vw;
-  height: 100vh;
-  padding-top: var(--zavorth-wake-surface-pad);
   background: transparent;
+  display: flex;
+  height: 100vh;
+  justify-content: center;
+  padding-top: 5px;
   pointer-events: none;
+  width: 100vw;
 }
 
 .wake-indicator-light {
-  width: var(--zavorth-wake-light-w);
-  height: var(--zavorth-wake-light-h);
-  border-radius: 9999px;
-  border: 1px solid var(--zavorth-wake-border-subtle);
-  background: var(--zavorth-wake-glow-primary);
   backdrop-filter: blur(20px) saturate(1.2);
-  box-shadow: var(--zavorth-wake-halo-sm), var(--zavorth-wake-halo-lg);
+  background: rgba(124, 58, 237, 0.62);
+  border: 1px solid rgba(216, 180, 254, 0.82);
+  border-radius: 999px;
+  box-shadow:
+    0 0 10px rgba(124, 58, 237, 0.7),
+    0 0 24px rgba(168, 85, 247, 0.48);
+  height: 28px;
   opacity: 0;
   transform: scale(0.96);
-  transition: opacity 500ms ease-out, transform 500ms ease-out;
+  transition:
+    opacity 500ms ease-out,
+    transform 500ms ease-out;
+  width: 120px;
 }
 
 .wake-indicator-surface[data-state='detected'] .wake-indicator-light {
-  animation: zavorth-wake-pulse 2.5s ease-in-out infinite;
+  animation: wake-indicator-breathe 2.5s ease-in-out infinite;
 }
 
 .wake-indicator-surface[data-state='capturing'] .wake-indicator-light {
@@ -42,11 +35,13 @@
   transform: scale(1);
 }
 
-@keyframes zavorth-wake-pulse {
-  0%, 100% {
+@keyframes wake-indicator-breathe {
+  0%,
+  100% {
     opacity: 0.34;
     transform: scale(0.96);
   }
+
   50% {
     opacity: 0.94;
     transform: scale(1);
@@ -57,6 +52,7 @@
   .wake-indicator-light {
     transition: opacity 200ms ease-out;
   }
+
   .wake-indicator-surface[data-state='detected'] .wake-indicator-light {
     animation: none;
     opacity: 0.72;

@@ -3,96 +3,95 @@ import { atom } from 'nanostores'
 export type ApprovalMode = 'manual' | 'off' | 'smart'
 export type ApprovalModeRequester = (method: string, params?: Record<string, unknown>) => Promise<unknown>
 
-const VALID_APPROVAL_MODES = new Set<ApprovalMode>(['manual', 'smart', 'off'])
-const profileRevisions = new Map<string, number>()
-const authoritativeModes = new Map<string, ApprovalMode>()
+const APPROVAL_MODES = new Set<ApprovalMode>(['manual', 'smart', 'off'])
+const revisions = new Map<string, number>()
+const confirmedModes = new Map<string, ApprovalMode>()
 
 export const $approvalModes = atom<Record<string, ApprovalMode>>({})
 
-function getCanonicalProfileKey(profileIdentifier: string): string {
-  return profileIdentifier.trim() || 'default'
+function profileKey(profile: string): string {
+  return profile.trim() || 'default'
 }
 
-function bumpProfileRevision(profileIdentifier: string): number {
-  const current = (profileRevisions.get(profileIdentifier) ?? 0) + 1
-  profileRevisions.set(profileIdentifier, current)
-  return current
+function nextRevision(profile: string): number {
+  const revision = (revisions.get(profile) ?? 0) + 1
+  revisions.set(profile, revision)
+
+  return revision
 }
 
-function parseApprovalMode(inputCandidate: unknown): ApprovalMode {
-  const sanitized = String(inputCandidate ?? '').trim().toLowerCase() as ApprovalMode
-  return VALID_APPROVAL_MODES.has(sanitized) ? sanitized : 'manual'
+function normalizeApprovalMode(value: unknown): ApprovalMode {
+  const normalized = String(value ?? '')
+    .trim()
+    .toLowerCase() as ApprovalMode
+
+  return APPROVAL_MODES.has(normalized) ? normalized : 'manual'
 }
 
-export function approvalModeForProfile(profileIdentifier: string): ApprovalMode {
-  const key = getCanonicalProfileKey(profileIdentifier)
-  return $approvalModes.get()[key] ?? 'smart'
+export function approvalModeForProfile(profile: string): ApprovalMode {
+  return $approvalModes.get()[profileKey(profile)] ?? 'smart'
 }
 
-function updateLocalApprovalState(profileIdentifier: string, mode: ApprovalMode): void {
-  const key = getCanonicalProfileKey(profileIdentifier)
-  const currentStates = $approvalModes.get()
-  $approvalModes.set({ ...currentStates, [key]: mode })
+function cacheApprovalMode(profile: string, mode: ApprovalMode): void {
+  const key = profileKey(profile)
+  $approvalModes.set({ ...$approvalModes.get(), [key]: mode })
 }
 
-export function reconcileApprovalModeForProfile(profileIdentifier: string, remoteValue: unknown): ApprovalMode {
-  const key = getCanonicalProfileKey(profileIdentifier)
-  const resolvedMode = parseApprovalMode(remoteValue)
+export function reconcileApprovalModeForProfile(profile: string, value: unknown): ApprovalMode {
+  const key = profileKey(profile)
+  const mode = normalizeApprovalMode(value)
+  nextRevision(key)
+  confirmedModes.set(key, mode)
+  cacheApprovalMode(key, mode)
 
-  bumpProfileRevision(key)
-  authoritativeModes.set(key, resolvedMode)
-  updateLocalApprovalState(key, resolvedMode)
-
-  return resolvedMode
+  return mode
 }
 
 export async function syncApprovalModeForProfile(
-  gatewayRequester: ApprovalModeRequester,
-  profileIdentifier: string
+  requestGateway: ApprovalModeRequester,
+  profile: string
 ): Promise<ApprovalMode> {
-  const key = getCanonicalProfileKey(profileIdentifier)
-  const expectedRevision = bumpProfileRevision(key)
+  const key = profileKey(profile)
+  const revision = nextRevision(key)
+  const result = (await requestGateway('config.get', { key: 'approvals.mode' })) as { value?: string }
+  const mode = normalizeApprovalMode(result?.value)
 
-  const response = (await gatewayRequester('config.get', { key: 'approvals.mode' })) as { value?: string }
-  const parsed = parseApprovalMode(response?.value)
-
-  if (profileRevisions.get(key) === expectedRevision) {
-    authoritativeModes.set(key, parsed)
-    updateLocalApprovalState(key, parsed)
+  if (revisions.get(key) === revision) {
+    confirmedModes.set(key, mode)
+    cacheApprovalMode(key, mode)
   }
 
-  return parsed
+  return mode
 }
 
 export async function setApprovalModeForProfile(
-  gatewayRequester: ApprovalModeRequester,
-  profileIdentifier: string,
-  targetMode: ApprovalMode
+  requestGateway: ApprovalModeRequester,
+  profile: string,
+  mode: ApprovalMode
 ): Promise<ApprovalMode> {
-  const key = getCanonicalProfileKey(profileIdentifier)
-  const expectedRevision = bumpProfileRevision(key)
-
-  updateLocalApprovalState(key, targetMode)
+  const key = profileKey(profile)
+  const revision = nextRevision(key)
+  cacheApprovalMode(key, mode)
 
   try {
-    const response = (await gatewayRequester('config.set', {
+    const result = (await requestGateway('config.set', {
       key: 'approvals.mode',
-      value: targetMode
+      value: mode
     })) as { value?: string }
 
-    const verifiedMode = parseApprovalMode(response?.value)
+    const authoritative = normalizeApprovalMode(result?.value)
 
-    if (profileRevisions.get(key) === expectedRevision) {
-      authoritativeModes.set(key, verifiedMode)
-      updateLocalApprovalState(key, verifiedMode)
+    if (revisions.get(key) === revision) {
+      confirmedModes.set(key, authoritative)
+      cacheApprovalMode(key, authoritative)
     }
 
-    return verifiedMode
-  } catch (rejection) {
-    if (profileRevisions.get(key) === expectedRevision) {
-      const rollbackMode = authoritativeModes.get(key) ?? 'smart'
-      updateLocalApprovalState(key, rollbackMode)
+    return authoritative
+  } catch (error) {
+    if (revisions.get(key) === revision) {
+      cacheApprovalMode(key, confirmedModes.get(key) ?? 'smart')
     }
-    throw rejection
+
+    throw error
   }
 }

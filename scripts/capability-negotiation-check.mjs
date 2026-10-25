@@ -43,7 +43,7 @@ const rules = [
     target: 'AgentRunService writes run.metadata.capabilityNegotiation and creates approval before executor',
     files: [
       'src/runtime/agent/AgentRunService.ts',
-      'src/runtime/agent/AgentRunPlanningFlows.ts',
+      'src/domain/execution/infrastructure/agent/flows/AgentRunPlanningFlows.ts',
       'src/runtime/agent/index.ts',
       'tests/runtime/agent/AgentRunServiceCapabilityNegotiation.test.ts',
     ],

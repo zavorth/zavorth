@@ -1,107 +1,106 @@
-import { LOCALE_ENDONYMS, SUPPORTED_LOCALES, type SupportedLocale } from '@zavorth/shared/i18n'
+import { LOCALE_ENDONYMS } from '@zavorth/shared/i18n'
+
+import { normalize } from '@/lib/text'
 
 import type { BundledLocale, Locale } from './types'
 
 export const DEFAULT_LOCALE: Locale = 'en'
 
-const ENGLISH_NAMES: Record<SupportedLocale, string> = {
-  en: 'English',
-  pt: 'Portuguese',
-  es: 'Spanish',
-  zh: 'Simplified Chinese',
-  'zh-hant': 'Traditional Chinese',
-  ja: 'Japanese',
-  de: 'German',
-  fr: 'French',
-  ru: 'Russian',
-  ko: 'Korean',
-  it: 'Italian',
-  ar: 'Arabic',
-  tr: 'Turkish',
-  uk: 'Ukrainian',
-  af: 'Afrikaans',
-  ga: 'Irish',
-  hu: 'Hungarian',
-  bg: 'Bulgarian',
-  cs: 'Czech',
-  da: 'Danish',
-  fi: 'Finnish',
-  he: 'Hebrew',
-  hi: 'Hindi',
-  id: 'Indonesian',
-  ms: 'Malay',
-  nl: 'Dutch',
-  no: 'Norwegian',
-  phi: 'Filipino',
-  pl: 'Polish',
-  ro: 'Romanian',
-  sk: 'Slovak',
-  sv: 'Swedish',
-  th: 'Thai',
-  vi: 'Vietnamese',
-  bn: 'Bengali',
-  el: 'Greek',
-  fa: 'Persian'
-}
+export const LOCALE_OPTIONS = [
+  {
+    id: 'en',
+    name: LOCALE_ENDONYMS.en,
+    englishName: 'English',
+    configValue: 'en'
+  },
+  {
+    id: 'zh',
+    name: LOCALE_ENDONYMS.zh,
+    englishName: 'Simplified Chinese',
+    configValue: 'zh'
+  },
+  {
+    id: 'zh-hant',
+    name: LOCALE_ENDONYMS['zh-hant'],
+    englishName: 'Traditional Chinese',
+    configValue: 'zh-hant'
+  },
+  {
+    id: 'ja',
+    name: LOCALE_ENDONYMS.ja,
+    englishName: 'Japanese',
+    configValue: 'ja'
+  },
+  {
+    id: 'ar',
+    name: LOCALE_ENDONYMS.ar,
+    englishName: 'Arabic',
+    configValue: 'ar'
+  },
+  {
+    id: 'ru',
+    name: LOCALE_ENDONYMS.ru,
+    englishName: 'Russian',
+    configValue: 'ru'
+  }
+] as const satisfies readonly { configValue: string; englishName: string; id: Locale; name: string }[]
 
-export const LOCALE_OPTIONS = SUPPORTED_LOCALES.map(id => ({
-  id,
-  name: LOCALE_ENDONYMS[id] ?? id,
-  englishName: ENGLISH_NAMES[id] ?? id,
-  configValue: id
-})) as readonly { configValue: string; englishName: string; id: Locale; name: string }[]
-
+// `name` is the endonym (native name) shown in the picker so users recognize
+// their language regardless of the current UI language. No country flags:
+// languages are not countries. `englishName` is search-only (not shown) so an
+// English speaker can type "japanese"/"traditional" to filter the list.
 export const LOCALE_META: Record<Locale, { name: string; englishName: string }> = Object.fromEntries(
   LOCALE_OPTIONS.map(locale => [locale.id, { name: locale.name, englishName: locale.englishName }])
 ) as Record<Locale, { name: string; englishName: string }>
 
-/**
- * Standard ECMAScript BCP-47 locale parser without rigid keyword heuristics.
- * Correctly resolves OS and runtime tags such as 'pt-BR' -> 'pt', 'zh-TW' -> 'zh-hant', etc.
- */
-export function parseBcp47Locale(tag: string | null | undefined): Locale | null {
-  if (!tag || typeof tag !== 'string') {
-    return null
-  }
-
-  const clean = tag.trim().replace('_', '-')
-  if (!clean) {
-    return null
-  }
-
-  try {
-    const parsed = new Intl.Locale(clean)
-    const language = parsed.language.toLowerCase()
-
-    if (language === 'zh') {
-      const script = parsed.script?.toLowerCase()
-      const region = parsed.region?.toUpperCase()
-      if (script === 'hant' || (region && ['TW', 'HK', 'MO'].includes(region))) {
-        return 'zh-hant'
-      }
-      return 'zh'
-    }
-
-    if (language === 'fil' || language === 'tl') {
-      return 'phi'
-    }
-
-    if ((SUPPORTED_LOCALES as readonly string[]).includes(language)) {
-      return language as Locale
-    }
-
-    return null
-  } catch {
-    const base = clean.split('-')[0]?.toLowerCase()
-    if (base && (SUPPORTED_LOCALES as readonly string[]).includes(base)) {
-      return base as Locale
-    }
-    return null
-  }
+const LOCALE_ALIASES: Record<string, Locale> = {
+  en: 'en',
+  'en-us': 'en',
+  en_us: 'en',
+  zh: 'zh',
+  'zh-cn': 'zh',
+  zh_cn: 'zh',
+  'zh-hans': 'zh',
+  zh_hans: 'zh',
+  'zh-hans-cn': 'zh',
+  zh_hans_cn: 'zh',
+  'zh-tw': 'zh-hant',
+  zh_tw: 'zh-hant',
+  'zh-hk': 'zh-hant',
+  zh_hk: 'zh-hant',
+  'zh-mo': 'zh-hant',
+  zh_mo: 'zh-hant',
+  'zh-hant': 'zh-hant',
+  zh_hant: 'zh-hant',
+  'zh-hant-tw': 'zh-hant',
+  zh_hant_tw: 'zh-hant',
+  'zh-hant-hk': 'zh-hant',
+  zh_hant_hk: 'zh-hant',
+  ja: 'ja',
+  'ja-jp': 'ja',
+  ja_jp: 'ja',
+  ar: 'ar',
+  'ar-sa': 'ar',
+  ar_sa: 'ar',
+  'ar-ae': 'ar',
+  ar_ae: 'ar',
+  'ar-eg': 'ar',
+  ar_eg: 'ar',
+  arabic: 'ar',
+  العربية: 'ar',
+  ru: 'ru',
+  'ru-ru': 'ru',
+  ru_ru: 'ru',
+  'ru-by': 'ru',
+  'ru-kz': 'ru',
+  russian: 'ru',
+  'russian-russian': 'ru',
+  русский: 'ru',
+  руский: 'ru'
 }
 
 export function isLocale(value: unknown): value is Locale {
-  return typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value)
+  return typeof value === 'string' && LOCALE_OPTIONS.some(locale => locale.id === value)
 }
 
 export function normalizeLocale(value: unknown): Locale {
@@ -109,19 +108,28 @@ export function normalizeLocale(value: unknown): Locale {
     return DEFAULT_LOCALE
   }
 
-  return parseBcp47Locale(value) ?? DEFAULT_LOCALE
+  return LOCALE_ALIASES[normalize(value)] ?? DEFAULT_LOCALE
 }
 
 export function isSupportedLocaleValue(value: unknown): boolean {
-  if (typeof value !== 'string') {
-    return false
-  }
-
-  return parseBcp47Locale(value) != null
+  return typeof value === 'string' && LOCALE_ALIASES[normalize(value)] != null
 }
 
+/** OS tags can include regions absent from the picker aliases, such as ru-UA. */
 export function osPreferredLocale(tag: string | null | undefined): Locale | null {
-  return parseBcp47Locale(tag)
+  if (!tag) {
+    return null
+  }
+
+  const exact = LOCALE_ALIASES[normalize(tag)]
+
+  if (exact) {
+    return exact
+  }
+
+  const base = tag.split(/[-_]/)[0]
+
+  return (base && LOCALE_ALIASES[normalize(base)]) || null
 }
 
 /** An explicit choice must win even when it differs from the OS language. */
@@ -137,23 +145,10 @@ export function localeConfigValue(locale: Locale): string {
   return LOCALE_OPTIONS.find(item => item.id === locale)?.configValue ?? DEFAULT_LOCALE
 }
 
-export const BUNDLED_LOCALES: readonly BundledLocale[] = [
-  'en',
-  'pt',
-  'es',
-  'zh',
-  'zh-hant',
-  'ja',
-  'ar',
-  'ru',
-  'de',
-  'fr',
-  'it',
-  'ko'
-]
+export const BUNDLED_LOCALES: readonly BundledLocale[] = ['en', 'zh', 'zh-hant', 'ja', 'ar', 'ru']
 
 export function isBundledLocale(value: unknown): value is BundledLocale {
-  return typeof value === 'string' && (BUNDLED_LOCALES as readonly string[]).includes(value as BundledLocale)
+  return typeof value === 'string' && (BUNDLED_LOCALES as readonly string[]).includes(value)
 }
 
 const DYNAMIC_TAG_PATTERN = /^[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}$/

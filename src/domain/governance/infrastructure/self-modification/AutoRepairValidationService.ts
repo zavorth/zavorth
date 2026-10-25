@@ -271,7 +271,7 @@ export class AutoRepairValidationService {
 
       if (
         file.startsWith('src/telegram/') ||
-        file.startsWith('src/domain/channels/infrastructure/plugins/telegram/') ||
+        file.startsWith('src/domain/channels/infrastructure/transports/telegram/') ||
         file.startsWith('tests/telegram/') ||
         TELEGRAM_DOMAIN_FILES.has(file)
       ) {

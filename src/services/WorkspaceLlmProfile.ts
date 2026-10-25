@@ -4,7 +4,7 @@ import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from './WorkspaceTaskKin
 import { LlmRoleRoutingService, formatRoleTelemetry } from '../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { TaskRouteService } from '../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
 import type { TaskRouteEffort } from '../contracts/runtime/TaskRouteContract.js';
-import { resolveProviderDefaultModel } from '../domain/providers/catalog/UniversalProviderCatalog.js';
+import { resolveProviderDefaultModel } from './providers/catalog/UniversalProviderCatalog.js';
 
 export type WorkspaceLlmStrategy = {
   providerName: string;

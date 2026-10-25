@@ -12,8 +12,6 @@ import {
   CANONICAL_ROOTS,
   COMMAND_ALIASES,
 } from '../../domain/execution/infrastructure/commands/commandCatalog.js';
-import { localizedDescription } from '../../domain/execution/infrastructure/commands/CommandCopy.js';
-import type { UnifiedCommandDescriptor } from '../../domain/execution/infrastructure/commands/UnifiedCommandRegistry.js';
 import type {
   TerminalShellCommand,
   TerminalShellSectionId,
@@ -39,16 +37,11 @@ function humanizeCommandLabel(text: string): string {
     .join(' ');
 }
 
-/** Humanized title plus the argument hint: `Channels <name>`. */
-function rootUsageTitle(root: UnifiedCommandDescriptor): string {
-  const base = localizedDescription(root.descriptionKey);
-  return root.argsHint ? `${base} ${root.argsHint}` : base;
-}
-
-/** Subcommand palette title: `Channels Pair <name>`. */
-function subUsageTitle(descriptionKey: string, argsHint?: string): string {
-  const base = localizedDescription(descriptionKey);
-  return argsHint ? `${base} ${argsHint}` : base;
+function titleFromDescriptionKey(descriptionKey: string): string {
+  const tail = descriptionKey.split('.').slice(1).join(' ');
+  // Root keys end with a generic `description` segment; subcommand keys do not.
+  const withoutGeneric = tail.replace(/\bdescription\b/i, '').trim();
+  return humanizeCommandLabel(withoutGeneric || tail || descriptionKey);
 }
 
 function aliasesForRoot(rootId: string): string[] {
@@ -68,7 +61,7 @@ export function buildUcrTerminalShellCommands(): TerminalShellCommand[] {
     const section = UCR_GROUP_TO_SECTION[root.group] ?? 'chat';
     entries.push({
       id: `ucr.${root.name}`,
-      title: rootUsageTitle(root),
+      title: titleFromDescriptionKey(root.descriptionKey),
       command: `/${root.name}`,
       aliases: aliasesForRoot(root.id),
       section,
@@ -78,7 +71,7 @@ export function buildUcrTerminalShellCommands(): TerminalShellCommand[] {
     for (const sub of root.subcommands ?? []) {
       entries.push({
         id: `ucr.${root.name}.${sub.id}`,
-        title: subUsageTitle(sub.descriptionKey, sub.argsHint),
+        title: titleFromDescriptionKey(sub.descriptionKey),
         command: `/${root.name} ${sub.id}`,
         aliases: [],
         section,
@@ -88,27 +81,4 @@ export function buildUcrTerminalShellCommands(): TerminalShellCommand[] {
     }
   }
   return entries;
-}
-
-/**
- * Fuzzy palette filter — the `/` surface of the smart TUI. Matches command
- * text, aliases and titles (no natural-language layer: unknown intents fall
- * through to the governed agent loop, which owns LLM understanding).
- */
-export function filterTerminalShellPalette(
-  entries: readonly TerminalShellCommand[],
-  query: string,
-): TerminalShellCommand[] {
-  const token = String(query || '').trim().toLowerCase().replace(/^\//, '');
-  if (!token) {
-    return [...entries];
-  }
-  return entries.filter((entry) => {
-    const command = entry.command.replace(/^\//, '').toLowerCase();
-    const title = entry.title.toLowerCase();
-    return command.startsWith(token)
-      || command.startsWith(`${token} `)
-      || entry.aliases.some((alias) => alias.replace(/^\//, '').toLowerCase().startsWith(token))
-      || title.includes(token);
-  });
 }

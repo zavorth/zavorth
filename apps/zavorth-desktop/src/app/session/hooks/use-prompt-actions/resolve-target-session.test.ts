@@ -1,7 +1,3 @@
-/**
- * Test suite: ResolveTargetSession
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import { resolveTargetSessionId } from './resolve-target-session'
@@ -27,6 +23,9 @@ function deps(overrides: Partial<Parameters<typeof resolveTargetSessionId>[0]> =
 
 describe('resolveTargetSessionId', () => {
   it('resumes the routed stored session instead of minting a new one when the runtime binding is gone', async () => {
+    // The exact condition behind "/goal status says No active goal": the
+    // runtime binding was cleared (profile swap / reconnect / orphan-reap) but
+    // the durable route still names the chat carrying the goal.
     const createSession = vi.fn(async () => 'rt-brand-new-WRONG')
     const requestGateway = vi.fn(async () => ({ session_id: RECOVERED }))
 
@@ -63,6 +62,9 @@ describe('resolveTargetSessionId', () => {
   })
 
   it('rejects a stale runtime id the route does not bind to the targeted session', async () => {
+    // A stale ref left over from the previous profile must not capture the
+    // command — that runs it against another profile's session. The durable
+    // route outranks the ref here.
     const resolved = await resolveTargetSessionId(
       deps({
         activeRuntimeId: 'rt-wrong-profile',
@@ -93,7 +95,7 @@ describe('resolveTargetSessionId', () => {
     expect(requestGateway).not.toHaveBeenCalled()
   })
 
-  it('instantiates a session only for a genuine new-chat draft', async () => {
+  it('creates a session only for a genuine new-chat draft', async () => {
     const createSession = vi.fn(async () => 'rt-brand-new')
 
     const resolved = await resolveTargetSessionId(deps({ createSession }))
@@ -111,7 +113,7 @@ describe('resolveTargetSessionId', () => {
     expect(createSession).not.toHaveBeenCalled()
   })
 
-  it('resolves null rather than forking when a targeted durable session cannot be rebound', async () => {
+  it('returns null rather than forking when a targeted durable session cannot be rebound', async () => {
     const createSession = vi.fn(async () => 'rt-brand-new-WRONG')
 
     const requestGateway = vi.fn(async () => {

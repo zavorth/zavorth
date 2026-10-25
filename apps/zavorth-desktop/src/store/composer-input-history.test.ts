@@ -1,7 +1,3 @@
-/**
- * Test suite: ComposerInputHistory
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
@@ -16,6 +12,7 @@ import {
 const SESSION_A = 'session-a'
 const SESSION_B = 'session-b'
 
+// Newest-first user text ring, what the caller passes to browse*.
 const HISTORY = ['third', 'second', 'first']
 
 const MSG = (role: string, text: string) => ({ id: '', role, text })
@@ -25,7 +22,7 @@ beforeEach(() => {
 })
 
 describe('deriveUserHistory', () => {
-  it('resolves user messages newest-first with empty/whitespace skipped', () => {
+  it('returns user messages newest-first with empty/whitespace skipped', () => {
     const messages = [MSG('user', '   '), MSG('assistant', 'hi'), MSG('user', 'first'), MSG('user', 'second')]
 
     expect(deriveUserHistory(messages, m => m.text)).toEqual(['second', 'first'])
@@ -33,11 +30,11 @@ describe('deriveUserHistory', () => {
 })
 
 describe('browseBackward', () => {
-  it('resolves null when history is empty', () => {
+  it('returns null when history is empty', () => {
     expect(browseBackward(SESSION_A, '', [])).toBeNull()
   })
 
-  it('resolves the most recent entry on first press and saves the draft', () => {
+  it('returns the most recent entry on first press and saves the draft', () => {
     const result = browseBackward(SESSION_A, 'unsent draft', HISTORY)
 
     expect(result).toBe('third')
@@ -52,16 +49,23 @@ describe('browseBackward', () => {
   })
 
   it('uses caller-provided history, not a mirrored ring', () => {
+    // The store never owns the ring — the caller passes it every press.
+    // If the ring changes between presses (e.g. a new message was sent),
+    // the next press sees the updated ring and the cursor continues
+    // from where it was within it.
     expect(browseBackward(SESSION_A, '', ['youngest', 'older'])).toBe('youngest')
 
+    // Caller added a new message; ring is now [brand-new, youngest, older].
+    // Cursor was at 0, next press advances to 1 -> "youngest".
     expect(browseBackward(SESSION_A, '', ['brand-new', 'youngest', 'older'])).toBe('youngest')
 
+    // One more press -> "older".
     expect(browseBackward(SESSION_A, '', ['brand-new', 'youngest', 'older'])).toBe('older')
   })
 })
 
 describe('browseForward', () => {
-  it('resolves null when not browsing', () => {
+  it('returns null when not browsing', () => {
     expect(browseForward(SESSION_A, HISTORY)).toBeNull()
   })
 
@@ -116,11 +120,14 @@ describe('resetBrowseState', () => {
 
 describe('session switch behavior', () => {
   it('resets the previous session cursor and lets the new session derive its own ring', () => {
+    // Session A: user browsed into the past
     browseBackward(SESSION_A, '', HISTORY)
     expect(isBrowsingHistory(SESSION_A)).toBe(true)
 
+    // Caller switches to session B; resets A's browse state
     resetBrowseState(SESSION_A)
 
+    // Session B's ring is derived from B's messages, not A's
     const sessionBMessages = [MSG('user', 'hello-b'), MSG('user', 'world-b')]
     const sessionBHistory = deriveUserHistory(sessionBMessages, m => m.text)
 

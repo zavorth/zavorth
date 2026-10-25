@@ -73,7 +73,7 @@ function markersPresent() {
       'externalToolsHeldForReviewBeforeExposure',
     ]],
     ['src/sdk/contracts.ts', ['ZavorthDailyCapabilityFlowContract']],
-    ['src/sdk/index.ts', ['ZavorthDailyCapabilityFlowService']],
+    ['src/sdk/public.ts', ['ZavorthDailyCapabilityFlowService']],
     ['package.json', ['zavorth:daily-capability-flow:check']],
   ];
   const missing = [];

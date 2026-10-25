@@ -1,33 +1,35 @@
 import { atom, computed } from 'nanostores'
 
-const getSessionLookupKey = (sessionId: string | null | undefined): string => sessionId ?? ''
+const keyFor = (sessionId: string | null | undefined): string => sessionId ?? ''
 
 export const $providerWaitSessions = atom<Record<string, string>>({})
 
 export function sessionProviderWait(sessionId: null | string) {
-  return computed($providerWaitSessions, sessions => sessions[getSessionLookupKey(sessionId)] ?? '')
+  return computed($providerWaitSessions, sessions => sessions[keyFor(sessionId)] ?? '')
 }
 
 export function setSessionProviderWait(sessionId: string | null | undefined, text: string): void {
-  const sessionKey = getSessionLookupKey(sessionId)
-  const currentSessions = $providerWaitSessions.get()
-  const sanitizedText = text.trim()
+  const key = keyFor(sessionId)
+  const sessions = $providerWaitSessions.get()
+  const nextText = text.trim()
 
-  if (!sanitizedText) {
-    if (!(sessionKey in currentSessions)) {
+  if (!nextText) {
+    if (!(key in sessions)) {
       return
     }
-    const updated = { ...currentSessions }
-    delete updated[sessionKey]
-    $providerWaitSessions.set(updated)
+
+    const next = { ...sessions }
+    delete next[key]
+    $providerWaitSessions.set(next)
+
     return
   }
 
-  if (currentSessions[sessionKey] === sanitizedText) {
+  if (sessions[key] === nextText) {
     return
   }
 
-  $providerWaitSessions.set({ ...currentSessions, [sessionKey]: sanitizedText })
+  $providerWaitSessions.set({ ...sessions, [key]: nextText })
 }
 
 export function clearSessionProviderWait(sessionId: string | null | undefined): void {
@@ -38,33 +40,45 @@ export function clearAllProviderWaits(): void {
   $providerWaitSessions.set({})
 }
 
-export function providerWaitText(candidateText: string): string {
-  const content = candidateText.trim()
-  return /^(?:⏳|⚠|↻|⚙)\s*(?:waiting on|loading|processing prompt|no (?:output|response)|model returned)/i.test(content)
-    ? content
+/** Only the core's explained wait/reconnect frames belong in Desktop's status
+ * row. Generic kawaii spinner rewrites remain presentation noise. */
+export function providerWaitText(text: string): string {
+  const value = text.trim()
+
+  return /^(?:⏳|⚠|↻|⚙)\s*(?:waiting on|loading|processing prompt|no (?:output|response)|model returned)/i.test(value)
+    ? value
     : ''
 }
 
+/** Parse a managed-local progress frame into bar-renderable parts, or null
+ * for every other wait frame. Two shapes, both minted by the backend's
+ * _managed_local_load_notice (the percents are real — per-tensor load
+ * callback / live prefill counter — so a determinate bar is honest):
+ *   "⏳ loading <model> into memory — 43% …"  -> kind: 'load'
+ *   "⚙ processing prompt — 31%"               -> kind: 'prefill'
+ * A percentless prefill frame ("⚙ processing prompt") parses with
+ * percent: null and renders as label-only, no fake bar. */
 export function parseModelLoadWait(
   text: string
 ): null | { kind: 'load' | 'prefill'; model: string; percent: null | number } {
-  const content = text.trim()
+  const value = text.trim()
+  const load = /^⏳\s*loading\s+(.+?)\s+into memory\s+—\s+(\d{1,3})%/i.exec(value)
 
-  const loadPattern = /^⏳\s*loading\s+(.+?)\s+into memory\s+—\s+(\d{1,3})%/i.exec(content)
-  if (loadPattern) {
+  if (load) {
     return {
       kind: 'load',
-      model: loadPattern[1],
-      percent: Math.max(0, Math.min(100, Number(loadPattern[2])))
+      model: load[1],
+      percent: Math.max(0, Math.min(100, Number(load[2])))
     }
   }
 
-  const prefillPattern = /^⚙\s*processing prompt(?:\s+—\s+(\d{1,3})%)?/i.exec(content)
-  if (prefillPattern) {
+  const prefill = /^⚙\s*processing prompt(?:\s+—\s+(\d{1,3})%)?/i.exec(value)
+
+  if (prefill) {
     return {
       kind: 'prefill',
       model: '',
-      percent: prefillPattern[1] === undefined ? null : Math.max(0, Math.min(100, Number(prefillPattern[1])))
+      percent: prefill[1] === undefined ? null : Math.max(0, Math.min(100, Number(prefill[1])))
     }
   }
 

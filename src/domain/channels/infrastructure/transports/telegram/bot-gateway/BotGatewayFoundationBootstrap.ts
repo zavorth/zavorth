@@ -1,0 +1,223 @@
+import { logger } from '../../../../../../logger.js';
+import { Bot } from 'grammy';
+import { ChannelCommandParser } from '../../../../../../channels/commands/ChannelCommandParser.js';
+import { AudioHandler } from '../AudioHandler.js';
+import { VideoHandler } from '../../../../../../domain/channels/infrastructure/telegram/media/VideoHandler.js';
+import { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
+import { LogRepository } from '../../../../../../storage/LogRepository.js';
+import { LocalExecutor } from '../../../../../../execution/LocalExecutor.js';
+import { CodexExecutor } from '../../../../../../execution/CodexExecutor.js';
+import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
+import {
+  EXTERNAL_EXECUTOR_ID,
+  ExternalExecutor,
+} from '../../../../../../execution/ExternalExecutor.js';
+import { StitchExecutor } from '../../../../../../execution/StitchExecutor.js';
+import { GeminiCliExecutor } from '../../../../../../execution/GeminiCliExecutor.js';
+import { JulesExecutor } from '../../../../../../execution/JulesExecutor.js';
+import { SwarmExecutor } from '../../../../../../execution/SwarmExecutor.js';
+
+import { AiStudioExecutor } from '../../../../../../execution/AiStudioExecutor.js';
+import { GeminiManagedAgentExecutor } from '../../../../../../execution/GeminiManagedAgentExecutor.js';
+import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
+import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
+import { RemoteModeManager } from '../../../../../../services/RemoteModeManager.js';
+import { ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
+import { ZavorthBridgePromptService } from '../../../../../../services/ZavorthBridgePromptService.js';
+import { WslControlService } from '../../../../../../services/WslControlService.js';
+import { SystemCleanupService } from '../../../../../../services/SystemCleanupService.js';
+import { ChatCleanupService } from '../../../cleanup/ChatCleanupService.js';
+import { PermissionService } from '../../../../../../domain/security/application/services/PermissionService.js';
+import { SecurityLockService } from '../../../../../../domain/governance/application/services/SecurityLockService.js';
+import { FunGamesService } from '../../../../../../services/FunGamesService.js';
+import { WelcomeService } from '../../../../../../services/WelcomeService.js';
+import { AntiSpamService } from '../../../../../../services/AntiSpamService.js';
+import { MessageFilterService } from '../../../../../../services/MessageFilterService.js';
+import { WarnService } from '../../../../../../services/WarnService.js';
+import { GroupStatsService } from '../../../../../../services/GroupStatsService.js';
+import { RuntimeDiagnosticsService } from '../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
+import { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
+import { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
+import { WorkspaceCommandService } from '../../../../../../services/WorkspaceCommandService.js';
+import { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
+import { resolveSurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
+import type { ISurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
+import { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
+import { RuntimeProfileService } from '../../../../../../domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
+import { SupervisedRuntimeNotificationService } from '../../../../../../services/SupervisedRuntimeNotificationService.js';
+import { TelegramChannelContractService } from '../TelegramChannelContractService.js';
+import { createTelegramHoneypotMonitor } from './BotGatewayHoneypotBootstrap.js';
+import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
+import type { BotGatewayRuntimeOptions } from './BotGatewayBootstrapTypes.js';
+import type { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import type { ContextEngine } from '../../../../../../context-engine/ContextEngine.js';
+import type { LegacyUnifiedGatewayAdapter } from '../../../../../../context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { ZavorthAgentGateway } from '../../../../../../runtime/agent/index.js';
+import type { TelemetryRuntimeService } from '../../../../../../observability/telemetry/TelemetryRuntimeService.js';
+import type { HoneypotMonitor } from '../../../../../../monitoring/HoneypotMonitor.js';
+
+type BotGatewayFoundationTarget = {
+  telegramLiveEnabled: boolean;
+  bot: Bot;
+  parser: ChannelCommandParser;
+  audioHandler: AudioHandler;
+  videoHandler: VideoHandler;
+  zavorthBridgePreferenceStore: ZavorthBridgePreferenceStore;
+  echoOutputStage: EchoOutputStageService;
+  remoteModeManager: RemoteModeManager;
+  hostIdentityService: HostIdentityService;
+  zavorthBridgeControlService: ZavorthBridgeControlService;
+  zavorthBridgePromptService: ZavorthBridgePromptService;
+  runtimeComposition: RuntimeCompositionService;
+  contextEngine: ContextEngine | null;
+  legacyUnifiedGateway: LegacyUnifiedGatewayAdapter | null;
+  agentGateway: ZavorthAgentGateway | null;
+  runtimeProfileService: RuntimeProfileService;
+  capabilityLifecycleService: CapabilityLifecycleService;
+  telegramChannelContractService: TelegramChannelContractService;
+  telemetryRuntime: TelemetryRuntimeService;
+  supervisedRuntimeNotificationService: SupervisedRuntimeNotificationService;
+  surfaceIdentityService: ISurfaceProjection;
+  executionGateway: ExecutionGateway;
+  auditLogger: AuditLogger;
+  wslControl: WslControlService;
+  systemCleanup: SystemCleanupService;
+  chatCleanup: ChatCleanupService;
+  permissionService: PermissionService;
+  securityLock: SecurityLockService;
+  honeypot: HoneypotMonitor;
+  funGamesService: FunGamesService;
+  welcomeService: WelcomeService;
+  antiSpamService: AntiSpamService;
+  messageFilterService: MessageFilterService;
+  warnService: WarnService;
+  groupStatsService: GroupStatsService;
+  runtimeDiagnostics: RuntimeDiagnosticsService;
+  workspaceProfileService: WorkspaceProfileService;
+  workspaceCommandService: WorkspaceCommandService;
+  taskManager: TaskManager;
+  logRepo: LogRepository;
+};
+
+export function initializeBotGatewayFoundation(
+  gateway: BotGatewayFoundationTarget,
+  token: string,
+  logRepo: LogRepository,
+  runtimeComposition?: RuntimeCompositionService,
+  runtimeOptions?: BotGatewayRuntimeOptions,
+): void {
+  // Grammy rejects empty tokens at construction. When Telegram is not configured,
+  // still build BotGateway so the web control surface can boot; live polling must
+  // not start until a real TELEGRAM_BOT_TOKEN is present.
+  const resolvedToken = String(token || '').trim();
+  gateway.telegramLiveEnabled = resolvedToken.length > 0;
+  if (!gateway.telegramLiveEnabled) {
+    logger.warn(
+      'Telegram bot token is empty — control surface boots without live Telegram polling.',
+    );
+  }
+  gateway.bot = new Bot(
+    resolvedToken || '0:TELEGRAM_DISABLED_LOCAL_BOOT',
+  );
+  gateway.parser = new ChannelCommandParser();
+  gateway.audioHandler = new AudioHandler();
+  gateway.videoHandler = new VideoHandler(gateway.audioHandler);
+  gateway.zavorthBridgePreferenceStore = new ZavorthBridgePreferenceStore();
+  gateway.echoOutputStage = new EchoOutputStageService({
+    audioHandler: gateway.audioHandler,
+    preferenceStore: gateway.zavorthBridgePreferenceStore,
+  });
+  gateway.remoteModeManager = new RemoteModeManager();
+  gateway.hostIdentityService = new HostIdentityService();
+  gateway.zavorthBridgeControlService = new ZavorthBridgeControlService();
+  gateway.zavorthBridgePromptService = new ZavorthBridgePromptService(logRepo);
+  gateway.runtimeComposition = runtimeComposition || new RuntimeCompositionService();
+  gateway.contextEngine = runtimeOptions?.contextEngine || null;
+  gateway.legacyUnifiedGateway = runtimeOptions?.legacyUnifiedGateway || null;
+  gateway.agentGateway = runtimeOptions?.agentGateway || null;
+  gateway.runtimeProfileService =
+    runtimeOptions?.runtimeProfileService || new RuntimeProfileService();
+  gateway.capabilityLifecycleService =
+    runtimeOptions?.capabilityLifecycleService ||
+    new CapabilityLifecycleService({
+      runtimeProfileService: gateway.runtimeProfileService,
+    });
+  gateway.telegramChannelContractService =
+    runtimeOptions?.telegramChannelContractService || new TelegramChannelContractService();
+  gateway.telemetryRuntime = gateway.runtimeComposition.getTelemetryRuntime();
+  gateway.supervisedRuntimeNotificationService =
+    new SupervisedRuntimeNotificationService();
+  gateway.surfaceIdentityService = resolveSurfaceProjection();
+
+  gateway.executionGateway = new ExecutionGateway(
+    logRepo,
+    undefined,
+    undefined,
+    gateway.telemetryRuntime,
+  );
+  gateway.executionGateway.setHostIdentityService(gateway.hostIdentityService);
+  gateway.executionGateway.registerExecutor('local', new LocalExecutor());
+  gateway.executionGateway.registerExecutor('local_executor', new LocalExecutor());
+  gateway.executionGateway.registerExecutor('codex', new CodexExecutor());
+  const externalExecutor = new ExternalExecutor();
+  gateway.executionGateway.registerExecutor(EXTERNAL_EXECUTOR_ID, externalExecutor);
+  gateway.executionGateway.registerExecutor(
+    'gemini_cli',
+    new GeminiCliExecutor(),
+  );
+  gateway.executionGateway.registerExecutor('aistudio', new AiStudioExecutor());
+  gateway.executionGateway.registerExecutor('gemini_managed_agent', new GeminiManagedAgentExecutor());
+  gateway.executionGateway.registerExecutor(
+    'jules',
+    new JulesExecutor(),
+  );
+  gateway.executionGateway.registerExecutor('stitch', new StitchExecutor());
+  gateway.executionGateway.registerExecutor(
+    'swarm',
+    new SwarmExecutor(
+      gateway.runtimeComposition.getLlmRuntime(),
+    ),
+  );
+
+  gateway.auditLogger = ServiceRegistry.has(ServiceTokens.OperatorAuditLogger)
+    ? ServiceRegistry.get(ServiceTokens.OperatorAuditLogger)
+    : new AuditLogger();
+  gateway.auditLogger
+    .init()
+    .catch((error: Error) =>
+      logger.error('AuditLogger init error:', error.message),
+    );
+
+  gateway.wslControl = ServiceRegistry.has(ServiceTokens.OperatorWslControlService)
+    ? ServiceRegistry.get(ServiceTokens.OperatorWslControlService)
+    : new WslControlService();
+  gateway.systemCleanup = new SystemCleanupService();
+  gateway.chatCleanup = new ChatCleanupService();
+  gateway.permissionService = ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
+    ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)
+    : new PermissionService(
+      undefined,
+      gateway.telemetryRuntime,
+    );
+  gateway.securityLock = ServiceRegistry.has(ServiceTokens.OperatorSecurityLockService)
+    ? ServiceRegistry.get(ServiceTokens.OperatorSecurityLockService)
+    : new SecurityLockService();
+  gateway.honeypot = createTelegramHoneypotMonitor(gateway);
+  gateway.honeypot.start();
+
+  gateway.funGamesService = new FunGamesService();
+  gateway.welcomeService = new WelcomeService();
+  gateway.antiSpamService = new AntiSpamService();
+  gateway.messageFilterService = new MessageFilterService();
+  gateway.warnService = new WarnService();
+  gateway.groupStatsService = new GroupStatsService();
+  gateway.runtimeDiagnostics = ServiceRegistry.has(ServiceTokens.RuntimeDiagnosticsService)
+    ? ServiceRegistry.get(ServiceTokens.RuntimeDiagnosticsService)
+    : new RuntimeDiagnosticsService(
+      gateway.taskManager,
+      gateway.logRepo,
+    );
+  gateway.workspaceProfileService = new WorkspaceProfileService();
+  gateway.workspaceCommandService = new WorkspaceCommandService();
+}

@@ -1,10 +1,9 @@
 // Android Version script supports Zavorth repository automation.
-import { resolveAndroidVersion } from "./lib/android-version.ts";
-import { parseVersionQueryArgs } from "./lib/version-script-args.ts";
+import { parseVersionQueryArgs, resolveAndroidVersion } from "./lib/android-version.ts";
 
 function printUsage(): void {
   process.stdout.write(
-    "Usage: node --import tsx scripts/android-version.ts [--json|--shell] [--field name] [--root dir]\n\n",
+    "Usage: node --import tsx scripts/android-version.ts [--json|--shell] [--field canonicalVersion|versionCode|versionFilePath] [--root dir]\n\n",
   );
 }
 

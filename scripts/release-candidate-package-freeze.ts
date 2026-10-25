@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ReleaseCandidatePackageFreezeService } from '../src/services/ReleaseCandidatePackageFreezeService.js';
+import { ReleaseCandidatePackageFreezeService } from '../src/domain/governance/infrastructure/release/ReleaseCandidatePackageFreezeService.js';
 
 const asJson = process.argv.includes('--json');
 const requireFrozen = process.argv.includes('--require-frozen');

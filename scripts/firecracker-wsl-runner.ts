@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { FirecrackerSandboxRuntime } from '../src/services/sandbox/FirecrackerSandboxRuntime.js';
+import { FirecrackerSandboxRuntime } from '../src/domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
 
 type StatusPayload = {
   mode: 'status';

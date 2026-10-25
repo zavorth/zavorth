@@ -1,7 +1,3 @@
-/**
- * Test suite: PlaybackHotkey
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { shouldIgnorePlaybackHotkey } from './playback-hotkey'
@@ -15,7 +11,7 @@ describe('shouldIgnorePlaybackHotkey', () => {
     expect(shouldIgnorePlaybackHotkey(spaceOn(document.body), document.body)).toBe(false)
   })
 
-  it('disregards Space on a focused Radix menu item (div[role=menuitem] inside role=menu)', () => {
+  it('ignores Space on a focused Radix menu item (div[role=menuitem] inside role=menu)', () => {
     const menu = document.createElement('div')
     menu.setAttribute('role', 'menu')
     const item = document.createElement('div')

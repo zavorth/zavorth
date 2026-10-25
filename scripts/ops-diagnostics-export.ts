@@ -2,7 +2,7 @@
 import { asErrorLike } from '../src/utils/errorLike';
 
 import path from 'path';
-import { DiagnosticsExporterService } from '../src/services/DiagnosticsExporterService.js';
+import { DiagnosticsExporterService } from '../src/domain/governance/infrastructure/health/DiagnosticsExporterService.js';
 
 function readFlexibleStringFlag(argv: string[], name: string): string | null {
   const prefix = `--${name}=`;

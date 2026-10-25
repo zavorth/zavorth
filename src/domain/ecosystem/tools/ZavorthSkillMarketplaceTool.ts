@@ -22,14 +22,12 @@ import { SkillWorkerDiscoveryService } from '../../../services/SkillWorkerDiscov
 import { WorkerMeshService } from '../../../services/WorkerMeshService.js';
 import { SkillRegistryOpsService } from '../../../services/SkillRegistryOpsService.js';
 import { getTrustedSkillGitDomains } from '../skills/marketplace/SkillGitRegistry.js';
-import { CREDENTIAL_HONESTY_INSTRUCTION } from '../../../security/CredentialHonestyInstruction.js';
 
 export class ZavorthSkillMarketplaceTool extends BaseTool {
   public readonly name = 'zavorth_skill_marketplace';
 
   public readonly description =
-    'Skill Marketplace — discover, preview, install (with consent), publish, and manage Zavorth skills. Preferred install flow: action=preview then action=install with consent=true. Sources: Git, zip/tarball, npm, registries, local paths. Brand-agnostic. '
-    + CREDENTIAL_HONESTY_INSTRUCTION;
+    'Skill Marketplace — discover, preview, install (with consent), publish, and manage Zavorth skills. Preferred install flow: action=preview then action=install with consent=true. Sources: Git, zip/tarball, npm, registries, local paths. Brand-agnostic.';
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',

@@ -150,7 +150,7 @@ function exists(rel) {
       '--input-type=module',
       '-e',
       `
-      import { selectLatestProof } from './src/services/control/ControlTrustLoopModel.ts';
+      import { selectLatestProof } from './src/domain/surface/application/services/control/ControlTrustLoopModel.ts';
       const n = 5000;
       const events = Array.from({ length: n }, (_, i) => ({
         id: 'p' + i,
@@ -188,7 +188,7 @@ function exists(rel) {
       tsx,
       '-e',
       `
-      import { selectLatestProof } from './src/services/control/ControlTrustLoopModel.ts';
+      import { selectLatestProof } from './src/domain/surface/application/services/control/ControlTrustLoopModel.ts';
       const n = 5000;
       const events = Array.from({ length: n }, (_, i) => ({
         id: 'p' + i, runId: null, kind: 'chat', surface: 'cli', title: 'T' + i, summary: 'S',

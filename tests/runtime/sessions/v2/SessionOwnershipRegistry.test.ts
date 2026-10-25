@@ -1,4 +1,4 @@
-import { SessionGarbageCollector } from '../../../../src/domain/execution/infrastructure/sessions/v2/SessionGarbageCollector';
+import { SessionGarbageCollector } from '../../../../src/runtime/sessions/v2/SessionGarbageCollector.js';
 import { SessionRegistryService } from '../../../../src/runtime/sessions/v2/SessionRegistryService.js';
 
 function createIdFactory() {

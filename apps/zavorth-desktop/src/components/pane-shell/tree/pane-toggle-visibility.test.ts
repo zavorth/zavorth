@@ -1,7 +1,3 @@
-/**
- * Test suite: PaneToggleVisibility
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { atom } from 'nanostores'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -18,9 +14,19 @@ import {
   togglePaneVisible
 } from './store'
 
+// The bug class, across EVERY pane kind — not just the terminal she reported.
+//
+// A toggle that flips its own boolean diverges from the tree the moment
+// anything else moves the pane: stacked behind a sibling tab, folded into a
+// minimized zone, closed with ⌘W. The store then says "open" while nothing is
+// on screen, the press re-asserts a value it already held, and the key reads
+// as dead. Same shape for the COLLAPSE-style tool panels (terminal, logs) and
+// the HIDE-style panes (files, review) — proven here with one table.
 
 const disposers: (() => void)[] = []
 
+/** Bind through the REAL production function, with the closer/opener pair the
+ *  controller gives it. */
 function bindVisibility(paneId: string, $open: ReturnType<typeof atom<boolean>>) {
   bindPaneVisibility(
     paneId,
@@ -60,6 +66,8 @@ describe('a hide-style pane stacked behind a sibling tab', () => {
     const $review = atom(true)
     bindVisibility('review', $review)
 
+    // The column is open but showing FILES, so the diff is not on screen —
+    // and $reviewOpen is true, which is what made ⌘G a no-op.
     expect(isPaneVisible('review')).toBe(false)
 
     togglePaneVisible('review')
@@ -105,6 +113,8 @@ describe('the toggle round-trip', () => {
 
     togglePaneVisible('files')
 
+    // Close routes through the registered closer, so the pane's own toggle
+    // store stays truthful rather than being bypassed by a tree edit.
     expect($files.get()).toBe(false)
     expect(isPaneVisible('files')).toBe(false)
 

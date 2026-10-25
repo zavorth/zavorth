@@ -47,8 +47,6 @@ const CHECK_COMMANDS = [
   ['lifecycle-hooks', 'node', ['scripts/zavorth-mnemos-lifecycle-hooks-check.mjs']],
   ['lint', 'node', ['scripts/zavorth-mnemos-lint-check.mjs']],
   ['procedural', 'node', ['scripts/zavorth-mnemos-procedural-memory-check.mjs']],
-  ['memory-ux', 'node', ['scripts/zavorth-mnemos-memory-ux-check.mjs']],
-  ['zavorthControl-home', 'node', ['scripts/zavorth-control-experience-home-check.mjs']],
   ['secrets', process.platform === 'win32' ? 'cmd.exe' : 'npm', process.platform === 'win32' ? ['/d', '/s', '/c', 'npm run security:secrets --silent'] : ['run', 'security:secrets', '--silent']],
 ] as const;
 

@@ -1,5 +1,6 @@
 import type { MutableRefObject } from 'react'
 
-export function setMutableRef<T>(referenceContainer: MutableRefObject<T>, nextValue: T): void {
-  referenceContainer.current = nextValue
+/** Imperative ref write — extracted so react-compiler doesn't flag hook-arg refs. */
+export function setMutableRef<T>(ref: MutableRefObject<T>, value: T) {
+  ref.current = value
 }

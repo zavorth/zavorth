@@ -8,7 +8,7 @@ import type {
   ChannelMeshSnapshot,
   ChannelMeshSnapshotEntry,
 } from '../../../../contracts/ChannelMeshContract.js';
-import { ChannelPolicyManager } from '../../../../domain/channels/application/policies/ChannelPolicyManager.js';
+import { ChannelPolicyManager } from '../../../../channels/policies/ChannelPolicyManager.js';
 import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
 import { getChannelSetupGuidanceRegistry } from '../setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { getChannelSetupActionHint } from '../setup-guidance/ChannelSetupGuidanceContract.js';

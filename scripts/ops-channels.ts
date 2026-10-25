@@ -3,14 +3,14 @@
 // Loads the builtin channel transport boot so every channel has declared
 // its own setup guidance before the catalog/apply flows below consult
 // the setup guidance registry.
-import '../src/domain/channels/infrastructure/transports/registerBuiltinChannels.js';
+import '../src/gateways/channels/registerBuiltinChannels.js';
 
 import {
   ChannelSetupGuideService,
   type ChannelSetupApplyInput,
   type ChannelSetupChannelId,
   type ChannelSetupMode,
-} from '../src/services/ChannelSetupGuideService.js';
+} from '../src/domain/channels/infrastructure/setup-guide/ChannelSetupGuideService.js';
 
 type ParsedArgs = {
   json: boolean;

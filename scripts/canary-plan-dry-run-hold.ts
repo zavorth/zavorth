@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { CanaryPlanDryRunHoldService } from '../src/services/CanaryPlanDryRunHoldService.js';
+import { CanaryPlanDryRunHoldService } from '../src/domain/governance/infrastructure/release/CanaryPlanDryRunHoldService.js';
 
 const asJson = process.argv.includes('--json');
 const requireDryRunReady = process.argv.includes('--require-dry-run-ready');

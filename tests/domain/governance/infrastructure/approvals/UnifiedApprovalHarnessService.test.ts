@@ -8,7 +8,7 @@ import {
   type MandateWorkspaceLimits,
 } from '../../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { GrantVaultSqliteStore } from '../../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import { SystemLifecycleBus } from '../../../../../src/services/lifecycle/SystemLifecycleBus.js';
+import { SystemLifecycleBus } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
 import { OrderedApprovalQueueService } from '../../../../../src/application/governance/OrderedApprovalQueueService.js';
 import { ApprovalCoordinator } from '../../../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 

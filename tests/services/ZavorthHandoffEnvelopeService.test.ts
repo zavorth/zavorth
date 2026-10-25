@@ -62,7 +62,7 @@ describe('ZavorthHandoffEnvelopeService', () => {
     });
 
     const serialized = JSON.stringify(snapshot);
-    expect(serialized).toContain('[REDACTED_SECRET]');
+    expect(serialized).toContain('[redacted-secret]');
     expect(serialized).not.toContain('should-not-leak');
     expect(serialized).not.toContain('super-secret-token-value');
   });

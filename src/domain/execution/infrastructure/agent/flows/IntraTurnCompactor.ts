@@ -73,68 +73,6 @@ export class IntraTurnCompactor {
         return msg;
       }
 
-      // Compact older widget tool responses
-      if (
-        msg.role === 'tool' &&
-        (msg.name === 'zavorth_show_widget' || msg.name === 'show_widget') &&
-        msg.content &&
-        msg.content.length > 250
-      ) {
-        clearedCount++;
-        try {
-          const parsed = JSON.parse(msg.content);
-          const compactData = {
-            success: parsed.success ?? true,
-            widgetId: parsed.widgetId || parsed.data?.widgetId,
-            title: parsed.title || parsed.data?.title,
-            template: parsed.template || parsed.data?.template,
-            summary: '[PrismUI widget rendering complete and state retained in store]',
-          };
-          return {
-            ...msg,
-            content: JSON.stringify(compactData),
-          };
-        } catch {
-          // Fall through to general tool output compaction
-        }
-      }
-
-      // Compact older assistant tool-calls containing heavy widget_code
-      if (msg.role === 'assistant' && msg.toolCalls && msg.toolCalls.length > 0) {
-        let modified = false;
-        const compactedCalls = msg.toolCalls.map((tc) => {
-          const fnName = tc.function?.name;
-          const fnArgs = tc.function?.arguments;
-          if (
-            (fnName === 'zavorth_show_widget' || fnName === 'show_widget') &&
-            fnArgs
-          ) {
-            try {
-              const argsObj = JSON.parse(fnArgs);
-              if (argsObj.widget_code && String(argsObj.widget_code).length > 200) {
-                clearedCount++;
-                modified = true;
-                argsObj.widget_code = `[COMPACTED_WIDGET_CODE title="${argsObj.title || 'Widget'}" template="${argsObj.template || 'macro'}" length=${String(argsObj.widget_code).length} chars]`;
-                return {
-                  ...tc,
-                  function: {
-                    ...tc.function,
-                    arguments: JSON.stringify(argsObj),
-                  },
-                };
-              }
-            } catch {
-              // Ignore parse error
-            }
-          }
-          return tc;
-        });
-
-        if (modified) {
-          msg = { ...msg, toolCalls: compactedCalls };
-        }
-      }
-
       // Compact older tool output responses that exceed threshold
       if (msg.role === 'tool' && msg.content && msg.content.length > largeThreshold) {
         clearedCount++;

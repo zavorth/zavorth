@@ -156,18 +156,4 @@ export const dict = {
   "ui.toolErrorCard.copyError": "エラーをコピー",
   "ui.message.duration.seconds": "{{count}}秒",
   "ui.message.duration.minutesSeconds": "{{minutes}}分 {{seconds}}秒",
-  "ui.inlineSandbox.initializing": "ウィジェット環境を初期化中...",
-  "ui.inlineSandbox.loadingComponents": "ビジュアルコンポーネントを読み込み中...",
-  "ui.inlineSandbox.preparingView": "動的インタラクティブビューを準備中...",
-  "ui.inlineSandbox.defaultTitle": "動的ウィジェット",
-  "ui.inlineSandbox.copied": "コピーしました",
-  "ui.inlineSandbox.copyCode": "コードをコピー",
-  "ui.inlineSandbox.pinned": "ピン留め済み",
-  "ui.inlineSandbox.pin": "ダッシュボードにピン留め",
-  "ui.dashboard.title": "ダッシュボード",
-  "ui.dashboard.pinnedCount": "{{count}}件のウィジェットがピン留めされています",
-  "ui.dashboard.refresh": "更新",
-  "ui.dashboard.emptyTitle": "ピン留めされたウィジェットはまだありません",
-  "ui.dashboard.emptyDescription": "チャットからウィジェットをピン留めすると、ここに表示されます。",
-  "ui.dashboard.unpin": "ピン留め解除"
 }

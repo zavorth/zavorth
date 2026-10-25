@@ -1,128 +1,81 @@
-import { config } from '../../src/config/index';
+import { sanitizedProviderFetch } from '../../src/domain/security/SanitizedProviderFetch.js';
+import { ZavorthUniversalAdapter } from '../../src/domain/providers/infrastructure/adapters/ZavorthUniversalAdapter.js';
+import togetherPlugin from '../../src/domain/providers/infrastructure/plugins/together.plugin.js';
 
-
-const { mockCreate, MockOpenAI } = (() => {
-  const mockCreate = jest.fn();
-  const MockOpenAI = jest.fn(function(this: unknown) { this.chat = { completions: { create: mockCreate } }; });
-  return { mockCreate, MockOpenAI };
-})();
-
-jest.mock('openai', () => ({
-  __esModule: true,
-  default: MockOpenAI,
+jest.mock('../../src/domain/security/SanitizedProviderFetch.js', () => ({
+  sanitizedProviderFetch: jest.fn(),
 }));
 
+const fetchMock = sanitizedProviderFetch as jest.MockedFunction<typeof sanitizedProviderFetch>;
 
-import { TogetherProvider } from '../../src/providers/TogetherProvider';
+const ENV_KEY = 'TOGETHER_API_KEY';
+const BASE_URL = 'https://api.together.xyz/v1';
+const MODEL = 'meta-llama/Llama-3.3-70B-Instruct-Turbo';
 
-type AnyAsPartial = {
-  /** Wraps a structural mock that satisfies a subset of a service contract. */
-  <T>(input: unknown): T;
-};
-const asPartial = ((input: unknown) => input) as AnyAsPartial;
+function jsonResponse(payload: unknown): Response {
+  return new Response(JSON.stringify(payload), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+}
 
+function buildProvider(): ZavorthUniversalAdapter {
+  return togetherPlugin.createProvider({
+    credentialEnv: ENV_KEY,
+    baseUrl: null,
+    modelName: MODEL,
+  }) as ZavorthUniversalAdapter;
+}
 
-describe('TogetherProvider', () => {
-  const originalApiKey = (asPartial(config)).togetherApiKey;
-  const originalModel = (asPartial(config)).togetherModel;
+describe('TogetherProvider canonical plugin wiring', () => {
+  const originalApiKey = process.env[ENV_KEY];
 
   beforeEach(() => {
-    mockCreate.mockReset();
-    MockOpenAI.mockClear();
+    process.env[ENV_KEY] = 'together-key';
+    fetchMock.mockReset();
   });
 
   afterEach(() => {
-    (asPartial(config)).togetherApiKey = originalApiKey;
-    (asPartial(config)).togetherModel = originalModel;
-    jest.restoreAllMocks();
+    if (originalApiKey === undefined) {
+      delete process.env[ENV_KEY];
+    } else {
+      process.env[ENV_KEY] = originalApiKey;
+    }
   });
 
-  it('throws when TOGETHER_API_KEY is missing', () => {
-    (asPartial(config)).togetherApiKey = '';
-    expect(() => new TogetherProvider()).toThrow('TOGETHER_API_KEY not configured in .env');
+  it('declares the shipped provider metadata', () => {
+    expect(togetherPlugin.metadata).toEqual(expect.objectContaining({
+      id: 'together',
+      protocol: 'openai_compatible',
+      baseUrl: BASE_URL,
+      credentialEnv: ENV_KEY,
+    }));
   });
 
-  it('succeeds with valid config', () => {
-    (asPartial(config)).togetherApiKey = 'together-key';
-    expect(() => new TogetherProvider()).not.toThrow();
+  it('creates a universal provider wired to the vendor endpoint', () => {
+    const provider = buildProvider();
+    expect(provider).toBeInstanceOf(ZavorthUniversalAdapter);
+    expect(provider.name).toBe('together');
+    expect(provider.getProtocol()).toBe('openai_compatible');
   });
 
-  it('creates OpenAI client with correct baseURL', () => {
-    (asPartial(config)).togetherApiKey = 'together-key';
-    new TogetherProvider();
+  it('routes chat completions to the vendor endpoint with the requested model', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({
+      choices: [{ message: { content: 'Hello!' }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 1, completion_tokens: 2 },
+    }));
 
-    expect(MockOpenAI).toHaveBeenCalledWith({
-      apiKey: 'together-key',
-      baseURL: 'https://api.together.xyz/v1',
-    });
+    const response = await buildProvider().chat([{ role: 'user', content: 'Hi' }]);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(String(url)).toBe(`${BASE_URL}/chat/completions`);
+    expect(JSON.parse(String(init.body))).toEqual(expect.objectContaining({ model: MODEL }));
+    expect(response.content).toBe('Hello!');
+    expect(response.finishReason).toBe('stop');
   });
 
-  it('returns proper LlmResponse structure', async () => {
-    (asPartial(config)).togetherApiKey = 'together-key';
-    (asPartial(config)).togetherModel = 'meta-llama/Llama-3.3-70B-Instruct-Turbo';
-
-    mockCreate.mockResolvedValue({
-      choices: [{
-        message: { content: 'Hello!', tool_calls: null },
-        finish_reason: 'stop',
-      }],
-    });
-
-    const provider = new TogetherProvider();
-    const response = await provider.chat([{ role: 'user', content: 'Hi' }]);
-
-    expect(response).toEqual({
-      content: 'Hello!',
-      toolCalls: [],
-      finishReason: 'stop',
-      metadata: expect.objectContaining({
-        provider: 'together',
-        embeddingEndpoint: 'https://api.together.xyz/v1/embeddings',
-      }),
-    });
-  });
-
-  it('returns error response when no choices', async () => {
-    (asPartial(config)).togetherApiKey = 'together-key';
-
-    mockCreate.mockResolvedValue({ choices: [] });
-
-    const provider = new TogetherProvider();
-    const response = await provider.chat([{ role: 'user', content: 'Hi' }]);
-
-    expect(response.content).toBe('No model response.');
-    expect(response.finishReason).toBe('error');
-  });
-
-  it('converts messages for all roles', async () => {
-    (asPartial(config)).togetherApiKey = 'together-key';
-
-    mockCreate.mockResolvedValue({
-      choices: [{
-        message: { content: 'ok', tool_calls: null },
-        finish_reason: 'stop',
-      }],
-    });
-
-    const provider = new TogetherProvider();
-    await provider.chat([
-      { role: 'system', content: 'Be helpful.' },
-      { role: 'user', content: 'Hello' },
-      { role: 'assistant', content: 'Hi there!' },
-      { role: 'tool', content: 'result', toolCallId: 'call-1' },
-    ]);
-
-    const calledMessages = mockCreate.mock.calls[0][0].messages;
-    expect(calledMessages[0]).toEqual({ role: 'system', content: 'Be helpful.' });
-    expect(calledMessages[1]).toEqual({ role: 'user', content: 'Hello' });
-    expect(calledMessages[2]).toEqual(expect.objectContaining({ role: 'assistant', content: 'Hi there!' }));
-    expect(calledMessages[3]).toEqual({ role: 'tool', content: 'result', tool_call_id: 'call-1' });
-  });
-
-  it('extracts tool calls from response', async () => {
-    (asPartial(config)).togetherApiKey = 'together-key';
-
-    mockCreate.mockResolvedValue({
+  it('extracts native tool calls from the response', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({
       choices: [{
         message: {
           content: null,
@@ -134,16 +87,41 @@ describe('TogetherProvider', () => {
         },
         finish_reason: 'tool_calls',
       }],
-    });
+    }));
 
-    const provider = new TogetherProvider();
-    const response = await provider.chat([{ role: 'user', content: 'Read file' }]);
+    const response = await buildProvider().chat([{ role: 'user', content: 'Read file' }]);
 
-    expect(response.toolCalls).toEqual([{
-      id: 'call-1',
-      name: 'read_file',
-      arguments: { path: 'test.ts' },
-    }]);
+    expect(response.toolCalls).toEqual([{ id: 'call-1', name: 'read_file', arguments: { path: 'test.ts' } }]);
     expect(response.finishReason).toBe('tool_calls');
+  });
+
+  it('surfaces provider HTTP failures with the upstream status', async () => {
+    fetchMock.mockResolvedValue(new Response('boom', { status: 500 }));
+
+    await expect(buildProvider().chat([{ role: 'user', content: 'Hi' }])).rejects.toThrow(
+      /OpenAI-compatible API Error: 500/,
+    );
+  });
+
+  it('sends the vendor API key as a bearer authorization header', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({
+      choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }],
+    }));
+
+    await buildProvider().chat([{ role: 'user', content: 'Hi' }]);
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(new Headers(init.headers as HeadersInit).get('authorization')).toBe('Bearer together-key');
+  });
+
+  it('maps provider usage into token accounting', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({
+      choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 11, completion_tokens: 22 },
+    }));
+
+    const response = await buildProvider().chat([{ role: 'user', content: 'Hi' }]);
+
+    expect(response.tokens).toEqual({ input: 11, output: 22 });
   });
 });

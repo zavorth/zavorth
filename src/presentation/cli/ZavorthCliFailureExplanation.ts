@@ -6,6 +6,15 @@ import { collapseWhitespaceUnicode } from '../../i18n/caseInsensitiveReplace.js'
 import { paintCliTone } from './ZavorthCliVisualTheme.js';
 import { redactSecretValue } from '../../security/SecretRedactionService.js';
 import { loadObservabilityYaml, resolveDebugFlag } from '../../config/observabilityGate.js';
+import {
+  classifyFailurePresentation,
+  operationalKindFromMessage,
+  type OperationalHeuristicKind,
+} from '../../domain/surface/application/failure-presentation/classifyFailurePresentation.js';
+import { composeFailurePresentation } from '../../domain/surface/application/failure-presentation/FailurePresentationService.js';
+import type {
+  FailurePresentation,
+} from '../../contracts/surface/FailurePresentationContract.js';
 
 export type ZavorthFailureKind =
   | 'missing-config'
@@ -24,6 +33,13 @@ export type ZavorthFailureExplanationInput = {
   kind?: ZavorthFailureKind | null;
   severity?: ZavorthFailureSeverity | null;
   error?: unknown;
+  /**
+   * Pre-built unified failure-presentation descriptor. When absent, one is
+   * classified from `error` (real signals first: runtime failure class,
+   * provider adapter category, HTTP status — raw messages are the last
+   * resort, phase U2 gate finding L5).
+   */
+  presentation?: FailurePresentation | null;
   whatHappened?: string | null;
   likelyCause?: string | null;
   nextStep?: string | null;
@@ -49,136 +65,132 @@ export type ZavorthFailureExplanationRenderOptions = {
   includeHeader?: boolean;
 };
 
-type FailureDefaults = {
-  severity: ZavorthFailureSeverity;
-  whatHappened: string;
-  likelyCause: string;
-  nextStep: string;
-  tryCommand: string;
+/**
+ * The nine public CLI kinds, in the historical wire order. `allZavorthFailure
+ * Kinds()` exposes this list; the wire (`ZavorthFailureExplanation/v1`) keeps
+ * exactly these values.
+ */
+const ZAVORTH_FAILURE_KINDS: readonly ZavorthFailureKind[] = [
+  'missing-config',
+  'runtime-not-running',
+  'provider-not-configured',
+  'permission-required',
+  'policy-blocked',
+  'timeout',
+  'invalid-workspace',
+  'non-interactive-terminal',
+  'unexpected-error',
+];
+
+/**
+ * Historical per-kind severities, kept for callers that pass an explicit
+ * `kind` (e.g. the GoRenderer) so their rendered output — including the
+ * warning/danger tone keyed on severity — stays byte-identical while the
+ * copy fields move to the descriptor. Derived kinds take the descriptor's
+ * severity instead.
+ */
+const LEGACY_KIND_SEVERITY: Readonly<Record<ZavorthFailureKind, ZavorthFailureSeverity>> = {
+  'missing-config': 'recoverable',
+  'runtime-not-running': 'recoverable',
+  'provider-not-configured': 'recoverable',
+  'permission-required': 'blocked',
+  'policy-blocked': 'blocked',
+  'timeout': 'recoverable',
+  'invalid-workspace': 'blocked',
+  'non-interactive-terminal': 'recoverable',
+  'unexpected-error': 'error',
 };
 
-const FAILURE_DEFAULTS: Record<ZavorthFailureKind, FailureDefaults> = {
-  'missing-config': {
-    severity: 'recoverable',
-    whatHappened: 'A required local configuration file or setting is missing.',
-    likelyCause: 'This workspace has not finished setup yet.',
-    nextStep: 'Run setup or doctor so Zavorth can show the missing item clearly.',
-    tryCommand: 'zavorth setup',
-  },
-  'runtime-not-running': {
-    severity: 'recoverable',
-    whatHappened: 'The local runtime is not available right now.',
-    likelyCause: 'The host process, ZavorthControl, or local listener has not started yet.',
-    nextStep: 'Run a safe launch preview, then use doctor if the runtime still does not answer.',
-    tryCommand: 'zavorth go --dry-run',
-  },
-  'provider-not-configured': {
-    severity: 'recoverable',
-    whatHappened: 'No usable provider or model is configured for this action.',
-    likelyCause: 'Setup deferred provider selection or the model placeholder still needs a choice.',
-    nextStep: 'Review setup and keep secrets out of the terminal prompt.',
-    tryCommand: 'zavorth setup',
-  },
-  'permission-required': {
-    severity: 'blocked',
-    whatHappened: 'Zavorth needs approval before continuing.',
-    likelyCause: 'The requested action can affect files, tools, network, or local state.',
-    nextStep: 'Inspect the requested action and approve only if it matches your intent.',
-    tryCommand: 'zavorth doctor',
-  },
-  'policy-blocked': {
-    severity: 'blocked',
-    whatHappened: 'Zavorth blocked the action by policy.',
-    likelyCause: 'The current safety posture does not allow this action without a safer path.',
-    nextStep: 'Use doctor to see which policy or workspace rule is blocking the run.',
-    tryCommand: 'zavorth doctor',
-  },
-  timeout: {
-    severity: 'recoverable',
-    whatHappened: 'The operation took too long and stopped safely.',
-    likelyCause: 'A local service, port check, or runtime probe did not answer in time.',
-    nextStep: 'Retry with doctor so Zavorth can separate slow services from missing services.',
-    tryCommand: 'zavorth doctor',
-  },
-  'invalid-workspace': {
-    severity: 'blocked',
-    whatHappened: 'The current workspace is not valid for this command.',
-    likelyCause: 'Zavorth could not resolve the expected project root or workspace profile.',
-    nextStep: 'Preview setup from the workspace you want Zavorth to use.',
-    tryCommand: 'zavorth setup --dry-run',
-  },
-  'non-interactive-terminal': {
-    severity: 'recoverable',
-    whatHappened: 'This command needs an interactive terminal.',
-    likelyCause: 'The process is running without a TTY, or automation disabled prompts.',
-    nextStep: 'Open an interactive shell, or use a dry-run/json preview for automation.',
-    tryCommand: 'zavorth setup --dry-run',
-  },
-  'unexpected-error': {
-    severity: 'error',
-    whatHappened: 'An unexpected error stopped the command.',
-    likelyCause: 'Zavorth hit a code path that needs diagnostics instead of guessing.',
-    nextStep: 'Run doctor and retry the command with the smallest safe option.',
-    tryCommand: 'zavorth doctor',
-  },
+/**
+ * Descriptor taxon → CLI wire kind. Operational codes map one-to-one onto
+ * their kebab-case kinds; the network/timeout taxon keeps the historical
+ * 'timeout' kind; every other runtime class folds onto 'unexpected-error'
+ * because the v1 wire carries exactly the nine kinds above — the precise
+ * situation still reaches the user through the descriptor-composed copy.
+ */
+const CLI_FAILURE_KIND_BY_TAXON: Readonly<Record<string, ZavorthFailureKind>> = {
+  missing_config: 'missing-config',
+  runtime_not_running: 'runtime-not-running',
+  provider_not_configured: 'provider-not-configured',
+  permission_required: 'permission-required',
+  policy_blocked: 'policy-blocked',
+  invalid_workspace: 'invalid-workspace',
+  non_interactive_terminal: 'non-interactive-terminal',
+  unexpected: 'unexpected-error',
+  timeout: 'timeout',
 };
 
-export function allZavorthFailureKinds(): ZavorthFailureKind[] {
-  return Object.keys(FAILURE_DEFAULTS) as ZavorthFailureKind[];
+function cliFailureKindFromTaxon(taxon: FailurePresentation['taxon']): ZavorthFailureKind {
+  return CLI_FAILURE_KIND_BY_TAXON[taxon.code] ?? 'unexpected-error';
 }
 
+export function allZavorthFailureKinds(): ZavorthFailureKind[] {
+  return [...ZAVORTH_FAILURE_KINDS];
+}
+
+/**
+ * Projection of the unified failure-presentation descriptor onto the
+ * `ZavorthFailureExplanation/v1` wire (phase U2). The wire shape, its
+ * constant fields and the GoRenderer output are unchanged: every copy
+ * field now derives from the descriptor + composed copy instead of
+ * hand-composed strings, while explicit input fields keep winning so
+ * existing callers render byte-identically.
+ *
+ * No raw `error.message` reaches the user-facing fields — the message is
+ * only a classification signal of last resort; copy comes from the
+ * curated catalog (LEI ZERO: the classifier redacts before capping).
+ */
 export function buildZavorthFailureExplanation(
   input: ZavorthFailureExplanationInput = {},
 ): ZavorthFailureExplanation {
-  const kind = input.kind || classifyZavorthFailureKind(input.error);
-  const defaults = FAILURE_DEFAULTS[kind];
+  const presentation = input.presentation ?? classifyFailurePresentation({ error: input.error });
+  const composed = composeFailurePresentation(presentation);
+  const explicitKind = input.kind ?? null;
+
+  const kind = explicitKind ?? cliFailureKindFromTaxon(presentation.taxon);
+  const severity = input.severity
+    ?? (explicitKind ? LEGACY_KIND_SEVERITY[explicitKind] : presentation.severity);
+
   const debugEnabled = input.debug === true || resolveDebugFlag({ yamlValue: loadObservabilityYaml().debugFailures ?? null, envValue: process.env.ZAVORTH_DEBUG_FAILURES ?? null, envVar: 'ZAVORTH_DEBUG_FAILURES', yamlKey: 'debugFailures' }).enabled;
 
   return {
     nativeContract: 'ZavorthFailureExplanation/v1',
     kind,
-    severity: input.severity || defaults.severity,
+    severity,
     title: 'Zavorth could not continue',
-    whatHappened: cleanLine(input.whatHappened) || defaults.whatHappened,
-    likelyCause: cleanLine(input.likelyCause) || cleanLine(messageFromError(input.error)) || defaults.likelyCause,
-    nextStep: cleanLine(input.nextStep) || defaults.nextStep,
-    tryCommand: cleanLine(input.tryCommand) || defaults.tryCommand,
+    whatHappened: cleanLine(input.whatHappened) || composed.whatHappened,
+    likelyCause: cleanLine(input.likelyCause) || composed.likelyCause,
+    nextStep: cleanLine(input.nextStep) || composed.nextStep,
+    tryCommand: cleanLine(input.tryCommand) || composed.tryCommands[0] || 'zavorth doctor',
     recoveryHub: 'zavorth doctor',
     stacktraceHiddenByDefault: true,
     debugDetail: debugEnabled ? debugDetailFromError(input.error) : null,
   };
 }
 
+/**
+ * Kebab-case view over the unified operational heuristic kinds. The
+ * substring table itself now lives exactly once, in
+ * `operationalKindFromMessage` (moved from this file in phase U1), so the
+ * CLI kinds and the presentation taxons can never drift apart.
+ */
+const CLI_FAILURE_KIND_BY_OPERATIONAL_KIND: Readonly<Record<OperationalHeuristicKind, ZavorthFailureKind>> = {
+  missing_config: 'missing-config',
+  runtime_not_running: 'runtime-not-running',
+  provider_not_configured: 'provider-not-configured',
+  permission_required: 'permission-required',
+  policy_blocked: 'policy-blocked',
+  invalid_workspace: 'invalid-workspace',
+  non_interactive_terminal: 'non-interactive-terminal',
+  unexpected: 'unexpected-error',
+  timeout: 'timeout',
+};
+
 export function classifyZavorthFailureKind(error: unknown): ZavorthFailureKind {
-  const message = `${messageFromError(error)} ${errorCodeFrom(error)}`.toLowerCase();
-  const hasAny = (tokens: string[]) => tokens.some((token) => message.includes(token));
-
-  if (hasAny(['non-interactive', 'non interactive', 'tty', 'stdin', 'stdout', 'prompt'])) {
-    return 'non-interactive-terminal';
-  }
-  if (hasAny(['timeout', 'timed out', 'etimedout'])) {
-    return 'timeout';
-  }
-  if (hasAny(['policy', 'blocked', 'denied', 'not allowed', 'safety'])) {
-    return 'policy-blocked';
-  }
-  if (hasAny(['permission', 'approval', 'required approval', 'eacces', 'eperm'])) {
-    return 'permission-required';
-  }
-  if (hasAny(['provider', 'model', 'api key', 'apikey', 'credential', 'secret'])) {
-    return 'provider-not-configured';
-  }
-  if (hasAny(['runtime', 'listener', 'port', 'econnrefused', 'connection refused', 'not running', 'zavorthcontrol', 'host'])) {
-    return 'runtime-not-running';
-  }
-  if (hasAny(['workspace', 'project root', 'invalid cwd', 'outside root', 'enoent'])) {
-    return 'invalid-workspace';
-  }
-  if (hasAny(['config', 'missing', 'env', '.env', 'not configured'])) {
-    return 'missing-config';
-  }
-
-  return 'unexpected-error';
+  // `operationalKindFromMessage` lowercases its input; the message is
+  // redacted here before it can be reused anywhere else (LEI ZERO).
+  const message = `${messageFromError(error)} ${errorCodeFrom(error)}`;
+  return CLI_FAILURE_KIND_BY_OPERATIONAL_KIND[operationalKindFromMessage(message)];
 }
 
 export function renderZavorthFailureExplanation(

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ChannelPolicyManager } from '../../../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
+import { ChannelPolicyManager } from '../../../../../src/channels/policies/ChannelPolicyManager.js';
 
 
 describe('ChannelPolicyManager', () => {

@@ -1,7 +1,13 @@
 /**
- * Test suite: ChatEmptySlot
- * Sovereign Zavorth Desktop Verification Contract
+ * The `chat.empty` slot mounts EVERY contributor, not just the first.
+ *
+ * Ownership of an empty transcript is per session and is not known until each
+ * plugin has loaded its own data, so a first-wins slot let whichever plugin
+ * happened to register first suppress the one that actually owns the chat —
+ * silently, permanently, and only for some users, since registration order
+ * depends on which plugins are installed.
  */
+
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -23,7 +29,7 @@ afterEach(() => {
 })
 
 describe('an empty transcript asks every contributor', () => {
-  it('mounts and displays the owner even when an earlier contributor declined', () => {
+  it('renders the owner even when an earlier contributor declined', () => {
     contribute('declines', () => null)
     contribute('owns', ({ sessionId }) => <span data-testid="owner">owner of {sessionId}</span>)
 
@@ -32,7 +38,7 @@ describe('an empty transcript asks every contributor', () => {
     expect(screen.getByTestId('owner').textContent).toBe('owner of s-1')
   })
 
-  it('mounts and displays nothing when everyone declines', () => {
+  it('renders nothing when everyone declines', () => {
     contribute('a', () => null)
     contribute('b', () => null)
 
@@ -41,13 +47,13 @@ describe('an empty transcript asks every contributor', () => {
     expect(container.textContent).toBe('')
   })
 
-  it('mounts and displays nothing when nobody contributes at all', () => {
+  it('renders nothing when nobody contributes at all', () => {
     const { container } = render(<ChatEmptySlot sessionId="s-1" />)
 
     expect(container.textContent).toBe('')
   })
 
-  it('displays a conflict rather than hiding one of the claimants', () => {
+  it('shows a conflict rather than hiding one of the claimants', () => {
     contribute('first', () => <span>first</span>)
     contribute('second', () => <span>second</span>)
 

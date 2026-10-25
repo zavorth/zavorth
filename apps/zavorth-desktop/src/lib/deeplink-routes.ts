@@ -20,12 +20,14 @@ export type DeepLinkAction =
   | { type: 'composer-blueprint'; name: string; params: Record<string, string> }
   | { type: 'ignore' }
 
-function parseBooleanQueryParam(val: string | undefined, defaultState = false): boolean {
-  if (val === undefined || val === '') {
-    return defaultState
+function truthyParam(value: string | undefined, defaultValue = false): boolean {
+  if (value === undefined || value === '') {
+    return defaultValue
   }
-  const clean = val.trim().toLowerCase()
-  return clean === '1' || clean === 'true' || clean === 'yes'
+
+  const normalized = value.trim().toLowerCase()
+
+  return normalized === '1' || normalized === 'true' || normalized === 'yes'
 }
 
 export function resolveDeepLinkAction(payload: DeepLinkPayload | null | undefined): DeepLinkAction {
@@ -34,52 +36,50 @@ export function resolveDeepLinkAction(payload: DeepLinkPayload | null | undefine
   }
 
   if (payload.kind === 'blueprint' && payload.name) {
-    return { name: payload.name, params: payload.params || {}, type: 'composer-blueprint' }
+    return { type: 'composer-blueprint', name: payload.name, params: payload.params || {} }
   }
 
   if (payload.kind === 'skill') {
-    const skillIdentifier = payload.params?.identifier
-    return payload.name === 'install' && skillIdentifier && skillIdentifier === skillIdentifier.trim()
-      ? { identifier: skillIdentifier, type: 'skill-install' }
+    const identifier = payload.params?.identifier
+
+    return payload.name === 'install' && identifier && identifier === identifier.trim()
+      ? { type: 'skill-install', identifier }
       : { type: 'ignore' }
   }
 
-  const targetRepo = (
-    payload.params?.repo ||
-    payload.params?.identifier ||
-    (payload.kind !== 'plugin' ? payload.name : '') ||
-    ''
+  const repo = (
+    payload.params?.repo || payload.params?.identifier || (payload.kind !== 'plugin' ? payload.name : '') || ''
   ).trim()
 
-  if (payload.kind === 'plugin' && payload.name === 'install' && targetRepo) {
+  if (payload.kind === 'plugin' && payload.name === 'install' && repo) {
     return {
-      catalogName: payload.params?.catalog_name || undefined,
-      enable: parseBooleanQueryParam(payload.params?.enable, true),
-      force: parseBooleanQueryParam(payload.params?.force, false),
+      type: 'plugin-install',
+      repo,
+      enable: truthyParam(payload.params?.enable, true),
+      force: truthyParam(payload.params?.force, false),
       legacyHint: null,
-      repo: targetRepo,
-      sha: payload.params?.sha || undefined,
-      type: 'plugin-install'
+      catalogName: payload.params?.catalog_name || undefined,
+      sha: payload.params?.sha || undefined
     }
   }
 
-  if (payload.kind === 'plugin-agent' && targetRepo) {
+  if (payload.kind === 'plugin-agent' && repo) {
     return {
-      enable: parseBooleanQueryParam(payload.params?.enable, true),
-      force: parseBooleanQueryParam(payload.params?.force, false),
-      legacyHint: 'agent',
-      repo: targetRepo,
-      type: 'plugin-install'
+      type: 'plugin-install',
+      repo,
+      enable: truthyParam(payload.params?.enable, true),
+      force: truthyParam(payload.params?.force, false),
+      legacyHint: 'agent'
     }
   }
 
-  if (payload.kind === 'plugin-desktop' && targetRepo) {
+  if (payload.kind === 'plugin-desktop' && repo) {
     return {
-      enable: parseBooleanQueryParam(payload.params?.enable, true),
-      force: parseBooleanQueryParam(payload.params?.force, false),
-      legacyHint: 'desktop',
-      repo: targetRepo,
-      type: 'plugin-install'
+      type: 'plugin-install',
+      repo,
+      enable: truthyParam(payload.params?.enable, true),
+      force: truthyParam(payload.params?.force, false),
+      legacyHint: 'desktop'
     }
   }
 

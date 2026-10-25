@@ -43,7 +43,6 @@ import {
   type PrismRuntimeStateBusDispatcher,
 } from '../domain/surface/application/services/PrismStateService.js';
 import { GenerativeUIReliabilityService } from '../domain/surface/application/services/GenerativeUIReliabilityService.js';
-import { UniversalDocumentExtractionAdapter } from '../adapters/documents/UniversalDocumentExtractionAdapter.js';
 import { ZavorthRuntimeStateBusService } from '../services/ZavorthRuntimeStateBusService.js';
 import type {
   AgentRunRuntimeEventBus,
@@ -53,26 +52,18 @@ import { logger } from '../logger.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
-// Compile-time type seam: the surface-runtime factory composition speaks the
-// primary gateway's concrete surface (getExecutionController, getOpsController,
-// the decision-spine port). Type-only — zero runtime coupling (documented in
-// the P8/S2 end-state gate as the bootstrap composition seam).
-import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
+import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
 import type { MessageChannel } from '../contracts/PlatformContract.js';
 import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
 
 export type SurfaceRuntimeFactoryDeps = {
   readonly foundation: BootstrapFoundation;
-  readonly botGateway: IBotGateway;
+  readonly botGateway: BotGateway;
 };
 
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { ZavorthTransactionModelConsentResolver } from '../domain/governance/infrastructure/transaction/ZavorthTransactionModelConsentResolver.js';
 import { ZavorthTransactionModelIntentExtractor } from '../domain/governance/infrastructure/transaction/ZavorthTransactionModelIntentExtractor.js';
-import { EngineRegistryService } from '../services/design/EngineRegistryService.js';
-import { StaticHtmlRuntime } from '../services/design/StaticHtmlRuntime.js';
-import { CanvasPreviewServer } from '../services/CanvasPreviewServer.js';
-import { SandboxProcessRuntime } from '../services/design/SandboxProcessRuntime.js';
 
 export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps): void {
   const { foundation, botGateway } = deps;
@@ -113,41 +104,10 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     const runtime = getRuntimeCompositionRoot('surface-runtime').getAgentLLMRuntime();
     return new ZavorthTransactionModelIntentExtractor(runtime);
   });
-  ServiceRegistry.registerOnce(ServiceTokens.EngineRegistry, () => {
-    const registry = new EngineRegistryService();
-    registry.register({
-      manifest: {
-        id: 'static-html',
-        kind: 'static-html',
-        name: 'Static HTML Preview',
-        description: 'Serves single-file HTML/CSS/Tailwind designs with SSE hot patches and variant routing.',
-        capabilities: ['html', 'css', 'javascript', 'tailwind', 'svg', 'images'],
-        costClass: 'free',
-        securityLevel: 'in-process',
-        requiresUserSetup: false,
-      },
-      factory: () => new StaticHtmlRuntime(new CanvasPreviewServer()),
-    });
-    registry.register({
-      manifest: {
-        id: 'sandbox-process',
-        kind: 'sandbox-process',
-        name: 'Sandbox Process Runtime',
-        description: 'Runs real dev servers in isolated sandbox processes with ephemeral ports and rigorous teardown.',
-        capabilities: ['node', 'npm', 'dev-server', 'python', 'go', 'docker', 'installable-dependencies'],
-        costClass: 'medium',
-        securityLevel: 'container',
-        requiresUserSetup: false,
-      },
-      factory: () => new SandboxProcessRuntime(),
-    });
-    return registry;
-  });
   ServiceRegistry.registerOnce(ServiceTokens.ChatWidgetStreamingService, () => ChatWidgetStreamingService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.IdleCompactionService, () => IdleCompactionService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.NestedSessionReporter, () => NestedSessionReporter.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.GenerativeUIReliabilityService, () => GenerativeUIReliabilityService.getInstance());
-  ServiceRegistry.registerOnce(ServiceTokens.UniversalDocumentExtractor, () => new UniversalDocumentExtractionAdapter());
   ServiceRegistry.registerOnce(ServiceTokens.PrismTemplateCatalog, () => PrismTemplateCatalog.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.PrismStateService, (resolver) => {
     const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)
@@ -253,7 +213,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       sessionStoreService: resolver.get(ServiceTokens.GatewaySessionStoreService),
       sessionReadModelService: resolver.get(ServiceTokens.GatewaySessionReadModelService),
       channelRegistryService: resolver.get(ServiceTokens.GatewayChannelRegistryService),
-      surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher() as unknown as SharedSurfaceCommandServiceDeps['surfaceTaskDispatcher'],
+      surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher(),
     }));
   registerOnce(ServiceTokens.MemoryService, () => new MemoryService());
   registerOnce(ServiceTokens.GatewaySessionToolsService, (resolver) =>
@@ -381,10 +341,10 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     }));
 }
 
-function resolveSharedPermissionService(botGateway: IBotGateway): PermissionService {
+function resolveSharedPermissionService(botGateway: BotGateway) {
   return ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
-    ? (ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService) as PermissionService)
-    : (botGateway.getPermissionService() as PermissionService);
+    ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)
+    : botGateway.getPermissionService();
 }
 
 /**
@@ -450,13 +410,13 @@ function sharedSurfaceCommandDeps(
     permissionService: resolveSharedPermissionService(botGateway),
     taskApprovalController: botGateway.getPermissionController() as unknown as SharedSurfaceCommandServiceDeps['taskApprovalController'],
     taskExecutionController: botGateway.getExecutionController() as unknown as SharedSurfaceCommandServiceDeps['taskExecutionController'],
-    surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher() as unknown as SharedSurfaceCommandServiceDeps['surfaceTaskDispatcher'],
+    surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher(),
     selfModificationCommandService: resolver.get(ServiceTokens.SelfModificationCommandService),
     formatPermissionCreatedMessage: botGateway.formatPermissionCreatedMessage.bind(botGateway) as unknown as SharedSurfaceCommandServiceDeps['formatPermissionCreatedMessage'],
     buildPermissionKeyboard: botGateway.buildPermissionKeyboard.bind(botGateway) as unknown as SharedSurfaceCommandServiceDeps['buildPermissionKeyboard'],
     workflowController: botGateway.getWorkflowController() as unknown as SharedSurfaceCommandServiceDeps['workflowController'],
-    opsController: botGateway.getOpsController() as unknown as SharedSurfaceCommandServiceDeps['opsController'],
-    surfaceDecisionSpine: botGateway.getSurfaceDecisionSpine() as unknown as SharedSurfaceCommandServiceDeps['surfaceDecisionSpine'],
+    opsController: botGateway.getOpsController(),
+    surfaceDecisionSpine: botGateway.getSurfaceDecisionSpine(),
   };
 }
 
@@ -500,7 +460,7 @@ function centralChannelRuntimeDeps(
             reason: 'Approved by policy (no approval required).',
           };
         }
-        const claimingType = surfaceDecisionSpine.findClaimingType(intent.intentId) as string | null | undefined;
+        const claimingType = surfaceDecisionSpine.findClaimingType(intent.intentId);
         if (claimingType) {
           return {
             approved: true,

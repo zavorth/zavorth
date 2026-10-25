@@ -6,7 +6,8 @@ export type ZavorthBridgeRemoteIncidentCode =
   | 'session_blocked'
   | 'bridge_offline'
   | 'sidecar_unready'
-  | 'sidecar_http_unhealthy';
+  | 'sidecar_http_unhealthy'
+  | 'remote_mode_inactive';
 
 export type ZavorthBridgeRemoteIncidentSeverity = 'info' | 'warning' | 'error' | 'critical';
 
@@ -22,6 +23,7 @@ const INCIDENT_PRIORITY: ZavorthBridgeRemoteIncidentCode[] = [
   'bridge_offline',
   'sidecar_http_unhealthy',
   'sidecar_unready',
+  'remote_mode_inactive',
   'healthy',
 ];
 
@@ -46,6 +48,10 @@ export class ZavorthBridgeRemoteIncidentService {
     if (!status.sidecar?.ready) {
       codes.push('sidecar_unready');
       actions.add('start-sidecar');
+    }
+    if (status.remoteMode.active === false) {
+      codes.push('remote_mode_inactive');
+      actions.add('activate-remote-mode');
     }
 
     if (codes.length === 0) {
@@ -78,6 +84,7 @@ export class ZavorthBridgeRemoteIncidentService {
       case 'sidecar_http_unhealthy':
         return 'error';
       case 'sidecar_unready':
+      case 'remote_mode_inactive':
         return 'warning';
       default:
         return 'info';

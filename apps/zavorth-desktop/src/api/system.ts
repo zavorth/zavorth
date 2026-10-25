@@ -257,3 +257,12 @@ export function runBackup(): Promise<ActionResponse & { archive?: string }> {
   })
 }
 
+export function runDebugShare(): Promise<DebugShareResponse> {
+  return zavorthClient<DebugShareResponse>({
+    path: '/api/ops/debug-share',
+    method: 'POST',
+    body: {},
+    // Synchronous upload of report + logs to the paste service.
+    timeoutMs: 120_000
+  })
+}

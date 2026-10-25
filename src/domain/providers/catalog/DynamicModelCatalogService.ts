@@ -8,21 +8,31 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { RemoteModelCatalogSyncService, type RemoteCatalogSyncOptions } from './RemoteModelCatalogSyncService.js';
 import type { VisionBillingRule, PageGeometry } from '../../../../src/domain/providers/infrastructure/llm/compression/ImageTokenCostCalculator.js';
 import type { ModelReasoningVariant } from './ModelReasoningVariantService.js';
 import { ModelReasoningVariantService } from './ModelReasoningVariantService.js';
+import { readModelCatalogCache } from './modelCatalogCacheEnvelope.js';
+import type { ModelCatalogSource } from './ModelCatalogSource.js';
 
 export interface ModelCost {
   input: number;
   output: number;
   cache_read?: number;
   cache_write?: number;
+  /** Price of a reasoning token, when the origin prices it separately. */
+  reasoning?: number;
 }
 
 export interface ModelLimit {
   context: number;
   output: number;
+  /** Maximum input tokens, when the origin states it separately. */
+  input?: number;
+}
+
+export interface ModelModalities {
+  input?: string[];
+  output?: string[];
 }
 
 export interface ReasoningOption {
@@ -42,6 +52,13 @@ export interface ModelDefinition {
   structured_output?: boolean;
   temperature?: boolean;
   open_weights?: boolean;
+  modalities?: ModelModalities;
+  /** Knowledge cutoff date, when the origin states it. */
+  knowledge?: string;
+  /** Lifecycle status of the model (preview, stable, deprecated...). */
+  status?: string;
+  /** Field that carries the interleaved reasoning content, when the origin uses one. */
+  interleaved_field?: string;
   supportsImageCompression?: boolean;
   visionBilling?: VisionBillingRule;
   pageGeometry?: PageGeometry;
@@ -127,16 +144,9 @@ export class DynamicModelCatalogService {
       if (fs.existsSync(filePath)) {
         try {
           const raw = fs.readFileSync(filePath, 'utf-8');
-          const data: unknown = JSON.parse(raw);
-          const rawProviders: Record<string, unknown> =
-            data && typeof data === 'object' && 'providers' in data && data.providers && typeof data.providers === 'object'
-              ? (data.providers as Record<string, unknown>)
-              : (data && typeof data === 'object' ? (data as Record<string, unknown>) : {});
-
-          for (const [key, value] of Object.entries(rawProviders)) {
-            if (value && typeof value === 'object' && 'models' in value && typeof (value as { models: unknown }).models === 'object') {
-              providersMap.set(key.toLowerCase(), value as ProviderDefinition);
-            }
+          const { providers } = readModelCatalogCache(raw);
+          for (const [key, value] of Object.entries(providers)) {
+            providersMap.set(key.toLowerCase(), value as ProviderDefinition);
           }
           if (providersMap.size > 0) {
             break;
@@ -148,9 +158,11 @@ export class DynamicModelCatalogService {
     }
 
     // 2. Merge empirical compression certifications into cached models.
+    //    These are benchmark results (30/30 dense-render test), not a model catalog:
+    //    they certify capability/billing for specific model ids and must survive
+    //    regardless of catalog churn.
     for (const [modelId, certification] of Object.entries(COMPRESSION_CERTIFICATIONS)) {
       for (const provider of providersMap.values()) {
-        if (!provider || !provider.models) continue;
         const matching = provider.models[modelId];
         if (!matching) continue;
         if (matching.supportsImageCompression === undefined) {
@@ -180,32 +192,76 @@ export class DynamicModelCatalogService {
 
   /**
    * Ensures the on-disk catalog cache is present and fresh by syncing the
-   * remote models.dev catalog when needed. Safe to call on every bootstrap:
-   * a fresh cache short-circuits without network I/O and a failed sync keeps
-   * any existing cache intact. Concurrent callers share one in-flight sync.
+   * catalog source when needed. Safe to call on every bootstrap: a fresh
+   * cache short-circuits without network I/O and a failed sync keeps any
+   * existing cache intact. Concurrent callers share one in-flight sync.
+   *
+   * `force` bypasses the freshness window, so an explicit refresh request
+   * really reads the catalog instead of reporting the cache it already had.
+   * A forced refresh waits for a running background sync to settle first, so
+   * the cache file is never written twice at the same time, and then holds
+   * the in-flight slot itself, so a concurrent caller joins it instead of
+   * opening a second download.
+   *
+   * The source is injected by the caller: the domain never decides where the
+   * catalog comes from.
    */
-  static ensureFreshCatalog(syncOptions?: RemoteCatalogSyncOptions): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
+  static ensureFreshCatalog(
+    options: { force?: boolean; source: ModelCatalogSource; cachePath?: string },
+  ): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
+    if (options.force) {
+      const pending = this.freshCatalogInFlight;
+      const settled = pending ? pending.then(() => undefined, () => undefined) : Promise.resolve();
+      return settled.then(() => this.runExclusiveCatalogSync(options.source, true, options.cachePath));
+    }
     if (this.freshCatalogInFlight) {
       return this.freshCatalogInFlight;
     }
-    this.freshCatalogInFlight = (async () => {
-      try {
-        const sync = new RemoteModelCatalogSyncService({
-          ...syncOptions,
-          onCacheInvalidated: () => DynamicModelCatalogService.invalidateCache(),
-        });
-        const result = await sync.sync(syncOptions);
-        return {
-          status: result.status,
-          providerCount: result.providerCount,
-          modelCount: result.modelCount,
-          error: result.error,
-        };
-      } finally {
+    return this.runExclusiveCatalogSync(options.source, false, options.cachePath);
+  }
+
+  /** Runs one sync while holding the in-flight slot, so callers coalesce. */
+  private static runExclusiveCatalogSync(
+    source: ModelCatalogSource,
+    force: boolean,
+    cachePath?: string,
+  ): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
+    const inFlight = this.runCatalogSync(source, force, cachePath);
+    this.freshCatalogInFlight = inFlight;
+    const releaseSlot = (): void => {
+      if (this.freshCatalogInFlight === inFlight) {
         this.freshCatalogInFlight = null;
       }
-    })();
-    return this.freshCatalogInFlight;
+    };
+    inFlight.then(releaseSlot, releaseSlot);
+    return inFlight;
+  }
+
+  /** Runs one synchronization and reports its outcome; never throws. */
+  private static async runCatalogSync(
+    source: ModelCatalogSource,
+    force: boolean,
+    cachePath?: string,
+  ): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
+    try {
+      const { RemoteModelCatalogSyncService } = await import('./RemoteModelCatalogSyncService.js');
+      const sync = new RemoteModelCatalogSyncService({ source, cachePath });
+      const result = await sync.sync({ force });
+      return {
+        status: result.status,
+        providerCount: result.providerCount,
+        modelCount: result.modelCount,
+        error: result.error,
+      };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        status: 'failed',
+        providerCount: 0,
+        modelCount: 0,
+        error: message,
+      };
+    }
   }
 
   /**
@@ -294,7 +350,11 @@ export class DynamicModelCatalogService {
       reasoning: model.reasoning,
       reasoning_options: model.reasoning_options,
       tool_call: model.tool_call,
+      structured_output: model.structured_output,
+      temperature: model.temperature,
+      open_weights: model.open_weights,
       supportsImageCompression: model.supportsImageCompression,
+      modalities: model.modalities,
       limit: model.limit,
       cost: model.cost,
     };
@@ -353,33 +413,5 @@ export class DynamicModelCatalogService {
       reasoning: model.reasoning,
       reasoningOptions: model.reasoning_options ?? null,
     });
-  }
-
-  /**
-   * Returns a flat list of all models registered across all providers.
-   */
-  static getAllModels(): ModelDefinition[] {
-    const models: ModelDefinition[] = [];
-    for (const provider of this.loadCatalog().values()) {
-      if (!provider || !provider.models) continue;
-      for (const m of Object.values(provider.models)) {
-        if (m && m.id) {
-          models.push({
-            ...m,
-            providerId: provider.id,
-            providerName: provider.name,
-          });
-        }
-      }
-    }
-    return models;
-  }
-
-  /**
-   * Returns token pricing rates for a given model if available.
-   */
-  static getModelCost(modelId: string, providerId?: string): ModelCost | null {
-    const model = this.getModel(modelId, providerId);
-    return model?.cost ?? null;
   }
 }

@@ -1,7 +1,3 @@
-/**
- * Test suite: SessionDrag
- * Sovereign Zavorth Desktop Verification Contract
- */
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,6 +8,12 @@ import { openSessionTile } from '@/store/session-states'
 import { requestComposerInsertRefs } from './composer/focus'
 import { startSessionDrag } from './session-drag'
 
+/**
+ * A session drop resolves its target by rect-testing the chat surfaces in the
+ * document. A tab group keeps inactive tabs MOUNTED with their layout box
+ * intact, so a background tab's rect is identical to the foreground tab's —
+ * the drop has to land on the tab the user can actually see.
+ */
 
 vi.mock('@/store/session-states', () => ({ openSessionTile: vi.fn() }))
 vi.mock('./composer/focus', () => ({ requestComposerInsertRefs: vi.fn() }))
@@ -24,6 +26,7 @@ const stubRect = (el: Element, box: { left: number; top: number; right: number; 
     ({ ...box, width: box.right - box.left, height: box.bottom - box.top, x: box.left, y: box.top }) as DOMRect
 }
 
+/** The workspace tab kept alive behind an active session tile tab. */
 function mountStackedTabs() {
   document.body.innerHTML = `
     <div data-tree-group="g1">
@@ -56,6 +59,8 @@ function mountStackedTabs() {
   return document.getElementById('row')!
 }
 
+/** Press on `source`, drag to (x, y), release. The drag session flushes its
+ *  pending move synchronously on release, so no frame wait is needed. */
 function dragTo(source: HTMLElement, x: number, y: number) {
   startSessionDrag({ id: 'dragged', profile: 'default', title: 'Dragged chat' }, {
     button: 0,
@@ -106,6 +111,11 @@ describe('session drop targeting across stacked tabs', () => {
     expect(openSessionTile).not.toHaveBeenCalled()
   })
 
+  // Standing side chrome hosts no main tile, so a session has nowhere to land
+  // there. That refusal is load-bearing twice over: the sidebar row runs the
+  // reorder off the SAME press, so the deny is what leaves the list to it,
+  // and ZoneDropOverlay keys off the same test to stay dark over those zones
+  // instead of outlining a drop that would only be refused.
   it('commits nothing over the sidebar, leaving the region to the reorder', () => {
     mountStackedTabs()
     $layoutTree.set(group(['sessions'], { id: 'g1' }))

@@ -1,13 +1,11 @@
-/**
- * Test suite: WakeSound
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { $hapticsMuted } from '@/store/haptics'
 
 import { playWakeSound } from './wake-sound'
 
+// Minimal WebAudio doubles: enough to record that playWakeSound wired
+// oscillators to the destination when it should, and stayed silent when muted.
 class FakeParam {
   setValueAtTime = vi.fn()
   exponentialRampToValueAtTime = vi.fn()
@@ -61,6 +59,7 @@ describe('playWakeSound', () => {
   it('plays a two-note rising chime when sound is on', () => {
     playWakeSound()
 
+    // G5 then C6 — two enveloped oscillators, both routed onward.
     expect(oscillators).toHaveLength(2)
     expect(oscillators[0].frequency.setValueAtTime).toHaveBeenCalledWith(783.99, expect.any(Number))
     expect(oscillators[1].frequency.setValueAtTime).toHaveBeenCalledWith(1046.5, expect.any(Number))
@@ -77,7 +76,7 @@ describe('playWakeSound', () => {
     expect(oscillators).toHaveLength(0)
   })
 
-  it('never raises when WebAudio is unavailable', () => {
+  it('never throws when WebAudio is unavailable', () => {
     vi.stubGlobal('AudioContext', undefined)
     expect(() => playWakeSound()).not.toThrow()
   })

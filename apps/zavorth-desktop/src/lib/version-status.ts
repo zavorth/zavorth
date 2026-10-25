@@ -1,3 +1,13 @@
+/**
+ * Pure derivation of how the app names an update target: the label
+ * (`v0.4.2`, `backend v0.4.2 (+12)`, `v0.4.2 · update`), its tooltip, and
+ * whether an update is waiting.
+ *
+ * The statusbar and the command palette both name the same two targets, so the
+ * wording lives here once — a palette row and its statusbar item can't drift
+ * into describing the same install differently.
+ */
+
 import type { UpdateTarget } from '@/lib/update-copy'
 
 export interface VersionStatusCopy {
@@ -15,24 +25,33 @@ export interface VersionStatusCopy {
 }
 
 export interface VersionStatusInput {
+  /** True while an apply is in flight (including the restart hand-off). */
   applying: boolean
+  /** Latest line from the apply stream — leads the tooltip while applying. */
   applyMessage?: string
   behind?: number
   branch?: string
   copy: VersionStatusCopy
+  /** Remote mode: the client is one of two versions on screen, so it says so. */
   remote: boolean
+  /** The apply reached the restart stage — labels `restart`, not `update`. */
   restarting: boolean
-  sha?: string | null
+  /** Client only: short commit sha of the running build. */
+  sha?: null | string
   target: UpdateTarget
+  /** An update the commit count can't express (shallow clones, pip installs). */
   updateAvailable?: boolean
-  version?: string | null
+  version?: null | string
 }
 
 export interface VersionStatusResult {
+  /** Secondary text beside the label — the commit sha, when it adds anything. */
   detail?: string
+  /** An update is waiting: callers tint the row with it. */
   hasUpdate: boolean
   label: string
   tooltip?: string
+  /** Nothing identifies this target yet — callers hide the row. */
   unknown: boolean
 }
 
@@ -49,36 +68,44 @@ export function resolveVersionStatus({
   updateAvailable,
   version = null
 }: VersionStatusInput): VersionStatusResult {
-  const isClientTarget = target === 'client'
-  const isBusy = applying || restarting
-  const isUpdatePending = behind > 0 || Boolean(updateAvailable)
+  const client = target === 'client'
+  const busy = applying || restarting
+  // updateAvailable covers every "behind but uncountable" shape: shallow
+  // installer clones (behind === null upstream, coalesced to 0 by callers),
+  // SSH-official presence-only checks, and pip installs. It applies to BOTH
+  // targets — the client statusbar item is how a shallow desktop install
+  // learns it's stale at all.
+  const available = behind > 0 || !!updateAvailable
 
-  const identifiedName = version ?? (isClientTarget ? sha : null) ?? copy.unknown
+  // A client with no version still identifies itself by sha; a backend can't.
+  const named = version ?? (client ? sha : null) ?? copy.unknown
 
-  const baseLabel = !isClientTarget
-    ? copy.backendLabel(identifiedName)
+  const base = !client
+    ? copy.backendLabel(named)
     : remote
-      ? copy.clientLabel(identifiedName)
-      : (version && `v${version}`) || identifiedName
+      ? copy.clientLabel(named)
+      : (version && `v${version}`) || named
 
-  const statusHint = isBusy ? '' : behind > 0 ? ` (+${behind})` : isUpdatePending ? ` (${copy.update})` : ''
+  // Commits behind is the precise diff; `(update)` is the fallback for a
+  // backend that knows it's stale but can't count (pip, non-git checkout).
+  const hint = busy ? '' : behind > 0 ? ` (+${behind})` : available ? ` (${copy.update})` : ''
 
-  const tooltipElements = [
-    isBusy && (applyMessage || copy.updateInProgress),
-    !isBusy && behind > 0 && copy.commitsBehind(behind, (isClientTarget ? branch : 'main') || '...'),
-    !isBusy && behind <= 0 && isUpdatePending && copy.update,
-    version && (isClientTarget ? copy.desktopVersion(version) : copy.backendVersion(version)),
-    isClientTarget && sha && copy.commit(sha),
-    isClientTarget && branch && copy.branch(branch)
+  const tooltip = [
+    busy && (applyMessage || copy.updateInProgress),
+    !busy && behind > 0 && copy.commitsBehind(behind, (client ? branch : 'main') || '...'),
+    !busy && behind <= 0 && available && copy.update,
+    version && (client ? copy.desktopVersion(version) : copy.backendVersion(version)),
+    client && sha && copy.commit(sha),
+    client && branch && copy.branch(branch)
   ]
     .filter(Boolean)
     .join(' · ')
 
   return {
-    detail: isClientTarget && version && sha && !isBusy && !remote ? sha : undefined,
-    hasUpdate: !isBusy && isUpdatePending,
-    label: isBusy ? `${baseLabel} · ${restarting ? copy.restart : copy.update}` : `${baseLabel}${statusHint}`,
-    tooltip: tooltipElements || undefined,
-    unknown: !version && !(isClientTarget && sha)
+    detail: client && version && sha && !busy && !remote ? sha : undefined,
+    hasUpdate: !busy && available,
+    label: busy ? `${base} · ${restarting ? copy.restart : copy.update}` : `${base}${hint}`,
+    tooltip: tooltip || undefined,
+    unknown: !version && !(client && sha)
   }
 }

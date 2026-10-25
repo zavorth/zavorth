@@ -19,17 +19,11 @@ export interface CanvasArtifactDrawerHostProps {
   readonly sessionId?: string;
   /** Poll interval in milliseconds. Default 3000. */
   readonly pollIntervalMs?: number;
-  /** When true, renders embedded inside the unified sidebar rather than as a fixed viewport overlay (ADR-001). */
-  readonly embedded?: boolean;
-  /** Notification callback when a new artifact is received. */
-  readonly onArtifactReceived?: (artifact: CanvasArtifact) => void;
 }
 
 export function CanvasArtifactDrawerHost({
   sessionId,
   pollIntervalMs = 3000,
-  embedded = false,
-  onArtifactReceived,
 }: CanvasArtifactDrawerHostProps): React.ReactElement {
   const [open, setOpen] = useState(false);
   const [artifact, setArtifact] = useState<CanvasArtifact | null>(null);
@@ -51,12 +45,11 @@ export function CanvasArtifactDrawerHost({
         lastAttemptIdRef.current = artifact.attemptId;
         setArtifact(artifact);
         setOpen(true);
-        onArtifactReceived?.(artifact);
       }
     } catch {
       // The drawer never breaks the chat on transport errors.
     }
-  }, [sessionId, onArtifactReceived]);
+  }, [sessionId]);
 
   useEffect(() => {
     if (open) return undefined;
@@ -73,6 +66,5 @@ export function CanvasArtifactDrawerHost({
     open,
     artifact,
     onClose: handleClose,
-    embedded,
   });
 }

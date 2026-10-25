@@ -1,7 +1,3 @@
-/**
- * Test suite: UseStatusPresence
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -45,7 +41,7 @@ describe('useSessionStatusPresence', () => {
     $sessionControlBySession.set({})
   })
 
-  it('resolves false when session is null or empty', () => {
+  it('returns false when session is null or empty', () => {
     const { result } = renderHook(() => useSessionStatusPresence(null))
     expect(result.current).toBe(false)
 
@@ -53,7 +49,7 @@ describe('useSessionStatusPresence', () => {
     expect(emptyResult.current).toBe(false)
   })
 
-  it('resolves true when legacy status items exist', () => {
+  it('returns true when legacy status items exist', () => {
     const { result } = renderHook(() => useSessionStatusPresence(SID))
     expect(result.current).toBe(false)
 
@@ -66,7 +62,7 @@ describe('useSessionStatusPresence', () => {
     expect(result.current).toBe(true)
   })
 
-  it('resolves true when structured goal exists in session control', () => {
+  it('returns true when structured goal exists in session control', () => {
     const { result } = renderHook(() => useSessionStatusPresence(SID))
     expect(result.current).toBe(false)
 
@@ -101,7 +97,7 @@ describe('useSessionStatusPresence', () => {
     expect(result.current).toBe(true)
   })
 
-  it('resolves true when structured loop exists in session control', () => {
+  it('returns true when structured loop exists in session control', () => {
     const { result } = renderHook(() => useSessionStatusPresence(SID))
     expect(result.current).toBe(false)
 
@@ -137,7 +133,7 @@ describe('useSessionStatusPresence', () => {
     expect(result.current).toBe(true)
   })
 
-  it('resolves true when structured heartbeat exists in session control', () => {
+  it('returns true when structured heartbeat exists in session control', () => {
     const { result } = renderHook(() => useSessionStatusPresence(SID))
     expect(result.current).toBe(false)
 
@@ -165,7 +161,7 @@ describe('useSessionStatusPresence', () => {
     expect(result.current).toBe(true)
   })
 
-  it('resolves false when session control entry has empty snapshot (null goal, loop, heartbeat)', () => {
+  it('returns false when session control entry has empty snapshot (null goal, loop, heartbeat)', () => {
     const { result } = renderHook(() => useSessionStatusPresence(SID))
     expect(result.current).toBe(false)
 
@@ -186,7 +182,7 @@ describe('useSessionStatusPresence', () => {
     expect(result.current).toBe(false)
   })
 
-  it('resolves true when session control entry has only an error', () => {
+  it('returns true when session control entry has only an error', () => {
     const { result } = renderHook(() => useSessionStatusPresence(SID))
     expect(result.current).toBe(false)
 

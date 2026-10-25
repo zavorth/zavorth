@@ -1,6 +1,6 @@
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
-import { DiscordBootPolicyService } from '../domain/channels/infrastructure/plugins/discord/DiscordBootPolicyService.js';
+import { DiscordBootPolicyService } from '../domain/channels/infrastructure/transports/DiscordBootPolicyService.js';
 import { PlatformCapabilityService } from '../services/PlatformCapabilityService.js';
 import type { BootstrapPreflight } from './bootstrapTypes.js';
 

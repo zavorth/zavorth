@@ -1,7 +1,3 @@
-/**
- * Test suite: ChatMessagesCodexJsonSidecar
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { expect, it } from 'vitest'
 
 import { chatMessageText, toChatMessages } from './chat-messages'

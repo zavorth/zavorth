@@ -80,7 +80,7 @@ describe('Command Consolidation (Phase B)', () => {
     ['secrets', 'security'],
     ['nodes', 'network'],
     ['reset', 'backup'],
-    // `completions` is its own command (shell-script generator), never an alias of help.
+    ['completions', 'help'],
     ['deploy', 'daemon'],
   ])('alias %s resolves to %s', (alias, canonical) => {
     expect(resolveCanonical(alias)).toBe(canonical);

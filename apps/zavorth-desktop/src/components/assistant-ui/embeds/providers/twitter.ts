@@ -2,6 +2,7 @@ import { bareHost, type EmbedMatcher } from './types'
 
 export const twitter: EmbedMatcher = url => {
   const host = bareHost(url.hostname)
+
   if (host !== 'twitter.com' && host !== 'x.com') {
     return null
   }

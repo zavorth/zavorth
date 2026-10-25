@@ -1,4 +1,4 @@
-import { ChannelLiveActivationService } from '../src/services/ChannelLiveActivationService.js';
+import { ChannelLiveActivationService } from '../src/domain/channels/infrastructure/runtime-access/ChannelLiveActivationService.js';
 
 type Profile = 'configured' | 'staging-live';
 

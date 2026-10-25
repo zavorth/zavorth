@@ -1,4 +1,4 @@
-import { Fragment, memo, type ReactElement, type ReactNode } from 'react'
+import { Fragment, memo, type ReactNode } from 'react'
 
 import { openAgentTerminal } from '@/app/right-sidebar/terminal/terminals'
 import { StatusPendingIcon } from '@/components/chat/status-pending-icon'
@@ -11,25 +11,31 @@ import type { TodoStatus } from '@/lib/todos'
 import { cn } from '@/lib/utils'
 import type { ComposerStatusItem } from '@/store/composer-status'
 
-const formatToolDescriptor = (rawName: string): string =>
-  rawName.split('_').filter(Boolean).map(capitalize).join(' ') || rawName
+const toolLabel = (name: string) => name.split('_').filter(Boolean).map(capitalize).join(' ') || name
 
-const TODO_STATUS_ICONS: Record<Exclude<TodoStatus, 'in_progress' | 'pending'>, { icon: string; tone: string }> = {
+// Todo rows speak checkbox, not spinner-and-dot: a dashed ring while the item
+// is still open (pending), codicons once it resolves, a live spinner only on
+// the in-progress item.
+const TODO_GLYPHS: Record<Exclude<TodoStatus, 'in_progress' | 'pending'>, { icon: string; tone: string }> = {
   cancelled: { icon: 'circle-slash', tone: 'text-muted-foreground/45' },
   completed: { icon: 'pass-filled', tone: 'text-emerald-500/80' }
 }
 
-function resolveStatusLeadingSlot(item: ComposerStatusItem, translations: Translations['statusStack']): ReactNode {
+// Left slot: braille spinner while running, otherwise a small status dot
+// (green = done, red = failed) so the slot is always filled and rows align.
+function leadingGlyph(item: ComposerStatusItem, s: Translations['statusStack']): ReactNode {
   if (item.type === 'goal') {
     if (item.goalStatus === 'paused') {
       return <Codicon className="text-muted-foreground/60" name="debug-pause" size="0.8rem" />
     }
+
     if (item.goalStatus === 'done') {
       return <Codicon className="text-emerald-500/80" name="pass-filled" size="0.8rem" />
     }
+
     return (
       <GlyphSpinner
-        ariaLabel={translations.running}
+        ariaLabel={s.running}
         className="text-[0.85rem] leading-none text-emerald-500/80"
         spinner="braille"
       />
@@ -41,14 +47,15 @@ function resolveStatusLeadingSlot(item: ComposerStatusItem, translations: Transl
   }
 
   if (item.todoStatus && item.todoStatus !== 'in_progress') {
-    const glyphConfig = TODO_STATUS_ICONS[item.todoStatus]
-    return <Codicon className={glyphConfig.tone} name={glyphConfig.icon} size="0.8rem" />
+    const glyph = TODO_GLYPHS[item.todoStatus]
+
+    return <Codicon className={glyph.tone} name={glyph.icon} size="0.8rem" />
   }
 
   if (item.state === 'running') {
     return (
       <GlyphSpinner
-        ariaLabel={translations.running}
+        ariaLabel={s.running}
         className="text-[0.85rem] leading-none text-muted-foreground/80"
         spinner="braille"
       />
@@ -65,47 +72,48 @@ function resolveStatusLeadingSlot(item: ComposerStatusItem, translations: Transl
 
 interface StatusItemRowProps {
   item: ComposerStatusItem
+  /** Clear a finished background task from the stack. */
   onDismiss?: (id: string) => void
+  /** Open the subagent's own session window, livestreamed by the gateway's
+   *  child-session mirror (Agents view fallback for older gateways). */
   onOpen?: () => void
+  /** Cancel a running background task. */
   onStop?: (id: string) => void
 }
 
-export const StatusItemRow = memo(function StatusItemRow({
-  item,
-  onDismiss,
-  onOpen,
-  onStop
-}: StatusItemRowProps): ReactElement {
+/**
+ * Renders one {@link ComposerStatusItem} into the shared {@link StatusRow}.
+ * Memoised + keyed by id so parent re-renders never remount it (the spinner
+ * keeps ticking instead of resetting).
+ */
+export const StatusItemRow = memo(function StatusItemRow({ item, onDismiss, onOpen, onStop }: StatusItemRowProps) {
   const { t } = useI18n()
-  const statusTranslations = t.statusStack
-  const isFailed = item.state === 'failed'
-  const isRunning = item.state === 'running'
+  const s = t.statusStack
+  const failed = item.state === 'failed'
+  const running = item.state === 'running'
 
-  const activeAction =
+  const action =
     item.type === 'background'
-      ? isRunning
-        ? onStop && { label: statusTranslations.stop, onTrigger: () => onStop(item.id) }
-        : onDismiss && { label: statusTranslations.dismiss, onTrigger: () => onDismiss(item.id) }
+      ? running
+        ? onStop && { label: s.stop, onClick: () => onStop(item.id) }
+        : onDismiss && { label: s.dismiss, onClick: () => onDismiss(item.id) }
       : null
 
-  const isNavigableSubagent = item.type === 'subagent' && Boolean(onOpen)
+  const canOpen = item.type === 'subagent' && !!onOpen
 
-  const handleRowClick =
-    item.type === 'background'
-      ? () => openAgentTerminal(item.id, item.title)
-      : isNavigableSubagent
-        ? onOpen
-        : undefined
+  // Background rows link to their read-only terminal tab; subagents open their session.
+  const onActivate =
+    item.type === 'background' ? () => openAgentTerminal(item.id, item.title) : canOpen ? onOpen : undefined
 
   return (
     <Fragment>
       <StatusRow
         depth={Math.min(item.depth ?? 0, 4)}
-        dismiss={activeAction ? { label: activeAction.label, onDismiss: activeAction.onTrigger } : undefined}
-        leading={resolveStatusLeadingSlot(item, statusTranslations)}
-        onActivate={handleRowClick}
+        dismiss={action ? { label: action.label, onDismiss: action.onClick } : undefined}
+        leading={leadingGlyph(item, s)}
+        onActivate={onActivate}
         trailing={
-          isNavigableSubagent ? (
+          canOpen ? (
             <Codicon aria-hidden className="text-muted-foreground/55" name="link-external" size="0.85rem" />
           ) : undefined
         }
@@ -113,7 +121,7 @@ export const StatusItemRow = memo(function StatusItemRow({
         <span
           className={cn(
             'min-w-0 flex-1 truncate text-[0.73rem] leading-4',
-            isFailed
+            failed
               ? 'text-destructive/90'
               : item.todoStatus && item.todoStatus !== 'in_progress'
                 ? 'text-muted-foreground/75'
@@ -124,7 +132,7 @@ export const StatusItemRow = memo(function StatusItemRow({
         </span>
         {item.type === 'subagent' && item.currentTool && (
           <span className="shrink-0 truncate text-[0.62rem] leading-4 text-muted-foreground/70">
-            {formatToolDescriptor(item.currentTool)}
+            {toolLabel(item.currentTool)}
           </span>
         )}
         {item.type === 'goal' && item.currentTool && (
@@ -132,9 +140,9 @@ export const StatusItemRow = memo(function StatusItemRow({
             {item.currentTool}
           </span>
         )}
-        {isFailed && typeof item.exitCode === 'number' && item.exitCode !== 0 && (
+        {failed && typeof item.exitCode === 'number' && item.exitCode !== 0 && (
           <span className="shrink-0 rounded bg-destructive/15 px-1 text-[0.58rem] font-semibold text-destructive tabular-nums">
-            {statusTranslations.exit(item.exitCode)}
+            {s.exit(item.exitCode)}
           </span>
         )}
       </StatusRow>

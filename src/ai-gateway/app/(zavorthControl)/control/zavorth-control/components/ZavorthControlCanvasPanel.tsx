@@ -20,11 +20,11 @@ import {
   ZavorthMalleableElementEditor,
   type CanvasTransformMatrix,
   type SelectedNodeTarget,
-} from '../../../../../../presentation/surface/editor/ZavorthMalleableElementEditor.js';
+} from '../../../../../../domain/surface/presentation/components/ZavorthMalleableElementEditor.js';
 // Direct module imports (barrel-avoidance): the domain barrel re-exports
 // server-only services (CanvasDynamicLocaleService -> node:fs), which would
 // contaminate this client bundle.
-import { CodeSyncGate } from '../../../../../../presentation/surface/canvas/hooks/CodeSyncGate.js';
+import { CodeSyncGate } from '../../../../../../domain/surface/canvas/presentation/hooks/CodeSyncGate.js';
 import { CanvasPreviewRegistry } from '../../../../../../domain/surface/canvas/infrastructure/preview/CanvasPreviewRegistry.js';
 import {
   createCanvasRuntimeBridgeScript,
@@ -38,7 +38,7 @@ import type {
 import { getCanvasPreviewRegistry } from '../../../../../../services/canvas/CanvasPreviewRegistryService.js';
 import {
   useCanvasRuntimeController,
-} from '../../../../../../presentation/surface/canvas/hooks/useCanvasRuntimeController.js';
+} from '../../../../../../domain/surface/canvas/presentation/hooks/useCanvasRuntimeController.js';
 import { HttpCanvasCodeRepairAdapter } from './CanvasCodeHealHttpAdapter.js';
 import {
   requestEditorCodeHeal,
@@ -47,10 +47,10 @@ import {
 } from '../../../../../../domain/surface/canvas/application/services/CanvasEditorCodeHealService.js';
 import {
   resolveCanvasLocaleFromCatalog,
-} from '../../../../../../presentation/surface/canvas/canvasLocaleCatalog.js';
+} from '../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js';
 import {
   CanvasRuntimeUxOverlay,
-} from '../../../../../../presentation/surface/canvas/components/CanvasRuntimeUxOverlay.js';
+} from '../../../../../../domain/surface/canvas/presentation/components/CanvasRuntimeUxOverlay.js';
 import { FileIcon } from './widgets/canvasStudioIcons.js';
 import { STUDIO_TRANSLATIONS_EN } from './widgets/canvasStudioI18n.js';
 import {
@@ -68,12 +68,6 @@ import { useCanvasToolShortcuts, useCanvasContextShortcuts, useCanvasDesignMessa
 import { WidgetMarkdownTab } from './widgets/WidgetMarkdownTab.js';
 import { WidgetNodeMapTab } from './widgets/WidgetNodeMapTab.js';
 import { WidgetTokensTab } from './widgets/WidgetTokensTab.js';
-import { resolveDesignTokenSet } from '../../../../../../contracts/design/DesignTokenContract.js';
-import {
-  ZAVORTH_BRAND_DESIGN_SYSTEM,
-  auditDesignSystemContrast,
-} from '../../../../../../contracts/design/DesignSystemContract.js';
-import type { DesignSystemContrastFinding } from '../../../../../../contracts/design/DesignSystemContract.js';
 import { WidgetDesignPins, getFriendlyElementLabel } from './widgets/WidgetDesignPins.js';
 import { WidgetStudioSidebar } from './widgets/WidgetStudioSidebar.js';
 import { WidgetVariantsTab } from './widgets/WidgetVariantsTab.js';
@@ -684,19 +678,27 @@ export function ZavorthControlCanvasPanel({
   }, [resolvedVariants, effectiveActiveVariantId]);
 
   const resolvedTokens: Record<string, string> = useMemo(() => {
-    // The brand notebook owns the canvas defaults; the panel derives its
-    // fallback from the design system contract instead of re-authoring the
-    // values inline. The brand set declares no typography tokens, so the
-    // flat mapping is complete — a typography entry would need the
-    // serialize expansion (--name-family/-size/-weight).
-    const resolution = resolveDesignTokenSet(ZAVORTH_BRAND_DESIGN_SYSTEM.tokens);
-    const brandBase: Record<string, string> = {};
-    if (resolution.ok) {
-      for (const token of resolution.tokens) {
-        brandBase[`--${token.name}`] = String(token.value);
-      }
-    }
-    const base = tokens && Object.keys(tokens).length > 0 ? tokens : brandBase;
+    const base = tokens && Object.keys(tokens).length > 0 ? tokens : {
+      '--zv-color-bg': '#0b0c10',
+      '--zv-color-surface': '#14161f',
+      '--zv-color-primary': '#6366f1',
+      '--zv-color-secondary': '#38bdf8',
+      '--zv-color-accent': '#a855f7',
+      '--zv-color-text': '#f8fafc',
+      '--zv-color-muted': '#94a3b8',
+      '--zv-color-border': '#252936',
+      '--zv-font-sans': 'Inter, system-ui, sans-serif',
+      '--zv-font-mono': 'JetBrains Mono, monospace',
+      '--zv-spacing-xs': '4px',
+      '--zv-spacing-sm': '8px',
+      '--zv-spacing-md': '16px',
+      '--zv-spacing-lg': '24px',
+      '--zv-spacing-xl': '32px',
+      '--zv-radius-sm': '4px',
+      '--zv-radius-md': '8px',
+      '--zv-radius-lg': '16px',
+      '--zv-radius-full': '9999px',
+    };
     return { ...base, ...tokenOverrides };
   }, [tokens, tokenOverrides]);
 
@@ -711,14 +713,6 @@ export function ZavorthControlCanvasPanel({
       !k.includes('color') && !v.startsWith('#') && !v.startsWith('rgb') && !v.startsWith('hsl'),
     );
   }, [resolvedTokens]);
-
-  // The brand-level contrast judgment: the notebook's own rules judged by
-  // the tweak layer's math. Static by design — it audits what the brand was
-  // born with, not the session's live overrides.
-  const brandContrastFindings = useMemo<DesignSystemContrastFinding[]>(() => {
-    const audit = auditDesignSystemContrast(ZAVORTH_BRAND_DESIGN_SYSTEM);
-    return audit.ok ? audit.findings : [];
-  }, []);
 
   const effectiveScore = useMemo(() => {
     const rawScore = critique?.score ?? 96;
@@ -1527,7 +1521,6 @@ export function ZavorthControlCanvasPanel({
             resolvedTokens={resolvedTokens}
             colorTokens={colorTokens}
             metricTokens={metricTokens}
-            contrastFindings={brandContrastFindings}
           />
         )}
         {/* TAB 9: DOM ELEMENT INSPECTOR RAIL */}

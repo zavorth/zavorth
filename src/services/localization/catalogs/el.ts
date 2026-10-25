@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const el: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Κανάλια Zavorth",
+    "envReadiness": "Ετοιμότητα περιβάλλοντος (tokens παρόντα, τιμές κρυφές):",
+    "nextSteps": "Επόμενα:",
+    "tokenEnvSet": "token περιβάλλοντος ορισμένο",
+    "notSet": "μη ορισμένο",
+    "channelManifests": "Μανιφέστα δυνατοτήτων (με ετικέτα καναλιού):",
+    "noChannelManifests": "Δεν βρέθηκαν μανιφέστα δυνατοτήτων με ετικέτα καναλιού.",
+    "tagline": "Κυβερνομενό runtime AI πράκτορα με τοπική προτεραιότητα",
+    "usage": "Χρήση:",
+    "usageHome": "αρχική σελίδα προϊόντος (εκτός σύνδεσης)",
+    "usageCapability": "εκτέλεση δυνατότητας",
+    "usageCode": "άνοιγμα Code TUI",
+    "usageHelp": "αυτή η οθόνη",
+    "usageVersion": "εκτύπωση έκδοσης",
+    "quickStart": "Γρήγορη έναρξη:",
+    "qsDoctor": "διάγνωση ετοιμότητας τερματικού",
+    "qsSetup": "ρύθμιση παρόχων και εμπιστοσύνης",
+    "qsStart": "εκκίνηση του κυβερνομένου runtime",
+    "qsProviders": "κατάσταση παρόχου",
+    "qsHome": "σύντομη κατάσταση και επόμενο βήμα",
+    "qsCapabilities": "πλήρης λίστα εντολών",
+    "codeTui": "Code TUI:",
+    "codeShell": "κέλυφος κώδικα (διαδραστικό)",
+    "codeVersion": "έκδοση Code TUI",
+    "commands": "Εντολές:",
+    "moreCount": "+{count} ακόμη",
+    "more": "Περισσότερα: zavorth capabilities",
+    "panelHelp": "Βοήθεια Zavorth"
+  },
   "common": {
     "save": "Αποθήκευση",
     "saving": "Αποθήκευση...",
@@ -333,8 +363,7 @@ export const el: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Μόνιμη έγκριση"
         },
         "reject": "✗ Απόρριψη"
-      },
-      "queueTitle": "Εκκρεμείς εγκρίσεις ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -355,206 +384,8 @@ export const el: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Η σε βάθος επικύρωση απέκλεισε την αλλαγή για το {path}.",
         "inform_goal": "Περιγράψτε τον στόχο που θέλετε να επιτύχει το selfmod.",
         "no_safe_files": "Δεν βρέθηκαν ασφαλή αρχεία προς τροποποίηση για αυτόν τον στόχο.",
-        "no_registry": "H προεπισκόπηση καταγράφηκε. Αυτός ο χρόνος εκτέλεσης δεν διαθέτει κεντρικό αρχείο εγκρίσεων, οπότε δεν υπάρχει τίποτα προς απόφαση εδώ."
+        "no_registry": "Η προεπισκόπηση καταγράφηκε. Αυτό το runtime δεν διαθέτει κεντρικό μητρώο εγκρίσεων, οπότε δεν υπάρχει τίποτα προς απόφαση εδώ."
       }
-    }
-  },
-  "native": {
-    "tagline": "Τεχνολογία εκτέλεσης τοπικού πρώτου διαχειζόμενου πράκτορα AI",
-    "usage": "Χρήση:",
-    "usageHome": "αρχική σελίδα προϊόντος (offline)",
-    "usageCapability": "εκτέλεση δυνατότητας",
-    "usageCode": "άνοιγμα Code TUI",
-    "usageHelp": "αυτή η οθόνη",
-    "usageVersion": "εμφάνιση έκδοσης",
-    "quickStart": "Γρήγορη έναρξη:",
-    "qsDoctor": "διάγνωση ετοιμότητας τερματικού",
-    "qsSetup": "διαμόρφωση παρόχων & εμπιστοσύνης",
-    "qsStart": "εκκίνηση του κυβερνομένου runtime",
-    "qsProviders": "κατάσταση παρόχων",
-    "qsHome": "σύντομη κατάσταση & επόμενο βήμα",
-    "qsCapabilities": "πλήρης λίστα εντολών",
-    "codeShell": "interactive shell προγραμματισμού",
-    "codeVersion": "έκδοση Code TUI",
-    "commands": "Εντολές:",
-    "moreCount": "+{count} περισσότερα",
-    "more": "Περισσότερα: δυνατότητες zavorth",
-    "panelHelp": "Βοήθεια Zavorth",
-    "panelChannels": "Κανάλια Zavorth",
-    "envReadiness": "Ετοιμότητα περιβάλλοντος (tokens διαθέσιμα, τιμές κρυφές):",
-    "nextSteps": "Επόμενο:",
-    "tokenEnvSet": "token περιβάλλοντος ορισμένο",
-    "notSet": "δεν έχει οριστεί",
-    "channelManifests": "Manifests δυνατοτήτων (channel-tagged):",
-    "noChannelManifests": "Δε βρέθηκαν manifests δυνατοτήτων channel-tagged."
-  },
-  "command": {
-    "home": {
-      "description": "Σύντομη κατάσταση και επόμενο βήμα"
-    },
-    "chat": {
-      "description": "Συνομιλία με τον πράκτορα"
-    },
-    "channels": {
-      "description": "Συνδεδεμένα κανάλια",
-      "pair": "Σύζευξη καναλιού",
-      "status": "Κατάσταση καναλιών",
-      "doctor": "Διαγνωστικά καναλιών",
-      "message": "Αποστολή μηνύματος",
-      "webhooks": "Webhook καναλιού",
-      "gateway": "Πύλη καναλιού"
-    },
-    "memory": {
-      "description": "Επίπεδο μνήμης",
-      "search": "Αναζήτηση στη μνήμη"
-    },
-    "install": {
-      "description": "Εγκατάσταση προσθηκών",
-      "plugins": "Διαχείριση προσθηκών",
-      "skills": "Διαχείριση δεξιοτήτων",
-      "packages": "Διαχείριση πακέτων",
-      "browse": "Περιήγηση προσθηκών"
-    },
-    "daemon": {
-      "description": "Κύκλος ζωής δαίμονα",
-      "start": "Εκκίνηση δαίμονα",
-      "stop": "Διακοπή δαίμονα",
-      "status": "Κατάσταση δαίμονα",
-      "deploy": "Ανάπτυξη δαίμονα"
-    },
-    "doctor": {
-      "description": "Διαγνωστικά συστήματος",
-      "explain": "Εξήγηση ελέγχου",
-      "dns": "Έλεγχος DNS",
-      "proxy": "Έλεγχος διαμεσολαβητή"
-    },
-    "tasks": {
-      "description": "Εργασίες και αυτοματοποίηση",
-      "board": "Πίνακας εργασιών",
-      "workflows": "Ροές εργασίας",
-      "goals": "Στόχοι",
-      "cron": "Προγραμματισμένες εργασίες",
-      "swarm": "Παράλληλη εργασία"
-    },
-    "config": {
-      "description": "Διαμόρφωση",
-      "setup": "Οδηγός ρύθμισης",
-      "locale": "Ρυθμίσεις γλώσσας",
-      "skin": "Εμφάνιση",
-      "rules": "Κανόνες"
-    },
-    "security": {
-      "description": "Ασφάλεια",
-      "secrets": "Μυστικά",
-      "sandbox": "Απομόνωση",
-      "pairing": "Σύζευξη",
-      "qr": "Κωδικοί QR"
-    },
-    "network": {
-      "description": "Δίκτυο",
-      "nodes": "Κόμβοι πλέγματος",
-      "satellite": "Δορυφόρος"
-    },
-    "docs": {
-      "description": "Τεκμηρίωση"
-    },
-    "backup": {
-      "description": "Αντίγραφο ασφαλείας",
-      "reset": "Επαναφορά κατάστασης"
-    },
-    "help": {
-      "description": "Βοήθεια εντολών"
-    },
-    "version": {
-      "description": "Έκδοση προϊόντος"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "Βασικά",
-        "channels": "Κανάλια",
-        "runtime": "Εκτέλεση",
-        "plugins": "Προσθήκες",
-        "system": "Σύστημα",
-        "operations": "Λειτουργίες",
-        "config": "Διαμόρφωση",
-        "security": "Ασφάλεια"
-      }
-    },
-    "shell": {
-      "placeholder": "Ρωτήστε το Zavorth",
-      "multilineHint": "Shift+Enter για νέα γραμμή",
-      "dailyHint": "Το Enter στέλνει. Το Shift+Enter προσθέτει γραμμή. Το / ανοίγει εντολές. Το v αλλάζει φωνή.",
-      "opsHint": "Το Tab αλλάζει ενότητες. Το a εγκρίνει. Το r απορρίπτει. Το d αναβάλλει. Το Ctrl+C διακόπτει με ασφάλεια.",
-      "section": {
-        "chat": "Συνομιλία",
-        "approvals": "Εγκρίσεις",
-        "diffs": "Διαφορές",
-        "tasks": "Εργασίες",
-        "memory": "Μνήμη",
-        "providers": "Πάροχοι",
-        "channels": "Κανάλια",
-        "voice": "Φωνή",
-        "sandbox": "Απομόνωση",
-        "logs": "Αρχεία καταγραφής"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "Εύρεση ενέργειας",
-          "preview": "Προεπισκόπηση ενέργειας"
-        },
-        "approvals": {
-          "open": "Έλεγχος εγκρίσεων"
-        },
-        "diff": {
-          "open": "Άνοιγμα διαφορών"
-        },
-        "ide": {
-          "open": "Άνοιγμα σε επεξεργαστή"
-        },
-        "providers": {
-          "pick": "Επιλογή μοντέλου"
-        },
-        "sandbox": {
-          "status": "Κατάσταση απομόνωσης"
-        },
-        "satellite": {
-          "foundation": "Έλεγχος βάσης συσκευών"
-        },
-        "swarm": {
-          "cloud-pool": "Έλεγχος cloud pool ομάδας",
-          "configure": "Διαμόρφωση εκτέλεσης ομάδας",
-          "plan": "Σχεδιασμός παράλληλης εργασίας"
-        },
-        "voice": {
-          "toggle": "Εναλλαγή φωνητικής αφύπνισης"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "Η διαδραστική συνεδρία συνομιλίας ξεκινά από το περιβάλλον του πράκτορα.",
-      "chatHint": "Εκτελέστε `zavorth chat` για να ξεκινήσετε τη συνομιλία τερματικού.",
-      "channelsStatus": "Η λίστα καναλιών παρέχεται από την εγγενή διαδρομή `zavorth channels`.",
-      "channelsHint": "Εκτελέστε `zavorth channels <name> pair` για να συζεύξετε κανάλι.",
-      "memoryHint": "Η αναζήτηση και επιθεώρηση μνήμης γίνεται από την υπηρεσία mnemos.",
-      "installHint": "Εκτελέστε `zavorth install plugins` ή `zavorth install skills` για διαχείριση προσθηκών.",
-      "daemonStatus": "Ο κύκλος ζωής του δαίμονα παρέχεται από την εγγενή διαδρομή `zavorth daemon`.",
-      "daemonHint": "Εκτελέστε `zavorth daemon start` για να ξεκινήσει η λειτουργία 24/7.",
-      "doctorStatus": "Τα πλήρη διαγνωστικά συστήματος παρέχονται από την εγγενή διαδρομή `zavorth doctor`.",
-      "doctorHint": "Εκτελέστε `zavorth doctor` για ελέγχους υγείας, δικτύου και βάσης δεδομένων.",
-      "tasksHint": "Πίνακες εργασιών, ροές, στόχοι και cron διαχειρίζονται εδώ.",
-      "configHint": "Εκτελέστε `zavorth config setup` για τον οδηγό ρύθμισης.",
-      "securityStatus": "Η κατάσταση του θησαυροφυλακίου και της απομόνωσης παρέχεται από τις εγγενείς διαδρομές ασφαλείας.",
-      "securityHint": "Εκτελέστε `zavorth secrets` ή `zavorth sandbox` για ζωντανή κατάσταση.",
-      "networkHint": "Κόμβοι πλέγματος, δορυφόροι και DNS ελέγχονται εδώ.",
-      "docsHint": "Η δημιουργία τεκμηρίωσης γίνεται από την υπηρεσία docs.",
-      "backupHint": "Εκτελέστε `zavorth backup create` για να δημιουργήσετε αντίγραφο ασφαλείας.",
-      "helpHint": "Εκτελέστε `zavorth <command>` ή πατήστε / μέσα στη συνομιλία.",
-      "versionStatus": "Η έκδοση του προϊόντος αναφέρεται από την εγγενή διαδρομή `zavorth --version`.",
-      "versionHint": "Εκτελέστε `zavorth doctor` για πλήρη διαγνωστικά συστήματος."
     }
   }
 });

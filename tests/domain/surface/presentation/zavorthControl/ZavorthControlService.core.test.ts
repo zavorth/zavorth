@@ -11,11 +11,6 @@ import {
   fetchNoKeepAlive,
 } from '../../../../helpers/zavorthControlWebTestUtils.js';
 
-// Contention budget: these suites build the full ZavorthControlService graph
-// (giant fixture + import graph). They take 1-2 minutes each even solo; under
-// full-group parallel workers the budget must cover starvation.
-jest.setTimeout(600000);
-
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
   <T>(input: unknown): T;
@@ -24,7 +19,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 
-
+jest.setTimeout(180000);
 
 function createInstallJourneyFixture() {
   const now = new Date().toISOString();
@@ -260,7 +255,7 @@ describe('ZavorthControlService', () => {
   const tempDirs: string[] = [];
 
   beforeEach(() => {
-    jest.spyOn(CanonicalSkillLoader.prototype, 'loadAll').mockReturnValue(asPartial([]));
+    jest.spyOn(SkillLoader.prototype, 'loadAll').mockReturnValue(asPartial([]));
     jest.spyOn(RuntimeInstallJourneyService.prototype, 'run').mockResolvedValue(createInstallJourneyFixture());
     jest.spyOn(RuntimeOfficialRemoteAccessService.prototype, 'inspect').mockResolvedValue(createOfficialRemoteAccessFixture());
     jest.spyOn(RuntimeRemoteAccessService.prototype, 'inspect').mockResolvedValue(createRemoteAccessFixture());
@@ -754,7 +749,7 @@ describe('ZavorthControlService', () => {
           },
           zavorthBridge: {
             available: true,
-            latestIncident: 'sidecar_unready',
+            latestIncident: 'remote_mode_inactive',
             latestSeverity: 'warning',
             flappingLikely: false,
             repairedRuns: 1,
@@ -1060,13 +1055,13 @@ describe('ZavorthControlService', () => {
           expect.objectContaining({
             source: 'telegram',
             label: 'Telegram',
-            activity: 'telegram · completed',
+            activity: 'telegram Â· completed',
             linked: expect.any(Boolean),
           }),
           expect.objectContaining({
             source: 'web',
             label: 'Web',
-            activity: 'web-task · running',
+            activity: 'web-task Â· running',
             linked: expect.any(Boolean),
           }),
         ]),

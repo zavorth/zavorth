@@ -1,7 +1,3 @@
-/**
- * Test suite: UseBackgroundQueuePreservation
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 

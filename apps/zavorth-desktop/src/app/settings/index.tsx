@@ -9,13 +9,11 @@ import { getZavorthConfigDefaults, getZavorthConfigRecord, saveZavorthConfig } f
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
 import {
-  Activity,
   Archive,
   BarChart3,
   Bell,
   Cpu,
   Download,
-  FolderOpen,
   Globe,
   Info,
   Keyboard,
@@ -254,21 +252,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged }: Set
                   onSelect: () => openProviderView('local')
                 }
               ]
-            : []),
-          {
-            active: activeView === 'providers' && providerView === 'radar',
-            icon: Activity,
-            id: 'pview:radar',
-            label: t.settings.nav.providerRadar,
-            onSelect: () => openProviderView('radar')
-          },
-          {
-            active: activeView === 'providers' && providerView === 'folders',
-            icon: FolderOpen,
-            id: 'pview:folders',
-            label: t.settings.nav.providerFolders,
-            onSelect: () => openProviderView('folders')
-          }
+            : [])
         ],
         gapBefore: true,
         icon: Zap,

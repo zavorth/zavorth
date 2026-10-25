@@ -47,13 +47,13 @@ async function compileCheck(writer: CliWriter): Promise<CliExecutionResult> {
   ];
 
   const lines = [
-    formatCliEventCard({ title: '🔧 Compile Prerequisites Check', tone: 'info' }),
+    formatCliEventCard({ title: 'Compile Prerequisites IconCheck', tone: 'info' }),
     '',
   ];
 
   let allOk = true;
   for (const check of checks) {
-    const icon = check.ok ? '✅' : '❌';
+    const icon = check.ok ? '✓' : '✗';
     lines.push(`  ${icon} ${check.label}`);
     lines.push(`     ${check.detail}`);
     lines.push('');
@@ -80,7 +80,7 @@ async function compileRun(writer: CliWriter): Promise<CliExecutionResult> {
     return { ok: false, handled: true, output: [msg], error: msg };
   }
 
-  writer.line(formatCliEventCard({ title: '🔨 Starting standalone compilation...', tone: 'info' }));
+  writer.line(formatCliEventCard({ title: 'Starting standalone compilation...', tone: 'info' }));
   writer.line(`   Platform: ${os.platform()}-${os.arch()}`);
   writer.line(`   Node: ${process.version}`);
   writer.line('');

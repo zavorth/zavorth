@@ -44,11 +44,10 @@ describe('Unified shell completions', () => {
 
   it('describes roots, aliases and subcommands in zsh', () => {
     const script = renderCompletionScript('zsh');
-    // Summaries come from the catalog descriptions plus the argument hint.
-    expect(script).toContain("'channels:Connected channels <name>'");
-    expect(script).toContain("'connect:Connected channels <name> (alias)'");
+    expect(script).toContain("'channels:Channels'");
+    expect(script).toContain("'connect:Channels (alias)'");
     expect(script).toContain('subcommands_channels=(');
-    expect(script).toContain("'pair:Pair a channel <name>'");
+    expect(script).toContain("'pair:Channels Pair'");
     expect(script).toContain('compdef _zavorth zavorth');
   });
 

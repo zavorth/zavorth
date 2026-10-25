@@ -1,7 +1,3 @@
-/**
- * Test suite: StatusbarVisibility
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -44,13 +40,14 @@ function bar(items: StatusbarItem[]) {
   return screen.getByRole('contentinfo')
 }
 
+/** Radix opens a ContextMenu on contextmenu after a pointerdown positions it. */
 function openContextMenu(target: HTMLElement) {
   fireEvent.pointerDown(target, { button: 2, ctrlKey: false, pointerType: 'mouse' })
   fireEvent.contextMenu(target, { button: 2 })
 }
 
 describe('statusbar item visibility', () => {
-  it('suppresses the route/toggle items out of the box and keeps status items', () => {
+  it('hides the route/toggle items out of the box and keeps status items', () => {
     bar([
       item('cron', 'Cron'),
       item('webhooks', 'Webhooks'),
@@ -68,7 +65,7 @@ describe('statusbar item visibility', () => {
     expect(screen.getByText('Approvals')).toBeTruthy()
   })
 
-  it('displays an item once the user enables it from the bar context menu', async () => {
+  it('shows an item once the user enables it from the bar context menu', async () => {
     const statusbar = bar([item('cron', 'Cron'), item('gateway-health', 'Gateway')])
 
     expect(screen.queryByText('Cron')).toBeNull()
@@ -141,6 +138,8 @@ describe('reset to defaults', () => {
 
     expect($statusbarHiddenIds.get()).toEqual([...STATUSBAR_HIDDEN_BY_DEFAULT])
     expect(within(statusbar).getByText('Gateway')).toBeTruthy()
+    // Scoped to the bar: the menu stays open after a reset, so an unscoped query
+    // matches its still-listed 'Cron' checkbox row rather than a bar item.
     expect(within(statusbar).queryByText('Cron')).toBeNull()
   })
 
@@ -156,12 +155,14 @@ describe('reset to defaults', () => {
   it('enables the row as soon as one item differs, in either direction', async () => {
     const statusbar = bar([item('cron', 'Cron'), item('gateway-health', 'Gateway')])
 
+    // Showing a default-hidden item counts…
     $statusbarHiddenIds.set(STATUSBAR_HIDDEN_BY_DEFAULT.filter(id => id !== 'cron'))
     openContextMenu(statusbar)
     expect(
       (await screen.findByRole('menuitem', { name: /reset to defaults/i })).getAttribute('data-disabled')
     ).toBeNull()
 
+    // …and so does hiding a default-shown one.
     $statusbarHiddenIds.set([...STATUSBAR_HIDDEN_BY_DEFAULT, 'gateway-health'])
     expect(
       (await screen.findByRole('menuitem', { name: /reset to defaults/i })).getAttribute('data-disabled')
@@ -169,6 +170,9 @@ describe('reset to defaults', () => {
   })
 
   it('leaves whole-bar visibility alone — reset is about items, not the bar', async () => {
+    // Set to the NON-default so a reset that wrongly restored bar visibility too
+    // would flip this back to true and fail. StatusbarControls doesn't read the
+    // atom (the controller gates the mount), so the menu is still reachable here.
     $statusbarVisible.set(false)
     $statusbarHiddenIds.set([])
 
@@ -183,7 +187,7 @@ describe('reset to defaults', () => {
 })
 
 describe('whole-bar visibility', () => {
-  it('suppresses the bar from the context menu, leaving the keybind as the way back', async () => {
+  it('hides the bar from the context menu, leaving the keybind as the way back', async () => {
     const statusbar = bar([item('gateway-health', 'Gateway')])
 
     openContextMenu(statusbar)

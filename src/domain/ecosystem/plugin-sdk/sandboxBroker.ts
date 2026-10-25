@@ -444,7 +444,7 @@ const CP_SHIM_SRC =
   ' if (typeof cb === \\'function\\') { promise.then(function (out) { cb(null, out.stdout, out.stderr); }, function (err) { cb(err, err && err.stdout ? err.stdout : \\'\\', err && err.stderr ? err.stderr : \\'\\'); }); return undefined; }' +
   ' return promise;' +
   '}' +
-  'export function exec() { return denied(\\'child_process.exec (shell strings)\\'); }' +
+  'export function exec() { return denied(\\'child_process.exec (shell strings)\\'); }' + // platform-footgun: ok (shim source string, not a child_process call)
   'export function spawn() { return denied(\\'child_process.spawn\\'); }' +
   'export default { execFile: execFile, exec: exec, spawn: spawn };';
 function denyShimSrc(name, op) {

@@ -36,13 +36,6 @@ export interface UniversalContractHarnessInput {
   apiKey?: string;
   skipToolCalling?: boolean;
   skipCatalogProbe?: boolean;
-  /**
-   * Fails the streaming check when the provider does not implement
-   * `streamChat` instead of excusing it. Contract consumers that certify a
-   * provider for production use enable it: a report that silently skipped a
-   * dimension certifies something that was never tested.
-   */
-  requireStreaming?: boolean;
   timeoutMs?: number;
 }
 
@@ -199,15 +192,6 @@ export class UniversalProviderContractHarness {
     const start = Date.now();
     try {
       if (typeof input.provider.streamChat !== 'function') {
-        if (input.requireStreaming) {
-          return {
-            id: 'stream_chat',
-            name: 'Token Streaming Event Stream',
-            passed: false,
-            durationMs: Date.now() - start,
-            error: 'Provider does not implement streamChat and streaming is required by this contract.',
-          };
-        }
         return {
           id: 'stream_chat',
           name: 'Token Streaming Event Stream',

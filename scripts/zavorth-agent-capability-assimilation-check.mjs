@@ -46,7 +46,7 @@ function ruleMarkers() {
     ['src/services/ZavorthAgentCapabilityAssimilationService.ts', ['Compact Governed Plan', 'Natural Tool Router', 'Governed Subagent Runtime', 'Universal Skill Intake', 'Perception Control Plane', 'Trust Plane Governance']],
     ['scripts/zavorth-agent-capability-assimilation.ts', ['--category', '--status', '--json']],
     ['src/sdk/contracts.ts', ['ZavorthAgentCapabilityAssimilationContract']],
-    ['src/sdk/index.ts', ['ZavorthAgentCapabilityAssimilationService']],
+    ['src/sdk/public.ts', ['ZavorthAgentCapabilityAssimilationService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

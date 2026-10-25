@@ -1,5 +1,11 @@
 import type { CompactIdentity } from './identity'
 
+/**
+ * Numbered pin stack for comment mode. Saving a pin only appends — it never
+ * sends a turn. Numbers are assigned 1..N in add order and stay put if a pin
+ * is removed, so Comment 3 in the composer still matches marker 3 on the page.
+ */
+
 export type AnnotatePinKind = 'area' | 'element'
 
 export interface AnnotateRect {
@@ -9,6 +15,7 @@ export interface AnnotateRect {
   y: number
 }
 
+/** What a pin knows about its element. One shape, owned by `identity`. */
 export type AnnotateIdentity = CompactIdentity
 
 export interface AnnotatePin {
@@ -63,14 +70,17 @@ export function removeAnnotatePin(stack: AnnotateStack, id: string): AnnotateSta
 
 export function clearAnnotateStack(stack: AnnotateStack): AnnotateStack {
   void stack
+
   return emptyAnnotateStack()
 }
 
+/** Clear a flushed batch while keeping comment numbers unique in this page session. */
 export function clearAnnotatePins(stack: AnnotateStack): AnnotateStack {
   return { ...stack, pins: [] }
 }
 
 export interface AnnotateSession {
+  /** In-progress pick that has a crop but no saved note yet. */
   draft: AnnotatePinDraft | null
   mode: boolean
   overlayLive: boolean

@@ -42,7 +42,7 @@ describe('Zavorth operational refinement pack', () => {
     const applied = new ZavorthMnemosUnifiedMemoryService({ projectRoot: root }).buildSnapshot({ apply: true });
     expect(applied.applyPerformed).toBe(true);
     expect(applied.documentsIndexed).toBeGreaterThanOrEqual(2);
-    expect(fs.readFileSync(applied.outputPath, 'utf8')).toContain('[REDACTED_SECRET]');
+    expect(fs.readFileSync(applied.outputPath, 'utf8')).toContain('[redacted-secret]');
     expect(fs.readFileSync(applied.outputPath, 'utf8')).not.toContain('super-secret-value');
   });
 
@@ -65,7 +65,7 @@ describe('Zavorth operational refinement pack', () => {
     expect(applied.applyPerformed).toBe(true);
     expect(env).toContain('ZAVORTH_WAKE_COMMAND=wake-detector');
     expect(env).toContain('ZAVORTH_WAKE_ARGS="--token=abc123 --model tiny"');
-    expect(applied.envUpdates.find((entry) => entry.key === 'ZAVORTH_WAKE_ARGS')?.redactedValue).toContain('[REDACTED_SECRET]');
+    expect(applied.envUpdates.find((entry) => entry.key === 'ZAVORTH_WAKE_ARGS')?.redactedValue).toContain('[redacted-secret]');
   });
 
   it('keeps learned skills quarantined until an approval id promotes them', () => {

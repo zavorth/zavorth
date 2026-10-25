@@ -18,12 +18,10 @@
  */
 
 import type { ILlmProvider } from '../../domain/ports/ILanguageModelProvider.js';
+import { providerCatalogRegistry } from '../../catalog/ProviderCatalogRegistry.js';
 import type { ProviderProtocol, ToolCallingMode } from '../../../../contracts/runtime/model/index.js';
-import type {
-  ZavorthPackagePermission,
-  ZavorthPackageSandboxProfile,
-} from '../../../ecosystem/application/contracts/ZavorthPackageManifest.js';
 import { ProviderFactory } from '../adapters/ProviderFactory.js';
+import { resolveProviderModalities } from './ProviderModalityResolver.js';
 
 export type ProviderPluginCapabilities = {
   chat?: boolean;
@@ -36,10 +34,43 @@ export type ProviderPluginCapabilities = {
   structuredOutput?: boolean;
 };
 
+/** Modalities a provider can expose beyond the default chat binding. */
+export type ProviderModality =
+  | 'chat'
+  | 'image'
+  | 'video'
+  | 'speech'
+  | 'transcription'
+  | 'embedding';
+
+/** Input kinds a modality binding accepts. */
+export type ProviderInputKind = 'text' | 'image' | 'audio' | 'video' | 'file';
+
+/** Delivery shape: single response, streamed response, or asynchronous job. */
+export type ProviderDeliveryMode = 'sync' | 'stream' | 'job';
+
+/**
+ * Declarative binding of one provider modality to one wire protocol.
+ * Unset fields inherit the plugin-level defaults and per-modality conventions
+ * (video defaults to `job`, transcription accepts audio/file, and so on).
+ */
+export type ProviderModalityBinding = {
+  modality: ProviderModality;
+  /** Wire protocol serving this modality. */
+  protocol: ProviderProtocol;
+  baseUrl?: string | null;
+  defaultModel?: string;
+  inputs?: ProviderInputKind[];
+  delivery?: ProviderDeliveryMode;
+  streaming?: boolean;
+};
+
 export type ProviderPluginMetadata = {
   /** Unique provider id (lowercase, used on every route/receipt). */
   id: string;
   label: string;
+  /** Alternate ids surfaced to the introspection registry. */
+  aliases?: string[];
   /** Wire protocol the plugin's client speaks. */
   protocol: ProviderProtocol;
   /** http(s) endpoint for route resolution; null for URL-less bespoke clients. */
@@ -49,31 +80,27 @@ export type ProviderPluginMetadata = {
    * a local or credential-free provider — the route carries an empty ref.
    */
   credentialEnv: string | null;
-  /**
-   * Vault reference of the plugin credential (the durable pointer). When
-   * present it outranks the environment variable at resolution time.
-   */
-  secretRef?: string | null;
   defaultModel: string;
   /** Capability overrides the resolver honors verbatim. */
   capabilities?: ProviderPluginCapabilities;
+  /**
+   * Declarative modality bindings (chat, image, video, speech, transcription,
+   * embedding). Absent means a single chat binding derived from the fields
+   * above — every plugin from before this field stays valid unchanged.
+   */
+  modalities?: ProviderModalityBinding[];
   /** Tool-calling mode override (native/emulated/unknown). */
   toolCalling?: ToolCallingMode;
   /** Streaming reach override: 'native' or 'unsupported'. */
   streamingMode?: 'native' | 'unsupported';
-  /**
-   * The sandbox profile the plugin declares. The platform resolves the
-   * runtime from it; the plugin never names a backend.
-   */
-  sandboxProfile?: ZavorthPackageSandboxProfile | null;
-  /** The capabilities the plugin declares. */
-  permissions?: ZavorthPackagePermission[];
 };
 
 export type ProviderPluginContext = {
   baseUrl: string | null;
   /** Env-var NAME — the plugin resolves the value itself, never the runtime. */
   credentialEnv: string | null;
+  /** Model requested for the route (non-secret); plugins may ignore it. */
+  modelName?: string | null;
 };
 
 export type ProviderPlugin = {
@@ -98,20 +125,26 @@ class ProviderPluginRegistry {
     if (typeof plugin.createProvider !== 'function') {
       throw new Error(`Provider plugin "${id}" requires a createProvider factory.`);
     }
+    // Fail fast: a plugin with invalid modality declarations never reaches
+    // route resolution, so the error surfaces at registration instead.
+    resolveProviderModalities(plugin.metadata);
     this.plugins.set(id, plugin);
     // Catalog registration (via the factory so the fuzzy resolver reindexes and
     // provider caches reset) lets provider-name normalization and registry
-    // lookups resolve plugin ids exactly like built-ins. Protocol is clamped by
-    // the catalog vocabulary; the route resolver prefers the plugin's own
-    // protocol from this seam's metadata.
-    ProviderFactory.registerEphemeralCustomProvider({
-      id,
-      name: plugin.metadata.label || id,
-      baseUrl: plugin.metadata.baseUrl || '',
-      apiKeyEnv: plugin.metadata.credentialEnv || '',
-      secretRef: plugin.metadata.secretRef || null,
-      defaultModel: plugin.metadata.defaultModel,
-    });
+    // lookups resolve plugin ids exactly like built-ins. Curated catalog
+    // entries win: an ephemeral registration would downgrade them to custom
+    // and shadow their runtime metadata; the route resolver still prefers the
+    // plugin's own protocol from this seam's metadata.
+    const catalogEntry = providerCatalogRegistry.get(id);
+    if (!catalogEntry || catalogEntry.custom) {
+      ProviderFactory.registerEphemeralCustomProvider({
+        id,
+        name: plugin.metadata.label || id,
+        baseUrl: plugin.metadata.baseUrl || '',
+        apiKeyEnv: plugin.metadata.credentialEnv || '',
+        defaultModel: plugin.metadata.defaultModel,
+      });
+    }
   }
 
   public get(id: string): ProviderPlugin | null {
@@ -129,13 +162,20 @@ class ProviderPluginRegistry {
   public unregister(id: string): boolean {
     const normalized = String(id || '').trim().toLowerCase();
     const removed = this.plugins.delete(normalized);
-    ProviderFactory.unregisterCustomProvider(normalized);
+    const entry = providerCatalogRegistry.get(normalized);
+    if (entry?.custom) {
+      ProviderFactory.unregisterCustomProvider(normalized);
+    }
     return removed;
   }
 
   public clear(): void {
     for (const plugin of this.plugins.values()) {
-      ProviderFactory.unregisterCustomProvider(plugin.metadata.id);
+      const id = String(plugin.metadata.id || '').trim().toLowerCase();
+      const entry = providerCatalogRegistry.get(id);
+      if (entry?.custom) {
+        ProviderFactory.unregisterCustomProvider(id);
+      }
     }
     this.plugins.clear();
   }

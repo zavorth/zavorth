@@ -1,9 +1,4 @@
-/**
- * Zavorth AI Generation Action Button.
- * Sparkle generation trigger with in-flight cancellation and spin states.
- */
-
-import * as React from 'react'
+import type * as React from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -11,16 +6,25 @@ import { Tip } from '@/components/ui/tooltip'
 import { Square } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
-export interface GenerateButtonProps
-  extends Omit<React.ComponentProps<typeof Button>, 'children' | 'onClick'> {
+interface GenerateButtonProps extends Omit<React.ComponentProps<typeof Button>, 'children' | 'onClick'> {
+  /** True while a generation is in flight. */
   generating: boolean
+  /** Start a generation. */
   onGenerate: () => void
+  /** Cancel an in-flight generation. When omitted, the button just spins while
+   *  generating (for one-shots that can't be cancelled). */
   onCancel?: () => void
+  /** Tooltip + aria label at rest (and while generating if no `generatingLabel`). */
   label: string
+  /** Tooltip while generating (e.g. "Stop" with cancel, "Generating…" without). */
   generatingLabel?: string
   iconSize?: number | string
 }
 
+/** The sparkle "generate with AI" affordance — icon + tooltip, shared by the
+ *  commit-message box and the new-project idea field so they stay one pattern.
+ *  Sparkle → click generates; with `onCancel`, a Stop square appears mid-run;
+ *  without it, the sparkle spins until the one-shot resolves. */
 export function GenerateButton({
   generating,
   onGenerate,
@@ -30,24 +34,24 @@ export function GenerateButton({
   disabled,
   iconSize = 12,
   className,
-  ...restProps
-}: GenerateButtonProps): React.JSX.Element {
-  const tooltipText = generating ? (generatingLabel ?? label) : label
-  const canCancel = generating && Boolean(onCancel)
+  ...rest
+}: GenerateButtonProps) {
+  const tip = generating ? (generatingLabel ?? label) : label
+  const cancellable = generating && !!onCancel
 
   return (
-    <Tip label={tooltipText}>
+    <Tip label={tip}>
       <Button
-        type="button"
-        size="icon-xs"
-        variant="ghost"
-        aria-label={tooltipText}
-        disabled={generating ? !onCancel : disabled}
-        onClick={canCancel ? onCancel : onGenerate}
+        aria-label={tip}
         className={cn('text-muted-foreground/80 hover:text-foreground', className)}
-        {...restProps}
+        disabled={generating ? !onCancel : disabled}
+        onClick={cancellable ? onCancel : onGenerate}
+        size="icon-xs"
+        type="button"
+        variant="ghost"
+        {...rest}
       >
-        {canCancel ? (
+        {cancellable ? (
           <Square className="fill-current" size={11} />
         ) : (
           <Codicon name="sparkle" size={iconSize} spinning={generating} />

@@ -21,8 +21,6 @@ import { ChannelMeshConsistencyService } from '../../../../domain/channels/appli
 import { MemoryArtifactConsistencyService } from '../../../../services/MemoryArtifactConsistencyService.js';
 import { ProviderMeshReadinessService } from '../../../providers/application/services/ProviderMeshReadinessService.js';
 import { SatelliteAppConsistencyService } from '../../../../services/WebRemoteAppConsistencyService.js';
-import { HostPreflightSanityCheckService } from './HostPreflightSanityCheckService.js';
-import type { HostPreflightSanitySnapshot } from '../../contracts/HostPreflightSanityCheckContract.js';
 
 type OperationalReadinessToolingRuntime = {
   now?: () => Date;
@@ -31,7 +29,6 @@ type OperationalReadinessToolingRuntime = {
   channelMeshConsistencyService?: ChannelMeshConsistencyService;
   satelliteAppConsistencyService?: SatelliteAppConsistencyService;
   memoryArtifactConsistencyService?: MemoryArtifactConsistencyService;
-  hostPreflightSanityCheckService?: HostPreflightSanityCheckService;
 };
 
 type PhaseInputs = {
@@ -50,7 +47,6 @@ export class OperationalReadinessToolingService {
   private readonly channelMesh: ChannelMeshConsistencyService;
   private readonly satelliteApp: SatelliteAppConsistencyService;
   private readonly memoryArtifact: MemoryArtifactConsistencyService;
-  private readonly hostPreflight: HostPreflightSanityCheckService;
 
   constructor(runtime: OperationalReadinessToolingRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -71,17 +67,6 @@ export class OperationalReadinessToolingService {
     this.memoryArtifact = runtime.memoryArtifactConsistencyService || new MemoryArtifactConsistencyService({
       now: this.now,
     });
-    this.hostPreflight = runtime.hostPreflightSanityCheckService || new HostPreflightSanityCheckService({
-      now: this.now,
-    });
-  }
-
-  public checkHostPreflight(): HostPreflightSanitySnapshot {
-    return this.hostPreflight.checkSanitySync();
-  }
-
-  public async checkHostPreflightAsync(): Promise<HostPreflightSanitySnapshot> {
-    return this.hostPreflight.checkSanity();
   }
 
   public buildSnapshot(): OperationalReadinessSnapshot {
@@ -202,18 +187,6 @@ export class OperationalReadinessToolingService {
       `Policy: external calls ${snapshot.summary.liveExternalCallRequired}, live sends ${snapshot.summary.liveChannelSendRequired}, live device ${snapshot.summary.liveDeviceRequired}, memory writes ${snapshot.summary.liveMemoryWriteRequired}`,
       `Next: ${snapshot.commands.nextAction}`,
     ];
-
-    const hostSanity = this.checkHostPreflight();
-    lines.push(
-      '',
-      'Host Preflight Sanity Check:',
-      `- Status: ${hostSanity.status}`,
-      `- Storage: ${(hostSanity.disk.availableBytes / (1024 * 1024 * 1024)).toFixed(2)} GB available (${hostSanity.disk.percentFree}% free, status: ${hostSanity.disk.status})`,
-      `- Runtime: ${hostSanity.runtime.engine.toUpperCase()} v${hostSanity.runtime.nodeVersion} on ${hostSanity.runtime.platform} (${hostSanity.runtime.arch}) [Heap: ${hostSanity.runtime.heapUsedMb}MB / ${hostSanity.runtime.heapTotalMb}MB]`,
-      `- Docker: ${hostSanity.docker.status} (${hostSanity.docker.version || 'none'})`,
-      `- Ports: ${hostSanity.ports.map((p) => `${p.port}:${p.available ? 'available' : 'bound'}`).join(', ')}`,
-    );
-
     return lines.join('\n');
   }
 

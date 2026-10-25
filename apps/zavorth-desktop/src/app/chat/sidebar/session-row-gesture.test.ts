@@ -1,7 +1,3 @@
-/**
- * Test suite: SessionRowGesture
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { resolveSessionRowClick } from './session-row-gesture'
@@ -30,10 +26,12 @@ describe('resolveSessionRowClick', () => {
     expect(resolveSessionRowClick({ ...NO_MODS, ctrlKey: true, shiftKey: true }, WINDOW_OK)).toBe('newWindow')
   })
 
-  it('defaults to a new tab for ⌘/⌃+⇧-click when windows are unavailable (web embed)', () => {
+  it('falls back to a new tab for ⌘/⌃+⇧-click when windows are unavailable (web embed)', () => {
     expect(resolveSessionRowClick({ ...NO_MODS, metaKey: true, shiftKey: true }, NO_WINDOW)).toBe('newTab')
   })
 
+  // The regression this whole module guards: ⌥+⇧ sets shiftKey too, so a naive
+  // "check shiftKey first" would swallow archive into "pin".
   it('archives on ⌥+⇧-click', () => {
     expect(resolveSessionRowClick({ ...NO_MODS, altKey: true, shiftKey: true }, WINDOW_OK)).toBe('archive')
   })

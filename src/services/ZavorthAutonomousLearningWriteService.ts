@@ -319,7 +319,7 @@ export class ZavorthAutonomousLearningWriteService {
   ): PreferenceRecord {
     const store = this.readPreferenceStore();
     const summary = redactSensitiveText(candidate.summary)
-      .replace(/\b\d{6,12}:[A-Za-z0-9_-]{20,}\b/g, '[REDACTED_SECRET]')
+      .replace(/\b\d{6,12}:[A-Za-z0-9_-]{20,}\b/g, '[redacted-secret]')
       .slice(0, 500);
     const existing = store.preferences.find((entry) => entry.candidateId === candidate.candidateId);
     const record: PreferenceRecord = existing

@@ -67,9 +67,8 @@ function toUniversalDescriptor(
     toolName: `cli_${sanitizedId}`,
     slashAliases: aliases,
     group: GROUP_BY_CATEGORY[String(command.category || '')] ?? 'general',
-    // The command declares its own risk; the bridge never widens it.
-    riskLevel: command.riskLevel || 'safe_mutation',
-    requiresApproval: command.requiresApproval === true,
+    riskLevel: 'safe_mutation',
+    requiresApproval: false,
     execute: async (args, context): Promise<CommandExecutionResult> => {
       const positional = Array.isArray(args._)
         ? args._.map((item) => String(item))

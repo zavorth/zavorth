@@ -1253,33 +1253,30 @@ describe('AgentRunService', () => {
 
     expect(executor).toHaveBeenCalledTimes(1);
     expect(result.ok).toBe(true);
-    // The S5 wiring makes system tools agent-visible alongside the hints, so
-    // the exposure is asserted by containment: both hinted tools must be
-    // exposed (hints are policy input, never a gate), and the mode stays
-    // within the contract vocabulary.
-    expect(result.run.toolExposure.mode).toEqual(
-      expect.stringMatching(/^(safe|confirm|restricted|unknown)$/),
+    expect(result.run.toolExposure).toEqual(
+      expect.objectContaining({
+        mode: 'safe',
+        summary: '2 tools exposed with safe policy.',
+      }),
     );
-    expect(result.run.toolExposure.tools).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          id: 'read_file',
-          risk: 'safe',
-          requiresApproval: false,
-        }),
-        expect.objectContaining({
-          id: 'list_directory',
-          risk: 'safe',
-          requiresApproval: false,
-        }),
-      ]),
-    );
+    expect(result.run.toolExposure.tools).toEqual([
+      expect.objectContaining({
+        id: 'read_file',
+        risk: 'safe',
+        requiresApproval: false,
+      }),
+      expect.objectContaining({
+        id: 'list_directory',
+        risk: 'safe',
+        requiresApproval: false,
+      }),
+    ]);
     expect(result.run.metadata.toolExposureHint).toEqual(
       expect.objectContaining({
         source: 'toolHintProfile',
         intentCategory: 'file_operation',
-        groups: expect.arrayContaining(['workspace']),
-        recommendedToolNames: expect.arrayContaining(['read_file', 'list_directory']),
+        groups: ['workspace'],
+        recommendedToolNames: ['read_file', 'list_directory'],
         toolExposureGatedByCognitiveFirewall: false,
         isHardGate: false,
         usedAsPolicyInput: true,
@@ -1314,35 +1311,34 @@ describe('AgentRunService', () => {
 
     expect(executor).not.toHaveBeenCalled();
     expect(result.run.status).toBe('waiting_approval');
-    // Exposure asserted by containment: the dangerous tool must be there
-    // under its policy; the S5 system tools may ride along.
-    expect(result.run.toolExposure.mode).toBe('restricted');
-    expect(result.run.toolExposure.tools).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          id: 'echo_hands',
-          group: 'local_control',
-          risk: 'danger',
-          requiresApproval: true,
-          policyTags: expect.arrayContaining(['capability:echo', 'group:local_control', 'approval-required']),
-        }),
-      ]),
+    expect(result.run.toolExposure).toEqual(
+      expect.objectContaining({
+        mode: 'restricted',
+        summary: '1 tool exposed with restricted policy.',
+      }),
     );
-    expect(result.run.approvals).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          title: 'Approve tool rehearsal',
-          risk: 'danger',
-          status: 'pending',
-        }),
-      ]),
-    );
+    expect(result.run.toolExposure.tools).toEqual([
+      expect.objectContaining({
+        id: 'echo_hands',
+        group: 'local_control',
+        risk: 'danger',
+        requiresApproval: true,
+        policyTags: expect.arrayContaining(['capability:echo', 'group:local_control', 'approval-required']),
+      }),
+    ]);
+    expect(result.run.approvals).toEqual([
+      expect.objectContaining({
+        title: 'Approve tool rehearsal',
+        risk: 'danger',
+        status: 'pending',
+      }),
+    ]);
     expect(result.run.metadata.toolRehearsal).toEqual(
       expect.objectContaining({
         status: 'waiting-approval',
         approvalCreated: true,
         summary: expect.objectContaining({
-          callCount: expect.any(Number),
+          callCount: 1,
           approvalRequired: true,
         }),
       }),
@@ -1745,35 +1741,34 @@ describe('AgentRunService', () => {
     });
 
     expect(executor).toHaveBeenCalledTimes(1);
-    // Quarantined tools must never be exposed; the S5 system tools may ride
-    // along, so the visible list is asserted by containment.
-    const exposedIds = executor.mock.calls[0][0].run.toolExposure.tools.map((tool) => tool.id);
-    expect(exposedIds).toEqual(expect.arrayContaining(['read_file', 'list_directory']));
-    expect(exposedIds).not.toContain('unsafe_imported_tool');
-    expect(exposedIds).not.toContain('unsafe_remote_tool');
-    expect(result.run.toolExposure.toolExposureGatedByImportedCapabilityTrust).toBe(true);
-    expect(result.run.toolExposure.blockedTools).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          id: 'unsafe_imported_tool',
-          reason: 'blocked-by-imported-capability-trust',
-        }),
-        expect.objectContaining({
-          id: 'unsafe_remote_tool',
-          reason: 'blocked-by-imported-capability-trust',
-        }),
-      ]),
+    expect(executor.mock.calls[0][0].run.toolExposure.tools.map((tool) => tool.id)).toEqual([
+      'read_file',
+      'list_directory',
+    ]);
+    expect(result.run.toolExposure).toEqual(
+      expect.objectContaining({
+        mode: 'safe',
+        summary: '2 tools exposed with safe policy. 2 tools blocked by quarantine.',
+        toolExposureGatedByImportedCapabilityTrust: true,
+      }),
     );
+    expect(result.run.toolExposure.blockedTools).toEqual([
+      expect.objectContaining({
+        id: 'unsafe_imported_tool',
+        reason: 'blocked-by-imported-capability-trust',
+      }),
+      expect.objectContaining({
+        id: 'unsafe_remote_tool',
+        reason: 'blocked-by-imported-capability-trust',
+      }),
+    ]);
     expect(result.run.metadata.importedCapabilityTrust).toEqual(
       expect.objectContaining({
         blockedTools: expect.arrayContaining(['unsafe_imported_tool', 'unsafe_remote_tool']),
         toolExposureGatedByImportedCapabilityTrust: true,
       }),
     );
-    expect(result.run.summary).toContain('read_file');
-    expect(result.run.summary).toContain('list_directory');
-    expect(result.run.summary).not.toContain('unsafe_imported_tool');
-    expect(result.run.summary).not.toContain('unsafe_remote_tool');
+    expect(result.run.summary).toBe('Tools permitidas: read_file, list_directory.');
   });
 
   it('degrades oversized runs with an honest reply before calling the executor', async () => {

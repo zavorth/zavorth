@@ -1,21 +1,13 @@
-import { GatewayProvider } from '../adapters/GatewayProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const kilocodePlugin: ProviderPlugin = {
-  manifest: {
-    name: 'kilocode',
-    aliases: ['kilocode-ai', 'kilocode_ai'],
-    description: 'Kilocode',
-    authType: 'api_key',
-    envVars: ['KILOCODE_API_KEY'],
-    baseUrl: 'https://api.kilocode.ai/v1',
-  },
-  create: (target) => new GatewayProvider({
-    name: 'kilocode',
-    baseURL: target.baseUrl || 'https://api.kilocode.ai/v1',
-    apiKey: target.apiKey || 'kilocode-api-key',
-    modelName: target.modelName,
-  }),
-};
+const kilocodePlugin = createDeclarativeProviderPlugin({
+  id: 'kilocode',
+  label: 'Kilocode',
+  aliases: ['kilocode-ai', 'kilocode_ai'],
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.kilocode.ai/v1',
+  credentialEnv: 'KILOCODE_API_KEY',
+  defaultModel: '',
+});
 
 export default kilocodePlugin;

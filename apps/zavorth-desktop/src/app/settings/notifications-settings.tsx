@@ -21,49 +21,44 @@ import { notify } from '@/store/notifications'
 import { CONTROL_TEXT } from './constants'
 import { ListRow, SectionHeading, SettingsContent, ToggleRow } from './primitives'
 
-const NOTIFICATION_CAPTION_STYLE = 'text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)'
+const CAPTION = 'text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)'
 
-function NotificationCaption({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
-  return <p className={cn(NOTIFICATION_CAPTION_STYLE, className)}>{children}</p>
+function Caption({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn(CAPTION, className)}>{children}</p>
 }
 
 export function NotificationsSettings() {
   const { t } = useI18n()
-  const notifyPreferences = useStore($nativeNotifyPrefs)
-  const soundVariantId = useStore($completionSoundVariantId)
-  const textStrings = t.settings.notifications
+  const prefs = useStore($nativeNotifyPrefs)
+  const completionSoundVariantId = useStore($completionSoundVariantId)
+  const copy = t.settings.notifications
 
-  const handleExecuteNotificationTest = async (): Promise<void> => {
+  const runTest = async () => {
     triggerHaptic('open')
-    const success = await sendTestNativeNotification(textStrings.testTitle, textStrings.testBody)
-    notify({
-      kind: success ? 'info' : 'error',
-      message: success ? textStrings.testSent : textStrings.testUnsupported
-    })
+    const ok = await sendTestNativeNotification(copy.testTitle, copy.testBody)
+    notify({ kind: ok ? 'info' : 'error', message: ok ? copy.testSent : copy.testUnsupported })
   }
 
   return (
     <SettingsContent>
-      <SectionHeading icon={Bell} title={textStrings.title} />
-      <NotificationCaption className="mb-2 leading-(--conversation-caption-line-height)">
-        {textStrings.intro}
-      </NotificationCaption>
+      <SectionHeading icon={Bell} title={copy.title} />
+      <Caption className="mb-2 leading-(--conversation-caption-line-height)">{copy.intro}</Caption>
 
       <ToggleRow
-        checked={notifyPreferences.enabled}
-        description={textStrings.enableAllDesc}
-        label={textStrings.enableAll}
+        checked={prefs.enabled}
+        description={copy.enableAllDesc}
+        label={copy.enableAll}
         onChange={setNativeNotifyEnabled}
       />
 
       {NATIVE_NOTIFICATION_KINDS.map(kind => (
         <ToggleRow
-          checked={notifyPreferences.enabled && notifyPreferences.kinds[kind]}
-          description={textStrings.kinds[kind].description}
-          disabled={!notifyPreferences.enabled}
+          checked={prefs.enabled && prefs.kinds[kind]}
+          description={copy.kinds[kind].description}
+          disabled={!prefs.enabled}
           key={kind}
-          label={textStrings.kinds[kind].label}
-          onChange={isEnabled => setNativeNotifyKind(kind, isEnabled)}
+          label={copy.kinds[kind].label}
+          onChange={on => setNativeNotifyKind(kind, on)}
         />
       ))}
 
@@ -71,13 +66,14 @@ export function NotificationsSettings() {
         action={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Select
-              onValueChange={selectedVal => {
-                const parsedId = Number.parseInt(selectedVal, 10)
-                setCompletionSoundVariantId(parsedId)
-                previewCompletionSound(parsedId)
+              onValueChange={value => {
+                const variantId = Number.parseInt(value, 10)
+
+                setCompletionSoundVariantId(variantId)
+                previewCompletionSound(variantId)
                 triggerHaptic('selection')
               }}
-              value={String(soundVariantId)}
+              value={String(completionSoundVariantId)}
             >
               <SelectTrigger className={cn('min-w-56', CONTROL_TEXT)}>
                 <SelectValue />
@@ -103,26 +99,20 @@ export function NotificationsSettings() {
               variant="outline"
             >
               <Play className="size-3.5" />
-              {textStrings.completionSoundPreview}
+              {copy.completionSoundPreview}
             </Button>
           </div>
         }
-        description={textStrings.completionSoundDesc}
-        title={textStrings.completionSoundTitle}
+        description={copy.completionSoundDesc}
+        title={copy.completionSoundTitle}
       />
 
       <div className="mt-4 flex flex-col gap-2">
-        <Button
-          className="self-start"
-          onClick={() => void handleExecuteNotificationTest()}
-          size="sm"
-          type="button"
-          variant="outline"
-        >
+        <Button className="self-start" onClick={() => void runTest()} size="sm" type="button" variant="outline">
           <Bell />
-          {textStrings.test}
+          {copy.test}
         </Button>
-        <NotificationCaption>{textStrings.focusedHint}</NotificationCaption>
+        <Caption>{copy.focusedHint}</Caption>
       </div>
     </SettingsContent>
   )

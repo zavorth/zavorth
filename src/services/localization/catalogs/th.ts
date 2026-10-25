@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const th: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "ช่องทาง Zavorth",
+    "envReadiness": "ความพร้อมของสภาพแวดล้อม (โทเคนมีอยู่ ค่าถูกซ่อน):",
+    "nextSteps": "ขั้นตอนถัดไป:",
+    "tokenEnvSet": "ตั้งค่าโทเคนสภาพแวดล้อมแล้ว",
+    "notSet": "ยังไม่ได้ตั้ง",
+    "channelManifests": "รายการความสามารถ (แท็กช่องทาง):",
+    "noChannelManifests": "ไม่พบรายการความสามารถที่แท็กช่องทาง",
+    "tagline": "รันไทม์เอเจนต์ AI แบบควบคุมที่เน้นท้องถิ่นก่อน",
+    "usage": "การใช้งาน:",
+    "usageHome": "หน้าหลักของผลิตภัณฑ์ (ออฟไลน์)",
+    "usageCapability": "เรียกใช้ความสามารถ",
+    "usageCode": "เปิด Code TUI",
+    "usageHelp": "หน้าจอนี้",
+    "usageVersion": "พิมพ์เวอร์ชัน",
+    "quickStart": "เริ่มต้นอย่างรวดเร็ว:",
+    "qsDoctor": "วินิจฉัยความพร้อมของเทอร์มินัล",
+    "qsSetup": "ตั้งค่าผู้ให้บริการและความน่าเชื่อถือ",
+    "qsStart": "เริ่มรันไทม์ที่ควบคุม",
+    "qsProviders": "สถานะผู้ให้บริการ",
+    "qsHome": "สถานะโดยย่อและขั้นตอนถัดไป",
+    "qsCapabilities": "รายการคำสั่งฉบับเต็ม",
+    "codeTui": "Code TUI:",
+    "codeShell": "เชลล์เขียนโค้ด (แบบโต้ตอบ)",
+    "codeVersion": "เวอร์ชันของ Code TUI",
+    "commands": "คำสั่ง:",
+    "moreCount": "+{count} เพิ่มเติม",
+    "more": "เพิ่มเติม: zavorth capabilities",
+    "panelHelp": "ความช่วยเหลือ Zavorth"
+  },
   "common": {
     "save": "บันทึก",
     "saving": "กำลังบันทึก...",
@@ -334,8 +364,7 @@ export const th: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ อนุมัติแบบถาวร"
         },
         "reject": "✗ ปฏิเสธ"
-      },
-      "queueTitle": "การอนุมัติที่ยังค้างอยู่ ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -356,207 +385,8 @@ export const th: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "การตรวจสอบความถูกต้องเชิงลึกบล็อกการเปลี่ยนแปลงสำหรับ {path}",
         "inform_goal": "อธิบายเป้าหมายที่คุณต้องการให้ selfmod ทำให้สำเร็จ",
         "no_safe_files": "ไม่พบไฟล์ที่ปลอดภัยสำหรับการแก้ไขสำหรับเป้าหมายนี้",
-        "no_registry": "บันทึกตัวอย่างแล้ว runtime นี้ไม่มีทะเบียนการอนุมัติส่วนกลาง จึงไม่มีอะไรต้องตัดสินใจในตรงนี้"
+        "no_registry": "บันทึกตัวอย่างแล้ว รันไทม์นี้ไม่มีรีจิสทรีการอนุมัติแบบรวมศูนย์ จึงไม่มีสิ่งใดให้ตัดสินใจที่นี่"
       }
-    }
-  },
-  "native": {
-    "tagline": "เวลารันเอเจนต์เอไอที่มีการกำกับดูแลในเครื่องเป็นอันดับแรก",
-    "usage": "การใช้งาน:",
-    "usageHome": "หน้าหลักผลิตภัณฑ์ (ออฟไลน์)",
-    "usageCapability": "เรียกใช้ความสามารถ",
-    "usageCode": "เปิด Code TUI",
-    "usageHelp": "หน้าจอนี้",
-    "usageVersion": "พิมพ์เวอร์ชัน",
-    "quickStart": "เริ่มต้นอย่างรวดเร็ว:",
-    "qsDoctor": "วินิจฉัยความพร้อมของเทอร์มินัล",
-    "qsSetup": "กำหนดค่าผู้ให้บริการและความไว้วางใจ",
-    "qsStart": "เริ่มรันไทม์ที่ควบคุม",
-    "qsProviders": "สถานะผู้ให้บริการ",
-    "qsHome": "สถานะโดยย่อและขั้นตอนถัดไป",
-    "qsCapabilities": "รายการคำสั่งฉบับเต็ม",
-    "codeShell": "เชลล์การเขียนโค้ด (แบบโต้ตอบ)",
-    "codeVersion": "เวอร์ชันโค้ด TUI",
-    "commands": "คำสั่ง:",
-    "moreCount": "+{count} เพิ่มเติม",
-    "more": "เพิ่มเติม: zavorth ความสามารถ",
-    "panelHelp": "ความช่วยเหลือ Zavorth",
-    "panelChannels": "ช่อง Zavorth",
-    "envReadiness": "ความพร้อมของสภาพแวดล้อม (โทคเคนที่ปรากฏ, ค่าที่ซ่อนอยู่):",
-    "nextSteps": "ถัดไป:",
-    "tokenEnvSet": "ตั้งค่าโทเคนสภาพแวดล้อมแล้ว",
-    "notSet": "ไม่ได้ตั้งค่า",
-    "channelManifests": "manifests ความสามารถ (channel-tagged):",
-    "noChannelManifests": "ไม่พบ manifests ความสามารถของ channel-tagged",
-    "codeTui": "โค้ด TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "สถานะย่อและขั้นตอนถัดไป"
-    },
-    "chat": {
-      "description": "สนทนากับเอเจนต์"
-    },
-    "channels": {
-      "description": "ช่องทางที่เชื่อมต่อ",
-      "pair": "จับคู่ช่องทาง",
-      "status": "สถานะช่องทาง",
-      "doctor": "การวินิจฉัยช่องทาง",
-      "message": "ส่งข้อความช่องทาง",
-      "webhooks": "เว็บฮุกช่องทาง",
-      "gateway": "เกตเวย์ช่องทาง"
-    },
-    "memory": {
-      "description": "ชั้นหน่วยความจำ",
-      "search": "ค้นหาในหน่วยความจำ"
-    },
-    "install": {
-      "description": "ติดตั้งส่วนเสริม",
-      "plugins": "จัดการปลั๊กอิน",
-      "skills": "จัดการสกิล",
-      "packages": "จัดการแพ็กเกจ",
-      "browse": "เรียกดูส่วนเสริม"
-    },
-    "daemon": {
-      "description": "วงจรชีวิต daemon",
-      "start": "เริ่ม daemon",
-      "stop": "หยุด daemon",
-      "status": "สถานะ daemon",
-      "deploy": "ปรับใช้ daemon"
-    },
-    "doctor": {
-      "description": "การวินิจฉัยระบบ",
-      "explain": "อธิบายการตรวจสอบ",
-      "dns": "ตรวจสอบ DNS",
-      "proxy": "ตรวจสอบพร็อกซี"
-    },
-    "tasks": {
-      "description": "งานและระบบอัตโนมัติ",
-      "board": "บอร์ดงาน",
-      "workflows": "เวิร์กโฟลว์",
-      "goals": "เป้าหมาย",
-      "cron": "งานตามกำหนดเวลา",
-      "swarm": "การทำงานแบบขนาน"
-    },
-    "config": {
-      "description": "การกำหนดค่า",
-      "setup": "การตั้งค่าที่มีคำแนะนำ",
-      "locale": "การตั้งค่าภาษา",
-      "skin": "รูปลักษณ์",
-      "rules": "กฎ"
-    },
-    "security": {
-      "description": "ความปลอดภัย",
-      "secrets": "ความลับ",
-      "sandbox": "แซนด์บ็อกซ์",
-      "pairing": "การจับคู่",
-      "qr": "โค้ด QR"
-    },
-    "network": {
-      "description": "เครือข่าย",
-      "nodes": "โหนดเมช",
-      "satellite": "ดาวเทียม"
-    },
-    "docs": {
-      "description": "เอกสารคู่มือ"
-    },
-    "backup": {
-      "description": "การสำรองข้อมูล",
-      "reset": "รีเซ็ตสถานะ"
-    },
-    "help": {
-      "description": "ความช่วยเหลือคำสั่ง"
-    },
-    "version": {
-      "description": "เวอร์ชันผลิตภัณฑ์"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "หลัก",
-        "channels": "ช่องทาง",
-        "runtime": "การรันไทม์",
-        "plugins": "ปลั๊กอิน",
-        "system": "ระบบ",
-        "operations": "การดำเนินงาน",
-        "config": "การกำหนดค่า",
-        "security": "ความปลอดภัย"
-      }
-    },
-    "shell": {
-      "placeholder": "ถาม Zavorth",
-      "multilineHint": "Shift+Enter สำหรับบรรทัดใหม่",
-      "dailyHint": "Enter ส่ง Shift+Enter เพิ่มบรรทัด / เปิดคำสั่ง v สลับเสียง",
-      "opsHint": "Tab สลับส่วน a อนุมัติ r ปฏิเสธ d เลื่อน Ctrl+Cหยุดอย่างปลอดภัย",
-      "section": {
-        "chat": "แชท",
-        "approvals": "การอนุมัติ",
-        "diffs": "ความแตกต่าง",
-        "tasks": "งาน",
-        "memory": "หน่วยความจำ",
-        "providers": "ผู้ให้บริการ",
-        "channels": "ช่องทาง",
-        "voice": "เสียง",
-        "sandbox": "แซนด์บ็อกซ์",
-        "logs": "บันทึก"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "ค้นหาการกระทำ",
-          "preview": "ดูตัวอย่างการกระทำ"
-        },
-        "approvals": {
-          "open": "ตรวจสอบการอนุมัติ"
-        },
-        "diff": {
-          "open": "เปิดความแตกต่าง"
-        },
-        "ide": {
-          "open": "เปิดในตัวแก้ไข"
-        },
-        "providers": {
-          "pick": "เลือกโมเดล"
-        },
-        "sandbox": {
-          "status": "สถานะแซนด์บ็อกซ์"
-        },
-        "satellite": {
-          "foundation": "ตรวจสอบฐานอุปกรณ์"
-        },
-        "swarm": {
-          "cloud-pool": "ตรวจสอบคลาวด์พูลของสวอร์ม",
-          "configure": "กำหนดค่าการรันสวอร์ม",
-          "plan": "วางแผนการทำงานแบบขนาน"
-        },
-        "voice": {
-          "toggle": "สลับการปลุกด้วยเสียง"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "เซสชันแชทแบบอินเทอร์แอกทีฟเริ่มโดยรันไทม์ของเอเจนต์",
-      "chatHint": "รัน `zavorth chat` เพื่อเริ่มแชทในเทอร์มินัล",
-      "channelsStatus": "รายการช่องทางได้รับผ่านเส้นทางดั้งเดิม `zavorth channels`",
-      "channelsHint": "รัน `zavorth channels <name> pair` เพื่อจับคู่ช่องทาง",
-      "memoryHint": "การค้นหาและตรวจสอบหน่วยความจำจัดการโดยบริการ mnemos",
-      "installHint": "รัน `zavorth install plugins` หรือ `zavorth install skills` เพื่อจัดการส่วนเสริม",
-      "daemonStatus": "วงจรชีวิต daemon ได้รับผ่านเส้นทางดั้งเดิม `zavorth daemon`",
-      "daemonHint": "รัน `zavorth daemon start` เพื่อเริ่มรันไทม์ 24/7",
-      "doctorStatus": "การวินิจฉัยระบบแบบเต็มได้รับผ่านเส้นทางดั้งเดิม `zavorth doctor`",
-      "doctorHint": "รัน `zavorth doctor` เพื่อตรวจสุขภาพ เครือข่าย และฐานข้อมูล",
-      "tasksHint": "บอร์ดงาน เวิร์กโฟลว์ เป้าหมาย และ cron ถูกจัดการที่นี่",
-      "configHint": "รัน `zavorth config setup` เพื่อใช้วิซาร์ดที่มีคำแนะนำ",
-      "securityStatus": "สถานะคุ้มครองและแซนด์บ็อกซ์ได้รับผ่านเส้นทางความปลอดภัยดั้งเดิม",
-      "securityHint": "รัน `zavorth secrets` หรือ `zavorth sandbox` เพื่อดูสถานะสด",
-      "networkHint": "โหนดเมช ดาวเทียม และ DNS ถูกตรวจสอบที่นี่",
-      "docsHint": "การสร้างเอกสารคู่มือจัดการโดยบริการ docs",
-      "backupHint": "รัน `zavorth backup create` เพื่อสร้างสแนปช็อต",
-      "helpHint": "รัน `zavorth <command>` หรือกด / ในแชท",
-      "versionStatus": "เวอร์ชันผลิตภัณฑ์รายงานผ่านเส้นทางดั้งเดิม `zavorth --version`",
-      "versionHint": "รัน `zavorth doctor` เพื่อการวินิจฉัยระบบแบบเต็ม"
     }
   }
 });

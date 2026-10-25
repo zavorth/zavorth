@@ -17,8 +17,12 @@ import {
   RuntimeAdapterChannelBridge,
   RuntimeAdapterSessionMemoryBridge,
 } from '../../../src/runtime/zavorth-runtime-adapters/index.js';
-import { FixtureExternalExecutorSidecarClient } from '../../../src/shared/runtime/adapters/external-executor/FixtureExternalExecutorSidecarClient.js';
-import { QuarantinedExternalExecutorSidecarAdapter } from '../../../src/shared/runtime/adapters/external-executor/QuarantinedExternalExecutorSidecarAdapter.js';
+import {
+  FixtureExternalExecutorSidecarClient,
+} from '../../../src/shared/runtime/adapters/external-executor/FixtureExternalExecutorSidecarClient.js';
+import {
+  QuarantinedExternalExecutorSidecarAdapter,
+} from '../../../src/shared/runtime/adapters/external-executor/QuarantinedExternalExecutorSidecarAdapter.js';
 
 function createIdFactory() {
   let index = 0;
@@ -143,11 +147,8 @@ describe('Plan 111 Surface controls ZavorthControl assimilation', () => {
           }),
           expect.objectContaining({
             role: 'assistant',
-            // The scope was approved before projecting, so the surfaced reply
-            // is the Zavorth-owned execution result — this fixture's own
-            // replyText — proving the bridge projects real answers, not the
-            // gate prompt.
-            text: expect.stringContaining('Evento bridged visivel no ZavorthControl.'),
+            // The approved bridged run surfaces the executor reply for the Zavorth-governed turn.
+            text: 'Evento bridged visivel no ZavorthControl.',
           }),
         ]),
       }),

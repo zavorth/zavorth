@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { RuntimeInstallJourneyService } from '../src/services/RuntimeInstallJourneyService.js';
+import { RuntimeInstallJourneyService } from '../src/domain/channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

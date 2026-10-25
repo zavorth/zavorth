@@ -14,6 +14,7 @@ import {
   type ZavorthScheduledTaskSnapshot,
   type ZavorthScheduledTaskStatus,
 } from '../../../../../contracts/ZavorthScheduledTaskContract.js';
+import { redactSecretText } from '../../../../security/SecretRedactionService.js';
 import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../../contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import {
   createToolSecurityApprovalEnvelope,
@@ -810,7 +811,6 @@ function clean(value: unknown): string {
 }
 
 function redact(value: string): string {
-  return value
-    .replace(/(?:sk|pk|ghp|xox[baprs]|ya29|AIza)[A-Za-z0-9_-]{12,}/g, '[REDACTED_TOKEN]')
+  return redactSecretText(value, '[REDACTED_TOKEN]', { minTokenBodyLength: 12 })
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[REDACTED_EMAIL]');
 }

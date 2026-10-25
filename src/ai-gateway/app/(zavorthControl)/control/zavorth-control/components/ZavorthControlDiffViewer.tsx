@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { IconFileText } from '@tabler/icons-react';
 
 export type ZavorthDiffHunkStatus = 'pending' | 'accepted' | 'rejected';
 export type DiffChangeType = 'add' | 'delete' | 'normal' | 'context';
@@ -48,8 +49,6 @@ export interface ZavorthControlDiffViewerProps {
   onRejectHunk?: (hunkId: string | number) => void;
   onAcceptAll?: () => void;
   onRejectAll?: () => void;
-  /** Bridge callback to persist surgical hunk application to disk/workspace (SPEC-001 Pillar V). */
-  onApplyHunkToWorkspace?: (hunkId: string | number, accept: boolean) => Promise<void> | void;
 }
 
 export interface NormalizedDiffHunk {
@@ -295,7 +294,6 @@ export function ZavorthControlDiffViewer({
   onRejectHunk,
   onAcceptAll,
   onRejectAll,
-  onApplyHunkToWorkspace,
 }: ZavorthControlDiffViewerProps) {
   const [internalViewMode, setInternalViewMode] = useState<'unified' | 'split'>(controlledViewMode || 'unified');
   const [hunkStatuses, setHunkStatuses] = useState<Record<string, ZavorthDiffHunkStatus>>({});
@@ -331,10 +329,8 @@ export function ZavorthControlDiffViewer({
     setHunkStatuses((prev) => ({ ...prev, [hunkId]: newStatus }));
     if (newStatus === 'accepted') {
       onAcceptHunk?.(hunkId);
-      void onApplyHunkToWorkspace?.(hunkId, true);
     } else if (newStatus === 'rejected') {
       onRejectHunk?.(hunkId);
-      void onApplyHunkToWorkspace?.(hunkId, false);
     }
   };
 
@@ -360,7 +356,10 @@ export function ZavorthControlDiffViewer({
     return (
       <div className="zv-diff-viewer zv-diff-viewer--empty" data-testid="zv-diff-viewer">
         <header className="zv-diff-viewer__header">
-          <span className="zv-diff-viewer__filename">📄 {displayFileName}</span>
+          <span className="zv-diff-viewer__filename">
+            <IconFileText className="zv-diff-viewer__filename-icon" />
+            {displayFileName}
+          </span>
           <span className={`zv-diff-status-badge zv-diff-status-badge--${effectiveFileStatus}`}>
             {effectiveFileStatus.toUpperCase()}
           </span>
@@ -380,7 +379,7 @@ export function ZavorthControlDiffViewer({
       {/* Diff Header */}
       <header className="zv-diff-viewer__header">
         <div className="zv-diff-viewer__file-info">
-          <span className="zv-diff-icon">📄</span>
+          <IconFileText className="zv-diff-icon" />
           <strong className="zv-diff-viewer__filename" title={displayFileName}>
             {displayFileName}
           </strong>

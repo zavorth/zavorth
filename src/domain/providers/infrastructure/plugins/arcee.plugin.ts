@@ -1,21 +1,13 @@
-import { GatewayProvider } from '../adapters/GatewayProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const arceePlugin: ProviderPlugin = {
-  manifest: {
-    name: 'arcee',
-    aliases: ['arcee-ai', 'arcee_ai'],
-    description: 'Arcee AI',
-    authType: 'api_key',
-    envVars: ['ARCEE_API_KEY'],
-    baseUrl: 'https://api.arcee.ai/v2',
-  },
-  create: (target) => new GatewayProvider({
-    name: 'arcee',
-    baseURL: target.baseUrl || 'https://api.arcee.ai/v2',
-    apiKey: target.apiKey || 'arcee-api-key',
-    modelName: target.modelName,
-  }),
-};
+const arceePlugin = createDeclarativeProviderPlugin({
+  id: 'arcee',
+  label: 'Arcee AI',
+  aliases: ['arcee-ai', 'arcee_ai'],
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.arcee.ai/v2',
+  credentialEnv: 'ARCEE_API_KEY',
+  defaultModel: '',
+});
 
 export default arceePlugin;

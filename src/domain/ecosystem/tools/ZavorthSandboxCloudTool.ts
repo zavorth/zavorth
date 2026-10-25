@@ -4,6 +4,7 @@ import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
+import { redactSecretText } from '../../../security/SecretRedactionService.js';
 import {
 ZavorthCloudSandboxAdapterService,
   type ZavorthCloudSandboxExecutionResult,
@@ -227,15 +228,7 @@ export class ZavorthSandboxCloudTool extends BaseTool {
 }
 
 function redactSecrets(value: string): string {
-  return String(value || '')
-    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bsk-ant-[A-Za-z0-9_-]{20,}\b/g, '[redacted-secret]')
-    .replace(/\bhf_[A-Za-z0-9]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bxox[baprs]-[A-Za-z0-9-]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bgh[pousr]_[A-Za-z0-9_]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[redacted-secret]')
-    .replace(/\bAKIA[0-9A-Z]{16}\b/g, '[redacted-secret]')
-    .replace(/\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\b/g, '[redacted-secret]');
+  return redactSecretText(String(value || ''), '[redacted-secret]', { minTokenBodyLength: 8 });
 }
 
 function numberArg(value: unknown): number | null {

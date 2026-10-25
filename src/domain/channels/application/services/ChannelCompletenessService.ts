@@ -7,8 +7,8 @@ import type {
 import { ChannelLiveTransportRegistry } from '../../../../gateways/ChannelLiveTransportRegistry.js';
 import { ChannelInstallScaffoldService } from '../../infrastructure/channel-core/ChannelInstallScaffoldService.js';
 import { GatewayEventBus } from '../../../../gateways/events/GatewayEventBus.js';
-import { ChannelPolicyManager } from '../../../../domain/channels/application/policies/ChannelPolicyManager.js';
-import { normalizeChannelId } from '../../../../domain/channels/domain/normalizeChannelId.js';
+import { ChannelPolicyManager } from '../../../../channels/policies/ChannelPolicyManager.js';
+import { normalizeChannelId } from '../../../../channels/normalizeChannelId.js';
 
 export const CHANNEL_COMPLETENESS_CONTRACT_VERSION = 'channel-completeness/1' as const;
 
@@ -85,7 +85,7 @@ export class ChannelCompletenessService {
         const policyManager = new ChannelPolicyManager();
         // Completeness smoke is hermetic: open access so local inbound is not blocked by empty allowlists.
         jestCompatibleOpenAccess(policyManager, resolvedId);
-        return ChannelGatewayFactory.createGateway(resolvedId, {
+        return ChannelGatewayFactory.createFromId(resolvedId, {
           eventBus: new GatewayEventBus(),
           policyManager,
         });

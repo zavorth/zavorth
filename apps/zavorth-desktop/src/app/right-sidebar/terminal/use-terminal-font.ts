@@ -1,7 +1,8 @@
 import { useStore } from '@nanostores/react'
 import type { WebglAddon } from '@xterm/addon-webgl'
 import type { Terminal } from '@xterm/xterm'
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef } from 'react'
+import type { RefObject } from 'react'
 
 import { $terminalFontFamily, applyTerminalFontFamily, resolveTerminalFontFamily } from './terminal-font'
 
@@ -11,37 +12,42 @@ interface TerminalFontControllerOptions {
   webglRef: RefObject<WebglAddon | null>
 }
 
+/**
+ * Share profile-backed font state across user and agent terminals. The owner
+ * flips mountedRef only after term.open(); before then, its mount path reads
+ * latestFontFamilyRef and warms the newest value itself.
+ */
 export function useTerminalFontController({ fitRef, termRef, webglRef }: TerminalFontControllerOptions) {
-  const configuredValue = useStore($terminalFontFamily)
-  const resolvedFontFamily = resolveTerminalFontFamily(configuredValue)
-  const latestFontFamilyRef = useRef(resolvedFontFamily)
+  const configured = useStore($terminalFontFamily)
+  const fontFamily = resolveTerminalFontFamily(configured)
+  const latestFontFamilyRef = useRef(fontFamily)
   const mountedRef = useRef(false)
   const generationRef = useRef(0)
 
-  latestFontFamilyRef.current = resolvedFontFamily
+  latestFontFamilyRef.current = fontFamily
 
   useEffect(() => {
     const term = termRef.current
 
-    if (!mountedRef.current || !term || term.options.fontFamily === resolvedFontFamily) {
+    if (!mountedRef.current || !term || term.options.fontFamily === fontFamily) {
       return
     }
 
-    const currentGeneration = ++generationRef.current
-    let isCancelled = false
+    const generation = ++generationRef.current
+    let cancelled = false
 
     void applyTerminalFontFamily({
       clearTextureAtlas: () => webglRef.current?.clearTextureAtlas(),
       fit: () => fitRef.current?.(true),
-      fontFamily: resolvedFontFamily,
-      isCurrent: () => !isCancelled && generationRef.current === currentGeneration,
+      fontFamily,
+      isCurrent: () => !cancelled && generationRef.current === generation,
       term
     })
 
     return () => {
-      isCancelled = true
+      cancelled = true
     }
-  }, [fitRef, resolvedFontFamily, termRef, webglRef])
+  }, [fitRef, fontFamily, termRef, webglRef])
 
   return { latestFontFamilyRef, mountedRef }
 }

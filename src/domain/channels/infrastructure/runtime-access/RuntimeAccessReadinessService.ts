@@ -5,7 +5,7 @@ import path from 'path';
 import { config } from '../../../../config/index.js';
 import { McpCapabilityControlPlaneService } from '../../../../services/McpCapabilityControlPlaneService.js';
 import { ProviderDoctorService } from '../../../../services/ProviderDoctorService.js';
-import { DiscordGatewayRepairFlowService } from '../plugins/discord/DiscordGatewayRepairFlowService.js';
+import { DiscordGatewayRepairFlowService } from '../transports/DiscordGatewayRepairFlowService.js';
 import { GatewayHealthRenewalService } from './GatewayHealthRenewalService.js';
 import { RuntimeAccessReadinessReportService } from '../../infrastructure/runtime-access-readiness/RuntimeAccessReadinessReportService.js';
 import { RuntimeAccessReadinessSnapshotReader } from '../../infrastructure/runtime-access-readiness/RuntimeAccessReadinessSnapshotReader.js';

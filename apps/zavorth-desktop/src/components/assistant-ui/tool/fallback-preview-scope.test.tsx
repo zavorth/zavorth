@@ -1,7 +1,3 @@
-/**
- * Test suite: FallbackPreviewScope
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, render } from '@testing-library/react'
 import { atom } from 'nanostores'
 import type { ComponentProps, ReactNode } from 'react'
@@ -22,6 +18,7 @@ const { ToolFallback } = await import('./fallback')
 const PRIMARY_ID = 'primary-session'
 const TILE_ID = 'tile-session'
 
+/** Minimal tile view: only the fields the tool row reads. */
 function tileView(): SessionView {
   return {
     ...({} as SessionView),
@@ -51,6 +48,9 @@ afterEach(() => {
 })
 
 describe('tool row preview recording', () => {
+  // The row used to record under the global (primary-only) $activeSessionId, so
+  // a preview produced inside a session TILE surfaced in the main chat's
+  // composer instead of the tile's own.
   it('records into the session whose transcript the row is in, not the primary', () => {
     $activeSessionId.set(PRIMARY_ID)
     $currentCwd.set('/primary/work')

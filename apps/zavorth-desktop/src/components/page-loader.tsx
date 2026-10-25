@@ -8,16 +8,16 @@ interface PageLoaderProps extends Omit<ComponentProps<'div'>, 'children'> {
 }
 
 export function PageLoader({
-  'aria-label': customAriaLabel,
+  'aria-label': ariaLabel,
   className,
   label = 'Loading',
   role = 'status',
-  ...restProps
+  ...props
 }: PageLoaderProps) {
   return (
     <div
-      {...restProps}
-      aria-label={customAriaLabel ?? label}
+      {...props}
+      aria-label={ariaLabel ?? label}
       className={cn('grid h-full place-items-center', className)}
       role={role}
     >

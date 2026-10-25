@@ -1,17 +1,16 @@
 import type { ReactNode } from "react";
 import {
   IconBook,
-  IconCanvas,
-  IconCard,
-  IconChat,
+  IconCreditCard,
+  IconMessage,
   IconClock,
-  IconGrid,
+  IconLayout,
   IconMoon,
   IconNetwork,
   IconServer,
   IconSettings,
   IconStar,
-  IconUsage,
+  IconActivity,
   IconUsers,
   IconWifi,
 } from "./ZavorthControlIcons";
@@ -51,16 +50,18 @@ function HiddenDockNode({ children, label, sector, title }: DockNodeProps) {
   );
 }
 
+const IconCanvas = IconLayout;
+
 export function ZavorthControlDock() {
   return (
     <nav className="nexus-dock" id="nexus-dock">
       <div className="nexus-dock__rail">
         <div className="dock-group">
           <DockNode active sector="terminal" title="Inbox" label="Inbox">
-            <IconChat />
+            <IconMessage />
           </DockNode>
           <DockNode sector="overview" title="Work" label="Work">
-            <IconGrid />
+            <IconLayout />
           </DockNode>
           <DockNode sector="nodes" title="Memory" label="Memory">
             <IconNetwork />
@@ -71,13 +72,13 @@ export function ZavorthControlDock() {
           <DockNode sector="canvas" title="Canvas" label="Canvas">
             <IconCanvas />
           </DockNode>
-          <DockNode sector="skills" title="Tools" label="Tools">
+          <DockNode sector="skills" title="IconTools" label="IconTools">
             <IconStar />
           </DockNode>
           <DockNode sector="usage" title="Models" label="Models">
-            <IconUsage />
+            <IconActivity />
           </DockNode>
-          <DockNode sector="config" title="Settings" label="Settings">
+          <DockNode sector="config" title="IconSettings" label="IconSettings">
             <IconSettings />
           </DockNode>
           <ExtensionSlotRenderer slot="dashboard.tab" />
@@ -87,7 +88,7 @@ export function ZavorthControlDock() {
             <IconWifi />
           </HiddenDockNode>
           <HiddenDockNode sector="sales-os" title="Approvals" label="Approvals">
-            <IconCard />
+            <IconCreditCard />
           </HiddenDockNode>
           <HiddenDockNode sector="instances" title="History" label="History">
             <IconServer />

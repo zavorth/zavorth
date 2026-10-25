@@ -1,129 +1,81 @@
-import { config } from '../../src/config/index';
+import { sanitizedProviderFetch } from '../../src/domain/security/SanitizedProviderFetch.js';
+import { ZavorthUniversalAdapter } from '../../src/domain/providers/infrastructure/adapters/ZavorthUniversalAdapter.js';
+import groqPlugin from '../../src/domain/providers/infrastructure/plugins/groq.plugin.js';
 
-
-const { mockCreate, MockOpenAI } = (() => {
-  const mockCreate = jest.fn();
-  const MockOpenAI = jest.fn(function(this: unknown) { this.chat = { completions: { create: mockCreate } }; });
-  return { mockCreate, MockOpenAI };
-})();
-
-jest.mock('openai', () => ({
-  __esModule: true,
-  default: MockOpenAI,
+jest.mock('../../src/domain/security/SanitizedProviderFetch.js', () => ({
+  sanitizedProviderFetch: jest.fn(),
 }));
 
+const fetchMock = sanitizedProviderFetch as jest.MockedFunction<typeof sanitizedProviderFetch>;
 
-import { GroqProvider } from '../../src/providers/GroqProvider';
+const ENV_KEY = 'GROQ_API_KEY';
+const BASE_URL = 'https://api.groq.com/openai/v1';
+const MODEL = 'llama-3.3-70b-versatile';
 
-type AnyAsPartial = {
-  /** Wraps a structural mock that satisfies a subset of a service contract. */
-  <T>(input: unknown): T;
-};
-const asPartial = ((input: unknown) => input) as AnyAsPartial;
+function jsonResponse(payload: unknown): Response {
+  return new Response(JSON.stringify(payload), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+}
 
+function buildProvider(): ZavorthUniversalAdapter {
+  return groqPlugin.createProvider({
+    credentialEnv: ENV_KEY,
+    baseUrl: null,
+    modelName: MODEL,
+  }) as ZavorthUniversalAdapter;
+}
 
-describe('GroqProvider', () => {
-  const originalApiKey = (asPartial(config)).groqApiKey;
-  const originalModel = (asPartial(config)).groqModel;
+describe('GroqProvider canonical plugin wiring', () => {
+  const originalApiKey = process.env[ENV_KEY];
 
   beforeEach(() => {
-    mockCreate.mockReset();
-    MockOpenAI.mockClear();
+    process.env[ENV_KEY] = 'groq-key';
+    fetchMock.mockReset();
   });
 
   afterEach(() => {
-    (asPartial(config)).groqApiKey = originalApiKey;
-    (asPartial(config)).groqModel = originalModel;
-    jest.restoreAllMocks();
+    if (originalApiKey === undefined) {
+      delete process.env[ENV_KEY];
+    } else {
+      process.env[ENV_KEY] = originalApiKey;
+    }
   });
 
-  it('throws when GROQ_API_KEY is missing', () => {
-    (asPartial(config)).groqApiKey = '';
-    expect(() => new GroqProvider()).toThrow('GROQ_API_KEY not configured in .env');
+  it('declares the shipped provider metadata', () => {
+    expect(groqPlugin.metadata).toEqual(expect.objectContaining({
+      id: 'groq',
+      protocol: 'openai_compatible',
+      baseUrl: BASE_URL,
+      credentialEnv: ENV_KEY,
+    }));
   });
 
-  it('succeeds with valid config', () => {
-    (asPartial(config)).groqApiKey = 'groq-key';
-    expect(() => new GroqProvider()).not.toThrow();
+  it('creates a universal provider wired to the vendor endpoint', () => {
+    const provider = buildProvider();
+    expect(provider).toBeInstanceOf(ZavorthUniversalAdapter);
+    expect(provider.name).toBe('groq');
+    expect(provider.getProtocol()).toBe('openai_compatible');
   });
 
-  it('creates OpenAI client with correct baseURL', () => {
-    (asPartial(config)).groqApiKey = 'groq-key';
-    new GroqProvider();
+  it('routes chat completions to the vendor endpoint with the requested model', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({
+      choices: [{ message: { content: 'Hello!' }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 1, completion_tokens: 2 },
+    }));
 
-    expect(MockOpenAI).toHaveBeenCalledWith({
-      apiKey: 'groq-key',
-      baseURL: 'https://api.groq.com/openai/v1',
-    });
+    const response = await buildProvider().chat([{ role: 'user', content: 'Hi' }]);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(String(url)).toBe(`${BASE_URL}/chat/completions`);
+    expect(JSON.parse(String(init.body))).toEqual(expect.objectContaining({ model: MODEL }));
+    expect(response.content).toBe('Hello!');
+    expect(response.finishReason).toBe('stop');
   });
 
-  it('returns proper LlmResponse structure', async () => {
-    (asPartial(config)).groqApiKey = 'groq-key';
-    (asPartial(config)).groqModel = 'llama-3.3-70b-versatile';
-
-    mockCreate.mockResolvedValue({
-      choices: [{
-        message: { content: 'Hello!', tool_calls: null },
-        finish_reason: 'stop',
-      }],
-    });
-
-    const provider = new GroqProvider();
-    const response = await provider.chat([{ role: 'user', content: 'Hi' }]);
-
-    expect(response).toEqual({
-      content: 'Hello!',
-      toolCalls: [],
-      finishReason: 'stop',
-      metadata: expect.objectContaining({
-        provider: 'groq',
-        hardwareOptimized: true,
-        speculativeStreaming: true,
-      }),
-    });
-  });
-
-  it('returns error response when no choices', async () => {
-    (asPartial(config)).groqApiKey = 'groq-key';
-
-    mockCreate.mockResolvedValue({ choices: [] });
-
-    const provider = new GroqProvider();
-    const response = await provider.chat([{ role: 'user', content: 'Hi' }]);
-
-    expect(response.content).toBe('No model response.');
-    expect(response.finishReason).toBe('error');
-  });
-
-  it('converts messages for all roles', async () => {
-    (asPartial(config)).groqApiKey = 'groq-key';
-
-    mockCreate.mockResolvedValue({
-      choices: [{
-        message: { content: 'ok', tool_calls: null },
-        finish_reason: 'stop',
-      }],
-    });
-
-    const provider = new GroqProvider();
-    await provider.chat([
-      { role: 'system', content: 'Be helpful.' },
-      { role: 'user', content: 'Hello' },
-      { role: 'assistant', content: 'Hi there!' },
-      { role: 'tool', content: 'result', toolCallId: 'call-1' },
-    ]);
-
-    const calledMessages = mockCreate.mock.calls[0][0].messages;
-    expect(calledMessages[0]).toEqual({ role: 'system', content: 'Be helpful.' });
-    expect(calledMessages[1]).toEqual({ role: 'user', content: 'Hello' });
-    expect(calledMessages[2]).toEqual(expect.objectContaining({ role: 'assistant', content: 'Hi there!' }));
-    expect(calledMessages[3]).toEqual({ role: 'tool', content: 'result', tool_call_id: 'call-1' });
-  });
-
-  it('extracts tool calls from response', async () => {
-    (asPartial(config)).groqApiKey = 'groq-key';
-
-    mockCreate.mockResolvedValue({
+  it('extracts native tool calls from the response', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({
       choices: [{
         message: {
           content: null,
@@ -135,16 +87,41 @@ describe('GroqProvider', () => {
         },
         finish_reason: 'tool_calls',
       }],
-    });
+    }));
 
-    const provider = new GroqProvider();
-    const response = await provider.chat([{ role: 'user', content: 'Read file' }]);
+    const response = await buildProvider().chat([{ role: 'user', content: 'Read file' }]);
 
-    expect(response.toolCalls).toEqual([{
-      id: 'call-1',
-      name: 'read_file',
-      arguments: { path: 'test.ts' },
-    }]);
+    expect(response.toolCalls).toEqual([{ id: 'call-1', name: 'read_file', arguments: { path: 'test.ts' } }]);
     expect(response.finishReason).toBe('tool_calls');
+  });
+
+  it('surfaces provider HTTP failures with the upstream status', async () => {
+    fetchMock.mockResolvedValue(new Response('boom', { status: 500 }));
+
+    await expect(buildProvider().chat([{ role: 'user', content: 'Hi' }])).rejects.toThrow(
+      /OpenAI-compatible API Error: 500/,
+    );
+  });
+
+  it('sends the vendor API key as a bearer authorization header', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({
+      choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }],
+    }));
+
+    await buildProvider().chat([{ role: 'user', content: 'Hi' }]);
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(new Headers(init.headers as HeadersInit).get('authorization')).toBe('Bearer groq-key');
+  });
+
+  it('maps provider usage into token accounting', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({
+      choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 11, completion_tokens: 22 },
+    }));
+
+    const response = await buildProvider().chat([{ role: 'user', content: 'Hi' }]);
+
+    expect(response.tokens).toEqual({ input: 11, output: 22 });
   });
 });

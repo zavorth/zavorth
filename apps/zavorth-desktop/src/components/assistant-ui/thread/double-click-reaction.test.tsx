@@ -1,7 +1,5 @@
-/**
- * Test suite: DoubleClickReaction
- * Sovereign Zavorth Desktop Verification Contract
- */
+// Double-click an assistant reply to heart it (the iMessage gesture), gated on
+// the same opt-in toggle as the rest of message reactions.
 import { AssistantRuntimeProvider, type ThreadMessage, useExternalStoreRuntime } from '@assistant-ui/react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,6 +15,8 @@ import { isTapbackDoubleClick } from './use-message-reactions'
 import { Thread } from '.'
 stubThreadEnvironment()
 
+// The gesture persists through the gateway; this suite is about the local
+// paint, which is what the user actually sees on the click.
 vi.mock('@/store/reactions', async importOriginal => ({
   ...(await importOriginal<typeof ReactionsStore>()),
   toggleMessageReaction: vi.fn(async () => {})
@@ -50,7 +50,7 @@ describe('isTapbackDoubleClick', () => {
     expect(isTapbackDoubleClick({ detail: 2, target: document.createElement('span') })).toBe(true)
   })
 
-  it('disregards a triple-click, so selecting a paragraph does not re-toggle', () => {
+  it('ignores a triple-click, so selecting a paragraph does not re-toggle', () => {
     expect(isTapbackDoubleClick({ detail: 3, target: document.createElement('span') })).toBe(false)
   })
 

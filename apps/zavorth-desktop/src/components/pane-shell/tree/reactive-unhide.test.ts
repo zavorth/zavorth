@@ -1,9 +1,17 @@
-/**
- * Test suite: ReactiveUnhide
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+// Ground-truth repro for "reactive unhides silently re-open a user-collapsed
+// side": `setTreePaneHidden` is the primitive that backs `bindPaneVisibility`
+// (e.g. `bindPaneVisibility('files', $hasWorkspace)`). The original
+// implementation auto-called `revealTreePane` on every unhide, which expanded
+// the parent column even when the user had explicitly collapsed it — so a
+// workspace transition (`$currentCwd` flipping on session create / resume)
+// forced the right sidebar open and persisted that open state to localStorage.
+//
+// We mirror controller.tsx exactly: register the `files` pane with
+// `placement: 'right'`, declare the default tree, bind the right side to
+// the file-browser open store, then collapse the right sidebar and trigger
+// the reactive unhide via the same primitive `bindPaneVisibility` invokes.
 
 describe('reactive pane unhide', () => {
   beforeEach(() => {
@@ -21,6 +29,9 @@ describe('reactive pane unhide', () => {
     const model = await import('@/components/pane-shell/tree/model')
     const { registry } = await import('@/contrib/registry')
 
+    // Register the right-column panes like controller.tsx does — placement
+    // 'right' is what makes `treeSideOfPane(id)` return 'right' (and therefore
+    // what makes the buggy `revealTreePane` auto-expand the right column).
     for (const id of ['files', 'preview', 'review']) {
       registry.register({
         id,
@@ -31,6 +42,8 @@ describe('reactive pane unhide', () => {
       })
     }
 
+    // Declare a minimal default tree mirroring the production DEFAULT_TREE's
+    // row shape (sessions | workspace | right-column-with-the-rail).
     tree.declareDefaultTree(
       model.split(
         'row',
@@ -60,6 +73,7 @@ describe('reactive pane unhide', () => {
       )
     )
 
+    // Mirror controller.tsx:512.
     tree.bindTreeSideVisibility('right', layout.$fileBrowserOpen, layout.setFileBrowserOpen)
 
     return { tree, layout }
@@ -68,6 +82,11 @@ describe('reactive pane unhide', () => {
   it('reactive unhide does NOT expand a user-collapsed side', async () => {
     const { tree, layout } = await setupWithFiles()
 
+    // Simulate the production scenario: a detached chat has no cwd, so
+    // `bindPaneVisibility('files', $hasWorkspace)` calls `setTreePaneHidden(
+    // 'files', true)` (hidden). Then the user collapses the right sidebar.
+    // Then a new session acquires a cwd and the workspace wiring unhides
+    // `files`. That last step is what the bug corrupts.
     tree.setTreePaneHidden('files', true)
     expect(tree.$hiddenTreePanes.get().has('files')).toBe(true)
 
@@ -75,10 +94,17 @@ describe('reactive pane unhide', () => {
     expect(layout.$fileBrowserOpen.get()).toBe(false)
     expect(tree.$collapsedTreeSides.get().has('right')).toBe(true)
 
+    // Workspace flips: `bindPaneVisibility('files', $hasWorkspace)` calls
+    // `setTreePaneHidden('files', false)` — model it directly.
     tree.setTreePaneHidden('files', false)
 
+    // The pane unhides…
     expect(tree.$hiddenTreePanes.get().has('files')).toBe(false)
 
+    // …but the user-collapsed side MUST stay collapsed. Before the fix, the
+    // unhide called `revealTreePane`, which saw the side was collapsed and
+    // called `setFileBrowserOpen(true)` — silently re-opening the right
+    // sidebar on every session create / resume.
     expect(layout.$fileBrowserOpen.get()).toBe(false)
     expect(tree.$collapsedTreeSides.get().has('right')).toBe(true)
   })
@@ -89,6 +115,9 @@ describe('reactive pane unhide', () => {
     layout.setFileBrowserOpen(false)
     expect(tree.$collapsedTreeSides.get().has('right')).toBe(true)
 
+    // A reactive HIDE (workspace goes away) must not flip the side either —
+    // collapsing the side is the user's domain; hiding individual panes
+    // inside it is the workspace domain.
     tree.setTreePaneHidden('files', true)
 
     expect(tree.$hiddenTreePanes.get().has('files')).toBe(true)
@@ -102,11 +131,17 @@ describe('reactive pane unhide', () => {
     layout.setFileBrowserOpen(false)
     expect(tree.$collapsedTreeSides.get().has('right')).toBe(true)
 
+    // The user toggles the sidebar back open — this MUST still work; the
+    // binding mirrors `$fileBrowserOpen` to `$collapsedTreeSides`.
     layout.setFileBrowserOpen(true)
     expect(layout.$fileBrowserOpen.get()).toBe(true)
     expect(tree.$collapsedTreeSides.get().has('right')).toBe(false)
   })
 
+  // Opening a neighbour used to drag the file tree open with it: review and
+  // preview share ⌘J's column, and `revealTreePane` un-collapsed a column
+  // through its bound store — which for the right side IS the file-browser
+  // toggle. The reveal now un-collapses the column directly.
   it('revealing a preview opens its column without flipping the file-tree toggle', async () => {
     const { tree, layout } = await setupWithFiles()
 
@@ -115,7 +150,9 @@ describe('reactive pane unhide', () => {
 
     tree.revealTreePane('preview')
 
+    // The column is showing…
     expect(tree.$collapsedTreeSides.get().has('right')).toBe(false)
+    // …but the tree's own toggle never moved, so the tree stays closed.
     expect(layout.$fileBrowserOpen.get()).toBe(false)
   })
 
@@ -125,6 +162,8 @@ describe('reactive pane unhide', () => {
     layout.setFileBrowserOpen(false)
     expect(tree.$collapsedTreeSides.get().has('right')).toBe(true)
 
+    // ⌘G — `toggleReview` reveals the review pane, which lives in the same
+    // right column as the file tree.
     tree.revealTreePane('review')
 
     expect(tree.$collapsedTreeSides.get().has('right')).toBe(false)
@@ -134,6 +173,8 @@ describe('reactive pane unhide', () => {
   it('reactive unhide does not invoke the right side opener directly', async () => {
     const { tree, layout } = await setupWithFiles()
 
+    // Spy on the opener that `revealTreePane` would call when expanding a
+    // collapsed side — the bug is exactly this call firing on reactive unhide.
     const openerSpy = vi.fn()
     tree.bindTreeSideVisibility('right', layout.$fileBrowserOpen, openerSpy)
 
@@ -145,8 +186,11 @@ describe('reactive pane unhide', () => {
 
     openerSpy.mockClear()
 
+    // Reactive unhide fires via the same primitive the workspace wiring uses.
     tree.setTreePaneHidden('files', false)
 
+    // The opener MUST NOT be called — before the fix, the auto-reveal would
+    // call `setFileBrowserOpen(true)` via this opener.
     expect(tree.$hiddenTreePanes.get().has('files')).toBe(false)
     expect(openerSpy).not.toHaveBeenCalled()
   })

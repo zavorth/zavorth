@@ -61,7 +61,7 @@ export const dict = {
   "ui.sessionTurn.status.makingEdits": "Düzenlemeler yapılıyor",
   "ui.sessionTurn.status.runningCommands": "Komutlar çalıştırılıyor",
   "ui.sessionTurn.status.thinking": "Düşünüyor",
-  "ui.sessionTurn.status.thinkingWithTopic": "Düşünüyor - {{topic}}",
+  "ui.sessionTurn.status.thinkingWithTopic": "Düşünüyor ? {{topic}}",
   "ui.sessionTurn.status.gatheringThoughts": "Düşünceler toplanıyor",
   "ui.sessionTurn.status.consideringNextSteps": "Sonraki adımlar değerlendiriliyor",
 
@@ -163,18 +163,4 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Hatayı kopyala",
   "ui.message.duration.seconds": "{{count}}sn",
   "ui.message.duration.minutesSeconds": "{{minutes}}dk {{seconds}}sn",
-  "ui.inlineSandbox.initializing": "Widget ortamı başlatılıyor...",
-  "ui.inlineSandbox.loadingComponents": "Görsel bileşenler yükleniyor...",
-  "ui.inlineSandbox.preparingView": "Dinamik etkileşimli görünüm hazırlanıyor...",
-  "ui.inlineSandbox.defaultTitle": "Dinamik Widget",
-  "ui.inlineSandbox.copied": "Kopyalandı",
-  "ui.inlineSandbox.copyCode": "Kodu kopyala",
-  "ui.inlineSandbox.pinned": "Sabitlendi",
-  "ui.inlineSandbox.pin": "Panoya sabitle",
-  "ui.dashboard.title": "Pano",
-  "ui.dashboard.pinnedCount": "{{count}} widget sabitlendi",
-  "ui.dashboard.refresh": "Yenile",
-  "ui.dashboard.emptyTitle": "Henüz sabitlenmiş widget yok",
-  "ui.dashboard.emptyDescription": "Sohbetten widgetleri sabitleyerek burada görebilirsiniz.",
-  "ui.dashboard.unpin": "Sabitlemeyi kaldır"
 } satisfies Partial<Record<Keys, string>>

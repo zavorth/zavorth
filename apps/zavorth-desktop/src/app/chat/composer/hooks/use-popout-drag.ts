@@ -10,11 +10,17 @@ import {
   setComposerPopoutPosition
 } from '@/store/composer-popout'
 
+// Floating surface long-press before it becomes draggable (the 5px platform drags
+// instantly; this only covers grabbing the composer body itself).
 const LONG_PRESS_MS = 360
 const LONG_PRESS_MOVE_TOLERANCE = 10
+// Upward drag distance from the docked composer that peels it off into a float.
 const PEEL_OUT_PX = 16
 const DOCK_ZONE_BOTTOM_PX = 72
+// How close the composer's center must be to the viewport center (px) to count as
+// "over the dock". Kept tight so the bottom-left/right corners stay free.
 const DOCK_ZONE_CENTER_TOLERANCE_PX = 150
+// Falloff distances over which dock proximity ramps from 1 (in-zone) down to 0.
 const DOCK_VERTICAL_FALLOFF_PX = 260
 const DOCK_HORIZONTAL_FALLOFF_PX = 220
 
@@ -46,10 +52,14 @@ function gestureTargetOk(target: EventTarget | null) {
   )
 }
 
+/** Docked composer only peels from its exposed grab ring. Pointer events from
+ *  the editor and composer surface bubble through the root too, but they belong
+ *  to text selection and controls, never to the pop-out gesture. */
 function isDockDragPlatform(target: EventTarget | null) {
   return target instanceof Element && Boolean(target.closest('[data-slot="composer-drag-region"]'))
 }
 
+/** Floating composer's 5px outer frame — grab here to drag without long-press. */
 function isFloatDragPlatform(target: EventTarget | null) {
   if (!(target instanceof Element)) {
     return false
@@ -66,22 +76,32 @@ function isFloatDragPlatform(target: EventTarget | null) {
   return gestureTargetOk(target)
 }
 
+/** 0 (far) → 1 (inside the dock zone). Drives both the dock glow and the
+ *  release-to-dock test (which fires at proximity 1).
+ *
+ *  Measured against THIS surface's area, not the window: the dock target is the
+ *  docked composer, which sits at the bottom-center of its own chat surface. In
+ *  a split (or any layout where the chat isn't the full window) the viewport's
+ *  bottom-center is somewhere else entirely, so dragging onto the real dock
+ *  never registered. */
 function dockProximityOf(rect: DOMRect, area?: PopoutBounds) {
-  const effectiveArea = area ?? { bottom: window.innerHeight, left: 0, right: window.innerWidth, top: 0 }
-  const horizontalOffset = Math.abs(rect.left + rect.width / 2 - (effectiveArea.left + effectiveArea.right) / 2)
-  const verticalGap = effectiveArea.bottom - DOCK_ZONE_BOTTOM_PX - rect.bottom
+  const a = area ?? { bottom: window.innerHeight, left: 0, right: window.innerWidth, top: 0 }
+  const horizontalDist = Math.abs(rect.left + rect.width / 2 - (a.left + a.right) / 2)
+  const verticalGap = a.bottom - DOCK_ZONE_BOTTOM_PX - rect.bottom
 
-  const verticalRatio = verticalGap <= 0 ? 1 : Math.max(0, 1 - verticalGap / DOCK_VERTICAL_FALLOFF_PX)
-  const horizontalRatio =
-    horizontalOffset <= DOCK_ZONE_CENTER_TOLERANCE_PX
+  const v = verticalGap <= 0 ? 1 : Math.max(0, 1 - verticalGap / DOCK_VERTICAL_FALLOFF_PX)
+
+  const h =
+    horizontalDist <= DOCK_ZONE_CENTER_TOLERANCE_PX
       ? 1
-      : Math.max(0, 1 - (horizontalOffset - DOCK_ZONE_CENTER_TOLERANCE_PX) / DOCK_HORIZONTAL_FALLOFF_PX)
+      : Math.max(0, 1 - (horizontalDist - DOCK_ZONE_CENTER_TOLERANCE_PX) / DOCK_HORIZONTAL_FALLOFF_PX)
 
-  return verticalRatio * horizontalRatio
+  return v * h
 }
 
-const clampOffset = (val: number, limit: number) => Math.min(Math.max(0, val), limit)
+const clampOffset = (value: number, max: number) => Math.min(Math.max(0, value), max)
 
+/** Fixed-position composer uses bottom/right insets; keep the grab point under the pointer. */
 function popoutPositionUnderPointer(
   clientX: number,
   clientY: number,
@@ -96,6 +116,14 @@ function popoutPositionUnderPointer(
   }
 }
 
+/**
+ * Gesture pop-out / dock for the composer — fully gestural, no hold-to-toggle.
+ *
+ * Docked: drag the composer upward (off the dock) to peel it out into a float,
+ * then keep dragging in the same motion.
+ * Floating: drag the 5px frame to move instantly, or long-press the body then
+ * drag; release over the bottom-center dock band to snap back in.
+ */
 export function useComposerPopoutGestures({
   composerRef,
   onDock,
@@ -106,74 +134,66 @@ export function useComposerPopoutGestures({
   const [dragging, setDragging] = useState(false)
   const [dockProximity, setDockProximity] = useState(0)
 
-  const pressStateRef = useRef<PressState | null>(null)
-  const longPressTimerRef = useRef<number | null>(null)
-  const livePositionRef = useRef(position)
-  livePositionRef.current = position
+  const stateRef = useRef<PressState | null>(null)
+  const timerRef = useRef<number | null>(null)
+  const liveRef = useRef(position)
+  liveRef.current = position
 
-  const onPopOutCallbackRef = useRef(onPopOut)
-  onPopOutCallbackRef.current = onPopOut
+  const onPopOutRef = useRef(onPopOut)
+  onPopOutRef.current = onPopOut
 
-  const clearLongPressTimer = useCallback(() => {
-    if (longPressTimerRef.current !== null) {
-      window.clearTimeout(longPressTimerRef.current)
-      longPressTimerRef.current = null
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
     }
   }, [])
 
-  const resetCurrentGesture = useCallback(() => {
-    clearLongPressTimer()
-    pressStateRef.current = null
+  const resetGesture = useCallback(() => {
+    clearTimer()
+    stateRef.current = null
     setDragging(false)
     setDockProximity(0)
-  }, [clearLongPressTimer])
+  }, [clearTimer])
 
   const beginFloatDrag = useCallback(
-    (activePress: PressState, clientX: number, clientY: number, nextPos: PopoutPosition, size?: PopoutSize) => {
-      clearLongPressTimer()
+    (state: PressState, clientX: number, clientY: number, next: PopoutPosition, size?: PopoutSize) => {
+      clearTimer()
 
-      const clampedPos = setComposerPopoutPosition(nextPos, { size })
-      livePositionRef.current = clampedPos
+      const clamped = setComposerPopoutPosition(next, { size })
 
-      activePress.mode = 'float'
-      activePress.armed = true
-      activePress.startBottom = clampedPos.bottom
-      activePress.startRight = clampedPos.right
-      activePress.startX = clientX
-      activePress.startY = clientY
+      liveRef.current = clamped
+
+      state.mode = 'float'
+      state.armed = true
+      state.startBottom = clamped.bottom
+      state.startRight = clamped.right
+      state.startX = clientX
+      state.startY = clientY
 
       setDragging(true)
     },
-    [clearLongPressTimer]
+    [clearTimer]
   )
 
   const peelOffFromDock = useCallback(
-    (activePress: PressState, clientX: number, clientY: number) => {
-      const composerElement = composerRef.current
-      if (!composerElement) {
+    (state: PressState, clientX: number, clientY: number) => {
+      const composer = composerRef.current
+
+      if (!composer) {
         return
       }
 
-      const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-      const elementRect = composerElement.getBoundingClientRect()
-      const effectiveWidth = POPOUT_WIDTH_REM * rootFontSize
-      const effectiveHeight = POPOUT_ESTIMATED_HEIGHT
-      const initialGrabX = clampOffset(activePress.startX - elementRect.left, effectiveWidth)
-      const initialGrabY = clampOffset(activePress.startY - elementRect.top, effectiveHeight)
-      const calculatedPosition = popoutPositionUnderPointer(
-        clientX,
-        clientY,
-        initialGrabX,
-        initialGrabY,
-        effectiveWidth,
-        effectiveHeight
-      )
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      const rect = composer.getBoundingClientRect()
+      const boxWidth = POPOUT_WIDTH_REM * rem
+      const boxHeight = POPOUT_ESTIMATED_HEIGHT
+      const grabX = clampOffset(state.startX - rect.left, boxWidth)
+      const grabY = clampOffset(state.startY - rect.top, boxHeight)
+      const next = popoutPositionUnderPointer(clientX, clientY, grabX, grabY, boxWidth, boxHeight)
 
-      beginFloatDrag(activePress, clientX, clientY, calculatedPosition, {
-        height: effectiveHeight,
-        width: effectiveWidth
-      })
-      onPopOutCallbackRef.current()
+      beginFloatDrag(state, clientX, clientY, next, { height: boxHeight, width: boxWidth })
+      onPopOutRef.current()
     },
     [beginFloatDrag, composerRef]
   )
@@ -184,17 +204,19 @@ export function useComposerPopoutGestures({
         return
       }
 
+      // Floating: grabbing the 5px platform drags immediately.
       if (poppedOut && isFloatDragPlatform(event.target)) {
-        pressStateRef.current = {
+        stateRef.current = {
           armed: true,
           mode: 'float',
           pointerId: event.pointerId,
-          startBottom: livePositionRef.current.bottom,
-          startRight: livePositionRef.current.right,
+          startBottom: liveRef.current.bottom,
+          startRight: liveRef.current.right,
           startX: event.clientX,
           startY: event.clientY
         }
         setDragging(true)
+
         return
       }
 
@@ -202,142 +224,150 @@ export function useComposerPopoutGestures({
         return
       }
 
-      pressStateRef.current = {
+      stateRef.current = {
         armed: false,
         mode: poppedOut ? 'float' : 'dock',
         pointerId: event.pointerId,
-        startBottom: livePositionRef.current.bottom,
-        startRight: livePositionRef.current.right,
+        startBottom: liveRef.current.bottom,
+        startRight: liveRef.current.right,
         startX: event.clientX,
         startY: event.clientY
       }
 
-      clearLongPressTimer()
+      clearTimer()
 
+      // Docked has NO timer — pop-out is purely the upward peel gesture (handled
+      // in pointermove). Floating arms a long-press to drag the body.
       if (poppedOut) {
-        longPressTimerRef.current = window.setTimeout(() => {
-          const currentState = pressStateRef.current
-          if (!currentState || currentState.armed) {
+        timerRef.current = window.setTimeout(() => {
+          const state = stateRef.current
+
+          if (!state || state.armed) {
             return
           }
 
-          currentState.armed = true
+          state.armed = true
           setDragging(true)
         }, LONG_PRESS_MS)
       }
     },
-    [clearLongPressTimer, poppedOut]
+    [clearTimer, poppedOut]
   )
 
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    let animationFrameHandle: number | null = null
-    let pendingCoordinates: { x: number; y: number } | null = null
+    // Coalesce drag updates to one per frame — pointermove can fire several times
+    // between paints on high-Hz mice, and each update re-renders + clamps.
+    let raf: number | null = null
+    let pending: { x: number; y: number } | null = null
 
-    const cancelScheduledFrame = () => {
-      if (animationFrameHandle !== null) {
-        cancelAnimationFrame(animationFrameHandle)
-        animationFrameHandle = null
+    const cancelRaf = () => {
+      if (raf !== null) {
+        cancelAnimationFrame(raf)
+        raf = null
       }
     }
 
-    const flushCoordinates = () => {
-      animationFrameHandle = null
-      const currentPress = pressStateRef.current
+    const flush = () => {
+      raf = null
+      const state = stateRef.current
 
-      if (!currentPress?.armed || currentPress.mode !== 'float' || !pendingCoordinates) {
+      if (!state?.armed || state.mode !== 'float' || !pending) {
         return
       }
 
-      const composerElement = composerRef.current
-      const dimensionSize = composerElement
-        ? { height: composerElement.offsetHeight, width: composerElement.offsetWidth }
-        : undefined
-      const targetBounds = readPopoutBounds(composerElement)
+      const composer = composerRef.current
+      const size = composer ? { height: composer.offsetHeight, width: composer.offsetWidth } : undefined
+      const area = readPopoutBounds(composer)
 
-      livePositionRef.current = setComposerPopoutPosition(
+      liveRef.current = setComposerPopoutPosition(
         {
-          bottom: currentPress.startBottom - (pendingCoordinates.y - currentPress.startY),
-          right: currentPress.startRight - (pendingCoordinates.x - currentPress.startX)
+          bottom: state.startBottom - (pending.y - state.startY),
+          right: state.startRight - (pending.x - state.startX)
         },
-        { size: dimensionSize }
+        { size }
       )
 
-      if (composerElement) {
-        setDockProximity(dockProximityOf(composerElement.getBoundingClientRect(), targetBounds))
+      if (composer) {
+        setDockProximity(dockProximityOf(composer.getBoundingClientRect(), area))
       }
     }
 
-    const handlePointerMove = (event: PointerEvent) => {
-      const activePress = pressStateRef.current
-      if (!activePress || event.pointerId !== activePress.pointerId) {
+    const handleMove = (event: PointerEvent) => {
+      const state = stateRef.current
+
+      if (!state || event.pointerId !== state.pointerId) {
         return
       }
 
-      if (!activePress.armed) {
-        const deltaX = event.clientX - activePress.startX
-        const deltaY = event.clientY - activePress.startY
+      // Pre-arm: cheap threshold checks run inline (no per-frame work yet).
+      if (!state.armed) {
+        const deltaX = event.clientX - state.startX
+        const deltaY = event.clientY - state.startY
 
-        if (activePress.mode === 'dock') {
+        if (state.mode === 'dock') {
+          // Peel off only on a clear upward drag — not a sideways/down wiggle.
           if (-deltaY > PEEL_OUT_PX && -deltaY > Math.abs(deltaX)) {
-            peelOffFromDock(activePress, event.clientX, event.clientY)
+            peelOffFromDock(state, event.clientX, event.clientY)
           } else if (Math.abs(deltaX) > PEEL_OUT_PX || deltaY > LONG_PRESS_MOVE_TOLERANCE) {
-            resetCurrentGesture()
+            resetGesture()
           }
         } else if (Math.abs(deltaX) > LONG_PRESS_MOVE_TOLERANCE || Math.abs(deltaY) > LONG_PRESS_MOVE_TOLERANCE) {
-          resetCurrentGesture()
+          // Float body long-press pending: movement cancels the hold.
+          resetGesture()
         }
 
         return
       }
 
-      if (activePress.mode !== 'float') {
+      if (state.mode !== 'float') {
         return
       }
 
       event.preventDefault()
-      pendingCoordinates = { x: event.clientX, y: event.clientY }
-      animationFrameHandle ??= requestAnimationFrame(flushCoordinates)
+      pending = { x: event.clientX, y: event.clientY }
+      raf ??= requestAnimationFrame(flush)
     }
 
-    const handlePointerUp = (event: PointerEvent) => {
-      const activePress = pressStateRef.current
-      if (!activePress || event.pointerId !== activePress.pointerId) {
+    const handleUp = (event: PointerEvent) => {
+      const state = stateRef.current
+
+      if (!state || event.pointerId !== state.pointerId) {
         return
       }
 
-      cancelScheduledFrame()
+      cancelRaf()
 
-      if (activePress.armed && activePress.mode === 'float') {
-        const composerElement = composerRef.current
-        const elementRect = composerElement?.getBoundingClientRect()
-        const targetBounds = readPopoutBounds(composerElement)
+      if (state.armed && state.mode === 'float') {
+        const composer = composerRef.current
+        const rect = composer?.getBoundingClientRect()
+        const area = readPopoutBounds(composer)
 
-        if (elementRect && dockProximityOf(elementRect, targetBounds) >= 1) {
+        if (rect && dockProximityOf(rect, area) >= 1) {
           onDock()
         } else {
-          const dimensionSize = composerElement
-            ? { height: composerElement.offsetHeight, width: composerElement.offsetWidth }
-            : undefined
-          setComposerPopoutPosition(livePositionRef.current, { persist: true, size: dimensionSize })
+          // Persist the resting position once, on release — never per move.
+          const size = composer ? { height: composer.offsetHeight, width: composer.offsetWidth } : undefined
+          setComposerPopoutPosition(liveRef.current, { persist: true, size })
         }
       }
 
-      resetCurrentGesture()
+      resetGesture()
     }
 
-    window.addEventListener('pointermove', handlePointerMove)
-    window.addEventListener('pointerup', handlePointerUp)
-    window.addEventListener('pointercancel', handlePointerUp)
+    window.addEventListener('pointermove', handleMove)
+    window.addEventListener('pointerup', handleUp)
+    window.addEventListener('pointercancel', handleUp)
 
     return () => {
-      cancelScheduledFrame()
-      window.removeEventListener('pointermove', handlePointerMove)
-      window.removeEventListener('pointerup', handlePointerUp)
-      window.removeEventListener('pointercancel', handlePointerUp)
+      cancelRaf()
+      window.removeEventListener('pointermove', handleMove)
+      window.removeEventListener('pointerup', handleUp)
+      window.removeEventListener('pointercancel', handleUp)
     }
-  }, [composerRef, onDock, peelOffFromDock, resetCurrentGesture])
+  }, [composerRef, onDock, peelOffFromDock, resetGesture])
 
-  useEffect(() => clearLongPressTimer, [clearLongPressTimer])
+  useEffect(() => clearTimer, [clearTimer])
 
   return { dockProximity, dragging, onPointerDown }
 }

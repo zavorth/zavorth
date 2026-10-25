@@ -1,5 +1,6 @@
 import type { ToolCallLike } from './run-summary'
 
+/** These calls render as activity, not file diffs or other deliverable cards. */
 export const isApprovalActivity = (tool: ToolCallLike): boolean =>
   tool.toolName === 'terminal' || tool.toolName === 'execute_code'
 

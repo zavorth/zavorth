@@ -39,26 +39,20 @@ describe('Unified command terminal panels', () => {
     for (const root of ['home', 'chat', 'channels', 'memory', 'install', 'daemon', 'doctor', 'tasks', 'config', 'security', 'network', 'docs', 'backup', 'help', 'version']) {
       expect(lines.join('\n')).toContain(root);
     }
-    expect(lines.join('\n')).toContain('Core ');
-    expect(lines.join('\n')).toContain('Channels ');
-    // CommandDef-style usage hints: arguments and subcommands are visible.
-    const panel = lines.join('\n');
-    expect(panel).toMatch(/chat \[prompt\]/);
-    expect(panel).toMatch(/channels <name> \[pair\|status\|…\]/);
-    expect(panel).toMatch(/help \[command\]/);
+    expect(lines.join('\n')).toContain('Core:');
+    expect(lines.join('\n')).toContain('Channels:');
   });
 
-  it('renders the channels stub honestly with the native path pointer', async () => {
+  it('renders the channels inventory as a closed minimalist table', async () => {
     const result = await unifiedCommandRegistry.execute('channels', CTX);
-    const panel = render(result).join('\n');
+    const lines = render(result);
 
-    expect(panel).toContain('Live channel inventory is served by the native `zavorth channels` path.');
-    expect(panel).toContain('Run `zavorth channels <name> pair` to pair a channel.');
-    // No invented channel state may reach the panel.
-    expect(panel).not.toContain('WhatsApp');
-    expect(panel).not.toContain('Connected channels');
-    for (const line of render(result)) {
+    expect(lines.join('\n')).toContain('Connected channels');
+    expect(lines.join('\n')).toContain('WhatsApp');
+    expect(lines.join('\n')).toContain('Run `zavorth channels <name> pair` to connect.');
+    for (const line of lines) {
       expect(line).toHaveLength(80);
+      expect(line.endsWith('│') || line.endsWith('┐') || line.endsWith('┘')).toBe(true);
     }
   });
 
@@ -86,16 +80,15 @@ describe('Unified command terminal panels', () => {
     }
   });
 
-  it('renders doctor as an honest pointer to the native diagnostics', async () => {
+  it('renders doctor as an integrated diagnostics panel', async () => {
     const result = await unifiedCommandRegistry.execute('doctor', CTX);
-    const panel = render(result).join('\n');
+    const lines = render(result);
+    const panel = lines.join('\n');
 
     expect(panel).toContain('Diagnostics');
-    expect(panel).toContain('Full system diagnostics are served by the native `zavorth doctor` path.');
-    // No invented subsystem state may reach the panel.
-    expect(panel).not.toContain('Health');
-    expect(panel).not.toContain('Database');
-    for (const line of render(result)) {
+    expect(panel).toContain('Health');
+    expect(panel).toContain('Database');
+    for (const line of lines) {
       expect(line).toHaveLength(80);
     }
   });

@@ -138,32 +138,32 @@
     ],
     "requiredTests": [
       {
-        "id": "tests/security/SecurityProfile.test.ts",
-        "relativePath": "tests/security/SecurityProfile.test.ts",
+        "id": "tests/domain/security/SecurityProfile.test.ts",
+        "relativePath": "tests/domain/security/SecurityProfile.test.ts",
         "sha256": "fabff1c83c877f44b900db1e4d52668b0170f7c0b08a5c4501920ec545a6579b",
         "present": true
       },
       {
-        "id": "tests/security/SecurityPolicyBroker.test.ts",
-        "relativePath": "tests/security/SecurityPolicyBroker.test.ts",
+        "id": "tests/domain/security/SecurityPolicyBroker.test.ts",
+        "relativePath": "tests/domain/security/SecurityPolicyBroker.test.ts",
         "sha256": "b1b654a81df9e2dea6684b6c6e21f1d47ce5be9b0db554d137c5145f1b11858a",
         "present": true
       },
       {
-        "id": "tests/security/SecurityOperationalPreset.test.ts",
-        "relativePath": "tests/security/SecurityOperationalPreset.test.ts",
+        "id": "tests/domain/security/SecurityOperationalPreset.test.ts",
+        "relativePath": "tests/domain/security/SecurityOperationalPreset.test.ts",
         "sha256": "ed2f85ba305e9fbac125d2b2bc7bfb99d976fd5ca0b0327791091c78a14b1e4b",
         "present": true
       },
       {
-        "id": "tests/security/OperationalSecurityDoctor.test.ts",
-        "relativePath": "tests/security/OperationalSecurityDoctor.test.ts",
+        "id": "tests/domain/security/OperationalSecurityDoctor.test.ts",
+        "relativePath": "tests/domain/security/OperationalSecurityDoctor.test.ts",
         "sha256": "babe6541b28fe4a6bed53917188037d6b77bd4ca05684f43b6c901a6209b0f20",
         "present": true
       },
       {
-        "id": "tests/security/ContinuousSecurityMonitor.test.ts",
-        "relativePath": "tests/security/ContinuousSecurityMonitor.test.ts",
+        "id": "tests/domain/security/ContinuousSecurityMonitor.test.ts",
+        "relativePath": "tests/domain/security/ContinuousSecurityMonitor.test.ts",
         "sha256": "51850dc431d9703642918400fe05db4285b379cc299016ef59020b9837f9bf2b",
         "present": true
       },

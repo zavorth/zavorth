@@ -1,7 +1,3 @@
-/**
- * Test suite: ClarifyHydration
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,6 +8,10 @@ import { onScrollToBottomRequest } from '@/store/thread-scroll'
 
 import { type MessageStreamHarness, renderMessageStream } from './test-harness'
 
+// A `clarify` server request must leave an answerable inline row even when the
+// `tool.start` that normally mounts it was missed (stream reconnect /
+// hydration race). Without it the sidebar says "needs input" but the
+// transcript has nowhere to render the choices, so the agent blocks forever.
 
 const SID = 'session-1'
 
@@ -107,7 +107,7 @@ describe('clarify request stream hydration', () => {
     expect(scrollToBottom).not.toHaveBeenCalled()
   })
 
-  it('retains multi-select through the store and hydrated tool row', () => {
+  it('preserves multi-select through the store and hydrated tool row', () => {
     mountStream()
 
     clarifyRequest({
@@ -136,6 +136,9 @@ describe('clarify request stream hydration', () => {
   it('merges with the real tool.start row even though its id differs from the request id', () => {
     mountStream()
 
+    // Reality: tool.start carries the model's tool_call_id, the clarify request a
+    // separately-generated request_id. They must still collapse to ONE card
+    // (correlated by question), not two.
     toolStart({ args: { choices: ['a'], question: 'Pick' }, name: 'clarify', tool_id: 'call-abc' })
     clarifyRequest({ choices: ['a'], question: 'Pick', request_id: 'req-2' })
 
@@ -245,7 +248,7 @@ describe('clarify request stream hydration', () => {
     expect(parts[0]).toMatchObject({ toolCallId: 'call-provider', result: { user_response: 'safe' } })
   })
 
-  it('disregards a late clarify.request after the turn was interrupted', () => {
+  it('ignores a late clarify.request after the turn was interrupted', () => {
     mountStream()
     seedHydratedMessages([{ id: 'user-1', role: 'user', parts: [{ type: 'text', text: 'stop this' }] }])
 
@@ -279,6 +282,9 @@ describe('clarify request stream hydration', () => {
   it('merges a BATCH tool.start row with its clarify.request (no top-level question)', () => {
     mountStream()
 
+    // The batch shape: tool args carry `questions`, no top-level `question`.
+    // The correlation key must come from the question list, or the two ids
+    // mount two cards (the duplicate seen in the field).
     toolStart({
       args: { questions: [{ question: 'Drink?' }, { question: 'Productive when?' }] },
       name: 'clarify',

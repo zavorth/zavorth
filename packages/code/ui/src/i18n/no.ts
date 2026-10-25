@@ -58,7 +58,7 @@ export const dict: Record<Keys, string> = {
   "ui.sessionTurn.status.makingEdits": "Gjør endringer",
   "ui.sessionTurn.status.runningCommands": "Kjører kommandoer",
   "ui.sessionTurn.status.thinking": "Tenker",
-  "ui.sessionTurn.status.thinkingWithTopic": "Tenker - {{topic}}",
+  "ui.sessionTurn.status.thinkingWithTopic": "Tenker ? {{topic}}",
   "ui.sessionTurn.status.gatheringThoughts": "Samler tanker",
   "ui.sessionTurn.status.consideringNextSteps": "Vurderer neste trinn",
 
@@ -160,18 +160,4 @@ export const dict: Record<Keys, string> = {
   "ui.toolErrorCard.copyError": "Kopier feil",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
-  "ui.inlineSandbox.initializing": "Initialiserer widget-miljøet...",
-  "ui.inlineSandbox.loadingComponents": "Laster inn visuelle komponenter...",
-  "ui.inlineSandbox.preparingView": "Forbereder dynamisk interaktiv visning...",
-  "ui.inlineSandbox.defaultTitle": "Dynamisk widget",
-  "ui.inlineSandbox.copied": "Kopiert",
-  "ui.inlineSandbox.copyCode": "Kopier koden",
-  "ui.inlineSandbox.pinned": "Festet",
-  "ui.inlineSandbox.pin": "Fest til dashbordet",
-  "ui.dashboard.title": "Dashbord",
-  "ui.dashboard.pinnedCount": "{{count}} feste widgets",
-  "ui.dashboard.refresh": "Oppdater",
-  "ui.dashboard.emptyTitle": "Ingen neste widgets ennå",
-  "ui.dashboard.emptyDescription": "Fest widgets fra chatten for å se dem her.",
-  "ui.dashboard.unpin": "Løsne"
 }

@@ -19,7 +19,7 @@ const rules = [
       'src/adapters/sandbox/OpenShellSshTransportAdapter.ts',
       'src/services/OpenShellRemoteSandboxService.ts',
       'src/services/OpenShellWorkspaceBridgeService.ts',
-      'src/services/OpenShellReadinessService.ts',
+      'src/domain/governance/infrastructure/health/OpenShellReadinessService.ts',
       'tests/services/OpenShellRemoteSandboxService.test.ts',
       'scripts/openshell-sandbox-certification-check.mjs',
       'docs/README.md',

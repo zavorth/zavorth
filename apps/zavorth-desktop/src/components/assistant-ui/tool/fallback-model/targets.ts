@@ -19,9 +19,11 @@ export function isPreviewableTarget(target: string): boolean {
 
 export function stableHash(value: string): string {
   let hash = 0
+
   for (let index = 0; index < value.length; index += 1) {
     hash = Math.imul(31, hash) + value.charCodeAt(index)
   }
+
   return Math.abs(hash).toString(36)
 }
 
@@ -29,6 +31,7 @@ export function toolPartDisclosureId(part: Pick<ToolPart, 'toolCallId' | 'toolNa
   if (part.toolCallId) {
     return `tool:${part.toolCallId}`
   }
+
   return `tool:${part.toolName}:${stableHash(JSON.stringify(part.args ?? ''))}`
 }
 
@@ -36,6 +39,7 @@ export function toolGroupDisclosureId(parts: ToolPart[]): string {
   return `tool-group:${parts.map(toolPartDisclosureId).join('|')}`
 }
 
+/** Shared by a tool row and the activity summaries that open it. */
 export function toolEntryDisclosureId(
   messageId: string,
   part: Pick<ToolPart, 'toolCallId' | 'toolName' | 'args'>
@@ -49,12 +53,14 @@ export function findFirstUrl(...sources: unknown[]): string {
   for (const src of sources) {
     if (typeof src === 'string') {
       const m = src.match(URL_PATTERN)
+
       if (m) {
         return m[0]
       }
     } else if (src && typeof src === 'object') {
       for (const v of Object.values(src as Record<string, unknown>)) {
         const found = findFirstUrl(v)
+
         if (found) {
           return found
         }
@@ -68,6 +74,7 @@ export function findFirstUrl(...sources: unknown[]): string {
 export function hostnameOf(value: string): string {
   try {
     const url = new URL(value)
+
     return `${url.hostname}${url.pathname && url.pathname !== '/' ? url.pathname : ''}`
   } catch {
     return value

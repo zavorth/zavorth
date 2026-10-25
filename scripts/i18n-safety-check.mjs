@@ -35,8 +35,10 @@ const EN_CATALOG_PATH = path.join(ROOT, 'src', 'services', 'localization', 'cata
 const PT_CATALOG_PATH = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'pt.ts');
 
 const VALID_SOURCES = ['curated', 'translation-memory', 'ai-validated'];
-const TIER1_ALIAS_SAMPLES = ['en-US', 'en-GB'];
-const DERIVED_ALIAS_SAMPLES = ['pt-BR', 'pt-PT'];
+// 'pt' joined the curated pair in phase U1, so its aliases now classify as
+// Tier 1; the derived-alias sample moved to a non-curated registry locale.
+const TIER1_ALIAS_SAMPLES = ['en-US', 'en-GB', 'pt-BR', 'pt-PT'];
+const DERIVED_ALIAS_SAMPLES = ['es-MX', 'es-AR'];
 const ALIAS_SAMPLES = [...TIER1_ALIAS_SAMPLES, ...DERIVED_ALIAS_SAMPLES];
 const UNDECLARED_SAMPLES = ['xx', 'klingon', 'is'];
 

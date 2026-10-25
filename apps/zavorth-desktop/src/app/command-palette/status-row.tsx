@@ -2,13 +2,8 @@ import type React from 'react'
 
 import { cn } from '@/lib/utils'
 
-export interface StatusRowProps {
-  readonly icon?: React.ReactNode
-  readonly text: string
-  readonly tone?: 'error'
-}
-
-export function StatusRow({ icon, text, tone }: StatusRowProps) {
+/** Centered loading / empty / error row for a Cmd-K page's result list. */
+export function StatusRow({ icon, text, tone }: { icon?: React.ReactNode; text: string; tone?: 'error' }) {
   return (
     <div
       className={cn(
@@ -17,7 +12,7 @@ export function StatusRow({ icon, text, tone }: StatusRowProps) {
       )}
     >
       {icon}
-      <span>{text}</span>
+      {text}
     </div>
   )
 }

@@ -1,21 +1,13 @@
 /**
- * ChannelCapabilitiesService — presentation capabilities derived from adopted
- * channels.
+ * ChannelCapabilitiesService — Capability-based channel registry.
  *
- * There is no per-channel table here: every capability is projected from the
- * channel's own adopted surface profile (registration adopts plugin
- * declarations). A channel whose plugin has not been adopted falls back to the
- * safe unknown profile until it registers; custom channels may still override
- * at runtime via register().
+ * Each channel declares what it supports. The PresentationAdapter uses
+ * these capabilities to format responses appropriately without
+ * channel-specific hardcoding.
+ *
+ * New channels simply register their capabilities and everything works
+ * automatically via the fallback chain.
  */
-
-import {
-  findSurfaceProfileForChannel,
-  isAffordanceEnabled,
-  listSurfaceProfiles,
-} from '../../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
-import { surfaceProfileToLegacySupport } from '../../../surface/application/surface-affordance/channelCapabilityBridge.js';
-import type { SurfaceProfile } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
 
 export interface ChannelCapabilities {
   /** Channel identifier (e.g., 'telegram', 'whatsapp', 'discord'). */
@@ -33,11 +25,50 @@ export interface ChannelCapabilities {
   /** Whether the channel supports rich embeds (cards with title, description, color). */
   supportsRichEmbeds: boolean;
 
+  /** Whether the channel supports sending images. */
+  supportsImages: boolean;
+
+  /** Whether the channel supports sending audio / voice messages. */
+  supportsAudio: boolean;
+
+  /** Whether the channel supports sending video. */
+  supportsVideo: boolean;
+
+  /** Whether the channel supports reactions (emoji reactions to messages). */
+  supportsReactions: boolean;
+
+  /** Whether the channel supports HTML formatting. */
+  supportsHTML: boolean;
+
+  /** Whether the channel supports threaded conversations. */
+  supportsThreads: boolean;
+
+  /** Whether the channel supports editing messages after sending. */
+  supportsMessageEditing: boolean;
+
+  /** Whether the channel supports message pinning. */
+  supportsPinning: boolean;
+
   /** Maximum characters per single message. 0 = no limit. */
   maxMessageLength: number;
 
   /** Maximum number of buttons per message. 0 = no buttons. */
   maxButtonsPerMessage: number;
+
+  /** Maximum number of media attachments per message. */
+  maxAttachmentsPerMessage: number;
+
+  /** Whether the channel supports ephemeral messages (visible only to one user). */
+  supportsEphemeral: boolean;
+
+  /** Whether the channel supports scheduled / delayed messages. */
+  supportsScheduledMessages: boolean;
+
+  /** Whether the channel supports typing indicators. */
+  supportsTypingIndicator: boolean;
+
+  /** Whether the channel supports presence / online status. */
+  supportsPresence: boolean;
 }
 
 const FALLBACK_CAPABILITIES: ChannelCapabilities = {
@@ -46,55 +77,246 @@ const FALLBACK_CAPABILITIES: ChannelCapabilities = {
   supportsMarkdown: false,
   supportsButtons: false,
   supportsRichEmbeds: false,
+  supportsImages: false,
+  supportsAudio: false,
+  supportsVideo: false,
+  supportsReactions: false,
+  supportsHTML: false,
+  supportsThreads: false,
+  supportsMessageEditing: false,
+  supportsPinning: false,
   maxMessageLength: 4096,
   maxButtonsPerMessage: 0,
+  maxAttachmentsPerMessage: 0,
+  supportsEphemeral: false,
+  supportsScheduledMessages: false,
+  supportsTypingIndicator: false,
+  supportsPresence: false,
 };
 
-/**
- * Project the channel's own adopted surface declaration into the presentation
- * capability shape. The projection reads declared affordances and limits —
- * never a channel name — so a channel that declares a capability claims it
- * everywhere at once.
- */
-function capabilitiesFromSurface(id: string, surface: SurfaceProfile): ChannelCapabilities {
-  const support = surfaceProfileToLegacySupport(surface);
-  return {
-    id,
-    label: surface.label,
-    supportsMarkdown: support.safeMarkdown,
-    supportsButtons: support.buttons,
-    supportsRichEmbeds: isAffordanceEnabled(surface, 'rich_embed_card'),
-    maxMessageLength: surface.limits.maxTextLength,
-    maxButtonsPerMessage: surface.limits.maxButtons,
-  };
-}
+const BUILTIN_CHANNELS: ChannelCapabilities[] = [
+  {
+    id: 'telegram',
+    label: 'Telegram',
+    supportsMarkdown: true,
+    supportsButtons: true,
+    supportsRichEmbeds: false,
+    supportsImages: true,
+    supportsAudio: true,
+    supportsVideo: true,
+    supportsReactions: true,
+    supportsHTML: false,
+    supportsThreads: true,
+    supportsMessageEditing: true,
+    supportsPinning: true,
+    maxMessageLength: 4096,
+    maxButtonsPerMessage: 8,
+    maxAttachmentsPerMessage: 10,
+    supportsEphemeral: false,
+    supportsScheduledMessages: false,
+    supportsTypingIndicator: true,
+    supportsPresence: false,
+  },
+  {
+    id: 'whatsapp',
+    label: 'WhatsApp',
+    supportsMarkdown: false,
+    supportsButtons: false,
+    supportsRichEmbeds: false,
+    supportsImages: true,
+    supportsAudio: true,
+    supportsVideo: true,
+    supportsReactions: true,
+    supportsHTML: false,
+    supportsThreads: false,
+    supportsMessageEditing: false,
+    supportsPinning: false,
+    maxMessageLength: 4096,
+    maxButtonsPerMessage: 0,
+    maxAttachmentsPerMessage: 10,
+    supportsEphemeral: false,
+    supportsScheduledMessages: false,
+    supportsTypingIndicator: true,
+    supportsPresence: true,
+  },
+  {
+    id: 'discord',
+    label: 'Discord',
+    supportsMarkdown: true,
+    supportsButtons: true,
+    supportsRichEmbeds: true,
+    supportsImages: true,
+    supportsAudio: true,
+    supportsVideo: true,
+    supportsReactions: true,
+    supportsHTML: false,
+    supportsThreads: true,
+    supportsMessageEditing: true,
+    supportsPinning: true,
+    maxMessageLength: 2000,
+    maxButtonsPerMessage: 5,
+    maxAttachmentsPerMessage: 10,
+    supportsEphemeral: true,
+    supportsScheduledMessages: false,
+    supportsTypingIndicator: true,
+    supportsPresence: true,
+  },
+  {
+    id: 'slack',
+    label: 'Slack',
+    supportsMarkdown: true,
+    supportsButtons: true,
+    supportsRichEmbeds: true,
+    supportsImages: true,
+    supportsAudio: false,
+    supportsVideo: false,
+    supportsReactions: true,
+    supportsHTML: false,
+    supportsThreads: true,
+    supportsMessageEditing: true,
+    supportsPinning: true,
+    maxMessageLength: 40000,
+    maxButtonsPerMessage: 25,
+    maxAttachmentsPerMessage: 10,
+    supportsEphemeral: true,
+    supportsScheduledMessages: false,
+    supportsTypingIndicator: true,
+    supportsPresence: true,
+  },
+  {
+    id: 'email',
+    label: 'Email',
+    supportsMarkdown: false,
+    supportsButtons: false,
+    supportsRichEmbeds: false,
+    supportsImages: false,
+    supportsAudio: false,
+    supportsVideo: false,
+    supportsReactions: false,
+    supportsHTML: true,
+    supportsThreads: false,
+    supportsMessageEditing: false,
+    supportsPinning: false,
+    maxMessageLength: 0,
+    maxButtonsPerMessage: 0,
+    maxAttachmentsPerMessage: 5,
+    supportsEphemeral: false,
+    supportsScheduledMessages: true,
+    supportsTypingIndicator: false,
+    supportsPresence: false,
+  },
+  {
+    id: 'web-dashboard',
+    label: 'Web Dashboard',
+    supportsMarkdown: true,
+    supportsButtons: true,
+    supportsRichEmbeds: true,
+    supportsImages: true,
+    supportsAudio: true,
+    supportsVideo: true,
+    supportsReactions: true,
+    supportsHTML: true,
+    supportsThreads: true,
+    supportsMessageEditing: true,
+    supportsPinning: true,
+    maxMessageLength: 0,
+    maxButtonsPerMessage: 20,
+    maxAttachmentsPerMessage: 20,
+    supportsEphemeral: true,
+    supportsScheduledMessages: true,
+    supportsTypingIndicator: true,
+    supportsPresence: true,
+  },
+  {
+    id: 'cli',
+    label: 'CLI Terminal',
+    supportsMarkdown: true,
+    supportsButtons: false,
+    supportsRichEmbeds: false,
+    supportsImages: false,
+    supportsAudio: false,
+    supportsVideo: false,
+    supportsReactions: false,
+    supportsHTML: false,
+    supportsThreads: false,
+    supportsMessageEditing: false,
+    supportsPinning: false,
+    maxMessageLength: 0,
+    maxButtonsPerMessage: 0,
+    maxAttachmentsPerMessage: 0,
+    supportsEphemeral: false,
+    supportsScheduledMessages: false,
+    supportsTypingIndicator: false,
+    supportsPresence: false,
+  },
+  {
+    id: 'signal',
+    label: 'Signal',
+    supportsMarkdown: false,
+    supportsButtons: false,
+    supportsRichEmbeds: false,
+    supportsImages: true,
+    supportsAudio: true,
+    supportsVideo: true,
+    supportsReactions: true,
+    supportsHTML: false,
+    supportsThreads: false,
+    supportsMessageEditing: false,
+    supportsPinning: false,
+    maxMessageLength: 0,
+    maxButtonsPerMessage: 0,
+    maxAttachmentsPerMessage: 10,
+    supportsEphemeral: false,
+    supportsScheduledMessages: false,
+    supportsTypingIndicator: true,
+    supportsPresence: false,
+  },
+  {
+    id: 'imessage',
+    label: 'iMessage',
+    supportsMarkdown: false,
+    supportsButtons: false,
+    supportsRichEmbeds: false,
+    supportsImages: true,
+    supportsAudio: true,
+    supportsVideo: true,
+    supportsReactions: true,
+    supportsHTML: false,
+    supportsThreads: false,
+    supportsMessageEditing: false,
+    supportsPinning: false,
+    maxMessageLength: 0,
+    maxButtonsPerMessage: 0,
+    maxAttachmentsPerMessage: 10,
+    supportsEphemeral: false,
+    supportsScheduledMessages: false,
+    supportsTypingIndicator: true,
+    supportsPresence: true,
+  },
+];
 
 export class ZavorthChannelCapabilitiesService {
-  /** Runtime overrides registered on top of the adopted declarations. */
-  private readonly overrides = new Map<string, ChannelCapabilities>();
+  private readonly channels = new Map<string, ChannelCapabilities>();
+
+  constructor() {
+    for (const channel of BUILTIN_CHANNELS) {
+      this.channels.set(channel.id, channel);
+    }
+  }
 
   /**
    * Register or update capabilities for a channel.
    * Allows custom channels to declare their own capabilities at runtime.
    */
   public register(capabilities: ChannelCapabilities): void {
-    this.overrides.set(capabilities.id, capabilities);
+    this.channels.set(capabilities.id, capabilities);
   }
 
   /**
-   * Get capabilities for a channel: the runtime override, else the channel's
-   * adopted surface declaration, else the safe unknown fallback.
+   * Get capabilities for a channel. Returns the fallback if not found.
    */
   public get(channelId: string): ChannelCapabilities {
-    const override = this.overrides.get(channelId);
-    if (override) {
-      return override;
-    }
-    const surface = findSurfaceProfileForChannel(channelId);
-    if (!surface) {
-      return { ...FALLBACK_CAPABILITIES, id: channelId };
-    }
-    return capabilitiesFromSurface(channelId, surface);
+    return this.channels.get(channelId) ?? { ...FALLBACK_CAPABILITIES, id: channelId };
   }
 
   /**
@@ -114,29 +336,27 @@ export class ZavorthChannelCapabilitiesService {
   }
 
   /**
-   * List all channel IDs: runtime overrides plus every adopted profile id.
+   * List all registered channel IDs.
    */
   public listChannelIds(): string[] {
-    const ids = new Set<string>(this.overrides.keys());
-    for (const profile of listSurfaceProfiles()) {
-      ids.add(profile.id);
-    }
-    return Array.from(ids);
+    return Array.from(this.channels.keys());
   }
 
   /**
-   * Check if a channel is known: registered as an override or adopted.
+   * Check if a channel is registered.
    */
   public has(channelId: string): boolean {
-    return this.overrides.has(channelId) || findSurfaceProfileForChannel(channelId) !== null;
+    return this.channels.has(channelId);
   }
 
   /**
-   * Remove a runtime override. Adopted declarations are owned by their
-   * plugins and cannot be unregistered here.
+   * Remove a custom channel from the registry.
+   * Cannot remove built-in channels.
    */
   public unregister(channelId: string): boolean {
-    return this.overrides.delete(channelId);
+    const isBuiltin = BUILTIN_CHANNELS.some((c) => c.id === channelId);
+    if (isBuiltin) return false;
+    return this.channels.delete(channelId);
   }
 }
 

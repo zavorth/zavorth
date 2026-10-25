@@ -24,6 +24,7 @@ export type ZavorthBridgeRemoteDoctorHistoryEntry = {
   sidecarReady: boolean;
   sidecarHealthOk: boolean;
   bridgeOnline: boolean;
+  remoteModeActive: boolean | null;
   sessionAccessible: boolean | null;
   incidentSeverity: ZavorthBridgeRemoteIncidentSeverity;
   primaryIncidentCode: ZavorthBridgeRemoteIncidentCode;
@@ -189,6 +190,7 @@ export class ZavorthBridgeRemoteDoctorHistoryService {
       sidecarReady: Boolean(report.finalStatus.sidecar?.ready),
       sidecarHealthOk: Boolean(report.finalStatus.sidecarHealth.ok),
       bridgeOnline: Boolean(report.finalStatus.bridge.online),
+      remoteModeActive: report.finalStatus.remoteMode.active,
       sessionAccessible: report.finalStatus.session.accessible,
       incidentSeverity: report.finalIncidents.severity,
       primaryIncidentCode: report.finalIncidents.primaryCode,
@@ -230,6 +232,14 @@ export class ZavorthBridgeRemoteDoctorHistoryService {
       return {
         ...entry,
         primaryIncidentCode: 'sidecar_unready',
+        incidentSeverity: 'warning',
+      };
+    }
+
+    if (entry.remoteModeActive === false) {
+      return {
+        ...entry,
+        primaryIncidentCode: 'remote_mode_inactive',
         incidentSeverity: 'warning',
       };
     }

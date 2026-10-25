@@ -31,6 +31,11 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
           lastSyncedHandoff: null,
           capabilities: [],
         },
+        remoteMode: {
+          active: false,
+          changed: false,
+          message: 'Modo remoto inativo.',
+        },
         session: {
           accessible: true,
           lockedLikely: false,
@@ -44,7 +49,7 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
           readyForRemoteUse: false,
           recommendations: ['Suba o sidecar remoto do ZavorthBridge antes de tentar acesso externo.'],
         },
-        summary: 'sidecar incompleto | bridge offline | sessao ok | sem url local',
+        summary: 'sidecar incompleto | bridge offline | modo remoto inativo | sessao ok | sem url local',
       };
 
       const service = new ZavorthBridgeRemoteDoctorService({
@@ -53,6 +58,9 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
         }),
         sidecarService: asPartial({
           start: jest.fn(),
+        }),
+        remoteModeManager: asPartial({
+          activate: jest.fn(),
         }),
         appLauncher: asPartial({
           launch: jest.fn(),
@@ -84,7 +92,7 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
     }
   });
 
-  it('repairs the bridge app and sidecar when safe automatic actions are available', async () => {
+  it('repairs sidecar and remote mode when safe automatic actions are available', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-zavorth-bridge-doctor-'));
     try {
       const reportFilePath = path.join(root, 'doctor-report.json');
@@ -104,6 +112,11 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
           lastSyncedHandoff: null,
           capabilities: ['canStartNewConversation'],
         },
+        remoteMode: {
+          active: false,
+          changed: false,
+          message: 'Modo remoto inativo.',
+        },
         session: {
           accessible: true,
           lockedLikely: false,
@@ -117,10 +130,10 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
           readyForRemoteUse: false,
           recommendations: [
             'Suba o sidecar remoto do ZavorthBridge antes de tentar acesso externo.',
-            'Abra o ZavorthBridge com a bridge ativa para expor status, handoffs e comandos nativos.',
+            'Ative o modo remoto antes de usar o ZavorthBridge fora da sessao local.',
           ],
         },
-        summary: 'sidecar incompleto | bridge offline | sessao ok | sem url local',
+        summary: 'sidecar incompleto | bridge online | modo remoto inativo | sessao ok | sem url local',
       };
       const finalStatus = {
         ...initialStatus,
@@ -141,6 +154,11 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
           ok: true,
           healthUrl: 'http://127.0.0.1:4747/health',
         },
+        remoteMode: {
+          active: true,
+          changed: true,
+          message: 'Modo remoto ativo.',
+        },
         access: {
           localUrl: 'http://192.168.0.10:4747',
           baseUrl: 'http://127.0.0.1:4747',
@@ -148,7 +166,7 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
           readyForRemoteUse: true,
           recommendations: ['Mantenha a senha do remoto guardada; o status mostra a URL, mas nao expoe o segredo.'],
         },
-        summary: 'sidecar pronto | bridge online | sessao ok | url local http://192.168.0.10:4747',
+        summary: 'sidecar pronto | bridge online | modo remoto ok | sessao ok | url local http://192.168.0.10:4747',
       };
 
       const getStatus = jest
@@ -159,6 +177,12 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
         ready: true,
         running: true,
         message: 'Zavorth Remote Terminal Sidecar iniciado pelo Zavorth.',
+      });
+      const activate = jest.fn().mockResolvedValue({
+        ok: true,
+        active: true,
+        changed: true,
+        message: 'Modo remoto ativo.',
       });
       const launch = jest.fn().mockResolvedValue({
         ok: true,
@@ -173,6 +197,9 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
         sidecarService: asPartial({
           start: sidecarStart,
         }),
+        remoteModeManager: asPartial({
+          activate,
+        }),
         appLauncher: asPartial({
           launch,
         }),
@@ -184,6 +211,7 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
 
       expect(launch).toHaveBeenCalledTimes(1);
       expect(sidecarStart).toHaveBeenCalledTimes(1);
+      expect(activate).toHaveBeenCalledTimes(1);
       expect(report.readyBefore).toBe(false);
       expect(report.readyAfter).toBe(true);
       expect(report.repaired).toBe(true);
@@ -197,6 +225,10 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
           }),
           expect.objectContaining({
             key: 'start-sidecar',
+            ok: true,
+          }),
+          expect.objectContaining({
+            key: 'activate-remote-mode',
             ok: true,
           }),
         ]),
@@ -230,10 +262,11 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
             remainingRecommendations: [],
             sidecarReady: true,
             sidecarHealthOk: true,
-            bridgeOnline: false,
+            bridgeOnline: true,
+            remoteModeActive: false,
             sessionAccessible: true,
-            incidentSeverity: 'error',
-            primaryIncidentCode: 'bridge_offline',
+            incidentSeverity: 'warning',
+            primaryIncidentCode: 'remote_mode_inactive',
           },
         ]),
         'utf8',
@@ -258,12 +291,17 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
           healthUrl: 'http://127.0.0.1:4747/health',
         },
         bridge: {
-          online: false,
+          online: true,
           instanceId: 'bridge-1',
           processId: 4242,
           pendingHandoffs: 0,
           lastSyncedHandoff: null,
           capabilities: ['canStartNewConversation'],
+        },
+        remoteMode: {
+          active: false,
+          changed: false,
+          message: 'Modo remoto inativo.',
         },
         session: {
           accessible: true,
@@ -276,12 +314,12 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
           baseUrl: 'http://127.0.0.1:4747',
           protectedByPassword: true,
           readyForRemoteUse: false,
-          recommendations: ['Abra o ZavorthBridge com a bridge ativa para expor status, handoffs e comandos nativos.'],
+          recommendations: ['Ative o modo remoto antes de usar o ZavorthBridge fora da sessao local.'],
         },
-        summary: 'bridge offline',
+        summary: 'modo remoto inativo',
       };
 
-      const launch = jest.fn();
+      const activate = jest.fn();
       const service = new ZavorthBridgeRemoteDoctorService({
         nativeService: asPartial({
           getStatus: jest.fn().mockResolvedValue(initialStatus),
@@ -289,8 +327,11 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
         sidecarService: asPartial({
           start: jest.fn(),
         }),
+        remoteModeManager: asPartial({
+          activate,
+        }),
         appLauncher: asPartial({
-          launch,
+          launch: jest.fn(),
         }),
         reportFilePath,
         historyFilePath,
@@ -298,7 +339,7 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
 
       const report = await service.run(true);
 
-      expect(launch).not.toHaveBeenCalled();
+      expect(activate).not.toHaveBeenCalled();
       expect(report.repairPolicy.cooldownActive).toBe(true);
       expect(report.actions).toEqual([]);
       expect(report.summary).toContain('Cooldown active');
@@ -327,10 +368,11 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
             remainingRecommendations: [],
             sidecarReady: true,
             sidecarHealthOk: true,
-            bridgeOnline: false,
+            bridgeOnline: true,
+            remoteModeActive: false,
             sessionAccessible: true,
-            incidentSeverity: 'error',
-            primaryIncidentCode: 'bridge_offline',
+            incidentSeverity: 'warning',
+            primaryIncidentCode: 'remote_mode_inactive',
           },
         ]),
         'utf8',
@@ -352,29 +394,27 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
         },
         sidecarHealth: { ok: true, healthUrl: 'http://127.0.0.1:4747/health' },
         bridge: {
-          online: false,
+          online: true,
           instanceId: 'bridge-1',
           processId: 4242,
           pendingHandoffs: 0,
           lastSyncedHandoff: null,
           capabilities: ['canStartNewConversation'],
         },
+        remoteMode: { active: false, changed: false, message: 'Modo remoto inativo.' },
         session: { accessible: true, lockedLikely: false, desktopName: 'Default', message: 'Sessao acessivel.' },
         access: {
           localUrl: 'http://192.168.0.10:4747',
           baseUrl: 'http://127.0.0.1:4747',
           protectedByPassword: true,
           readyForRemoteUse: false,
-          recommendations: ['Abra o ZavorthBridge com a bridge ativa.'],
+          recommendations: ['Ative o modo remoto.'],
         },
-        summary: 'bridge offline',
+        summary: 'modo remoto inativo',
       };
       const finalStatus = {
         ...initialStatus,
-        bridge: {
-          ...initialStatus.bridge,
-          online: true,
-        },
+        remoteMode: { active: true, changed: true, message: 'Modo remoto ativo.' },
         access: {
           ...initialStatus.access,
           readyForRemoteUse: true,
@@ -382,10 +422,11 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
         },
       };
 
-      const launch = jest.fn().mockResolvedValue({
+      const activate = jest.fn().mockResolvedValue({
         ok: true,
-        pid: 9292,
-        message: 'ZavorthBridge aberto com a bridge ativa.',
+        active: true,
+        changed: true,
+        message: 'Modo remoto ativo.',
       });
       const service = new ZavorthBridgeRemoteDoctorService({
         nativeService: asPartial({
@@ -394,8 +435,11 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
         sidecarService: asPartial({
           start: jest.fn(),
         }),
+        remoteModeManager: asPartial({
+          activate,
+        }),
         appLauncher: asPartial({
-          launch,
+          launch: jest.fn(),
         }),
         reportFilePath,
         historyFilePath,
@@ -403,7 +447,7 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
 
       const report = await service.run(true, true);
 
-      expect(launch).toHaveBeenCalledTimes(1);
+      expect(activate).toHaveBeenCalledTimes(1);
       expect(report.forceRepair).toBe(true);
       expect(report.readyAfter).toBe(true);
     } finally {

@@ -1,7 +1,3 @@
-/**
- * Test suite: RouteSessionState
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { routeSessionId, sessionRoute } from '../routes'

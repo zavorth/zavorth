@@ -1,7 +1,3 @@
-/**
- * Test suite: PreviewReader
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { $rightRailActiveTabId, selectRightRailTab } from '@/store/layout'
@@ -18,6 +14,8 @@ function fileTarget(path: string): PreviewTarget {
 }
 
 describe('readActivePreview (read_preview tool)', () => {
+  // All URL targets share the singleton Browser tab id, so a reader registered
+  // in one test would answer the next — unregister whatever a test installed.
   let cleanups: Array<() => void> = []
 
   const register = (tabId: string, reader: Parameters<typeof registerPreviewPageReader>[1]) => {
@@ -55,6 +53,7 @@ describe('readActivePreview (read_preview tool)', () => {
       text: 'Top stories…',
       title: 'Hacker News',
       total_chars: 12,
+      // The live address wins over the target (in-page navigation).
       url: 'https://news.ycombinator.com/news'
     })
   })
@@ -118,7 +117,7 @@ describe('readActivePreview (read_preview tool)', () => {
     expect(await readActivePreview()).toMatchObject({ path: '/work/one.md' })
   })
 
-  it('defaults to the identity answer when the reader raises (webview booting)', async () => {
+  it('falls back to the identity answer when the reader throws (webview booting)', async () => {
     openPreview(urlTarget('https://example.com'), 'tool-result')
     register($rightRailActiveTabId.get()!, async () => {
       throw new Error('webview gone')
@@ -133,6 +132,7 @@ describe('readActivePreview (read_preview tool)', () => {
     const first = register(tabId, async () => ({ text: 'first', title: '', url: '' }))
 
     register(tabId, async () => ({ text: 'second', title: '', url: '' }))
+    // Unregistering the STALE reader must not evict the live one.
     first()
 
     expect(await readActivePreview()).toMatchObject({ text: 'second' })

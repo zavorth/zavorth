@@ -1,7 +1,3 @@
-/**
- * Test suite: ToolPanelClose
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -20,10 +16,14 @@ import {
 
 import { TreeGroup } from './tree-group'
 
+// Ground truth for "right-clicking logs doesn't even show Close, and ⌘W
+// doesn't close it". Renders the REAL zone renderer and opens the REAL
+// context menu.
 
 beforeAll(() => {
   stubResizeObserver()
   stubMenuDomApis()
+  // jsdom lacks CSS.escape, which tab-strip-scroll uses in a layout effect.
   vi.stubGlobal('CSS', { ...globalThis.CSS, escape: (value: string) => value })
 })
 
@@ -32,6 +32,8 @@ const disposers: (() => void)[] = []
 beforeEach(async () => {
   window.localStorage.clear()
 
+  // Per-test isolation: earlier cases dismiss / hide panes, and both records
+  // live in module state that survives into the next test.
   const { $dismissedPanes, $hiddenTreePanes } = await import('../store')
   $dismissedPanes.set(new Set())
   $hiddenTreePanes.set(new Set())
@@ -55,6 +57,7 @@ afterEach(() => {
   disposers.splice(0).forEach(dispose => dispose())
 })
 
+/** Radix opens a ContextMenu on contextmenu after a pointerdown positions it. */
 function openContextMenu(target: HTMLElement) {
   fireEvent.pointerDown(target, { button: 2, pointerType: 'mouse' })
   fireEvent.contextMenu(target, { button: 2 })
@@ -129,19 +132,24 @@ describe('⌘W over a focused tool panel', () => {
       ])
     )
 
+    // Production wiring (bindPaneCollapse): a store drives visibility, its
+    // closer collapses, its opener reveals.
     let open = true
     registerPaneCloser('logs', () => {
       open = false
       setPaneCollapsed('logs', true)
     })
 
+    // The user clicked into the tools zone — ⌘W must act on ITS active tab.
     noteActiveTreeGroup('grp-tools')
 
     closeActiveTab()
 
+    // The tab left the strip, and the toggle knows the pane is off.
     expect(allPaneIds($layoutTree.get()!)).not.toContain('logs')
     expect(open).toBe(false)
 
+    // Toggling it back on re-adopts the pane (revealTreePane un-dismisses).
     open = true
     revealTreePane('logs')
 
@@ -161,6 +169,8 @@ describe('⌘W over a focused tool panel', () => {
 
     noteActiveTreeGroup('grp-main')
 
+    // Pointer/focus on main: the tool rung must decline, not reach across and
+    // close the logs pane the user isn't looking at.
     expect(closeFocusedToolTab()).toBe(false)
     expect(allPaneIds($layoutTree.get()!)).toContain('logs')
   })

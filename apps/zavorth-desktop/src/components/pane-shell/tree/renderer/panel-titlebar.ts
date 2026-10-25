@@ -4,104 +4,86 @@ import { TITLEBAR_CHROME_CHANGED_EVENT } from '@/app/shell/titlebar'
 import { useResizeObserver } from '@/hooks/use-resize-observer'
 import { $connection } from '@/store/session'
 
-function generateChromeCacheKey(
-  conn: { isFullscreen?: boolean; windowButtonPosition?: { x: number; y: number } | null } | null
-): string {
-  if (!conn) {
-    return 'none'
-  }
-  const buttonPosition = conn.windowButtonPosition
-  const positionSegment = buttonPosition ? `${buttonPosition.x},${buttonPosition.y}` : 'none'
-  return `${Boolean(conn.isFullscreen)}:${positionSegment}`
+/** Fields that move native chrome — only these justify a cluster re-measure. */
+function chromeKey(conn: { isFullscreen?: boolean; windowButtonPosition?: { x: number; y: number } | null } | null) {
+  if (!conn) return 'none'
+  const pos = conn.windowButtonPosition
+  return `${Boolean(conn.isFullscreen)}:${pos ? `${pos.x},${pos.y}` : 'none'}`
 }
 
-export function usePanelTitlebar(
-  panelRef: RefObject<HTMLElement | null>,
-  isEnabled: boolean,
-  isMinimized: boolean
-): boolean {
-  const [shouldRenderBelowControls, setShouldRenderBelowControls] = useState(true)
+/** Reserve actual chrome intersections, including after a neighbor becomes a rail. */
+export function usePanelTitlebar(ref: RefObject<HTMLElement | null>, enabled: boolean, minimized: boolean) {
+  const [belowControls, setBelowControls] = useState(true)
 
-  const measureTitlebarChromeBounds = useCallback(() => {
-    const targetElement = panelRef.current
+  const measure = useCallback(() => {
+    const element = ref.current
 
-    if (!isEnabled || !targetElement) {
+    if (!enabled || !element) {
       return
     }
 
-    const elementBounds = targetElement.getBoundingClientRect()
-    if (!elementBounds.width) {
+    const rect = element.getBoundingClientRect()
+
+    if (!rect.width) {
       return
     }
 
-    const leftControlsBounds = document
-      .querySelector<HTMLElement>('[data-titlebar-cluster="left"]')
-      ?.getBoundingClientRect()
+    const leftControls = document.querySelector<HTMLElement>('[data-titlebar-cluster="left"]')?.getBoundingClientRect()
 
-    const rightControlsBounds = document
+    const rightControls = document
       .querySelector<HTMLElement>('[data-titlebar-cluster="right"]')
       ?.getBoundingClientRect()
 
-    if (!leftControlsBounds || !rightControlsBounds) {
+    // Empty chrome during a route overlay retains the last safe reservation.
+    if (!leftControls || !rightControls) {
       return
     }
 
-    const leftInset = Math.min(
-      elementBounds.width,
-      Math.max(0, leftControlsBounds.right + 12 - elementBounds.left)
-    )
-    const rightInset = Math.min(
-      elementBounds.width - leftInset,
-      Math.max(0, elementBounds.right - rightControlsBounds.left + 24)
-    )
+    const left = Math.min(rect.width, Math.max(0, leftControls.right + 12 - rect.left))
+    const right = Math.min(rect.width - left, Math.max(0, rect.right - rightControls.left + 24))
+    element.style.setProperty('--panel-titlebar-left', `${left}px`)
+    element.style.setProperty('--panel-titlebar-right', `${right}px`)
+    setBelowControls(minimized || rect.width - left - right < 120)
+  }, [enabled, minimized, ref])
 
-    targetElement.style.setProperty('--panel-titlebar-left', `${leftInset}px`)
-    targetElement.style.setProperty('--panel-titlebar-right', `${rightInset}px`)
-
-    const availableInlineSpace = elementBounds.width - leftInset - rightInset
-    setShouldRenderBelowControls(isMinimized || availableInlineSpace < 120)
-  }, [isEnabled, isMinimized, panelRef])
-
-  useResizeObserver(measureTitlebarChromeBounds, panelRef)
-
+  useResizeObserver(measure, ref)
   useLayoutEffect(() => {
-    if (!isEnabled) {
+    if (!enabled) {
       return
     }
 
-    const chromeResizeObserver = new ResizeObserver(measureTitlebarChromeBounds)
+    const observer = new ResizeObserver(measure)
 
-    const attachClusterObservers = () => {
-      chromeResizeObserver.disconnect()
-      const monitoredNodes = document.querySelectorAll('[data-titlebar-cluster], [data-tree-group]')
-      for (const node of monitoredNodes) {
-        chromeResizeObserver.observe(node)
+    const syncTargets = () => {
+      observer.disconnect()
+      for (const element of document.querySelectorAll('[data-titlebar-cluster], [data-tree-group]')) {
+        observer.observe(element)
       }
-      measureTitlebarChromeBounds()
+      measure()
     }
 
-    attachClusterObservers()
+    syncTargets()
 
-    let activeChromeKey = generateChromeCacheKey($connection.get())
-    const unsubscribeConnection = $connection.subscribe(connectionState => {
-      const nextKey = generateChromeCacheKey(connectionState)
-      if (nextKey === activeChromeKey) {
+    let lastChromeKey = chromeKey($connection.get())
+    const unsubscribeConnection = $connection.subscribe(conn => {
+      const nextKey = chromeKey(conn)
+      if (nextKey === lastChromeKey) {
         return
       }
-      activeChromeKey = nextKey
-      attachClusterObservers()
+      lastChromeKey = nextKey
+      syncTargets()
     })
 
-    window.addEventListener('resize', measureTitlebarChromeBounds)
-    window.addEventListener(TITLEBAR_CHROME_CHANGED_EVENT, attachClusterObservers)
+    window.addEventListener('resize', measure)
+    window.addEventListener(TITLEBAR_CHROME_CHANGED_EVENT, syncTargets)
 
     return () => {
-      chromeResizeObserver.disconnect()
+      observer.disconnect()
       unsubscribeConnection()
-      window.removeEventListener('resize', measureTitlebarChromeBounds)
-      window.removeEventListener(TITLEBAR_CHROME_CHANGED_EVENT, attachClusterObservers)
+      window.removeEventListener('resize', measure)
+      window.removeEventListener(TITLEBAR_CHROME_CHANGED_EVENT, syncTargets)
     }
-  }, [isEnabled, measureTitlebarChromeBounds])
+  }, [enabled, measure])
 
-  return isEnabled && shouldRenderBelowControls
+  return enabled && belowControls
 }

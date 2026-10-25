@@ -30,7 +30,7 @@ if (failed.length > 0) process.exitCode = 1;
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthScheduledTaskDailyOpsReadinessContract.ts',
-    'src/services/ZavorthScheduledTaskDailyOpsReadinessService.ts',
+    'src/domain/governance/infrastructure/health/ZavorthScheduledTaskDailyOpsReadinessService.ts',
     'scripts/zavorth-scheduled-task-daily-ops-readiness.ts',
     'scripts/zavorth-scheduled-task-daily-ops-readiness-check.mjs',
     'tests/domain/agent/ScheduledTaskDailyOpsReadinessService.test.ts',
@@ -43,10 +43,10 @@ function ruleFilesExist() {
 function ruleMarkers() {
   const checks = [
     ['src/contracts/scheduler/ZavorthScheduledTaskDailyOpsReadinessContract.ts', ['ZAVORTH_SCHEDULED_TASK_DAILY_OPS_READINESS_CONTRACT_VERSION', 'dailyUseReady', 'noDashboardVisualMutation']],
-    ['src/services/ZavorthScheduledTaskDailyOpsReadinessService.ts', ['gate-7-scheduled-task-daily-ops-readiness', 'ZavorthScheduledTaskLiveTickCertificationService', 'allUserActionsGoThroughGovernedSurfaces']],
+    ['src/domain/governance/infrastructure/health/ZavorthScheduledTaskDailyOpsReadinessService.ts', ['gate-7-scheduled-task-daily-ops-readiness', 'ZavorthScheduledTaskLiveTickCertificationService', 'allUserActionsGoThroughGovernedSurfaces']],
     ['scripts/zavorth-scheduled-task-daily-ops-readiness.ts', ['--task=', 'ZavorthScheduledTaskDailyOpsReadinessService']],
     ['src/sdk/contracts.ts', ['ZavorthScheduledTaskDailyOpsReadinessContract']],
-    ['src/sdk/index.ts', ['ZavorthScheduledTaskDailyOpsReadinessService']],
+    ['src/sdk/public.ts', ['ZavorthScheduledTaskDailyOpsReadinessService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {
@@ -74,8 +74,8 @@ function ruleSurfaceCommandMarkers() {
   const checks = [
     ['src/domain/surface/presentation/shared-surface/SharedSurfaceOperationsCommandPack.ts', ['/schedule', '/schedules', '/unschedule']],
     ['src/domain/channels/infrastructure/transports/telegram/controllers/TelegramSchedulerController.ts', ['handleSchedule', 'handleReport', 'handleListSchedules', 'handleUnschedule', 'reapprove', 'renew']],
-    ['src/services/ZavorthAutomationActionService.ts', ['automation-reapprove', "'reapprove'"]],
-    ['src/services/ZavorthAutomationControlPlaneService.ts', ['operationalGuard', 'approvalExpiredTasks']],
+    ['src/domain/execution/infrastructure/action/ZavorthAutomationActionService.ts', ['automation-reapprove', "'reapprove'"]],
+    ['src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.ts', ['operationalGuard', 'approvalExpiredTasks']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

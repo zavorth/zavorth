@@ -1,7 +1,3 @@
-/**
- * Test suite: QuickEntry
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -14,6 +10,7 @@ import {
   type QuickEntrySubmitPayload
 } from './quick-entry'
 
+// Drive the reducer like the window does, collecting every send it asked for.
 function run(events: QuickComposerEvent[], from: QuickComposerState = initialQuickComposerState) {
   let state = from
   const sent: QuickEntrySubmitPayload[] = []
@@ -30,6 +27,8 @@ function run(events: QuickComposerEvent[], from: QuickComposerState = initialQui
   return { sent, state }
 }
 
+// Most flows only make sense once the primary renderer has reported a live
+// gateway — this is the push the quick window receives on open.
 const connect: QuickComposerEvent = {
   connected: true,
   sessions: [
@@ -51,7 +50,7 @@ describe('quickComposerReducer', () => {
     })
   })
 
-  it('submit sends the trimmed draft with the target, clears it, and suppresses', () => {
+  it('submit sends the trimmed draft with the target, clears it, and hides', () => {
     const { sent, state } = run([connect, { draft: '  ship it  ', type: 'edit' }, { type: 'submit' }])
 
     expect(sent).toEqual([{ target: QUICK_TARGET_CURRENT, text: 'ship it' }])
@@ -67,6 +66,7 @@ describe('quickComposerReducer', () => {
 
     const spaces = run([connect, { draft: '   ', type: 'edit' }, { type: 'submit' }])
     expect(spaces.sent).toEqual([])
+    // A stray Enter must not make the window vanish out from under the user.
     expect(spaces.state.visible).toBe(true)
     expect(spaces.state.draft).toBe('   ')
   })
@@ -78,6 +78,7 @@ describe('quickComposerReducer', () => {
     expect(state.visible).toBe(true)
     expect(state.draft).toBe('hello?')
 
+    // The gateway comes back: the same draft now sends.
     const after = run([connect, { type: 'submit' }], state)
     expect(after.sent).toEqual([{ target: QUICK_TARGET_CURRENT, text: 'hello?' }])
   })
@@ -124,7 +125,7 @@ describe('quickComposerReducer', () => {
     expect(sent).toEqual([{ target: QUICK_TARGET_NEW, text: 'fresh start' }])
   })
 
-  it('a picked session that vanishes from the pushed list defaults to current', () => {
+  it('a picked session that vanishes from the pushed list falls back to current', () => {
     const { state } = run([
       connect,
       { target: 's2', type: 'target' },
@@ -179,6 +180,7 @@ describe('quickComposerReducer', () => {
     expect(state.draft).toBe('')
     expect(state.target).toBe(QUICK_TARGET_CURRENT)
     expect(state.visible).toBe(true)
+    // The gateway did not disconnect just because the window was re-opened.
     expect(state.connected).toBe(true)
     expect(state.sessions).toHaveLength(2)
   })

@@ -1,7 +1,3 @@
-/**
- * Test suite: PluginI18n
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -24,7 +20,9 @@ describe('plugin locale registry', () => {
     })
 
     expect(translatePlugin('cost', 'ja', 'panel.title', [])).toBe('コスト')
+    // Missing in ja → English.
     expect(translatePlugin('cost', 'ja', 'spent', [7])).toBe('$7 spent')
+    // Missing everywhere → the key itself.
     expect(translatePlugin('cost', 'ja', 'nope', [])).toBe('nope')
 
     dispose()
@@ -36,13 +34,14 @@ describe('plugin locale registry', () => {
 
     expect(translatePlugin('a', 'en', 'hi', [])).toBe('from a')
     expect(translatePlugin('b', 'en', 'hi', [])).toBe('from b')
+    // An unknown plugin resolves to the key.
     expect(translatePlugin('c', 'en', 'hi', [])).toBe('hi')
 
     a()
     b()
   })
 
-  it('merges repeated registrations and discards everything on dispose', () => {
+  it('merges repeated registrations and drops everything on dispose', () => {
     const one = registerPluginLocales('merge', { en: { a: 'A' } })
     const two = registerPluginLocales('merge', { en: { b: 'B' }, ja: { a: 'あ' } })
 
@@ -84,7 +83,7 @@ function SwitchToJa() {
 }
 
 describe('usePluginI18n', () => {
-  it('re-mounts and displays on a locale switch', () => {
+  it('re-renders on a locale switch', () => {
     const dispose = registerPluginLocales('hooked', {
       en: { greet: 'hello' },
       ja: { greet: 'こんにちは' }

@@ -1,6 +1,6 @@
 import { config } from '../config/index.js';
 import { CoreOrchestrator } from '../core/CoreOrchestrator.js';
-import { ToolRuntimeDecisionPort } from '../domain/governance/infrastructure/approvals/ports/ToolRuntimeDecisionPort.js';
+import { ToolRuntimeDecisionPort } from '../domain/channels/infrastructure/telegram/ports/ToolRuntimeDecisionPort.js';
 import { AgentRunDecisionPort } from '../domain/governance/infrastructure/approvals/ports/AgentRunDecisionPort.js';
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
 import type { IChannelGatewayAdapter } from '../runtime/channel-core/ChannelGatewayAdapterContract.js';
@@ -15,13 +15,7 @@ import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { registerSurfaceRuntimeFactories } from './surfaceRuntimeFactories.js';
 import { resolveCanonicalActorUserId } from '../identity/CanonicalActorResolver.js';
-import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
-import { buildChannelGatewayBootWiring } from '../domain/channels/infrastructure/gateway/channelGatewayBoot.js';
-import {
-  composeChannelSwapPorts,
-  configureChannelPluginHotSwapService,
-} from '../domain/channels/infrastructure/gateway/ChannelPluginHotSwapService.js';
-import { getSystemLifecycleBus } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
+import { listChannelGatewayModules } from '../domain/channels/infrastructure/gateway/ChannelGatewayModuleRegistry.js';
 import type { IBotGateway, ISurfaceGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import { logger } from '../logger.js';
 import type {
@@ -163,22 +157,12 @@ export function composeSurfaceRuntime(
     { ...gateways } as unknown as Partial<Record<string, BroadcastCapableGateway>>;
 
   if (ServiceRegistry.has(ServiceTokens.OperatorChannelActionService)) {
-    // Zero privileges: the primary control-surface gateway is attached under
-    // the PRIMARY plugin id resolved from the declarative catalog — no
-    // channel name is written here.
-    const primarySurfaceId = getChannelPluginRegistry().getPrimarySurfaceId();
-    if (!primarySurfaceId) {
-      throw new Error('Primary channel plugin unresolved: the declarative catalog must be loaded before composing the surface runtime.');
-    }
     ServiceRegistry.get(ServiceTokens.OperatorChannelActionService)
-      .attachBroadcastGateway(primarySurfaceId, botGateway as never);
+      .attachBroadcastGateway('telegram', botGateway as never);
   }
 
   sharedSurfaceCommandService.attachChannelBroadcastGateways(sharedChannelBroadcastGateways);
   botGateway.attachChannelBroadcastGateways(sharedChannelBroadcastGateways as Record<string, unknown>);
-  // P8/S2 migration note: this ingress selection is per-channel policy that
-  // moves INTO each plugin's own wiring when transports migrate to the
-  // manifest form. It is the last channel-name map in this composition.
   botGateway.attachChannelIngressGateways({
     whatsapp: gateways.whatsapp,
     instagram: gateways.instagram,
@@ -191,17 +175,6 @@ export function composeSurfaceRuntime(
   }
 
   sharedGatewayChannelRegistry.setRuntimeAdapters(buildRuntimeChannelAdapters({ ...gateways }, true));
-
-  // P8/S4: the runtime hot-swap service — enable/disable/reload a channel
-  // plugin WITHOUT restarting the agent. Composed from the SAME wiring the
-  // boot uses (zero second lifecycle path); state publications ride the
-  // shared lifecycle bus exactly like the boot's own channel starts.
-  configureChannelPluginHotSwapService(composeChannelSwapPorts({
-    wiring: gateways as unknown as Parameters<typeof buildChannelGatewayBootWiring>[0],
-    publishState: (publication) => {
-      void getSystemLifecycleBus().publish('capability:state', publication);
-    },
-  }));
 
   foundation.logRepo.log(
     'info',
@@ -221,29 +194,23 @@ export function composeSurfaceRuntime(
 
 /**
  * Compose surface gateways polymorphically with ZERO privileges: every
- * ENABLED plugin in the declarative catalog that declares a surface factory
- * contributes exactly the same way - no channel is named here. The catalog is
- * mandatory: composing without a loaded activation state fails closed.
+ * channel module that declares a surface factory contributes exactly the
+ * same way - telegram included. Deleting any transport folder removes its
+ * module from the registry and the map is built from what remains.
  */
 function buildSurfaceGateways(
   coreOrchestrator: CoreOrchestrator,
   foundation: BootstrapFoundation,
 ): SurfaceGatewayMap {
-  const registry = getChannelPluginRegistry();
-  if (!registry.getCatalog()) {
-    throw new Error(
-      'Channel plugin catalog not loaded: the declarative catalog is the single activation source and must be loaded before composing surface gateways.',
-    );
-  }
   const gateways: SurfaceGatewayMap = {};
-  for (const registration of registry.listChannelPlugins()) {
-    if (!registration.enabled || !registration.hasSurfaceGateway) {
+  for (const module of listChannelGatewayModules()) {
+    if (!module.createSurfaceGateway) {
       continue;
     }
     try {
-      gateways[registration.id] = registration.module.createSurfaceGateway!({ coreOrchestrator, foundation }) as IBotGateway | ISurfaceGateway;
+      gateways[module.id] = module.createSurfaceGateway({ coreOrchestrator, foundation }) as IBotGateway | ISurfaceGateway;
     } catch (error: unknown) {
-      logger.warn(`[Bootstrap] surface gateway construction failed for "${registration.id}"; continuing without it.`, error);
+      logger.warn(`[Bootstrap] surface gateway construction failed for "${module.id}"; continuing without it.`, error);
     }
   }
   return gateways;

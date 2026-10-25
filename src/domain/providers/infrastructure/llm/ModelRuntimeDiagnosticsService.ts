@@ -6,6 +6,11 @@
  * evidence, circuit-breaker state, telemetry aggregates and per-surface
  * connectivity metrics. Every method is total — diagnostics never throw, so
  * a broken provider config still produces an actionable report.
+ *
+ * The service produces data only. The operator-facing text is composed by the
+ * presentation layer (`ModelRuntimeDiagnosticsReport`), which resolves every
+ * line through the localization catalogs and renders route failures through
+ * the unified failure presentation.
  */
 
 import {
@@ -26,7 +31,20 @@ import {
   type LlmRuntimeTelemetryService,
   type LlmRuntimeTelemetrySnapshot,
 } from './LlmRuntimeTelemetryService.js';
+import { getFabricResilienceRuntime } from '../fabric/FabricResilienceRuntime.js';
+import {
+  defaultModelCatalogCachePath,
+  readModelCatalogCacheHealth,
+  type ModelCatalogCacheHealth,
+} from '../../catalog/modelCatalogCacheEnvelope.js';
+import type {
+  FabricResilienceEvent,
+  FabricResilienceTelemetry,
+} from '../fabric/FabricResilienceTelemetry.js';
 import { redactSensitiveText } from '../../../../security/SensitiveDataGuard.js';
+
+/** Newest fabric resilience events kept in the diagnostics snapshot. */
+const FABRIC_RESILIENCE_RECENT_LIMIT = 20;
 
 export type ModelRuntimeRouteDiagnostic = {
   ok: boolean;
@@ -34,14 +52,12 @@ export type ModelRuntimeRouteDiagnostic = {
   capabilityEvidence?: CapabilityEvidence[];
   failureClass?: RuntimeFailureClass;
   message?: string;
-  nextStep?: string;
 };
 
 export type ModelRuntimeFailureDiagnostic = {
   failureClass: RuntimeFailureClass;
   retryable: boolean;
   fallbackEligible: boolean;
-  nextStep: string;
   retryDelayMs: number;
 };
 
@@ -74,8 +90,20 @@ export type ModelRuntimeSnapshot = {
     preferredProviderError: string | null;
   };
   route: ModelRuntimeRouteDiagnostic;
+  /** Health of the on-disk model catalog: the route can fail because of it. */
+  catalog: ModelCatalogCacheHealth;
   providerPlugins: ModelRuntimeProviderPluginEntry[];
   circuitBreakers: HotPathBreakerSnapshot[];
+  fabricResilience: {
+    /** Newest resilience events, bounded (never more than 20). */
+    recent: FabricResilienceEvent[];
+    counts: {
+      transitions: number;
+      failoverProposed: number;
+      failoverUnavailable: number;
+      routingAdvisory: number;
+    };
+  };
   telemetry: LlmRuntimeTelemetrySnapshot['summary'];
   surfaces: ModelRuntimeSurfaceMetric[];
   contextPressure: ContextPressureSnapshot[];
@@ -86,6 +114,8 @@ export type ModelRuntimeDiagnosticsDeps = {
   failurePolicy?: RuntimeFailurePolicy;
   telemetryService?: LlmRuntimeTelemetryService;
   circuitBreaker?: ProviderHotPathCircuitBreaker;
+  /** Fabric resilience event stream; defaults to the runtime singleton telemetry. */
+  fabricTelemetry?: FabricResilienceTelemetry;
   now?: () => Date;
 };
 
@@ -94,6 +124,7 @@ export class ModelRuntimeDiagnosticsService {
   private readonly failurePolicy: RuntimeFailurePolicy;
   private readonly telemetryService: LlmRuntimeTelemetryService;
   private readonly circuitBreaker: ProviderHotPathCircuitBreaker;
+  private readonly fabricTelemetry: FabricResilienceTelemetry;
   private readonly now: () => Date;
 
   constructor(deps: ModelRuntimeDiagnosticsDeps = {}) {
@@ -101,6 +132,7 @@ export class ModelRuntimeDiagnosticsService {
     this.failurePolicy = deps.failurePolicy ?? new RuntimeFailurePolicy();
     this.telemetryService = deps.telemetryService ?? defaultLlmRuntimeTelemetryService;
     this.circuitBreaker = deps.circuitBreaker ?? ProviderHotPathCircuitBreaker.getInstance();
+    this.fabricTelemetry = deps.fabricTelemetry ?? getFabricResilienceRuntime().telemetry;
     this.now = deps.now ?? (() => new Date());
   }
 
@@ -119,7 +151,6 @@ export class ModelRuntimeDiagnosticsService {
           ok: false,
           failureClass: error.failure.failureClass,
           message: redactSensitiveText(error.failure.message),
-          nextStep: this.failurePolicy.nextStep(error.failure.failureClass),
         };
       }
       const message = redactSensitiveText(error instanceof Error ? error.message : String(error));
@@ -127,7 +158,6 @@ export class ModelRuntimeDiagnosticsService {
         ok: false,
         failureClass: 'unknown',
         message,
-        nextStep: this.failurePolicy.nextStep('unknown'),
       };
     }
   }
@@ -146,7 +176,6 @@ export class ModelRuntimeDiagnosticsService {
       failureClass: failure.failureClass,
       retryable: this.failurePolicy.isRetryable(failure),
       fallbackEligible: this.failurePolicy.isFallbackEligible(failure),
-      nextStep: this.failurePolicy.nextStep(failure.failureClass),
       retryDelayMs: this.failurePolicy.retryDelayMs(failure, 1),
     };
   }
@@ -172,11 +201,52 @@ export class ModelRuntimeDiagnosticsService {
         preferredProviderError,
       },
       route: this.describeRoute(input),
+      catalog: this.describeCatalogHealth(),
       providerPlugins: this.listProviderPlugins(),
       circuitBreakers: this.circuitBreaker.snapshot(),
+      fabricResilience: this.fabricResilienceSummary(),
       telemetry: this.telemetryService.buildSnapshot().summary,
       surfaces: this.surfaceMetrics(),
       contextPressure: this.engine.listContextPressureSnapshots(),
+    };
+  }
+
+  /**
+   * Health of the on-disk model catalog.
+   *
+   * A missing or stale catalog makes the route unresolvable for a reason
+   * that has nothing to do with the model, so the report says so instead of
+   * leaving the operator with "choose an installed model".
+   */
+  private describeCatalogHealth(): ModelCatalogCacheHealth {
+    try {
+      return readModelCatalogCacheHealth(this.catalogCachePath());
+    } catch {
+      return {
+        cachePath: this.catalogCachePath(),
+        exists: false,
+        ageMs: null,
+        version: null,
+        current: false,
+      };
+    }
+  }
+
+  /** Path of the catalog cache this installation reads. */
+  private catalogCachePath(): string {
+    return defaultModelCatalogCachePath();
+  }
+
+  /** Fabric resilience view: newest events (bounded) plus type counts. */
+  private fabricResilienceSummary(): ModelRuntimeSnapshot['fabricResilience'] {
+    return {
+      recent: this.fabricTelemetry.recent(FABRIC_RESILIENCE_RECENT_LIMIT),
+      counts: {
+        transitions: this.fabricTelemetry.count('circuit.transition'),
+        failoverProposed: this.fabricTelemetry.count('failover.proposed'),
+        failoverUnavailable: this.fabricTelemetry.count('failover.unavailable'),
+        routingAdvisory: this.fabricTelemetry.count('routing.advisory'),
+      },
     };
   }
 
@@ -211,79 +281,6 @@ export class ModelRuntimeDiagnosticsService {
         lastAttemptAt: attempts.at(-1)?.recordedAt ?? null,
       };
     });
-  }
-
-  /** Human-readable report for the CLI (`zavorth doctor model-runtime`). */
-  public renderText(input?: RuntimeRouteInput): string {
-    const snapshot = this.snapshot(input);
-    const lines = [
-      'Model Runtime Diagnostics',
-      `Engine: ${snapshot.engine.instanceId} (${snapshot.engine.canonicalContractVersion})`,
-      `Preferred provider: ${snapshot.engine.preferredProvider ?? snapshot.engine.preferredProviderError ?? 'none'}`,
-      '',
-      'Route:',
-    ];
-    if (snapshot.route.ok && snapshot.route.route) {
-      const route = snapshot.route.route;
-      lines.push(
-        `  ${route.providerId} / ${route.modelId} via ${route.protocol} @ ${route.baseUrl}`,
-        `  credential: ${route.credentialRef || '(none)'} | tool-calling: ${route.toolCalling} | streaming: ${route.streaming}`,
-        `  capabilities: chat=${route.capabilities.chat} tools=${route.capabilities.tools} vision=${route.capabilities.vision} reasoning=${route.capabilities.reasoning}`,
-      );
-      const evidence = (snapshot.route.capabilityEvidence ?? [])
-        .map((entry) => `${entry.capability}=${String(entry.value)} (${entry.source}${entry.expiresAt ? `, until ${entry.expiresAt}` : ''})`)
-        .join('; ');
-      if (evidence) {
-        lines.push(`  evidence: ${evidence}`);
-      }
-    } else {
-      lines.push(`  unavailable (${snapshot.route.failureClass}): ${snapshot.route.message}`);
-      lines.push(`  next step: ${snapshot.route.nextStep}`);
-    }
-
-    lines.push('', 'Provider plugins:');
-    if (snapshot.providerPlugins.length === 0) {
-      lines.push('  (none registered)');
-    } else {
-      for (const plugin of snapshot.providerPlugins) {
-        lines.push(`  ${plugin.id} (${plugin.label}) via ${plugin.protocol} | credential: ${plugin.credentialRef || '(none)'}`);
-      }
-    }
-
-    lines.push('', 'Circuit breakers:');
-    if (snapshot.circuitBreakers.length === 0) {
-      lines.push('  (none recorded)');
-    } else {
-      for (const breaker of snapshot.circuitBreakers) {
-        lines.push(`  ${breaker.providerName}: ${breaker.state} (failures=${breaker.failureCount})`);
-      }
-    }
-
-    lines.push(
-      '',
-      `Telemetry: attempts=${snapshot.telemetry.totalAttempts} succeeded=${snapshot.telemetry.succeeded} failed=${snapshot.telemetry.failed} fallbackRate=${(snapshot.telemetry.fallbackRate * 100).toFixed(1)}%`,
-      'Surfaces:',
-    );
-    if (snapshot.surfaces.length === 0) {
-      lines.push('  (no attempts recorded yet)');
-    } else {
-      for (const surface of snapshot.surfaces) {
-        lines.push(
-          `  ${surface.surface}: ${surface.attempts} attempt(s), fallbacks=${surface.fallbackAttempts}, providers=${surface.providers.join(',') || 'n/a'}`,
-        );
-      }
-    }
-    lines.push('', 'Context pressure:');
-    if (snapshot.contextPressure.length === 0) {
-      lines.push('  (no turns recorded yet)');
-    } else {
-      for (const pressure of snapshot.contextPressure) {
-        lines.push(
-          `  ${pressure.sessionId} [${pressure.modelId}]: ${pressure.pressureTier} (${(pressure.utilizationRatio * 100).toFixed(1)}%)${pressure.compactionRecommended ? ' - compaction recommended' : ''}`,
-        );
-      }
-    }
-    return `${lines.join('\n')}\n`;
   }
 
   private routeCapabilityEvidence(route: ResolvedModelRoute): CapabilityEvidence[] {

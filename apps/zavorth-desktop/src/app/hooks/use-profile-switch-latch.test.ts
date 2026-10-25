@@ -1,7 +1,4 @@
-/**
- * Test suite: UseProfileSwitchLatch
- * Sovereign Zavorth Desktop Verification Contract
- */
+// @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
@@ -14,6 +11,7 @@ describe('useProfileSwitchLatch', () => {
     expect(result.current.pending).toBe(false)
 
     act(() => result.current.arm())
+    // Same object reference, same stamp: still the outgoing profile's record.
     rerender({ dataUpdatedAt: 1 })
     expect(result.current.pending).toBe(true)
 

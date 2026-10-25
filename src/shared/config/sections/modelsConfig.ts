@@ -5,11 +5,7 @@
  * All model defaults and provider classifications are configurable via environment variables.
  */
 
-import { resolveEnvModelPin } from '../../../providers/selection/index.js';
-import {
-  resolveDeclaredDefaultModel,
-  type DeclaredModelKind,
-} from '../../../domain/providers/catalog/ProviderDeclaredDefaults.js';
+import { resolveEnvModelPin, selectModel } from '../../../providers/selection/index.js';
 
 export type LiveProviderFamily = string;
 
@@ -17,39 +13,9 @@ export interface LiveProviderDefaults {
   model: string;
 }
 
-/**
- * Raised when no model is explicitly pinned or declared for a provider.
- * There is deliberately no automatic model selection: callers must either
- * configure a model or surface this error to the operator.
- */
-export class ProviderModelRequiredError extends Error {
-  public readonly code = 'MODEL_REQUIRED';
-  public readonly providerId: string;
-  public readonly modelKind: DeclaredModelKind;
-
-  public constructor(providerId: string, modelKind: DeclaredModelKind) {
-    super(
-      `Provider '${providerId}' has no model configured for '${modelKind}'. ` +
-      'Declare a model in the provider selection (for example "provider/model") or in the provider manifest.',
-    );
-    this.name = 'ProviderModelRequiredError';
-    this.providerId = providerId;
-    this.modelKind = modelKind;
-  }
-}
-
-function toDeclaredModelKind(
-  modelType: 'default' | 'transcription' | 'voice' | 'vision',
-): DeclaredModelKind {
-  switch (modelType) {
-    case 'transcription':
-      return 'transcription';
-    case 'voice':
-      return 'speech';
-    case 'vision':
-    case 'default':
-      return 'text';
-  }
+function engineModelFor(family: string, task: string): string | null {
+  const result = selectModel({ task, providerId: family, strategy: 'balanced' });
+  return result.winner?.modelId ?? null;
 }
 
 /**
@@ -114,35 +80,13 @@ export function getModelForProvider(providerId: string, modelType: 'default' | '
   if (pin) {
     return pin;
   }
-
-  const declared = resolveDeclaredDefaultModel(normalized, toDeclaredModelKind(modelType));
-  if (declared) {
-    return declared;
-  }
-
-  throw new ProviderModelRequiredError(normalized, toDeclaredModelKind(modelType));
-}
-
-/**
- * Configured model of a provider, or null when none is declared.
- *
- * The selection path uses `getModelForProvider`, which fails loud when a
- * provider has no model: a request must not silently run against a guessed
- * model. Declarative surfaces (plugin manifests, catalog descriptors) need
- * the opposite: they declare a fallback and must load without a configured
- * workspace.
- */
-export function findModelForProvider(
-  providerId: string,
-  modelType: 'default' | 'transcription' | 'voice' | 'vision' = 'default',
-): string | null {
-  const normalized = providerId.toLowerCase().trim();
-  const extraKeys = modelType === 'voice' && normalized === 'openai' ? ['OPENAI_TTS_MODEL'] : [];
-  const pin = resolveEnvModelPin(modelType, normalized, process.env, extraKeys);
-  if (pin) {
-    return pin;
-  }
-  return resolveDeclaredDefaultModel(normalized, toDeclaredModelKind(modelType));
+  const result = selectModel({
+    task: modelType,
+    providerId: normalized,
+    strategy: 'cheapest',
+    require: modelType === 'vision' ? { attachment: true } : undefined,
+  });
+  return result.winner?.modelId || 'auto';
 }
 
 export function getLiveProviderDefaults(family: string): LiveProviderDefaults {
@@ -154,13 +98,7 @@ export function getLiveProviderDefaults(family: string): LiveProviderDefaults {
   if (pin) {
     return { model: pin };
   }
-
-  const declared = resolveDeclaredDefaultModel(normalized, 'text');
-  if (declared) {
-    return { model: declared };
-  }
-
-  throw new ProviderModelRequiredError(normalized, 'text');
+  return { model: engineModelFor(normalized, 'default') || 'auto' };
 }
 
 export function getFirstClassProvidersSet(): Set<string> {

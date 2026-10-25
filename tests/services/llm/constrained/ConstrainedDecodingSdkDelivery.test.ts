@@ -1,200 +1,158 @@
-import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
-import { config } from '../../../../src/config/index';
+import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
-const { mockCreate, MockOpenAI } = (() => {
-  const mockCreate = jest.fn();
-  const MockOpenAI = jest.fn(function (this: unknown) {
-    this.chat = { completions: { create: mockCreate } };
-  });
-  return { mockCreate, MockOpenAI };
-})();
-
-jest.mock('openai', () => ({
-  __esModule: true,
-  default: MockOpenAI,
+jest.mock('../../../../src/domain/security/SanitizedProviderFetch.js', () => ({
+  sanitizedProviderFetch: jest.fn(),
 }));
 
-import { XaiProvider } from '../../../../src/domain/providers/infrastructure/adapters/XaiProvider.js';
-import { GroqProvider } from '../../../../src/domain/providers/infrastructure/adapters/GroqProvider.js';
-import { OpenAIProvider } from '../../../../src/domain/providers/infrastructure/adapters/OpenAIProvider.js';
-import { OpenRouterProvider } from '../../../../src/domain/providers/infrastructure/adapters/OpenRouterProvider.js';
+import { sanitizedProviderFetch } from '../../../../src/domain/security/SanitizedProviderFetch.js';
+import '../../../../src/domain/providers/infrastructure/protocols/index.js';
+import { ZavorthUniversalAdapter } from '../../../../src/domain/providers/infrastructure/adapters/ZavorthUniversalAdapter.js';
 import type { ToolDefinition } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
-type MutableProviderConfig = {
-  xaiApiKey?: string;
-  xaiModel?: string;
-  groqApiKey?: string;
-  groqModel?: string;
-  openaiApiKey?: string;
-  openaiApiKeys?: string[];
-  openRouterApiKey?: string;
-  openRouterModel?: string;
-};
-
-const mutableConfig = config as unknown as MutableProviderConfig;
+const fetchMock = sanitizedProviderFetch as jest.MockedFunction<typeof sanitizedProviderFetch>;
 
 const tools: ToolDefinition[] = [
   { name: 'read_file', description: 'Read a file', parameters: { type: 'object', properties: {} } },
 ];
 
-function capturedCreateBody(index = 0): Record<string, unknown> {
-  return (mockCreate.mock.calls[index] as unknown[])[0] as Record<string, unknown>;
+const VENDORS = {
+  xai: 'https://api.x.ai/v1',
+  groq: 'https://api.groq.com/openai/v1',
+  openai: 'https://api.openai.com/v1',
+  openrouter: 'https://openrouter.ai/api/v1',
+} as const;
+
+const strictReadFileTool = {
+  type: 'function',
+  function: {
+    name: 'read_file',
+    description: 'Read a file',
+    parameters: { type: 'object', properties: {} },
+    strict: true,
+  },
+};
+
+function vendorAdapter(providerId: keyof typeof VENDORS): ZavorthUniversalAdapter {
+  return new ZavorthUniversalAdapter({
+    providerId,
+    baseUrl: VENDORS[providerId],
+    apiKey: 'test-key',
+    defaultModel: 'test-model',
+    protocol: 'openai_compatible',
+  });
 }
 
-describe('Constrained decoding payload delivery via standalone SDK providers (F9)', () => {
-  const originalConfig: MutableProviderConfig = {
-    xaiApiKey: mutableConfig.xaiApiKey,
-    xaiModel: mutableConfig.xaiModel,
-    groqApiKey: mutableConfig.groqApiKey,
-    groqModel: mutableConfig.groqModel,
-    openaiApiKey: mutableConfig.openaiApiKey,
-    openaiApiKeys: mutableConfig.openaiApiKeys,
-    openRouterApiKey: mutableConfig.openRouterApiKey,
-    openRouterModel: mutableConfig.openRouterModel,
-  };
+function capturedBody(index = 0): Record<string, unknown> {
+  const init = (fetchMock.mock.calls[index] as unknown[])[1] as { body?: string };
+  return JSON.parse(String(init?.body)) as Record<string, unknown>;
+}
 
+describe('Constrained decoding payload delivery via universal vendor adapters (F9)', () => {
   beforeEach(() => {
-    mockCreate.mockReset();
-    MockOpenAI.mockClear();
-    mockCreate.mockResolvedValue({
-      choices: [{ message: { content: 'ok', tool_calls: null }, finish_reason: 'stop' }],
-    });
-    mutableConfig.xaiApiKey = 'xai-test-key';
-    mutableConfig.groqApiKey = 'groq-test-key';
-    mutableConfig.openaiApiKey = 'openai-test-key';
-    mutableConfig.openaiApiKeys = ['openai-test-key'];
-    mutableConfig.openRouterApiKey = 'openrouter-test-key';
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'ok', tool_calls: null }, finish_reason: 'stop' }],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    );
   });
 
-  afterEach(() => {
-    Object.assign(mutableConfig, originalConfig);
-  });
-
-  it('Xai provider merges constrained strict tools with native xAI tools', async () => {
-    const provider = new XaiProvider();
+  it('xai forces tool_choice and strict tools for a forcedToolName request', async () => {
+    const provider = vendorAdapter('xai');
 
     await provider.chat([{ role: 'user', content: 'hi' }], tools, {
       constrainedDecoding: { enabled: true, forcedToolName: 'read_file' },
-      providerNativeTools: [{
-        name: 'provider_web_search',
-        reason: 'current facts',
-        requiredEvidence: 'citations',
-      }],
     });
 
-    const body = capturedCreateBody();
+    const body = capturedBody();
     expect(body.tool_choice).toEqual({ type: 'function', function: { name: 'read_file' } });
-    expect(body.tools).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        type: 'function',
-        function: expect.objectContaining({ name: 'read_file', strict: true }),
-      }),
-      expect.objectContaining({ type: 'function', function: expect.objectContaining({ name: 'web_search' }) }),
-    ]));
-    expect(body.tools).toHaveLength(4);
+    expect(body.tools).toEqual([strictReadFileTool]);
   });
 
-  it('Xai provider emits response_format for a jsonSchema request', async () => {
-    const provider = new XaiProvider();
+  it('xai emits response_format for a jsonSchema request', async () => {
+    const provider = vendorAdapter('xai');
 
     await provider.chat([{ role: 'user', content: 'hi' }], tools, {
       constrainedDecoding: { enabled: true, jsonSchema: { type: 'object' }, schemaName: 'result' },
     });
 
-    const body = capturedCreateBody();
+    const body = capturedBody();
     expect(body.response_format).toEqual({
       type: 'json_schema',
       json_schema: { name: 'result', strict: true, schema: { type: 'object' } },
     });
-    expect(body.tool_choice).toBe('auto');
+    expect(body).not.toHaveProperty('tool_choice');
   });
 
-  it('Xai provider stays untouched without a constrained request', async () => {
-    const provider = new XaiProvider();
+  it('xai stays untouched without a constrained request', async () => {
+    const provider = vendorAdapter('xai');
 
     await provider.chat([{ role: 'user', content: 'hi' }], tools);
 
-    const body = capturedCreateBody();
-    expect(body.response_format).toBeUndefined();
-    expect(body.tool_choice).toBe('auto');
+    const body = capturedBody();
+    expect(body).not.toHaveProperty('response_format');
+    expect(body).not.toHaveProperty('tool_choice');
   });
 
-  it('Groq provider emits response_format for a jsonSchema request', async () => {
-    const provider = new GroqProvider();
+  it('groq emits response_format for a jsonSchema request', async () => {
+    const provider = vendorAdapter('groq');
 
     await provider.chat([{ role: 'user', content: 'hi' }], tools, {
       constrainedDecoding: { enabled: true, jsonSchema: { type: 'object' }, schemaName: 'result' },
     });
 
-    const body = capturedCreateBody();
+    const body = capturedBody();
     expect(body.response_format).toEqual({
       type: 'json_schema',
       json_schema: { name: 'result', strict: true, schema: { type: 'object' } },
     });
   });
 
-  it('Groq provider forces tool_choice and strict tools for a forcedToolName request', async () => {
-    const provider = new GroqProvider();
+  it('groq forces tool_choice and strict tools for a forcedToolName request', async () => {
+    const provider = vendorAdapter('groq');
 
     await provider.chat([{ role: 'user', content: 'hi' }], tools, {
       constrainedDecoding: { enabled: true, forcedToolName: 'read_file' },
     });
 
-    const body = capturedCreateBody();
+    const body = capturedBody();
     expect(body.tool_choice).toEqual({ type: 'function', function: { name: 'read_file' } });
-    expect(body.tools).toEqual([
-      {
-        type: 'function',
-        function: {
-          name: 'read_file',
-          description: 'Read a file',
-          parameters: { type: 'object', properties: {} },
-          strict: true,
-        },
-      },
-    ]);
+    expect(body.tools).toEqual([strictReadFileTool]);
   });
 
-  it('Groq provider stays untouched without a constrained request', async () => {
-    const provider = new GroqProvider();
+  it('groq stays untouched without a constrained request', async () => {
+    const provider = vendorAdapter('groq');
 
     await provider.chat([{ role: 'user', content: 'hi' }], tools);
 
-    const body = capturedCreateBody();
-    expect(body.response_format).toBeUndefined();
-    expect(body.tool_choice).toBe('auto');
+    const body = capturedBody();
+    expect(body).not.toHaveProperty('response_format');
+    expect(body).not.toHaveProperty('tool_choice');
   });
 
-  it('OpenAI provider forces tool_choice and strict tools for a forcedToolName request', async () => {
-    const provider = new OpenAIProvider();
+  it('openai forces tool_choice and strict tools for a forcedToolName request', async () => {
+    const provider = vendorAdapter('openai');
 
     await provider.chat([{ role: 'user', content: 'hi' }], tools, {
       constrainedDecoding: { enabled: true, forcedToolName: 'read_file' },
     });
 
-    const body = capturedCreateBody();
+    const body = capturedBody();
     expect(body.tool_choice).toEqual({ type: 'function', function: { name: 'read_file' } });
-    expect(body.tools).toEqual([
-      {
-        type: 'function',
-        function: {
-          name: 'read_file',
-          description: 'Read a file',
-          parameters: { type: 'object', properties: {} },
-          strict: true,
-        },
-      },
-    ]);
+    expect(body.tools).toEqual([strictReadFileTool]);
   });
 
-  it('OpenRouter provider emits response_format for a jsonSchema request', async () => {
-    const provider = new OpenRouterProvider();
+  it('openrouter emits response_format for a jsonSchema request', async () => {
+    const provider = vendorAdapter('openrouter');
 
     await provider.chat([{ role: 'user', content: 'hi' }], tools, {
       constrainedDecoding: { enabled: true, jsonSchema: { type: 'object' }, schemaName: 'result' },
     });
 
-    const body = capturedCreateBody();
+    const body = capturedBody();
     expect(body.response_format).toEqual({
       type: 'json_schema',
       json_schema: { name: 'result', strict: true, schema: { type: 'object' } },

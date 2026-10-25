@@ -1,4 +1,4 @@
-import { ZavorthChannelMessagingBridgeService } from '../src/services/ZavorthChannelMessagingBridgeService.js';
+import { ZavorthChannelMessagingBridgeService } from '../src/domain/channels/application/services/ZavorthChannelMessagingBridgeService.js';
 import type {
   ZavorthCapabilityProviderRegistryStatus,
 } from '../src/contracts/ZavorthCapabilityProviderRegistryContract.js';

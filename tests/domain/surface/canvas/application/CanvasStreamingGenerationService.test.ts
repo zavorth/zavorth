@@ -10,7 +10,7 @@ import {
   CanvasProgressiveDocumentAssembler,
   parsePartialCanvasDocument,
 } from '../../../../../src/domain/surface/canvas/application/services/CanvasStreamingGenerationService.js';
-import { DIAGNOSTIC_CARD_TITLE_PREFIX } from '../../../../../src/presentation/surface/canvas/nodes/diagnostic.js';
+import { DIAGNOSTIC_CARD_TITLE_PREFIX } from '../../../../../src/domain/surface/canvas/presentation/nodes/diagnostic.js';
 import type { CanvasNode } from '../../../../../src/domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
 /** Type-safe accessor: asserts the node is a card so members are reachable. */

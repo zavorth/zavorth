@@ -42,10 +42,10 @@ type SurfaceSpec = {
 };
 
 const SOURCE_FILE_NAMES: Record<SatelliteSourceFileKey, string> = {
-  indexHtml: 'src/presentation/web-remote/index.html',
-  manifestJson: 'src/presentation/web-remote/manifest.json',
-  satelliteJs: 'src/presentation/web-remote/web-remote.js',
-  serviceWorker: 'src/presentation/web-remote/sw.js',
+  indexHtml: 'src/satellite/index.html',
+  manifestJson: 'src/satellite/manifest.json',
+  satelliteJs: 'src/satellite/satellite.js',
+  serviceWorker: 'src/satellite/sw.js',
 };
 
 const SPECS: SurfaceSpec[] = [
@@ -54,7 +54,7 @@ const SPECS: SurfaceSpec[] = [
     primitiveId: 'satellite.connect',
     nodeCapabilityId: null,
     summary: 'PWA shell, manifest, service worker, and installable route.',
-    targetFiles: baseTargets('src/presentation/web-remote'),
+    targetFiles: baseTargets('src/satellite'),
     markers: [
       { file: 'manifestJson', marker: '"display": "standalone"' },
       { file: 'manifestJson', marker: '"start_url": "/satellite"' },
@@ -69,7 +69,7 @@ const SPECS: SurfaceSpec[] = [
     primitiveId: 'satellite.connect',
     nodeCapabilityId: null,
     summary: 'WebSocket transport, auth challenge, chat envelope, and streaming response support.',
-    targetFiles: baseTargets('src/presentation/web-remote'),
+    targetFiles: baseTargets('src/satellite'),
     markers: [
       { file: 'satelliteJs', marker: 'new WebSocket' },
       { file: 'satelliteJs', marker: '/api/web/satellite/ws' },
@@ -87,7 +87,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodePairingService.ts',
-      client: 'src/presentation/web-remote/web-remote.js',
+      client: 'src/satellite/satellite.js',
       policy: 'src/domain/security',
     },
     markers: [
@@ -105,7 +105,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/SatelliteContract.ts',
       service: 'src/services/NodeHeartbeatService.ts',
-      client: 'src/presentation/web-remote/web-remote.js',
+      client: 'src/satellite/satellite.js',
       policy: 'src/domain/security',
     },
     markers: [
@@ -124,7 +124,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodeInvokeService.ts',
-      client: 'src/presentation/web-remote/web-remote.js',
+      client: 'src/satellite/satellite.js',
       policy: 'src/domain/security',
     },
     markers: [
@@ -142,7 +142,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodeHostCapabilityService.ts',
-      client: 'src/presentation/web-remote/web-remote.js',
+      client: 'src/satellite/satellite.js',
       policy: 'src/domain/security',
     },
     markers: [
@@ -160,7 +160,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodeHostCapabilityService.ts',
-      client: 'src/presentation/web-remote/web-remote.js',
+      client: 'src/satellite/satellite.js',
       policy: 'src/domain/security',
     },
     markers: [
@@ -178,7 +178,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodeHostCapabilityService.ts',
-      client: 'src/presentation/web-remote/web-remote.js',
+      client: 'src/satellite/satellite.js',
       policy: 'src/domain/security',
     },
     markers: [
@@ -196,7 +196,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/SatelliteAppConsistencyContract.ts',
       service: 'src/services/SatelliteAppConsistencyService.ts',
-      client: 'src/presentation/web-remote/web-remote.js',
+      client: 'src/satellite/satellite.js',
       policy: 'src/domain/security',
     },
     markers: [
@@ -215,7 +215,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/SatelliteAppConsistencyContract.ts',
       service: 'src/services/SatelliteAppConsistencyService.ts',
-      client: 'src/presentation/web-remote/web-remote.js',
+      client: 'src/satellite/satellite.js',
       policy: 'src/domain/security',
     },
     markers: [
@@ -233,7 +233,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/SatelliteAppConsistencyContract.ts',
       service: 'src/services/SatelliteAppConsistencyService.ts',
-      client: 'src/presentation/web-remote',
+      client: 'src/satellite',
       policy: 'src/domain/security',
     },
     markers: [
@@ -252,7 +252,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/SatelliteAppConsistencyContract.ts',
       service: 'src/services/SatelliteAppConsistencyService.ts',
-      client: 'src/presentation/web-remote/web-remote.js',
+      client: 'src/satellite/satellite.js',
       policy: 'src/domain/security',
     },
     markers: [
@@ -583,7 +583,7 @@ export class WebRemoteAppConsistencyService {
 function baseTargets(client: string): SatelliteAppConsistencyEntry['targetFiles'] {
   return {
     contract: 'src/contracts/SatelliteContract.ts',
-    service: 'src/services/WebRemoteTransportService.ts',
+    service: 'src/services/SatelliteTransportService.ts',
     client,
     policy: 'src/domain/security',
   };

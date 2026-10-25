@@ -1,7 +1,3 @@
-/**
- * Test suite: RoamGeometry
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { GROUND_EPS, groundTop, type Ledge, overlapsX, resolveLedge } from './roam-geometry'
@@ -10,6 +6,7 @@ const ledge = (y: number, left = 0, right = 1000): Ledge => ({ left, right, y })
 
 describe('groundTop', () => {
   it('sinks the feet by the padding offset so they meet the surface', () => {
+    // y - petH + FEET_DROP_PX(4)
     expect(groundTop(ledge(500), 100)).toBe(404)
   })
 })
@@ -26,19 +23,21 @@ describe('resolveLedge', () => {
   const floor = ledge(600)
   const shelf = ledge(300, 100, 400)
 
-  it('resolves the highest surface at or below the feet under the current x', () => {
+  it('returns the highest surface at or below the feet under the current x', () => {
+    // Standing on the shelf line, under the shelf's x-span ⇒ the shelf.
     const petH = 100
     const onShelf = resolveLedge([floor, shelf], 200, shelf.y - petH, petH)
     expect(onShelf).toBe(shelf)
   })
 
-  it('disregards surfaces the pet is not horizontally over', () => {
+  it('ignores surfaces the pet is not horizontally over', () => {
     const petH = 100
+    // x=800 is past the shelf ⇒ only the floor qualifies.
     const onFloor = resolveLedge([floor, shelf], 800, floor.y - petH, petH)
     expect(onFloor).toBe(floor)
   })
 
-  it('defaults to the floor (ledges[0]) when below everything', () => {
+  it('falls back to the floor (ledges[0]) when below everything', () => {
     const petH = 100
     const below = resolveLedge([floor, shelf], 200, 5000, petH)
     expect(below).toBe(floor)

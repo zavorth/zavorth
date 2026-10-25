@@ -101,7 +101,7 @@ const gateChecks = {
       'npx',
       [
         'jest',
-        'tests/services/ReleaseTrainService.test.ts',
+        'tests/domain/governance/infrastructure/release/ReleaseTrainService.test.ts',
         '--runInBand',
       ],
       240_000,

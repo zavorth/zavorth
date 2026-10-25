@@ -1,5 +1,5 @@
 import { DynamicSystemPromptService } from '../../../../../src/services/DynamicSystemPromptService';
-import { ChannelCapabilityEvidenceStore } from '../../../../../src/domain/channels/application/capabilities/ChannelCapabilityEvidenceStore';
+import { ChannelCapabilityEvidenceStore } from '../../../../../src/channels/capabilities/ChannelCapabilityEvidenceStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';

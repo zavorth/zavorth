@@ -3,7 +3,7 @@
 import {
   ZavorthPersistentApprovalPolicyService,
   type ZavorthPersistentApprovalRisk,
-} from '../src/services/ZavorthPersistentApprovalPolicyService.js';
+} from '../src/domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';
 
 const args = process.argv.slice(2);
 const service = new ZavorthPersistentApprovalPolicyService();

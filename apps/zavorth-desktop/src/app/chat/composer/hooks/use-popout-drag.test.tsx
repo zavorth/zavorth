@@ -1,7 +1,3 @@
-/**
- * Test suite: UsePopoutDrag
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'

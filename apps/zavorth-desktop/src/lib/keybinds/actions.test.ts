@@ -1,7 +1,3 @@
-/**
- * Test suite: Actions
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { en } from '@/i18n/en'
@@ -20,10 +16,12 @@ describe('session.archive keybind action', () => {
     const action = keybindAction('session.archive')
 
     expect(action?.defaults).toEqual([])
+    // A missing entry would silently drop from the panel; an accidental
+    // default binding would change behaviour for everyone. Guard both.
     expect(defaultBindings()['session.archive']).toEqual([])
   })
 
-  it('has an English label so it mounts and displays in the shortcuts panel', () => {
+  it('has an English label so it renders in the shortcuts panel', () => {
     expect(en.keybinds.actions['session.archive']).toBe('Archive current session')
   })
 

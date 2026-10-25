@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { CentralChannelRuntimeService } from '../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
-import { defaultChannelDeliveryLedgerService } from '../../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
+import { defaultChannelDeliveryLedgerService } from '../../../src/channels/ledger/ChannelDeliveryLedgerService.js';
 import type { CanonicalChannelEvent } from '../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
 
 describe('CentralChannelRuntimeService - Session Affinity & Sync Recovery (F17.4)', () => {

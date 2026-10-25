@@ -1,7 +1,3 @@
-/**
- * Test suite: Time
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -46,6 +42,7 @@ describe('formatAgo', () => {
   })
 })
 
+// Thursday 18 Jun 2026, local noon (15 Jun 2026 is a Monday).
 const THU_NOON = new Date(2026, 5, 18, 12, 0, 0).getTime()
 
 const secondsAt = (year: number, month: number, day: number, hour = 10) =>
@@ -53,26 +50,31 @@ const secondsAt = (year: number, month: number, day: number, hour = 10) =>
 
 describe('nominalDayStart', () => {
   it('rolls the day boundary at 4 AM, not midnight', () => {
+    // 1 AM Saturday still belongs to Friday's run.
     expect(nominalDayStart(new Date(2026, 5, 20, 1, 30).getTime())).toBe(new Date(2026, 5, 19).getTime())
     expect(nominalDayStart(new Date(2026, 5, 20, 4, 30).getTime())).toBe(new Date(2026, 5, 20).getTime())
   })
 })
 
 describe('calendarBucket', () => {
+  // Monday week start: the current week began Mon 15 Jun, last week is Jun 8-14.
   const MONDAY = 1
 
   const kindAt = (year: number, month: number, day: number, hour = 10) =>
     calendarBucket(secondsAt(year, month, day, hour), THU_NOON, MONDAY).kind
 
   it('buckets the current day (and, defensively, the future) as today', () => {
+    // The head run normally absorbs these; "Earlier today" covers the rest.
     expect(kindAt(2026, 5, 18, 5)).toBe('today')
     expect(kindAt(2026, 5, 18, 23)).toBe('today')
     expect(kindAt(2026, 5, 19)).toBe('today')
   })
 
   it('assigns the small hours to the previous evening', () => {
+    // 1 AM today (before the 4 AM rollover) is part of yesterday's run.
     expect(kindAt(2026, 5, 18, 1)).toBe('yesterday')
 
+    // And viewed at 00:58, last evening's sessions are still the current day.
     const smallHours = new Date(2026, 5, 19, 0, 58).getTime()
 
     expect(calendarBucket(secondsAt(2026, 5, 18, 23), smallHours, MONDAY).kind).toBe('today')
@@ -93,6 +95,7 @@ describe('calendarBucket', () => {
   })
 
   it('respects a Sunday week start', () => {
+    // With the week starting Sun 14 Jun, that Sunday is this week, not last.
     expect(calendarBucket(secondsAt(2026, 5, 14), THU_NOON, 0).kind).toBe('thisWeek')
     expect(calendarBucket(secondsAt(2026, 5, 13), THU_NOON, 0).kind).toBe('lastWeek')
   })
@@ -125,6 +128,10 @@ describe('sessionBucketLabel', () => {
   })
 
   it('formats month (same year) and month + year (prior year) via Intl', () => {
+    // Locale-agnostic contract: same-year month buckets render via fmtMonth,
+    // prior-year buckets via fmtMonthYear. Assert against the shared
+    // formatters instead of frozen en-US strings so the test passes under
+    // any host locale (the formatters intentionally use the runtime locale).
     const monthBucket = calendarBucket(secondsAt(2026, 2, 3), THU_NOON, 1)
 
     if (monthBucket.kind !== 'month') {

@@ -11,33 +11,36 @@ import { SessionStatusDot } from './chat/session-status-dot'
 import { HUD_ITEM, HUD_POSITION, HUD_SURFACE, HUD_TEXT } from './floating-hud'
 import { openSession } from './open-session'
 
+// Compact session-switcher HUD — keyboard-driven from `use-keybinds`, rows
+// clickable via mousedown (Ctrl+click on macOS). No Dialog: Tab stays global.
 export function SessionSwitcher() {
-  const isSwitcherOpen = useStore($switcherOpen)
-  const availableSessions = useStore($switcherSessions)
-  const activeSwitcherIndex = useStore($switcherIndex)
-  const routerNavigate = useNavigate()
+  const open = useStore($switcherOpen)
+  const sessions = useStore($switcherSessions)
+  const index = useStore($switcherIndex)
+  const navigate = useNavigate()
 
-  const highlightedItemRef = useRef<HTMLDivElement>(null)
+  const activeRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    highlightedItemRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [activeSwitcherIndex, isSwitcherOpen])
+    activeRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [index, open])
 
-  if (!isSwitcherOpen || availableSessions.length === 0) {
+  if (!open || sessions.length === 0) {
     return null
   }
 
-  const handleSelectSession = (sessionId: string) => {
+  const pick = (sessionId: string) => {
     closeSwitcher()
-    openSession(sessionId, routerNavigate)
+    openSession(sessionId, navigate)
   }
 
   return createPortal(
     <>
+      {/* Transparent click-catcher: click-away closes, but no dim/blur. */}
       <div
         className="fixed inset-0 z-(--z-switcher-backdrop)"
-        onMouseDown={event => {
-          event.preventDefault()
+        onMouseDown={e => {
+          e.preventDefault()
           closeSwitcher()
         }}
       />
@@ -48,8 +51,8 @@ export function SessionSwitcher() {
           'dt-portal-scrollbar z-(--z-switcher) max-h-[min(22rem,64vh)] w-[min(19rem,calc(100vw-2rem))] select-none overflow-y-auto p-1'
         )}
       >
-        {availableSessions.map((session, itemIndex) => {
-          const isSelected = itemIndex === activeSwitcherIndex
+        {sessions.map((session, i) => {
+          const selected = i === index
 
           return (
             <div
@@ -57,25 +60,25 @@ export function SessionSwitcher() {
                 'row-hover flex items-center rounded leading-tight',
                 HUD_ITEM,
                 HUD_TEXT,
-                isSelected ? 'bg-accent text-accent-foreground' : 'text-(--ui-text-secondary)'
+                selected ? 'bg-accent text-accent-foreground' : 'text-(--ui-text-secondary)'
               )}
               key={session.id}
-              onMouseDown={event => {
-                event.preventDefault()
-                handleSelectSession(session.id)
+              onMouseDown={e => {
+                e.preventDefault()
+                pick(session.id)
               }}
-              ref={isSelected ? highlightedItemRef : undefined}
+              ref={selected ? activeRef : undefined}
             >
               <SessionStatusDot className="shrink-0" session={session} storedSessionId={session.id} />
               <span className="min-w-0 flex-1 truncate">{sessionTitle(session)}</span>
-              {itemIndex < 9 && (
+              {i < 9 && (
                 <span
                   className={cn(
                     'shrink-0 font-mono text-[0.625rem] tabular-nums',
-                    isSelected ? 'text-accent-foreground/70' : 'text-(--ui-text-quaternary)'
+                    selected ? 'text-accent-foreground/70' : 'text-(--ui-text-quaternary)'
                   )}
                 >
-                  ⌃{itemIndex + 1}
+                  ⌃{i + 1}
                 </span>
               )}
             </div>

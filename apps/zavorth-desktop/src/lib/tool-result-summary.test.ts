@@ -1,7 +1,3 @@
-/**
- * Test suite: ToolResultSummary
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { extractToolErrorMessage, formatToolResultSummary } from './tool-result-summary'
@@ -106,7 +102,7 @@ describe('extractToolErrorMessage', () => {
     expect(error).toBe('')
   })
 
-  it('disregards placeholder error fields in successful payloads', () => {
+  it('ignores placeholder error fields in successful payloads', () => {
     const error = extractToolErrorMessage({
       success: true,
       data: {

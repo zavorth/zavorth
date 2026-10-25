@@ -27,8 +27,8 @@ export class ErrorNormalizationService {
     sanitized = sanitized.replace(/Bearer\s+\S+/gi, '[REDACTED_BEARER]');
 
     // Redaction: sk-* tokens (remaining bare secrets)
-    sanitized = sanitized.replace(/sk-[A-Za-z0-9]{20,}/g, '[REDACTED_SECRET]');
-    sanitized = sanitized.replace(/sk-[A-Za-z0-9-]+/g, '[REDACTED_SECRET]');
+    sanitized = sanitized.replace(/sk-[A-Za-z0-9]{20,}/g, '[redacted-secret]');
+    sanitized = sanitized.replace(/sk-[A-Za-z0-9-]+/g, '[redacted-secret]');
 
     // Redaction: secretRef/...
     sanitized = sanitized.replace(/secret_[A-Za-z0-9_-]+/g, '[REDACTED_SECRET_REF]');

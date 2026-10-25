@@ -9,7 +9,7 @@ import { ZAVORTH_NATIVE_INTEGRATION_CONTRACT_VERSION } from '../contracts/native
 
 import { GROUPS, PRIMITIVES } from './CapabilityNormalizationCatalog.js';
 import { ChannelLongTailActivationService } from '../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
-import { ProviderIntegrationRegistry } from '../domain/providers/catalog/ProviderIntegrationRegistry.js';
+import { ProviderIntegrationRegistry } from './providers/catalog/ProviderIntegrationRegistry.js';
 
 export type ZavorthNativeIntegrationRuntime = {
   now?: () => Date;

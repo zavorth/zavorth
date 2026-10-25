@@ -1,7 +1,3 @@
-/**
- * Test suite: ScrollToBottomButton
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -33,6 +29,8 @@ afterEach(() => {
   $activeSessionId.set(null)
 })
 
+// `getByRole('button')` excludes aria-hidden nodes, so "queryByRole null" is the
+// control's hidden (parked-at-bottom) state.
 describe('ScrollToBottomButton', () => {
   it('isolates pre-runtime panes using their existing composer surface identity', () => {
     setThreadAtBottom(false, 'surface-a')
@@ -92,7 +90,7 @@ describe('ScrollToBottomButton', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('displays the messages below the viewport when scrolled up with no approval', () => {
+  it('shows the messages below the viewport when scrolled up with no approval', () => {
     setThreadAtBottom(false, 'sess-1')
     publishThreadMessagesBelow(12, { paneVisible: true, sessionId: 'sess-1' })
     render(<ScrollToBottomButton sessionId="sess-1" />)
@@ -114,6 +112,7 @@ describe('ScrollToBottomButton', () => {
     pendingApproval()
     render(<ScrollToBottomButton sessionId="sess-1" />)
 
+    // Parked at bottom → control hidden, so it can't claim "approval needed".
     expect(screen.queryByRole('button')).toBeNull()
   })
 

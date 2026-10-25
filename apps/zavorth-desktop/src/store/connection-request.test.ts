@@ -1,7 +1,3 @@
-/**
- * Test suite: ConnectionRequest
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -35,6 +31,7 @@ const WIRE = {
 type Gateway = NonNullable<ReturnType<typeof $gateway.get>>
 
 function fakeGateway(rpc: Gateway['request']): Gateway {
+  // SAFETY: the store calls only `request`; the rest of the client is never touched in these tests.
   return { request: rpc } as Gateway
 }
 
@@ -45,6 +42,7 @@ function request(sessionId: string | null, opId = 'op-1'): ConnectionRequest {
 type Snapshot = Parameters<typeof applyOperationStatus>[1]
 type Frame = Parameters<typeof applyConnectionUpdate>[1]
 
+/** Every `connection.update` frame carries the operation snapshot; `states` overrides per-target state. */
 function frame(
   states: Record<string, Snapshot['targets'][number]['state']>,
   extra: Partial<Frame> = {}
@@ -98,7 +96,7 @@ describe('connection-request store', () => {
     expect(normalizeConnectionRequest(null, 's1')).toBeNull()
   })
 
-  it('never recomputes the deadline: status overlays the server value, synchronizes leave it alone', () => {
+  it('never recomputes the deadline: status overlays the server value, updates leave it alone', () => {
     const req = request('a')
 
     const overlaid = applyOperationStatus(req, {
@@ -125,7 +123,7 @@ describe('connection-request store', () => {
     expect(updated.targets[0].connectUrl).toBe('https://l/gmail')
   })
 
-  it('disregards an update for another operation or after settlement', () => {
+  it('ignores an update for another operation or after settlement', () => {
     const req = request('a')
     const foreign = applyConnectionUpdate(req, frame({ gmail: 'connected' }, { op_id: 'op-9' }))
 

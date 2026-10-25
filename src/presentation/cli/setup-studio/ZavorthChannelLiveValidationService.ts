@@ -1,3 +1,4 @@
+import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
 import net from 'net';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
@@ -171,8 +172,5 @@ function sanitizeMessage(message: string, secrets: Array<string | null | undefin
   for (const secret of secrets.map((entry) => String(entry || '')).filter(Boolean)) {
     output = output.split(secret).join('[redacted]');
   }
-  return output
-    .replace(/\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{12,}\b/g, '[redacted]')
-    .replace(/\bxox[baprs]-[0-9A-Za-z-]{10,}\b/g, '[redacted]')
-    .replace(/\/\/[^/@\s]+:[^/@\s]+@/g, '//[redacted]:[redacted]@');
+  return redactSecretText(output, '[redacted]');
 }

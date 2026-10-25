@@ -234,22 +234,6 @@ export const CORE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition[]
     description: 'Executes a JavaScript pipeline calling tools in an isolated sandbox.',
   },
   {
-    toolName: 'zavorth_show_widget',
-    surface: 'native-tool',
-    capabilities: ['untrusted-input'],
-    defaultRisk: 'safe',
-    requiresConfirmation: false,
-    description: 'Renders a sandboxed interactive widget inline in the chat or pinned to the dashboard.',
-  },
-  {
-    toolName: 'zavorth_companion_board',
-    surface: 'native-tool',
-    capabilities: ['local-observation'],
-    defaultRisk: 'safe',
-    requiresConfirmation: false,
-    description: 'Reads the live companion conversation board (swarm threads) and finished task reviews. Read-only.',
-  },
-  {
     toolName: 'enable_mnemos',
     surface: 'native-tool',
     capabilities: ['configuration', 'memory'],

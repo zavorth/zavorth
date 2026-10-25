@@ -3,18 +3,17 @@ import { cn } from '@/lib/utils'
 
 import { titlebarIconSizeCss } from './titlebar'
 
-export interface TitlebarIconProps {
-  readonly className?: string
-  readonly name: string
-  readonly size?: number | string
-  readonly spinning?: boolean
-}
-
+/** Titlebar-cluster glyph — 13.9px inline (see titlebarIconSizeCss). */
 export function TitlebarIcon({
   className,
   name,
   size = titlebarIconSizeCss(),
   spinning
-}: TitlebarIconProps) {
+}: {
+  className?: string
+  name: string
+  size?: number | string
+  spinning?: boolean
+}) {
   return <Codicon className={cn('leading-none', className)} name={name} size={size} spinning={spinning} />
 }

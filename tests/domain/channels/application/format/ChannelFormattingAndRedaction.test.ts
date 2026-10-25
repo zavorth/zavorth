@@ -1,6 +1,6 @@
-import { splitIntoSemanticChunks } from '../../../../../src/domain/channels/application/format/ChannelSemanticChunker';
-import { adaptMarkdownTables } from '../../../../../src/domain/channels/application/format/ChannelTableFormatAdapter';
-import { ChannelPiiRedactionService } from '../../../../../src/domain/channels/infrastructure/security/ChannelPiiRedactionService';
+import { splitIntoSemanticChunks } from '../../../../../src/channels/format/ChannelSemanticChunker';
+import { adaptMarkdownTables } from '../../../../../src/channels/format/ChannelTableFormatAdapter';
+import { ChannelPiiRedactionService } from '../../../../../src/channels/security/ChannelPiiRedactionService';
 
 describe('Channel Formatting & Redaction', () => {
   describe('ChannelSemanticChunker', () => {
@@ -87,7 +87,7 @@ describe('Channel Formatting & Redaction', () => {
       expect(redacted).not.toContain('sk-abcdef1234567890');
       expect(redacted).not.toContain('AIzaSyA1234567890');
       expect(redacted).not.toContain('eyJhbGciOiJIUzI1Ni');
-      expect(redacted).toContain('[REDACTED_SECRET]');
+      expect(redacted).toContain('[redacted-secret]');
     });
 
     it('redacts Windows and Linux user home paths', () => {

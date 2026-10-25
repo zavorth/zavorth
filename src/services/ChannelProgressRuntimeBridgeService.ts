@@ -1,4 +1,4 @@
-import type { CanonicalChannelPlatform } from '../domain/channels/domain/contracts/ChannelMessageContract.js';
+import type { CanonicalChannelPlatform } from '../channels/contracts/ChannelMessageContract.js';
 import type { ChannelProgressEvent, ChannelProgressStage } from '../contracts/ChannelProgressContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
@@ -91,7 +91,7 @@ export class ChannelProgressRuntimeBridgeService implements AgentRunRuntimeEvent
     if (!isChannel(channel) || !this.enabledChannels.has(channel)) {
       return null;
     }
-    const runId = normalizeText(payload.runId || payload.executionId);
+    const runId = normalizeText(payload.runId);
     const chatId = normalizeText(payload.surfaceChatId || payload.chatId || payload.sessionId);
     if (!runId || !chatId) {
       return null;
@@ -138,12 +138,6 @@ export class ChannelProgressRuntimeBridgeService implements AgentRunRuntimeEvent
         ? 'final'
         : 'tool_progress';
     }
-    // Delegation streaming plane (P7.d): the canonical delegation lifecycle
-    // maps onto the existing channel progress stages.
-    if (type === 'delegation.started') return 'tool_started';
-    if (type === 'delegation.tick' || type === 'delegation.heartbeat') return 'tool_progress';
-    if (type === 'delegation.completed') return 'final';
-    if (type === 'delegation.failed') return 'failed';
     return null;
   }
 

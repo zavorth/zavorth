@@ -13,14 +13,14 @@ const rules = [
     target: 'Contract, service, family adapters, tests, docs, script, SDK barrels and package scripts are present',
     files: [
       'src/contracts/ChannelLongTailActivationContract.ts',
-      'src/services/ChannelLongTailActivationService.ts',
+      'src/domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.ts',
       'src/adapters/channels/ChannelLongTailLiveClients.ts',
       'tests/services/ChannelLongTailActivationService.test.ts',
       'scripts/channel-long-tail-activation.ts',
       'scripts/channel-long-tail-activation-check.mjs',
       'docs/README.md',
       'src/sdk/contracts.ts',
-      'src/sdk/index.ts',
+      'src/sdk/public.ts',
       'package.json',
     ],
   }),
@@ -62,7 +62,7 @@ const rules = [
     id: 'channel-long-tail-service',
     label: 'Service closes all long-tail channel activation gates',
     target: 'Service maps all long-tail channels into family adapters with config schema, doctor and staging smoke commands',
-    files: ['src/services/ChannelLongTailActivationService.ts'],
+    files: ['src/domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.ts'],
     needles: [
       'ChannelLongTailActivationService',
       'LONG_TAIL_CHANNELS',
@@ -97,7 +97,7 @@ const rules = [
     id: 'live-readiness-channel-promotion-service',
     label: 'Live readiness service promotes long-tail channels',
     target: 'The readiness kernel lists long-tail channels in partial-live classification',
-    files: ['src/services/LiveReadinessService.ts'],
+    files: ['src/domain/governance/infrastructure/health/LiveReadinessService.ts'],
     needles: [
       'bluebubbles',
       'clickclack',
@@ -112,7 +112,7 @@ const rules = [
     id: 'live-readiness-channel-promotion-tests',
     label: 'Live readiness tests prove long-tail promotion',
     target: 'Tests assert long-tail channels are partial-live, not template-only or planned',
-    files: ['tests/services/LiveReadinessService.test.ts'],
+    files: ['tests/domain/governance/infrastructure/health/LiveReadinessService.test.ts'],
     needles: [
       "entries.get('feishu')?.status).toBe('partial-live')",
       "entries.get('bluebubbles')?.status).toBe('partial-live')",
@@ -150,7 +150,7 @@ const rules = [
     id: 'channel-long-tail-sdk',
     label: 'SDK exposes Approval gate contract and service',
     target: 'Approval gate can be imported from SDK barrels',
-    files: ['src/sdk/contracts.ts', 'src/sdk/index.ts'],
+    files: ['src/sdk/contracts.ts', 'src/sdk/public.ts'],
     needles: [
       'ChannelLongTailActivation',
     ],

@@ -10,8 +10,7 @@ const requiredFiles = [
   'src/contracts/ZavorthProviderModelCatalogContract.ts',
   'src/services/ZavorthProviderModelCatalogService.ts',
   'scripts/zavorth-provider-model-catalog.ts',
-  'tests/services/ZavorthProviderModelCatalogService.test.ts',
-  'tests/ai-gateway/zavorthControl/ZavorthControlProviderModelCatalogImplementation.test.ts',
+  'tests/domain/providers/application/services/ZavorthProviderModelCatalogService.test.ts',
 ];
 
 for (const file of requiredFiles) {

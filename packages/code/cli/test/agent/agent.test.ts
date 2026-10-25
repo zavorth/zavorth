@@ -97,47 +97,24 @@ test("plan keeps the edit tool in the schema — not stripped", async () => {
       const plan = await load(tmp.path, (svc) => svc.get("plan"))
       const rt = Agent.runtimePermission(plan!, [])
       // edit carries a non-"*" allow exception, so it is NOT disabled — no
-      // tool-list mutation for write tools on mode switch (PR #1207).
-      expect(Permission.disabled(["edit", "write"], rt)).toEqual(new Set())
+      // tool-list mutation on mode switch (PR #1207).
+      expect(Permission.disabled(["edit", "write", "bash"], rt)).toEqual(new Set())
     },
   })
 })
 
-test("plan hard-denies bash/change_directory/workflow and strips them from the toolset", async () => {
+test("plan does not restrict bash/change_directory/workflow", async () => {
   await using tmp = await tmpdir()
   await Instance.provide({
     directory: tmp.path,
     fn: async () => {
       const plan = await load(tmp.path, (svc) => svc.get("plan"))
       const rt = Agent.runtimePermission(plan!, [])
-      // Plan mode is read-only: shell, workflow, and directory changes are
-      // hard-blocked at the permission layer, not left to prompt discipline.
-      expect(Permission.evaluate("bash", "ls", rt).action).toBe("deny")
-      expect(Permission.evaluate("change_directory", "/tmp", rt).action).toBe("deny")
-      expect(Permission.evaluate("workflow", "run", rt).action).toBe("deny")
-      expect(Permission.evaluate("workflow", "resume", rt).action).toBe("deny")
-      // Bare "*":deny rules strip these tools from the plan-mode toolset
-      // entirely — the model never sees a shell in plan mode.
-      expect(Permission.disabled(["bash", "change_directory", "workflow"], rt)).toEqual(
-        new Set(["bash", "change_directory", "workflow"]),
-      )
-    },
-  })
-})
-
-test("plan shell/workflow denies are a backstop: user/session config cannot relax them", async () => {
-  await using tmp = await tmpdir({ config: { permission: { bash: "allow", workflow: "allow" } } })
-  await Instance.provide({
-    directory: tmp.path,
-    fn: async () => {
-      const plan = await load(tmp.path, (svc) => svc.get("plan"))
-      const rt = Agent.runtimePermission(plan!, [
-        { permission: "bash", pattern: "*", action: "allow" },
-        { permission: "workflow", pattern: "*", action: "allow" },
-      ])
-      // config allow + session allow both lose to hardPermission's deny.
-      expect(Permission.evaluate("bash", "ls", rt).action).toBe("deny")
-      expect(Permission.evaluate("workflow", "run", rt).action).toBe("deny")
+      // These are left to the model's discipline; the permission layer is a
+      // backstop for writes only.
+      expect(Permission.evaluate("bash", "ls", rt).action).not.toBe("deny")
+      expect(Permission.evaluate("change_directory", "/tmp", rt).action).not.toBe("deny")
+      expect(Permission.evaluate("workflow", "*", rt).action).not.toBe("deny")
     },
   })
 })

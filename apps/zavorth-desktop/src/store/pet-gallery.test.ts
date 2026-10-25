@@ -1,7 +1,3 @@
-/**
- * Test suite: PetGallery
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { $petInfo, setPetInfo } from './pet'
@@ -130,7 +126,7 @@ describe('pet gallery pet.info sync', () => {
     expect($petInfo.get().spritesheetRevision).toBe('101:4096')
   })
 
-  it('defaults to full pet.info when an older gateway lacks metadata', async () => {
+  it('falls back to full pet.info when an older gateway lacks metadata', async () => {
     const requestMock = vi.fn(async (method: string) => {
       if (method === 'pet.gallery') {
         return localGallery()

@@ -70,7 +70,10 @@ export async function initializeBootstrapFoundation(
 ): Promise<BootstrapFoundation> {
   logger.info('[BOOT] storage-init');
   void import('../domain/providers/catalog/DynamicModelCatalogService.js')
-    .then(({ DynamicModelCatalogService }) => DynamicModelCatalogService.ensureFreshCatalog())
+    .then(async ({ DynamicModelCatalogService }) => {
+      const { createDefaultModelCatalogSource } = await import('../domain/providers/infrastructure/catalog/defaultModelCatalogSource.js');
+      return DynamicModelCatalogService.ensureFreshCatalog({ source: createDefaultModelCatalogSource() });
+    })
     .then((result) => {
       logger.debug('[BOOT] model catalog freshness', result);
     })

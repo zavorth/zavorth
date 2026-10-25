@@ -152,9 +152,9 @@ function statusOf(server: Record<string, unknown>, probe: Probe | undefined): Se
 }
 
 const STATUS_DOT: Record<ServerStatus, string> = {
-  ok: 'bg-emerald-500',
-  error: 'bg-red-500',
-  'needs-auth': 'bg-amber-500',
+  ok: 'bg-ui-green',
+  error: 'bg-ui-red',
+  'needs-auth': 'bg-ui-orange',
   probing: 'animate-pulse bg-foreground/40',
   off: 'bg-foreground/20',
   unknown: 'bg-foreground/20'

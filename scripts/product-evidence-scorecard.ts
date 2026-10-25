@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import type { ProductEvidenceClaimManifest, ProductEvidenceExecution } from '../src/contracts/ProductEvidenceScorecardContract.js';
-import { ProductEvidenceScorecardService } from '../src/services/ProductEvidenceScorecardService.js';
+import type { ProductEvidenceClaimManifest, ProductEvidenceExecution } from '../devtools/contracts/ProductEvidenceScorecardContract.js';
+import { ProductEvidenceScorecardService } from '../devtools/services/ProductEvidenceScorecardService.js';
 
 const root = process.cwd();
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'config', 'product-evidence-claims.json'), 'utf8')) as { claims: ProductEvidenceClaimManifest[] };

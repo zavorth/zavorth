@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 
-export function useDebounced<T>(inputValue: T, delayMs: number): T {
-  const [debouncedValue, setDebouncedValue] = useState(inputValue)
+/** Debounce a fast-changing value (search input, slider, …) so effects/queries
+ *  keyed on it only fire once the value settles. */
+export function useDebounced<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value)
 
   useEffect(() => {
-    const timerHandle = setTimeout(() => setDebouncedValue(inputValue), delayMs)
-    return () => clearTimeout(timerHandle)
-  }, [inputValue, delayMs])
+    const handle = setTimeout(() => setDebounced(value), delayMs)
 
-  return debouncedValue
+    return () => clearTimeout(handle)
+  }, [value, delayMs])
+
+  return debounced
 }

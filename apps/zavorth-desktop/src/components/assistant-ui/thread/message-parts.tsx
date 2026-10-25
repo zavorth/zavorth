@@ -33,14 +33,19 @@ import { $reasoningCollapsedByDefault } from '@/store/reasoning-disclosure'
 
 type TimelineToolCallProps = ToolCallMessagePartProps & { completedAt?: number; timestamp?: number }
 
-const isSettledWithoutResult = ({ completedAt, result }: TimelineToolCallProps): boolean =>
+// A call sealed without a result (turn stopped, completion event lost) is
+// neither pending nor successful; only the generic row can say so.
+const settledWithoutResult = ({ completedAt, result }: TimelineToolCallProps): boolean =>
   result === undefined && completedAt !== undefined
 
 const ImageGenerateTool: FC<TimelineToolCallProps> = props => {
   const { args, completedAt, result, timestamp } = props
   const aspectRatio = typeof args?.aspect_ratio === 'string' ? args.aspect_ratio : undefined
 
-  if (isSettledWithoutResult(props) || (result !== undefined && !generatedImageFromResult(result))) {
+  // The image card owns successful generations. Failed or malformed results
+  // still need the normal tool row: it extracts the error text and gives the
+  // user an honest, expandable failure rather than silently dropping the call.
+  if (settledWithoutResult(props) || (result !== undefined && !generatedImageFromResult(result))) {
     return <ToolFallback {...props} />
   }
 
@@ -53,7 +58,9 @@ const ImageGenerateTool: FC<TimelineToolCallProps> = props => {
 }
 
 const DelegateToolPart: FC<TimelineToolCallProps> = props => {
-  if (props.isError || isSettledWithoutResult(props)) {
+  // A call that failed outright dispatched nothing — there are no children to
+  // list, only an error. The generic row extracts and expands it properly.
+  if (props.isError || settledWithoutResult(props)) {
     return <ToolFallback {...props} />
   }
 
@@ -66,17 +73,26 @@ const DelegateToolPart: FC<TimelineToolCallProps> = props => {
 }
 
 const ChainToolFallback: FC<TimelineToolCallProps> = props => {
+  // todo parts are hoisted to a dedicated panel above the message content.
   if (isTodoToolName(props.toolName)) {
     return null
   }
 
-  if (props.toolName === 'terminal' && !props.isError && !isSettledWithoutResult(props)) {
+  // An inter-agent delivery run through the terminal tool renders as the
+  // compact "Messaged X" / "Message from X" notices, not a transcript row
+  // (Grok-bots parity; the receiving side already renders notices via
+  // AGENT_MESSAGE_RE). Non-delivery terminal calls fall through unchanged.
+  if (props.toolName === 'terminal' && !props.isError && !settledWithoutResult(props)) {
     const command = typeof props.args?.command === 'string' ? props.args.command : ''
+
     if (deliveryTargetFromCommand(command)) {
       return <AgentDeliveryNotice {...props} />
     }
   }
 
+  // A reaction's UI is the emoji landing on the bubble (message.reaction
+  // event) — a "React To Message" tool block next to it would be the agent
+  // narrating its own tapback. Failures still render so they're debuggable.
   if (props.toolName === 'react_to_message' && !props.isError) {
     return null
   }
@@ -90,7 +106,10 @@ const ChainToolFallback: FC<TimelineToolCallProps> = props => {
   }
 
   if (props.toolName === 'clarify') {
-    if (isSettledWithoutResult(props)) {
+    // Stopped on this question, never answered: history. ClarifyTool reads
+    // the session's live clarify request, so a later turn's question would
+    // otherwise paint onto this row as a second live card.
+    if (settledWithoutResult(props)) {
       return <ToolFallback {...props} />
     }
 
@@ -117,6 +136,7 @@ const ChainToolFallback: FC<TimelineToolCallProps> = props => {
   return <ToolFallback {...props} />
 }
 
+// Match the compact terminal/log viewers rather than the full thread's slack.
 const PREVIEW_RELOCK_THRESHOLD_PX = 24
 
 type TimelineTextPartProps = TextMessagePartProps & { completedAt?: number; timestamp?: number }
@@ -124,6 +144,8 @@ type TimelineTextPartProps = TextMessagePartProps & { completedAt?: number; time
 const TimelineMarkdownText: FC<TimelineTextPartProps> = ({ completedAt, timestamp }) => {
   const { text } = useMessagePartText()
 
+  // assistant-ui adds an empty continuation after a tool starts. It is not
+  // prose yet and must not create paragraph spacing above pending approvals.
   if (!text.trim()) {
     return null
   }
@@ -142,26 +164,41 @@ const ThinkingDisclosure: FC<{
   messageRunning?: boolean
   pending?: boolean
   timestamp?: number
+  // Required: the block's duration is remembered against this key, so a
+  // component that mounts after the block finished can still report it.
   timerKey: string
 }> = ({ children, completedAt, messageRunning = false, pending = false, timestamp, timerKey }) => {
   const { t } = useI18n()
-  const isReasoningCollapsedByDefault = useStore($reasoningCollapsedByDefault)
+  const reasoningCollapsedByDefault = useStore($reasoningCollapsedByDefault)
+  // `null` = no explicit user toggle yet. Live reasoning remains visible by
+  // default, unless the user opts into the low-jitter collapsed presentation.
   const [userOpen, setUserOpen] = useState<boolean | null>(null)
   const elapsed = useElapsedSeconds(pending, timerKey)
   const thoughtFor = useMeasuredDuration(pending, timerKey)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const contentRef = useRef<HTMLDivElement | null>(null)
   const enterRef = useEnterAnimation(messageRunning, timerKey)
+  // A live preview that later settles must not unmount its body — that is the
+  // "turn settled and everything jumped" shift. Latch that we showed one so
+  // the clip stays. Groups that mount already complete (earlier thoughts in
+  // a still-running turn) never latch, so they stay collapsed.
   const [sawLivePreview, setSawLivePreview] = useState(false)
 
   if (pending && !sawLivePreview) {
     setSawLivePreview(true)
   }
 
-  const showPreview = !isReasoningCollapsedByDefault && (pending || sawLivePreview)
+  // The collapsed-by-default preference outranks the latch: it opts out of
+  // live previews entirely, so there is nothing to hold open.
+  const showPreview = !reasoningCollapsedByDefault && (pending || sawLivePreview)
   const open = userOpen ?? showPreview
   const isPreview = userOpen === null && showPreview
 
+  // Three ways a finished block can report itself. With a measured duration it
+  // says so, unless the timer's whole seconds round it to "0s" — accurate and
+  // useless — in which case it just says it was quick. With no duration at all
+  // it still has to read as finished; a turn that ended must not go on saying
+  // "Thinking".
   let thoughtLabel = t.assistant.thread.thinking
 
   if (!pending) {
@@ -174,6 +211,7 @@ const ThinkingDisclosure: FC<{
     }
   }
 
+  // Follow new tokens until the user scrolls up to read earlier reasoning.
   useEffect(() => {
     if (!isPreview) {
       return
@@ -181,10 +219,15 @@ const ThinkingDisclosure: FC<{
 
     const el = scrollRef.current
     const content = contentRef.current
+
     if (!el || !content) {
       return
     }
 
+    // Height-gated: the observer also fires when the container's WIDTH changes
+    // (sidebar sash drag resizes every message), and pinning there forces a
+    // scrollHeight read+write per preview per frame. Only actual content
+    // growth needs the pin; the height rides the RO entry, reflow-free.
     let lastHeight = -1
     let following = true
 
@@ -202,6 +245,8 @@ const ThinkingDisclosure: FC<{
       }
     }
 
+    // No sync pin(): the observer's guaranteed initial delivery runs it with
+    // layout already clean (still before paint), avoiding a forced reflow.
     const observer = new ResizeObserver(pin)
     observer.observe(content)
     el.addEventListener('scroll', trackScroll, { passive: true })
@@ -210,6 +255,8 @@ const ThinkingDisclosure: FC<{
       observer.disconnect()
       el.removeEventListener('scroll', trackScroll)
     }
+    // Re-run when the disclosure toggles so the observer attaches to the new
+    // DOM after expand/collapse (refs are conditionally rendered on `open`).
   }, [isPreview, open])
 
   return (
@@ -234,6 +281,11 @@ const ThinkingDisclosure: FC<{
       {open && (
         <div
           className={cn(
+            // Body sits flush with the "Thinking" header — no left indent —
+            // and inherits the disclosure-level opacity fade defined in
+            // styles.css (~0.67 at rest, 1 on hover/focus). overflow-auto so
+            // the max-h-40 preview is a real scroller, not a clip.
+            // Even a body that fits must hand vertical input to the thread.
             'mt-0.5 w-full min-w-0 max-w-full overflow-auto overscroll-x-contain overscroll-y-auto wrap-anywhere pb-1',
             isPreview && 'max-h-40'
           )}
@@ -247,6 +299,10 @@ const ThinkingDisclosure: FC<{
   )
 }
 
+// Self-gate "Thinking…" on this message's own reasoning parts. Reading
+// `thread.isRunning` directly would flicker shimmer/timer on every old
+// assistant whenever the external-store runtime clears+reimports its
+// repository (one ref-identity bump per streaming delta).
 const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; startIndex: number }> = ({
   children,
   endIndex,
@@ -254,6 +310,9 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
 }) => {
   const messageId = useAuiState(s => s.message.id)
   const messageRunning = useAuiState(s => s.message.status?.type === 'running')
+  // The guide's reasoning is it reading its own runbook ("Now step 4: offer
+  // the tour with ::ask"), and a first-time user reading that alongside the
+  // greeting breaks the one conversation the guide is trying to have.
   const guidedChat = useOnboardingChatActive()
 
   const pending = useAuiState(
@@ -265,6 +324,12 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
         .some(p => p?.type === 'reasoning' && p.status?.type !== 'complete')
   )
 
+  // A reasoning group with no actual text is pure noise — drop the whole
+  // "Thinking" disclosure rather than leave an empty header eating a row. This
+  // applies live too: encrypted/spinner-coerced reasoning (Opus reasoning max)
+  // never carries visible text, and the bottom-of-thread loader already signals
+  // "thinking", so an empty header is never wanted. Real reasoning surfaces the
+  // instant its first token lands.
   const hasContent = useAuiState(s =>
     s.message.parts
       .slice(Math.max(0, startIndex), endIndex + 1)
@@ -274,6 +339,7 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
   const timestamp = useAuiState(s =>
     s.message.parts.slice(Math.max(0, startIndex), endIndex + 1).reduce<number | undefined>((earliest, part) => {
       const value = part.type === 'reasoning' ? (part as { timestamp?: number }).timestamp : undefined
+
       return value === undefined ? earliest : earliest === undefined ? value : Math.min(earliest, value)
     }, undefined)
   )
@@ -281,6 +347,7 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
   const completedAt = useAuiState(s =>
     s.message.parts.slice(Math.max(0, startIndex), endIndex + 1).reduce<number | undefined>((latest, part) => {
       const value = part.type === 'reasoning' ? (part as { completedAt?: number }).completedAt : undefined
+
       return value === undefined ? latest : latest === undefined ? value : Math.max(latest, value)
     }, undefined)
   )
@@ -290,6 +357,10 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
   }
 
   return (
+    // Keyed per block, not per message: the timer registry hands every caller
+    // of a key the same origin, so a turn that thinks three separate times used
+    // to measure the second and third blocks from the first one's start and
+    // report the running total as each block's duration.
     <ThinkingDisclosure
       completedAt={completedAt}
       messageRunning={messageRunning}
@@ -302,6 +373,9 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
   )
 }
 
+// Read the part from context, same contract as MarkdownText's
+// useMessagePartText — the reasoning-only smoothing wrapper (removed) stalled
+// the char-reveal at empty, blanking the widget.
 const ReasoningTextPart: ReasoningMessagePartComponent = () => {
   const { status, text } = useMessagePartReasoning()
   const messageRunning = useAuiState(s => s.message.status?.type === 'running')
@@ -317,6 +391,13 @@ const ReasoningTextPart: ReasoningMessagePartComponent = () => {
   )
 }
 
+// Module-level constant so the `components` prop on `MessagePrimitive.Parts`
+// has a stable identity across renders. Without this every AssistantMessage
+// render would create a fresh `components` object, invalidating the memo on
+// `MessagePrimitivePartByIndex` and forcing every tool/reasoning child to
+// re-render on every streaming delta. Memo invalidation alone doesn't
+// remount, but combined with the previous ToolFallback group-swap it was a
+// big chunk of the per-delta work.
 export const MESSAGE_PARTS_COMPONENTS = {
   Reasoning: ReasoningTextPart,
   ReasoningGroup: ReasoningAccordionGroup,

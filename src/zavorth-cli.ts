@@ -15,7 +15,6 @@ import { runZavorthCliLauncherProductCommands } from './cli/launcher/ZavorthCliL
 import { runZavorthCliLauncherCapabilityCommands } from './cli/launcher/ZavorthCliLauncherCapabilityCommands.js';
 import { runZavorthCliLauncherOpsCommands } from './cli/launcher/ZavorthCliLauncherOpsCommands.js';
 import { initCliLocale } from './i18n/cli.js';
-import { primeCliTranslations } from './domain/execution/infrastructure/commands/CliTranslationPrime.js';
 
 /**
  * Product chrome locale (ZAVORTH_LANG → LANG ladder). Only catalog lookups
@@ -23,10 +22,6 @@ import { primeCliTranslations } from './domain/execution/infrastructure/commands
  * never routed or translated here.
  */
 initCliLocale();
-// Dynamic AI translation for the active locale's CLI copy: curated locales
-// keep repository-owned text; the rest are translated once on demand and
-// registered, degrading to the English base on any failure.
-void primeCliTranslations().catch(() => undefined);
 
 /**
  * CLI entry facade.
@@ -41,10 +36,7 @@ void primeCliTranslations().catch(() => undefined);
 async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
   try {
     const { ExternalProviderConfigLoader } = await import('./domain/providers/catalog/ExternalProviderConfigLoader.js');
-    const { ProviderCredentialResolver } = await import('./domain/providers/application/services/ProviderCredentialResolver.js');
-    const loadResult = await new ExternalProviderConfigLoader({
-      storeSecret: (providerId: string, apiKey: string) => ProviderCredentialResolver.storeSecret(providerId, apiKey),
-    }).load(process.cwd());
+    const loadResult = new ExternalProviderConfigLoader().load(process.cwd());
     if (loadResult.errors.length > 0) {
       for (const message of loadResult.errors) {
         process.stderr.write(`[providers-config] ${message}\n`);

@@ -1,7 +1,3 @@
-/**
- * Test suite: AgentNotices
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { beforeEach, expect, test } from 'vitest'
 
 import {
@@ -31,8 +27,9 @@ beforeEach(() => {
   clearNotifications()
 })
 
+// ── noticeToToast: the whole mapping contract ────────────────────────────────
 
-test('discards a notice with no text', () => {
+test('drops a notice with no text', () => {
   expect(noticeToToast(undefined)).toBeNull()
   expect(noticeToToast({ text: '' })).toBeNull()
   expect(noticeToToast({ text: '   ' })).toBeNull()
@@ -45,7 +42,7 @@ test('level maps to toast kind (warn → warning)', () => {
   expect(noticeToToast(usage({ level: 'success' }))?.kind).toBe('success')
 })
 
-test('unknown / missing level defaults to info', () => {
+test('unknown / missing level falls back to info', () => {
   expect(noticeToToast({ text: 'x', level: 'bogus' })?.kind).toBe('info')
   expect(noticeToToast({ text: 'x' })?.kind).toBe('info')
 })
@@ -77,6 +74,7 @@ test('the notice key is the toast id, falling back to id', () => {
 })
 
 test('the leading severity glyph is stripped from the toast message', () => {
+  // The toast renders a kind icon, so the message must not double up on a glyph.
   expect(noticeToToast(usage())?.message).toBe("You've used $110.00 of your $220.00 cap")
   expect(noticeToToast(usage({ level: 'error', text: '✕ Credit access paused' }))?.message).toBe('Credit access paused')
   expect(noticeToToast(usage({ level: 'success', text: '✓ Credit access restored' }))?.message).toBe(
@@ -85,6 +83,7 @@ test('the leading severity glyph is stripped from the toast message', () => {
 })
 
 test('the trailing "· detail" is split off as a secondary meta line, not inlined', () => {
+  // Detail-carrying notices split on the first ` · `.
   const paused = noticeToToast({
     key: 'credits.depleted',
     level: 'error',
@@ -94,10 +93,12 @@ test('the trailing "· detail" is split off as a secondary meta line, not inline
   expect(paused?.message).toBe('Credit access paused')
   expect(paused?.meta).toBe('run /topup to top up')
 
+  // grant_spent carries a `· detail` tail too.
   const grant = noticeToToast({ key: 'credits.grant_spent', level: 'info', text: '• Grant spent · $12.00 top-up left' })
   expect(grant?.message).toBe('Grant spent')
   expect(grant?.meta).toBe('$12.00 top-up left')
 
+  // The usage line has no middot → whole line is the message, no meta.
   const plain = noticeToToast(usage())
   expect(plain?.message).toBe("You've used $110.00 of your $220.00 cap")
   expect(plain?.meta).toBeUndefined()
@@ -110,6 +111,7 @@ test('splitMeta splits on the first space-middot-space only', () => {
   ])
   expect(splitMeta('Grant spent · $12.00 top-up left')).toEqual(['Grant spent', '$12.00 top-up left'])
   expect(splitMeta('Credit access restored')).toEqual(['Credit access restored', undefined])
+  // Interior middots after the first split stay in the meta.
   expect(splitMeta('a · b · c')).toEqual(['a', 'b · c'])
 })
 
@@ -118,14 +120,17 @@ test('stripGlyph removes only a single leading severity glyph', () => {
   expect(stripGlyph('⚠ warn')).toBe('warn')
   expect(stripGlyph('✕ paused')).toBe('paused')
   expect(stripGlyph('✓ ok')).toBe('ok')
+  // No leading glyph → unchanged; interior glyphs are preserved.
   expect(stripGlyph('Credits 50% used')).toBe('Credits 50% used')
   expect(stripGlyph('spent · $12.00 • top-up left')).toBe('spent · $12.00 • top-up left')
 })
 
+// ── noticeAccent: severity color ramp keyed off $used / $cap ─────────────────
 
 test('usageFraction derives $used / $cap from the notice text', () => {
   expect(usageFraction("You've used $15.00 of your $20.00 cap")).toBeCloseTo(0.75)
   expect(usageFraction("You've used $198.00 of your $220.00 cap")).toBeCloseTo(0.9)
+  // Fewer than two amounts, or a zero cap → no fraction.
   expect(usageFraction('Grant spent')).toBeNull()
   expect(usageFraction("You've used $5.00 of your $0.00 cap")).toBeNull()
   expect(usageFraction(undefined)).toBeNull()
@@ -158,8 +163,9 @@ test('noticeToToast attaches the band accent to the toast', () => {
   expect(noticeToToast(usage({ text: "• You've used $10.00 of your $20.00 cap" }))?.accentColor).toBeUndefined()
 })
 
+// ── show / clear: rendered through the notifications store ────────────────────
 
-test('showAgentNotice mounts and displays a toast; empty text maintains unchanged state', () => {
+test('showAgentNotice renders a toast; empty text is a no-op', () => {
   showAgentNotice(usage())
   expect($notifications.get()).toHaveLength(1)
   expect($notifications.get()[0]?.id).toBe('credits.usage')
@@ -193,6 +199,7 @@ test('clearAgentNotice dismisses only the matching key', () => {
   expect($notifications.get()).toHaveLength(1)
 })
 
+// ── nativeNoticeInput: only the urgent credit pair breaks through the OS ──────
 
 test('only credits.depleted and credits.restored map to a native notification', () => {
   expect(nativeNoticeInput(usage({ key: 'credits.usage' }), 'Credits')).toBeNull()

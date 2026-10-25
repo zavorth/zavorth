@@ -1,3 +1,16 @@
+/**
+ * Plugin-scoped i18n — the `ctx.storage` analog for locale bundles. A plugin
+ * ships its own strings and registers them under its id; it never edits core
+ * `en.ts`. Resolution mirrors the app translator: active locale → the plugin's
+ * own `en` bundle → the key itself. The active locale is always the app's
+ * (`display.language`) — plugins follow the user's choice, they don't own it.
+ *
+ * Two consumers, same shape as core (`useI18n` / `translateNow`):
+ *  - `usePluginI18n(id)` — reactive translator for React UI (re-renders on a
+ *    locale switch or a late bundle registration);
+ *  - `ctx.i18n.t` — module-level translator for handlers/stores (non-reactive).
+ */
+
 import { useStore } from '@nanostores/react'
 import { atom } from 'nanostores'
 import { useCallback } from 'react'
@@ -6,66 +19,80 @@ import { useI18n } from './context'
 import { getRuntimeI18nLocale, translateFrom } from './runtime'
 import type { Locale } from './types'
 
+/** A leaf message: a literal or an interpolator (`n => `${n} left``). */
 export type PluginMessageValue = string | ((...args: never[]) => string)
 
+/** A plugin's messages for one locale — nested trees allowed, addressed by
+ *  dot-path (`panel.title`). */
 export interface PluginMessages {
   [key: string]: PluginMessages | PluginMessageValue
 }
 
+/** Locale → messages. Keyed by the app's locales so autocomplete guides you;
+ *  a bundle for a locale the app can't select is simply never resolved. */
 export type PluginLocaleBundles = Partial<Record<Locale, PluginMessages>>
 
+/** Resolve `key` for this plugin against `args`; falls back to English, then
+ *  the raw key. */
 export type PluginTranslate = (key: string, ...args: unknown[]) => string
 
 export interface PluginI18n {
+  /** Merge locale bundles for this plugin (call once at `register`). Returns a
+   *  disposer that drops the plugin's bundles on unload/reload. */
   register: (bundles: PluginLocaleBundles) => () => void
+  /** Module-level translator against the app's active locale (mirrors
+   *  `translateNow`). Non-reactive — in React prefer `usePluginI18n`. */
   t: PluginTranslate
 }
 
-const pluginLocaleCatalog = new Map<string, Map<Locale, PluginMessages>>()
-const $catalogMutationVersion = atom(0)
+const registry = new Map<string, Map<Locale, PluginMessages>>()
 
-function isPlainObject(item: unknown): item is Record<string, unknown> {
-  return typeof item === 'object' && item !== null && !Array.isArray(item)
+/** Bumps whenever a plugin's bundles change, so React translators re-render on
+ *  a registration that lands after first paint. */
+const $version = atom(0)
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function mergeDeepMessages(base: PluginMessages, incoming: PluginMessages): PluginMessages {
-  const merged: PluginMessages = { ...base }
+function mergeMessages(base: PluginMessages, overrides: PluginMessages): PluginMessages {
+  const result: PluginMessages = { ...base }
 
-  for (const [key, value] of Object.entries(incoming)) {
-    const existing = merged[key]
-    merged[key] = isPlainObject(existing) && isPlainObject(value) ? mergeDeepMessages(existing, value) : value
+  for (const [key, value] of Object.entries(overrides)) {
+    const prev = result[key]
+    result[key] = isRecord(prev) && isRecord(value) ? mergeMessages(prev, value) : value
   }
 
-  return merged
+  return result
 }
 
 export function registerPluginLocales(pluginId: string, bundles: PluginLocaleBundles): () => void {
-  const localeTable = pluginLocaleCatalog.get(pluginId) ?? new Map<Locale, PluginMessages>()
-  pluginLocaleCatalog.set(pluginId, localeTable)
+  const byLocale = registry.get(pluginId) ?? new Map<Locale, PluginMessages>()
+  registry.set(pluginId, byLocale)
 
-  const bundleEntries = Object.entries(bundles) as [Locale, PluginMessages | undefined][]
-  for (let i = 0; i < bundleEntries.length; i += 1) {
-    const [locale, messages] = bundleEntries[i]
+  for (const [locale, messages] of Object.entries(bundles) as [Locale, PluginMessages | undefined][]) {
     if (!messages) {
       continue
     }
 
-    const previousMessages = localeTable.get(locale)
-    localeTable.set(locale, previousMessages ? mergeDeepMessages(previousMessages, messages) : messages)
+    const prev = byLocale.get(locale)
+    byLocale.set(locale, prev ? mergeMessages(prev, messages) : messages)
   }
 
-  $catalogMutationVersion.set($catalogMutationVersion.get() + 1)
+  $version.set($version.get() + 1)
 
   return () => {
-    pluginLocaleCatalog.delete(pluginId)
-    $catalogMutationVersion.set($catalogMutationVersion.get() + 1)
+    registry.delete(pluginId)
+    $version.set($version.get() + 1)
   }
 }
 
 export function translatePlugin(pluginId: string, locale: Locale, key: string, args: unknown[]): string {
-  return translateFrom(targetLocale => pluginLocaleCatalog.get(pluginId)?.get(targetLocale), locale, key, args)
+  return translateFrom(l => registry.get(pluginId)?.get(l), locale, key, args)
 }
 
+/** Build the `ctx.i18n` door for a plugin. `track` records the disposer so the
+ *  loader tears bundles down on unload (same lifecycle as `register`/`socket`). */
 export function createPluginI18n(pluginId: string, track: (dispose: () => void) => () => void): PluginI18n {
   return {
     register: bundles => track(registerPluginLocales(pluginId, bundles)),
@@ -73,10 +100,16 @@ export function createPluginI18n(pluginId: string, track: (dispose: () => void) 
   }
 }
 
+/** Reactive scoped translator for React UI. Re-renders on a locale switch or a
+ *  late bundle registration. Pass your plugin id (your default export's `id`). */
 export function usePluginI18n(pluginId: string): PluginTranslate {
   const { locale } = useI18n()
-  const version = useStore($catalogMutationVersion)
+  const version = useStore($version)
 
+  // `version` is the registry's change token and must key the translator's
+  // identity: memoized consumers (React.memo, React Compiler output) cache
+  // render slices on `t` itself, so a stable `t` over a mutated registry
+  // serves stale strings after a late bundle registration.
   return useCallback(
     (key: string, ...args: unknown[]) => translatePlugin(pluginId, locale, key, args),
     // eslint-disable-next-line react-hooks/exhaustive-deps

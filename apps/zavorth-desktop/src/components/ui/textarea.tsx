@@ -1,26 +1,23 @@
-/**
- * Zavorth Multiline Textarea Component.
- * Desktop form-control text area with tokenized borders and sizing.
- */
-
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
 import { type ControlVariantProps, controlVariants } from './control'
 
-export type TextareaProps = React.ComponentProps<'textarea'> & ControlVariantProps
-
-export function Textarea({ className, size, ...props }: TextareaProps): React.JSX.Element {
+function Textarea({ className, size, ...props }: React.ComponentProps<'textarea'> & ControlVariantProps) {
   return (
     <textarea
-      data-slot="textarea"
+      // Off by default for every consumer — these are code/config/prompt fields,
+      // not prose. Callers can re-enable per-instance by passing the prop.
       autoCapitalize="off"
       autoComplete="off"
       autoCorrect="off"
-      spellCheck={false}
       className={cn(controlVariants({ size }), 'min-h-16', className)}
+      data-slot="textarea"
+      spellCheck={false}
       {...props}
     />
   )
 }
+
+export { Textarea }

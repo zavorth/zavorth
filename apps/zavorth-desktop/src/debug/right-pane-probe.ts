@@ -1,6 +1,6 @@
 import type { RightPanePerfEvent, RightPanePerfSnapshot } from './right-pane-events'
 
-const RECOGNISED_EVENTS: RightPanePerfEvent[] = [
+const eventNames: RightPanePerfEvent[] = [
   'project-tree-render',
   'project-tree-row-render',
   'terminal-fit-active',
@@ -8,61 +8,51 @@ const RECOGNISED_EVENTS: RightPanePerfEvent[] = [
   'terminal-measure'
 ]
 
-const initializeEventTallies = (): Record<RightPanePerfEvent, number> => {
-  const result = {} as Record<RightPanePerfEvent, number>
-  for (const name of RECOGNISED_EVENTS) {
-    result[name] = 0
-  }
-  return result
-}
+const blankCounts = (): Record<RightPanePerfEvent, number> =>
+  Object.fromEntries(eventNames.map(name => [name, 0])) as Record<RightPanePerfEvent, number>
 
 if (typeof window !== 'undefined' && !window.__RIGHT_PANE_PERF__) {
-  let isTrackingActive = false
-  let eventCounts = initializeEventTallies()
-  let eventDetailsMap: RightPanePerfSnapshot['details'] = {}
-  let treeRowCounts: Record<string, number> = {}
+  let recording = false
+  let counts = blankCounts()
+  let details: RightPanePerfSnapshot['details'] = {}
+  let rows: Record<string, number> = {}
 
   window.__RIGHT_PANE_PERF__ = {
     clear: () => {
-      eventCounts = initializeEventTallies()
-      eventDetailsMap = {}
-      treeRowCounts = {}
+      counts = blankCounts()
+      details = {}
+      rows = {}
     },
-    mark: (event: RightPanePerfEvent, detail?: string) => {
-      if (!isTrackingActive) {
+    mark: (event, detail) => {
+      if (!recording) {
         return
       }
 
-      eventCounts[event] = (eventCounts[event] ?? 0) + 1
+      counts[event] += 1
 
       if (detail) {
-        let detailsForEvent = eventDetailsMap[event]
-        if (!detailsForEvent) {
-          detailsForEvent = {}
-          eventDetailsMap[event] = detailsForEvent
-        }
-        detailsForEvent[detail] = (detailsForEvent[detail] ?? 0) + 1
+        const eventDetails = details[event] ?? {}
+        eventDetails[detail] = (eventDetails[detail] ?? 0) + 1
+        details[event] = eventDetails
 
         if (event === 'project-tree-row-render') {
-          treeRowCounts[detail] = (treeRowCounts[detail] ?? 0) + 1
+          rows[detail] = (rows[detail] ?? 0) + 1
         }
       }
     },
     snapshot: (): RightPanePerfSnapshot => ({
-      counts: { ...eventCounts },
-      details: Object.fromEntries(
-        Object.entries(eventDetailsMap).map(([key, val]) => [key, { ...(val ?? {}) }])
-      ),
-      rows: { ...treeRowCounts }
+      counts: { ...counts },
+      details: Object.fromEntries(Object.entries(details).map(([event, eventDetails]) => [event, { ...eventDetails }])),
+      rows: { ...rows }
     }),
     start: () => {
-      eventCounts = initializeEventTallies()
-      eventDetailsMap = {}
-      treeRowCounts = {}
-      isTrackingActive = true
+      counts = blankCounts()
+      details = {}
+      rows = {}
+      recording = true
     },
     stop: () => {
-      isTrackingActive = false
+      recording = false
     }
   }
 }

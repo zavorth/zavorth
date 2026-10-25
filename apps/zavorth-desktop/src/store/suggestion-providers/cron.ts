@@ -2,58 +2,82 @@ import { requestComposerFocus, requestComposerInsert } from '@/app/chat/composer
 import { translateNow } from '@/i18n'
 import { registerDraftProvider } from '@/store/composer-suggestions'
 
-const RECURRENCE_PATTERN =
+/**
+ * Recurrence draft provider: the draft reads like a recurring task
+ * ("remind me every morning…", "check this daily"), so offer to schedule it
+ * as a cron job instead of a one-off message.
+ *
+ * Invoke prefixes the draft with an explicit scheduling instruction — the
+ * agent owns parsing the schedule and creating the job (cronjob tool); the
+ * pill only makes the intent unambiguous. Same reversible-edit contract as
+ * the skill pill: it touches the draft, nothing else, and stands down once
+ * the draft leads with the instruction it inserted.
+ */
+
+// Recurrence phrasing, deliberately narrow (VS Code lesson: high-precision
+// triggers over statistical ones). Whole-word, unicode boundaries; hyphen
+// counts as a word character so "weekly-report.pdf" stays quiet.
+// - "every <hour|morning|day|week|weekday|month|monday…>" (+ "every 2 hours")
+// - "daily" / "weekly" / "monthly" / "nightly" / "hourly"
+// - "each morning/day/week/…"
+// - a bare "remind me" is NOT a trigger — one-shot reminders are fine as
+//   normal messages.
+const RECURRENCE_RE =
   /(?<![\p{L}\p{N}-])(?:(?:every|each)\s+(?:\d+\s+)?(?:second|minute|hour|morning|afternoon|evening|night|day|weekday|week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?|daily|weekly|monthly|nightly|hourly)(?![\p{L}\p{N}-])/giu
 
-const STANDALONE_ADVERB_PATTERN = /^(daily|weekly|monthly|nightly|hourly)$/i
+// A bare frequency adverb immediately followed by a Capitalized word is a
+// proper noun ("the Daily Prophet", "Weekly Standup notes"), not a schedule.
+// Checked in code because the regex's `i` flag case-folds \p{Lu} inside the
+// pattern (making "please" read as capitalized).
+const ADVERB_RE = /^(daily|weekly|monthly|nightly|hourly)$/i
 
-export function matchRecurrence(inputText: string): string | null {
-  for (const matchResult of inputText.matchAll(RECURRENCE_PATTERN)) {
-    const matchedPhrase = matchResult[0]
+/** Pure matcher, exported for tests: the recurrence phrase that fired, or
+ *  null. The pill tooltip shows it, same attribution rule as every source. */
+export function matchRecurrence(text: string): string | null {
+  for (const match of text.matchAll(RECURRENCE_RE)) {
+    const phrase = match[0]
 
-    if (
-      STANDALONE_ADVERB_PATTERN.test(matchedPhrase) &&
-      /^\s+\p{Lu}/u.test(inputText.slice(matchResult.index + matchedPhrase.length))
-    ) {
+    if (ADVERB_RE.test(phrase) && /^\s+\p{Lu}/u.test(text.slice(match.index + phrase.length))) {
       continue
     }
 
-    return matchedPhrase
+    return phrase
   }
 
   return null
 }
 
 registerDraftProvider('cron', async ({ text }) => {
-  const getCronCopy = (key: string, ...args: unknown[]) =>
-    translateNow(`composer.cronSuggestions.${key}`, ...args)
-  const trimmedInput = text.trimStart()
+  const copy = (key: string, ...args: unknown[]) => translateNow(`composer.cronSuggestions.${key}`, ...args)
+  const trimmed = text.trimStart()
 
-  if (trimmedInput.startsWith('/') || trimmedInput.toLowerCase().startsWith(getCronCopy('prefix').toLowerCase())) {
+  // Already a slash command, or already carrying the instruction we insert —
+  // stand down.
+  if (trimmed.startsWith('/') || trimmed.toLowerCase().startsWith(copy('prefix').toLowerCase())) {
     return []
   }
 
-  const detectedPhrase = matchRecurrence(text)
+  const phrase = matchRecurrence(text)
 
-  if (!detectedPhrase) {
+  if (!phrase) {
     return []
   }
 
   return [
     {
-      doneLabel: getCronCopy('done'),
-      doneTip: getCronCopy('doneTip'),
+      doneLabel: copy('done'),
+      doneTip: copy('doneTip'),
       icon: 'calendar',
       id: 'schedule',
       invoke: async () => {
-        requestComposerInsert(getCronCopy('prefix'), { mode: 'prefix' })
+        requestComposerInsert(copy('prefix'), { mode: 'prefix' })
         requestComposerFocus()
       },
-      label: getCronCopy('label'),
+      label: copy('label'),
       provider: 'cron',
-      tip: getCronCopy('tip', detectedPhrase),
-      workingLabel: getCronCopy('label'),
-      workingTip: getCronCopy('tip', detectedPhrase)
+      tip: copy('tip', phrase),
+      workingLabel: copy('label'),
+      workingTip: copy('tip', phrase)
     }
   ]
 })

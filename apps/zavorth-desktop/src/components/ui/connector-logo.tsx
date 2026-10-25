@@ -4,6 +4,9 @@ import { cn } from '@/lib/utils'
 import { AvatarChip, monogramFor } from './avatar-chip'
 import { Favicon } from './favicon'
 
+/** The least a mark needs: something to name it, and somewhere a logo might
+ *  live. Structural on purpose — a caller's richer connector type satisfies
+ *  this without the visual layer knowing that type exists. */
 export interface ConnectorLogoSubject {
   docs?: string
   homepage?: string
@@ -12,12 +15,23 @@ export interface ConnectorLogoSubject {
   url?: null | string
 }
 
-const EXCLUDED_HOST_PATTERNS =
+/** Hosts whose favicon would name the wrong thing: a bridge published on
+ *  GitHub is not GitHub, and a package page is not the product. */
+const NOT_A_LOGO =
   /(^|\.)(github\.com|githubusercontent\.com|gitlab\.com|bitbucket\.org|npmjs\.com|pypi\.org|readthedocs\.io)$/
 
-const isLocalLoopbackAddress = (host: string): boolean =>
+const isLoopback = (host: string) =>
   host === 'localhost' || host === '::1' || /^127\./.test(host) || /^(10|192\.168)\./.test(host)
 
+/**
+ * Where to read this subject's mark from.
+ *
+ * The product's own site first (the only source that is certainly the right
+ * logo), then the endpoint it talks to — `mcp.linear.app` is Linear — then
+ * vendor docs, which for most entries is `docs.stripe.com` and friends.
+ * Nothing for a private or loopback host: there is no logo out there to find,
+ * and asking would announce an internal hostname.
+ */
 export function connectorLogoSource(subject: ConnectorLogoSubject): string {
   for (const candidate of [subject.homepage, subject.url, subject.docs]) {
     if (!candidate) {
@@ -27,36 +41,37 @@ export function connectorLogoSource(subject: ConnectorLogoSubject): string {
     try {
       const { hostname, origin } = new URL(candidate)
 
-      if (!EXCLUDED_HOST_PATTERNS.test(hostname) && !isLocalLoopbackAddress(hostname)) {
+      if (!NOT_A_LOGO.test(hostname) && !isLoopback(hostname)) {
+        // The origin, never the path: the icon lives on the site, and this
+        // way a not-yet-connected endpoint is never fetched just to draw a
+        // logo.
         return origin
       }
     } catch {
-      // Ignore invalid URL candidate strings
+      // Not a URL (a bare repo path, a note) — nothing to read a mark from.
     }
   }
 
   return ''
 }
 
-export function ConnectorLogo({
-  className,
-  connector
-}: {
-  className?: string
-  connector: ConnectorLogoSubject
-}) {
-  const displayLabel = connector.title || connector.name
-  const brandIdentifier = brandFor(connector.name)
-  const resolvedOrigin = brandIdentifier ? '' : connectorLogoSource(connector)
+/**
+ * A connector's mark, resolved as far as it goes.
+ *
+ * Curated brand glyph → the product's own favicon → the monogram every other
+ * unknown name in the app falls back to. The middle rung is what keeps the
+ * long tail from all looking alike: a curated icon set is a couple dozen names
+ * and a public registry is thousands, so something we ship no icon for still
+ * arrives wearing its own logo.
+ */
+export function ConnectorLogo({ className, connector }: { className?: string; connector: ConnectorLogoSubject }) {
+  const label = connector.title || connector.name
+  const brand = brandFor(connector.name)
+  const site = brand ? '' : connectorLogoSource(connector)
 
   return (
-    <AvatarChip
-      brand={brandIdentifier}
-      className={cn(resolvedOrigin && 'overflow-hidden', className)}
-      name={displayLabel}
-      title={connector.title}
-    >
-      {resolvedOrigin ? <Favicon fallback={monogramFor(displayLabel)} url={resolvedOrigin} /> : undefined}
+    <AvatarChip brand={brand} className={cn(site && 'overflow-hidden', className)} name={label} title={connector.title}>
+      {site ? <Favicon fallback={monogramFor(label)} url={site} /> : undefined}
     </AvatarChip>
   )
 }

@@ -102,7 +102,7 @@ describe('ZavorthMnemosQueryService', () => {
     const snapshot = service.query({ query: 'password memory', topK: 1 });
     const serialized = JSON.stringify(snapshot);
 
-    expect(serialized).toContain('[REDACTED_SECRET]');
+    expect(serialized).toContain('[redacted-secret]');
     expect(serialized).not.toContain('do-not-leak-value');
   });
 

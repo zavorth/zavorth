@@ -225,93 +225,29 @@
     /* box-shadow: 0 0 0 0.5px var(--border-weak-base); */
   }
 
-  /* Rich Glass Tables */
-  .zv-glass-table-wrapper {
-    position: relative;
-    margin: 24px 0;
-    border: 1px solid var(--border-weaker-base, rgba(255, 255, 255, 0.1));
-    border-radius: var(--radius-md, 8px);
-    background: rgba(13, 20, 36, 0.4);
-    backdrop-filter: blur(12px);
-    overflow: hidden;
-  }
-
-  .zv-glass-table-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-    padding: 6px 10px;
-    background: rgba(255, 255, 255, 0.02);
-    border-bottom: 1px solid var(--border-weaker-base, rgba(255, 255, 255, 0.08));
-  }
-
-  .zv-glass-table-pill {
-    padding: 2px 8px;
-    font-size: 11px;
-    font-family: var(--font-family-sans);
-    color: var(--text-weak, #94a3b8);
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .zv-glass-table-pill:hover {
-    color: var(--text-strong, #f8fafc);
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.2);
-  }
-
+  /* Tables */
   table {
     width: 100%;
     border-collapse: collapse;
-    margin: 0;
+    margin: 24px 0;
     font-size: var(--font-size-base);
-    display: table;
+    display: block;
     overflow-x: auto;
   }
 
   th,
   td {
-    border-bottom: 1px solid var(--border-weaker-base, rgba(255, 255, 255, 0.07));
-    padding: 10px 14px;
+    /* Minimal borders for structure, matching TUI "lines" roughly but keeping it web-clean */
+    border-bottom: 1px solid var(--border-weaker-base);
+    padding: 12px;
     text-align: left;
-    vertical-align: middle;
+    vertical-align: top;
   }
 
   th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--surface-base, #0d1424);
-    backdrop-filter: blur(8px);
-    color: var(--text-strong, #f8fafc);
-    font-weight: var(--font-weight-medium, 500);
-    border-bottom: 1px solid var(--border-weak-base, rgba(255, 255, 255, 0.15));
-    cursor: pointer;
-    user-select: none;
-    transition: background-color 0.15s ease;
-  }
-
-  th:hover {
-    background: rgba(255, 255, 255, 0.06);
-  }
-
-  th .zv-sort-indicator {
-    display: inline-block;
-    margin-left: 6px;
-    font-size: 10px;
-    color: var(--text-accent, #f5b51b);
-    opacity: 0.8;
-  }
-
-  tbody tr:nth-child(even) {
-    background: rgba(255, 255, 255, 0.02);
-  }
-
-  tbody tr:hover {
-    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-strong);
+    font-weight: var(--font-weight-medium);
+    border-bottom: 1px solid var(--border-weak-base);
   }
 
   /* Images */

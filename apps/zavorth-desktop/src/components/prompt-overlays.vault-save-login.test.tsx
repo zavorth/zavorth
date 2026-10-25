@@ -1,7 +1,3 @@
-/**
- * Test suite: PromptOverlaysVaultSaveLogin
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -32,6 +28,10 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+// The "save this login" card is the zero-setup path: the pair answers the `vault.save_login`
+// server request as one JSON value (the frame rides the socket the request arrived on, never
+// the ambient gateway), the password field is masked, and Save is disabled until both fields
+// are filled.
 it('answers the vault.save_login server request with identifier + password as one JSON value', async () => {
   $profiles.set([{ name: 'owner' }, { name: 'profile-b' }] as never)
   setSessionOwnerHint('session-a', { connectionId: 'conn-1', profile: 'owner' })

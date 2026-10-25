@@ -1,21 +1,21 @@
 import type { AgentRunExecutionOptions } from './AgentRunService.js';
-import { ChannelFormattingService, type ChannelMessagePlatform } from '../../../../domain/channels/application/formatting/ChannelFormattingService.js';
-import { resolveOutboundCharLimitOverride } from '../../../../domain/channels/application/formatting/ChannelMessageLimitDirectory.js';
-import { ChannelMeshOnboardingGate } from '../../../../domain/channels/application/onboarding/ChannelMeshOnboardingGate.js';
-import { TypingHeartbeat } from '../../../../domain/channels/application/presence/TypingHeartbeat.js';
-import type { ChannelPolicyManager } from '../../../../domain/channels/application/policies/ChannelPolicyManager.js';
+import { ChannelFormattingService, type ChannelMessagePlatform } from '../../../../channels/formatting/ChannelFormattingService.js';
+import { resolveOutboundCharLimitOverride } from '../../../../channels/formatting/ChannelMessageLimitDirectory.js';
+import { ChannelMeshOnboardingGate } from '../../../../channels/onboarding/ChannelMeshOnboardingGate.js';
+import { TypingHeartbeat } from '../../../../channels/presence/TypingHeartbeat.js';
+import type { ChannelPolicyManager } from '../../../../channels/policies/ChannelPolicyManager.js';
 import {
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
   supportsSurfacePromptCardEdits,
-} from '../../../../domain/channels/application/capabilities/SurfaceCapabilityGate.js';
+} from '../../../../channels/capabilities/SurfaceCapabilityGate.js';
 import { formatChannelApprovalString } from '../../../../services/localization/channelApprovalStrings.js';
 import {
   buildOutboundReplyEditEvent,
   buildOutboundReplyEvent,
   buildOutboundTypingEvent,
   type CanonicalChannelPlatform,
-} from '../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
+} from '../../../../channels/contracts/ChannelMessageContract.js';
 import { resolveChannelSurfaceOps } from '../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceOpsAdapter.js';
 import type { ApprovalMenuRegistrationOptions } from '../../../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import type { ApprovalCoordinator } from '../../../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js';

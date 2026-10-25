@@ -1,4 +1,4 @@
-import { TypingHeartbeat } from '../../../../../src/domain/channels/application/presence/TypingHeartbeat.js';
+import { TypingHeartbeat } from '../../../../../src/channels/presence/TypingHeartbeat.js';
 
 function createDeferredActionLog() {
   const calls: number[] = [];

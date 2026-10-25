@@ -3,7 +3,7 @@ import {
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
   supportsSurfacePromptCardEdits,
-} from '../../../../../src/domain/channels/application/capabilities/SurfaceCapabilityGate.js';
+} from '../../../../../src/channels/capabilities/SurfaceCapabilityGate.js';
 import {
   registerSurfaceProfile,
   resetSurfaceProfileRegistryForTests,

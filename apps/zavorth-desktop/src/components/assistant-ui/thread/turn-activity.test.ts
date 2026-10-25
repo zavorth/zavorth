@@ -1,7 +1,8 @@
-/**
- * Test suite: TurnActivity
- * Sovereign Zavorth Desktop Verification Contract
- */
+// The transcript's activity row has to account for every second the app spends
+// claiming to work. Before this, it ran off a text-length signature and only
+// deferred to the tail part, so it went silent — and stopped counting — in the
+// gaps: between a tool result landing and the next call arriving, and while a
+// hoisted tool that renders nothing was in flight.
 import { describe, expect, it } from 'vitest'
 
 import { activitySignature, toolNarratesWait } from './turn-activity'
@@ -16,6 +17,9 @@ const call = (toolName: string, settled: boolean) => ({
 
 describe('activitySignature', () => {
   it('changes when a tool call lands its result', () => {
+    // The result MUTATES the existing part: same part count, same text. A
+    // signature blind to it reads the finished call as more of the same
+    // silence, so the gap after it gets dated from when the call started.
     expect(activitySignature([text('working'), call('terminal', false)])).not.toBe(
       activitySignature([text('working'), call('terminal', true)])
     )
@@ -59,6 +63,8 @@ describe('toolNarratesWait', () => {
   })
 
   it('defers to a call in flight even when a later part follows it', () => {
+    // Tail-part-only detection missed this: a turn that starts prose while a
+    // call is still running showed the row under the tool's own timer.
     expect(toolNarratesWait([call('terminal', false), text('meanwhile')])).toBe(true)
   })
 })

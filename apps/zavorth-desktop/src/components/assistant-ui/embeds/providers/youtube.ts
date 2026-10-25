@@ -2,7 +2,8 @@ import { bareHost, type EmbedMatcher } from './types'
 
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/
 
-function parseStartTimeToSeconds(value: string | null): number | undefined {
+// `t`/`start` accept either raw seconds ("90") or the "1m30s" form.
+function startSeconds(value: string | null): number | undefined {
   if (!value) {
     return undefined
   }
@@ -12,11 +13,13 @@ function parseStartTimeToSeconds(value: string | null): number | undefined {
   }
 
   const match = value.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/)
+
   if (!match || !match[0]) {
     return undefined
   }
 
   const seconds = Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0)
+
   return seconds > 0 ? seconds : undefined
 }
 
@@ -42,7 +45,9 @@ export const youtube: EmbedMatcher = url => {
   }
 
   const params = new URLSearchParams({ modestbranding: '1', rel: '0' })
-  const start = parseStartTimeToSeconds(url.searchParams.get('t') || url.searchParams.get('start'))
+
+  const start = startSeconds(url.searchParams.get('t') || url.searchParams.get('start'))
+
   if (start) {
     params.set('start', String(start))
   }

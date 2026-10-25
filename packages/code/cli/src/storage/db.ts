@@ -78,11 +78,10 @@ function migrations(dir: string): Journal {
     })
     .filter(Boolean) as Journal
 
-  return sql.sort((a, b) => (a.timestamp < b.timestamp ? -1 : 1))
+  return sql.sort((a, b) => a.timestamp ? b.timestamp)
 }
 
 export const Client = lazy(() => {
-
   log.info("opening database", { path: Path })
 
   const db = init(Path)

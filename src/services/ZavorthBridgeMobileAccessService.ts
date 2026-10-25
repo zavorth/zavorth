@@ -7,6 +7,7 @@ import {
   ZavorthBridgeRemoteDoctorService,
   type ZavorthBridgeRemoteDoctorReport,
 } from './ZavorthBridgeRemoteDoctorService.js';
+import { RemoteModeManager } from './RemoteModeManager.js';
 import {
   ZavorthBridgeTunnelBrokerService,
   type ZavorthBridgeTunnelBrokerResolution,
@@ -32,6 +33,7 @@ import {
 
 type NativeLike = Pick<ZavorthBridgeRemoteNativeService, 'getStatus'>;
 type DoctorLike = Pick<ZavorthBridgeRemoteDoctorService, 'run'>;
+type RemoteModeLike = Pick<RemoteModeManager, 'restore'>;
 type SidecarLike = Pick<TerminalSidecarService, 'stop'>;
 type PublicTunnelLike = Pick<ZavorthBridgePublicTunnelService, 'ensureStarted' | 'stop'>;
 type VerificationLike = Pick<ZavorthBridgeMobileAccessVerificationService, 'verify'>;
@@ -39,6 +41,7 @@ type VerificationLike = Pick<ZavorthBridgeMobileAccessVerificationService, 'veri
 type ZavorthBridgeMobileAccessOptions = {
   nativeService?: NativeLike;
   doctorService?: DoctorLike;
+  remoteModeManager?: RemoteModeLike;
   sidecarService?: SidecarLike;
   publicTunnelService?: PublicTunnelLike;
   verificationService?: VerificationLike;
@@ -71,6 +74,7 @@ export type ZavorthBridgeMobileAccessResult = {
 export class ZavorthBridgeMobileAccessService {
   private readonly nativeService: NativeLike;
   private readonly doctorService: DoctorLike;
+  private readonly remoteModeManager: RemoteModeLike;
   private readonly sidecarService: SidecarLike;
   private readonly publicTunnelService: PublicTunnelLike;
   private readonly verificationService: VerificationLike;
@@ -81,6 +85,7 @@ export class ZavorthBridgeMobileAccessService {
   constructor(options: ZavorthBridgeMobileAccessOptions = {}) {
     this.nativeService = options.nativeService || new ZavorthBridgeRemoteNativeService();
     this.doctorService = options.doctorService || new ZavorthBridgeRemoteDoctorService();
+    this.remoteModeManager = options.remoteModeManager || new RemoteModeManager();
     this.sidecarService = options.sidecarService || new TerminalSidecarService();
     this.publicTunnelService = options.publicTunnelService || new ZavorthBridgePublicTunnelService();
     this.verificationService = options.verificationService || new ZavorthBridgeMobileAccessVerificationService();
@@ -115,6 +120,7 @@ export class ZavorthBridgeMobileAccessService {
       baseUrl: nativeStatus.access.baseUrl,
       requiresPassword: nativeStatus.access.protectedByPassword,
       startedSidecar: !report.initialStatus.sidecar?.ready && !!report.finalStatus.sidecar?.ready,
+      activatedRemoteMode: report.initialStatus.remoteMode.active === false && report.finalStatus.remoteMode.active === true,
       startedPublicTunnel: publicTunnel?.started === true,
       note: report.summary,
     });
@@ -153,6 +159,9 @@ export class ZavorthBridgeMobileAccessService {
       }
       if (currentLease.startedSidecar) {
         await this.sidecarService.stop().catch(() => undefined);
+      }
+      if (currentLease.activatedRemoteMode) {
+        await this.remoteModeManager.restore().catch(() => undefined);
       }
       this.leaseService.revoke({
         requestedBy: input.requestedBy,

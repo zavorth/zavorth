@@ -51,7 +51,7 @@ function ruleFilesExist() {
     'src/services/UniversalSkillExpansionService.ts',
     'scripts/zavorth-universal-skill-expansion.ts',
     'scripts/zavorth-universal-skill-expansion-check.mjs',
-    'tests/services/UniversalSkillExpansionService.test.ts',
+    'tests/domain/ecosystem/application/services/UniversalSkillExpansionService.test.ts',
     'docs/README.md',
     'package.json',
   ];

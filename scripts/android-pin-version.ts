@@ -135,7 +135,8 @@ export function pinAndroidVersion(params: CliOptions): PinAndroidVersionResult {
     : null;
   const packageVersion = gatewayVersion?.packageVersion ?? null;
   const nextVersion =
-    gatewayVersion?.pinnedAndroidVersion ??     normalizePinnedAndroidVersion(params.explicitVersion ?? "");
+    gatewayVersion?.pinnedAndroidVersion ??
+    normalizePinnedAndroidVersion(params.explicitVersion ?? "");
   const nextVersionCode =
     params.explicitVersionCode === null
       ? (gatewayVersion?.versionCode ?? canonicalAndroidVersionCode(nextVersion))
@@ -193,9 +194,17 @@ export async function main(argv: string[]): Promise<number> {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const exitCode = await main(process.argv.slice(2));
-  if (exitCode !== 0) {
-    process.exit(exitCode);
-  }
+const invokedAsScript =
+  typeof require !== "undefined" && typeof module !== "undefined" && require.main === module;
+if (invokedAsScript) {
+  main(process.argv.slice(2))
+    .then((exitCode) => {
+      if (exitCode !== 0) {
+        process.exitCode = exitCode;
+      }
+    })
+    .catch((error: unknown) => {
+      process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+      process.exitCode = 1;
+    });
 }

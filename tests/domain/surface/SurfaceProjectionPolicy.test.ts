@@ -8,15 +8,12 @@ import {
 } from '../../../src/domain/surface/application/surface-projection/index.js';
 import {
   CLI_SURFACE_PROFILE,
+  DISCORD_SURFACE_PROFILE,
   RICH_SELECT_SURFACE_PROFILE,
+  SIGNAL_SURFACE_PROFILE,
+  TELEGRAM_SURFACE_PROFILE,
   resolveSurfaceProfileForChannel,
 } from '../../../src/domain/surface/application/surface-affordance/index.js';
-
-// Channel surfaces are declared by their plugins and adopted at registration.
-// Resolve them at run time instead of snapshotting at import.
-const TELEGRAM_SURFACE_PROFILE = resolveSurfaceProfileForChannel('telegram');
-const DISCORD_SURFACE_PROFILE = resolveSurfaceProfileForChannel('discord');
-const SIGNAL_SURFACE_PROFILE = resolveSurfaceProfileForChannel('signal');
 import {
   buildAgentPermissionSemanticCard,
   buildAgentPermissionCallbackData,

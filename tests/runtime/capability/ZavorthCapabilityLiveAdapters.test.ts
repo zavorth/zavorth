@@ -1,7 +1,7 @@
 import {
   GoogleMailCapabilityProvider,
   MsGraphCapabilityProvider,
-} from '../../../src/shared/runtime/capability/ZavorthCapabilityLiveAdapters';
+} from '../../../src/runtime/capability/ZavorthCapabilityLiveAdapters.js';
 import { ZavorthCapabilityRuntime } from '../../../src/runtime/capability/ZavorthCapabilityRuntime.js';
 
 import { ZavorthRuntimeSecureIntegrationService } from '../../../src/services/ZavorthRuntimeSecureIntegrationService.js';

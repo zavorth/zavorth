@@ -188,9 +188,7 @@ export class ToolRehearsalService {
   private readonly semantics = new ToolExecutionSemantics();
   private readonly budgetGuard = new ToolChainBudgetGuard({
     maxToolCalls: 12,
-    // One round per call: the S5 wiring made system tools agent-visible, so
-    // the realistic chain grew past the pre-S5 round cap of 4.
-    maxToolRounds: 12,
+    maxToolRounds: 4,
     maxDangerousToolCalls: 4,
     requireApprovalForDangerousTools: true,
   });

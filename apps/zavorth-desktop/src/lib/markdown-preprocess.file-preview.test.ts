@@ -1,7 +1,3 @@
-/**
- * Test suite: MarkdownPreprocessFilePreview
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { normalizeFilePreviewMath } from '@/lib/markdown-preprocess'
@@ -29,10 +25,11 @@ describe('normalizeFilePreviewMath', () => {
   })
 
   it('normalizes latex delimiters to dollar math', () => {
+    // `\(…\)` and `\[…\]` are rewritten to `$…$` / `$$…$$` so remark-math parses them.
     expect(normalizeFilePreviewMath('A formula \\(x + 1\\) inline.')).toBe('A formula $x + 1$ inline.')
   })
 
-  it('leaves ```math fences untouched (rehype mounts and displays language-math directly)', () => {
+  it('leaves ```math fences untouched (rehype renders language-math directly)', () => {
     const input = ['```math', 'E = mc^2', '```'].join('\n')
 
     expect(normalizeFilePreviewMath(input)).toBe(input)
@@ -43,6 +40,8 @@ describe('normalizeFilePreviewMath', () => {
 
     const output = normalizeFilePreviewMath(input)
 
+    // A chat message would autolink the URL and strip the [3] citation marker;
+    // a file's prose must stay verbatim.
     expect(output).toBe(input)
   })
 

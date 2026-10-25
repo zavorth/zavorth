@@ -1,3 +1,6 @@
+// Pure derivation for the assistant message's "N files changed" card: fold a
+// turn's file-edit tool parts into one row per file. No React/DOM.
+
 import {
   countDiffLineStats,
   fileEditBasename,
@@ -10,7 +13,9 @@ import { type ToolResultMetadata, toolResultRecord } from '@/lib/tool-result-met
 
 export interface ChangedFile {
   added: number
+  /** Basename, for the row label. */
   name: string
+  /** Path exactly as the tool reported it (absolute or repo-relative). */
   path: string
   removed: number
 }
@@ -23,8 +28,13 @@ interface ChangedFilePart {
   type?: unknown
 }
 
+/**
+ * One row per file the turn edited, in first-touched order, with the +/- of
+ * every edit to that file summed. Only landed edits with a diff count: a call
+ * still running has no result, and a failed one changed nothing.
+ */
 export function deriveChangedFiles(parts: readonly unknown[]): ChangedFile[] {
-  const fileMap = new Map<string, ChangedFile>()
+  const byPath = new Map<string, ChangedFile>()
 
   for (const raw of parts) {
     const part = (raw ?? {}) as ChangedFilePart
@@ -40,26 +50,22 @@ export function deriveChangedFiles(parts: readonly unknown[]): ChangedFile[] {
       continue
     }
 
-    const resolvedPath = fileEditPath(parseMaybeObject(part.args), result)
-    if (!resolvedPath) {
+    const path = fileEditPath(parseMaybeObject(part.args), result)
+
+    if (!path) {
       continue
     }
 
     const stats = countDiffLineStats(diff)
-    const existing = fileMap.get(resolvedPath)
+    const existing = byPath.get(path)
 
     if (existing) {
       existing.added += stats.added
       existing.removed += stats.removed
     } else {
-      fileMap.set(resolvedPath, {
-        added: stats.added,
-        name: fileEditBasename(resolvedPath),
-        path: resolvedPath,
-        removed: stats.removed
-      })
+      byPath.set(path, { added: stats.added, name: fileEditBasename(path), path, removed: stats.removed })
     }
   }
 
-  return [...fileMap.values()]
+  return [...byPath.values()]
 }

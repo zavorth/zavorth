@@ -3,265 +3,268 @@ export type TodoStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled'
 export interface TodoItem {
   content: string
   id: string
+  /** Optional id of another item — renders this as a nested subtask. */
   parent?: string
   status: TodoStatus
 }
 
+/** One item from a `merge: true` write. Content is optional so a status-only
+ *  patch still applies to an existing row. */
 export interface TodoPatch {
   content?: string
   id: string
   status: TodoStatus
 }
 
-const ALL_VALID_STATUSES: readonly TodoStatus[] = ['pending', 'in_progress', 'completed', 'cancelled']
+const STATUSES: readonly TodoStatus[] = ['pending', 'in_progress', 'completed', 'cancelled']
 
-export const isTodoToolName = (toolName: unknown): boolean => toolName === 'todo_list' || toolName === 'todo'
+/** The task tool is `todo_list` on the wire since the core-tool rename; `todo`
+ *  survives as the legacy alias in stored transcripts and older backends. */
+export const isTodoToolName = (name: unknown): boolean => name === 'todo_list' || name === 'todo'
 
-const isObjectRecord = (val: unknown): val is Record<string, unknown> =>
-  Boolean(val && typeof val === 'object' && !Array.isArray(val))
+const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v))
+const isStatus = (v: unknown): v is TodoStatus => (STATUSES as readonly string[]).includes(v as string)
 
-const isValidStatus = (val: unknown): val is TodoStatus =>
-  (ALL_VALID_STATUSES as readonly string[]).includes(val as string)
-
-function parseItemsFromRawArray(array: unknown[]): TodoItem[] {
-  return array.flatMap(item => {
-    if (!isObjectRecord(item) || !isValidStatus(item.status)) {
-      return []
-    }
-
-    const itemId = String(item.id ?? '').trim()
-    const contentText = String(item.content ?? '').trim()
-    const parentId = String(item.parent ?? '').trim()
-
-    return itemId && contentText
-      ? [
-          {
-            content: contentText,
-            id: itemId,
-            status: item.status,
-            ...(parentId && parentId !== itemId ? { parent: parentId } : {})
-          }
-        ]
-      : []
-  })
-}
-
-function parsePatchesFromRawArray(array: unknown[]): TodoPatch[] {
-  return array.flatMap(item => {
-    if (!isObjectRecord(item) || !isValidStatus(item.status)) {
+function parseArray(value: unknown[]): TodoItem[] {
+  return value.flatMap(item => {
+    if (!isRecord(item) || !isStatus(item.status)) {
       return []
     }
 
     const id = String(item.id ?? '').trim()
+    const content = String(item.content ?? '').trim()
+    const parent = String(item.parent ?? '').trim()
+
+    return id && content ? [{ content, id, status: item.status, ...(parent && parent !== id ? { parent } : {}) }] : []
+  })
+}
+
+function parsePatchArray(value: unknown[]): TodoPatch[] {
+  return value.flatMap(item => {
+    if (!isRecord(item) || !isStatus(item.status)) {
+      return []
+    }
+
+    const id = String(item.id ?? '').trim()
+
     if (!id) {
       return []
     }
 
     const content = String(item.content ?? '').trim()
+
     return content ? [{ content, id, status: item.status }] : [{ id, status: item.status }]
   })
 }
 
-function parseTodosInternal(val: unknown, currentDepth: number): TodoItem[] | null {
-  if (currentDepth > 2) {
+function parse(value: unknown, depth: number): null | TodoItem[] {
+  if (depth > 2) {
     return null
   }
 
-  if (Array.isArray(val)) {
-    return parseItemsFromRawArray(val)
+  if (Array.isArray(value)) {
+    return parseArray(value)
   }
 
-  if (typeof val === 'string' && val.trim()) {
+  if (typeof value === 'string' && value.trim()) {
     try {
-      return parseTodosInternal(JSON.parse(val), currentDepth + 1)
+      return parse(JSON.parse(value), depth + 1)
     } catch {
       return null
     }
   }
 
-  if (isObjectRecord(val) && Object.hasOwn(val, 'todos')) {
-    return parseTodosInternal(val.todos, currentDepth + 1)
+  if (isRecord(value) && Object.hasOwn(value, 'todos')) {
+    return parse(value.todos, depth + 1)
   }
 
   return null
 }
 
-export const parseTodos = (val: unknown): TodoItem[] | null => parseTodosInternal(val, 0)
+export const parseTodos = (value: unknown): null | TodoItem[] => parse(value, 0)
 
+/** DFS order of a (possibly nested) todo list: [item, depth] pairs, parents
+ *  before children. Dangling/cyclic parents degrade to depth 0. */
 export function todoTree(todos: readonly TodoItem[]): [TodoItem, number][] {
-  const allIds = new Set(todos.map(t => t.id))
-  const childrenMap = new Map<string, TodoItem[]>()
-  const rootItems: TodoItem[] = []
+  const ids = new Set(todos.map(t => t.id))
+  const kids = new Map<string, TodoItem[]>()
+  const roots: TodoItem[] = []
 
-  for (const item of todos) {
-    if (item.parent && allIds.has(item.parent) && item.parent !== item.id) {
-      let list = childrenMap.get(item.parent)
-      if (!list) {
-        list = []
-        childrenMap.set(item.parent, list)
-      }
-      list.push(item)
+  for (const t of todos) {
+    if (t.parent && ids.has(t.parent) && t.parent !== t.id) {
+      const list = kids.get(t.parent) ?? []
+      list.push(t)
+      kids.set(t.parent, list)
     } else {
-      rootItems.push(item)
+      roots.push(t)
     }
   }
 
-  const flattenedResult: [TodoItem, number][] = []
-  const visitedIds = new Set<string>()
+  const out: [TodoItem, number][] = []
+  const seen = new Set<string>()
 
-  const traverseDfs = (node: TodoItem, depth: number) => {
-    if (visitedIds.has(node.id)) {
+  const walk = (item: TodoItem, depth: number) => {
+    if (seen.has(item.id)) {
       return
     }
 
-    visitedIds.add(node.id)
-    flattenedResult.push([node, depth])
+    seen.add(item.id)
+    out.push([item, depth])
 
-    for (const child of childrenMap.get(node.id) ?? []) {
-      traverseDfs(child, depth + 1)
+    for (const kid of kids.get(item.id) ?? []) {
+      walk(kid, depth + 1)
     }
   }
 
-  for (const root of rootItems) {
-    traverseDfs(root, 0)
+  for (const root of roots) {
+    walk(root, 0)
   }
 
-  for (const item of todos) {
-    if (!visitedIds.has(item.id)) {
-      visitedIds.add(item.id)
-      flattenedResult.push([item, 0])
+  // Cycle members never reach a root — append them flat so nothing is lost.
+  for (const t of todos) {
+    if (!seen.has(t.id)) {
+      seen.add(t.id)
+      out.push([t, 0])
     }
   }
 
-  return flattenedResult
+  return out
 }
 
-function parsePatchInternal(val: unknown, depth: number): TodoPatch[] | null {
+function parsePatch(value: unknown, depth: number): null | TodoPatch[] {
   if (depth > 2) {
     return null
   }
 
-  if (Array.isArray(val)) {
-    return parsePatchesFromRawArray(val)
+  if (Array.isArray(value)) {
+    return parsePatchArray(value)
   }
 
-  if (typeof val === 'string' && val.trim()) {
+  if (typeof value === 'string' && value.trim()) {
     try {
-      return parsePatchInternal(JSON.parse(val), depth + 1)
+      return parsePatch(JSON.parse(value), depth + 1)
     } catch {
       return null
     }
   }
 
-  if (isObjectRecord(val) && Object.hasOwn(val, 'todos')) {
-    return parsePatchInternal(val.todos, depth + 1)
+  if (isRecord(value) && Object.hasOwn(value, 'todos')) {
+    return parsePatch(value.todos, depth + 1)
   }
 
   return null
 }
 
-export const parseTodoPatch = (val: unknown): TodoPatch[] | null => parsePatchInternal(val, 0)
+export const parseTodoPatch = (value: unknown): null | TodoPatch[] => parsePatch(value, 0)
 
-export const todoArgsWantMerge = (args: unknown): boolean => isObjectRecord(args) && args.merge === true
+export const todoArgsWantMerge = (args: unknown): boolean => isRecord(args) && args.merge === true
 
+/** Same as TodoStore.write(merge=True): update by id, append new items. */
 export function mergeTodoItems(current: readonly TodoItem[], patch: readonly TodoPatch[]): TodoItem[] {
-  const mergedList = current.map(item => ({ ...item }))
-  const positionById = new Map(mergedList.map((item, index) => [item.id, index]))
+  const next = current.map(item => ({ ...item }))
+  const indexById = new Map(next.map((item, index) => [item.id, index]))
 
-  for (const patchItem of patch) {
-    const existingIndex = positionById.get(patchItem.id)
+  for (const item of patch) {
+    const index = indexById.get(item.id)
 
-    if (existingIndex === undefined) {
-      mergedList.push({
-        content: patchItem.content?.trim() || '(no description)',
-        id: patchItem.id,
-        status: patchItem.status
-      })
-      positionById.set(patchItem.id, mergedList.length - 1)
+    if (index === undefined) {
+      next.push({ content: item.content?.trim() || '(no description)', id: item.id, status: item.status })
+      indexById.set(item.id, next.length - 1)
+
       continue
     }
 
-    if (patchItem.content) {
-      mergedList[existingIndex].content = patchItem.content
+    if (item.content) {
+      next[index].content = item.content
     }
 
-    mergedList[existingIndex].status = patchItem.status
+    next[index].status = item.status
   }
 
-  return mergedList
+  return next
 }
 
+/** Live tool event to the next list. `payload.todos` / `result` is the full
+ *  store, so replace. `args` with `merge: true` patches by id so a status-only
+ *  start event does not wipe the rest of the checklist. */
 export function nextTodosFromToolEvent(
   current: readonly TodoItem[],
   payload: { args?: unknown; arguments?: unknown; result?: unknown; todos?: unknown }
-): TodoItem[] | null {
-  const directResult = parseTodos(payload.todos) ?? parseTodos(payload.result)
-  if (directResult) {
-    return directResult
+): null | TodoItem[] {
+  const fromResult = parseTodos(payload.todos) ?? parseTodos(payload.result)
+
+  if (fromResult) {
+    return fromResult
   }
 
-  const argumentsPayload = payload.args ?? payload.arguments
+  const args = payload.args ?? payload.arguments
 
-  if (todoArgsWantMerge(argumentsPayload)) {
-    const parsedPatch = parseTodoPatch(argumentsPayload)
-    return parsedPatch && parsedPatch.length > 0 ? mergeTodoItems(current, parsedPatch) : null
+  if (todoArgsWantMerge(args)) {
+    const patch = parseTodoPatch(args)
+
+    return patch && patch.length > 0 ? mergeTodoItems(current, patch) : null
   }
 
-  return parseTodos(argumentsPayload)
+  return parseTodos(args)
 }
 
-function parseRevisionInternal(val: unknown, depth: number): number | null {
+function parseRevision(value: unknown, depth: number): null | number {
   if (depth > 2) {
     return null
   }
 
-  if (typeof val === 'string' && val.trim()) {
+  if (typeof value === 'string' && value.trim()) {
     try {
-      return parseRevisionInternal(JSON.parse(val), depth + 1)
+      return parseRevision(JSON.parse(value), depth + 1)
     } catch {
       return null
     }
   }
 
-  if (!isObjectRecord(val)) {
+  if (!isRecord(value)) {
     return null
   }
 
-  if (typeof val.revision === 'number' && Number.isSafeInteger(val.revision) && val.revision >= 0) {
-    return val.revision
+  if (typeof value.revision === 'number' && Number.isSafeInteger(value.revision) && value.revision >= 0) {
+    return value.revision
   }
 
-  return Object.hasOwn(val, 'result') ? parseRevisionInternal(val.result, depth + 1) : null
+  return Object.hasOwn(value, 'result') ? parseRevision(value.result, depth + 1) : null
 }
 
-export const parseTodoRevision = (val: unknown): number | null => parseRevisionInternal(val, 0)
+export const parseTodoRevision = (value: unknown): null | number => parseRevision(value, 0)
 
-export function todosFromMessageContent(content: unknown): TodoItem[] | null {
+/** Latest parseable todo list from one message's aui content parts (tool-call
+ *  parts named `todo`; live parts carry `todos`, hydrated ones args/result). */
+export function todosFromMessageContent(content: unknown): null | TodoItem[] {
   if (!Array.isArray(content)) {
     return null
   }
 
-  let latestFound: TodoItem[] | null = null
+  let latest: null | TodoItem[] = null
 
   for (const part of content) {
-    if (!isObjectRecord(part) || part.type !== 'tool-call' || !isTodoToolName(part.toolName)) {
+    if (!isRecord(part) || part.type !== 'tool-call' || !isTodoToolName(part.toolName)) {
       continue
     }
 
     const parsed = parseTodos(part.todos) ?? parseTodos(part.result) ?? parseTodos(part.args)
+
     if (parsed !== null) {
-      latestFound = parsed
+      latest = parsed
     }
   }
 
-  return latestFound
+  return latest
 }
 
-export function latestSessionTodos(messages: readonly { parts?: unknown }[]): TodoItem[] | null {
+/** Current todo state for a whole transcript — the last list wins. */
+export function latestSessionTodos(messages: readonly { parts?: unknown }[]): null | TodoItem[] {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const list = todosFromMessageContent(messages[i]?.parts)
-    if (list !== null) {
-      return list
+    const todos = todosFromMessageContent(messages[i]?.parts)
+
+    if (todos !== null) {
+      return todos
     }
   }
 

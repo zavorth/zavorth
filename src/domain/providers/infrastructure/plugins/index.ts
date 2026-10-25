@@ -1,7 +1,9 @@
 import { registerBatch } from './PluginLoader.js';
 import type { ProviderPlugin, ProviderPluginDeclaration, ProviderPluginFactory } from './ProviderPlugin.js';
+import type { ProviderPlugin as CanonicalProviderPlugin } from '../plugin/ProviderPluginSeam.js';
 
 export type { ProviderPlugin, ProviderPluginDeclaration, ProviderPluginFactory };
+export type { CanonicalProviderPlugin };
 export { registerPlugin, registerBatch, loadDiskProviderPlugins, loadDiskChannelPlugins } from './PluginLoader.js';
 
 import gemini from './gemini.plugin.js';
@@ -36,7 +38,7 @@ import oracle from './oracle.plugin.js';
 import samsung from './samsung.plugin.js';
 import apple from './apple.plugin.js';
 
-const builtinPlugins: ProviderPlugin[] = [
+const builtinPlugins: CanonicalProviderPlugin[] = [
   gemini, deepseek, openai, groq, xai, mistral, cerebras, together,
   openrouter, minimax, qwen, opencode, anthropicDirect, anthropicVertex,
   bedrockClaude, googleGenai, geminiInteractions, aigateway, ollama,

@@ -75,7 +75,7 @@ const MEMBER_DESCRIPTORS: MemberDescriptor[] = [
     id: 'web',
     label: 'Zavorth Control / Web',
     preferredOrder: 0,
-    gatewayTarget: 'apps/zavorth-control-vite-shell',
+    gatewayTarget: 'src/ai-gateway/app/(zavorthControl)/control',
     requiredEnvKeys: [],
     allowlistEnvKeys: [],
     capabilities: {
@@ -115,7 +115,7 @@ const MEMBER_DESCRIPTORS: MemberDescriptor[] = [
     id: 'telegram',
     label: 'Telegram',
     preferredOrder: 2,
-    gatewayTarget: 'src/domain/channels/infrastructure/plugins/telegram',
+    gatewayTarget: 'src/domain/channels/infrastructure/transports/telegram',
     requiredEnvKeys: ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_ALLOWED_USER_IDS'],
     allowlistEnvKeys: ['TELEGRAM_ALLOWED_USER_IDS', 'TELEGRAM_ALLOWED_CHAT_IDS'],
     capabilities: {
@@ -136,7 +136,7 @@ const MEMBER_DESCRIPTORS: MemberDescriptor[] = [
     id: 'discord',
     label: 'Discord',
     preferredOrder: 3,
-    gatewayTarget: 'src/domain/channels/infrastructure/plugins/discord/DiscordGateway.ts',
+    gatewayTarget: 'src/domain/channels/infrastructure/transports/discord/DiscordGateway.ts',
     requiredEnvKeys: ['DISCORD_BOT_TOKEN'],
     allowlistEnvKeys: ['DISCORD_ALLOWED_GUILD_IDS', 'DISCORD_ALLOWED_CHANNEL_IDS'],
     capabilities: {
@@ -160,7 +160,7 @@ const MEMBER_DESCRIPTORS: MemberDescriptor[] = [
     id: 'slack',
     label: 'Slack',
     preferredOrder: 4,
-    gatewayTarget: 'src/domain/channels/infrastructure/plugins/slack/SlackGateway.ts',
+    gatewayTarget: 'src/domain/channels/infrastructure/transports/slack/SlackGateway.ts',
     requiredEnvKeys: ['SLACK_BOT_TOKEN'],
     allowlistEnvKeys: ['SLACK_ALLOWED_CHANNEL_IDS'],
     capabilities: {

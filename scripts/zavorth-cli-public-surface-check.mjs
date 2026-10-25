@@ -93,7 +93,7 @@ function publicDocsAreClean() {
     'docs/zavorth-cli.md',
     'docs/operations.md',
     'docs/product/quickstart-developer.md',
-    'docs/product/troubleshooting-guiado.md',
+    'docs/product/guided-troubleshooting.md',
     'docs/README.md',
     'docs/node-mesh-live-native.md',
     'docs/terminal-backends.md',

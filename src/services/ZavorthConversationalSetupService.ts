@@ -758,7 +758,7 @@ function redactSecret(value: string | null): string | null {
   let result = value;
   for (const pattern of SECRET_PATTERNS) {
     pattern.lastIndex = 0;
-    result = result.replace(pattern, '[REDACTED_SECRET]');
+    result = result.replace(pattern, '[redacted-secret]');
   }
   return result;
 }

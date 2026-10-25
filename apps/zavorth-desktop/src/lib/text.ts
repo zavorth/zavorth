@@ -1,47 +1,45 @@
-/**
- * Zavorth String & Search Utilities.
- * Unified text transformation and query matching helpers across the workbench.
- */
+// Canonical text micro-helpers. Do not redefine these per-page.
 
-export function asText(input: unknown): string {
-  if (typeof input === 'string') return input
-  if (input === null || input === undefined) return ''
-  return String(input)
-}
+export const asText = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v))
 
-export function includesQuery(source: unknown, query: string): boolean {
-  return asText(source).toLowerCase().includes(query)
-}
+export const includesQuery = (v: unknown, q: string) => asText(v).toLowerCase().includes(q)
 
-export function prettyName(identifier: string): string {
-  return identifier
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, letter => letter.toUpperCase())
-}
+export const prettyName = (v: string) => v.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 
-export function normalize(value: unknown): string {
-  return asText(value).trim().toLowerCase()
-}
+/** Search-key normalization: the exact `value.trim().toLowerCase()` idiom that
+ *  was hand-written at ~30 filter/lookup sites. */
+export const normalize = (v: unknown): string => asText(v).trim().toLowerCase()
 
-export function capitalize(content: string): string {
-  if (!content) return ''
-  return content.charAt(0).toUpperCase() + content.slice(1)
-}
+/** Uppercase the first character, leave the rest. Matches the
+ *  `s.charAt(0).toUpperCase() + s.slice(1)` idiom (empty-safe). */
+export const capitalize = (v: string): string => (v ? v.charAt(0).toUpperCase() + v.slice(1) : v)
 
-export function firstStringField(record: Record<string, unknown>, candidateKeys: readonly string[]): string {
-  for (const key of candidateKeys) {
-    const candidate = record[key]
-    if (typeof candidate === 'string' && candidate.trim()) {
-      return candidate.trim()
+/** First non-empty string among `keys`, trimmed. For reading tool args and
+ *  results, where the key carrying the interesting value varies by tool. */
+export const firstStringField = (record: Record<string, unknown>, keys: readonly string[]): string => {
+  for (const key of keys) {
+    const value = record[key]
+
+    if (typeof value === 'string' && value.trim()) {
+      return value.trim()
     }
   }
+
   return ''
 }
 
-export function searchFold(raw: unknown): string {
-  return asText(raw).toLowerCase().replace(/[-_.]/g, ' ')
+/** Search-equivalence fold: separators (`-`, `_`, `.`) and case stop matter —
+ *  `qwen3.8-flash`, `Qwen3.8 Flash` and `qwen3 8_flash` all fold to the same
+ *  string. One char in, one char out (length preserved), so highlight ranges
+ *  computed on folded text index the ORIGINAL text unchanged. Model ids use
+ *  hyphens, display names use spaces, quants use underscores — a picker search
+ *  must not care. Filter and highlight MUST call this on BOTH sides; a fold on
+ *  only one is what made hyphen queries match without ever highlighting. */
+export function searchFold(v: unknown): string {
+  return asText(v).toLowerCase().replace(/[-_.]/g, ' ')
 }
 
-export function foldIncludes(candidateText: unknown, queryText: unknown): boolean {
-  return searchFold(candidateText).includes(searchFold(queryText))
+/** `searchFold` + substring: the one matcher every searchable picker uses. */
+export function foldIncludes(text: unknown, query: unknown): boolean {
+  return searchFold(text).includes(searchFold(query))
 }

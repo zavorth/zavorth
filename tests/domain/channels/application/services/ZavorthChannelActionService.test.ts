@@ -1,8 +1,8 @@
 import { ZavorthChannelActionService } from '../../../../../src/domain/channels/application/services/ZavorthChannelActionService.js';
 import { getChannelSetupGuidanceRegistry } from '../../../../../src/domain/channels/application/setup-guidance/ChannelSetupGuidanceRegistry.js';
-import { slackSetupGuidance } from '../../../../../src/domain/channels/infrastructure/plugins/slack/slackSetupGuidance.js';
-import { whatsappSetupGuidance } from '../../../../../src/domain/channels/infrastructure/plugins/whatsapp/whatsappSetupGuidance.js';
-import { instagramSetupGuidance } from '../../../../../src/domain/channels/infrastructure/plugins/instagram/instagramSetupGuidance.js';
+import { slackSetupGuidance } from '../../../../../src/domain/channels/infrastructure/transports/slack/slackSetupGuidance.js';
+import { whatsappSetupGuidance } from '../../../../../src/domain/channels/infrastructure/transports/whatsapp/whatsappSetupGuidance.js';
+import { instagramSetupGuidance } from '../../../../../src/domain/channels/infrastructure/transports/instagram/instagramSetupGuidance.js';
 
 // The action service consults per-channel setup guidance declared by each
 // channel's own transport; register the declarations this suite exercises.

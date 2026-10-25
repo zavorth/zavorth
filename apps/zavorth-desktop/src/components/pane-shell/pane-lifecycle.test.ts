@@ -1,7 +1,3 @@
-/**
- * Test suite: PaneLifecycle
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { emptyPaneLifecycleState, reconcilePaneLifecycle } from './pane-lifecycle'

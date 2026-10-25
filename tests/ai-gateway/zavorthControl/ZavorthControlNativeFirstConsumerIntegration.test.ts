@@ -14,7 +14,6 @@ import {
 const PAUSE_DOC = 'docs/external-executor-secret-provisioning.md';
 const PROJECTION = 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthControlRuntimeProjection.ts';
 const PROJECTION_INDEX = 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/index.ts';
-const ZAVORTH_CONTROL_INDEX = 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/index.ts';
 const RAW_GATEWAY_TOKEN_ASSIGNMENT_PATTERN = new RegExp(
   'EXTERNAL_EXECUTOR_GATEWAY_TOKEN' + '=(?!present-redacted|<redacted-local-secret>)[^\\s`]+',
 );
@@ -38,7 +37,6 @@ describe('ZavorthControl native-first consumer integration', () => {
     expect(read(PROJECTION)).toContain('ZavorthControlNativeFirstConsumerIntegration/v1');
     expect(read(PROJECTION)).toContain('buildZavorthControlNativeFirstRuntimeProjection');
     expect(read(PROJECTION_INDEX)).toContain('buildZavorthControlNativeFirstRuntimeProjection');
-    expect(read(ZAVORTH_CONTROL_INDEX)).toContain('buildZavorthControlNativeFirstRuntimeProjection');
   });
 
   it('builds a ZavorthControl runtime projection from native registries by default', () => {

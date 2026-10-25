@@ -1,12 +1,12 @@
-/**
- * Test suite: MarkdownBlocks
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { parseMarkdownIntoBlocks } from '@assistant-ui/react-streamdown'
 import { describe, expect, it } from 'vitest'
 
 import { parseMarkdownIntoBlocksCached } from './markdown-blocks'
 
+// The contract: streaming through the cached splitter (one call per growing
+// prefix, exactly how Streamdown calls it per flush) must produce, at every
+// step, the same blocks as a fresh full lex of that prefix. Byte equality —
+// a divergence would change what the memoized block renderer paints.
 
 const CORPUS = `# Heading
 
@@ -49,6 +49,7 @@ Final paragraph after everything, long enough to stream in pieces so the tail
 block keeps getting reinterpreted while earlier blocks stay settled.
 `
 
+// Deterministic PRNG so failures reproduce.
 function mulberry32(seed: number) {
   let a = seed
 
@@ -62,10 +63,12 @@ function mulberry32(seed: number) {
   }
 }
 
+// Push the text past the cache MIN_LENGTH thresholds so the incremental
+// path actually engages.
 const LONG_CORPUS = Array.from({ length: 6 }, () => CORPUS).join('\n')
 
 describe('parseMarkdownIntoBlocksCached', () => {
-  it('conforms to a full lex at every random streaming cut (property)', () => {
+  it('matches a full lex at every random streaming cut (property)', () => {
     for (let seed = 1; seed <= 5; seed++) {
       const rand = mulberry32(seed)
       let cursor = 0
@@ -79,7 +82,7 @@ describe('parseMarkdownIntoBlocksCached', () => {
     }
   })
 
-  it('conforms to a full lex when streaming token-by-token through a fence boundary', () => {
+  it('matches a full lex when streaming token-by-token through a fence boundary', () => {
     const base = `${'settled paragraph one.\n\n'.repeat(100)}opening a fence now:\n`
     const tail = '```js\nconst a = 1\nconst b = 2\n```\n\nafter the fence\n'
 
@@ -96,30 +99,52 @@ describe('parseMarkdownIntoBlocksCached', () => {
     expect(blocks.join('')).toBe(LONG_CORPUS)
   })
 
-  it('defaults to a full lex for non-append rewrites (edit / branch swap)', () => {
+  it('falls back to a full lex for non-append rewrites (edit / branch swap)', () => {
     const grown = `${LONG_CORPUS}\n\nappended tail paragraph`
     parseMarkdownIntoBlocksCached(grown)
 
+    // A REWRITE that shares no prefix lineage must still be correct.
     const rewritten = `completely different start\n\n${LONG_CORPUS.slice(500)}`
 
     expect(parseMarkdownIntoBlocksCached(rewritten)).toEqual(parseMarkdownIntoBlocks(rewritten))
   })
 
-  it('conforms to a full lex when a trailing setext underline merges the previous block (regression)', () => {
+  it('matches a full lex when a trailing setext underline merges the previous block (regression)', () => {
+    // A trailing `-`/`=` line is a setext underline of the block ABOVE it, so
+    // appending to it can retroactively merge the previous parse's LAST TWO
+    // blocks into one. Cached `"…#e\n5\n-"` lexes to [ …, "#e\n", "5\n-" ], but
+    // grown to `"…#e\n5\n-p2=kj:c"` collapses `#e`/`5\n-` into one block. The
+    // old boundary dropped only the single last content block, so it reused a
+    // `"#e\n"` block that no longer exists. `blocks.join('') === text` still
+    // holds for the wrong split, so the reconstruction guard cannot catch it.
+    // The settled prefix pushes the text past the append-cache threshold so
+    // the incremental path actually engages.
     const settled = 'settled line paragraph text.\n\n'.repeat(80)
     const prev = `${settled}#e\n5\n-`
     const grown = `${prev}p2=kj:c`
 
+    // Seed the append cache with `prev`, then grow it — the exact two-call
+    // sequence a streaming flush produces.
     parseMarkdownIntoBlocksCached(prev)
 
     expect(parseMarkdownIntoBlocksCached(grown)).toEqual(parseMarkdownIntoBlocks(grown))
   })
 
-  it('conforms to a full lex at every char-level streaming cut over noisy markdown (property fuzz)', () => {
+  // 12 seeds × 500 growing prefixes is ~6000 full+cached lexes; it first trips
+  // the pre-fix boundary at seed 11 / step 257, so the workload can't shrink
+  // without gutting the guard. The work is bounded but exceeds one test's 5s
+  // default budget, so raise the timeout rather than weaken the coverage.
+  it('matches a full lex at every char-level streaming cut over noisy markdown (property fuzz)', () => {
+    // Character-level append fuzz over the markdown control alphabet — the
+    // harness that surfaced the setext-underline merge above. Growing a single
+    // lineage one small chunk at a time keeps `startsWith` lineage intact so
+    // the incremental path runs on nearly every step; each prefix must
+    // deep-equal a fresh full lex.
     const alphabet = '\n `#*-_>[]()|~:=abcdefghijklmnopqrstuvwxyz0123456789'
 
     for (let seed = 1; seed <= 12; seed++) {
       const rand = mulberry32(seed)
+      // Seed past the append-cache threshold so the incremental path engages.
       let text = `seed ${seed}\n\n`.repeat(180)
 
       for (let step = 0; step < 500; step++) {

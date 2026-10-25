@@ -17,14 +17,17 @@ const SocialEmbedRenderer = lazy(() => import('./social-embed'))
 const SpotifyEmbedRenderer = lazy(() => import('./spotify-embed'))
 const YouTubeEmbedRenderer = lazy(() => import('./youtube-embed'))
 
-function computeIntrinsicHeight(descriptor: EmbedDescriptor): number {
+function intrinsicHeight(descriptor: EmbedDescriptor): number {
   if (descriptor.aspectRatio) {
     return Math.round((descriptor.maxWidth ?? 640) / descriptor.aspectRatio)
   }
+
   return descriptor.height ?? 320
 }
 
-function LazyEmbedComponent({ descriptor }: { descriptor: EmbedDescriptor }) {
+function LazyRenderer({ descriptor }: { descriptor: EmbedDescriptor }) {
+  // X and Instagram load their official blockquote script in-document. The tweet
+  // check also narrows the union to FrameEmbed for the iframe renderers below.
   if (descriptor.renderer === 'tweet' || descriptor.provider === 'instagram') {
     return <SocialEmbedRenderer descriptor={descriptor} />
   }
@@ -43,17 +46,22 @@ function LazyEmbedComponent({ descriptor }: { descriptor: EmbedDescriptor }) {
 export function UrlEmbed({ descriptor }: { descriptor: EmbedDescriptor }) {
   const mode = useStore($embedMode)
   const allowed = useStore($embedAllowed)
-  const [hasLoaded, setHasLoaded] = useState(false)
+  const [loaded, setLoaded] = useState(false)
 
+  // Privacy gate: don't reach out to the provider until consented. `off` keeps
+  // it a plain link; otherwise the placeholder shows until "Load" (this embed)
+  // or "Always allow" / global `always` permits the fetch.
   if (mode === 'off') {
     return <PrettyLink className="wrap-anywhere" href={descriptor.sourceUrl} />
   }
 
-  const isConsented = mode === 'always' || hasLoaded || allowed.includes(descriptor.provider)
+  const consented = mode === 'always' || loaded || allowed.includes(descriptor.provider)
   const aspect = descriptor.aspectRatio
 
-  const embedStyle: CSSProperties = {
-    containIntrinsicSize: `auto ${computeIntrinsicHeight(descriptor)}px`,
+  // Ratio embeds cap WIDTH off the ratio so height tops out at the cap while
+  // scaling. Non-ratio embeds own their own height (measured / fixed).
+  const style: CSSProperties = {
+    containIntrinsicSize: `auto ${intrinsicHeight(descriptor)}px`,
     contentVisibility: 'auto',
     ...(aspect
       ? { width: `min(${descriptor.maxWidth ?? 640}px, 100%, calc(${EMBED_MAX_H} * ${aspect}))` }
@@ -61,14 +69,14 @@ export function UrlEmbed({ descriptor }: { descriptor: EmbedDescriptor }) {
   }
 
   return (
-    <span className="group/embed my-2 block overflow-hidden rounded-lg" data-slot="aui_embed-card" style={embedStyle}>
+    <span className="group/embed my-2 block overflow-hidden rounded-lg" data-slot="aui_embed-card" style={style}>
       <RichBoundary fallback={<EmbedFail label={descriptor.label} />} resetKey={descriptor.id}>
-        {isConsented ? (
+        {consented ? (
           <Suspense fallback={null}>
-            <LazyEmbedComponent descriptor={descriptor} />
+            <LazyRenderer descriptor={descriptor} />
           </Suspense>
         ) : (
-          <EmbedFacade descriptor={descriptor} onLoad={() => setHasLoaded(true)} />
+          <EmbedFacade descriptor={descriptor} onLoad={() => setLoaded(true)} />
         )}
       </RichBoundary>
     </span>

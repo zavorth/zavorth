@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ReleaseUxWizardService } from '../src/services/ReleaseUxWizardService.js';
+import { ReleaseUxWizardService } from '../src/domain/governance/infrastructure/release/ReleaseUxWizardService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

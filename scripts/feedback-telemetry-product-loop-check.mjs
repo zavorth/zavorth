@@ -12,7 +12,7 @@ const rules = [
     label: 'Feedback Telemetry files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/FeedbackTelemetryProductLoopService.ts',
+      'src/domain/execution/infrastructure/agent/FeedbackTelemetryProductLoopService.ts',
       'src/presentation/cli//ZavorthCliFeedbackTelemetryProductLoopRenderer.ts',
       'tests/runtime/agent/FeedbackTelemetryProductLoopService.test.ts',
       'tests/runtime/agent/AgentRunServiceFeedbackTelemetryProductLoop.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'feedback-product-loop-contract',
     label: 'Feedback Telemetry Product Loop contract exists',
     target: 'FeedbackTelemetryProductLoopService links public sync and feedback telemetry with opt-in-only policy',
-    files: ['src/runtime/agent/FeedbackTelemetryProductLoopService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/FeedbackTelemetryProductLoopService.ts'],
     needles: [
       'FEEDBACK_TELEMETRY_PRODUCT_LOOP_CONTRACT_VERSION',
       '2026-05-04.feedback-telemetry',

@@ -20,14 +20,11 @@ export const CRON_ROUTE = '/cron'
 export const PROFILES_ROUTE = '/profiles'
 export const AGENTS_ROUTE = '/agents'
 export const STARMAP_ROUTE = '/starmap'
-export const WORKBENCH_ROUTE = '/workbench'
-export const CAPABILITIES_ROUTE = '/capabilities'
 
 export type AppView =
   | 'session-import'
   | 'agents'
   | 'artifacts'
-  | 'capabilities'
   | 'chat'
   | 'command-center'
   | 'cron'
@@ -42,13 +39,11 @@ export type AppView =
   | 'skills'
   | 'starmap'
   | 'webhooks'
-  | 'workbench'
 
 export type AppRouteId =
   | 'session-import'
   | 'agents'
   | 'artifacts'
-  | 'capabilities'
   | 'command-center'
   | 'cron'
   | 'messaging'
@@ -58,7 +53,6 @@ export type AppRouteId =
   | 'skills'
   | 'starmap'
   | 'webhooks'
-  | 'workbench'
 
 export interface AppRoute {
   id: AppRouteId
@@ -78,9 +72,7 @@ export const APP_ROUTES = [
   { id: 'cron', path: CRON_ROUTE, view: 'cron' },
   { id: 'profiles', path: PROFILES_ROUTE, view: 'profiles' },
   { id: 'agents', path: AGENTS_ROUTE, view: 'agents' },
-  { id: 'starmap', path: STARMAP_ROUTE, view: 'starmap' },
-  { id: 'workbench', path: WORKBENCH_ROUTE, view: 'workbench' },
-  { id: 'capabilities', path: CAPABILITIES_ROUTE, view: 'capabilities' }
+  { id: 'starmap', path: STARMAP_ROUTE, view: 'starmap' }
 ] as const satisfies readonly AppRoute[]
 
 const APP_VIEW_BY_PATH = new Map<string, AppView>(APP_ROUTES.map(route => [route.path, route.view]))

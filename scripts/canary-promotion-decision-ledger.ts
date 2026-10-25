@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { CanaryPromotionDecisionLedgerService } from '../src/services/CanaryPromotionDecisionLedgerService.js';
+import { CanaryPromotionDecisionLedgerService } from '../src/domain/governance/infrastructure/release/CanaryPromotionDecisionLedgerService.js';
 
 const asJson = process.argv.includes('--json');
 const requireLedgerReady = process.argv.includes('--require-ledger-ready');

@@ -1,7 +1,3 @@
-/**
- * Test suite: LayoutDismissedProjects
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { filterVisibleProjects } from './layout'
@@ -11,7 +7,7 @@ const explicit = (id: string) => ({ id, isAuto: false as const })
 const home = { id: '__home__' }
 
 describe('filterVisibleProjects', () => {
-  it('discards dismissed autos and keeps explicit + home + undismissed', () => {
+  it('drops dismissed autos and keeps explicit + home + undismissed', () => {
     const tree = [explicit('p_shop'), auto('/www/otl-theme'), auto('/www/keep'), home]
     expect(filterVisibleProjects(tree, ['/www/otl-theme', '/www/other']).map(p => p.id)).toEqual([
       'p_shop',
@@ -20,7 +16,8 @@ describe('filterVisibleProjects', () => {
     ])
   })
 
-  it('disregards dismiss ids that hit an explicit project', () => {
+  it('ignores dismiss ids that hit an explicit project', () => {
+    // List is auto-only by construction; still don't let a stale id hide a real row.
     const tree = [explicit('p_real'), auto('/www/gone')]
     expect(filterVisibleProjects(tree, ['p_real', '/www/gone']).map(p => p.id)).toEqual(['p_real'])
   })

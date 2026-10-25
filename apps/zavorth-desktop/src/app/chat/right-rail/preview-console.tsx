@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import type { CSSProperties, MutableRefObject, PointerEvent as ReactPointerEvent, ReactElement, RefObject } from 'react'
+import type { CSSProperties, MutableRefObject, PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import { useEffect, useMemo, useRef } from 'react'
 
 import { requestComposerInsert } from '@/app/chat/composer/focus'
@@ -12,54 +12,58 @@ import { notify } from '@/store/notifications'
 
 import type { ConsoleEntry, PreviewConsoleState } from './preview-console-state'
 
-const LOG_LEVEL_NAMES: Record<number, string> = {
+const consoleLevelLabel: Record<number, string> = {
   0: 'log',
   1: 'info',
   2: 'warn',
   3: 'error'
 }
 
-const LOG_LEVEL_STYLES: Record<number, string> = {
+const consoleLevelClass: Record<number, string> = {
   0: 'text-foreground',
   1: 'text-sky-700 dark:text-sky-300',
   2: 'text-amber-700 dark:text-amber-300',
   3: 'text-destructive'
 }
 
-const SCROLL_PIN_THRESHOLD_PX = 24
-const RESIZE_HEADER_MIN_HEIGHT_PX = 32
+const CONSOLE_BOTTOM_THRESHOLD = 24
+const CONSOLE_HEADER_HEIGHT = 32
 
-export function compactUrl(sourceValue: string): string {
+export function compactUrl(value: string): string {
   try {
-    const parsed = new URL(sourceValue)
-    if (parsed.protocol === 'file:') {
-      return decodeURIComponent(parsed.pathname)
+    const url = new URL(value)
+
+    if (url.protocol === 'file:') {
+      return decodeURIComponent(url.pathname)
     }
-    return `${parsed.host}${parsed.pathname}${parsed.search}`
+
+    return `${url.host}${url.pathname}${url.search}`
   } catch {
-    return sourceValue
+    return value
   }
 }
 
-export function formatLogLine(entry: ConsoleEntry): string {
-  const prefix = `[${LOG_LEVEL_NAMES[entry.level] || 'log'}]`
-  const suffix = entry.source ? ` (${compactUrl(entry.source)}${entry.line ? `:${entry.line}` : ''})` : ''
-  return `${prefix} ${entry.message}${suffix}`.trim()
+export function formatLogLine(log: ConsoleEntry): string {
+  const head = `[${consoleLevelLabel[log.level] || 'log'}]`
+  const tail = log.source ? ` (${compactUrl(log.source)}${log.line ? `:${log.line}` : ''})` : ''
+
+  return `${head} ${log.message}${tail}`.trim()
 }
 
 export function formatConsoleEntries(entries: ConsoleEntry[]): string {
   return entries.map(formatLogLine).join('\n')
 }
 
-export function isNearConsoleBottom(container: HTMLDivElement | null): boolean {
-  if (!container) {
+export function isNearConsoleBottom(element: HTMLDivElement | null): boolean {
+  if (!element) {
     return true
   }
-  return container.scrollHeight - container.scrollTop - container.clientHeight <= SCROLL_PIN_THRESHOLD_PX
+
+  return element.scrollHeight - element.scrollTop - element.clientHeight <= CONSOLE_BOTTOM_THRESHOLD
 }
 
-export function clampConsoleHeight(heightValue: number): number {
-  return Math.max(heightValue, RESIZE_HEADER_MIN_HEIGHT_PX)
+export function clampConsoleHeight(value: number): number {
+  return Math.max(value, CONSOLE_HEADER_HEIGHT)
 }
 
 interface ConsoleRowProps {
@@ -70,9 +74,9 @@ interface ConsoleRowProps {
   selected: boolean
 }
 
-function ConsoleRow({ copyText, log, onSend, onToggleSelect, selected }: ConsoleRowProps): ReactElement {
+function ConsoleRow({ copyText, log, onSend, onToggleSelect, selected }: ConsoleRowProps) {
   const { t } = useI18n()
-  const consoleTranslations = t.preview.console
+  const copy = t.preview.console
 
   return (
     <div
@@ -81,20 +85,20 @@ function ConsoleRow({ copyText, log, onSend, onToggleSelect, selected }: Console
         selected && 'border-border/60 bg-accent/40'
       )}
     >
-      <Tip label={selected ? consoleTranslations.deselect : consoleTranslations.select}>
+      <Tip label={selected ? copy.deselect : copy.select}>
         <button
           className={cn(
             'mt-0.5 text-left uppercase opacity-70 transition-colors hover:opacity-100',
-            LOG_LEVEL_STYLES[log.level] ?? LOG_LEVEL_STYLES[0]
+            consoleLevelClass[log.level] ?? consoleLevelClass[0]
           )}
           onClick={onToggleSelect}
           type="button"
         >
-          {LOG_LEVEL_NAMES[log.level] || 'log'}
+          {consoleLevelLabel[log.level] || 'log'}
         </button>
       </Tip>
       <div className="min-w-0" data-selectable-text="true">
-        <span className={cn('block wrap-break-word', LOG_LEVEL_STYLES[log.level] ?? LOG_LEVEL_STYLES[0])}>
+        <span className={cn('block wrap-break-word', consoleLevelClass[log.level] ?? consoleLevelClass[0])}>
           {log.message}
         </span>
         {log.source && (
@@ -108,13 +112,13 @@ function ConsoleRow({ copyText, log, onSend, onToggleSelect, selected }: Console
         <CopyButton
           appearance="inline"
           className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          errorMessage={consoleTranslations.copyFailed}
+          errorMessage={copy.copyFailed}
           iconClassName="size-3"
-          label={consoleTranslations.copyEntry}
+          label={copy.copyEntry}
           showLabel={false}
           text={copyText}
         />
-        <Tip label={consoleTranslations.sendEntry}>
+        <Tip label={copy.sendEntry}>
           <button
             className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={onSend}
@@ -140,68 +144,66 @@ export function PreviewConsolePanel({
   consoleShouldStickRef,
   consoleState,
   startConsoleResize
-}: PreviewConsolePanelProps): ReactElement {
+}: PreviewConsolePanelProps) {
   const { t } = useI18n()
-  const consoleTranslations = t.preview.console
-  const activeHeight = useStore(consoleState.$height)
-  const logItems = useStore(consoleState.$logs)
+  const copy = t.preview.console
+  const consoleHeight = useStore(consoleState.$height)
+  const logs = useStore(consoleState.$logs)
   const selectedLogIds = useStore(consoleState.$selectedLogIds)
-  const filteredSelection = useMemo(
-    () => logItems.filter(entry => selectedLogIds.has(entry.id)),
-    [logItems, selectedLogIds]
-  )
-  const dispatchableLogs = filteredSelection.length > 0 ? filteredSelection : logItems
-  const animationFrameRef = useRef<number | null>(null)
+  const visibleSelection = useMemo(() => logs.filter(log => selectedLogIds.has(log.id)), [logs, selectedLogIds])
+  const sendableLogs = visibleSelection.length > 0 ? visibleSelection : logs
+  const stickScrollRafRef = useRef<number | null>(null)
 
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     if (!consoleShouldStickRef.current) {
       return
     }
 
-    if (animationFrameRef.current !== null) {
-      window.cancelAnimationFrame(animationFrameRef.current)
-      animationFrameRef.current = null
+    if (stickScrollRafRef.current !== null) {
+      window.cancelAnimationFrame(stickScrollRafRef.current)
+      stickScrollRafRef.current = null
     }
 
-    animationFrameRef.current = window.requestAnimationFrame(() => {
-      animationFrameRef.current = null
-      const targetElement = consoleBodyRef.current
-      targetElement?.scrollTo({ top: targetElement.scrollHeight })
+    stickScrollRafRef.current = window.requestAnimationFrame(() => {
+      stickScrollRafRef.current = null
+      const consoleBody = consoleBodyRef.current
+      consoleBody?.scrollTo({ top: consoleBody.scrollHeight })
     })
 
     return () => {
-      if (animationFrameRef.current !== null) {
-        window.cancelAnimationFrame(animationFrameRef.current)
-        animationFrameRef.current = null
+      if (stickScrollRafRef.current !== null) {
+        window.cancelAnimationFrame(stickScrollRafRef.current)
+        stickScrollRafRef.current = null
       }
     }
-  }, [consoleBodyRef, activeHeight, consoleShouldStickRef, logItems])
+  }, [consoleBodyRef, consoleHeight, consoleShouldStickRef, logs])
 
-  function forwardLogsToComposer(entries: ConsoleEntry[]) {
-    if (entries.length === 0) {
+  function sendLogsToComposer(entries: ConsoleEntry[]) {
+    if (!entries.length) {
       return
     }
 
-    const payloadText = [consoleTranslations.promptHeader, '```', ...entries.map(formatLogLine), '```'].join('\n')
+    const block = [copy.promptHeader, '```', ...entries.map(formatLogLine), '```'].join('\n')
 
-    requestComposerInsert(payloadText, { mode: 'block', target: 'main' })
+    requestComposerInsert(block, { mode: 'block', target: 'main' })
     consoleState.clearSelection()
     notify({
       kind: 'success',
-      title: consoleTranslations.sentTitle,
-      message: consoleTranslations.sentMessage(entries.length)
+      title: copy.sentTitle,
+      message: copy.sentMessage(entries.length)
     })
   }
 
   return (
     <div
       className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex h-(--preview-console-height) min-h-8 flex-col overflow-hidden border-t border-border/60 bg-background"
-      style={{ '--preview-console-height': `${activeHeight}px` } as CSSProperties}
+      style={{ '--preview-console-height': `${consoleHeight}px` } as CSSProperties}
     >
       <div
-        aria-label={consoleTranslations.resize}
+        aria-label={copy.resize}
         className="group absolute inset-x-0 -top-1 z-1 h-2 cursor-row-resize"
-        onDoubleClick={() => consoleState.setHeight(RESIZE_HEADER_MIN_HEIGHT_PX)}
+        onDoubleClick={() => consoleState.setHeight(CONSOLE_HEADER_HEIGHT)}
         onPointerDown={startConsoleResize}
         role="separator"
       >
@@ -210,42 +212,42 @@ export function PreviewConsolePanel({
       <div className="flex h-8 shrink-0 items-center justify-between border-b border-border/50 px-2">
         <div className="flex items-center gap-2 text-[0.6875rem] font-medium text-muted-foreground">
           <PanelBottom className="size-3.5" />
-          {consoleTranslations.title}
+          {copy.title}
           {selectedLogIds.size > 0 && (
             <span className="rounded-full bg-muted px-1.5 py-px text-[0.5625rem] text-muted-foreground">
-              {consoleTranslations.selected(selectedLogIds.size)}
+              {copy.selected(selectedLogIds.size)}
             </span>
           )}
         </div>
         <div className="flex items-center gap-1">
           <button
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.625rem] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
-            disabled={dispatchableLogs.length === 0}
-            onClick={() => forwardLogsToComposer(dispatchableLogs)}
+            disabled={sendableLogs.length === 0}
+            onClick={() => sendLogsToComposer(sendableLogs)}
             type="button"
           >
             <Send className="size-3" />
-            {consoleTranslations.sendToChat}
+            {copy.sendToChat}
           </button>
           <CopyButton
             appearance="inline"
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.625rem] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
-            disabled={dispatchableLogs.length === 0}
-            errorMessage={consoleTranslations.copyFailed}
+            disabled={sendableLogs.length === 0}
+            errorMessage={copy.copyFailed}
             iconClassName="size-3"
-            label={filteredSelection.length > 0 ? consoleTranslations.copySelected : consoleTranslations.copyAll}
-            text={() => formatConsoleEntries(dispatchableLogs)}
+            label={visibleSelection.length > 0 ? copy.copySelected : copy.copyAll}
+            text={() => formatConsoleEntries(sendableLogs)}
           >
-            {consoleTranslations.copy}
+            {copy.copy}
           </CopyButton>
           <button
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.625rem] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
-            disabled={logItems.length === 0}
+            disabled={logs.length === 0}
             onClick={consoleState.clear}
             type="button"
           >
             <Trash2 className="size-3" />
-            {consoleTranslations.clear}
+            {copy.clear}
           </button>
         </div>
       </div>
@@ -253,22 +255,23 @@ export function PreviewConsolePanel({
         className="min-h-0 flex-1 overflow-y-auto px-2 py-1.5 font-mono text-[0.6875rem] leading-relaxed"
         ref={consoleBodyRef}
       >
-        {logItems.length > 0 ? (
-          logItems.map(entry => {
-            const isEntrySelected = selectedLogIds.has(entry.id)
+        {logs.length > 0 ? (
+          logs.map(log => {
+            const selected = selectedLogIds.has(log.id)
+
             return (
               <ConsoleRow
-                copyText={formatLogLine(entry)}
-                key={entry.id}
-                log={entry}
-                onSend={() => forwardLogsToComposer([entry])}
-                onToggleSelect={() => consoleState.toggleSelection(entry.id)}
-                selected={isEntrySelected}
+                copyText={formatLogLine(log)}
+                key={log.id}
+                log={log}
+                onSend={() => sendLogsToComposer([log])}
+                onToggleSelect={() => consoleState.toggleSelection(log.id)}
+                selected={selected}
               />
             )
           })
         ) : (
-          <div className="py-2 text-muted-foreground/70">{consoleTranslations.empty}</div>
+          <div className="py-2 text-muted-foreground/70">{copy.empty}</div>
         )}
       </div>
     </div>

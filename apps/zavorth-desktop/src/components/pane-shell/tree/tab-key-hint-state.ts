@@ -6,41 +6,40 @@ import { $capture } from '@/store/keybinds'
 
 export const $heldTabModifier = atom(false)
 
-export function useTabKeyHints(): void {
+/** One delayed observer; it never consumes or dispatches a key. */
+export function useTabKeyHints() {
   useEffect(() => {
-    let debounceTimer: ReturnType<typeof setTimeout> | undefined
-    let isKeyDown = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let down = false
 
-    const resetState = () => {
-      clearTimeout(debounceTimer)
-      isKeyDown = false
+    const clear = () => {
+      clearTimeout(timer)
+      down = false
       $heldTabModifier.set(false)
     }
 
-    const handleKeySync = (event: KeyboardEvent) => {
-      const isPrimaryModifierHeld = isMacPlatform()
-        ? event.metaKey && !event.ctrlKey
-        : event.ctrlKey && !event.metaKey
+    const sync = (event: KeyboardEvent) => {
+      const held = isMacPlatform() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
 
-      if (!isPrimaryModifierHeld || event.altKey || event.shiftKey || event.isComposing || $capture.get()) {
-        resetState()
-      } else if (!isKeyDown) {
-        isKeyDown = true
-        debounceTimer = setTimeout(() => $heldTabModifier.set(true), 400)
+      if (!held || event.altKey || event.shiftKey || event.isComposing || $capture.get()) {
+        clear()
+      } else if (!down) {
+        down = true
+        timer = setTimeout(() => $heldTabModifier.set(true), 400)
       }
     }
 
-    window.addEventListener('keydown', handleKeySync, true)
-    window.addEventListener('keyup', handleKeySync, true)
-    window.addEventListener('blur', resetState)
-    const unsubscribeCapture = $capture.listen(resetState)
+    window.addEventListener('keydown', sync, true)
+    window.addEventListener('keyup', sync, true)
+    window.addEventListener('blur', clear)
+    const stopCapture = $capture.listen(clear)
 
     return () => {
-      resetState()
-      unsubscribeCapture()
-      window.removeEventListener('keydown', handleKeySync, true)
-      window.removeEventListener('keyup', handleKeySync, true)
-      window.removeEventListener('blur', resetState)
+      clear()
+      stopCapture()
+      window.removeEventListener('keydown', sync, true)
+      window.removeEventListener('keyup', sync, true)
+      window.removeEventListener('blur', clear)
     }
   }, [])
 }

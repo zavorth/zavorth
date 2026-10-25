@@ -272,7 +272,6 @@ export function validateBudgetSections(
   }
 
   for (let i = 0; i < matches.length; i++) {
-
     const start = matches[i].index
     const end = i + 1 < matches.length ? matches[i + 1].index : content.length
     const sectionText = content.slice(start, end)

@@ -1,7 +1,3 @@
-/**
- * Test suite: Fallback
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { isCardTool, isSilentTool } from '@/lib/tool-render-class'
@@ -10,12 +6,15 @@ import { splitRunItems, technicalTrace } from './fallback'
 
 describe('isCardTool', () => {
   it('keeps what the user has to look at out of a summary', () => {
+    // A diff is the deliverable, a clarify is a question waiting on an answer,
+    // an image is the thing that was asked for. None of them survives being
+    // folded into "used 3 tools".
     for (const toolName of ['clarify', 'image_generate', 'edit_file', 'patch', 'write_file']) {
       expect(isCardTool(toolName)).toBe(true)
     }
   })
 
-  it('interprets reads, searches and commands as ephemeral activity', () => {
+  it('treats reads, searches and commands as ephemeral activity', () => {
     for (const toolName of ['read_file', 'search_files', 'terminal', 'execute_code', 'web_search']) {
       expect(isCardTool(toolName)).toBe(false)
     }
@@ -24,6 +23,8 @@ describe('isCardTool', () => {
 
 describe('isSilentTool', () => {
   it('names the rows that render nothing in the transcript', () => {
+    // `todo` is hoisted to its own panel; a reaction's UI is the emoji on the
+    // bubble. The render budget must not charge for either.
     expect(isSilentTool('todo')).toBe(true)
     expect(isSilentTool('react_to_message')).toBe(true)
     expect(isSilentTool('terminal')).toBe(false)
@@ -36,6 +37,8 @@ describe('splitRunItems', () => {
   })
 
   it('keeps a card at the point in the turn where it happened', () => {
+    // Read, edit, read has to stay in that order — a summary, the diff, then a
+    // second summary — rather than sorting the diffs to one end.
     expect(splitRunItems(['read_file', 'patch', 'read_file', 'terminal'])).toEqual([
       { end: 0, kind: 'run', start: 0 },
       { index: 1, kind: 'card' },

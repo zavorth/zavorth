@@ -1,16 +1,12 @@
-import { MistralProvider } from '../adapters/MistralProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const mistralPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'mistral',
-    description: 'Mistral AI',
-    authType: 'api_key',
-    envVars: ['MISTRAL_API_KEY'],
-    baseUrl: 'https://api.mistral.ai/v1',
-    defaultModel: 'mistral-large-latest',
-  },
-  create: () => new MistralProvider(),
-};
+const mistralPlugin = createDeclarativeProviderPlugin({
+  id: 'mistral',
+  label: 'Mistral AI',
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.mistral.ai/v1',
+  credentialEnv: 'MISTRAL_API_KEY',
+  defaultModel: 'mistral-large-latest',
+});
 
 export default mistralPlugin;

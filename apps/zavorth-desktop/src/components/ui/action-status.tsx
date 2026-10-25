@@ -1,42 +1,25 @@
-/**
- * Zavorth Action Status Feedback.
- * Dynamic button label and spinner state orchestrator for async mutations.
- */
-
 import type { ReactNode } from 'react'
 
 import { Check, Loader2 } from '@/lib/icons'
 
-export interface ActionStatusProps {
-  state: 'done' | 'idle' | 'saving'
-  idle: string
-  busy: string
-  done: string
-  idleIcon?: ReactNode
-}
-
+// idle → saving → done label+icon for action buttons (create / rename / delete…).
 export function ActionStatus({
   state,
   idle,
   busy,
   done,
   idleIcon = null
-}: ActionStatusProps): React.JSX.Element {
-  let indicatorIcon: ReactNode = idleIcon
-  let statusText = idle
-
-  if (state === 'saving') {
-    indicatorIcon = <Loader2 className="animate-spin" />
-    statusText = busy
-  } else if (state === 'done') {
-    indicatorIcon = <Check />
-    statusText = done
-  }
-
+}: {
+  state: 'done' | 'idle' | 'saving'
+  idle: string
+  busy: string
+  done: string
+  idleIcon?: ReactNode
+}) {
   return (
     <>
-      {indicatorIcon}
-      {statusText}
+      {state === 'saving' ? <Loader2 className="animate-spin" /> : state === 'done' ? <Check /> : idleIcon}
+      {state === 'saving' ? busy : state === 'done' ? done : idle}
     </>
   )
 }

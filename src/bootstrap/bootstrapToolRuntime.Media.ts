@@ -21,6 +21,13 @@ import { SandboxServeTool } from '../tools/SandboxServeTool.js';
 import { WebCaptureTool } from '../tools/WebCaptureTool.js';
 import { registerDesignTools } from './bootstrapToolRuntime.Media.Design.js';
 import { config as runtimeConfig } from '../config/index.js';
+import { adapterFabric } from '../domain/providers/infrastructure/fabric/AdapterFabricRegistry.js';
+import {
+  absorbMediaGenerationAdapters,
+  absorbSpeechSynthesisAdapters,
+  absorbSpeechTranscriptionAdapters,
+} from '../adapters/fabric/AdapterFabricAbsorption.js';
+import { AiGatewayImageGenerationAdapter } from '../adapters/media/AiGatewayImageGenerationAdapter.js';
 
 export function registerMediaTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ImageGenerationTool());
@@ -39,6 +46,7 @@ export function registerMediaTools(toolRegistry: ToolRegistry): void {
     ttsRegistry.registerConfig(ttsConfig);
   }
   toolRegistry.register(new ZavorthTtsTool({ registry: ttsRegistry }));
+  absorbSpeechSynthesisAdapters(adapterFabric, ttsRegistry.list());
 
   const sttRegistry = new SttBackendRegistry();
   for (const sttConfig of builtinSttProviderConfigs()) {
@@ -51,12 +59,17 @@ export function registerMediaTools(toolRegistry: ToolRegistry): void {
     sttRegistry.registerConfig(sttConfig);
   }
   toolRegistry.register(new ZavorthSttTool({ registry: sttRegistry }));
+  absorbSpeechTranscriptionAdapters(adapterFabric, sttRegistry.list());
 
   toolRegistry.register(new ImageGenFalTool());
   toolRegistry.register(new ImageGenComfyUITool());
   toolRegistry.register(new VideoGenRunwayTool());
   toolRegistry.register(new SpotifyPlayerTool());
   toolRegistry.register(new ZavorthChartGeneratorTool());
+
+  // Default image capability joins the Fabric index (same config as the
+  // MediaGenerationService default adapter; the service keeps executing).
+  absorbMediaGenerationAdapters(adapterFabric, [new AiGatewayImageGenerationAdapter()]);
 
   registerDesignTools(toolRegistry);
   toolRegistry.register(new SandboxServeTool());

@@ -1,7 +1,3 @@
-/**
- * Test suite: Pet
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -36,6 +32,7 @@ describe('derivePetState', () => {
 
   it('waits (blocked on the user) above the in-flight signals', () => {
     expect(derivePetState({ awaitingInput: true, toolRunning: true, busy: true })).toBe('waiting')
+    // but a finish beat still wins over waiting
     expect(derivePetState({ justCompleted: true, awaitingInput: true })).toBe('wave')
   })
 
@@ -58,17 +55,20 @@ describe('roam motion', () => {
     expect($petAtRest.get()).toBe(true)
   })
 
-  it('displays the roam pose while wandering, but never overrides real activity', () => {
+  it('shows the roam pose while wandering, but never overrides real activity', () => {
     $petActivity.set({})
     $petMotion.set('run')
     expect($petState.get()).toBe('run')
 
+    // Hops surface the jump pose.
     $petMotion.set('jump')
     expect($petState.get()).toBe('jump')
 
+    // Activity wins over a wander in progress.
     $petActivity.set({ reasoning: true, busy: true })
     expect($petState.get()).toBe('review')
 
+    // Back at rest, the wander resumes its pose; clearing it returns to idle.
     $petActivity.set({})
     expect($petState.get()).toBe('jump')
     $petMotion.set(null)
@@ -79,7 +79,7 @@ describe('roam motion', () => {
 })
 
 describe('pet info metadata cache helpers', () => {
-  it('interprets matching slug and spritesheet revision as a reusable sprite payload', () => {
+  it('treats matching slug and spritesheet revision as a reusable sprite payload', () => {
     const current = {
       enabled: true,
       slug: 'boba',
@@ -108,7 +108,7 @@ describe('pet info metadata cache helpers', () => {
     })
   })
 
-  it('resolves the same reference when nothing changed to avoid redundant store synchronizes', () => {
+  it('returns the same reference when nothing changed to avoid redundant store updates', () => {
     const current: PetInfo = {
       enabled: true,
       slug: 'boba',
@@ -132,6 +132,9 @@ describe('pet info metadata cache helpers', () => {
 
 describe('flashPetActivity', () => {
   it('clears stale sibling beats so a completion never inherits a prior error', () => {
+    // A turn errors (sad), then the next turn finishes cleanly. The celebrate
+    // beat must win — error is highest priority, so a merge-only flash would
+    // keep the pet on the failed pose.
     setPetActivity({ error: true })
     flashPetActivity({ celebrate: true })
 

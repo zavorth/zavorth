@@ -5,7 +5,7 @@ import { useSessionView } from '@/app/chat/session-view'
 import { EARLIER_TIMELINE_ID, TIMELINE_REVEAL_EVENT, type TimelineRevealRequest } from './timeline-data'
 import { useTranscriptWindow } from './transcript-window'
 
-export interface TimelineRevealOptions {
+interface TimelineRevealOptions {
   viewport: RefObject<HTMLElement | null>
   groups: readonly { id: string; weight: number }[]
   hiddenCount: number
@@ -17,77 +17,58 @@ export interface TimelineRevealOptions {
   sessionKey?: string | null
 }
 
+/** Direct archive jumps select one bounded page, never every intervening turn. */
 export function useTimelineReveal(options: TimelineRevealOptions) {
-  const sessionView = useSessionView()
+  const view = useSessionView()
   const history = useTranscriptWindow()
-  const latestOptionsRef = useRef({ ...options, history })
-  latestOptionsRef.current = { ...options, history }
+  const latest = useRef({ ...options, history })
+  latest.current = { ...options, history }
 
   useEffect(() => {
     const viewport = options.viewport.current
-    if (!viewport) {
-      return
-    }
 
-    let activeController: AbortController | null = null
+    if (!viewport) {return}
+    let current: AbortController | null = null
 
-    const handleRevealEvent = (event: Event) => {
+    const onReveal = (event: Event) => {
       const request = (event as CustomEvent<TimelineRevealRequest>).detail
-      activeController?.abort()
+      current?.abort()
       const controller = new AbortController()
-      activeController = controller
-      const abortCurrent = () => controller.abort()
-      request.signal.addEventListener('abort', abortCurrent, { once: true })
+      current = controller
+      const abort = () => controller.abort()
+      request.signal.addEventListener('abort', abort, { once: true })
 
-      if (request.signal.aborted) {
-        controller.abort()
-      }
-
-      window.setTimeout(abortCurrent, 15000)
-      const isValid = () => !controller.signal.aborted
-      const findNode = (id: string) => viewport.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`)
+      if (request.signal.aborted) {controller.abort()}
+      const timeout = window.setTimeout(abort, 15000)
+      const valid = () => !controller.signal.aborted
+      const find = (id: string) => viewport.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`)
 
       void (async () => {
-        latestOptionsRef.current.prepare()
+        latest.current.prepare()
         let id = request.id
         const rowId = request.rowId ?? (id.startsWith('history:') ? Number(id.slice(8)) : undefined)
-        const loaded =
-          rowId === undefined
-            ? undefined
-            : [...(latestOptionsRef.current.history.currentMessages ?? []), ...sessionView.$messages.get()].find(
-                message => message.rowId === rowId
-              )
+        const loaded = rowId === undefined ? undefined : [...(latest.current.history.currentMessages ?? []), ...view.$messages.get()].find(message => message.rowId === rowId)
         id = loaded?.id ?? id
 
-        if (findNode(id)) {
-          return id
-        }
+        if (find(id)) {return id}
 
-        if (
-          rowId !== undefined &&
-          !latestOptionsRef.current.groups.some(group => group.id === id) &&
-          latestOptionsRef.current.history.revealRow
-        ) {
-          const target = await latestOptionsRef.current.history.revealRow(rowId, controller.signal)
-          if (!target || !isValid()) {
-            return false
-          }
+        if (rowId !== undefined && !latest.current.groups.some(group => group.id === id) && latest.current.history.revealRow) {
+          const target = await latest.current.history.revealRow(rowId, controller.signal)
+
+          if (!target || !valid()) {return false}
           id = target
         } else if (id === EARLIER_TIMELINE_ID) {
-          const state = latestOptionsRef.current
-          if (!state.olderAvailable && !state.hiddenCount) {
-            return false
-          }
+          const state = latest.current
+
+          if (!state.olderAvailable && !state.hiddenCount) {return false}
           state.revealBudget(state.renderBudget + 600)
-          if (!state.hiddenCount) {
-            await state.expandWindow()
-          }
+
+          if (!state.hiddenCount) {await state.expandWindow()}
         }
 
-        if (!isValid()) {
-          return false
-        }
+        if (!valid()) {return false}
 
+        // React commits and late row mounts wake this observer; no polling loop.
         return await new Promise<string | false>(resolve => {
           const first = viewport.querySelector('[data-message-id]')?.getAttribute('data-message-id')
 
@@ -100,47 +81,40 @@ export function useTimelineReveal(options: TimelineRevealOptions) {
           const cancelled = () => finish(false)
 
           const check = () => {
-            if (!isValid()) {
-              return finish(false)
-            }
-            const state = latestOptionsRef.current
-            const index =
-              id === EARLIER_TIMELINE_ID
-                ? Math.max(0, state.hiddenCount - 1)
-                : state.groups.findIndex(group => group.id === id)
+            if (!valid()) {return finish(false)}
+            const state = latest.current
+            const index = id === EARLIER_TIMELINE_ID ? Math.max(0, state.hiddenCount - 1) : state.groups.findIndex(group => group.id === id)
 
             if (index >= 0) {
               const budget = state.groups.slice(index).reduce((sum, group) => sum + group.weight, 0) + 1
-              if (budget > state.renderBudget) {
-                state.revealBudget(budget)
-              }
+
+              if (budget > state.renderBudget) {state.revealBudget(budget)}
             }
 
-            const node = id === EARLIER_TIMELINE_ID ? viewport.querySelector<HTMLElement>('[data-message-id]') : findNode(id)
+            const node = id === EARLIER_TIMELINE_ID ? viewport.querySelector<HTMLElement>('[data-message-id]') : find(id)
 
             if (node && (id !== EARLIER_TIMELINE_ID || node.dataset.messageId !== first)) {
-              latestOptionsRef.current.prepare()
+              latest.current.prepare()
               finish(node.dataset.messageId!)
             }
           }
 
           const observer = new MutationObserver(check)
+          observer.observe(viewport, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-message-id'] })
           controller.signal.addEventListener('abort', cancelled, { once: true })
-          const content = viewport.querySelector('[data-slot="aui_thread-content"]')
-          if (content) {
-            observer.observe(content, { childList: true, subtree: true })
-          }
           check()
         })
-      })().then(result => {
-        request.complete(result)
+      })().then(result => request.complete(result), () => request.complete(false)).finally(() => {
+        clearTimeout(timeout)
+        request.signal.removeEventListener('abort', abort)
       })
     }
 
-    viewport.addEventListener(TIMELINE_REVEAL_EVENT, handleRevealEvent)
+    viewport.addEventListener(TIMELINE_REVEAL_EVENT, onReveal)
+
     return () => {
-      viewport.removeEventListener(TIMELINE_REVEAL_EVENT, handleRevealEvent)
-      activeController?.abort()
+      current?.abort()
+      viewport.removeEventListener(TIMELINE_REVEAL_EVENT, onReveal)
     }
-  }, [options.viewport, sessionView])
+  }, [options.viewport, options.sessionKey, view])
 }

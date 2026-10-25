@@ -1,0 +1,16 @@
+{
+  "id": "review-council",
+  "name": "Review Council",
+  "native": true,
+  "description": "Run a multi-reviewer governed review with isolated specialist lenses, blind review, cross-verification against real code, and an approval-gated fix loop.",
+  "category": "engineering",
+  "permissionProfileId": "workspace-read",
+  "riskLevel": "medium",
+  "capabilityTags": ["code", "workflow"],
+  "presets": ["developer", "security", "power-user"],
+  "inputContract": ["diff", "affected files", "commit intent", "project rules"],
+  "outputContract": ["verified findings", "disagreements", "verdict", "fix plan"],
+  "noExecutionByDefault": true,
+  "requiresPolicyBroker": true,
+  "receiptsRequired": true
+}

@@ -1,7 +1,3 @@
-/**
- * Test suite: SessionPaneFocus
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { paneMirror } from '@/app/chat/pane-mirror'
@@ -12,6 +8,8 @@ import { applyDesktopOverlay } from '@/store/profile-share'
 import * as session from '@/store/session'
 import * as states from '@/store/session-states'
 
+// These app-lifetime watchers have no unsubscribe API. Install them once in
+// Vitest's isolated file graph, not once per case (which accumulates listeners).
 beforeAll(() => {
   const disposeWorkspace = registry.register({
     area: 'panes',
@@ -37,6 +35,7 @@ beforeAll(() => {
 })
 
 function resetState() {
+  // Empty the source while the mirror is live so it also disposes its pane.
   states.discardSessionTile('canonical-chat')
   tree.$layoutTree.set(null)
   tree.$activeTreeGroup.set(null)

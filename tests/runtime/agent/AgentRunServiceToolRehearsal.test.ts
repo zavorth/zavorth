@@ -58,8 +58,7 @@ describe('AgentRunService Tool Rehearsal Tool Rehearsal', () => {
       status: 'waiting-approval',
       approvalCreated: true,
       summary: expect.objectContaining({
-        // The negotiated scope includes the S5 system tools; count derives.
-        callCount: expect.any(Number),
+        callCount: 3,
         scopeApproved: true,
       }),
       policy: expect.objectContaining({

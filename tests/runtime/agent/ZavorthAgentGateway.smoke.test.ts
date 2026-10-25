@@ -1,5 +1,5 @@
 import { ZavorthAgentGateway } from '../../../src/runtime/agent/index.js';
-import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort.js';
+import { MemoryReplyPort } from '../../../src/runtime/reply/index.js';
 
 function createIdFactory() {
   let index = 0;
@@ -79,17 +79,15 @@ describe('ZavorthAgentGateway smoke', () => {
         title: 'Response prepared',
       }),
     ]));
-    // The requested tool must be exposed with its own risk; natural capability
-    // discovery (S5 wiring) may add agent-visible recommendations alongside it,
-    // so the list is asserted by containment rather than exact membership.
     expect(result.run.toolExposure).toEqual(expect.objectContaining({
-      tools: expect.arrayContaining([
+      mode: 'safe',
+      tools: [
         expect.objectContaining({
           id: 'read_file',
           risk: 'safe',
           requiresApproval: false,
         }),
-      ]),
+      ],
     }));
     expect(result.run.metadata).toEqual(expect.objectContaining({
       traceId: 'trace-smoke-gateway',

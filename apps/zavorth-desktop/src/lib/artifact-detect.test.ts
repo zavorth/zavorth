@@ -1,7 +1,3 @@
-/**
- * Test suite: ArtifactDetect
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { artifactContentHash, artifactDownloadName, artifactSlug, detectArtifact } from './artifact-detect'
@@ -31,17 +27,17 @@ describe('detectArtifact', () => {
     expect(detection?.title).toBe('Pomodoro Timer')
   })
 
-  it('defaults to h1 when the document has no title tag', () => {
+  it('falls back to h1 when the document has no title tag', () => {
     const doc = `<!doctype html><html><body><h1>Budget <em>Dashboard</em></h1>${'<div>x</div>'.repeat(30)}</body></html>`
 
     expect(detectArtifact('html', doc)?.title).toBe('Budget Dashboard')
   })
 
-  it('disregards a small html snippet', () => {
+  it('ignores a small html snippet', () => {
     expect(detectArtifact('html', '<div class="chip">hello</div>')).toBeNull()
   })
 
-  it('disregards small svg fences (inline embed owns them)', () => {
+  it('ignores small svg fences (inline embed owns them)', () => {
     expect(detectArtifact('svg', '<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>')).toBeNull()
   })
 
@@ -84,6 +80,9 @@ describe('detectArtifact', () => {
   })
 
   it('leaves rich-renderer fences alone however long they get', () => {
+    // Detection runs before the rich-fence registry, so a long `listing` set
+    // (or any renderer-owned language) would otherwise be stolen by the code
+    // card and never render as its own component.
     expect(detectArtifact('listing', longCode(200))).toBeNull()
   })
 })
@@ -103,7 +102,7 @@ describe('artifactSlug', () => {
     )
   })
 
-  it('processes empty/symbol-only titles', () => {
+  it('handles empty/symbol-only titles', () => {
     expect(artifactSlug({ kind: 'code', language: 'ts', title: '!!!' })).toBe('code:ts:untitled')
   })
 })

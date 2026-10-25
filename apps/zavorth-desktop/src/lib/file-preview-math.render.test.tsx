@@ -1,7 +1,3 @@
-/**
- * Test suite: FilePreviewMathRender
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { render, waitFor } from '@testing-library/react'
 import { Streamdown } from 'streamdown'
 import { describe, expect, it } from 'vitest'
@@ -9,10 +5,13 @@ import { describe, expect, it } from 'vitest'
 import { createMemoizedMathPlugin } from '@/lib/katex-memo'
 import { normalizeFilePreviewMath } from '@/lib/markdown-preprocess'
 
+// This is the exact pipeline the file preview runs: normalizeFilePreviewMath
+// → Streamdown with the memoized math plugin. Rendering here (jsdom) proves the
+// wiring produces KaTeX output, not raw `$..$` source text.
 describe('file-preview math rendering', () => {
   const mathPlugin = createMemoizedMathPlugin({ singleDollarTextMath: true })
 
-  it('mounts and displays inline $..$ math as KaTeX', async () => {
+  it('renders inline $..$ math as KaTeX', async () => {
     const { container } = render(
       <Streamdown mode="static" plugins={{ math: mathPlugin }}>
         {normalizeFilePreviewMath('The formula $x^2 + y^2$ here.')}
@@ -25,7 +24,7 @@ describe('file-preview math rendering', () => {
     expect(container.textContent).not.toContain('$x^2')
   })
 
-  it('mounts and displays $$..$$ display math as KaTeX', async () => {
+  it('renders $$..$$ display math as KaTeX', async () => {
     const { container } = render(
       <Streamdown mode="static" plugins={{ math: mathPlugin }}>
         {normalizeFilePreviewMath('Block:\n\n$$E = mc^2$$')}
@@ -37,7 +36,7 @@ describe('file-preview math rendering', () => {
     })
   })
 
-  it('mounts and displays delimited math as KaTeX', async () => {
+  it('renders delimited math as KaTeX', async () => {
     const { container } = render(
       <Streamdown mode="static" plugins={{ math: mathPlugin }}>
         {normalizeFilePreviewMath('A fraction \\(\\frac{a}{b}\\) inline.')}

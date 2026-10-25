@@ -7,7 +7,7 @@ import {
 import { tService, tError } from '../../../src/i18n/services.js';
 import { tSurface } from '../../../src/i18n/surface.js';
 import { tCli, tCommon, initCliLocale } from '../../../src/i18n/cli.js';
-import { t as tTelegramGateway } from '../../../src/domain/channels/infrastructure/plugins/telegram/i18n.js';
+import { t as tTelegramGateway } from '../../../src/domain/channels/infrastructure/transports/telegram/i18n.js';
 import {
   formatPluginLoadTip,
   resolvePluginLoadLocale,
@@ -81,7 +81,7 @@ describe('i18n unification parity contracts', () => {
 
     it('reports availability metadata consistent with the unified product locales', () => {
       const svc = new ZavorthI18nService();
-      expect(svc.getAvailableLocales()).toEqual(['en']);
+      expect(svc.getAvailableLocales()).toEqual(['en', 'pt']);
 
     const namespaces = svc.getLoadedNamespaces();
     expect(namespaces).toContain('common');

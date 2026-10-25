@@ -1,7 +1,3 @@
-/**
- * Test suite: PromptOverlaysVaultUnlock
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -32,6 +28,11 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+// A master password typed into a background profile's unlock card must reach the
+// backend that raised the prompt. The window's ambient `$gateway` may be another
+// profile's socket entirely; sending the password there is a cross-backend leak.
+// The answer is the `vault.unlock` server request's own response frame — it rides
+// the socket the request arrived on, so the ambient gateway is never dialled.
 it('answers the vault.unlock server request with the master password, never the ambient gateway', async () => {
   $profiles.set([{ name: 'owner' }, { name: 'profile-b' }] as never)
   setSessionOwnerHint('session-a', { connectionId: 'conn-1', profile: 'owner' })

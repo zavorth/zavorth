@@ -5,7 +5,7 @@ import { formatChannelApprovalStringViaPort } from '../../../../contracts/runtim
 import {
   ChannelCapabilityEvidenceStore,
   type ChannelCapabilityEvidenceSource,
-} from '../../../../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
+} from '../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 
 /**
  * Presentation contract enforced from declared capabilities: surfaces either
@@ -101,13 +101,7 @@ export function resolveSurfaceCapabilityPresentation(input: SurfaceCapabilityInp
 
   const supportsInlineButtons = buttonAffordance.available || buttonRowsAffordance.available;
   const supportsSlashCommands = slashAffordance.available;
-  // Surfaces that declared nothing at all (confidence 0 = nobody adopted this
-  // platform) degrade to the universal baseline: numbered text. Absence of a
-  // declaration is never a claim of extra affordances, but it also must not
-  // swallow an approval prompt entirely — text is what every message channel
-  // can render.
-  const undeclaredSurface = textAffordance.confidence === 0 && buttonAffordance.confidence === 0;
-  const supportsFreeText = textAffordance.available || undeclaredSurface;
+  const supportsFreeText = textAffordance.available;
   const supportsReactions = reactionsAffordance.available;
 
   const mode: SurfaceApprovalPresentationMode = supportsInlineButtons

@@ -1,7 +1,3 @@
-/**
- * Test suite: FadeScroll
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { edgeMask, scrollEdges } from './fade-scroll'
@@ -31,6 +27,7 @@ describe('scrollEdges', () => {
 })
 
 describe('edgeMask', () => {
+  // The whole point of an edge-AWARE fade: content that fits is never dimmed.
   it('is absent when nothing is clipped', () => {
     expect(edgeMask({ above: false, below: false })).toBeUndefined()
   })

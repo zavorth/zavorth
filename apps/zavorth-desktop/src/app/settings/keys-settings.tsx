@@ -11,91 +11,95 @@ import { SettingsContent, SettingsSkeleton } from './primitives'
 import { SettingsProfileScope } from './profile-scope'
 import { useDeepLinkHighlight } from './use-deep-link-highlight'
 
+// Sub-views surfaced as sidebar subnav under Tools & Keys (see settings/index.tsx).
 export const KEYS_VIEWS = ['tools', 'settings'] as const
+
 export type KeysView = (typeof KEYS_VIEWS)[number]
 
-export interface KeysSettingsProps {
-  readonly view: KeysView
-}
+// Providers live on their own page; messaging-platform credentials live on the
+// dedicated Messaging page (and are hidden here via `channel_managed`). This
+// view covers tool API keys plus server/setting env vars (API server, webhook,
+// gateway), which fold into the Settings subnav.
 
-const CATEGORIES_BY_VIEW: Readonly<Record<KeysView, readonly string[]>> = {
+// Backend categories that surface under each subnav. Platform credentials use the
+// `messaging` category but are flagged ``channel_managed`` and configured on
+// the Messaging page; only gateway-wide ``messaging`` rows (e.g. GATEWAY_PROXY)
+// appear here alongside ``setting``.
+const VIEW_CATEGORIES: Record<KeysView, readonly string[]> = {
   settings: ['setting', 'messaging'],
   tools: ['tool']
 }
 
-function buildCredentialElementId(variableName: string): string {
-  return `credential-key-${variableName}`
-}
+const credentialElementId = (key: string) => `credential-key-${key}`
 
 export function KeysSettings({ view }: KeysSettingsProps) {
   const { t } = useI18n()
-  const targetedProfile = useStore($settingsRequestProfile)
-  const { rowProps, vars: credentialEntries } = useEnvCredentials(targetedProfile)
-  const [activeExpandedKey, setActiveExpandedKey] = useState<string | null>(null)
+  // Shared settings "Applies to" scope: fetch + edit the selected profile's
+  // env store instead of the active one (undefined → active, the default
+  // path — request-shaped so the API helpers never see a primary-targeting
+  // null).
+  const scopeProfile = useStore($settingsRequestProfile)
+  const { rowProps, vars } = useEnvCredentials(scopeProfile)
+  const [openKey, setOpenKey] = useState<null | string>(null)
 
   useEffect(() => {
-    setActiveExpandedKey(null)
-  }, [targetedProfile, view])
+    setOpenKey(null)
+  }, [scopeProfile, view])
 
-  const visibleEntries = useMemo(() => {
-    if (!credentialEntries) {
+  const entries = useMemo(() => {
+    if (!vars) {
       return []
     }
 
-    const targetCategories = CATEGORIES_BY_VIEW[view]
+    const cats = VIEW_CATEGORIES[view]
 
-    return Object.entries(credentialEntries)
-      .filter(([, meta]) => !meta.channel_managed && targetCategories.includes(asText(meta.category)))
-      .sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
-  }, [credentialEntries, view])
+    return Object.entries(vars)
+      .filter(([, info]) => !info.channel_managed && cats.includes(asText(info.category)))
+      .sort(([a], [b]) => a.localeCompare(b))
+  }, [vars, view])
 
-  const availableKeySet = useMemo(() => new Set(visibleEntries.map(([key]) => key)), [visibleEntries])
+  const renderableKeys = useMemo(() => new Set(entries.map(([key]) => key)), [entries])
 
-  const handleResolveDeepLink = useCallback((matchedKey: string) => {
-    setActiveExpandedKey(matchedKey)
+  const resolveDeepLink = useCallback((key: string) => {
+    setOpenKey(key)
   }, [])
 
-  const checkDeepLinkReadiness = useCallback(
-    (keyCandidate: string) => availableKeySet.has(keyCandidate),
-    [availableKeySet]
-  )
+  const deepLinkReady = useCallback((key: string) => renderableKeys.has(key), [renderableKeys])
 
+  // Deep link from ⌘K / Capabilities env-var rows (?tab=keys&key=<ENV_KEY>):
+  // scroll the credential card into view, flash it, and expand it. Only
+  // consume keys rendered by this sub-view so a stale Tools/Settings pairing
+  // cannot keep trying to mount a target this pane never shows.
   useDeepLinkHighlight({
-    elementId: buildCredentialElementId,
-    onResolve: handleResolveDeepLink,
+    elementId: credentialElementId,
+    onResolve: resolveDeepLink,
     param: 'key',
-    ready: checkDeepLinkReadiness
+    ready: deepLinkReady
   })
 
-  if (!credentialEntries) {
+  if (!vars) {
     return <SettingsSkeleton sections={[{ rows: 5 }]} />
   }
 
   return (
     <SettingsContent>
       <SettingsProfileScope className="mb-5" />
-      {visibleEntries.length > 0 ? (
+      {entries.length > 0 ? (
         <div className="grid gap-2">
-          {visibleEntries.map(([variableKey, variableInfo]) => {
-            const displayedLabel = credentialRowLabel(variableKey, variableInfo)
+          {entries.map(([key, info]) => {
+            const label = credentialRowLabel(key, info)
 
             return (
-              <div
-                className="scroll-mt-6 rounded-[6px]"
-                id={buildCredentialElementId(variableKey)}
-                key={variableKey}
-              >
+              <div className="scroll-mt-6 rounded-[6px]" id={credentialElementId(key)} key={key}>
                 <CredentialKeyCard
-                  expanded={activeExpandedKey === variableKey}
-                  info={variableInfo}
-                  label={displayedLabel}
-                  onExpand={() => setActiveExpandedKey(variableKey)}
-                  onToggle={() =>
-                    setActiveExpandedKey(previous => (previous === variableKey ? null : variableKey))
-                  }
-                  placeholder={credentialPlaceholder(variableKey, variableInfo, displayedLabel)}
+                  expanded={openKey === key}
+                  info={info}
+                  label={label}
+                  onExpand={() => setOpenKey(key)}
+                  onToggle={() => setOpenKey(prev => (prev === key ? null : key))}
+                  placeholder={credentialPlaceholder(key, info, label)}
                   rowProps={rowProps}
-                  varKey={variableKey}
+                  varKey={key}
                 />
               </div>
             )
@@ -108,4 +112,8 @@ export function KeysSettings({ view }: KeysSettingsProps) {
       )}
     </SettingsContent>
   )
+}
+
+interface KeysSettingsProps {
+  view: KeysView
 }

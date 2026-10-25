@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const sk: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Kanály Zavorth",
+    "envReadiness": "Pripravenosť prostredia (tokeny prítomné, hodnoty skryté):",
+    "nextSteps": "Ďalšie kroky:",
+    "tokenEnvSet": "token prostredia nastavený",
+    "notSet": "nenastavený",
+    "channelManifests": "Manifesty schopností (s tagom kanála):",
+    "noChannelManifests": "Nenájdené žiadne manifesty schopností s tagom kanála.",
+    "tagline": "Lokálne orientovaný riadený runtime AI agenta",
+    "usage": "Použitie:",
+    "usageHome": "domovská stránka produktu (offline)",
+    "usageCapability": "spustiť schopnosť",
+    "usageCode": "otvoriť Code TUI",
+    "usageHelp": "táto obrazovka",
+    "usageVersion": "vypísať verziu",
+    "quickStart": "Rýchly štart:",
+    "qsDoctor": "diagnostika pripravenosti terminálu",
+    "qsSetup": "nastaviť poskytovateľov a dôveru",
+    "qsStart": "spustiť riadený runtime",
+    "qsProviders": "stav poskytovateľa",
+    "qsHome": "stručný stav a ďalší krok",
+    "qsCapabilities": "úplný zoznam príkazov",
+    "codeTui": "Code TUI:",
+    "codeShell": "kódovací shell (interaktívny)",
+    "codeVersion": "verzia Code TUI",
+    "commands": "Príkazy:",
+    "moreCount": "+{count} ďalšie",
+    "more": "Viac: zavorth capabilities",
+    "panelHelp": "Pomocník Zavorth"
+  },
   "common": {
     "save": "Uložiť",
     "saving": "Ukladá sa...",
@@ -333,8 +363,7 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Schváliť natrvalo"
         },
         "reject": "✗ Zamietnuť"
-      },
-      "queueTitle": "Čakajúce schvaľovania ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -355,204 +384,8 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Hlboká validácia zablokovala zmenu pre {path}.",
         "inform_goal": "Opíšte cieľ, ktorý má selfmod dosiahnuť.",
         "no_safe_files": "Pre tento cieľ sa nenašli žiadne bezpečné súbory na úpravu.",
-        "no_registry": "Náhľad zaznamenaný. Tento runtime nemá centrálny register schvaľovania, takže tu nie je čo rozhodnúť."
+        "no_registry": "Náhľad bol zaznamenaný. Toto runtime nemá centrálny register schválení, takže tu niet čo rozhodovať."
       }
-    }
-  },
-  "native": {
-    "tagline": "Lokálny AI agent runtime s decentralizovanou správou",
-    "usage": "Použitie:",
-    "usageHome": "domovský produkt (offline)",
-    "usageCapability": "spustiť schopnosť",
-    "usageCode": "otvoriť Code TUI",
-    "usageHelp": "táto obrazovka",
-    "usageVersion": "zobraziť verziu",
-    "quickStart": "Rýchly štart:",
-    "qsDoctor": "diagnostika pripravenosti terminálu",
-    "qsSetup": "nastaviť poskytovateľov & dôveru",
-    "qsStart": "spustiť riadený runtime",
-    "qsProviders": "stav poskytovateľov",
-    "qsHome": "krátky status & ďalší krok",
-    "qsCapabilities": "úplný zoznam príkazov",
-    "codeShell": "programovací shell (interaktívny)",
-    "codeVersion": "Verzia kódu TUI",
-    "commands": "Príkazy:",
-    "moreCount": "+{count} viac",
-    "more": "Viac: možnosti zavorth",
-    "panelHelp": "Zavorth nápoveda",
-    "panelChannels": "Zavorth kanály",
-    "envReadiness": "Pripravenosť prostredia (tokeny prítomné, hodnoty skryté):",
-    "nextSteps": "Ďalšie kroky:",
-    "tokenEnvSet": "token prostredia nastavený",
-    "notSet": "nenastavené",
-    "channelManifests": "Prehľady možností (channel-tagged):",
-    "noChannelManifests": "Nenašli sa žiadne prehľady možností channel-tagged.",
-    "codeTui": "Kód TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "Stručný stav a ďalší krok"
-    },
-    "chat": {
-      "description": "Chat s agentom"
-    },
-    "channels": {
-      "description": "Pripojené kanály",
-      "pair": "Spárovať kanál",
-      "status": "Stav kanálov",
-      "doctor": "Diagnostika kanálov",
-      "message": "Odoslať správu na kanál",
-      "webhooks": "Webhooky kanálu",
-      "gateway": "Brána kanálu"
-    },
-    "memory": {
-      "description": "Vrstva pamäte",
-      "search": "Hľadať v pamäti"
-    },
-    "install": {
-      "description": "Inštalovať doplnky",
-      "plugins": "Spravovať pluginy",
-      "skills": "Spravovať zručnosti",
-      "packages": "Spravovať balíčky",
-      "browse": "Prehliadať doplnky"
-    },
-    "daemon": {
-      "description": "Životný cyklus démona",
-      "start": "Spustiť démona",
-      "stop": "Zastaviť démona",
-      "status": "Stav démona",
-      "deploy": "Nasadiť démona"
-    },
-    "doctor": {
-      "description": "Diagnostika systému",
-      "explain": "Vysvetliť kontrolu",
-      "dns": "Kontrola DNS",
-      "proxy": "Kontrola proxy"
-    },
-    "tasks": {
-      "description": "Úlohy a automatizácia",
-      "board": "Tabuľa úloh",
-      "workflows": "Pracovné postupy",
-      "goals": "Ciele",
-      "cron": "Naplánované úlohy",
-      "swarm": "Paralelná práca"
-    },
-    "config": {
-      "description": "Konfigurácia",
-      "setup": "Sprievodca nastavením",
-      "locale": "Nastavenia jazyka",
-      "skin": "Vzhľad",
-      "rules": "Pravidlá"
-    },
-    "security": {
-      "description": "Bezpečnosť",
-      "secrets": "Tajomstvá",
-      "pairing": "Párovanie",
-      "qr": "QR kódy"
-    },
-    "network": {
-      "description": "Sieť",
-      "nodes": "Uzly siete",
-      "satellite": "Satelit"
-    },
-    "docs": {
-      "description": "Dokumentácia"
-    },
-    "backup": {
-      "description": "Záloha",
-      "reset": "Obnoviť stav"
-    },
-    "help": {
-      "description": "Pomoc príkazov"
-    },
-    "version": {
-      "description": "Verzia produktu"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "Základné",
-        "channels": "Kanály",
-        "runtime": "Beh",
-        "plugins": "Pluginy",
-        "system": "Systém",
-        "operations": "Prevádzka",
-        "config": "Konfigurácia",
-        "security": "Bezpečnosť"
-      }
-    },
-    "shell": {
-      "placeholder": "Spýtajte sa Zavorth",
-      "multilineHint": "Shift+Enter pre nový riadok",
-      "dailyHint": "Enter odošle. Shift+Enter pridá riadok. / otvorí príkazy. v prepne hlas.",
-      "opsHint": "Tab prepína sekcie. a schváli. r zamietne. d odloží. Ctrl+C bezpečne preruší.",
-      "section": {
-        "approvals": "Schválenia",
-        "diffs": "Diffy",
-        "tasks": "Úlohy",
-        "memory": "Pamäť",
-        "providers": "Poskytovatelia",
-        "channels": "Kanály",
-        "voice": "Hlas",
-        "logs": "Logy"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "Nájsť akciu",
-          "preview": "Náhľad akcie"
-        },
-        "approvals": {
-          "open": "Skontrolovať schválenia"
-        },
-        "diff": {
-          "open": "Otvoriť diffy"
-        },
-        "ide": {
-          "open": "Otvoriť v editore"
-        },
-        "providers": {
-          "pick": "Vybrať model"
-        },
-        "sandbox": {
-          "status": "Stav sandboxu"
-        },
-        "satellite": {
-          "foundation": "Skontrolovať základ zariadení"
-        },
-        "swarm": {
-          "cloud-pool": "Skontrolovať cloud pool roja",
-          "configure": "Nastaviť beh roja",
-          "plan": "Naplánovať paralelnú prácu"
-        },
-        "voice": {
-          "toggle": "Prepnúť hlasové budenie"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "Interaktívne sedenie chatu spúšťa runtime agenta.",
-      "chatHint": "Spustite `zavorth chat` na spustenie terminálového chatu.",
-      "channelsStatus": "Prehľad kanálov poskytuje natívna cesta `zavorth channels`.",
-      "channelsHint": "Spustite `zavorth channels <name> pair` na spárovanie kanálu.",
-      "memoryHint": "Vyhľadávanie a inšpekcia pamäte zabezpečuje služba mnemos.",
-      "installHint": "Spustite `zavorth install plugins` alebo `zavorth install skills` na správu doplnkov.",
-      "daemonStatus": "Životný cyklus démona poskytuje natívna cesta `zavorth daemon`.",
-      "daemonHint": "Spustite `zavorth daemon start` na spustenie runtime 24/7.",
-      "doctorStatus": "Úplnú diagnostiku systému poskytuje natívna cesta `zavorth doctor`.",
-      "doctorHint": "Spustite `zavorth doctor` pre kontroly zdravia, siete a databázy.",
-      "tasksHint": "Tabuľky úloh, postupy, ciele a cron sa tu spravujú.",
-      "configHint": "Spustite `zavorth config setup` pre sprievodcu nastavením.",
-      "securityStatus": "Stav trezoru a sandboxu poskytujú natívne bezpečnostné cesty.",
-      "securityHint": "Spustite `zavorth secrets` alebo `zavorth sandbox` pre živý stav.",
-      "networkHint": "Uzly siete, satelity a DNS sa tu kontrolujú.",
-      "docsHint": "Generovanie dokumentácie zabezpečuje služba docs.",
-      "backupHint": "Spustite `zavorth backup create` na vytvorenie zálohy.",
-      "helpHint": "Spustite `zavorth <command>` alebo stlačte / v chate.",
-      "versionStatus": "Verziu produktu uvádza natívna cesta `zavorth --version`.",
-      "versionHint": "Spustite `zavorth doctor` pre úplnú diagnostiku systému."
     }
   }
 });

@@ -1,7 +1,3 @@
-/**
- * Test suite: SystemMessage
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { AssistantRuntimeProvider, type ThreadMessage, useExternalStoreRuntime } from '@assistant-ui/react'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -12,6 +8,7 @@ import { stubThreadEnvironment } from '../test-utils'
 
 import { Thread } from '.'
 
+// Timeline timestamps render only when `display.timestamps` is enabled.
 $displayTimestamps.set(true)
 
 const timestamp = new Date('2026-05-01T00:00:00.000Z')

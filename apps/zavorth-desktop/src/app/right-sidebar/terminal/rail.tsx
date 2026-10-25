@@ -1,5 +1,4 @@
 import { useStore } from '@nanostores/react'
-import type { ReactElement } from 'react'
 
 import { Codicon } from '@/components/ui/codicon'
 import {
@@ -29,20 +28,27 @@ import {
   type TerminalEntry
 } from './terminals'
 
-const ACTION_BUTTON_BASE_CLASS =
+const RAIL_ACTION =
   'grid size-6 place-items-center rounded text-(--ui-text-tertiary) transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground focus-visible:bg-(--chrome-action-hover) focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring [-webkit-app-region:no-drag]'
 
-export function TerminalRail(): ReactElement {
+/** Thin icon "bookmark" strip blended into the terminal surface, shown whenever a
+ *  terminal exists. Each square is a tab (name + hotkey on hover); close via the
+ *  shell's `exit`, middle-click, or the context menu. */
+export function TerminalRail() {
   const { t } = useI18n()
-  const terminalList = useStore($terminals)
-  const activeTerminalId = useStore($activeTerminalId)
-  const keybindingsMap = useStore($bindings)
-  const toggleShortcut = keybindingsMap['view.showTerminal']?.[0]
-  const newTerminalShortcut = keybindingsMap['view.newTerminal']?.[0]
+  const terminals = useStore($terminals)
+  const activeId = useStore($activeTerminalId)
+  const bindings = useStore($bindings)
+  const toggleHint = bindings['view.showTerminal']?.[0]
+  const newHint = bindings['view.newTerminal']?.[0]
 
   return (
     <div
       className="group/rail relative z-40 flex h-full w-9 shrink-0 flex-col items-center border-l border-(--ui-stroke-quaternary) bg-(--ui-terminal-surface-background)"
+      // The rail sits at the pane's outer edge, under the collapsed sidebars'
+      // hover-reveal triggers; mark it so those triggers go pointer-transparent
+      // while it's hovered (see the suppression rules in styles.css) and a reach
+      // for a tab can't drag in the file-browser/review panel.
       data-suppress-pane-reveal=""
     >
       <ul
@@ -50,29 +56,24 @@ export function TerminalRail(): ReactElement {
         className="flex min-h-0 flex-1 flex-col items-center gap-0.5 self-stretch overflow-y-auto overflow-x-hidden overscroll-contain py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         role="tablist"
       >
-        {terminalList.map((term, index) => (
+        {terminals.map((term, index) => (
           <TerminalRailItem
-            active={term.id === activeTerminalId}
-            canCloseOthers={terminalList.length > 1}
+            active={term.id === activeId}
+            canCloseOthers={terminals.length > 1}
             index={index}
             key={term.id}
             term={term}
-            toggleHint={toggleShortcut}
+            toggleHint={toggleHint}
           />
         ))}
         <li className="flex w-full justify-center">
           <Tip
-            label={
-              <TipHintLabel
-                hint={newTerminalShortcut && formatCombo(newTerminalShortcut)}
-                text={t.rightSidebar.terminalNew}
-              />
-            }
+            label={<TipHintLabel hint={newHint && formatCombo(newHint)} text={t.rightSidebar.terminalNew} />}
             placement="right-rail"
           >
             <button
               aria-label={t.rightSidebar.terminalNew}
-              className={cn(ACTION_BUTTON_BASE_CLASS, 'size-7 text-(--ui-text-quaternary)')}
+              className={cn(RAIL_ACTION, 'size-7 text-(--ui-text-quaternary)')}
               onClick={() => createTerminal()}
               type="button"
             >
@@ -86,7 +87,7 @@ export function TerminalRail(): ReactElement {
         <Tip label={t.rightSidebar.terminalHide} placement="right-rail">
           <button
             aria-label={t.rightSidebar.terminalHide}
-            className={cn(ACTION_BUTTON_BASE_CLASS, 'opacity-0 transition-opacity group-hover/rail:opacity-100')}
+            className={cn(RAIL_ACTION, 'opacity-0 transition-opacity group-hover/rail:opacity-100')}
             onClick={() => setTerminalTakeover(false)}
             type="button"
           >
@@ -106,15 +107,9 @@ interface TerminalRailItemProps {
   toggleHint?: string
 }
 
-function TerminalRailItem({
-  active,
-  canCloseOthers,
-  index,
-  term,
-  toggleHint
-}: TerminalRailItemProps): ReactElement {
+function TerminalRailItem({ active, canCloseOthers, index, term, toggleHint }: TerminalRailItemProps) {
   const { t } = useI18n()
-  const displayLabel = `${index + 1}. ${term.title}`
+  const label = `${index + 1}. ${term.title}`
 
   return (
     <ContextMenu>
@@ -126,12 +121,9 @@ function TerminalRailItem({
               className="absolute inset-y-0.5 right-0 w-0.5 rounded-l-sm bg-(--ui-stroke-primary)"
             />
           )}
-          <Tip
-            label={<TipHintLabel hint={toggleHint && formatCombo(toggleHint)} text={displayLabel} />}
-            placement="right-rail"
-          >
+          <Tip label={<TipHintLabel hint={toggleHint && formatCombo(toggleHint)} text={label} />} placement="right-rail">
             <button
-              aria-label={displayLabel}
+              aria-label={label}
               aria-selected={active}
               className={cn(
                 'grid size-7 place-items-center rounded-md transition-colors',
@@ -140,6 +132,7 @@ function TerminalRailItem({
                   : 'text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground'
               )}
               {...middleClickHandlers(() => closeTerminal(term.id))}
+              // ⌘-click closes (the pane-tab gesture); a plain click selects.
               onClick={event => (isMetaClose(event) ? closeTerminal(term.id) : selectTerminal(term.id))}
               role="tab"
               type="button"

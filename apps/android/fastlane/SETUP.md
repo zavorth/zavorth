@@ -91,15 +91,15 @@ Release rules:
 - `apps/android/version.json` is the pinned Android release version source.
 - `apps/android/Config/Version.properties` is generated from that source and read by Gradle.
 - `apps/android/CHANGELOG.md` is the Android-only changelog and release-note source.
-- `apps/android/fastlane/metadata/android/en-US/release_notes.txt` is generated from that changelog by `pnpm android:version:sync`.
+- `apps/android/fastlane/metadata/android/en-US/release_notes.txt` is generated from that changelog by `npm run android:version:sync`.
 - `apps/android/Config/ReleaseSigning.json` pins the encrypted Android signing assets in the shared signing repo.
 - `MATCH_PASSWORD` enables Fastlane to pull encrypted Android signing assets into `apps/android/build/release-signing/` before release validation or archive builds.
 - Supported pinned Android versions use CalVer: `YYYY.M.D`.
 - `versionCode` uses `YYYYMMDDNN`, where `NN` is a two-digit build number for the pinned version.
-- `pnpm android:version:pin -- --from-gateway` promotes the current root gateway version into the pinned Android release version.
-- `pnpm android:version:pin -- --version 2026.6.5 --version-code 2026060502` increments another build on the same Android release train.
-- `pnpm android:version:sync` updates generated version artifacts.
-- `pnpm android:version:check` validates checked-in Android version artifacts.
+- `npm run android:version:pin -- --from-gateway` promotes the current root gateway version into the pinned Android release version.
+- `npm run android:version:pin -- --version 2026.6.5 --version-code 2026060502` increments another build on the same Android release train.
+- `npm run android:version:sync` updates generated version artifacts.
+- `npm run android:version:check` validates checked-in Android version artifacts.
 - `pnpm android:release:preflight` validates Google Play auth, Android release signing, synced versioning, release notes, and prints the package/track/version/versionCode that will be uploaded.
 - `pnpm android:release:signing:sync:pull` pulls encrypted Android signing assets from `apps-signing`.
 - `pnpm android:release:signing:sync:push` creates or refreshes encrypted Android signing assets in `apps-signing`.

@@ -18,7 +18,7 @@ describe('ZavorthBridgeRemoteNativeService', () => {
     jest.restoreAllMocks();
   });
 
-  it('combines sidecar, bridge and session into one native remote status', async () => {
+  it('combines sidecar, bridge, remote mode and session into one native remote status', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-zavorth-bridge-remote-'));
     try {
       const statusFile = path.join(root, 'omni-zavorth-bridge-remote-sidecar.json');
@@ -61,6 +61,13 @@ describe('ZavorthBridgeRemoteNativeService', () => {
             },
           }),
         }),
+        remoteModeManager: asPartial({
+          status: jest.fn().mockResolvedValue({
+            active: true,
+            changed: false,
+            message: 'Remote mode active.',
+          }),
+        }),
         windowsSessionService: asPartial({
           status: jest.fn().mockResolvedValue({
             accessible: true,
@@ -81,6 +88,7 @@ describe('ZavorthBridgeRemoteNativeService', () => {
         'canOpenQuickSettings',
         'canStartNewConversation',
       ]);
+      expect(result.remoteMode.active).toBe(true);
       expect(result.session.accessible).toBe(true);
       expect(result.access.localUrl).toBe('http://192.168.0.10:4747');
       expect(result.access.readyForRemoteUse).toBe(true);

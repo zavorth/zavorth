@@ -1,6 +1,5 @@
 import { Database } from '../../../../storage/Database.js';
 import * as crypto from 'crypto';
-import { providerCatalogRegistry } from '../../catalog/ProviderCatalogRegistry.js';
 
 export interface ProviderConfig {
   providerId: string;
@@ -109,7 +108,7 @@ export class ProviderConfigService {
   public async getProviders(): Promise<ProviderConfig[]> {
     const db = await Database.getInstance();
     const rows = db.all<ProviderConfigRow>(`SELECT * FROM provider_config ORDER BY display_name ASC`);
-    return this.joinCatalogState(rows.map(mapProviderRow));
+    return rows.map(mapProviderRow);
   }
 
   public async getProvider(providerId: string): Promise<ProviderConfig | null> {
@@ -117,55 +116,7 @@ export class ProviderConfigService {
     const r = db.get<ProviderConfigRow>(`SELECT * FROM provider_config WHERE provider_id = ?`, [providerId]);
     if (!r) return null;
 
-    const joined = this.joinCatalogState([mapProviderRow(r)]);
-    return joined.find((config) => config.providerId === mapProviderRow(r).providerId) ?? null;
-  }
-
-  /**
-   * Joins the two provider sources that own different concerns:
-   *
-   * - the catalog owns the *connection* (base URL, credential reference, the
-   *   declared model) — it is what the operator registers;
-   * - the database owns the *operational state* (enabled, whether a key is
-   *   required, the model pin the control plane forces).
-   *
-   * A provider the operator registered in the catalog but never persisted in
-   * the database still belongs to the runtime, and a persisted row that lost
-   * its credential reference recovers it from the catalog. Without this join
-   * the two registries drift and a vault-backed provider is reported as
-   * credential-less.
-   */
-  private joinCatalogState(configs: ProviderConfig[]): ProviderConfig[] {
-    const byId = new Map(configs.map((config) => [config.providerId.toLowerCase(), config]));
-    const now = new Date().toISOString();
-
-    for (const entry of providerCatalogRegistry.getCustomProviders()) {
-      const key = entry.id.toLowerCase();
-      const existing = byId.get(key);
-      if (existing) {
-        byId.set(key, {
-          ...existing,
-          ...(existing.baseUrl ? {} : { baseUrl: entry.baseUrl || undefined }),
-          ...(existing.secretRef ? {} : { secretRef: entry.secretRef || undefined }),
-          ...(existing.defaultModel ? {} : { defaultModel: entry.defaultModel || undefined }),
-        });
-        continue;
-      }
-      byId.set(key, {
-        providerId: entry.id,
-        type: 'openai-compatible',
-        displayName: entry.name,
-        baseUrl: entry.baseUrl || undefined,
-        defaultModel: entry.defaultModel || undefined,
-        enabled: true,
-        requiresApiKey: Boolean(entry.apiKeyEnv),
-        secretRef: entry.secretRef || undefined,
-        createdAt: now,
-        updatedAt: now,
-      });
-    }
-
-    return Array.from(byId.values()).sort((a, b) => a.displayName.localeCompare(b.displayName));
+    return mapProviderRow(r);
   }
 
   public async createProvider(config: Partial<ProviderConfig>): Promise<ProviderConfig> {

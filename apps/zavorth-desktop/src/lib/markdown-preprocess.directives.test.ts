@@ -1,7 +1,3 @@
-/**
- * Test suite: MarkdownPreprocessDirectives
- * Sovereign Zavorth Desktop Verification Contract
- */
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
@@ -9,7 +5,14 @@ import { describe, expect, it } from 'vitest'
 
 import { preprocessMarkdown } from './markdown-preprocess'
 
+/**
+ * A transcript directive (`::onboarding{...}`) is a card only while the parser
+ * hands the paragraph over as ONE text node; the moment an attribute value
+ * reads as markdown the paragraph splits into element children and the raw
+ * directive paints as the user's message. These are the shapes that leaked.
+ */
 
+// The paragraph's children as the renderer will see them, after preprocess.
 function paragraphChildren(markdown: string) {
   const tree = unified().use(remarkParse).use(remarkGfm).parse(preprocessMarkdown(markdown)) as {
     children: { children?: { type: string; value?: string }[] }[]
@@ -33,6 +36,7 @@ describe('preprocessMarkdown / directive lines', () => {
     const children = paragraphChildren(line)
 
     expect(children.map(child => child.type)).toEqual(['text'])
+    // The parser eats the escapes, so the directive arrives as written.
     expect(children[0]?.value).toBe(line)
   })
 

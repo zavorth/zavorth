@@ -473,7 +473,7 @@ function buildInventoryCheck(): OperationalSecurityDoctorCheck {
       summary: `${findings.length} finding(s) in the tools security inventory.`,
       evidence: findings.map((finding) => `${finding.severity}:${finding.id}:${finding.message}`),
       recommendation: 'Classify all capabilities before exposing the tool to the agent.',
-      command: 'npm test -- --runTestsByPath tests/security/AgentSecurityInventory.test.ts --runInBand',
+      command: 'npm test -- --runTestsByPath tests/domain/security/AgentSecurityInventory.test.ts --runInBand',
     };
   }
 
@@ -513,7 +513,7 @@ function buildProfileCoverageCheck(): OperationalSecurityDoctorCheck {
         ...incomplete.map((profile) => `incomplete=${profile.id}`),
       ],
       recommendation: 'Restore personal/professional/enterprise profiles with unknown deny and confirmation for shell/egress/credentials.',
-      command: 'npm test -- --runTestsByPath tests/security/SecurityProfile.test.ts --runInBand',
+      command: 'npm test -- --runTestsByPath tests/domain/security/SecurityProfile.test.ts --runInBand',
     };
   }
 

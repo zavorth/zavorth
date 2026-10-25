@@ -131,7 +131,7 @@ export function WelcomeBox() {
     const sessions = sync.data.session ?? []
     return sessions
       .filter((s) => s.parentID === undefined)
-      .toSorted((a, b) => b.time.updated - a.time.updated)[0]
+      .toSorted((a, b) => b.time.updated ? a.time.updated)[0]
   })
 
   /** Compact scannable strip — short tokens, not full sentences */

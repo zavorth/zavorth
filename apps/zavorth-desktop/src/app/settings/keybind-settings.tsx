@@ -34,65 +34,74 @@ import { SettingsContent } from './primitives'
 
 export function KeybindSettings() {
   const { t } = useI18n()
-  const keybindRegistry = useStore($bindings)
-  const strings = t.keybinds
-  const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<string>>(new Set())
-  const activeContributions = useContributions(KEYBINDS_AREA)
-  const completeActionList = allKeybindActions(activeContributions)
-  const [searchFilter, setSearchFilter] = useState('')
+  const bindings = useStore($bindings)
+  const k = t.keybinds
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
+  // Subscribe so contributed actions appear/disappear live in the map. The
+  // snapshot feeds the list: under React Compiler an independently called
+  // allKeybindActions() stays memoized across that registration.
+  const contributions = useContributions(KEYBINDS_AREA)
+  const actionList = allKeybindActions(contributions)
+  const [query, setQuery] = useState('')
 
-  const activePanelChord = keybindRegistry[KEYBIND_PANEL_ACTION]?.[0]
+  const openCombo = bindings[KEYBIND_PANEL_ACTION]?.[0]
 
-  const handleToggleCategory = (catName: string) =>
-    setCollapsedSections(previous => {
-      const updated = new Set(previous)
-      if (updated.has(catName)) {
-        updated.delete(catName)
+  const toggleCategory = (category: string) =>
+    setCollapsed(prev => {
+      const next = new Set(prev)
+
+      if (next.has(category)) {
+        next.delete(category)
       } else {
-        updated.add(catName)
+        next.add(category)
       }
-      return updated
+
+      return next
     })
 
-  const hasSearchQuery = searchFilter.trim().length > 0
+  // Filter actions and readonly shortcuts by label match against the query.
+  // When searching, categories auto-expand (collapsed state is ignored).
+  const isSearching = query.trim().length > 0
 
-  const filteredActionList = useMemo(() => {
-    if (!hasSearchQuery) {
+  const filteredActions = useMemo(() => {
+    if (!isSearching) {
       return null
     }
 
-    const lowerQuery = searchFilter.toLowerCase()
+    const lower = query.toLowerCase()
 
-    return completeActionList.filter(item => {
-      if (item.id === KEYBIND_PANEL_ACTION) {
+    return actionList.filter(action => {
+      if (action.id === KEYBIND_PANEL_ACTION) {
         return false
       }
 
-      const localizedTitle = strings.actions[item.id] ?? item.id
-      return localizedTitle.toLowerCase().includes(lowerQuery) || item.id.includes(lowerQuery)
-    })
-  }, [completeActionList, hasSearchQuery, searchFilter, strings.actions])
+      const label = k.actions[action.id] ?? action.id
 
-  const filteredReadonlyList = useMemo(() => {
-    if (!hasSearchQuery) {
+      return label.toLowerCase().includes(lower) || action.id.includes(lower)
+    })
+  }, [actionList, isSearching, query, k.actions])
+
+  const filteredReadonly = useMemo(() => {
+    if (!isSearching) {
       return null
     }
 
-    const lowerQuery = searchFilter.toLowerCase()
+    const lower = query.toLowerCase()
 
     return KEYBIND_READONLY.filter(shortcut => {
-      const localizedTitle = strings.actions[shortcut.id] ?? shortcut.id
-      return localizedTitle.toLowerCase().includes(lowerQuery) || shortcut.id.includes(lowerQuery)
+      const label = k.actions[shortcut.id] ?? shortcut.id
+
+      return label.toLowerCase().includes(lower) || shortcut.id.includes(lower)
     })
-  }, [hasSearchQuery, searchFilter, strings.actions])
+  }, [isSearching, query, k.actions])
 
   return (
     <SettingsContent>
       <div className="flex items-center justify-between gap-3 pb-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-foreground">{strings.title}</h2>
+          <h2 className="text-sm font-semibold text-foreground">{k.title}</h2>
           <p className="mt-0.5 text-[0.72rem] text-muted-foreground">
-            {strings.subtitle(activePanelChord ? formatCombo(activePanelChord) : '')}
+            {k.subtitle(openCombo ? formatCombo(openCombo) : '')}
           </p>
         </div>
         <button
@@ -101,31 +110,31 @@ export function KeybindSettings() {
           type="button"
         >
           <Codicon name="discard" size="0.8125rem" />
-          {strings.resetAll}
+          {k.resetAll}
         </button>
       </div>
 
       <div className="pb-3">
         <SearchField
-          aria-label={strings.search}
+          aria-label={k.search}
           containerClassName="w-full"
-          onChange={setSearchFilter}
-          placeholder={strings.search}
-          value={searchFilter}
+          onChange={setQuery}
+          placeholder={k.search}
+          value={query}
         />
       </div>
 
-      {hasSearchQuery ? (
+      {isSearching ? (
         <div className="px-2 py-1.5">
-          {filteredActionList?.length === 0 && filteredReadonlyList?.length === 0 ? (
+          {filteredActions?.length === 0 && filteredReadonly?.length === 0 ? (
             <p className="px-2.5 py-4 text-center text-[0.82rem] text-muted-foreground">—</p>
           ) : (
             <>
-              {filteredActionList?.map(act => (
-                <KeybindActionRow action={act} key={act.id} />
+              {filteredActions?.map(action => (
+                <KeybindRow action={action} key={action.id} />
               ))}
-              {filteredReadonlyList?.map(ro => (
-                <KeybindReadonlyRow key={ro.id} shortcut={ro} />
+              {filteredReadonly?.map(shortcut => (
+                <ReadonlyRow key={shortcut.id} shortcut={shortcut} />
               ))}
             </>
           )}
@@ -133,27 +142,27 @@ export function KeybindSettings() {
       ) : (
         <div className="px-2 py-1.5">
           {KEYBIND_CATEGORIES.map(category => {
-            const actionsInCategory = completeActionList.filter(
-              act => act.category === category && act.id !== KEYBIND_PANEL_ACTION
+            const actions = actionList.filter(
+              action => action.category === category && action.id !== KEYBIND_PANEL_ACTION
             )
 
-            const readonlyInCategory = KEYBIND_READONLY.filter(ro => ro.category === category)
+            const readonly = KEYBIND_READONLY.filter(shortcut => shortcut.category === category)
 
-            if (actionsInCategory.length === 0 && readonlyInCategory.length === 0) {
+            if (actions.length === 0 && readonly.length === 0) {
               return null
             }
 
-            const isSectionOpen = !collapsedSections.has(category)
+            const sectionOpen = !collapsed.has(category)
 
             return (
               <section key={category}>
-                <CategorySectionHeader
-                  label={strings.categories[category] ?? category}
-                  onToggle={() => handleToggleCategory(category)}
-                  open={isSectionOpen}
+                <CategoryHeader
+                  label={k.categories[category] ?? category}
+                  onToggle={() => toggleCategory(category)}
+                  open={sectionOpen}
                 />
-                {isSectionOpen && actionsInCategory.map(act => <KeybindActionRow action={act} key={act.id} />)}
-                {isSectionOpen && readonlyInCategory.map(ro => <KeybindReadonlyRow key={ro.id} shortcut={ro} />)}
+                {sectionOpen && actions.map(action => <KeybindRow action={action} key={action.id} />)}
+                {sectionOpen && readonly.map(shortcut => <ReadonlyRow key={shortcut.id} shortcut={shortcut} />)}
               </section>
             )
           })}
@@ -163,13 +172,7 @@ export function KeybindSettings() {
   )
 }
 
-interface CategorySectionHeaderProps {
-  readonly label: string
-  readonly onToggle: () => void
-  readonly open: boolean
-}
-
-function CategorySectionHeader({ label, onToggle, open }: CategorySectionHeaderProps) {
+function CategoryHeader({ label, onToggle, open }: { label: string; onToggle: () => void; open: boolean }) {
   return (
     <button
       className="group/kbd-cat flex w-fit min-w-0 items-center gap-1 px-2.5 pb-1 pt-3 text-left leading-none"
@@ -188,57 +191,60 @@ function CategorySectionHeader({ label, onToggle, open }: CategorySectionHeaderP
   )
 }
 
-function KeybindActionRow({ action }: { readonly action: KeybindActionMeta }) {
+function KeybindRow({ action }: { action: KeybindActionMeta }) {
   const { t } = useI18n()
-  const strings = t.keybinds
-  const bindingsState = useStore($bindings)
-  const activeCaptureId = useStore($capture)
+  const k = t.keybinds
+  const bindings = useStore($bindings)
+  const capture = useStore($capture)
 
-  const registeredCombos = bindingsFor(action.id, bindingsState)
-  const isCapturing = activeCaptureId === action.id
-  const displayLabel = strings.actions[action.id] ?? action.label ?? action.id
-  const matchesDefault = arraysEqual(registeredCombos, [...action.defaults])
+  // bindingsFor resolves stored overrides for late-registered (contributed)
+  // actions too — $bindings only carries built-ins, so a raw lookup would show
+  // the default instead of the user's rebinding for a plugin/contrib action.
+  const combos = bindingsFor(action.id, bindings)
+  const capturing = capture === action.id
+  const label = k.actions[action.id] ?? action.label ?? action.id
+  const isDefault = arraysEqual(combos, [...action.defaults])
 
-  const detectedConflict = registeredCombos
-    .flatMap(combo => conflictsFor(action.id, combo).map(other => strings.actions[other] ?? other))
+  const conflict = combos
+    .flatMap(combo => conflictsFor(action.id, combo).map(other => k.actions[other] ?? other))
     .find(Boolean)
 
   return (
     <div className="group flex items-center gap-2.5 rounded-lg px-2.5 py-1 transition-colors hover:bg-(--chrome-action-hover)">
-      <span className="min-w-0 flex-1 truncate text-[0.82rem] text-foreground/90">{displayLabel}</span>
+      <span className="min-w-0 flex-1 truncate text-[0.82rem] text-foreground/90">{label}</span>
 
-      {detectedConflict && (
-        <span
-          className="flex size-4 items-center justify-center text-amber-500/90"
-          title={strings.conflictWith(detectedConflict)}
-        >
+      {conflict && (
+        <span className="flex size-4 items-center justify-center text-amber-500/90" title={k.conflictWith(conflict)}>
           <Codicon name="warning" size="0.8125rem" />
         </span>
       )}
 
-      <Tip label={strings.rebind}>
+      {/* Click the caps to rebind — the on-screen editor does the same thing. */}
+      <Tip label={k.rebind}>
         <button
-          aria-label={strings.rebind}
+          aria-label={k.rebind}
           className="flex shrink-0 items-center gap-1 rounded-lg outline-none"
-          onClick={() => (isCapturing ? endCapture() : beginCapture(action.id))}
+          onClick={() => (capturing ? endCapture() : beginCapture(action.id))}
           type="button"
         >
-          {isCapturing ? (
-            <Kbd variant="capturing">{strings.pressKey}</Kbd>
-          ) : registeredCombos.length > 0 ? (
-            registeredCombos.map(combo => <KbdCombo combo={combo} key={combo} />)
+          {capturing ? (
+            <Kbd variant="capturing">{k.pressKey}</Kbd>
+          ) : combos.length > 0 ? (
+            combos.map(combo => <KbdCombo combo={combo} key={combo} />)
           ) : (
-            <Kbd variant="ghost">{strings.set}</Kbd>
+            <Kbd variant="ghost">{k.set}</Kbd>
           )}
         </button>
       </Tip>
 
-      {matchesDefault ? (
+      {/* Reset only shows once a binding diverges from its default; the spacer
+          holds the column otherwise so rows stay aligned. */}
+      {isDefault ? (
         <span aria-hidden className="size-6 shrink-0" />
       ) : (
-        <Tip label={strings.reset}>
+        <Tip label={k.reset}>
           <button
-            aria-label={strings.reset}
+            aria-label={k.reset}
             className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground/70 opacity-0 transition-all hover:bg-(--ui-control-active-background) hover:text-foreground group-hover:opacity-100"
             onClick={() => resetBinding(action.id)}
             type="button"
@@ -251,14 +257,16 @@ function KeybindActionRow({ action }: { readonly action: KeybindActionMeta }) {
   )
 }
 
-function KeybindReadonlyRow({ shortcut }: { readonly shortcut: KeybindReadonly }) {
+// Fixed shortcut: same layout as KeybindRow but the caps aren't interactive and
+// the trailing reset slot stays empty (spacer keeps the columns aligned).
+function ReadonlyRow({ shortcut }: { shortcut: KeybindReadonly }) {
   const { t } = useI18n()
-  const strings = t.keybinds
-  const title = strings.actions[shortcut.id] ?? shortcut.id
+  const k = t.keybinds
+  const label = k.actions[shortcut.id] ?? shortcut.id
 
   return (
     <div className="flex items-center gap-2.5 rounded-lg px-2.5 py-1">
-      <span className="min-w-0 flex-1 truncate text-[0.82rem] text-foreground/75">{title}</span>
+      <span className="min-w-0 flex-1 truncate text-[0.82rem] text-foreground/75">{label}</span>
       <div className="flex shrink-0 items-center gap-1">
         {shortcut.keys.map(key => (
           <KbdCombo combo={key} key={key} />

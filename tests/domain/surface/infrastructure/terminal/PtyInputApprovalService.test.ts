@@ -1,6 +1,6 @@
 import { PtyInputApprovalService } from '../../../../../src/domain/surface/infrastructure/terminal/PtyInputApprovalService';
 import { Database } from '../../../../../src/storage/Database';
-import { SecurityAuditLogger } from '../../../../../src/domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../../src/services/SecurityAuditLogger';
 import { LogRepository } from '../../../../../src/storage/LogRepository';
 
 describe('PtyInputApprovalService', () => {

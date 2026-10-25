@@ -6,18 +6,27 @@ import { ThemeProvider } from '@/themes/context'
 
 import { QuickEntryApp } from './quick-entry-app'
 
+/**
+ * Boot the Quick Entry window. Loaded by the same bundle as the main app but via
+ * `?win=quick`, so it shares CSS/theme tokens while mounting a minimal capture
+ * surface (no app shell, no gateway, no router).
+ *
+ * The index.html boot script paints an OPAQUE themed background to avoid a flash
+ * in normal windows; this window is a floating card on a transparent backdrop,
+ * so force the host layers see-through (same trick as the pet overlay).
+ */
 export function mountQuickEntry(): void {
-  const rootBackdropStyle = document.createElement('style')
-  rootBackdropStyle.textContent = 'html,body,#root{background:transparent !important;}'
-  document.head.appendChild(rootBackdropStyle)
+  const style = document.createElement('style')
+  style.textContent = 'html,body,#root{background:transparent !important;}'
+  document.head.appendChild(style)
 
-  const mountingNode = document.getElementById('root')
+  const root = document.getElementById('root')
 
-  if (!mountingNode) {
+  if (!root) {
     return
   }
 
-  createRoot(mountingNode).render(
+  createRoot(root).render(
     <StrictMode>
       <ErrorBoundary label="quick-entry">
         <ThemeProvider>

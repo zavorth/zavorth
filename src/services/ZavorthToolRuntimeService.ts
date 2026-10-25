@@ -151,11 +151,6 @@ export class ZavorthEchoService {
     });
   }
 
-  /** The canonical pending-execution store this runtime resolves approvals from. */
-  public getPendingExecutionStore(): EchoPendingExecutionStoreService {
-    return this.pendingExecutions;
-  }
-
   public async processIntent(prompt: string, options: EchoSurfaceOptions = {}): Promise<EchoResult> {
     const startTime = Date.now();
     const normalizedPrompt = String(prompt || '').trim();

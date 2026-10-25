@@ -7,21 +7,21 @@ import { Tip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 export interface TooltipIconButtonProps extends ComponentPropsWithRef<typeof Button> {
-  side?: 'top' | 'bottom' | 'left' | 'right'
   tooltip: string
+  side?: 'top' | 'bottom' | 'left' | 'right'
 }
 
 export const TooltipIconButton = forwardRef<HTMLButtonElement, TooltipIconButtonProps>(
-  ({ children, className, side = 'top', tooltip, ...buttonProps }, ref) => {
+  ({ children, tooltip, side, className, ...rest }, ref) => {
     return (
       <Tip label={tooltip} side={side}>
         <Button
+          size="icon-xs"
+          variant="ghost"
+          {...rest}
           aria-label={tooltip}
           className={cn('aui-button-icon', className)}
           ref={ref}
-          size="icon-xs"
-          variant="ghost"
-          {...buttonProps}
         >
           {children}
         </Button>
@@ -30,4 +30,4 @@ export const TooltipIconButton = forwardRef<HTMLButtonElement, TooltipIconButton
   }
 )
 
-TooltipIconButton.displayName = 'ZavorthTooltipIconButton'
+TooltipIconButton.displayName = 'TooltipIconButton'

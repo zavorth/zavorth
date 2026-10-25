@@ -1,7 +1,3 @@
-/**
- * Test suite: ModelPresets
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { $modelPresets, applyModelPreset, getModelPreset, modelPresetKey, setModelPreset } from './model-presets'
@@ -21,7 +17,7 @@ describe('model presets', () => {
     expect(getModelPreset('anthropic', 'claude-opus-4-8')).toEqual({ effort: 'high', fast: true })
   })
 
-  it('resolves an empty preset for unknown models', () => {
+  it('returns an empty preset for unknown models', () => {
     expect(getModelPreset('x', 'y')).toEqual({})
   })
 

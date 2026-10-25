@@ -6,12 +6,12 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 const checks = [
   {
-    file: 'src/contracts/ZavorthMaturityContract.ts',
+    file: 'src/contracts/release/ZavorthMaturityContract.ts',
     markers: [
       'zavorth-maturity.v1',
       'ZavorthMaturitySnapshot',
       'productionLiveReady',
-      'dashboardVisualQaClaimed',
+      'zavorthControlVisualQaClaimed',
       'hostLiveCertificationHonest',
       'dataLifecycleComplete',
     ],
@@ -23,7 +23,7 @@ const checks = [
       'LiveReadinessCertificationService',
       'ZavorthHostLiveCertificationService',
       'ZavorthDataLifecyclePolicyService',
-      'ZavorthDashboardVisualQaService',
+      'ZavorthControlVisualQaService',
       'OperationalMaturityService',
       'local-partial-truth-ledger',
       'host-live-certification',

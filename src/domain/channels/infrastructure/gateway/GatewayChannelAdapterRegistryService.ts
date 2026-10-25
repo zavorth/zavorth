@@ -9,8 +9,8 @@ import type { PlatformCapability, PlatformKey, PlatformTransport } from '../../.
 import { PlatformCapabilityService } from '../../../../services/PlatformCapabilityService.js';
 import { WebRuntimeChannelAdapter } from './GatewayRuntimeChannelAdapters.js';
 import { ChannelLongTailActivationService } from '../runtime-access/ChannelLongTailActivationService.js';
-import { getChannelFeatureProfile } from '../../../../domain/channels/domain/ChannelFeatureProfile.js';
-import { BUILTIN_SURFACE_DESCRIPTORS } from '../gateway/channelDescriptorCatalog.js';
+import { getChannelFeatureProfile } from '../../../../channels/ChannelFeatureProfile.js';
+import { BUILTIN_SURFACE_DESCRIPTORS } from '../transports/channelDescriptorCatalog.js';
 import { logger } from '../../../..//logger.js';
 import type {
 ChannelLongTailActivationEntry,

@@ -6,7 +6,8 @@ export type ProviderFactoryFn = (target: ProviderFactoryRuntimeTarget) => ILlmPr
 export interface ProviderRegistration {
   name: string;
   aliases?: string[];
-  factory: ProviderFactoryFn;
+  /** Legacy shape kept for package/UPC callers; the factory no longer reads it. */
+  factory?: ProviderFactoryFn;
 }
 
 export class ProviderRegistry {
@@ -28,12 +29,6 @@ export class ProviderRegistry {
 
   public static has(name: string): boolean {
     return this.resolve(name) !== null;
-  }
-
-  public static create(name: string, target: ProviderFactoryRuntimeTarget): ILlmProvider | null {
-    const registration = this.resolve(name);
-    if (!registration) return null;
-    return registration.factory(target);
   }
 
   public static names(): string[] {

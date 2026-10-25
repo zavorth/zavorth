@@ -1,5 +1,4 @@
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import { cliCopy } from '../../domain/execution/infrastructure/commands/CommandCopy.js';
 import {
   filterTerminalComposerOutput,
   formatTerminalComposerInlineCard,
@@ -213,16 +212,16 @@ export type QueueTerminalShellInputResult = {
 };
 
 const TERMINAL_SECTIONS: TerminalShellSection[] = [
-  { id: 'chat', title: cliCopy('cli.shell.section.chat', 'Chat'), shortcut: '1', command: 'zavorth chat' },
-  { id: 'approvals', title: cliCopy('cli.shell.section.approvals', 'Approvals'), shortcut: '2', command: 'zavorth approve' },
-  { id: 'diffs', title: cliCopy('cli.shell.section.diffs', 'Diffs'), shortcut: '3', command: 'zavorth diff' },
-  { id: 'tasks', title: cliCopy('cli.shell.section.tasks', 'Tasks'), shortcut: '4', command: 'zavorth tasks list' },
-  { id: 'memory', title: cliCopy('cli.shell.section.memory', 'Memory'), shortcut: '5', command: 'zavorth mnemos recall' },
-  { id: 'providers', title: cliCopy('cli.shell.section.providers', 'Providers'), shortcut: '6', command: 'zavorth providers doctor' },
-  { id: 'channels', title: cliCopy('cli.shell.section.channels', 'Channels'), shortcut: '7', command: 'zavorth channels status' },
-  { id: 'voice', title: cliCopy('cli.shell.section.voice', 'Voice'), shortcut: 'v', command: 'zavorth echo wake status' },
-  { id: 'sandbox', title: cliCopy('cli.shell.section.sandbox', 'Sandbox'), shortcut: 's', command: 'zavorth sandbox doctor' },
-  { id: 'logs', title: cliCopy('cli.shell.section.logs', 'Logs'), shortcut: 'l', command: 'zavorth logs' },
+  { id: 'chat', title: 'Chat', shortcut: '1', command: 'zavorth chat' },
+  { id: 'approvals', title: 'Approvals', shortcut: '2', command: 'zavorth approve' },
+  { id: 'diffs', title: 'Diffs', shortcut: '3', command: 'zavorth diff' },
+  { id: 'tasks', title: 'Tasks', shortcut: '4', command: 'zavorth tasks list' },
+  { id: 'memory', title: 'Memory', shortcut: '5', command: 'zavorth mnemos recall' },
+  { id: 'providers', title: 'Providers', shortcut: '6', command: 'zavorth providers doctor' },
+  { id: 'channels', title: 'Channels', shortcut: '7', command: 'zavorth channels status' },
+  { id: 'voice', title: 'Voice', shortcut: 'v', command: 'zavorth echo wake status' },
+  { id: 'sandbox', title: 'Sandbox', shortcut: 's', command: 'zavorth sandbox doctor' },
+  { id: 'logs', title: 'Logs', shortcut: 'l', command: 'zavorth logs' },
 ];
 
 /**
@@ -232,18 +231,18 @@ const TERMINAL_SECTIONS: TerminalShellSection[] = [
  * single dynamic source for every canonical root.
  */
 const TERMINAL_LOCAL_COMMANDS: TerminalShellCommand[] = [
-  command('zavorth.action.lookup', cliCopy('cli.command.zavorth.action.lookup', 'Find action'), '/actions lookup', ['/', '/action'], 'chat', 'read'),
-  command('zavorth.action.preview', cliCopy('cli.command.zavorth.action.preview', 'Preview action'), '/preview', ['/apply-preview'], 'approvals', 'preview'),
-  command('zavorth.approvals.open', cliCopy('cli.command.zavorth.approvals.open', 'Review approvals'), '/approvals', ['/approve', '/decisions'], 'approvals', 'approval'),
-  command('zavorth.diff.open', cliCopy('cli.command.zavorth.diff.open', 'Open diffs'), '/diffs', ['/diff'], 'diffs', 'read'),
-  command('zavorth.providers.pick', cliCopy('cli.command.zavorth.providers.pick', 'Pick model'), '/model', ['/models', '/provider'], 'providers', 'preview'),
-  command('zavorth.voice.toggle', cliCopy('cli.command.zavorth.voice.toggle', 'Toggle voice wake'), '/voice', ['/echo', 'v'], 'voice', 'preview'),
-  command('zavorth.sandbox.status', cliCopy('cli.command.zavorth.sandbox.status', 'Sandbox status'), '/sandbox', ['/safe-run'], 'sandbox', 'read'),
-  command('zavorth.swarm.plan', cliCopy('cli.command.zavorth.swarm.plan', 'Plan parallel work'), '/swarm', ['/parallel'], 'tasks', 'preview'),
-  command('zavorth.swarm.configure', cliCopy('cli.command.zavorth.swarm.configure', 'Configure swarm run'), '/swarm-config', ['/swarm configure', '/scale'], 'tasks', 'preview'),
-  command('zavorth.swarm.cloud-pool', cliCopy('cli.command.zavorth.swarm.cloud-pool', 'Check swarm cloud pool'), '/swarm-cloud', ['/cloud-pool'], 'sandbox', 'read'),
-  command('zavorth.satellite.foundation', cliCopy('cli.command.zavorth.satellite.foundation', 'Check device foundation'), '/device-foundation', ['/satellite-foundation'], 'channels', 'read'),
-  command('zavorth.ide.open', cliCopy('cli.command.zavorth.ide.open', 'Open in editor'), '/ide', ['/editor'], 'diffs', 'preview'),
+  command('zavorth.action.lookup', 'Find action', '/actions lookup', ['/', '/action'], 'chat', 'read'),
+  command('zavorth.action.preview', 'Preview action', '/preview', ['/apply-preview'], 'approvals', 'preview'),
+  command('zavorth.approvals.open', 'Review approvals', '/approvals', ['/approve', '/decisions'], 'approvals', 'approval'),
+  command('zavorth.diff.open', 'Open diffs', '/diffs', ['/diff'], 'diffs', 'read'),
+  command('zavorth.providers.pick', 'Pick model', '/model', ['/models', '/provider'], 'providers', 'preview'),
+  command('zavorth.voice.toggle', 'Toggle voice wake', '/voice', ['/echo', 'v'], 'voice', 'preview'),
+  command('zavorth.sandbox.status', 'Sandbox status', '/sandbox', ['/safe-run'], 'sandbox', 'read'),
+  command('zavorth.swarm.plan', 'Plan parallel work', '/swarm', ['/parallel'], 'tasks', 'preview'),
+  command('zavorth.swarm.configure', 'Configure swarm run', '/swarm-config', ['/swarm configure', '/scale'], 'tasks', 'preview'),
+  command('zavorth.swarm.cloud-pool', 'Check swarm cloud pool', '/swarm-cloud', ['/cloud-pool'], 'sandbox', 'read'),
+  command('zavorth.satellite.foundation', 'Check device foundation', '/device-foundation', ['/satellite-foundation'], 'channels', 'read'),
+  command('zavorth.ide.open', 'Open in editor', '/ide', ['/editor'], 'diffs', 'preview'),
 ];
 
 const FOCUS_TARGETS: TerminalShellFocusTarget[] = [
@@ -306,8 +305,8 @@ export function buildTerminalShellSnapshot(input: BuildTerminalShellSnapshotInpu
     composer: {
       position: 'bottom',
       value: String(input.input || ''),
-      placeholder: cliCopy('cli.shell.placeholder', 'Ask Zavorth'),
-      multilineHint: cliCopy('cli.shell.multilineHint', 'Shift+Enter for newline'),
+      placeholder: 'Ask Zavorth',
+      multilineHint: 'Shift+Enter for newline',
       slashPalette: buildTerminalShellCommandRegistry().commands,
       queue: [...(input.queue || [])],
       voiceArmed: Boolean(input.voiceArmed),
@@ -323,8 +322,8 @@ export function buildTerminalShellSnapshot(input: BuildTerminalShellSnapshotInpu
       openCommand: 'zavorth receipts',
     },
     footer: {
-      dailyHint: cliCopy('cli.shell.dailyHint', 'Enter sends. Shift+Enter adds a line. / opens commands. v toggles voice.'),
-      opsHint: cliCopy('cli.shell.opsHint', 'Tab sections. a approve. r reject. d defer. Ctrl+C interrupts safely.'),
+      dailyHint: 'Enter sends. Shift+Enter adds a line. / opens commands. v toggles voice.',
+      opsHint: 'Tab sections. a approve. r reject. d defer. Ctrl+C interrupts safely.',
     },
   };
 }

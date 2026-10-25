@@ -7,5 +7,4 @@ export type {
   DesignTokenSet,
   DesignVariant,
   DesignCritique,
-  DesignReference,
 } from '../../domain/ecosystem/application/contracts/DesignArtifactContract.js';

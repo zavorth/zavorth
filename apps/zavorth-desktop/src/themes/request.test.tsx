@@ -10,21 +10,21 @@ import { requestTheme } from './request'
 import type { DesktopTheme } from './types'
 import { THEMES_AREA } from './user-themes'
 
-const readRootCssProperty = (propertyKey: string) =>
-  window.document.documentElement.style.getPropertyValue(propertyKey)
+const cssVar = (name: string) => window.document.documentElement.style.getPropertyValue(name)
 
-describe('requestTheme imperative switching service', () => {
-  let activeThemeContext: ReturnType<typeof useTheme>
+describe('requestTheme', () => {
+  let ctx: ReturnType<typeof useTheme>
 
-  function ContextInspector() {
-    activeThemeContext = useTheme()
+  function Probe() {
+    ctx = useTheme()
+
     return null
   }
 
-  const mountInspector = () =>
+  const renderProbe = () =>
     render(
       <ThemeProvider>
-        <ContextInspector />
+        <Probe />
       </ThemeProvider>
     )
 
@@ -35,70 +35,60 @@ describe('requestTheme imperative switching service', () => {
 
   afterEach(cleanup)
 
-  it('triggers theme changes without requiring component tree re-mounting', () => {
-    mountInspector()
+  it('switches the painted theme from outside React', () => {
+    renderProbe()
 
-    let switchAccepted = false
+    let accepted = false
     act(() => {
-      switchAccepted = requestTheme('mono')
+      accepted = requestTheme('mono')
     })
 
-    expect(switchAccepted).toBe(true)
-    expect(activeThemeContext.themeName).toBe('mono')
+    expect(accepted).toBe(true)
+    expect(ctx.themeName).toBe('mono')
   })
 
-  it('persists imperatively chosen theme to current profile storage', () => {
-    mountInspector()
+  // The imperative door must land in the same place the React one does, or a
+  // plugin-driven switch would evaporate on the next profile read.
+  it('persists per profile like a manual pick', () => {
+    renderProbe()
 
-    act(() => {
-      requestTheme('midnight')
-    })
+    act(() => void requestTheme('midnight'))
 
     expect(skinPref.resolve('default')).toBe('midnight')
   })
 
-  it('safely rejects unresolvable themes and preserves current surface styling', () => {
-    mountInspector()
+  it('refuses a name that does not resolve, leaving the appearance untouched', () => {
+    renderProbe()
 
-    act(() => {
-      requestTheme('mono')
-    })
-    const previousForeground = readRootCssProperty('--theme-foreground')
+    act(() => void requestTheme('mono'))
+    const painted = cssVar('--theme-foreground')
 
-    let invalidSwitchResult = true
+    let accepted = true
     act(() => {
-      invalidSwitchResult = requestTheme('non-existent-theme-identifier')
+      accepted = requestTheme('a-theme-nobody-installed')
     })
 
-    expect(invalidSwitchResult).toBe(false)
-    expect(activeThemeContext.themeName).toBe('mono')
-    expect(readRootCssProperty('--theme-foreground')).toBe(previousForeground)
+    expect(accepted).toBe(false)
+    expect(ctx.themeName).toBe('mono')
+    expect(cssVar('--theme-foreground')).toBe(painted)
   })
 
-  it('switches to custom theme contributed dynamically through contribution registry', () => {
-    const customTheme: DesktopTheme = {
-      ...midnightTheme,
-      description: 'Zavorth Custom Dark',
-      label: 'Zavorth Custom Dark',
-      name: 'zavorth-custom'
-    }
+  // The whole plugin loop: contribute a palette through THEMES_AREA, then
+  // activate it on an event with no component in scope.
+  it('activates a theme contributed through the registry', () => {
+    const zeus: DesktopTheme = { ...midnightTheme, description: 'Zeus', label: 'Zeus', name: 'zeus' }
+    const dispose = registry.register({ area: THEMES_AREA, data: zeus, id: 'zeus' })
 
-    const unregister = registry.register({
-      area: THEMES_AREA,
-      data: customTheme,
-      id: 'zavorth-custom'
-    })
+    renderProbe()
 
-    mountInspector()
-
-    let isApplied = false
+    let accepted = false
     act(() => {
-      isApplied = requestTheme('zavorth-custom')
+      accepted = requestTheme('zeus')
     })
 
-    expect(isApplied).toBe(true)
-    expect(activeThemeContext.themeName).toBe('zavorth-custom')
+    expect(accepted).toBe(true)
+    expect(ctx.themeName).toBe('zeus')
 
-    unregister()
+    dispose()
   })
 })

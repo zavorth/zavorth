@@ -11,6 +11,7 @@ import type {
   ZavorthPluginManifest,
 } from '../../contracts/core/PluginManifestContract.js';
 import type { ProviderPluginDeclaration } from '../../providers/plugins/ProviderPlugin.js';
+import type { ProviderPluginMetadata } from '../../domain/providers/infrastructure/plugin/ProviderPluginSeam.js';
 import type { CapabilityImportManifest } from '../../contracts/capability/CapabilityImportContract.js';
 import {
   ZAVORTH_PACKAGE_CONTRACT_VERSION,
@@ -265,19 +266,10 @@ export class PackageManifestAdapterService {
       },
       compatibility: null,
       capabilities: [],
-      permissions: [...(manifest.permissions ?? [])],
+      permissions: [],
       entrypoint: null,
       lifecycle: null,
-      policy: manifest.sandboxProfile
-        ? {
-            defaultTrust: 'review',
-            requiresApproval: true,
-            allowNetworkByDefault: false,
-            allowFilesystemWriteByDefault: false,
-            allowProcessSpawnByDefault: false,
-            sandboxProfile: manifest.sandboxProfile,
-          }
-        : null,
+      policy: null,
       settingsSchema: null,
       governance: null,
       activation: null,
@@ -294,6 +286,25 @@ export class PackageManifestAdapterService {
       capability: null,
       extensions: {},
     };
+  }
+
+  /** Canonical provider plugin metadata -> provider declaration shape. */
+  public static providerPluginMetadataToDeclaration(metadata: ProviderPluginMetadata): ProviderPluginDeclaration {
+    return {
+      name: metadata.id,
+      aliases: metadata.aliases ? [...metadata.aliases] : undefined,
+      envVars: metadata.credentialEnv ? [metadata.credentialEnv] : [],
+      baseUrl: metadata.baseUrl ?? undefined,
+      authType: metadata.credentialEnv ? 'api_key' : 'none',
+      defaultModel: metadata.defaultModel || undefined,
+    };
+  }
+
+  /** Canonical provider plugin metadata -> UPC. */
+  public static fromProviderPluginMetadata(metadata: ProviderPluginMetadata): ZavorthPackageManifest {
+    return PackageManifestAdapterService.fromProviderPluginDeclaration(
+      PackageManifestAdapterService.providerPluginMetadataToDeclaration(metadata),
+    );
   }
 
   /** CapabilityImportManifest (the capability import lineage) -> UPC. */
@@ -364,8 +375,6 @@ export class PackageManifestAdapterService {
       baseUrl: manifest.provider?.baseUrl ?? undefined,
       authType: manifest.provider?.authType ?? 'none',
       defaultModel: manifest.provider?.defaultModel ?? undefined,
-      ...(manifest.policy?.sandboxProfile ? { sandboxProfile: manifest.policy.sandboxProfile } : {}),
-      permissions: [...(manifest.permissions ?? [])],
     };
   }
 }

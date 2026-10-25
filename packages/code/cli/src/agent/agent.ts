@@ -16,7 +16,6 @@ import PROMPT_SUMMARY from "./prompt/summary.txt"
 import PROMPT_COMPACTION from "./prompt/compaction.txt"
 import PROMPT_TITLE from "./prompt/title.txt"
 import { Permission } from "@/permission"
-import { CORE_ORCHESTRATOR_SPEC, CORE_PLAN_SPEC, deriveHardPermission } from "./modes"
 import { mergeDeep, pipe, sortBy, values } from "remeda"
 import { Global } from "@/global"
 import path from "path"
@@ -163,7 +162,7 @@ export const layer = Layer.effect(
           plan: {
             name: "plan",
             color: "#7A9E6E",
-            description: "Plan mode. Disallows all edit tools, shell, workflow, and directory changes.",
+            description: "Plan mode. Disallows all edit tools.",
             options: {},
             permission: Permission.merge(
               defaults,
@@ -175,30 +174,25 @@ export const layer = Layer.effect(
               }),
               user,
             ),
-            // Plan mode's hard invariants: writes to non-plan files AND shell /
-            // workflow / directory-change execution are blocked, and user/session
-            // config must NOT be able to relax them. Re-appended after the user
-            // merge by runtimePermission so they always win. Every write tool —
-            // write/edit/multiedit/apply_patch/notebook_edit — funnels through
-            // ctx.ask({ permission: "edit" }), bash through ctx.ask({ permission:
-            // "bash" }), change_directory and workflow through their own ctx.ask
-            // gates, so these rules govern every mutating surface. The edit
-            // "*":"deny" carries non-"*" allow exceptions (plan files) so the
-            // edit tool stays in the schema (no tool-list mutation for write
-            // tools on mode switch, see PR #1207). bash/change_directory/workflow
-            // carry NO exceptions: plan mode is read-only, so resolveTools strips
-            // them from the toolset entirely (Permission.disabled) — the model
-            // never even sees a shell in plan mode.
-            // The read-only invariants derive from the shared core/plan spec
-            // (one source of truth — see agent/modes.ts): execute_commands and
-            // write_files are not granted, write_plan_file is. User and session
-            // config can never relax them.
-            hardPermission: Permission.fromConfig(
-              deriveHardPermission(CORE_PLAN_SPEC, [
-                path.join(".zavorth", "plans", "*.md"),
-                path.relative(Instance.worktree, path.join(Global.Path.data, path.join("plans", "*.md"))),
-              ]),
-            ),
+            // Plan mode's one hard invariant: writes to non-plan files are
+            // blocked and user/session config must NOT be able to relax it.
+            // Re-appended after the user merge by runtimePermission so it always
+            // wins. (Every write tool — write/edit/multiedit/apply_patch/
+            // notebook_edit — funnels through ctx.ask({ permission: "edit" }),
+            // so this single rule governs all file writes.) Deliberately scoped
+            // to edit only: bash/change_directory/workflow are left to the
+            // model's own read-only discipline + plan prompt, matching the
+            // project's "trust the model, permission layer is a backstop"
+            // stance. The "*":"deny" carries a non-"*" allow exception, so the
+            // edit tool stays in the schema (no tool-list mutation on mode
+            // switch, see PR #1207).
+            hardPermission: Permission.fromConfig({
+              edit: {
+                "*": "deny",
+                [path.join(".zavorth", "plans", "*.md")]: "allow",
+                [path.relative(Instance.worktree, path.join(Global.Path.data, path.join("plans", "*.md")))]: "allow",
+              },
+            }),
             mode: "primary",
             native: true,
           },
@@ -213,18 +207,6 @@ export const layer = Layer.effect(
                 question: "allow",
               }),
               user,
-            ),
-            // The orchestrator invariants derive from the shared
-            // core/orchestrator spec (one source of truth): an orchestrator
-            // delegates execution — direct shell is denied non-relaxably —
-            // and writes only its plan/workflow artifacts (the write_plan_file
-            // carve-out). Compose skills that need execution dispatch build
-            // subagents.
-            hardPermission: Permission.fromConfig(
-              deriveHardPermission(CORE_ORCHESTRATOR_SPEC, [
-                path.join(".zavorth", "plans", "*.md"),
-                path.relative(Instance.worktree, path.join(Global.Path.data, path.join("plans", "*.md"))),
-              ]),
             ),
             mode: "primary",
             native: true,
@@ -266,7 +248,7 @@ export const layer = Layer.effect(
               }),
               user,
             ),
-            description: `Fast agent specialized for exploring codebases. Use this when you need to quickly find files by patterns (eg. "src/components/**/*.tsx"), search code for keywords (eg. "API endpoints"), or answer questions about the codebase (eg. "how do API endpoints work?"). When calling this agent, specify the desired thoroughness level: "quick" for basic searches, "medium" for moderate exploration, or "very thorough" for comprehensive analysis across multiple locations and naming conventions.`,
+            description: `Fast agent specialized for exploring codebases. Use this when you need to quickly find files by patterns (eg. "src/components/**/*.tsx"), search code for keywords (eg. "API endpoints"), or answer questions about the codebase (eg. "how do API endpoints work..."). When calling this agent, specify the desired thoroughness level: "quick" for basic searches, "medium" for moderate exploration, or "very thorough" for comprehensive analysis across multiple locations and naming conventions.`,
             prompt: PROMPT_EXPLORE,
             options: {},
             mode: "subagent",

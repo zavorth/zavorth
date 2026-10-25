@@ -1,7 +1,3 @@
-/**
- * Test suite: RestorePendingClarify
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as clarifyStore from '@/store/clarify'

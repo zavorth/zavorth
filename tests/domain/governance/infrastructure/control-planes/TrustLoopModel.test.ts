@@ -1,11 +1,12 @@
 /**
- * Control Trust Loop pure model — honesty + formatting unit tests.
- * Source: src/services/control/ControlTrustLoopModel.ts
+ * Control Trust Loop pure model â€” honesty + formatting unit tests.
+ * Source: src/domain/surface/application/services/control/ControlTrustLoopModel.ts
  */
 
 import {
   buildRiskBudgetView,
   classifyControlReadiness,
+  CONTROL_TRUST_LOOP_CACHE_KEY,
   formatProofLine,
   formatRiskBudgetLine,
   normalizeProofEvents,
@@ -14,10 +15,7 @@ import {
   sanitizeCachedReadinessBadge,
   selectLatestProof,
   serializeTrustLoopCache,
-  CONTROL_TRUST_LOOP_CACHE_KEY,
-} from '../../../../../src/services/control/ControlTrustLoopModel';
-
-
+} from '../../../../../src/domain/surface/application/services/control/ControlTrustLoopModel';
 
 describe('ControlTrustLoopModel', () => {
   describe('classifyControlReadiness', () => {
@@ -197,7 +195,7 @@ describe('ControlTrustLoopModel', () => {
     it('returns null for empty state-like input', () => {
       expect(buildRiskBudgetView(null)).toBeNull();
       expect(buildRiskBudgetView({})).toBeNull();
-      expect(formatRiskBudgetLine(null)).toBe('Risk budget · unavailable');
+      expect(formatRiskBudgetLine(null)).toBe('Risk budget Â· unavailable');
     });
 
     it('readHonestBoolean treats common string forms', () => {
@@ -269,4 +267,5 @@ describe('ControlTrustLoopModel', () => {
         .toBe('catalog');
     });
   });
+
 });

@@ -20,7 +20,7 @@ const rules = [
       'scripts/web-research-live-plane-check.mjs',
       'docs/README.md',
       'src/sdk/contracts.ts',
-      'src/sdk/index.ts',
+      'src/sdk/public.ts',
       'package.json',
     ],
   }),
@@ -126,7 +126,7 @@ const rules = [
     id: 'web-research-live-sdk',
     label: 'SDK exposes ZavorthControl controls contract and service',
     target: 'ZavorthControl controls can be imported from SDK barrels',
-    files: ['src/sdk/contracts.ts', 'src/sdk/index.ts'],
+    files: ['src/sdk/contracts.ts', 'src/sdk/public.ts'],
     needles: [
       'WebResearchLivePlane',
     ],

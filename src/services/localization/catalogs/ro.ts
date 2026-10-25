@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ro: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Canale Zavorth",
+    "envReadiness": "Disponibilitatea mediului (tokenuri prezente, valori ascunse):",
+    "nextSteps": "Pași următori:",
+    "tokenEnvSet": "token mediu definit",
+    "notSet": "nedefinit",
+    "channelManifests": "Manifeste de capabilități (etichetate pe canal):",
+    "noChannelManifests": "Nu s-au găsit manifeste de capabilități etichetate pe canal.",
+    "tagline": "Runtime de agent AI guvernat, local mai întâi",
+    "usage": "Utilizare:",
+    "usageHome": "pagina principală a produsului (offline)",
+    "usageCapability": "execută o capabilitate",
+    "usageCode": "deschide Code TUI",
+    "usageHelp": "acest ecran",
+    "usageVersion": "afișează versiunea",
+    "quickStart": "Start rapid:",
+    "qsDoctor": "diagnostică pregătirea terminalului",
+    "qsSetup": "configurează furnizorii și încrederea",
+    "qsStart": "pornește runtime-ul guvernat",
+    "qsProviders": "starea furnizorului",
+    "qsHome": "scurt status și pasul următor",
+    "qsCapabilities": "lista completă de comenzi",
+    "codeTui": "Code TUI:",
+    "codeShell": "shell de codare (interactiv)",
+    "codeVersion": "versiunea Code TUI",
+    "commands": "Comenzi:",
+    "moreCount": "+{count} altele",
+    "more": "Mai mult: zavorth capabilities",
+    "panelHelp": "Ajutor Zavorth"
+  },
   "common": {
     "save": "Salvează",
     "saving": "Se salvează...",
@@ -333,8 +363,7 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Aprobă permanent"
         },
         "reject": "✗ Respinge"
-      },
-      "queueTitle": "Aprobări în așteptare ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -355,204 +384,8 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Validarea profundă a blocat modificarea pentru {path}.",
         "inform_goal": "Descrie obiectivul pe care vrei ca selfmod să îl realizeze.",
         "no_safe_files": "Nu au fost găsite fișiere sigure de modificat pentru acest obiectiv.",
-        "no_registry": "Previzualizare înregistrată. Acest runtime nu are un registru central de aprobare, deci nu este nimic de decis aici."
+        "no_registry": "Previzualizare înregistrată. Acest runtime nu are un registru central de aprobări, deci nu există nimic de decis aici."
       }
-    }
-  },
-  "native": {
-    "tagline": "Runtime local-first guvernat pentru agenți AI",
-    "usage": "Utilizare:",
-    "usageHome": "acasă produs (offline)",
-    "usageCapability": "execută o capabilitate",
-    "usageCode": "deschide Code TUI",
-    "usageHelp": "acest ecran",
-    "usageVersion": "afișează versiunea",
-    "quickStart": "Începere rapidă:",
-    "qsDoctor": "diagnostică pregătirea terminalului",
-    "qsSetup": "configurați furnizori & încredere",
-    "qsStart": "pornește runtime-ul guvernat",
-    "qsProviders": "status furnizori",
-    "qsHome": "scurt status & următorul pas",
-    "qsCapabilities": "lista completă de comenzi",
-    "codeShell": "shell de programare (interactiv)",
-    "codeVersion": "Versiune Cod TUI",
-    "commands": "Comenzi:",
-    "moreCount": "+{count} mai multe",
-    "more": "Mai multe: capabilități zavorth",
-    "panelHelp": "Ajutor Zavorth",
-    "panelChannels": "Canale Zavorth",
-    "envReadiness": "Pregătirea mediului (tokeni prezenți, valori ascunse):",
-    "nextSteps": "Următorul:",
-    "tokenEnvSet": "token mediu definit",
-    "notSet": "ne setat",
-    "channelManifests": "Manifeste de capabilități (channel-tagged):",
-    "noChannelManifests": "Nu s-au găsit manifeste de capabilități channel-tagged.",
-    "codeTui": "Cod TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "Status scurt și pasul următor"
-    },
-    "chat": {
-      "description": "Discută cu agentul"
-    },
-    "channels": {
-      "description": "Canale conectate",
-      "pair": "Asociază un canal",
-      "status": "Status canale",
-      "doctor": "Diagnostic canale",
-      "message": "Trimite mesaj pe canal",
-      "webhooks": "Webhook-uri canal",
-      "gateway": "Gateway canal"
-    },
-    "memory": {
-      "description": "Plan de memorie",
-      "search": "Caută în memorie"
-    },
-    "install": {
-      "description": "Instalează suplimente",
-      "plugins": "Gestionează pluginurile",
-      "skills": "Gestionează abilitățile",
-      "packages": "Gestionează pachetele",
-      "browse": "Răsfoiește suplimente"
-    },
-    "daemon": {
-      "description": "Ciclu de viață daemon",
-      "start": "Pornește daemonul",
-      "stop": "Oprește daemonul",
-      "status": "Status daemon",
-      "deploy": "Desfășoară daemonul"
-    },
-    "doctor": {
-      "description": "Diagnostic sistem",
-      "explain": "Explică o verificare",
-      "dns": "Verificare DNS",
-      "proxy": "Verificare proxy"
-    },
-    "tasks": {
-      "description": "Sarcini și automatizare",
-      "board": "Tablă de sarcini",
-      "workflows": "Fluxuri de lucru",
-      "goals": "Obiective",
-      "cron": "Sarcini programate",
-      "swarm": "Lucru paralel"
-    },
-    "config": {
-      "description": "Configurare",
-      "setup": "Configurare ghidată",
-      "locale": "Setări de limbă",
-      "skin": "Aspect",
-      "rules": "Reguli"
-    },
-    "security": {
-      "description": "Securitate",
-      "secrets": "Secrete",
-      "pairing": "Asociere",
-      "qr": "Coduri QR"
-    },
-    "network": {
-      "description": "Rețea",
-      "nodes": "Noduri mesh",
-      "satellite": "Satelit"
-    },
-    "docs": {
-      "description": "Documentație"
-    },
-    "backup": {
-      "description": "Copie de rezervă",
-      "reset": "Resetează starea"
-    },
-    "help": {
-      "description": "Ajutor comenzi"
-    },
-    "version": {
-      "description": "Versiune produs"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "Principal",
-        "channels": "Canale",
-        "runtime": "Execuție",
-        "plugins": "Pluginuri",
-        "system": "Sistem",
-        "operations": "Operații",
-        "config": "Configurare",
-        "security": "Securitate"
-      }
-    },
-    "shell": {
-      "placeholder": "Întreabă-l pe Zavorth",
-      "multilineHint": "Shift+Enter pentru linie nouă",
-      "dailyHint": "Enter trimite. Shift+Enter adaugă o linie. / deschide comenzile. v comută vocea.",
-      "opsHint": "Tab schimbă secțiunile. a aprobă. r respinge. d amână. Ctrl+C întrerupe în siguranță.",
-      "section": {
-        "approvals": "Aprobări",
-        "diffs": "Diff-uri",
-        "tasks": "Sarcini",
-        "memory": "Memorie",
-        "providers": "Furnizori",
-        "channels": "Canale",
-        "voice": "Voce",
-        "logs": "Jurnale"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "Caută acțiune",
-          "preview": "Previzualizează acțiune"
-        },
-        "approvals": {
-          "open": "Examinează aprobările"
-        },
-        "diff": {
-          "open": "Deschide diff-urile"
-        },
-        "ide": {
-          "open": "Deschide în editor"
-        },
-        "providers": {
-          "pick": "Alege modelul"
-        },
-        "sandbox": {
-          "status": "Status sandbox"
-        },
-        "satellite": {
-          "foundation": "Verifică fundația dispozitivelor"
-        },
-        "swarm": {
-          "cloud-pool": "Verifică poolul cloud swarm",
-          "configure": "Configurează execuția swarm",
-          "plan": "Planifică lucru paralel"
-        },
-        "voice": {
-          "toggle": "Comută trezirea vocală"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "Sesiunea de chat interactivă este lansată de runtime-ul agent.",
-      "chatHint": "Rulează `zavorth chat` pentru a porni suprafața de chat din terminal.",
-      "channelsStatus": "Inventarul de canale este servit de calea nativă `zavorth channels`.",
-      "channelsHint": "Rulează `zavorth channels <name> pair` pentru a asocia un canal.",
-      "memoryHint": "Căutarea și inspecția memoriei sunt gestionate de serviciul mnemos.",
-      "installHint": "Rulează `zavorth install plugins` sau `zavorth install skills` pentru a gestiona suplimente.",
-      "daemonStatus": "Ciclul de viață al daemonului este servit de calea nativă `zavorth daemon`.",
-      "daemonHint": "Rulează `zavorth daemon start` pentru a lansa runtime-ul 24/7.",
-      "doctorStatus": "Diagnosticul complet al sistemului este servit de calea nativă `zavorth doctor`.",
-      "doctorHint": "Rulează `zavorth doctor` pentru verificări de sănătate, rețea și bază de date.",
-      "tasksHint": "Tablele de sarcini, fluxurile, obiectivele și cron sunt gestionate aici.",
-      "configHint": "Rulează `zavorth config setup` pentru asistentul ghidat.",
-      "securityStatus": "Statusul seifului și al sandboxului este servit de căile native de securitate.",
-      "securityHint": "Rulează `zavorth secrets` sau `zavorth sandbox` pentru status live.",
-      "networkHint": "Nodurile mesh, sateliții și DNS-ul sunt inspectate aici.",
-      "docsHint": "Generarea de documentație este gestionată de serviciul docs.",
-      "backupHint": "Rulează `zavorth backup create` pentru a crea un snapshot.",
-      "helpHint": "Rulează `zavorth <command>` sau apasă / în chat.",
-      "versionStatus": "Versiunea produsului este raportată de calea nativă `zavorth --version`.",
-      "versionHint": "Rulează `zavorth doctor` pentru diagnosticul complet al sistemului."
     }
   }
 });

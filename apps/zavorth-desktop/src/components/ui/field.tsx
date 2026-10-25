@@ -1,30 +1,28 @@
-/**
- * Zavorth Accessible Form Field Wrapper.
- * Consistent vertical stacking of labels, control primitives, and feedback hints.
- */
-
 import type { ReactNode } from 'react'
-import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
-export interface FieldProps {
-  children: ReactNode
-  htmlFor?: string
-  label: ReactNode
-  optional?: boolean
-  optionalLabel?: string
-}
-
+// Shared form-field primitive for dialog forms: a label stacked above its
+// control, with an optional inline "(optional)" tag. Pair with FieldHint for
+// help text below the control. This is the single field language for every form
+// dialog (cron, webhooks, profiles, …) — don't hand-roll label+control stacks
+// or reach for the settings-surface ListRow inside a dialog. Stack Fields in a
+// `grid gap-4` form; pair two across with `grid items-start gap-4 sm:grid-cols-2`.
 export function Field({
   children,
   htmlFor,
   label,
   optional,
   optionalLabel
-}: FieldProps): React.JSX.Element {
+}: {
+  children: ReactNode
+  htmlFor?: string
+  label: ReactNode
+  optional?: boolean
+  optionalLabel?: string
+}) {
   return (
-    <div data-slot="form-field" className="grid gap-1.5">
+    <div className="grid gap-1.5">
       <label
         className="flex items-baseline gap-2 text-xs font-medium text-foreground"
         htmlFor={htmlFor}
@@ -40,18 +38,8 @@ export function Field({
   )
 }
 
-export interface FieldHintProps {
-  children: ReactNode
-  error?: boolean
-}
-
-export function FieldHint({ children, error }: FieldHintProps): React.JSX.Element {
+export function FieldHint({ children, error }: { children: ReactNode; error?: boolean }) {
   return (
-    <p
-      data-slot="form-field-hint"
-      className={cn('text-[0.66rem] leading-4', error ? 'text-destructive' : 'text-muted-foreground')}
-    >
-      {children}
-    </p>
+    <p className={cn('text-[0.66rem] leading-4', error ? 'text-destructive' : 'text-muted-foreground')}>{children}</p>
   )
 }

@@ -8,7 +8,7 @@
  *
  * Usage:
  *   <EmptyState
- *     icon="📡"
+ *     icon={IconFileOff}
  *     title="No providers yet"
  *     description="Add your first API provider to get started."
  *     actionLabel="Add Provider"
@@ -16,8 +16,11 @@
  *   />
  */
 
+import React from 'react';
+import { IconFileOff } from '@tabler/icons-react';
+
 interface EmptyStateProps {
-  icon?: string;
+  icon?: React.ComponentType<{ className?: string }>;
   title?: string;
   description?: string;
   actionLabel?: string;
@@ -25,93 +28,33 @@ interface EmptyStateProps {
 }
 
 export default function EmptyState({
-  icon = "📭",
+  icon: Icon = IconFileOff,
   title = "Nothing here yet",
   description = "",
   actionLabel = "",
   onAction = null,
 }: EmptyStateProps) {
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "48px 24px",
-        textAlign: "center",
-        minHeight: "200px",
-      }}
-    >
-      <div
-        style={{
-          fontSize: "48px",
-          marginBottom: "16px",
-          opacity: 0.8,
-          animation: "emptyBounce 2s ease-in-out infinite",
-        }}
-        role="img"
-        aria-hidden="true"
-      >
-        {icon}
+    <div className="flex flex-col items-center justify-center p-12 text-center min-h-[200px]">
+      <div className="w-12 h-12 mb-4 opacity-60">
+        <Icon className="w-full h-full" />
       </div>
-      <h3
-        style={{
-          fontSize: "18px",
-          fontWeight: 600,
-          color: "var(--text-primary, #e0e0e0)",
-          marginBottom: "8px",
-          margin: 0,
-        }}
-      >
+      <h3 className="text-lg font-semibold text-text-primary mb-2">
         {title}
       </h3>
       {description && (
-        <p
-          style={{
-            fontSize: "14px",
-            color: "var(--text-secondary, #888)",
-            maxWidth: "320px",
-            lineHeight: 1.5,
-            marginTop: "8px",
-          }}
-        >
+        <p className="text-sm text-text-secondary max-w-[320px] leading-relaxed mt-2">
           {description}
         </p>
       )}
       {actionLabel && onAction && (
         <button
           onClick={onAction}
-          style={{
-            marginTop: "20px",
-            padding: "10px 24px",
-            borderRadius: "8px",
-            border: "1px solid rgba(99, 102, 241, 0.4)",
-            background: "rgba(99, 102, 241, 0.15)",
-            color: "#818cf8",
-            fontSize: "14px",
-            fontWeight: 500,
-            cursor: "pointer",
-            transition: "all 0.2s ease",
-          }}
-          onMouseEnter={(e) => {
-            (e.currentTarget as HTMLElement).style.background = "rgba(99, 102, 241, 0.25)";
-            (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
-          }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLElement).style.background = "rgba(99, 102, 241, 0.15)";
-            (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
-          }}
+          className="mt-5 px-6 py-2.5 rounded-lg border border-accent/40 bg-accent/15 text-accent text-sm font-medium cursor-pointer transition-all duration-200 hover:bg-accent/25 hover:-translate-y-0.5 focus:outline-2 focus:outline-offset-2 focus:outline-accent"
         >
           {actionLabel}
         </button>
       )}
-      <style>{`
-        @keyframes emptyBounce {
-          0%, 100% { transform: translateY(0); }
-          50%      { transform: translateY(-8px); }
-        }
-      `}</style>
     </div>
   );
 }

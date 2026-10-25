@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ReleaseCertificationProfileHardeningService } from '../src/services/ReleaseCertificationProfileHardeningService.js';
+import { ReleaseCertificationProfileHardeningService } from '../src/domain/governance/infrastructure/release/ReleaseCertificationProfileHardeningService.js';
 
 const asJson = process.argv.includes('--json');
 const requireReady = process.argv.includes('--require-ready');

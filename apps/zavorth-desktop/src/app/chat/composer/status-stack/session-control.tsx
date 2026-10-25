@@ -1,4 +1,4 @@
-import { memo, useCallback, useState, type ReactElement } from 'react'
+import { memo, useCallback, useState } from 'react'
 
 import type { SubmitTextOptions } from '@/app/session/hooks/use-prompt-actions/utils'
 import { Button } from '@/components/ui/button'
@@ -20,9 +20,9 @@ export const SessionControlSections = memo(function SessionControlSections({
   entry,
   onSubmit,
   sessionId
-}: SessionControlSectionsProps): ReactElement | null {
+}: SessionControlSectionsProps) {
   const { t } = useI18n()
-  const ctrlTranslations = t.statusStack.control
+  const ctrl = t.statusStack.control
 
   const [feedbackError, setFeedbackError] = useState<string | null>(null)
   const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null)
@@ -33,8 +33,10 @@ export const SessionControlSections = memo(function SessionControlSections({
     setFeedbackSuccess(success)
   }, [])
 
-  const storeLevelError = entry.error ? ctrlTranslations.controlUnavailable(entry.error) : null
-  const activeAlert = feedbackError ?? (entry.error === dismissedStoreError ? null : storeLevelError)
+  // Action failures arrive through onFeedback (which wins below); a store
+  // error with no feedback is a read/hydration failure, not a failed action.
+  const storeError = entry.error ? ctrl.controlUnavailable(entry.error) : null
+  const displayError = feedbackError ?? (entry.error === dismissedStoreError ? null : storeError)
 
   const handleDismissError = useCallback(() => {
     if (feedbackError) {
@@ -46,23 +48,23 @@ export const SessionControlSections = memo(function SessionControlSections({
 
   const snapshot = entry.snapshot
 
-  if (!snapshot && !activeAlert) {
+  if (!snapshot && !displayError) {
     return null
   }
 
   return (
     <>
-      {activeAlert && (
+      {displayError && (
         <div
           className="flex items-center justify-between gap-2 border-b border-destructive/20 bg-destructive/10 px-3 py-1.5 text-xs text-destructive"
           role="alert"
         >
           <div className="flex items-center gap-1.5 truncate">
             <Codicon className="shrink-0" name="error" size="0.85rem" />
-            <span className="truncate">{activeAlert}</span>
+            <span className="truncate">{displayError}</span>
           </div>
           <Button
-            aria-label={ctrlTranslations.dismissError}
+            aria-label={ctrl.dismissError}
             className="size-6 shrink-0 p-0 text-destructive hover:bg-destructive/20"
             onClick={handleDismissError}
             size="icon-xs"

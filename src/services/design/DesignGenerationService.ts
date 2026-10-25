@@ -8,7 +8,6 @@ import type {
   DesignTokenSet,
   DesignVariant,
   DesignViewport,
-  DesignReference,
 } from '../../contracts/design/DesignArtifactContract.js';
 import type { ILlmProvider, ChatMessage, LlmResponse } from '../../providers/ILlmProvider.js';
 import { CanvasSessionService } from '../CanvasSessionService.js';
@@ -25,8 +24,6 @@ export interface DesignGenerateInput {
   tokens?: Partial<DesignTokenSet>;
   framework?: 'html-tailwind' | 'react' | 'svg';
   model?: string;
-  /** Optional visual reference (mock/screenshot) the prototype must reproduce. */
-  reference?: DesignReference | null;
 }
 
 export interface DesignGenerationResult {
@@ -130,13 +127,6 @@ export class DesignGenerationService {
     let generatedHtml: string;
     let actualUsage: CanvasAttemptUsage = preflight;
 
-    if (input.reference && !this.llmProvider) {
-      throw new Error(
-        'A visual reference was provided but no language model provider is configured; '
-        + 'reproducing a reference image requires a vision-capable provider.',
-      );
-    }
-
     if (this.llmProvider) {
       try {
         const messages: ChatMessage[] = [
@@ -144,21 +134,10 @@ export class DesignGenerationService {
             role: 'system',
             content: this.buildSystemPrompt(rawTokens),
           },
-          input.reference
-            ? {
-                role: 'user' as const,
-                content: this.buildReferenceUserPrompt(input.prompt, title, input.reference),
-                inlineData: [
-                  {
-                    mimeType: input.reference.mimeType,
-                    data: input.reference.base64,
-                  },
-                ],
-              }
-            : {
-                role: 'user' as const,
-                content: `Design Brief: ${input.prompt}\nTitle: ${title}`,
-              },
+          {
+            role: 'user',
+            content: `Design Brief: ${input.prompt}\nTitle: ${title}`,
+          },
         ];
 
         logger.info(`[DesignGenerationService] Invoking LLM for prototype generation ("${title}")...`);
@@ -186,11 +165,6 @@ export class DesignGenerationService {
 
         generatedHtml = this.extractHtmlFromResponse(response.content || '', title, rawTokens);
       } catch (error: unknown) {
-        if (input.reference) {
-          const reason = error instanceof Error ? error.message : String(error);
-          logger.error('[DesignGenerationService] Reference-driven generation failed; not synthesizing an unreferenced fallback', error);
-          throw new Error(`Design generation with a visual reference failed: ${reason}`);
-        }
         logger.warn('[DesignGenerationService] LLM invocation failed, generating deterministic fallback prototype', error);
         generatedHtml = this.synthesizeInteractivePrototype(input.prompt, title, rawTokens);
       }
@@ -209,9 +183,7 @@ export class DesignGenerationService {
     const variant: DesignVariant = {
       id: `variant-${randomUUID().slice(0, 8)}`,
       label: title,
-      rationale: input.reference
-        ? `Reproduced from visual reference${input.reference.label ? ` "${input.reference.label}"` : ''} with brief: "${input.prompt.slice(0, 100)}"`
-        : `Generated from brief: "${input.prompt.slice(0, 100)}"`,
+      rationale: `Generated from brief: "${input.prompt.slice(0, 100)}"`,
       tokens: rawTokens,
       files,
     };
@@ -235,7 +207,6 @@ export class DesignGenerationService {
           variantId: variant.id,
           framework: input.framework || 'html-tailwind',
           title,
-          ...(input.reference ? { referenceMime: input.reference.mimeType } : {}),
         },
       });
       session = updated || existing;
@@ -253,7 +224,6 @@ export class DesignGenerationService {
           variantId: variant.id,
           framework: input.framework || 'html-tailwind',
           title,
-          ...(input.reference ? { referenceMime: input.reference.mimeType } : {}),
         },
       });
       attemptId = session.activeAttemptId || session.attempts[0]?.id || `attempt:${randomUUID()}`;
@@ -270,19 +240,6 @@ export class DesignGenerationService {
       variant,
       usage: actualUsage,
     };
-  }
-
-  private buildReferenceUserPrompt(prompt: string, title: string, reference: DesignReference): string {
-    return [
-      `Design Brief: ${prompt}`,
-      `Title: ${title}`,
-      reference.label ? `Reference: ${reference.label}` : 'Reference: attached image.',
-      '',
-      'A visual reference image is attached to this message. Reproduce its layout, hierarchy,',
-      'spacing, color relationships and component structure faithfully. Preserve every text and',
-      'control from the reference as real HTML elements. Apply the brief only where the reference',
-      'is ambiguous or silent.',
-    ].join('\n');
   }
 
   private buildSystemPrompt(tokens: DesignTokenSet): string {

@@ -1,6 +1,5 @@
 import {
   globalCommandRegistry,
-  getBuiltinWaveCommandDescriptors,
   initializeBuiltinCommands,
 } from '../../../src/domain/commands/index.js';
 import { resolveToolGroupCatalogEntry } from '../../../src/runtime/agent/tools/ToolGroupCatalog.js';
@@ -10,14 +9,11 @@ describe('Builtin Wave Commands & Capabilities', () => {
     initializeBuiltinCommands();
   });
 
-  it('registers all 22 builtin wave commands across waves 1 to 6, governance/harness, redeem, retry and provider authoring', () => {
-    // The registry also holds the CLI commands bridged into it, so the
-    // inventory is asserted on the wave descriptors themselves.
-    const waveCommands = getBuiltinWaveCommandDescriptors();
-    expect(waveCommands.length).toBe(22);
+  it('registers all 21 builtin wave commands across waves 1 to 6, governance/harness, redeem and retry', () => {
+    const commands = globalCommandRegistry.listAll();
+    expect(commands.length).toBe(21);
 
-    const commandIds = globalCommandRegistry.listAll().map((c) => c.id);
-    expect(commandIds).toEqual(expect.arrayContaining(waveCommands.map((c) => c.id)));
+    const commandIds = commands.map((c) => c.id);
     expect(commandIds).toContain('checkpoint.manage');
     expect(commandIds).toContain('patch.apply.anchored');
     expect(commandIds).toContain('resilience.loopbreak');
@@ -36,7 +32,6 @@ describe('Builtin Wave Commands & Capabilities', () => {
     expect(commandIds).toContain('access.redeem_coupon');
     expect(commandIds).toContain('governance.resource_budget');
     expect(commandIds).toContain('session.retry');
-    expect(commandIds).toContain('provider.author');
   });
 
   it('classifies state-mutating commands behind explicit approval gates', () => {

@@ -1,9 +1,13 @@
-/**
- * Test suite: SessionRpcDispatcher
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+// Fail-closed owner resolution for the window's ONE session-scoped RPC
+// dispatcher. A request that names a session whose owner NO rung can name
+// (tile route → exact hint → connection-tagged / profiled row → REST probe)
+// must not ride the ambient presentation socket: "active" has no routing
+// authority, and the fallback turned missing ownership metadata into a
+// misleading backend "session not found". The single exception is the legacy
+// single-backend Desktop (no registry source, ≤1 profile), where the ambient
+// gateway IS the owner by construction.
 
 const gatewayMocks = vi.hoisted(() => ({
   activeConnectionId: null as null | string,
@@ -169,6 +173,10 @@ describe('createSessionRpcDispatcher: exact owner rungs', () => {
   })
 
   it('resolves owners from the cron and messaging sidebar slices, not just recents (cron approval.respond)', async () => {
+    // A scheduler-minted cron session has no tile, no hint, and no row in
+    // $sessions — its row lives in the sidebar's cron slice. The row rung must
+    // see that slice, or the approval raised inside a cron chat fails closed
+    // with SessionOwnerResolutionError and can never be answered.
     setCronSessions([makeSessionInfo({ id: 'stored-cron', profile: 'omar', source: 'cron' })])
     const { ambientRequest, request } = dispatcher()
 
@@ -189,6 +197,7 @@ describe('createSessionRpcDispatcher: exact owner rungs', () => {
     expect(ambientRequest).not.toHaveBeenCalled()
     expect(probe.resolveSessionOwner).not.toHaveBeenCalled()
 
+    // Messaging slice, connection-tagged row → exact route.
     setMessagingSessions([makeSessionInfo({ connection_id: 'homelab', id: 'stored-tg', profile: 'bots' })])
 
     await expect(request('prompt.submit', { session_id: 'stored-tg', text: 'hi' })).resolves.toEqual({ routed: true })
@@ -231,6 +240,9 @@ describe('createSessionRpcDispatcher: stale runtime recovery', () => {
     ['tombstoned', $removedSessionIds],
     ['being deleted', $sessionMutationsInFlight]
   ])('still reports the 4001 for a selected session that is %s', async (_state, sessions) => {
+    // The rebind decision moved to requestSessionResume (store/session-removal),
+    // which drops resume requests for a removal-pending id — this seam only has
+    // to keep surfacing the error to its caller.
     setSessions([makeSessionInfo({ connection_id: 'local', id: 'stored-omar', profile: 'omar' })])
     sessions.set(new Set(['stored-omar']))
     gatewayMocks.requestGatewayForAgent.mockRejectedValueOnce(

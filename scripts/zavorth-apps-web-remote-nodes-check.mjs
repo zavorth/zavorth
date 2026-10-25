@@ -18,7 +18,7 @@ const checks = [
 
 const failed = checks.filter((entry) => entry.status === 'failed');
 const snapshot = {
-  contractVersion: 'zavorth-apps-satellite-nodes-check/1',
+  contractVersion: 'zavorth-apps-web-remote-nodes-check/1',
   generatedAt: new Date().toISOString(),
   status: failed.length ? 'failed' : 'passed',
   checks,
@@ -38,11 +38,11 @@ if (failed.length) {
 
 function filesExist() {
   const files = [
-    'src/contracts/ZavorthAppsSatelliteNodesContract.ts',
-    'src/services/ZavorthAppsSatelliteNodesService.ts',
-    'scripts/zavorth-apps-satellite-nodes.ts',
-    'scripts/zavorth-apps-satellite-nodes-check.mjs',
-    'tests/services/ZavorthAppsSatelliteNodesService.test.ts',
+    'src/domain/surface/application/contracts/ZavorthAppsWebRemoteNodesContract.ts',
+    'src/services/ZavorthAppsWebRemoteNodesService.ts',
+    'scripts/zavorth-apps-web-remote-nodes.ts',
+    'scripts/zavorth-apps-web-remote-nodes-check.mjs',
+    'tests/services/ZavorthAppsWebRemoteNodesService.test.ts',
     'docs/node-mesh-live-native.md',
   ];
   const missing = files.filter((file) => !existsSync(join(root, file)));
@@ -51,13 +51,13 @@ function filesExist() {
 
 function markersPresent() {
   const markers = [
-    ['src/contracts/ZavorthAppsSatelliteNodesContract.ts', [
+    ['src/domain/surface/application/contracts/ZavorthAppsWebRemoteNodesContract.ts', [
       '2026-05-24.apps-satellite-nodes-phase-7',
       'qrPayloadUsesOpaqueShortLivedCode',
       'mobileAndTraySpecsDoNotClaimAppStoreBinaries',
       'pushRequiresConsentAndConfiguredProvider',
     ]],
-    ['src/services/ZavorthAppsSatelliteNodesService.ts', [
+    ['src/services/ZavorthAppsWebRemoteNodesService.ts', [
       'NodePairingService',
       'ZAVORTH_WEB_PUSH_PUBLIC_KEY',
       'ZAVORTH_DESKTOP_TRAY_ENABLED',
@@ -66,7 +66,7 @@ function markersPresent() {
     ]],
     ['package.json', [
       'zavorth:apps-satellite-nodes:check',
-      'qa:zavorth-apps-satellite-nodes',
+      'qa:zavorth-apps-web-remote-nodes',
     ]],
     ['scripts/zavorth-product-readiness-gate.mjs', [
       'apps-satellite-nodes',
@@ -132,7 +132,7 @@ function mobileTrayFixture() {
 function runTs(args) {
   return spawnSync(process.execPath, [
     join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
-    'scripts/zavorth-apps-satellite-nodes.ts',
+    'scripts/zavorth-apps-web-remote-nodes.ts',
     ...args,
   ], {
     cwd: root,

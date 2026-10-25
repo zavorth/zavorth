@@ -1,4 +1,4 @@
-import type { ParsedCommand } from '../../../domain/channels/application/commands/ChannelCommandParser.js';
+import type { ParsedCommand } from '../../../channels/commands/ChannelCommandParser.js';
 import { IntentRouterV2 } from './IntentRouterV2.js';
 
 /**

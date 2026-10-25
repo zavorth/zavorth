@@ -1,7 +1,3 @@
-/**
- * Test suite: PaneFocus
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { revealDesktopPane } from './pane-focus'
@@ -35,19 +31,19 @@ describe('revealDesktopPane', () => {
     expect(setTerminalTakeover).toHaveBeenCalledWith(true)
   })
 
-  it('also un-minimizes the tree pane, since a same-value store set maintains unchanged state', () => {
+  it('also un-minimizes the tree pane, since a same-value store set is a no-op', () => {
     for (const pane of ['files', 'review', 'sessions', 'terminal']) {
       revealDesktopPane(pane)
       expect(revealTreePane).toHaveBeenCalledWith(pane)
     }
   })
 
-  it('resolves false for an unknown pane and touches nothing', () => {
+  it('returns false for an unknown pane and touches nothing', () => {
     expect(revealDesktopPane('nope')).toBe(false)
     expect(revealTreePane).not.toHaveBeenCalled()
   })
 
-  it('resolves true for a known pane', () => {
+  it('returns true for a known pane', () => {
     expect(revealDesktopPane('terminal')).toBe(true)
   })
 })

@@ -8,10 +8,12 @@ import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 
-const FORMAT_BUTTON_CLASS =
+// Kept a string (not a shared CSS utility): the `size-5` prefix lets
+// tailwind-merge override <Button size="icon">'s larger built-in size.
+const ICON_BUTTON =
   'size-5 cursor-pointer rounded-[4px] text-muted-foreground/70 hover:bg-(--ui-control-active-background) hover:text-foreground'
 
-export interface JsonDocumentEditorProps {
+interface JsonDocumentEditorProps {
   apiRef?: RefObject<CodeEditorApi | null>
   className?: string
   disabled?: boolean
@@ -27,6 +29,7 @@ export interface JsonDocumentEditorProps {
   trailing?: React.ReactNode
 }
 
+/** In-memory JSON editor — not for on-disk file previews in the right rail. */
 export function JsonDocumentEditor({
   apiRef,
   className,
@@ -43,8 +46,8 @@ export function JsonDocumentEditor({
   trailing
 }: JsonDocumentEditorProps) {
   const { t } = useI18n()
-  const fallbackRef = useRef<CodeEditorApi | null>(null)
-  const activeEditorRef = apiRef ?? fallbackRef
+  const localApi = useRef<CodeEditorApi | null>(null)
+  const editorApi = apiRef ?? localApi
 
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', className)}>
@@ -56,10 +59,11 @@ export function JsonDocumentEditor({
           <Tip label={t.common.formatJson}>
             <Button
               aria-label={t.common.formatJson}
-              className={FORMAT_BUTTON_CLASS}
+              className={ICON_BUTTON}
               disabled={disabled}
               onClick={() => {
-                const result = activeEditorRef.current?.formatJson()
+                const result = editorApi.current?.formatJson()
+
                 if (result && !result.ok) {
                   onFormatJsonError(result.error)
                 }
@@ -75,7 +79,7 @@ export function JsonDocumentEditor({
       </div>
       <div className="min-h-0 flex-1">
         <CodeEditor
-          apiRef={activeEditorRef}
+          apiRef={editorApi}
           disabled={disabled}
           filePath={filePath}
           formatJson

@@ -1,3 +1,9 @@
+// Paste-anything MCP import: turns whatever a README tells the user to copy —
+// an mcp.json snippet, a bare `npx`/`docker` command, a `claude mcp add` line,
+// a plain server URL, or a Cursor install deeplink — into named mcp.json
+// entries. Pure and side-effect free; the MCP tab merges the result into the
+// editor draft. Returns null when nothing recognizable is in the text.
+
 import { isServerShape, normalizeEntry } from '@/lib/mcp-servers'
 
 export interface McpImportEntry {
@@ -5,90 +11,98 @@ export interface McpImportEntry {
   name: string
 }
 
-const isNonArrayObject = (val: unknown): val is Record<string, unknown> =>
-  Boolean(val) && typeof val === 'object' && !Array.isArray(val)
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value)
 
-const HTTP_URL_PATTERN = /^https?:\/\/\S+$/i
+const URL_RE = /^https?:\/\/\S+$/i
 
-function extractHostnameBrand(urlString: string): string {
+// "mcp.linear.app" → "linear": drop generic front labels, keep the brand one.
+function nameFromUrl(raw: string): string {
   try {
-    const domainLabels = new URL(urlString).hostname.split('.').filter(Boolean)
+    const labels = new URL(raw).hostname.split('.').filter(Boolean)
 
-    while (domainLabels.length > 1 && ['api', 'mcp', 'www'].includes(domainLabels[0])) {
-      domainLabels.shift()
+    while (labels.length > 1 && ['api', 'mcp', 'www'].includes(labels[0])) {
+      labels.shift()
     }
 
-    return domainLabels[0] || 'server'
+    return labels[0] || 'server'
   } catch {
     return 'server'
   }
 }
 
-function cleanServerIdentifier(rawName: string): string {
-  const stripped = rawName
+// "@modelcontextprotocol/server-filesystem@latest" → "filesystem".
+function cleanupName(base: string): string {
+  const stripped = base
     .replace(/\.(cjs|js|mjs|py|ts)$/i, '')
     .replace(/^(mcp-server-|server-|mcp-)/, '')
     .replace(/(-mcp-server|-mcp|-server)$/, '')
 
-  return stripped || rawName
+  return stripped || base
 }
 
-function extractPackageName(packageSpec: string): string {
-  let cleaned = packageSpec.split('==')[0]
-  const atPos = cleaned.lastIndexOf('@')
+function packageBasename(spec: string): string {
+  // uvx-style version pins ("pkg==1.0"), then npm-style ("pkg@latest",
+  // "@scope/pkg@1.2.3" — the scope's leading @ is at index 0 and survives).
+  let bare = spec.split('==')[0]
+  const at = bare.lastIndexOf('@')
 
-  if (atPos > 0) {
-    cleaned = cleaned.slice(0, atPos)
+  if (at > 0) {
+    bare = bare.slice(0, at)
   }
 
-  return cleanServerIdentifier(cleaned.split('/').pop() ?? cleaned)
+  return cleanupName(bare.split('/').pop() ?? bare)
 }
 
-function tokenizeShellArguments(commandLine: string): string[] | null {
+// Shell-ish tokenizer: whitespace-split with single/double quotes (and
+// backslash escapes inside double quotes). Null on an unterminated quote.
+function tokenize(line: string): null | string[] {
   const tokens: string[] = []
-  let buffer = ''
-  let hadQuote = false
-  let activeQuoteChar: '"' | "'" | null = null
+  let current = ''
+  let sawQuote = false
+  let quote: '"' | "'" | null = null
 
-  for (let i = 0; i < commandLine.length; i += 1) {
-    const char = commandLine[i]
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
 
-    if (activeQuoteChar) {
-      if (char === activeQuoteChar) {
-        activeQuoteChar = null
-      } else if (char === '\\' && activeQuoteChar === '"' && i + 1 < commandLine.length) {
-        buffer += commandLine[++i]
+    if (quote) {
+      if (ch === quote) {
+        quote = null
+      } else if (ch === '\\' && quote === '"' && i + 1 < line.length) {
+        current += line[++i]
       } else {
-        buffer += char
+        current += ch
       }
-    } else if (char === '"' || char === "'") {
-      activeQuoteChar = char
-      hadQuote = true
-    } else if (/\s/.test(char)) {
-      if (buffer || hadQuote) {
-        tokens.push(buffer)
-        buffer = ''
-        hadQuote = false
+    } else if (ch === '"' || ch === "'") {
+      quote = ch
+      sawQuote = true
+    } else if (/\s/.test(ch)) {
+      if (current || sawQuote) {
+        tokens.push(current)
+        current = ''
+        sawQuote = false
       }
     } else {
-      buffer += char
+      current += ch
     }
   }
 
-  if (activeQuoteChar) {
+  if (quote) {
     return null
   }
 
-  if (buffer || hadQuote) {
-    tokens.push(buffer)
+  if (current || sawQuote) {
+    tokens.push(current)
   }
 
   return tokens
 }
 
-const SUPPORTED_STDIO_RUNNERS = new Set(['bunx', 'docker', 'node', 'npx', 'uvx'])
+const STDIO_COMMANDS = new Set(['bunx', 'docker', 'node', 'npx', 'uvx'])
 
-const DOCKER_ARG_VALUE_FLAGS = new Set([
+// docker flags that consume the following token (so the image isn't mistaken
+// for a flag value or vice versa).
+const DOCKER_VALUE_FLAGS = new Set([
   '--entrypoint',
   '--env',
   '--label',
@@ -109,101 +123,115 @@ const DOCKER_ARG_VALUE_FLAGS = new Set([
   '-w'
 ])
 
-function inferExecutableServerName(command: string, args: string[]): string {
+function inferCommandName(command: string, args: string[]): string {
   if (command === 'docker') {
-    let index = args[0] === 'run' ? 1 : 0
+    let i = args[0] === 'run' ? 1 : 0
 
-    while (index < args.length) {
-      const currentArg = args[index]
+    for (; i < args.length; i++) {
+      const arg = args[i]
 
-      if (currentArg.startsWith('-')) {
-        if (DOCKER_ARG_VALUE_FLAGS.has(currentArg)) {
-          index += 1
+      if (arg.startsWith('-')) {
+        if (DOCKER_VALUE_FLAGS.has(arg)) {
+          i++
         }
-        index += 1
+
         continue
       }
 
-      return cleanServerIdentifier((currentArg.split('/').pop() ?? currentArg).split(':')[0])
+      // Image ref: strip registry/repo path and the :tag.
+      return cleanupName((arg.split('/').pop() ?? arg).split(':')[0])
     }
 
     return 'docker'
   }
 
   if (command === 'node') {
-    const mainScript = args.find(a => !a.startsWith('-'))
-    return mainScript ? cleanServerIdentifier(mainScript.split(/[/\\]/).pop() ?? mainScript) : 'node'
+    const script = args.find(arg => !arg.startsWith('-'))
+
+    return script ? cleanupName(script.split(/[/\\]/).pop() ?? script) : 'node'
   }
 
-  for (let idx = 0; idx < args.length; idx += 1) {
-    const arg = args[idx]
+  // npx / bunx / uvx: the first positional is the package spec.
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]
 
     if (arg.startsWith('-')) {
       if (arg === '--from' || arg === '--package' || arg === '-p') {
-        idx += 1
+        i++
       }
+
       continue
     }
 
-    return extractPackageName(arg)
+    return packageBasename(arg)
   }
 
   return command
 }
 
-function parseCliInvocation(tokens: string[]): McpImportEntry | null {
-  const binary = tokens[0]
+function fromCommandLine(tokens: string[]): McpImportEntry | null {
+  const command = tokens[0]
 
-  if (!SUPPORTED_STDIO_RUNNERS.has(binary)) {
+  if (!STDIO_COMMANDS.has(command)) {
     return null
   }
 
   return {
-    config: { args: tokens.slice(1), command: binary },
-    name: inferExecutableServerName(binary, tokens.slice(1))
+    config: { args: tokens.slice(1), command },
+    name: inferCommandName(command, tokens.slice(1))
   }
 }
 
-function parseClaudeMcpAddCommand(tokens: string[]): McpImportEntry | null {
-  let serverName: string | null = null
-  let transportMode: string | null = null
-  let commandTail: string[] | null = null
-  const envVars: Record<string, string> = {}
-  const requestHeaders: Record<string, string> = {}
+// `claude mcp add NAME [--transport http|sse] [-e K=V]... [--] CMD ARGS...`
+// and `claude mcp add NAME URL`. Everything after the first positional
+// following NAME (or after `--`) is the command verbatim.
+function fromClaudeAdd(tokens: string[]): McpImportEntry | null {
+  let name: null | string = null
+  let transport: null | string = null
+  let rest: null | string[] = null
+  const env: Record<string, string> = {}
+  const headers: Record<string, string> = {}
 
-  for (let i = 3; i < tokens.length; i += 1) {
+  for (let i = 3; i < tokens.length; i++) {
     const token = tokens[i]
 
     if (token === '--') {
-      commandTail = tokens.slice(i + 1)
+      rest = tokens.slice(i + 1)
+
       break
     }
 
     if (token === '--transport' || token === '-t') {
-      transportMode = tokens[++i] ?? null
+      transport = tokens[++i] ?? null
+
       continue
     }
 
     if (token === '--env' || token === '-e') {
-      const assignment = tokens[++i] ?? ''
-      const eqIdx = assignment.indexOf('=')
-      if (eqIdx > 0) {
-        envVars[assignment.slice(0, eqIdx)] = assignment.slice(eqIdx + 1)
+      const pair = tokens[++i] ?? ''
+      const eq = pair.indexOf('=')
+
+      if (eq > 0) {
+        env[pair.slice(0, eq)] = pair.slice(eq + 1)
       }
+
       continue
     }
 
     if (token === '--header' || token === '-H') {
-      const headerItem = tokens[++i] ?? ''
-      const colonIdx = headerItem.indexOf(':')
-      if (colonIdx > 0) {
-        requestHeaders[headerItem.slice(0, colonIdx).trim()] = headerItem.slice(colonIdx + 1).trim()
+      const pair = tokens[++i] ?? ''
+      const colon = pair.indexOf(':')
+
+      if (colon > 0) {
+        headers[pair.slice(0, colon).trim()] = pair.slice(colon + 1).trim()
       }
+
       continue
     }
 
     if (token === '--scope' || token === '-s') {
-      i += 1
+      i++
+
       continue
     }
 
@@ -211,172 +239,195 @@ function parseClaudeMcpAddCommand(tokens: string[]): McpImportEntry | null {
       continue
     }
 
-    if (!serverName) {
-      serverName = token
+    if (!name) {
+      name = token
+
       continue
     }
 
-    commandTail = tokens.slice(i)
+    // First non-flag token after the name starts the command (no `--` given).
+    rest = tokens.slice(i)
+
     break
   }
 
-  if (!serverName || !commandTail || commandTail.length === 0) {
+  if (!name || !rest || rest.length === 0) {
     return null
   }
 
-  if (commandTail.length === 1 && HTTP_URL_PATTERN.test(commandTail[0])) {
-    const configObj: Record<string, unknown> = { url: commandTail[0] }
+  if (rest.length === 1 && URL_RE.test(rest[0])) {
+    const config: Record<string, unknown> = { url: rest[0] }
 
-    if (transportMode) {
-      configObj.transport = transportMode
+    if (transport) {
+      config.transport = transport
     }
 
-    if (Object.keys(requestHeaders).length > 0) {
-      configObj.headers = requestHeaders
+    if (Object.keys(headers).length > 0) {
+      config.headers = headers
     }
 
-    return { config: configObj, name: serverName }
+    return { config, name }
   }
 
-  const configObj: Record<string, unknown> = {
-    args: commandTail.slice(1),
-    command: commandTail[0]
+  const config: Record<string, unknown> = { args: rest.slice(1), command: rest[0] }
+
+  if (Object.keys(env).length > 0) {
+    // Placeholder values (YOUR_KEY, xxx, TOKEN_HERE) are kept verbatim — the
+    // user replaces them in the JSON editor.
+    config.env = env
   }
 
-  if (Object.keys(envVars).length > 0) {
-    configObj.env = envVars
-  }
-
-  return { config: configObj, name: serverName }
+  return { config, name }
 }
 
-function parseCursorDeeplink(rawText: string): McpImportEntry[] | null {
-  const match = /^cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?(.+)$/i.exec(rawText)
+// cursor://anysphere.cursor-deeplink/mcp/install?name=X&config=<base64 JSON>
+function fromCursorDeeplink(text: string): McpImportEntry[] | null {
+  const match = /^cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?(.+)$/i.exec(text)
+
   if (!match) {
     return null
   }
 
-  const queryParams = new URLSearchParams(match[1])
-  const nameParam = queryParams.get('name')
-  const base64Config = queryParams.get('config')
+  const params = new URLSearchParams(match[1])
+  const name = params.get('name')
+  const encoded = params.get('config')
 
-  if (!nameParam || !base64Config) {
+  if (!name || !encoded) {
     return null
   }
 
   try {
-    const parsed = JSON.parse(atob(base64Config)) as unknown
-    if (!isNonArrayObject(parsed) || !isServerShape(parsed)) {
+    const config = JSON.parse(atob(encoded)) as unknown
+
+    if (!isRecord(config) || !isServerShape(config)) {
       return null
     }
 
-    return [{ config: normalizeEntry(parsed), name: nameParam }]
+    return [{ config: normalizeEntry(config), name }]
   } catch {
     return null
   }
 }
 
-function deriveNameFromConfig(config: Record<string, unknown>): string {
+function inferNameFromConfig(config: Record<string, unknown>): string {
   if (typeof config.url === 'string') {
-    return extractHostnameBrand(config.url)
+    return nameFromUrl(config.url)
   }
 
   if (typeof config.command === 'string') {
-    const argList = Array.isArray(config.args) ? config.args.filter((a): a is string => typeof a === 'string') : []
-    return inferExecutableServerName(config.command, argList)
+    const args = Array.isArray(config.args) ? config.args.filter((a): a is string => typeof a === 'string') : []
+
+    return inferCommandName(config.command, args)
   }
 
   return 'server'
 }
 
-function parseJsonManifest(text: string): McpImportEntry[] | null {
-  let parsedPayload: unknown
+// mcp.json snippets: `{"mcpServers": {...}}`, a bare name→config map, or a
+// single unnamed server object (name inferred from its command/url).
+function fromJson(text: string): McpImportEntry[] | null {
+  let parsed: unknown
 
   try {
-    parsedPayload = JSON.parse(text)
+    parsed = JSON.parse(text)
   } catch {
     return null
   }
 
-  if (!isNonArrayObject(parsedPayload)) {
+  if (!isRecord(parsed)) {
     return null
   }
 
-  if (isServerShape(parsedPayload)) {
-    const norm = normalizeEntry(parsedPayload)
-    return [{ config: norm, name: deriveNameFromConfig(norm) }]
+  if (isServerShape(parsed)) {
+    const config = normalizeEntry(parsed)
+
+    return [{ config, name: inferNameFromConfig(config) }]
   }
 
-  const wrappedServers = parsedPayload.mcpServers ?? parsedPayload.mcp_servers
-  const serverMap = isNonArrayObject(wrappedServers) ? wrappedServers : parsedPayload
-  const entries = Object.entries(serverMap)
+  const wrapper = parsed.mcpServers ?? parsed.mcp_servers
+  const map = isRecord(wrapper) ? wrapper : parsed
+  const entries = Object.entries(map)
 
   if (entries.length === 0) {
     return null
   }
 
-  const output: McpImportEntry[] = []
+  const out: McpImportEntry[] = []
 
   for (const [name, entry] of entries) {
-    if (!isNonArrayObject(entry) || !isServerShape(entry)) {
+    if (!isRecord(entry) || !isServerShape(entry)) {
       return null
     }
 
-    output.push({ config: normalizeEntry(entry), name })
+    out.push({ config: normalizeEntry(entry), name })
   }
 
-  return output
+  return out
 }
 
-function parseIndividualCommandLine(line: string): McpImportEntry[] | null {
-  if (HTTP_URL_PATTERN.test(line)) {
-    return [{ config: { url: line }, name: extractHostnameBrand(line) }]
+function parseLine(line: string): McpImportEntry[] | null {
+  if (URL_RE.test(line)) {
+    return [{ config: { url: line }, name: nameFromUrl(line) }]
   }
 
-  const tokens = tokenizeShellArguments(line)
+  const tokens = tokenize(line)
+
   if (!tokens || tokens.length === 0) {
     return null
   }
 
   if (tokens[0] === 'claude' && tokens[1] === 'mcp' && tokens[2] === 'add') {
-    const claudeEntry = parseClaudeMcpAddCommand(tokens)
-    return claudeEntry ? [claudeEntry] : null
+    const entry = fromClaudeAdd(tokens)
+
+    return entry ? [entry] : null
   }
 
-  const runnerEntry = parseCliInvocation(tokens)
-  return runnerEntry ? [runnerEntry] : null
+  const entry = fromCommandLine(tokens)
+
+  return entry ? [entry] : null
 }
 
-export function parseMcpImport(rawInput: string): McpImportEntry[] | null {
-  const sanitized = rawInput.trim()
-  if (!sanitized) {
+/**
+ * Parse any pasted MCP server description into named mcp.json entries.
+ * Returns null when the text doesn't contain a recognizable server config.
+ */
+export function parseMcpImport(text: string): McpImportEntry[] | null {
+  const trimmed = text.trim()
+
+  if (!trimmed) {
     return null
   }
 
-  const deeplinkEntries = parseCursorDeeplink(sanitized)
-  if (deeplinkEntries) {
-    return deeplinkEntries
+  const deeplink = fromCursorDeeplink(trimmed)
+
+  if (deeplink) {
+    return deeplink
   }
 
-  const jsonEntries = parseJsonManifest(sanitized)
-  if (jsonEntries) {
-    return jsonEntries
+  const json = fromJson(trimmed)
+
+  if (json) {
+    return json
   }
 
-  const foldedLines = sanitized.replace(/\\\r?\n/g, ' ')
-  const aggregatedResults: McpImportEntry[] = []
+  // Command / URL territory: fold shell line continuations, then parse each
+  // remaining line independently (a README block can list several commands).
+  const folded = trimmed.replace(/\\\r?\n/g, ' ')
+  const results: McpImportEntry[] = []
 
-  for (const rawLine of foldedLines.split('\n')) {
-    const cleanLine = rawLine.trim()
-    if (!cleanLine) {
+  for (const line of folded.split('\n')) {
+    const clean = line.trim()
+
+    if (!clean) {
       continue
     }
 
-    const matched = parseIndividualCommandLine(cleanLine)
-    if (matched) {
-      aggregatedResults.push(...matched)
+    const entries = parseLine(clean)
+
+    if (entries) {
+      results.push(...entries)
     }
   }
 
-  return aggregatedResults.length > 0 ? aggregatedResults : null
+  return results.length > 0 ? results : null
 }

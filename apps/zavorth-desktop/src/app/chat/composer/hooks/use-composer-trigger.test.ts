@@ -1,7 +1,3 @@
-/**
- * Test suite: UseComposerTrigger
- * Sovereign Zavorth Desktop Verification Contract
- */
 import type { Unstable_TriggerAdapter, Unstable_TriggerItem } from '@assistant-ui/core'
 import { act, renderHook } from '@testing-library/react'
 import { createRef } from 'react'
@@ -26,6 +22,7 @@ afterEach(() => {
   rememberDesktopCommandsCatalog(undefined)
 })
 
+/** A live contentEditable seeded with `text`, caret parked at the end. */
 function mountEditor(text: string) {
   const editor = document.createElement('div')
   editor.dataset.slot = RICH_INPUT_SLOT
@@ -96,10 +93,13 @@ describe('useComposerTrigger — slash anywhere in the prompt', () => {
     act(() => hook.result.current.refreshTrigger())
     act(() => hook.result.current.replaceTriggerWithChip(item('/clean')))
 
+    // The `/cle` the user typed is replaced by the full command; "please run"
+    // in front of it survives untouched.
     expect(composerPlainText(editor)).toBe('please run /clean ')
   })
 
   it('offers only skills mid-message, not app commands', () => {
+    // `/model` and `/new` act on the app — meaningless as a reference in prose.
     const editor = mountEditor('please run /')
     const { hook } = mountTrigger(editor, [item('/clean'), item('/model', 'Commands'), item('/new', 'Commands')])
 
@@ -137,6 +137,9 @@ describe('useComposerTrigger — slash anywhere in the prompt', () => {
   })
 
   it('opens the list for a second slash after a leading command', () => {
+    // `/work /cle`: the command regex's argument tail would otherwise swallow
+    // `/cle` as an argument to `/work`, and a no-arg command suppresses the
+    // popover — so every slash after the first went dead.
     const editor = mountEditor('/work /cle')
     const { hook } = mountTrigger(editor, [item('/clean')])
 
@@ -183,7 +186,7 @@ describe('useComposerTrigger — free-text slash arguments', () => {
     expect(editor.querySelector('[data-slash-kind]')).toBeNull()
   })
 
-  it('interprets the default highlight as a suggestion until the user arrows to a row', () => {
+  it('treats the default highlight as a suggestion until the user arrows to a row', () => {
     const editor = mountEditor('/goal stat')
     const { hook } = mountTrigger(editor, [item('/goal status', 'Options')])
 
@@ -194,7 +197,7 @@ describe('useComposerTrigger — free-text slash arguments', () => {
     expect(hook.result.current.triggerActiveExplicit).toBe(true)
   })
 
-  it('discards a deliberate selection once the query moves on', () => {
+  it('drops a deliberate selection once the query moves on', () => {
     const editor = mountEditor('/goal stat')
     const { hook } = mountTrigger(editor, [item('/goal status', 'Options')])
 
@@ -208,6 +211,9 @@ describe('useComposerTrigger — free-text slash arguments', () => {
   })
 
   it('keeps a multi-word /resume search typeable instead of firing the picker action', () => {
+    // The session list always ends in a "Browse all sessions…" action row, so
+    // an accept here doesn't insert a chip — it empties the composer and opens
+    // the overlay, taking the half-typed query with it.
     const editor = mountEditor('/resume my new')
     const { hook } = mountTrigger(editor, [item('/resume', 'Sessions')])
 
@@ -235,6 +241,8 @@ describe('useComposerTrigger — free-text slash arguments', () => {
 
 describe('useComposerTrigger — chip survival (the plaintext-demotion bug class)', () => {
   it('keeps a leading command pill through a Backspace path-ascend', () => {
+    // The reported repro: `/work @folder…` then Backspace — both chips went
+    // plaintext because ascend re-rendered the whole editor from text.
     const editor = mountEditor('/work @Desktop/')
     const { hook } = mountTrigger(editor, [])
 
@@ -274,6 +282,9 @@ describe('useComposerTrigger — chip survival (the plaintext-demotion bug class
   })
 
   it('commits in place when Chromium has split the token across text nodes', () => {
+    // Chromium fragments text nodes around contenteditable=false chips; the
+    // commit path must span the fragments instead of bailing to a full
+    // re-render.
     const editor = document.createElement('div')
     editor.dataset.slot = RICH_INPUT_SLOT
     editor.contentEditable = 'true'

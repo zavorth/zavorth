@@ -12,7 +12,7 @@ const rules = [
     label: 'Integration Showcase files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/IntegrationShowcasePartnerSurfaceService.ts',
+      'src/domain/execution/infrastructure/agent/IntegrationShowcasePartnerSurfaceService.ts',
       'src/presentation/cli//ZavorthCliPartnerIntegrationRenderer.ts',
       'tests/runtime/agent/IntegrationShowcasePartnerSurfaceService.test.ts',
       'tests/runtime/agent/AgentRunServiceIntegrationShowcasePartnerSurface.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'integration-showcase-partner-surface-contract',
     label: 'Integration Showcase Partner Surface contract exists',
     target: 'Service links public adoption pilot loop and IntegrationShowcaseService without network, secrets or partner claims',
-    files: ['src/runtime/agent/IntegrationShowcasePartnerSurfaceService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/IntegrationShowcasePartnerSurfaceService.ts'],
     needles: [
       'INTEGRATION_SHOWCASE_PARTNER_SURFACE_CONTRACT_VERSION',
       '2026-05-04.integration-showcase',

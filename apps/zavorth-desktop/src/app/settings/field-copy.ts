@@ -2,61 +2,56 @@ export interface FieldCopyTree {
   [key: string]: string | FieldCopyTree
 }
 
-function convertSnakeToCamel(segment: string): string {
-  return segment.replace(/_([a-z0-9])/g, (_, letter: string) => letter.toUpperCase())
+function schemaSegmentToFieldCopySegment(segment: string): string {
+  return segment.replace(/_([a-z0-9])/g, (_, char: string) => char.toUpperCase())
 }
 
-function isCopySubtree(candidate: unknown): candidate is FieldCopyTree {
-  return typeof candidate === 'object' && candidate !== null && !Array.isArray(candidate)
+function isFieldCopyTree(value: unknown): value is FieldCopyTree {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-export function schemaKeyToFieldCopyKey(schemaPath: string): string {
-  return schemaPath
-    .split('.')
-    .map(convertSnakeToCamel)
-    .join('.')
+export function schemaKeyToFieldCopyKey(schemaKey: string): string {
+  return schemaKey.split('.').map(schemaSegmentToFieldCopySegment).join('.')
 }
 
-export function fieldCopyForSchemaKey(
-  dictionary: Record<string, string>,
-  schemaKey: string
-): string | undefined {
-  const transformedKey = schemaKeyToFieldCopyKey(schemaKey)
-  return dictionary[transformedKey] ?? dictionary[schemaKey]
+export function fieldCopyForSchemaKey(copy: Record<string, string>, schemaKey: string): string | undefined {
+  return copy[schemaKeyToFieldCopyKey(schemaKey)] ?? copy[schemaKey]
 }
 
-export function defineFieldCopy(copyTree: FieldCopyTree): Record<string, string> {
-  const flattened: Record<string, string> = {}
+export function defineFieldCopy(copy: FieldCopyTree): Record<string, string> {
+  const result: Record<string, string> = {}
 
-  function traverse(node: FieldCopyTree, pathSegments: string[] = []): void {
-    for (const [entryKey, entryValue] of Object.entries(node)) {
-      const parts = entryKey.split('.')
+  const visit = (node: FieldCopyTree, prefix: string[] = []) => {
+    for (const [key, value] of Object.entries(node)) {
+      const parts = key.split('.')
 
-      if (parts.some(segment => segment.length === 0)) {
-        throw new Error(`Invalid field copy key: ${[...pathSegments, entryKey].join('.')}`)
+      if (parts.some(part => part.length === 0)) {
+        throw new Error(`Invalid field copy key: ${[...prefix, key].join('.')}`)
       }
 
-      const currentPath = [...pathSegments, ...parts]
+      const path = [...prefix, ...parts]
 
-      if (typeof entryValue === 'string') {
-        const canonicalKey = currentPath.join('.')
+      if (typeof value === 'string') {
+        const flatKey = path.join('.')
 
-        if (Object.prototype.hasOwnProperty.call(flattened, canonicalKey)) {
-          throw new Error(`Duplicate field copy key: ${canonicalKey}`)
+        if (Object.prototype.hasOwnProperty.call(result, flatKey)) {
+          throw new Error(`Duplicate field copy key: ${flatKey}`)
         }
 
-        flattened[canonicalKey] = entryValue
+        result[flatKey] = value
+
         continue
       }
 
-      if (!isCopySubtree(entryValue)) {
-        throw new Error(`Invalid field copy value for key: ${currentPath.join('.')}`)
+      if (!isFieldCopyTree(value)) {
+        throw new Error(`Invalid field copy value for key: ${path.join('.')}`)
       }
 
-      traverse(entryValue, currentPath)
+      visit(value, path)
     }
   }
 
-  traverse(copyTree)
-  return flattened
+  visit(copy)
+
+  return result
 }

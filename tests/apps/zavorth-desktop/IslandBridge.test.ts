@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it, vi } from '@jest/globals';
+import { describe, expect, it, vi } from 'vitest';
 import type {
   ChatMessage,
   ChatMessagePart,
@@ -137,8 +137,8 @@ describe('Zavorth Dynamic Island chat bridge (B1/B2/B3)', () => {
   });
 
   it('forwards island chat queries through the main composer submit path', () => {
-    const submitText = jest.fn();
-    const attachFilePaths = jest.fn();
+    const submitText = vi.fn();
+    const attachFilePaths = vi.fn();
 
     dispatchIslandChatQuery(
       { type: 'chat-query', query: '  Summarize the plan  ' },

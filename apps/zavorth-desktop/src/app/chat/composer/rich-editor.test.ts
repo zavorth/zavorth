@@ -1,7 +1,3 @@
-/**
- * Test suite: RichEditor
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { rememberDesktopCommandsCatalog } from '@/lib/desktop-slash-commands'
@@ -30,7 +26,7 @@ afterEach(() => {
 })
 
 describe('renderComposerContents', () => {
-  it('mounts and displays refs and raw text without interpreting user text as HTML', () => {
+  it('renders refs and raw text without interpreting user text as HTML', () => {
     const editor = document.createElement('div')
     editor.dataset.slot = RICH_INPUT_SLOT
 
@@ -44,6 +40,9 @@ describe('renderComposerContents', () => {
   })
 
   it('hydrates a committed leading slash command back to its pill', () => {
+    // Text-hydration parity with @ refs: a re-render from serialized text
+    // (draft restore, undo, the trigger commit fallback) must not demote a
+    // committed no-arg command chip to plain text.
     const editor = document.createElement('div')
     editor.dataset.slot = RICH_INPUT_SLOT
 
@@ -60,6 +59,7 @@ describe('renderComposerContents', () => {
     const editor = document.createElement('div')
     editor.dataset.slot = RICH_INPUT_SLOT
 
+    // No trailing whitespace — not committed yet.
     renderComposerContents(editor, '/some-skil')
 
     expect(editor.querySelector('[data-slash-kind]')).toBeNull()
@@ -95,6 +95,7 @@ describe('replaceBeforeCaret across split text nodes', () => {
     const fragment = document.createDocumentFragment()
     fragment.append(refChipElement('folder', '`Desktop`'), document.createTextNode(' '))
 
+    // Token `@Desktop/` (9 chars) spans both text nodes.
     expect(replaceBeforeCaret(editor, 9, fragment)).toBe(true)
     expect(composerPlainText(editor)).toBe('see @folder:`Desktop` ')
 
@@ -233,6 +234,8 @@ describe('insertComposerContentsAtCaret', () => {
     editor.remove()
   })
 
+  // A directive typed by hand chips; the same directive pasted has to chip too,
+  // or copy/pasting a prompt silently drops every command in it.
   it('chips a pasted slash command, including one that ends the paste', () => {
     const editor = document.createElement('div')
     editor.dataset.slot = RICH_INPUT_SLOT
@@ -242,6 +245,8 @@ describe('insertComposerContentsAtCaret', () => {
     insertComposerContentsAtCaret(editor, '/some-skill')
 
     expect(editor.querySelector('[data-slash-kind]')?.getAttribute('data-ref-text')).toBe('/some-skill')
+    // Committed pills carry the trailing space the typed path appends, so a
+    // later full re-render doesn't read the token as half-typed.
     expect(composerPlainText(editor)).toBe('/some-skill ')
 
     editor.remove()

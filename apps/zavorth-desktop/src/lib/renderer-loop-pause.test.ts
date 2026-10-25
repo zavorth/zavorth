@@ -1,7 +1,3 @@
-/**
- * Test suite: RendererLoopPause
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { installRendererAnimationPauseState, RENDERER_ANIMATIONS_PAUSED_ATTRIBUTE } from './renderer-loop-pause'
@@ -12,7 +8,7 @@ describe('installRendererAnimationPauseState', () => {
     vi.restoreAllMocks()
   })
 
-  it('keeps visible animations running across blur and focus, and resets state its root state', () => {
+  it('keeps visible animations running across blur and focus, and cleans up its root state', () => {
     let focused = true
     vi.spyOn(document, 'hasFocus').mockImplementation(() => focused)
 

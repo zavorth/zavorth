@@ -6,27 +6,32 @@ import type { FrameEmbed } from './providers/types'
 import { ScrollGate } from './scroll-gate'
 import { useIsDark } from './use-is-dark'
 
-const IFRAME_PERMISSIONS = 'autoplay; encrypted-media; picture-in-picture; clipboard-write; fullscreen'
+const ALLOW = 'autoplay; encrypted-media; picture-in-picture; clipboard-write; fullscreen'
 
+// Plain iframes (not webviews): a non-scrollable cross-origin iframe lets the
+// wheel chain to the transcript instead of capturing it. Maps are the one
+// exception — they're interactive, so a ScrollGate blocks them until ⌘ is held.
 export default function FrameEmbedRenderer({ descriptor }: { descriptor: FrameEmbed }) {
   const isDark = useIsDark()
-  const isInteractiveMap = descriptor.provider === 'googlemaps' || descriptor.provider === 'openstreetmap'
-  const activeColorScheme = isDark ? 'dark' : 'light'
+  const isMap = descriptor.provider === 'googlemaps' || descriptor.provider === 'openstreetmap'
+  // color-scheme makes the iframe's default (unpainted) backdrop follow the
+  // theme instead of flashing white at the corners / during load.
+  const colorScheme = isDark ? 'dark' : 'light'
 
-  const frameStyle: CSSProperties = descriptor.aspectRatio
-    ? { aspectRatio: descriptor.aspectRatio, colorScheme: activeColorScheme }
-    : { colorScheme: activeColorScheme, height: descriptor.height }
+  const style: CSSProperties = descriptor.aspectRatio
+    ? { aspectRatio: descriptor.aspectRatio, colorScheme }
+    : { colorScheme, height: descriptor.height }
 
-  if (isInteractiveMap) {
+  if (isMap) {
     return (
-      <div className="relative w-full overflow-hidden" style={frameStyle}>
+      <div className="relative w-full overflow-hidden" style={style}>
         <iframe
-          allow={IFRAME_PERMISSIONS}
+          allow={ALLOW}
           className="absolute inset-0 size-full border-0 bg-transparent"
           loading="lazy"
           referrerPolicy="strict-origin-when-cross-origin"
           src={descriptor.embedUrl}
-          style={{ colorScheme: activeColorScheme }}
+          style={{ colorScheme }}
           title={`${descriptor.label} embed`}
         />
         <ScrollGate />
@@ -36,14 +41,14 @@ export default function FrameEmbedRenderer({ descriptor }: { descriptor: FrameEm
 
   return (
     <iframe
-      allow={IFRAME_PERMISSIONS}
+      allow={ALLOW}
       allowFullScreen
       className="block w-full border-0 bg-transparent"
       loading="lazy"
       referrerPolicy="strict-origin-when-cross-origin"
       scrolling="no"
       src={descriptor.embedUrl}
-      style={frameStyle}
+      style={style}
       title={`${descriptor.label} embed`}
     />
   )

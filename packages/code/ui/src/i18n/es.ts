@@ -55,7 +55,7 @@ export const dict = {
   "ui.sessionTurn.status.makingEdits": "Realizando ediciones",
   "ui.sessionTurn.status.runningCommands": "Ejecutando comandos",
   "ui.sessionTurn.status.thinking": "Pensando",
-  "ui.sessionTurn.status.thinkingWithTopic": "Pensando - {{topic}}",
+  "ui.sessionTurn.status.thinkingWithTopic": "Pensando ? {{topic}}",
   "ui.sessionTurn.status.gatheringThoughts": "Recopilando pensamientos",
   "ui.sessionTurn.status.consideringNextSteps": "Considerando siguientes pasos",
 
@@ -157,18 +157,4 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Copiar error",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
-  "ui.inlineSandbox.initializing": "Inicializando el entorno del widget...",
-  "ui.inlineSandbox.loadingComponents": "Cargando componentes visuales...",
-  "ui.inlineSandbox.preparingView": "Preparando la vista interactiva dinámica...",
-  "ui.inlineSandbox.defaultTitle": "Widget dinámico",
-  "ui.inlineSandbox.copied": "Copiado",
-  "ui.inlineSandbox.copyCode": "Copiar código",
-  "ui.inlineSandbox.pinned": "Fijado",
-  "ui.inlineSandbox.pin": "Fijar al panel",
-  "ui.dashboard.title": "Panel",
-  "ui.dashboard.pinnedCount": "{{count}} widgets fijados",
-  "ui.dashboard.refresh": "Actualizar",
-  "ui.dashboard.emptyTitle": "Aún no hay widgets fijados",
-  "ui.dashboard.emptyDescription": "Fija widgets del chat para verlos aquí.",
-  "ui.dashboard.unpin": "Desfijar"
 }

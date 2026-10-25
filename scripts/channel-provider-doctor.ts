@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ChannelProviderDoctorService } from '../src/services/ChannelProviderDoctorService.js';
+import { ChannelProviderDoctorService } from '../src/domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

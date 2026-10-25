@@ -1,4 +1,4 @@
-import { assessSwarmWorkload } from '../../../src/domain/execution/infrastructure/agent/SwarmWorkloadAssessmentService';
+import { assessSwarmWorkload } from '../../../src/runtime/agent/SwarmWorkloadAssessmentService.js';
 
 describe('SwarmWorkloadAssessmentService', () => {
   it('never enables swarm from free text alone', () => {

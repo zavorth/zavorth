@@ -1,7 +1,3 @@
-/**
- * Test suite: TranscriptWindow
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { resolveShowEarlierAction } from './transcript-window'
@@ -16,7 +12,7 @@ describe('resolveShowEarlierAction', () => {
     expect(resolveShowEarlierAction(0, true)).toBe('window')
   })
 
-  it('maintains unchanged state when neither DOM nor store has older content', () => {
+  it('is a no-op when neither DOM nor store has older content', () => {
     expect(resolveShowEarlierAction(0, false)).toBe(null)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { defaultChannelDeliveryLedgerService } from '../../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
+import { defaultChannelDeliveryLedgerService } from '../../../src/channels/ledger/ChannelDeliveryLedgerService.js';
 import { handleZavorthAttachCommand } from '../../../src/cli/chat/ZavorthAttachCommand.js';
 import { handleZavorthChatChannelCommand } from '../../../src/cli/chat/ZavorthChatChannelCommand.js';
 import type { CliWriter } from '../../../src/cli/ZavorthCliContract.js';

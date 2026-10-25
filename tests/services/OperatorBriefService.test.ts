@@ -216,12 +216,13 @@ lastPriorityReason: 'Operational priority: revalidate failed Node Mesh smoke.',
               summary: 'Diagnostico concluido',
               actions: [],
               remainingRecommendations: [],
-              sidecarReady: false,
+              sidecarReady: true,
               sidecarHealthOk: true,
               bridgeOnline: true,
+              remoteModeActive: false,
               sessionAccessible: true,
               incidentSeverity: 'warning',
-              primaryIncidentCode: 'sidecar_unready',
+              primaryIncidentCode: 'remote_mode_inactive',
             },
           ],
           totalRuns: 1,
@@ -237,17 +238,18 @@ lastPriorityReason: 'Operational priority: revalidate failed Node Mesh smoke.',
             summary: 'Diagnostico concluido',
             actions: [],
             remainingRecommendations: [],
-            sidecarReady: false,
+            sidecarReady: true,
             sidecarHealthOk: true,
             bridgeOnline: true,
+            remoteModeActive: false,
             sessionAccessible: true,
             incidentSeverity: 'warning',
-            primaryIncidentCode: 'sidecar_unready',
+            primaryIncidentCode: 'remote_mode_inactive',
           },
           stability: {
             flappingLikely: false,
             matchingRecentFailures: 1,
-            dominantIncidentCode: 'sidecar_unready',
+            dominantIncidentCode: 'remote_mode_inactive',
           },
         }),
       }),
@@ -259,11 +261,11 @@ lastPriorityReason: 'Operational priority: revalidate failed Node Mesh smoke.',
     const snapshot = service.readSnapshot();
 
     expect(snapshot.posture).toBe('watch');
-    expect(snapshot.headline).toContain('sidecar_unready');
+    expect(snapshot.headline).toContain('remote_mode_inactive');
     expect(snapshot.nextAction.command).toBe('npm run zavorthBridge:remote:doctor');
     expect(snapshot.nextAction.actionId).toBe('zavorth-bridge-remote-doctor');
     expect(snapshot.nextAction.manualOnly).toBe(false);
-    expect(snapshot.zavorthBridge.latestIncident).toBe('sidecar_unready');
+    expect(snapshot.zavorthBridge.latestIncident).toBe('remote_mode_inactive');
     expect(snapshot.highlights.join(' ')).toContain('Node Mesh failed the latest real smoke');
     expect(snapshot.highlights.join(' ')).toContain('Native channel doctor found operational pending items.');
     expect(snapshot.highlights.join(' ')).toContain('Remote transport doctor failed.');

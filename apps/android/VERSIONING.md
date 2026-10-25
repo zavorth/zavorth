@@ -20,15 +20,20 @@ Examples:
 ## Commands
 
 ```bash
-pnpm android:version
-pnpm android:version:check
-pnpm android:version:sync
-pnpm android:version:pin -- --from-gateway
-pnpm android:version:pin -- --version 2026.6.5 --version-code 2026060501
+npm run android:version
+npm run android:version:check
+npm run android:version:sync
+npm run android:version:pin -- --from-gateway
+npm run android:version:pin -- --version 2026.6.5 --version-code 2026060501
 pnpm android:release:signing:plan
 MATCH_PASSWORD=<signing repo password> pnpm android:release:signing:sync:pull
 pnpm android:release:preflight
 ```
+
+The `android:version*` commands run on Node and are wired in `package.json`. The
+`android:release:*` lanes live in `apps/android/fastlane` and need Ruby/fastlane
+plus the Android signing helper; this checkout does not expose npm wrappers for
+them.
 
 ## Release-note resolution order
 
@@ -45,8 +50,8 @@ Recommended workflow:
 ## Release Workflow
 
 1. Pin Android to the intended release version.
-2. Run `pnpm android:version:sync`.
-3. Update `apps/android/CHANGELOG.md`, then run `pnpm android:version:sync` again if needed.
+2. Run `npm run android:version:sync`.
+3. Update `apps/android/CHANGELOG.md`, then run `npm run android:version:sync` again if needed.
 4. Run `MATCH_PASSWORD=<signing repo password> pnpm android:release:signing:sync:pull` to materialize encrypted Android signing assets from `apps-signing`.
 5. Run `pnpm android:release:preflight` to validate Play auth, signing, synced versioning, and release notes.
 6. Run `ANDROID_SCREENSHOT_AVD=<avd-name> pnpm android:screenshots` to refresh raw Google Play screenshots with a script-managed emulator, or run `pnpm android:screenshots` when exactly one ADB device is already connected.

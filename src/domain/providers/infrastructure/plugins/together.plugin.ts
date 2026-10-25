@@ -1,16 +1,12 @@
-import { TogetherProvider } from '../adapters/TogetherProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const togetherPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'together',
-    description: 'Together AI',
-    authType: 'api_key',
-    envVars: ['TOGETHER_API_KEY'],
-    baseUrl: 'https://api.together.xyz/v1',
-    defaultModel: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-  },
-  create: () => new TogetherProvider(),
-};
+const togetherPlugin = createDeclarativeProviderPlugin({
+  id: 'together',
+  label: 'Together AI',
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.together.xyz/v1',
+  credentialEnv: 'TOGETHER_API_KEY',
+  defaultModel: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+});
 
 export default togetherPlugin;

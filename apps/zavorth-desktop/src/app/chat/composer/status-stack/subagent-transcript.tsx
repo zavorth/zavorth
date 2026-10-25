@@ -1,86 +1,72 @@
-import { useEffect, useState, type ReactElement } from 'react'
+import { useEffect, useState } from 'react'
 
 import { useI18n } from '@/i18n'
 import { knownOwnerForSession, requestForOwnedSession } from '@/store/session-states'
 
 import { rejectUnownedSubagentRequest } from './use-subagent-snapshot'
 
-interface SubagentTailBuffer {
+interface Tail {
   available: boolean
   text: string
   truncated: boolean
 }
 
-export function SubagentTranscript({
-  sessionId,
-  subagentId
-}: {
-  sessionId: string
-  subagentId: string
-}): ReactElement {
+export function SubagentTranscript({ sessionId, subagentId }: { sessionId: string; subagentId: string }) {
   const { t } = useI18n()
-  const agentTranslations = t.agents
-  const [tailState, setTailState] = useState<SubagentTailBuffer | null>(null)
-
+  const [tail, setTail] = useState<Tail | null>(null)
   useEffect(() => {
-    let isCancelled = false
-    let isFetching = false
-    const boundOwnerKey = JSON.stringify(knownOwnerForSession(sessionId))
+    let cancelled = false
+    let pending = false
+    const owner = JSON.stringify(knownOwnerForSession(sessionId))
 
-    const pollSubagentLog = async () => {
-      if (isFetching || document.visibilityState === 'hidden') {
+    const refresh = async () => {
+      if (pending || document.visibilityState === 'hidden') {
         return
       }
 
-      isFetching = true
+      pending = true
 
       try {
-        const streamData = await requestForOwnedSession<SubagentTailBuffer>(
-          sessionId,
-          rejectUnownedSubagentRequest,
-          'subagent.tail',
-          { session_id: sessionId, subagent_id: subagentId }
-        )
+        const result = await requestForOwnedSession<Tail>(sessionId, rejectUnownedSubagentRequest, 'subagent.tail', {
+          session_id: sessionId,
+          subagent_id: subagentId
+        })
 
-        if (!isCancelled && boundOwnerKey === JSON.stringify(knownOwnerForSession(sessionId))) {
-          setTailState({
-            available: streamData.available,
-            text: typeof streamData.text === 'string' ? streamData.text.slice(-16384) : '',
-            truncated: streamData.truncated
+        if (!cancelled && owner === JSON.stringify(knownOwnerForSession(sessionId))) {
+          setTail({
+            available: result.available,
+            text: typeof result.text === 'string' ? result.text.slice(-16384) : '',
+            truncated: result.truncated
           })
         }
       } catch {
-        if (!isCancelled) {
-          setTailState({ available: false, text: '', truncated: false })
+        if (!cancelled) {
+          setTail({ available: false, text: '', truncated: false })
         }
       } finally {
-        isFetching = false
+        pending = false
       }
     }
 
-    void pollSubagentLog()
-    const pollingInterval = window.setInterval(() => void pollSubagentLog(), 2000)
+    void refresh()
+    const timer = window.setInterval(() => void refresh(), 2000)
 
     return () => {
-      isCancelled = true
-      window.clearInterval(pollingInterval)
+      cancelled = true
+      window.clearInterval(timer)
     }
   }, [sessionId, subagentId])
 
   return (
     <section className="mt-2 text-xs" data-slot="subagent-transcript">
-      <h4 className="text-(--ui-text-secondary)">{agentTranslations.extendedTranscript}</h4>
-      {tailState?.truncated && (
-        <p className="text-(--ui-text-tertiary)">{agentTranslations.transcriptTruncated}</p>
-      )}
-      {tailState?.available ? (
+      <h4 className="text-(--ui-text-secondary)">{t.agents.extendedTranscript}</h4>
+      {tail?.truncated && <p className="text-(--ui-text-tertiary)">{t.agents.transcriptTruncated}</p>}
+      {tail?.available ? (
         <pre className="max-h-[30vh] overflow-auto overscroll-y-auto whitespace-pre-wrap break-words font-mono text-[0.68rem]">
-          {tailState.text}
+          {tail.text}
         </pre>
       ) : (
-        <p className="text-(--ui-text-tertiary)">
-          {tailState ? agentTranslations.transcriptUnavailable : agentTranslations.waitingActivity}
-        </p>
+        <p className="text-(--ui-text-tertiary)">{tail ? t.agents.transcriptUnavailable : t.agents.waitingActivity}</p>
       )}
     </section>
   )

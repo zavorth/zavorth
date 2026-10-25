@@ -1,5 +1,5 @@
 import { resolveUserProviderSelection } from '../UserSelectionResolver.js';
-import { providerCatalogRegistry } from '../../domain/providers/catalog/ProviderCatalogRegistry.js';
+import { providerCatalogRegistry } from '../providers/catalog/ProviderCatalogRegistry.js';
 import { getLiveProviderDefaults } from '../../config/index.js';
 import type {
   LiveProviderFamily,

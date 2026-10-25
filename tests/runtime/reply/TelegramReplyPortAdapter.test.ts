@@ -1,5 +1,7 @@
-import { ReplyPipeline } from '../../../src/domain/execution/infrastructure/reply/ReplyPipeline.js';
-import { TelegramReplyPortAdapter } from '../../../src/domain/execution/infrastructure/reply/ports/TelegramReplyPortAdapter.js';
+import {
+  ReplyPipeline,
+  TelegramReplyPortAdapter,
+} from '../../../src/runtime/reply/index.js';
 import type { UniversalAgentRun } from '../../../src/runtime/agent/index.js';
 
 function createRun(input: Partial<UniversalAgentRun> = {}): UniversalAgentRun {

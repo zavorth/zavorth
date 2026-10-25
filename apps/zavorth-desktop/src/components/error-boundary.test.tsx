@@ -1,7 +1,3 @@
-/**
- * Test suite: ErrorBoundary
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

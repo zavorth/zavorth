@@ -95,10 +95,10 @@ describe('MultiAgentPipeline', () => {
       expect.stringContaining('What will happen:'),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('Workflow completed com todas as stages finalizadas.'),
+      expect.stringContaining('Workflow completed with all stages finished.'),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('Entregas agregadas: 2'),
+      expect.stringContaining('reviewer stdout'),
     );
   });
 
@@ -416,7 +416,7 @@ describe('MultiAgentPipeline', () => {
       expect.stringContaining("Stage ExternalExecutor Maker was blocked before run."),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('Workflow interrupted before do closure completo.'),
+      expect.stringContaining('Workflow interrupted before full closure.'),
     );
   });
 
@@ -676,7 +676,7 @@ describe('MultiAgentPipeline', () => {
       expect.stringContaining(`Resuming workflow ${workflowRunId}.`),
     );
     expect(ctx.reply).toHaveBeenCalledWith(
-      expect.stringContaining('Workflow completed com todas as stages finalizadas.'),
+      expect.stringContaining('Workflow completed with all stages finished.'),
     );
     expect(workflowRuns.getRun(workflowRunId)?.status).toBe('completed');
   });

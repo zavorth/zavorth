@@ -114,7 +114,3 @@ export function failDesktopBoot(message: string) {
     visible: true
   })
 }
-
-if (import.meta.env.DEV && typeof window !== 'undefined') {
-  ;(window as unknown as { $desktopBoot: typeof $desktopBoot }).$desktopBoot = $desktopBoot
-}

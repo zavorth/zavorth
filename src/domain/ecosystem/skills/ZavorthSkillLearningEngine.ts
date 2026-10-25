@@ -84,7 +84,7 @@ export class ZavorthSkillLearningEngine implements ISkillLearningEngine {
     {
       name: 'Generic Key Assignment',
       regex: /(\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|secret[_-]?key|client[_-]?secret)\b\s*[:=]\s*["']?)([A-Za-z0-9_\-.~+/]{16,})(["']?)/gi,
-      replacement: '$1[REDACTED_SECRET]$3',
+      replacement: '$1[redacted-secret]$3',
     },
     // Passwords in key-value format
     {

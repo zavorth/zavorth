@@ -13,8 +13,8 @@ const rules = [
     target: 'Contract, service, tests, runner, docs and package scripts are present',
     files: [
       'src/contracts/FinalCanaryReleaseClosureContract.ts',
-      'src/services/FinalCanaryReleaseClosureService.ts',
-      'tests/services/FinalCanaryReleaseClosureService.test.ts',
+      'src/domain/governance/infrastructure/release/FinalCanaryReleaseClosureService.ts',
+      'tests/domain/governance/infrastructure/release/FinalCanaryReleaseClosureService.test.ts',
       'scripts/final-canary-release-closure.ts',
       'scripts/final-canary-release-closure-check.mjs',
       'docs/README.md',
@@ -43,7 +43,7 @@ const rules = [
     id: 'final-canary-release-closure-service',
     label: 'Service closes canary dry-run sequence from promotion decision ledger',
     target: 'Service consumes Preview engine3, links phases 20-24, prepares handoff evidence, and keeps every live side effect locked',
-    files: ['src/services/FinalCanaryReleaseClosureService.ts'],
+    files: ['src/domain/governance/infrastructure/release/FinalCanaryReleaseClosureService.ts'],
     needles: [
       'FinalCanaryReleaseClosureService',
       'CanaryPromotionDecisionLedgerService',
@@ -74,7 +74,7 @@ const rules = [
     id: 'final-canary-release-closure-tests',
     label: 'Tests prove final canary release closure',
     target: 'Tests cover RC identity, closure state, item counts, no-side-effect policy, commands and formatted output',
-    files: ['tests/services/FinalCanaryReleaseClosureService.test.ts'],
+    files: ['tests/domain/governance/infrastructure/release/FinalCanaryReleaseClosureService.test.ts'],
     needles: [
       'builds final closure from the canary promotion decision ledger',
       'items: 16',

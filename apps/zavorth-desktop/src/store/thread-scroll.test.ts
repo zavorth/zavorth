@@ -1,7 +1,3 @@
-/**
- * Test suite: ThreadScroll
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -30,7 +26,7 @@ describe('publishThreadAtBottom', () => {
     expect(Boolean($threadScrolledUpBySession.get()['session-a'])).toBe(true)
   })
 
-  it('disregards stick-to-bottom misses from a hidden keep-alive pane', () => {
+  it('ignores stick-to-bottom misses from a hidden keep-alive pane', () => {
     setThreadAtBottom(true, 'session-a')
 
     publishThreadAtBottom(false, { paneVisible: false, sessionId: 'session-a' })
@@ -66,7 +62,7 @@ describe('resetPublishedThreadScroll', () => {
     expect($threadMessagesBelowBySession.get()['session-b']).toBe(7)
   })
 
-  it('retains mirror references on no-op ticks, hidden publications, and missing identities', () => {
+  it('preserves mirror references on no-op ticks, hidden publications, and missing identities', () => {
     publishThreadAtBottom(false, { paneVisible: true, sessionId: 'session-a' })
     publishThreadMessagesBelow(7, { paneVisible: true, sessionId: 'session-a' })
     const flags = $threadScrolledUpBySession.get()

@@ -1,7 +1,3 @@
-/**
- * Test suite: TreeSplitCascadeResize
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -127,6 +123,9 @@ describe('TreeSplit cascading expansion', () => {
     fireEvent.pointerMove(window, { clientX: 300, pointerId: 1, pointerType: 'mouse' })
     fireEvent.pointerUp(window, { clientX: 300, pointerId: 1, pointerType: 'mouse' })
 
+    // Browser's 300px requested growth first takes Cron from 100px to its
+    // 80px floor, then takes the remaining 280px from Chat. The browser gets
+    // every released pixel instead of stopping at Cron's local floor.
     expect($paneStates.get().cron?.widthOverride).toBe(80)
     expect(row().weights).toEqual([2.2, 1, 5])
   })
@@ -224,6 +223,9 @@ describe('TreeSplit cascading expansion', () => {
     fireEvent.pointerMove(window, { clientY: 790, pointerId: 1, pointerType: 'mouse' })
     fireEvent.pointerUp(window, { clientY: 790, pointerId: 1, pointerType: 'mouse' })
 
+    // The zone folds to its rail (no sliver persisted) and the chat wrapper —
+    // which the commit does not re-render — is back on React's own flex, not
+    // the `0 1 <px>` pin the gesture previewed.
     expect(row().children[1]).toMatchObject({ id: 'terminal-zone', minimized: true })
     expect($paneStates.get().terminal?.heightOverride).toBeUndefined()
     expect(chat.style.flex).toBe(chatFlex)

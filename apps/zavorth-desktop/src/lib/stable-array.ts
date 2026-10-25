@@ -1,30 +1,17 @@
-export const stableArray = <T>(
-  previousList: readonly T[],
-  candidateList: T[]
-): readonly T[] => {
-  if (
-    previousList.length === candidateList.length &&
-    previousList.every((val, idx) => val === candidateList[idx])
-  ) {
-    return previousList
-  }
+/** Keep `prev`'s reference when it's element-equal to `next`, so a nanostores
+ *  `computed` (notifies on `!==`) skips the emit when its projected list didn't
+ *  actually change — e.g. status-id sets recomputed on every stream delta.
+ *  `next` is frozen: the ref is shared across ticks, so an in-place mutation
+ *  would corrupt the cache — fail loud instead. */
+export const stableArray = <T>(prev: readonly T[], next: T[]): readonly T[] =>
+  prev.length === next.length && prev.every((v, i) => v === next[i]) ? prev : Object.freeze(next)
 
-  return Object.freeze(candidateList)
-}
-
+/** {@link stableArray} for a keyed projection. */
 export const stableRecord = <T>(
-  previousMap: Readonly<Record<string, T>>,
-  candidateMap: Record<string, T>
+  prev: Readonly<Record<string, T>>,
+  next: Record<string, T>
 ): Readonly<Record<string, T>> => {
-  const candidateKeys = Object.keys(candidateMap)
-  const previousKeys = Object.keys(previousMap)
+  const keys = Object.keys(next)
 
-  if (
-    candidateKeys.length === previousKeys.length &&
-    candidateKeys.every(key => previousMap[key] === candidateMap[key])
-  ) {
-    return previousMap
-  }
-
-  return Object.freeze(candidateMap)
+  return keys.length === Object.keys(prev).length && keys.every(k => prev[k] === next[k]) ? prev : Object.freeze(next)
 }

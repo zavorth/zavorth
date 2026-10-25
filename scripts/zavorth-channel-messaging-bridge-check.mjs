@@ -38,10 +38,10 @@ if (failed.length > 0) process.exitCode = 1;
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthChannelMessagingBridgeContract.ts',
-    'src/services/ZavorthChannelMessagingBridgeService.ts',
+    'src/domain/channels/application/services/ZavorthChannelMessagingBridgeService.ts',
     'scripts/zavorth-channel-messaging-bridge.ts',
     'scripts/zavorth-channel-messaging-bridge-check.mjs',
-    'tests/services/ZavorthChannelMessagingBridgeService.test.ts',
+    'tests/domain/channels/application/services/ZavorthChannelMessagingBridgeService.test.ts',
     'docs/README.md',
     'docs/README.md',
     'package.json',
@@ -67,7 +67,7 @@ function ruleContainsMarkers() {
       'ZavorthTrustPlane',
       'credentialsBehindPorts',
     ]],
-    ['src/services/ZavorthChannelMessagingBridgeService.ts', [
+    ['src/domain/channels/application/services/ZavorthChannelMessagingBridgeService.ts', [
       'normalizeChannelDescriptor',
       'normalizeInboundMessage',
       'mapMessageToSessionEvent',

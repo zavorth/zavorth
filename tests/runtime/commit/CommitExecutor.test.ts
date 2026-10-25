@@ -1,9 +1,9 @@
-import { actionIntentToDraftEffect } from '../../../src/shared/runtime/effects/EffectAlgebra';
-import { createActionIntent } from '../../../src/shared/runtime/effects/ActionIntent';
-import { createResourceRef } from '../../../src/shared/runtime/effects/EffectScope';;
-import { buildCommitPlan } from '../../../src/shared/runtime/commit/CommitPlan';
-import { buildRollbackPlan } from '../../../src/shared/runtime/commit/RollbackPlan';
-import { CommitExecutor } from '../../../src/shared/runtime/commit/CommitExecutor';;
+import {
+  actionIntentToDraftEffect,
+  createActionIntent,
+  createResourceRef,
+} from '../../../src/runtime/effects/index.js';
+import { buildCommitPlan, buildRollbackPlan, CommitExecutor } from '../../../src/runtime/commit/index.js';
 
 import { createEffectPolicyDecision } from '../../../src/runtime/effects/EffectDecision.js';
 

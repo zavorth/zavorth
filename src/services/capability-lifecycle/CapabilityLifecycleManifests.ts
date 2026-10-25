@@ -2,7 +2,7 @@ import path from 'path';
 import { config } from '../../config/index.js';
 import type { CapabilityManifest } from '../CapabilityLifecycleService.js';
 import type { ZavorthProfile } from '../../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
-import { BUILTIN_SURFACE_DESCRIPTORS } from '../../domain/channels/infrastructure/gateway/channelDescriptorCatalog.js';
+import { BUILTIN_SURFACE_DESCRIPTORS } from '../../gateways/channels/registerBuiltinChannels.js';
 
 const DEFAULT_TTLS = {
   remoteSidecar: 15 * 60 * 1000,

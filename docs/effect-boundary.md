@@ -99,6 +99,6 @@ Focused tests live under:
 
 - `tests/runtime/effects`
 - `tests/tools/governance`
-- `tests/security/EffectPolicyKernel.test.ts`
+- `tests/domain/security/EffectPolicyKernel.test.ts`
 - `tests/runtime/agent/EffectBoundaryInvariants.test.ts`
 - `tests/runtime/agent/EffectBoundaryRegression.test.ts`

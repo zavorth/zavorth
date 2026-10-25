@@ -84,8 +84,8 @@ describe('Zavorth CLI terminal shell', () => {
       expect(commands).toContain(`/${sub}`);
     }
     expect(new Set(commands).size).toBe(commands.length);
-    // 15 roots + 34 catalog subcommands + 12 terminal-local affordances.
-    expect(registry.commands).toHaveLength(61);
+    // 15 roots + 35 catalog subcommands + 12 terminal-local affordances.
+    expect(registry.commands).toHaveLength(62);
   });
 
   it('exposes legacy command aliases transparently through the palette', () => {

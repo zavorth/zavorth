@@ -112,37 +112,16 @@ export class RuntimeFailurePolicy {
     return failureClass === 'aborted' || failureClass === 'authentication' || failureClass === 'authorization';
   }
 
-  /** Wrap a classified failure as the discriminated canonical error, adding a next step. */
+  /**
+   * Wrap a classified failure as the discriminated canonical error.
+   *
+   * The message carries the sanitized cause only. The next step is a separate
+   * signal: it is composed by the unified failure presentation, which renders
+   * it in the operator's language. Gluing it into the message made the same
+   * guidance travel raw wherever the error surfaced.
+   */
   public toError(failure: RuntimeModelFailure): RuntimeModelFailureError {
-    return new RuntimeModelFailureError({
-      ...failure,
-      message: `${failure.message} Next step: ${this.nextStep(failure.failureClass)}`,
-    });
-  }
-
-  public nextStep(failureClass: RuntimeFailureClass): string {
-    switch (failureClass) {
-      case 'authentication':
-        return 'Verify the provider credential, then retry with `zavorth providers switch` or setup.';
-      case 'authorization':
-        return 'Confirm the account or key is permitted for this model.';
-      case 'not_found':
-        return 'Choose an installed model, or fall back to a provider that serves it.';
-      case 'rate_limited':
-        return 'Wait for the rate-limit window (retry-after is reported when available) or switch model.';
-      case 'invalid_request':
-        return 'Correct the request payload or tool schema; this is deterministic and will not be retried.';
-      case 'provider_unavailable':
-        return 'The provider is busy or down; retry shortly or fall back to another provider.';
-      case 'network':
-        return 'Check connectivity to the provider endpoint and retry.';
-      case 'malformed_response':
-        return 'The provider reply could not be parsed; inspect the sanitized diagnostics.';
-      case 'aborted':
-        return 'The request was cancelled by the caller.';
-      default:
-        return 'Inspect the sanitized error and route receipt for details.';
-    }
+    return new RuntimeModelFailureError({ ...failure });
   }
 
   /** Build a classified failure for a message the runtime raises directly (e.g. no provider). */

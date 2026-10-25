@@ -74,8 +74,8 @@ const launchFacingRetiredExecutorFiles = [
   'src/ai-gateway/shared/services/cli-runtime/cliRuntimeTools.ts',
   'src/ai-gateway/app/api/cli-tools/_shared/externalExecutorSettingsRoute.ts',
   'src/ai-gateway/lib/acp/registry.ts',
-  'src/domain/platform-ecosystem/infrastructure/integration-registry/catalog-local.ts',
-  'src/domain/platform-ecosystem/infrastructure/integration-registry/IntegrationRegistryCatalogLocalRuntime.ts',
+  'src/domain/ecosystem/infrastructure/integration-registry/catalog-local.ts',
+  'src/domain/ecosystem/infrastructure/integration-registry/IntegrationRegistryCatalogLocalRuntime.ts',
 ];
 
 const activeRetiredExecutorPattern = new RegExp(

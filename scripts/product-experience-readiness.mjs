@@ -95,20 +95,6 @@ for (const check of readinessChecks) {
   }
 }
 
-const legacy = run('legacy-compat', nodeCommand, ['scripts/legacy-containment-check.mjs']);
-results.push({
-  id: 'legacy-compat',
-  label: 'compatibilidade legada',
-  status: legacy.status === 0 ? 'passed' : 'failed',
-  exitCode: legacy.status,
-  suite: 'legacy-compat',
-  covers: [
-    '/app e /classic removidos da surface public',
-    'links principais apontando para /zavorthControl',
-    'docs e launchers alinhados',
-  ],
-});
-
 finish(results, startedAt);
 
 function run(id, command, commandArgs) {

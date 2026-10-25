@@ -2,14 +2,20 @@ import { useEffect } from 'react'
 import { useSearchParams } from 'react-router'
 
 interface DeepLinkHighlightOptions {
-  readonly param: string
-  readonly ready: (target: string) => boolean
-  readonly elementId: (target: string) => string
-  readonly onResolve?: (target: string) => void
-  readonly block?: ScrollLogicalPosition
+  param: string
+  ready: (target: string) => boolean
+  elementId: (target: string) => string
+  onResolve?: (target: string) => void
+  block?: ScrollLogicalPosition
 }
 
-function useSafeSearchParams(): ReturnType<typeof useSearchParams> {
+// react-router's useSearchParams throws with no router context. Inside Settings
+// (every original caller) there always is one, so behavior is unchanged; when a
+// consumer is embedded OUTSIDE the router (e.g. McpTab in a plugin dialog) there
+// is none, and this degrades to an inert [empty params, no-op setter] instead of
+// crashing. Router presence is stable for a mounted instance's lifetime, so the
+// try/catch never changes the hook count between renders (rules-of-hooks safe).
+function useOptionalSearchParams(): ReturnType<typeof useSearchParams> {
   try {
     return useSearchParams()
   } catch {
@@ -17,72 +23,78 @@ function useSafeSearchParams(): ReturnType<typeof useSearchParams> {
   }
 }
 
-/**
- * Handles navigation deep links by scrolling into and flashing the targeted DOM row,
- * gracefully clearing URL query parameters once resolution finishes.
- */
+// Deep-link from the command palette (?<param>=<id>): once the target row is
+// renderable, scroll it into view and flash it, then drop the param so it
+// doesn't re-fire. Returns the pending target (null once consumed) so callers
+// can force the row open before it mounts.
 export function useDeepLinkHighlight({
   param,
   ready,
   elementId,
   onResolve,
-  block = 'center',
-}: DeepLinkHighlightOptions): string | null {
-  const [params, setParams] = useSafeSearchParams()
-  const targetId = params.get(param)
+  block = 'center'
+}: DeepLinkHighlightOptions): null | string {
+  const [searchParams, setSearchParams] = useOptionalSearchParams()
+  const target = searchParams.get(param)
 
   useEffect(() => {
-    if (!targetId || !ready(targetId)) {
+    if (!target || !ready(target)) {
       return
     }
 
-    onResolve?.(targetId)
+    onResolve?.(target)
 
-    let isDisposed = false
-    let timerHandle = 0
-    let retryCount = 0
+    let cancelled = false
+    let timer = 0
 
-    const executeScrollAndFlash = () => {
-      if (isDisposed) {
+    // onResolve may flip view state that mounts the row a few frames later, so
+    // poll briefly for it and only drop the param AFTER a successful scroll —
+    // deleting up front would lose the deep link when the target mounts late.
+    let attempts = 0
+
+    const attempt = () => {
+      if (cancelled) {
         return
       }
 
-      const matchedElement = document.getElementById(elementId(targetId))
+      const element = document.getElementById(elementId(target))
 
-      if (matchedElement) {
-        matchedElement.scrollIntoView({ behavior: 'smooth', block })
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block })
 
-        if (!matchedElement.hasAttribute('tabindex')) {
-          matchedElement.tabIndex = -1
+        if (!element.hasAttribute('tabindex')) {
+          element.tabIndex = -1
         }
 
-        matchedElement.focus({ preventScroll: true })
-        matchedElement.classList.add('setting-field-highlight')
-        window.setTimeout(() => matchedElement.classList.remove('setting-field-highlight'), 1600)
+        element.focus({ preventScroll: true })
+        element.classList.add('setting-field-highlight')
+        window.setTimeout(() => element.classList.remove('setting-field-highlight'), 1600)
 
-        setParams(
-          previousParams => {
-            const updated = new URLSearchParams(previousParams)
-            updated.delete(param)
-            return updated
+        setSearchParams(
+          previous => {
+            const next = new URLSearchParams(previous)
+            next.delete(param)
+
+            return next
           },
           { replace: true }
         )
+
         return
       }
 
-      if (retryCount++ < 20) {
-        timerHandle = window.setTimeout(executeScrollAndFlash, 80)
+      if (attempts++ < 20) {
+        timer = window.setTimeout(attempt, 80)
       }
     }
 
-    timerHandle = window.setTimeout(executeScrollAndFlash, 80)
+    timer = window.setTimeout(attempt, 80)
 
     return () => {
-      isDisposed = true
-      window.clearTimeout(timerHandle)
+      cancelled = true
+      window.clearTimeout(timer)
     }
-  }, [block, elementId, onResolve, param, ready, setParams, targetId])
+  }, [block, elementId, onResolve, param, ready, setSearchParams, target])
 
-  return targetId
+  return target
 }

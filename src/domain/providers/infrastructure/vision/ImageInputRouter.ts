@@ -44,6 +44,50 @@ export function messagesContainImages(messages: ChatMessage[]): boolean {
   return messages.some((message) => message.inlineData?.some(isImageInlineData) ?? false);
 }
 
+export interface ImageDeliveryPlan {
+  mode: ImageInputMode;
+  vision: boolean;
+  delivery: ImageDelivery;
+  /** Indexes of the messages carrying at least one image. */
+  messagesWithImages: number[];
+  /** Total image attachments present in the request. */
+  imageCount: number;
+  /** True when the whole request keeps images inline (single native call). */
+  native: boolean;
+}
+
+/**
+ * Classifies a multimodal request as a single delivery mode.
+ *
+ * The request is packed whole: either every image travels inline to one
+ * vision-capable call, or the entire request falls back to describer notes.
+ * Slicing images across calls is explicitly out of scope.
+ */
+export function planImageDelivery(
+  messages: ChatMessage[],
+  mode: ImageInputMode,
+  modelSupportsVision: boolean,
+): ImageDeliveryPlan {
+  const messagesWithImages: number[] = [];
+  let imageCount = 0;
+  messages.forEach((message, index) => {
+    const count = message.inlineData?.filter(isImageInlineData).length ?? 0;
+    if (count > 0) {
+      messagesWithImages.push(index);
+      imageCount += count;
+    }
+  });
+  const delivery = decideImageDelivery(mode, modelSupportsVision);
+  return {
+    mode,
+    vision: modelSupportsVision,
+    delivery,
+    messagesWithImages,
+    imageCount,
+    native: delivery === 'native',
+  };
+}
+
 export function buildImageNote(description: string, describerLabel: string): string {
   const trimmed = description.trim();
   return `[Image attached by the user. ${describerLabel} analyzed it and reported:\n${trimmed}]`;

@@ -14,11 +14,21 @@ import {
 
 import { ListRow, ToggleRow } from './primitives'
 
+/**
+ * Quick Entry — the global-hotkey mini composer's settings rows.
+ *
+ * The MAIN process is authoritative (it owns the OS accelerator), so this reads
+ * the live registration state on mount and surfaces the failure the feature must
+ * never swallow: a chord another app already owns comes back `registered: false`
+ * with `error: 'taken'` and says so, right under the field.
+ */
 export function QuickEntrySettings() {
   const { t } = useI18n()
-  const strings = t.settings.quickEntry
-  const entryState = useStore($quickEntry)
-  const [inputBuffer, setInputBuffer] = useState<string | null>(null)
+  const q = t.settings.quickEntry
+  const state = useStore($quickEntry)
+  // The field is a local draft: the accelerator is only committed on blur/Enter,
+  // so a half-typed chord ("Alt+") never tears down the live registration.
+  const [draft, setDraft] = useState<null | string>(null)
 
   useEffect(() => {
     void loadQuickEntrySettings()
@@ -28,73 +38,66 @@ export function QuickEntrySettings() {
     return null
   }
 
-  const handleCommitShortcut = () => {
-    const trimmed = (inputBuffer ?? '').trim()
-    setInputBuffer(null)
+  const commit = () => {
+    const next = (draft ?? '').trim()
+    setDraft(null)
 
-    if (trimmed && trimmed !== entryState.shortcut) {
-      void saveQuickEntrySettings({ shortcut: trimmed })
+    if (next && next !== state.shortcut) {
+      void saveQuickEntrySettings({ shortcut: next })
     }
   }
 
-  const resolveStatusText = (): string | null => {
-    if (entryState.registered === null) {
-      return null
-    }
-    if (entryState.error === 'taken') {
-      return strings.takenBy
-    }
-    if (entryState.error === 'invalid') {
-      return strings.invalidShortcut
-    }
-    if (entryState.enabled && entryState.registered) {
-      return strings.active
-    }
-    return null
-  }
-
-  const statusFeedback = resolveStatusText()
+  const status =
+    state.registered === null
+      ? null
+      : state.error === 'taken'
+        ? q.takenBy
+        : state.error === 'invalid'
+          ? q.invalidShortcut
+          : state.enabled && state.registered
+            ? q.active
+            : null
 
   return (
     <>
       <ToggleRow
-        checked={entryState.enabled}
-        description={strings.enabledDesc}
-        label={strings.enabledTitle}
+        checked={state.enabled}
+        description={q.enabledDesc}
+        label={q.enabledTitle}
         onChange={enabled => void saveQuickEntrySettings({ enabled })}
       />
       <ListRow
         action={
           <Input
-            aria-label={strings.shortcutTitle}
-            disabled={!entryState.enabled}
-            onBlur={handleCommitShortcut}
-            onChange={event => setInputBuffer(event.target.value)}
+            aria-label={q.shortcutTitle}
+            disabled={!state.enabled}
+            onBlur={commit}
+            onChange={event => setDraft(event.target.value)}
             onKeyDown={event => {
               if (isSubmitEnter(event)) {
                 event.preventDefault()
-                handleCommitShortcut()
+                commit()
               }
             }}
             placeholder={QUICK_ENTRY_DEFAULT_SHORTCUT}
-            value={inputBuffer ?? entryState.shortcut}
+            value={draft ?? state.shortcut}
           />
         }
         below={
-          statusFeedback ? (
+          status && (
             <div
               className={
-                entryState.error
+                state.error
                   ? 'mt-1 text-[length:var(--conversation-caption-font-size)] text-amber-500/90'
                   : 'mt-1 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)'
               }
             >
-              {statusFeedback}
+              {status}
             </div>
-          ) : null
+          )
         }
-        description={strings.shortcutDesc}
-        title={strings.shortcutTitle}
+        description={q.shortcutDesc}
+        title={q.shortcutTitle}
       />
     </>
   )

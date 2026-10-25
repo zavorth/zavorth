@@ -206,7 +206,8 @@ export class PhysicalProcessPreemptor {
     const enforcer = setTimeout(() => {
       try {
         if (pidSnapshot !== null) {
-          process.kill(-pidSnapshot, 'SIGKILL');
+          // POSIX-only branch: the win32 path returned above with taskkill.
+          process.kill(-pidSnapshot, 'SIGKILL'); // platform-footgun: ok
         }
       } catch {
         // process group already gone

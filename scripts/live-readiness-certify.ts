@@ -1,6 +1,6 @@
 import {
   LiveReadinessCertificationService,
-} from '../src/services/LiveReadinessCertificationService.js';
+} from '../src/domain/governance/infrastructure/health/LiveReadinessCertificationService.js';
 import type {
   LiveReadinessCertificationProfile,
 } from '../src/contracts/LiveReadinessCertificationContract.js';

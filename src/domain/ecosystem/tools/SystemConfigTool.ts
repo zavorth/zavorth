@@ -98,7 +98,7 @@ export function computeSemanticDiff(
 export class SystemConfigTool extends BaseTool {
   public readonly name = 'system_config';
   public readonly description =
-    'Inspects, proposes, and applies configuration changes across system subsystems under the unified governance harness. Subsystems include: "extensions" (dynamic runtime mods, plugins, tools, MCP), "governance" (safety approval posture: balanced, strict, autonomous), "trust" (grants and reputation ledger), "providers" (LLM providers & models), "channels" (runtime channel lifecycle: enable, disable, reload any registered channel plugin — persisted crash-safe, transport swapped at runtime, no restart), "sandbox" (governed provisioning of the sandbox sibling boxes: detect the image/daemon gap, then provision or tear down the Docker image with a live container probe, persistent receipt and delegation-card streaming), "pricing" (token pricing rates per 1M tokens, context limits & cost overrides), and "task_routes".';
+    'Inspects, proposes, and applies configuration changes across system subsystems under the unified governance harness. Subsystems include: "extensions" (dynamic runtime mods, plugins, tools, MCP), "governance" (safety approval posture: balanced, strict, autonomous), "trust" (grants and reputation ledger), "providers" (LLM providers & models), "channels" (messaging adapters), and "task_routes".';
 
   public readonly metadata = {
     [TOOL_DECLARATIVE_METADATA_KEY]: {
@@ -120,9 +120,9 @@ export class SystemConfigTool extends BaseTool {
       },
       subsystemId: {
         type: 'string',
-        enum: ['extensions', 'governance', 'trust', 'providers', 'channels', 'task_routes', 'llm-routes', 'pricing', 'model_folders'],
+        enum: ['extensions', 'governance', 'trust', 'providers', 'channels', 'task_routes', 'llm-routes'],
         description:
-          'Target subsystem ID: "extensions" (runtime mods/rules/tools), "governance" (safety/approval posture), "trust" (grants/reputation), "providers" (AI models/providers), "channels" (messaging adapters), "task_routes" (model routing), "pricing" (token rates & context limits). Use action=list to discover all registered subsystems.',
+          'Target subsystem ID: "extensions" (runtime mods/rules/tools), "governance" (safety/approval posture), "trust" (grants/reputation), "providers" (AI models/providers), "channels" (messaging adapters), "task_routes" (model routing). Use action=list to discover all registered subsystems.',
       },
       change: {
         type: 'object',
@@ -141,8 +141,7 @@ export class SystemConfigTool extends BaseTool {
           '   - "llm.before_request": context has "prompt", "model";\n' +
           '   - "llm.after_request": context has "response", "usage".\n' +
           '2) governance: { posture: "balanced" | "strict" | "autonomous" };\n' +
-          '3) extensions (toggle): { action: "enable_tool" | "disable_tool" | "enable_mod" | "disable_mod" | "delete_mod", targetId: string };\n' +
-          '4) pricing: { operation: "set", providerId: string, modelId: string, inputPerMillionUsd: number, outputPerMillionUsd: number, cacheReadPerMillionUsd?: number, contextWindowTokens?: number, notes?: string } | { operation: "remove", providerId: string, modelId: string } | { operation: "reset", providerId?: string }.',
+          '3) extensions (toggle): { action: "enable_tool" | "disable_tool" | "enable_mod" | "disable_mod" | "delete_mod", targetId: string }.',
       },
       rationale: {
         type: 'string',

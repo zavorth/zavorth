@@ -1,5 +1,5 @@
 import { AgentRunService } from '../../../src/runtime/agent/index.js';
-import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort.js';
+import { MemoryReplyPort } from '../../../src/runtime/reply/index.js';
 
 function createIdFactory() {
   let index = 0;

@@ -14,11 +14,11 @@ const env = {
 
 const requiredFiles = [
   'src/contracts/ZavorthTransactionSurfaceContract.ts',
-  'src/services/ZavorthTransactionSurfaceGatewayService.ts',
+  'src/domain/governance/infrastructure/transaction/ZavorthTransactionSurfaceGatewayService.ts',
   'scripts/zavorth-transaction-surface.ts',
   'docs/README.md',
   'tests/contracts/ZavorthTransactionSurfaceContract.test.ts',
-  'tests/services/ZavorthTransactionSurfaceGatewayService.test.ts',
+  'tests/domain/governance/infrastructure/transaction/ZavorthTransactionSurfaceGatewayService.test.ts',
   'tests/runtime/agent/NaturalFirstRunClassifier.transaction.test.ts',
 ];
 
@@ -48,7 +48,7 @@ try {
   }
 
   const contractText = readFileSync(join(root, 'src/contracts/ZavorthTransactionSurfaceContract.ts'), 'utf8');
-  const serviceText = readFileSync(join(root, 'src/services/ZavorthTransactionSurfaceGatewayService.ts'), 'utf8');
+  const serviceText = readFileSync(join(root, 'src/domain/governance/infrastructure/transaction/ZavorthTransactionSurfaceGatewayService.ts'), 'utf8');
   const classifierText = readFileSync(join(root, 'src/runtime/agent/NaturalFirstRunClassifier.ts'), 'utf8');
   for (const marker of [
     'zavorth-transaction-surface/gate-7',

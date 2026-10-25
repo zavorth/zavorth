@@ -1,78 +1,83 @@
+/**
+ * Grid -> tree bridge. A FancyZones grid whose zones can be produced by
+ * recursive guillotine cuts (every FancyZones template, and almost every
+ * practical layout) converts exactly to our runtime `LayoutNode` tree:
+ * full-length cut lines become splits with weights from the cut positions.
+ * Non-guillotine arrangements (interlocking pinwheels) return null and the
+ * editor disables Save with an explanation.
+ */
+
 import type { GridLayout, GridZone } from './grid-model'
 import { modelToZones } from './grid-model'
 import { group, type LayoutNode, normalize, split } from './model'
 
-function evaluateCutCandidates(zones: GridZone[], axis: 'x' | 'y'): number[] {
-  const coordinateSet = new Set(zones.flatMap(z => (axis === 'x' ? [z.left, z.right] : [z.top, z.bottom])))
-  return [...coordinateSet].sort((a, b) => a - b).slice(1, -1)
+function cutCandidates(zones: GridZone[], axis: 'x' | 'y'): number[] {
+  const coords = new Set(zones.flatMap(z => (axis === 'x' ? [z.left, z.right] : [z.top, z.bottom])))
+
+  // Interior lines only.
+  return [...coords].sort((a, b) => a - b).slice(1, -1)
 }
 
-function verifyCutValidity(zones: GridZone[], axis: 'x' | 'y', atCoordinate: number): boolean {
-  return zones.every(zone =>
-    axis === 'x'
-      ? zone.right <= atCoordinate || zone.left >= atCoordinate
-      : zone.bottom <= atCoordinate || zone.top >= atCoordinate
-  )
+function isValidCut(zones: GridZone[], axis: 'x' | 'y', at: number): boolean {
+  return zones.every(zone => (axis === 'x' ? zone.right <= at || zone.left >= at : zone.bottom <= at || zone.top >= at))
 }
 
-function executeRecursiveGuillotineCut(
-  zones: GridZone[],
-  assignPane: (zoneIndex: number) => string[]
-): LayoutNode | null {
+/**
+ * Recursively cut the zone set. Collects ALL valid cuts on the chosen axis at
+ * once so "three columns" becomes one flat 3-child split, not nested pairs.
+ */
+function cut(zones: GridZone[], assignPane: (zoneIndex: number) => string[]): LayoutNode | null {
   if (zones.length === 1) {
+    // Zones without panes become EMPTY groups — editor-authored drop targets
+    // that live until the first structural op prunes them (normalize).
     return group(assignPane(zones[0].index))
   }
 
-  const axes = ['x', 'y'] as const
-  for (let a = 0; a < axes.length; a += 1) {
-    const axis = axes[a]
-    const validCuts = evaluateCutCandidates(zones, axis).filter(coordinate =>
-      verifyCutValidity(zones, axis, coordinate)
-    )
+  for (const axis of ['x', 'y'] as const) {
+    const cuts = cutCandidates(zones, axis).filter(at => isValidCut(zones, axis, at))
 
-    if (validCuts.length === 0) {
+    if (cuts.length === 0) {
       continue
     }
 
-    const startBoundary = Math.min(...zones.map(z => (axis === 'x' ? z.left : z.top)))
-    const endBoundary = Math.max(...zones.map(z => (axis === 'x' ? z.right : z.bottom)))
-    const cutLines = [startBoundary, ...validCuts, endBoundary]
-    const childNodes: LayoutNode[] = []
-    const relativeWeights: number[] = []
+    const start = Math.min(...zones.map(z => (axis === 'x' ? z.left : z.top)))
+    const end = Math.max(...zones.map(z => (axis === 'x' ? z.right : z.bottom)))
+    const lines = [start, ...cuts, end]
+    const children: LayoutNode[] = []
+    const weights: number[] = []
 
-    for (let i = 0; i < cutLines.length - 1; i += 1) {
-      const lower = cutLines[i]
-      const upper = cutLines[i + 1]
+    for (let i = 0; i < lines.length - 1; i++) {
+      const lo = lines[i]
+      const hi = lines[i + 1]
 
-      const zoneSlice = zones.filter(zone =>
-        axis === 'x'
-          ? zone.left >= lower && zone.right <= upper
-          : zone.top >= lower && zone.bottom <= upper
+      const slice = zones.filter(zone =>
+        axis === 'x' ? zone.left >= lo && zone.right <= hi : zone.top >= lo && zone.bottom <= hi
       )
 
-      if (zoneSlice.length === 0) {
+      if (slice.length === 0) {
         continue
       }
 
-      const childSubtree = executeRecursiveGuillotineCut(zoneSlice, assignPane)
+      const child = cut(slice, assignPane)
 
-      if (childSubtree) {
-        childNodes.push(childSubtree)
-        relativeWeights.push(upper - lower)
+      if (child) {
+        children.push(child)
+        weights.push(hi - lo)
       }
     }
 
-    if (childNodes.length === 0) {
+    if (children.length === 0) {
       return null
     }
 
-    if (childNodes.length === 1) {
-      return childNodes[0]
+    if (children.length === 1) {
+      return children[0]
     }
 
-    return split(axis === 'x' ? 'row' : 'column', childNodes, relativeWeights)
+    return split(axis === 'x' ? 'row' : 'column', children, weights)
   }
 
+  // No full-length cut exists on either axis: non-guillotine (pinwheel).
   return null
 }
 
@@ -83,7 +88,7 @@ export interface PlacedPane {
   placement?: PanePlacementHint
 }
 
-const CENTER_COORDINATE = 5000
+const CENTER = 5000 // MULTIPLIER / 2
 
 interface ZoneGeo {
   index: number
@@ -92,86 +97,102 @@ interface ZoneGeo {
   cy: number
 }
 
-function assignPanesToZones(zones: GridZone[], panes: PlacedPane[]): Map<number, string[]> {
-  const geometries: ZoneGeo[] = zones.map(z => ({
+/**
+ * Semantic zone assignment: panes claim zones by ROLE, matched on geometry —
+ * `main` takes the largest zone, `left`/`right`/`top`/`bottom` take zones whose
+ * centroid actually sits on that side (with a small size tiebreak). A hinted
+ * pane with no acceptable zone left STACKS with its role-mates (or main)
+ * instead of squatting in some random cell; unhinted panes fill what remains
+ * biggest-first; extra zones stay empty.
+ */
+function assignZones(zones: GridZone[], panes: PlacedPane[]): Map<number, string[]> {
+  const geo: ZoneGeo[] = zones.map(z => ({
+    index: z.index,
     area: (z.right - z.left) * (z.bottom - z.top),
     cx: (z.left + z.right) / 2,
-    cy: (z.top + z.bottom) / 2,
-    index: z.index
+    cy: (z.top + z.bottom) / 2
   }))
 
-  const availableMap = new Map(geometries.map(g => [g.index, g]))
-  const finalAssignments = new Map<number, string[]>()
-  const roleAnchorMap = new Map<string, number>()
+  const remaining = new Map(geo.map(g => [g.index, g]))
+  const assignments = new Map<number, string[]>()
+  const zoneForRole = new Map<string, number>()
 
-  const roleSpecs: Record<PanePlacementHint, { accept: (g: ZoneGeo) => boolean; score: (g: ZoneGeo) => number }> = {
-    bottom: { accept: g => g.cy > CENTER_COORDINATE, score: g => g.cy - CENTER_COORDINATE + g.area / 1e8 },
-    left: { accept: g => g.cx < CENTER_COORDINATE, score: g => CENTER_COORDINATE - g.cx + g.area / 1e8 },
+  // Score = fit for the role; accept = the zone genuinely sits on that side.
+  const roles: Record<PanePlacementHint, { accept: (g: ZoneGeo) => boolean; score: (g: ZoneGeo) => number }> = {
     main: { accept: () => true, score: g => g.area },
-    right: { accept: g => g.cx > CENTER_COORDINATE, score: g => g.cx - CENTER_COORDINATE + g.area / 1e8 },
-    top: { accept: g => g.cy < CENTER_COORDINATE, score: g => CENTER_COORDINATE - g.cy + g.area / 1e8 }
+    left: { accept: g => g.cx < CENTER, score: g => CENTER - g.cx + g.area / 1e8 },
+    right: { accept: g => g.cx > CENTER, score: g => g.cx - CENTER + g.area / 1e8 },
+    top: { accept: g => g.cy < CENTER, score: g => CENTER - g.cy + g.area / 1e8 },
+    bottom: { accept: g => g.cy > CENTER, score: g => g.cy - CENTER + g.area / 1e8 }
   }
 
-  const claimZoneForPane = (pane: PlacedPane, role: PanePlacementHint | '_') => {
-    const spec = role === '_' ? roleSpecs.main : roleSpecs[role]
-    let optimalMatch: ZoneGeo | null = null
+  const claim = (pane: PlacedPane, role: PanePlacementHint | '_') => {
+    const spec = role === '_' ? roles.main : roles[role]
+    let best: ZoneGeo | null = null
 
-    for (const geo of availableMap.values()) {
-      if (spec.accept(geo) && (!optimalMatch || spec.score(geo) > spec.score(optimalMatch))) {
-        optimalMatch = geo
+    for (const g of remaining.values()) {
+      if (spec.accept(g) && (!best || spec.score(g) > spec.score(best))) {
+        best = g
       }
     }
 
-    if (optimalMatch) {
-      availableMap.delete(optimalMatch.index)
-      finalAssignments.set(optimalMatch.index, [pane.id])
-      roleAnchorMap.set(role, optimalMatch.index)
+    if (best) {
+      remaining.delete(best.index)
+      assignments.set(best.index, [pane.id])
+      zoneForRole.set(role, best.index)
 
-      if (role === 'main' || !roleAnchorMap.has('main')) {
-        roleAnchorMap.set('main', roleAnchorMap.get('main') ?? optimalMatch.index)
+      if (role === 'main' || !zoneForRole.has('main')) {
+        zoneForRole.set('main', zoneForRole.get('main') ?? best.index)
       }
 
       return
     }
 
-    const homeIndex = roleAnchorMap.get(role) ?? roleAnchorMap.get('main') ?? [...finalAssignments.keys()].pop()
+    // No acceptable zone left: stack with role-mates, else with main, else last.
+    const home = zoneForRole.get(role) ?? zoneForRole.get('main') ?? [...assignments.keys()].pop()
 
-    if (homeIndex !== undefined) {
-      finalAssignments.get(homeIndex)?.push(pane.id)
+    if (home !== undefined) {
+      assignments.get(home)?.push(pane.id)
     }
   }
 
-  const computePanePriority = (p: PlacedPane) => (p.placement === 'main' ? 0 : p.placement ? 1 : 2)
+  // Placement priority: main anchors first, then sided panes, then the rest.
+  const rank = (p: PlacedPane) => (p.placement === 'main' ? 0 : p.placement ? 1 : 2)
 
-  const sortedPanes = [...panes].sort((a, b) => computePanePriority(a) - computePanePriority(b))
-  for (let i = 0; i < sortedPanes.length; i += 1) {
-    const pane = sortedPanes[i]
-    claimZoneForPane(pane, pane.placement ?? '_')
+  for (const pane of [...panes].sort((a, b) => rank(a) - rank(b))) {
+    claim(pane, pane.placement ?? '_')
   }
 
-  return finalAssignments
+  return assignments
 }
 
+/**
+ * Convert a grid to a tree. Panes carry placement hints (from their
+ * contribution's `data.placement`) and land in geometrically fitting zones;
+ * zones beyond the pane count stay as EMPTY zones.
+ */
 export function gridToTree(gridModel: GridLayout, panes: PlacedPane[]): LayoutNode | null {
-  const convertedZones = modelToZones(gridModel)
+  const zones = modelToZones(gridModel)
 
-  if (!convertedZones || convertedZones.length === 0 || panes.length === 0) {
+  if (!zones || zones.length === 0 || panes.length === 0) {
     return null
   }
 
-  const assignments = assignPanesToZones(convertedZones, panes)
-  const treeRoot = executeRecursiveGuillotineCut(convertedZones, zoneIndex => assignments.get(zoneIndex) ?? [])
+  const assignments = assignZones(zones, panes)
+  const result = cut(zones, zoneIndex => assignments.get(zoneIndex) ?? [])
 
-  return treeRoot ? normalize(treeRoot) : null
+  return result ? normalize(result) : null
 }
 
+/** True when the grid is expressible as a tree (guillotine-cuttable). */
 export function gridIsTreeExpressible(gridModel: GridLayout): boolean {
-  const convertedZones = modelToZones(gridModel)
+  const zones = modelToZones(gridModel)
 
-  if (!convertedZones) {
+  if (!zones) {
     return false
   }
 
-  const probeTree = executeRecursiveGuillotineCut(convertedZones, () => ['probe'])
-  return probeTree !== null
+  const probe = cut(zones, () => ['probe'])
+
+  return probe !== null
 }

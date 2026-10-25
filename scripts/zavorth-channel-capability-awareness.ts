@@ -1,18 +1,9 @@
 #!/usr/bin/env tsx
 import { ZavorthChannelCapabilityAwarenessService } from '../src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.js';
-import type { ChannelCapabilityChannel } from '../src/contracts/channel/ChannelCapabilityContract.js';
-import { loadChannelGatewayModules } from '../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
-
-// Registration diagnostics are logs, not data: keep stdout reserved for the
-// --json payload so this report stays machine-readable.
-console.info = (...args: unknown[]) => console.error(...args);
+import type { ChannelCapabilityChannel } from '../src/contracts/ChannelCapabilityContract.js';
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  // Channel surfaces exist only after their plugins are adopted: the registry
-  // carries no channel seed. Loading the plugins here is the same registration
-  // path the runtime uses, so the report reflects real channel profiles.
-  await loadChannelGatewayModules();
   const service = new ZavorthChannelCapabilityAwarenessService({
     now: () => new Date(args.now || new Date().toISOString()),
   });

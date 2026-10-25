@@ -1,25 +1,20 @@
-# Build context filter for the canonical production image (P8/S6).
-#
-# The multi-stage build consumes: package.json, package-lock.json,
-# tsconfig.json, tsconfig.ops.json, src/, devtools/, the four ops/surface
-# scripts and config/. Everything else here is dead weight for the image:
-# keeping the context small keeps the build fast and the recipe honest.
-#
-# NOTE: package-lock.json is REQUIRED by `npm ci` — it must NOT be ignored.
-# src/ is the build input — it must NOT be ignored either.
-
-# === Dependencies (installed inside the image, never copied) ===
+# === Dependencies ===
 node_modules
-**/node_modules
+package-lock.json
 
-# === Build artifacts (produced inside the image) ===
+# === Build artifacts ===
 dist
 dist-*
 out
 coverage
 *.tsbuildinfo
 
-# === Surfaces not part of the image ===
+# === Source (not needed in runtime image) ===
+src
+scripts
+tests
+docs
+examples
 apps
 packages
 qa
@@ -27,31 +22,68 @@ agent
 bin
 skills
 tool-library
-skill-library
-tests
-docs
-examples
 zavorth-control-extension
-devtools-output
 
-# === Ops material that never enters the image ===
-ops
-infra
-deploy
-.slim
-.zavorth
-
-# === Local state & secrets ===
-data
-memory
+# === Config & secrets ===
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.cert
+config/AIGateway-overlay.json
 
-# === VCS, IDE, OS noise ===
+# === Data & runtime ===
+data
+data/**/*.db*
+data/**/logs
+data/secrets_honey.txt
+.tmp
+.tmp-*
+logs
+memory
+tmp
+tmp_*.ts
+tmp_ag_*.ts
+
+# === Git & IDE ===
 .git
 .gitignore
+.gitleaks.toml
 .vscode
 .idea
+*.swp
+*.swo
+
+# === Docker ===
+Dockerfile
+docker-compose*.yml
+deploy
+.dockerignore
+
+# === OS ===
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# === Misc ===
 *.log
-npm-debug.log*
+*.md
+!README.md
+LICENSE
+TODO.md
+MEMORY.md
+SOUL.md
+IDENTITY.md
+USER.md
+AGENTS.md
+TOOLS.md
+BOOTSTRAP.md
+AUDIT_LOG.md
+docs.json
+favicon.svg
+logo.svg
+zavorth.yml
+*.tmp
+coverage/
+scripts/out_*.html

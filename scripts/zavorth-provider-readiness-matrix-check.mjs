@@ -10,7 +10,7 @@ const requiredFiles = [
   'src/contracts/ZavorthProviderReadinessMatrixContract.ts',
   'src/services/ZavorthProviderReadinessMatrixService.ts',
   'scripts/zavorth-provider-readiness-matrix.ts',
-  'tests/services/ZavorthProviderReadinessMatrixService.test.ts',
+  'tests/domain/providers/application/services/ZavorthProviderReadinessMatrixService.test.ts',
 ];
 
 for (const file of requiredFiles) {

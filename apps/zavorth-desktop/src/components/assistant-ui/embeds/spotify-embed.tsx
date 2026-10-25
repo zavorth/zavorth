@@ -5,33 +5,40 @@ import { type CSSProperties, useMemo } from 'react'
 import type { FrameEmbed } from './providers/types'
 import { useIsDark } from './use-is-dark'
 
-const SPOTIFY_IFRAME_ALLOW = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'
+const ALLOW = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'
 
-function buildSpotifyUrl(embedUrl: string, isDark: boolean): string {
+// Spotify paints a white backdrop behind its card; theme=0 gives the dark
+// player and the card wrapper's overflow-hidden clips the corners.
+function spotifySrc(embedUrl: string, isDark: boolean): string {
   const url = new URL(embedUrl)
+
   url.searchParams.set('utm_source', 'generator')
+
   if (isDark) {
     url.searchParams.set('theme', '0')
   }
+
   return url.toString()
 }
 
 export default function SpotifyEmbedRenderer({ descriptor }: { descriptor: FrameEmbed }) {
   const isDark = useIsDark()
-  const iframeSrc = useMemo(() => buildSpotifyUrl(descriptor.embedUrl, isDark), [descriptor.embedUrl, isDark])
+  const src = useMemo(() => spotifySrc(descriptor.embedUrl, isDark), [descriptor.embedUrl, isDark])
 
-  const iframeStyle: CSSProperties = {
+  // Match the iframe's own (light) scheme — a `dark` mismatch makes the browser
+  // paint an opaque white Canvas behind it. theme=0 still gives the dark player.
+  const style: CSSProperties = {
     colorScheme: 'light',
     height: descriptor.height
   }
 
   return (
     <iframe
-      allow={SPOTIFY_IFRAME_ALLOW}
+      allow={ALLOW}
       className="block w-full border-0 bg-transparent"
       loading="lazy"
-      src={iframeSrc}
-      style={iframeStyle}
+      src={src}
+      style={style}
       title="Spotify embed"
     />
   )

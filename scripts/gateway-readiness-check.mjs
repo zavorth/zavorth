@@ -62,17 +62,17 @@ const gateTests = {
   ],
   4: [
     'tests/services/CapabilityLifecycleService.test.ts',
-    'tests/services/TrustDecisionService.test.ts',
-    'tests/services/SelfModificationCommandService.test.ts',
+    'tests/domain/security/application/services/TrustDecisionService.test.ts',
+    'tests/domain/governance/infrastructure/control-planes/SelfModificationCommandService.test.ts',
     ...webAppRuntimeRouteTests,
   ],
   5: [
     'tests/services/GatewaySessionService.test.ts',
-    'tests/services/WebConsoleAssetService.test.ts',
+    'tests/domain/surface/presentation/web-console/WebConsoleAssetService.test.ts',
     'tests/services/WebAppGatewaySessions.test.ts',
   ],
   6: [
-    'tests/services/WebConsoleAssetService.test.ts',
+    'tests/domain/surface/presentation/web-console/WebConsoleAssetService.test.ts',
     'tests/services/WebAppGatewaySessions.test.ts',
     'tests/services/ZavorthGatewayControlSocketService.test.ts',
   ],

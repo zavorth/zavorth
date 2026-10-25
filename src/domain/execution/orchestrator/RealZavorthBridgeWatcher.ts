@@ -336,20 +336,22 @@ export class RealZavorthBridgeWatcher {
     return this.callWorkflow('resolveCompanionTargetInstanceId', [session]);
   }
 
-  private tryCompanionRecovery(
+    private tryCompanionRecovery(
     session: PendingZavorthBridgeSession,
-    reason: 'stalled' | 'log_error',
-    attempts: number,
-    status: Record<string, unknown> | null,
-  ): Promise<string[]> {
-    return this.callWorkflow('tryCompanionRecovery', [session, reason, attempts, status]);
+    target: ScopedCompanionUiTarget,
+    liveStatus: CompanionStatus | null,
+    errorReason: string,
+  ): Promise<boolean> {
+    return this.callWorkflow('tryCompanionRecovery', [session, target, liveStatus, errorReason]);
   }
 
-  private buildCompanionRecoveryPrompt(
+    private buildCompanionRecoveryPrompt(
     session: PendingZavorthBridgeSession,
-    reason: 'stalled' | 'log_error',
+    target: ScopedCompanionUiTarget,
+    liveStatus: CompanionStatus | null,
+    errorReason: string,
   ): string {
-    return this.callWorkflow('buildCompanionRecoveryPrompt', [session, reason]);
+    return this.callWorkflow('buildCompanionRecoveryPrompt', [session, target, liveStatus, errorReason]);
   }
 
   public getTask(taskId: string): Task | null {

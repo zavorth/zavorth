@@ -1,4 +1,5 @@
 import type { ZavorthVisualReceiptContract } from '../../src/contracts/ZavorthVisualReceiptContract.js';
+import { ZAVORTH_VISUAL_RECEIPT_UX_CONTRACT_VERSION } from '../../src/contracts/ZavorthVisualReceiptUxContract.js';
 import { ZavorthVisualReceiptUxService } from '../../src/services/ZavorthVisualReceiptUxService.js';
 
 describe('ZavorthVisualReceiptUxService', () => {
@@ -17,7 +18,7 @@ describe('ZavorthVisualReceiptUxService', () => {
       })],
     });
 
-    expect(snapshot.contractVersion).toBe('2026-05-13.checkpoint-14');
+    expect(snapshot.contractVersion).toBe(ZAVORTH_VISUAL_RECEIPT_UX_CONTRACT_VERSION);
     expect(snapshot.surface).toBe('visual-receipt-ux');
     expect(snapshot.status).toBe('attention');
     expect(snapshot.summary).toEqual(expect.objectContaining({
@@ -25,12 +26,6 @@ describe('ZavorthVisualReceiptUxService', () => {
       rollbackAvailable: 1,
       approvalsPending: 1,
       rawSecretsSerialized: false,
-    }));
-    expect(snapshot.dashboardProjection).toEqual(expect.objectContaining({
-      route: '/zavorthControl',
-      executionAuthority: false,
-      zavorthControlCanExecute: false,
-      renderMode: 'projection-only',
     }));
     expect(snapshot.zavorthControlProjection).toEqual(expect.objectContaining({
       route: '/control',
@@ -41,7 +36,6 @@ describe('ZavorthVisualReceiptUxService', () => {
     expect(snapshot.cards[0]).toEqual(expect.objectContaining({
       safety: expect.objectContaining({
         rawSecretsSerialized: false,
-        dashboardCanExecute: false,
         zavorthControlCanExecute: false,
         projectionOnly: true,
       }),
@@ -52,11 +46,11 @@ describe('ZavorthVisualReceiptUxService', () => {
       }),
     }));
     expect(snapshot.cards[0]?.actions).toEqual(expect.arrayContaining([
-      expect.objectContaining({ kind: 'inspect', mutatesState: false, dashboardCanExecute: false, zavorthControlCanExecute: false }),
-      expect.objectContaining({ kind: 'rollback', mutatesState: true, dashboardCanExecute: false, zavorthControlCanExecute: false }),
+      expect.objectContaining({ kind: 'inspect', mutatesState: false, zavorthControlCanExecute: false }),
+      expect.objectContaining({ kind: 'rollback', mutatesState: true, zavorthControlCanExecute: false }),
     ]));
     expect(JSON.stringify(snapshot)).not.toContain('sk-thisshouldberemoved');
-    expect(JSON.stringify(snapshot)).toContain('[REDACTED_SECRET]');
+    expect(JSON.stringify(snapshot)).toContain('[redacted-secret]');
   });
 
   it('keeps read-only receipts calm and actionable', () => {

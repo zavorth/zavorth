@@ -18,17 +18,25 @@ import { $workingSessionIds } from '@/store/session-states'
 
 import type { SubmitTextOptions } from './use-prompt-actions/utils'
 
-export type SubmitQueuedPrompt = (text: string, options?: SubmitTextOptions) => Promise<boolean> | boolean
+type SubmitQueuedPrompt = (text: string, options?: SubmitTextOptions) => Promise<boolean> | boolean
 
-export interface BackgroundQueueDrainOptions {
-  readonly enabled: boolean
-  readonly runtimeIdByStoredSessionIdRef: MutableRefObject<Map<string, string>>
-  readonly selectedStoredSessionId: string | null
-  readonly submitText: SubmitQueuedPrompt
+interface BackgroundQueueDrainOptions {
+  enabled: boolean
+  runtimeIdByStoredSessionIdRef: MutableRefObject<Map<string, string>>
+  selectedStoredSessionId: string | null
+  submitText: SubmitQueuedPrompt
 }
 
-const BACKGROUND_DRAIN_RETRY_INTERVAL_MS = 750
+const BACKGROUND_DRAIN_RETRY_MS = 750
 
+/**
+ * Drain queued prompts for sessions that are not currently rendered by ChatBar.
+ *
+ * The visible ChatBar owns the interactive queue panel for the selected session.
+ * Without this background drain, a prompt queued in Session A can sit forever
+ * after the user switches to Session B: the only auto-drain effect lives inside
+ * the mounted ChatBar, so Session A's queue is not observed when A is offscreen.
+ */
 export function useBackgroundQueueDrain({
   enabled,
   runtimeIdByStoredSessionIdRef,
@@ -36,154 +44,161 @@ export function useBackgroundQueueDrain({
   submitText
 }: BackgroundQueueDrainOptions) {
   const { t } = useI18n()
-  const queuedPromptsMap = useStore($queuedPromptsBySession)
-  const parkedSessionsMap = useStore($parkedQueueSessions)
-  const isSessionsLoading = useStore($sessionsLoading)
-  const activeWorkingIds = useStore($workingSessionIds)
+  const queuedPromptsBySession = useStore($queuedPromptsBySession)
+  const parkedQueueSessions = useStore($parkedQueueSessions)
+  const sessionsLoading = useStore($sessionsLoading)
+  const workingSessionIds = useStore($workingSessionIds)
   const submitTextRef = useRef(submitText)
-  const activeDrainingKeysRef = useRef(new Set<string>())
-  const drainAttemptCountsRef = useRef(new Map<string, number>())
-  const pendingRetryTimerHandles = useRef<number[]>([])
-  const [retryTickCounter, setRetryTickCounter] = useState(0)
+  const drainingSessionIdsRef = useRef(new Set<string>())
+  const drainFailuresRef = useRef(new Map<string, number>())
+  const retryTimersRef = useRef<number[]>([])
+  const [retryTick, setRetryTick] = useState(0)
 
-  // eslint-disable-next-line no-restricted-syntax -- latest callback ref pattern
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     submitTextRef.current = submitText
   }, [submitText])
 
-  const scheduleNextRetry = useCallback(() => {
+  const scheduleRetry = useCallback(() => {
     if (typeof window === 'undefined') {
       return
     }
 
     const timer = window.setTimeout(() => {
-      pendingRetryTimerHandles.current = pendingRetryTimerHandles.current.filter(id => id !== timer)
-      setRetryTickCounter(prev => prev + 1)
-    }, BACKGROUND_DRAIN_RETRY_INTERVAL_MS)
+      retryTimersRef.current = retryTimersRef.current.filter(id => id !== timer)
+      setRetryTick(tick => tick + 1)
+    }, BACKGROUND_DRAIN_RETRY_MS)
 
-    pendingRetryTimerHandles.current.push(timer)
+    retryTimersRef.current.push(timer)
   }, [])
 
   useEffect(
     () => () => {
-      for (const timer of pendingRetryTimerHandles.current) {
+      for (const timer of retryTimersRef.current) {
         window.clearTimeout(timer)
       }
-      pendingRetryTimerHandles.current = []
+
+      retryTimersRef.current = []
     },
     []
   )
 
-  const processSessionQueueDrain = useCallback(
-    (sessionKey: string, targetEntry: QueuedPromptEntry) => {
-      if (activeDrainingKeysRef.current.has(sessionKey)) {
+  const drainSessionQueue = useCallback(
+    (sessionKey: string, entry: QueuedPromptEntry) => {
+      if (drainingSessionIdsRef.current.has(sessionKey)) {
         return
       }
 
-      activeDrainingKeysRef.current.add(sessionKey)
+      drainingSessionIdsRef.current.add(sessionKey)
 
-      const handleDrainFailure = () => {
-        const failureCount = (drainAttemptCountsRef.current.get(targetEntry.id) ?? 0) + 1
-        drainAttemptCountsRef.current.set(targetEntry.id, failureCount)
+      const onFail = () => {
+        const failures = (drainFailuresRef.current.get(entry.id) ?? 0) + 1
+        drainFailuresRef.current.set(entry.id, failures)
 
-        if (failureCount >= MAX_AUTO_DRAIN_ATTEMPTS) {
+        if (failures >= MAX_AUTO_DRAIN_ATTEMPTS) {
           notify({
             id: `composer-background-queue-stuck-${sessionKey}`,
             kind: 'error',
             title: t.composer.queueStuckTitle,
             message: t.composer.queueStuckBody
           })
+
           return
         }
 
-        scheduleNextRetry()
+        scheduleRetry()
       }
 
       void Promise.resolve()
         .then(async () => {
-          const matchingEntry = getQueuedPrompts(sessionKey).find(cand => cand.id === targetEntry.id)
-          if (!matchingEntry) {
+          const liveEntry = getQueuedPrompts(sessionKey).find(candidate => candidate.id === entry.id)
+
+          if (!liveEntry) {
             return true
           }
 
           const runtimeSessionId = runtimeIdByStoredSessionIdRef.current.get(sessionKey) ?? null
 
-          const isAccepted = await Promise.resolve(
-            submitTextRef.current(matchingEntry.text, {
-              attachments: matchingEntry.attachments,
+          const accepted = await Promise.resolve(
+            submitTextRef.current(liveEntry.text, {
+              attachments: liveEntry.attachments,
               fromQueue: true,
               sessionId: runtimeSessionId,
               storedSessionId: sessionKey
             })
           )
 
-          if (isAccepted === false) {
+          if (accepted === false) {
             return false
           }
 
-          drainAttemptCountsRef.current.delete(matchingEntry.id)
-          removeQueuedPrompt(sessionKey, matchingEntry.id)
+          drainFailuresRef.current.delete(liveEntry.id)
+          removeQueuedPrompt(sessionKey, liveEntry.id)
           resetBrowseState(runtimeSessionId)
+
           return true
         })
         .then(accepted => {
           if (!accepted) {
-            handleDrainFailure()
+            onFail()
           }
         })
-        .catch(handleDrainFailure)
+        .catch(onFail)
         .finally(() => {
-          activeDrainingKeysRef.current.delete(sessionKey)
+          drainingSessionIdsRef.current.delete(sessionKey)
         })
     },
-    [runtimeIdByStoredSessionIdRef, scheduleNextRetry, t]
+    [runtimeIdByStoredSessionIdRef, scheduleRetry, t]
   )
 
   useEffect(() => {
-    if (!enabled || isSessionsLoading) {
+    // Preserve the retry budget while session discovery runs at boot, on a
+    // gateway/profile switch, or during a refresh over an empty list.
+    // Once discovery settles, submitText can resume by stored id.
+    if (!enabled || sessionsLoading) {
       return
     }
 
-    const availableSessions = $sessions.get()
-    const activeWorkingList = [...activeWorkingIds]
+    // Queue keys prefer the lineage root (resolveComposerSessionKey) while
+    // $workingSessionIds / selection may hold the compression tip. Strict
+    // equality then mis-classifies a busy or selected chat as idle/offscreen.
+    const sessions = $sessions.get()
+    const working = [...workingSessionIds]
 
-    for (const [sessionKey, promptEntries] of Object.entries(queuedPromptsMap)) {
-      const isCurrentlySelected =
-        Boolean(selectedStoredSessionId) &&
-        idsShareLineage(sessionKey, selectedStoredSessionId!, availableSessions)
+    for (const [sessionKey, entries] of Object.entries(queuedPromptsBySession)) {
+      const isSelected =
+        Boolean(selectedStoredSessionId) && idsShareLineage(sessionKey, selectedStoredSessionId!, sessions)
 
-      const isLineageBusy = activeWorkingList.some(workingId =>
-        idsShareLineage(sessionKey, workingId, availableSessions)
-      )
+      const isBusy = working.some(workingId => idsShareLineage(sessionKey, workingId, sessions))
 
       if (
-        isCurrentlySelected ||
-        activeDrainingKeysRef.current.has(sessionKey) ||
+        isSelected ||
+        drainingSessionIdsRef.current.has(sessionKey) ||
         !shouldAutoDrain({
-          isBusy: isLineageBusy,
-          parked: Boolean(parkedSessionsMap[sessionKey]),
-          queueLength: promptEntries.length
+          isBusy,
+          parked: Boolean(parkedQueueSessions[sessionKey]),
+          queueLength: entries.length
         })
       ) {
         continue
       }
 
-      const firstEntry = promptEntries[0]
+      const entry = entries[0]
 
-      if (!firstEntry || (drainAttemptCountsRef.current.get(firstEntry.id) ?? 0) >= MAX_AUTO_DRAIN_ATTEMPTS) {
+      if (!entry || (drainFailuresRef.current.get(entry.id) ?? 0) >= MAX_AUTO_DRAIN_ATTEMPTS) {
         continue
       }
 
-      processSessionQueueDrain(sessionKey, firstEntry)
+      drainSessionQueue(sessionKey, entry)
     }
   }, [
-    processSessionQueueDrain,
+    drainSessionQueue,
     enabled,
-    parkedSessionsMap,
-    queuedPromptsMap,
-    retryTickCounter,
+    parkedQueueSessions,
+    queuedPromptsBySession,
+    retryTick,
     selectedStoredSessionId,
-    isSessionsLoading,
-    activeWorkingIds
+    sessionsLoading,
+    workingSessionIds
   ])
 }

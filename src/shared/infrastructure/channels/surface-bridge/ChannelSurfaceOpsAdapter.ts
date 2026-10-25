@@ -61,7 +61,6 @@ import {
   isAffordanceEnabled,
   registerSurfaceProfile,
   resolveSurfaceProfileForChannel,
-  findSurfaceProfileForChannel,
 } from '../../../../domain/surface/application/surface-affordance/index.js';
 import { SurfaceAffordancePortRegistry } from '../../../../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import { TaskLifecycleAffordanceService } from '../../../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
@@ -108,10 +107,6 @@ const approvalCardEngine = new ApprovalCardEngine();
 export class ChannelSurfaceOpsAdapter implements ChannelSurfaceOpsPort {
   public resolveProfileForChannel(channel: string) {
     return resolveSurfaceProfileForChannel(channel);
-  }
-
-  public findProfileForChannel(channel: string): SurfaceProfile | null {
-    return findSurfaceProfileForChannel(channel);
   }
 
   public registerProfile(input: RegisterSurfaceProfileInput): SurfaceProfile {

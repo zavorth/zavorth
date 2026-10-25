@@ -6,11 +6,11 @@ const root = process.cwd();
 
 const requiredFiles = [
   'src/contracts/ZavorthTransactionIntentContract.ts',
-  'src/services/ZavorthTransactionIntentService.ts',
+  'src/domain/governance/infrastructure/transaction/ZavorthTransactionIntentService.ts',
   'scripts/zavorth-transaction-intent.ts',
   'docs/README.md',
   'tests/contracts/ZavorthTransactionIntentContract.test.ts',
-  'tests/services/ZavorthTransactionIntentService.test.ts',
+  'tests/domain/governance/infrastructure/transaction/ZavorthTransactionIntentService.test.ts',
 ];
 
 const requiredPackageScripts = [
@@ -45,7 +45,7 @@ for (const script of requiredPackageScripts) {
 }
 
 const contractText = readFileSync(join(root, 'src/contracts/ZavorthTransactionIntentContract.ts'), 'utf8');
-const serviceText = readFileSync(join(root, 'src/services/ZavorthTransactionIntentService.ts'), 'utf8');
+const serviceText = readFileSync(join(root, 'src/domain/governance/infrastructure/transaction/ZavorthTransactionIntentService.ts'), 'utf8');
 for (const marker of requiredMarkers) {
   if (!contractText.includes(marker) && !serviceText.includes(marker)) {
     failures.push(`missing marker: ${marker}`);

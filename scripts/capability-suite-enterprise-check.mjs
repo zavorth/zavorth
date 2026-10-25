@@ -112,7 +112,7 @@ const gateChecks = {
         'jest',
         'tests/services/CapabilityAutopilotFallbackHandoffService.test.ts',
         'tests/services/CapabilityAutopilotFallbackResumeRunService.test.ts',
-        'tests/services/CapabilityAutopilotReleaseDecisionService.test.ts',
+        'tests/domain/governance/infrastructure/release/CapabilityAutopilotReleaseDecisionService.test.ts',
         '--runInBand',
       ],
       240_000,

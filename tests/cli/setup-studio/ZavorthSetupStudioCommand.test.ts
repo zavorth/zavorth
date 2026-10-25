@@ -226,7 +226,7 @@ describe('Zavorth Setup Studio command', () => {
     expect(parsed.plan.wakeDetector.rawAudioPersisted).toBe(false);
     expect(parsed.plan.envUpdates).toEqual(expect.arrayContaining([
       expect.objectContaining({ key: 'ZAVORTH_WAKE_COMMAND', redactedValue: 'local-wake' }),
-      expect.objectContaining({ key: 'ZAVORTH_WAKE_ARGS', redactedValue: '--token=[REDACTED_SECRET]' }),
+      expect.objectContaining({ key: 'ZAVORTH_WAKE_ARGS', redactedValue: '--token=[redacted-secret]' }),
     ]));
     expect(fs.existsSync(path.join(root, '.env'))).toBe(false);
 

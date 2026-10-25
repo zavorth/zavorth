@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const zhHant: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Zavorth 頻道",
+    "envReadiness": "環境就緒狀態(權杖存在,值已隱藏):",
+    "nextSteps": "下一步:",
+    "tokenEnvSet": "權杖環境已設定",
+    "notSet": "未設定",
+    "channelManifests": "能力清單(頻道標籤):",
+    "noChannelManifests": "未找到帶頻道標籤的能力清單。",
+    "tagline": "本地優先的受管 AI 智能體執行環境",
+    "usage": "用法:",
+    "usageHome": "產品首頁(離線)",
+    "usageCapability": "執行一項能力",
+    "usageCode": "開啟 Code TUI",
+    "usageHelp": "本畫面",
+    "usageVersion": "列印版本",
+    "quickStart": "快速開始:",
+    "qsDoctor": "診斷終端機就緒狀態",
+    "qsSetup": "設定供應商與信任",
+    "qsStart": "啟動受管執行環境",
+    "qsProviders": "供應商狀態",
+    "qsHome": "簡要狀態與下一步",
+    "qsCapabilities": "完整命令清單",
+    "codeTui": "Code TUI:",
+    "codeShell": "編碼終端機(互動式)",
+    "codeVersion": "Code TUI 版本",
+    "commands": "命令:",
+    "moreCount": "+{count} 更多",
+    "more": "更多: zavorth capabilities",
+    "panelHelp": "Zavorth 說明"
+  },
   "common": {
     "save": "儲存",
     "saving": "儲存中...",
@@ -336,8 +366,7 @@ export const zhHant: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ 永久核准"
         },
         "reject": "✗ 拒絕"
-      },
-      "queueTitle": "待核准項目 ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -358,207 +387,8 @@ export const zhHant: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "深度驗證封鎖了 {path} 的變更。",
         "inform_goal": "請描述您希望自我修改達成的目標。",
         "no_safe_files": "找不到可針對此目標安全修改的檔案。",
-        "no_registry": "已記錄預覽。此執行階段沒有中央核准註冊表，因此這裡沒有需要決定的事項。"
+        "no_registry": "預覽已記錄。此執行環境沒有中央核准登錄檔，因此此處無需做出決定。"
       }
-    }
-  },
-  "native": {
-    "tagline": "以本地為優先治理的 AI 代理執行階段",
-    "usage": "用法：",
-    "usageHome": "產品首頁（離線）",
-    "usageCapability": "執行一項能力",
-    "usageCode": "開啟 Code TUI",
-    "usageHelp": "此畫面",
-    "usageVersion": "列印版本",
-    "quickStart": "快速開始：",
-    "qsDoctor": "診斷終端機就緒狀態",
-    "qsSetup": "設定提供者與信任",
-    "qsStart": "啟動受管執行環境",
-    "qsProviders": "提供者狀態",
-    "qsHome": "簡短狀態與下一步",
-    "qsCapabilities": "完整命令清單",
-    "codeShell": "編碼終端機（互動式）",
-    "codeVersion": "程式碼 TUI 版本",
-    "commands": "指令：",
-    "moreCount": "+{count} 更多",
-    "more": "更多：zavorth 功能",
-    "panelHelp": "Zavorth 說明",
-    "panelChannels": "Zavorth 頻道",
-    "envReadiness": "環境就緒（token 已存在，數值隱藏）：",
-    "nextSteps": "下一步：",
-    "tokenEnvSet": "權杖環境已設定",
-    "notSet": "未設定",
-    "channelManifests": "功能清單（channel-tagged）：",
-    "noChannelManifests": "找不到任何 channel-tagged 功能清單。",
-    "codeTui": "程式碼 TUI："
-  },
-  "command": {
-    "home": {
-      "description": "簡要狀態和下一步"
-    },
-    "chat": {
-      "description": "與代理人聊天"
-    },
-    "channels": {
-      "description": "已連線的頻道",
-      "pair": "配對頻道",
-      "status": "頻道狀態",
-      "doctor": "頻道診斷",
-      "message": "發送頻道訊息",
-      "webhooks": "頻道 Webhook",
-      "gateway": "頻道閘道"
-    },
-    "memory": {
-      "description": "記憶體層",
-      "search": "搜尋記憶體"
-    },
-    "install": {
-      "description": "安裝附加元件",
-      "plugins": "管理外掛",
-      "skills": "管理技能",
-      "packages": "管理套件",
-      "browse": "瀏覽附加元件"
-    },
-    "daemon": {
-      "description": "守護程序生命週期",
-      "start": "啟動守護程序",
-      "stop": "停止守護程序",
-      "status": "守護程序狀態",
-      "deploy": "部署守護程序"
-    },
-    "doctor": {
-      "description": "系統診斷",
-      "explain": "解釋檢查項",
-      "dns": "DNS 檢查",
-      "proxy": "代理檢查"
-    },
-    "tasks": {
-      "description": "任務與自動化",
-      "board": "任務板",
-      "workflows": "工作流程",
-      "goals": "目標",
-      "cron": "排程任務",
-      "swarm": "平行工作"
-    },
-    "config": {
-      "description": "設定",
-      "setup": "引導式設定",
-      "locale": "語言設定",
-      "skin": "外觀",
-      "rules": "規則"
-    },
-    "security": {
-      "description": "安全性",
-      "secrets": "機密",
-      "sandbox": "沙盒",
-      "pairing": "配對",
-      "qr": "QR 碼"
-    },
-    "network": {
-      "description": "網路",
-      "nodes": "網格節點",
-      "satellite": "衛星"
-    },
-    "docs": {
-      "description": "文件"
-    },
-    "backup": {
-      "description": "備份",
-      "reset": "重設狀態"
-    },
-    "help": {
-      "description": "命令說明"
-    },
-    "version": {
-      "description": "產品版本"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "基本",
-        "channels": "頻道",
-        "runtime": "執行階段",
-        "plugins": "外掛",
-        "system": "系統",
-        "operations": "營運",
-        "config": "設定",
-        "security": "安全性"
-      }
-    },
-    "shell": {
-      "placeholder": "詢問 Zavorth",
-      "multilineHint": "Shift+Enter 換行",
-      "dailyHint": "Enter 傳送。Shift+Enter 換行。/ 開啟命令。v 切換語音。",
-      "opsHint": "Tab 切換區段。a 核准。r 拒絕。d 延後。Ctrl+C 安全中斷。",
-      "section": {
-        "chat": "聊天",
-        "approvals": "核准",
-        "diffs": "差異",
-        "tasks": "工作",
-        "memory": "記憶體",
-        "providers": "提供者",
-        "channels": "頻道",
-        "voice": "語音",
-        "sandbox": "沙盒",
-        "logs": "記錄"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "尋找動作",
-          "preview": "預覽動作"
-        },
-        "approvals": {
-          "open": "檢視核准"
-        },
-        "diff": {
-          "open": "開啟差異"
-        },
-        "ide": {
-          "open": "在編輯器中開啟"
-        },
-        "providers": {
-          "pick": "選擇模型"
-        },
-        "sandbox": {
-          "status": "沙盒狀態"
-        },
-        "satellite": {
-          "foundation": "檢查裝置基礎"
-        },
-        "swarm": {
-          "cloud-pool": "檢查群體雲端集區",
-          "configure": "設定群體執行",
-          "plan": "規劃平行工作"
-        },
-        "voice": {
-          "toggle": "切換語音喚醒"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "互動式聊天工作階段由代理人執行階段啟動。",
-      "chatHint": "執行 `zavorth chat` 以啟動終端機聊天。",
-      "channelsStatus": "頻道清單由原生路徑 `zavorth channels` 提供。",
-      "channelsHint": "執行 `zavorth channels <name> pair` 以配對頻道。",
-      "memoryHint": "記憶體搜尋與檢查由 mnemos 服務處理。",
-      "installHint": "執行 `zavorth install plugins` 或 `zavorth install skills` 以管理附加元件。",
-      "daemonStatus": "守護程序生命週期由原生路徑 `zavorth daemon` 提供。",
-      "daemonHint": "執行 `zavorth daemon start` 以啟動 24/7 執行階段。",
-      "doctorStatus": "完整的系統診斷由原生路徑 `zavorth doctor` 提供。",
-      "doctorHint": "執行 `zavorth doctor` 以檢查健康、網路和資料庫。",
-      "tasksHint": "任務板、工作流程、目標和 cron 在這裡管理。",
-      "configHint": "執行 `zavorth config setup` 以開啟引導精靈。",
-      "securityStatus": "保存庫和沙盒狀態由原生安全性路徑提供。",
-      "securityHint": "執行 `zavorth secrets` 或 `zavorth sandbox` 以檢視即時狀態。",
-      "networkHint": "網格節點、衛星和 DNS 在這裡檢查。",
-      "docsHint": "文件生成由 docs 服務處理。",
-      "backupHint": "執行 `zavorth backup create` 以建立快照。",
-      "helpHint": "執行 `zavorth <command>` 或在聊天中按 /。",
-      "versionStatus": "產品版本由原生路徑 `zavorth --version` 回報。",
-      "versionHint": "執行 `zavorth doctor` 以取得完整的系統診斷。"
     }
   }
 });

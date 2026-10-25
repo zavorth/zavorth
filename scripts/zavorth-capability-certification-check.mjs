@@ -41,13 +41,13 @@ if (failed.length > 0) process.exitCode = 1;
 function filesExist() {
   const files = [
     'src/contracts/ZavorthCapabilityCertificationPackContract.ts',
-    'src/services/ZavorthCapabilityCertificationPackService.ts',
+    'devtools/services/ZavorthCapabilityCertificationPackService.ts',
     'scripts/zavorth-capability-certification.ts',
     'scripts/zavorth-capability-certification-check.mjs',
     'scripts/zavorth-provider-certification.ts',
     'scripts/zavorth-gateway-matrix.ts',
     'scripts/zavorth-execution-backends.ts',
-    'tests/services/ZavorthCapabilityCertificationPackService.test.ts',
+    'devtools/tests/ZavorthCapabilityCertificationPackService.test.ts',
     'package.json',
   ];
   const missing = files.filter((file) => !fs.existsSync(file));
@@ -62,7 +62,7 @@ function markersPresent() {
       'ZavorthExecutionBackendMatrixEntry',
       'ZavorthSkillEcosystemNativeCategory',
     ]],
-    ['src/services/ZavorthCapabilityCertificationPackService.ts', [
+    ['devtools/services/ZavorthCapabilityCertificationPackService.ts', [
       'alibaba-coding-plan',
       'azure-foundry',
       'copilot-acp',
@@ -164,7 +164,7 @@ function validateNoRawSecrets(label, text) {
 function jestPasses() {
   const result = spawnSync(nodeBin, [
     jestCli,
-    'tests/services/ZavorthCapabilityCertificationPackService.test.ts',
+    'devtools/tests/ZavorthCapabilityCertificationPackService.test.ts',
     'tests/services/providers/catalog/ZavorthProviderCertificationPack.test.ts',
     'tests/services/ZavorthCliTuiPolishService.test.ts',
     'tests/services/ZavorthSkillCuratorLiveLoopService.test.ts',

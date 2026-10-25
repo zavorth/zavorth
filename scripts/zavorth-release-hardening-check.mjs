@@ -21,7 +21,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { readPackageEntryPoints } from './lib/resolve-source.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -53,18 +53,15 @@ const REQUIRED_DOCS = [
 
 /** Public phase-plan stubs that must NOT reappear at docs root. */
 const FORBIDDEN_PUBLIC_PLANS = [
-  'docs/CLI-VISUAL-OVERHAUL-PLAN.md',
-  'docs/AUDIT-code-cli.md',
-  'docs/code-cli-integration.md',
 ];
 
 /** Key Trust Loop modules that must ship. */
 const TRUST_LOOP_MODULES = [
-  'src/services/proof/ProofLedgerService.ts',
-  'src/services/approval/ApprovalPresentationService.ts',
-  'src/services/risk/RiskBudgetService.ts',
+  'src/domain/execution/infrastructure/proof/ProofLedgerService.ts',
+  'src/domain/governance/infrastructure/approvals/ApprovalPresentationService.ts',
+  'src/domain/governance/infrastructure/budget/RiskBudgetService.ts',
   'src/services/preview/ChangePreviewPresenter.ts',
-  'src/services/memory/MemoryPrivacyService.ts',
+  'src/domain/memory/application/services/MemoryPrivacyService.ts',
   'src/services/honesty/ReadinessHonesty.ts',
   'scripts/zavorth-golden-path.mjs',
 ];
@@ -82,13 +79,13 @@ const FEATURE_PRESERVATION = [
   {
     feature: 'approvals',
     paths: [
-      'src/services/approval/ApprovalPresentationService.ts',
+      'src/domain/governance/infrastructure/approvals/ApprovalPresentationService.ts',
       'docs/product/concepts/approvals.md',
     ],
   },
   {
     feature: 'receipts',
-    paths: ['src/services/proof/ProofLedgerService.ts', 'src/presentation/cli//ProofLedgerCli.ts'],
+    paths: ['src/domain/execution/infrastructure/proof/ProofLedgerService.ts', 'src/presentation/cli//ProofLedgerCli.ts'],
   },
   {
     feature: 'absorb',

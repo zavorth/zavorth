@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react'
 
+/** Use the form's enabled submit button so validation and pending state agree. */
 export function handleClarifySubmitShortcut(event: KeyboardEvent<HTMLFormElement>): void {
   if (
     event.key !== 'Enter' ||
@@ -12,12 +13,13 @@ export function handleClarifySubmitShortcut(event: KeyboardEvent<HTMLFormElement
     return
   }
 
+  // Capture before a focused choice toggles or a textarea handles plain Enter.
   event.preventDefault()
   event.stopPropagation()
 
-  const submitButton = event.currentTarget.querySelector<HTMLButtonElement>('button[type="submit"]')
+  const submit = event.currentTarget.querySelector<HTMLButtonElement>('button[type="submit"]')
 
-  if (submitButton && !submitButton.disabled && !event.repeat) {
-    event.currentTarget.requestSubmit(submitButton)
+  if (submit && !submit.disabled && !event.repeat) {
+    event.currentTarget.requestSubmit(submit)
   }
 }

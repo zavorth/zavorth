@@ -55,22 +55,18 @@ function escapeWindowsArg(value) {
 const suites = {
   'product-modes': [
     'tests/services/ProductModeService.test.ts',
-    'tests/domain/surface/presentation/web-app/WebAppRuntimeRouteService.test.ts',
     'tests/services/ZavorthGatewayControlSocketService.test.ts',
   ],
   'mode-escalation': [
     'tests/services/ModeEscalationService.test.ts',
-    'tests/domain/surface/presentation/web-app/WebAppRuntimeRouteService.test.ts',
     'tests/services/ZavorthGatewayControlSocketService.test.ts',
   ],
   desktop: [
     'tests/services/DesktopResourcePlaneService.test.ts',
-    'tests/services/TaskResourcePlannerService.test.ts',
   ],
   companions: [
     'tests/services/CompanionControlService.test.ts',
     'tests/services/CompanionWorkspaceOptimizerService.test.ts',
-    'tests/domain/surface/SharedSurfaceCommandService.test.ts',
   ],
   'runtime-hardened': [
     'tests/services/RuntimeInstallJourneyService.test.ts',
@@ -80,37 +76,28 @@ const suites = {
     'tests/apps/onboarding/cli-guide.test.ts',
   ],
   'ui-control': [
-    'tests/services/WebConsoleAssetService.test.ts',
     'tests/services/WebAppGatewaySessions.test.ts',
     'tests/services/ZavorthGatewayControlSocketService.test.ts',
   ],
   'control-ui': [
-    'tests/services/WebConsoleAssetService.test.ts',
     'tests/services/WebAppGatewaySessions.test.ts',
-    'tests/domain/surface/presentation/web-app/WebAppRuntimeRouteService.test.ts',
     'tests/services/ZavorthGatewayControlSocketService.test.ts',
   ],
   'telegram-web-consistency': [
     'tests/integration/CrossSurfaceContinuity.test.ts',
     'tests/services/WebAppGatewaySessions.test.ts',
-    'tests/telegram/TelegramChannelContractService.test.ts',
   ],
   'memory-hybrid': [
     'tests/services/HybridMemoryService.test.ts',
     'tests/storage/MemoryVectorStore.test.ts',
-    'tests/domain/surface/presentation/web-app/WebAppRuntimeRouteService.test.ts',
     'tests/services/ZavorthGatewayControlSocketService.test.ts',
   ],
   'legacy-compat': [
     'tests/services/LegacySurfaceContainmentService.test.ts',
     'tests/services/RuntimeAccessManifestService.test.ts',
-    'tests/services/WebConsoleAssetService.test.ts',
   ],
   'selfmod-optimization': [
     'tests/services/SelfmodImpactAnalyzer.test.ts',
-    'tests/services/SelfModificationCommandService.test.ts',
-    'tests/domain/surface/SharedSurfaceCommandService.test.ts',
-    'tests/domain/surface/presentation/web-app/WebAppRuntimeRouteService.test.ts',
   ],
 };
 
@@ -118,9 +105,7 @@ const aggregateSuites = {
   'product-experience': [
     'tests/services/ProductModeService.test.ts',
     'tests/services/ModeEscalationService.test.ts',
-    'tests/services/WebConsoleAssetService.test.ts',
     'tests/services/WebAppGatewaySessions.test.ts',
-    'tests/domain/surface/presentation/web-app/WebAppRuntimeRouteService.test.ts',
     'tests/services/ZavorthGatewayControlSocketService.test.ts',
     'tests/integration/CrossSurfaceContinuity.test.ts',
     'tests/services/HybridMemoryService.test.ts',

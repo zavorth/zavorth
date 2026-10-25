@@ -1,7 +1,3 @@
-/**
- * Test suite: InputRequestsApprovalTimeout
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { $notifications, clearNotifications } from '@/store/notifications'
@@ -11,6 +7,10 @@ import { $routeRequest } from '@/store/recovery-requests'
 import { handleInputRequestEvent } from './input-requests'
 import type { GatewayEventContext } from './types'
 
+// When the server withdraws an unanswered approval on timeout, the Run/Reject
+// bar disappears and the tool row then shows a model-facing "BLOCKED …" result.
+// The transcript must gain a human system line that says what happened and
+// where the wait is configured; a cancel for any other reason stays silent.
 function context(reason: string, updateSessionState: ReturnType<typeof vi.fn>): GatewayEventContext {
   const payload = { id: 'srv-1', method: 'approval', reason }
 

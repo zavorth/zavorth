@@ -1,7 +1,3 @@
-/**
- * Test suite: UseTimelineReveal
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup, render } from '@testing-library/react'
 import { useRef, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

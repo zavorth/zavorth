@@ -1,7 +1,3 @@
-/**
- * Test suite: MovedTabs
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { movedSettingsTabRedirect } from './moved-tabs'

@@ -1,7 +1,3 @@
-/**
- * Test suite: VibeHearts
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { flashPetActivity, forwardPetReaction, burst, overlay } = vi.hoisted(() => ({
@@ -70,6 +66,8 @@ describe('burstVibeHearts', () => {
   })
 
   it('off also silences the popped-out overlay path (vibe reactions only originate here)', () => {
+    // The overlay window's playVibeHearts() only fires on a reaction forwarded
+    // by this router, so gating the forward IS the overlay's off switch.
     overlay.active = true
     setVibeHeartsEnabled(false)
     burstVibeHearts()

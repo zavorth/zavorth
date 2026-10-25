@@ -1,7 +1,3 @@
-/**
- * Test suite: LoadMoreRow
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -21,6 +17,11 @@ vi.mock('@/i18n', () => ({
   })
 }))
 
+// The tooltip's open transition rides a real, un-act()-wrapped Radix timer
+// that reliably never fires on the Linux CI runner (see dialog.test.tsx's
+// skipped hover test) — so instead of hovering and waiting for the tip to
+// open, we assert the structural fix directly: the button is now wrapped in
+// a Tip (data-slot="tooltip-trigger"), which is what #<issue> was missing.
 describe('SidebarLoadMoreRow', () => {
   it('wraps the button in a Tip with the loading label as the trigger', () => {
     render(<SidebarLoadMoreRow loading onClick={vi.fn()} step={0} />)

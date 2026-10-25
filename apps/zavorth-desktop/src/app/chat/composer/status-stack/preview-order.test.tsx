@@ -1,7 +1,3 @@
-/**
- * Test suite: PreviewOrder
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it } from 'vitest'

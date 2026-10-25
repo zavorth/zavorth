@@ -1,7 +1,3 @@
-/**
- * Test suite: ShikiHighlightCache
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -29,9 +25,11 @@ describe('HighlightCache', () => {
     cache.set('a', 'A')
     cache.set('b', 'B')
     cache.set('c', 'C')
+    // Touch the oldest entry so it becomes the newest.
     expect(cache.get('a')).toBe('A')
     cache.set('d', 'D')
 
+    // 'b' is now the least recently used and must be evicted first.
     expect(cache.has('b')).toBe(false)
     expect(cache.get('a')).toBe('A')
     expect(cache.get('c')).toBe('C')
@@ -84,7 +82,7 @@ describe('HighlightCache', () => {
     expect(cache.totalChars).toBeLessThanOrEqual(HIGHLIGHT_CACHE_MAX_CHARS)
   })
 
-  it('clear discards everything', () => {
+  it('clear drops everything', () => {
     const cache = new HighlightCache()
 
     cache.set('a', 'A')

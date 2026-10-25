@@ -13,7 +13,7 @@ const rules = [
     target: 'Contract, public SDK barrels, service, tests, docs and package scripts are present',
     files: [
       'src/contracts/ModuleSdkExportContract.ts',
-      'src/sdk/index.ts',
+      'src/sdk/public.ts',
       'src/sdk/module/index.ts',
       'src/sdk/contracts.ts',
       'src/sdk/plugin-os.ts',
@@ -65,7 +65,7 @@ const rules = [
     label: 'Public SDK barrels expose stable Zavorth subpaths',
     target: 'SDK exports module, contracts, Plugin OS, capabilities, Codex runtime, OpenShell runtime and version surfaces',
     files: [
-      'src/sdk/index.ts',
+      'src/sdk/public.ts',
       'src/sdk/contracts.ts',
       'src/sdk/plugin-os.ts',
       'src/sdk/capabilities.ts',

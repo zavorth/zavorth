@@ -1,7 +1,6 @@
 import { useStore } from '@nanostores/react'
 import { useEffect, useRef, useState } from 'react'
 
-import { BrandMark } from '@/components/brand-mark'
 import { DecodeText } from '@/components/ui/decode-text'
 import { prefersReducedMotion } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
@@ -88,14 +87,14 @@ export function GatewayConnectingOverlay() {
       return () => window.clearTimeout(id)
     }
 
-    const bootCompleted = !boot.running && boot.progress >= 100 && !boot.error
-    if ((gatewayState === 'open' || bootCompleted) && shownRef.current) {
+    if (gatewayState === 'open' && shownRef.current) {
       // Under reduced motion, skip the multi-phase exit choreography
       // (text-out → hold → overlay fade) and jump straight to gone so the
-      // overlay unmounts the instant the gateway opens or boot finishes.
+      // overlay unmounts the instant the gateway opens. E2E screenshots
+      // rely on this to avoid catching the overlay mid-fade.
       setPhase(reduce ? 'gone' : 'text-out')
     }
-  }, [phase, previewing, gatewayState, boot.running, boot.progress, boot.error, reduce])
+  }, [phase, previewing, gatewayState, reduce])
 
   // Advance the exit choreography: text-out -> overlay-out -> gone.
   useEffect(() => {
@@ -149,49 +148,24 @@ export function GatewayConnectingOverlay() {
   return (
     <div
       className={cn(
-        'fixed inset-0 z-(--z-connecting) grid place-items-center bg-[#070a08] transition-all duration-500 ease-out',
-        overlayHidden ? 'pointer-events-none opacity-0 scale-[1.01] blur-sm' : 'opacity-100 scale-100 blur-0'
+        'fixed inset-0 z-(--z-connecting) grid place-items-center bg-(--ui-chat-surface-background) transition-opacity duration-500 ease-out',
+        overlayHidden ? 'pointer-events-none opacity-0' : 'opacity-100'
       )}
       // Masks the whole app while booting — must stay filled under window
       // glass or the shell shows through. Contract: `[data-glass-opaque]`
       // in styles.css.
       data-glass-opaque=""
     >
-      {/* Ambient specular light: Soft, organic Zavorth Emerald diffusion */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
-        <div className="h-[380px] w-[460px] rounded-full bg-emerald-500/[0.06] blur-[120px] animate-pulse" />
-      </div>
-
-      <div
+      <DecodeText
+        active={phase === 'live' && (previewing || connecting)}
         className={cn(
-          'relative flex flex-col items-center justify-center gap-5 transition-all duration-300 ease-out',
-          leaving ? 'translate-y-2 opacity-0' : 'translate-y-0 opacity-100'
+          'pl-[0.4em] text-(--theme-primary) transition duration-300 ease-out',
+          leaving ? 'translate-y-2 opacity-0 saturate-0' : 'translate-y-0 opacity-100 saturate-100'
         )}
-      >
-        {/* Refined emblem with organic breathing glow */}
-        <div className="relative flex items-center justify-center">
-          <div className="absolute -inset-2 rounded-full bg-emerald-500/15 blur-lg animate-pulse" />
-          <BrandMark className="relative size-9 select-none drop-shadow-[0_0_16px_rgba(0,232,143,0.35)] transition-transform duration-300 hover:scale-105" />
-        </div>
-
-        {/* Status text & minimalist progress beam */}
-        <div className="flex flex-col items-center gap-2.5">
-          <div className="flex items-center gap-2">
-            <DecodeText
-              active={phase === 'live' && (previewing || connecting)}
-              className="font-mono text-[11px] font-semibold tracking-[0.28em] text-emerald-400/90"
-              cursor
-              prefix={4}
-              text={TEXT}
-            />
-          </div>
-
-          {/* Smooth hardware-accelerated motion progress hairline */}
-          <div className="relative h-[1.5px] w-36 overflow-hidden rounded-full bg-white/[0.08]">
-            <div className="progress-slide absolute inset-y-0 h-full rounded-full bg-gradient-to-r from-emerald-500/0 via-emerald-400 to-emerald-500/0" />
-          </div>
-        </div>
-      </div>
+        cursor
+        prefix={4}
+        text={TEXT}
+      />
     </div>
   )
 }

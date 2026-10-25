@@ -8,67 +8,69 @@ import type { VoiceActivityState, VoiceStatus } from '../types'
 import { useMicRecorder } from './use-mic-recorder'
 
 interface VoiceRecorderOptions {
-  focusInput: () => void
   maxRecordingSeconds: number
   onTranscribeAudio?: (audio: Blob) => Promise<string>
+  focusInput: () => void
   onTranscript: (text: string) => void
 }
 
 export function useVoiceRecorder({
-  focusInput,
   maxRecordingSeconds,
   onTranscribeAudio,
+  focusInput,
   onTranscript
 }: VoiceRecorderOptions) {
   const { t } = useI18n()
-  const localizedVoiceCopy = t.notifications.voice
-  const { handle, level, recording } = useMicRecorder(localizedVoiceCopy)
-
+  const voiceCopy = t.notifications.voice
+  const { handle, level, recording } = useMicRecorder(voiceCopy)
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>('idle')
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
-  const recordingStartTimeRef = useRef(0)
-  const pollIntervalRef = useRef<number | null>(null)
-  const maxTimeoutRef = useRef<number | null>(null)
+  const startedAtRef = useRef(0)
+  const intervalRef = useRef<number | null>(null)
+  const timeoutRef = useRef<number | null>(null)
 
-  const clearRecorderTimers = () => {
-    if (pollIntervalRef.current) {
-      window.clearInterval(pollIntervalRef.current)
-      pollIntervalRef.current = null
+  const clearTimers = () => {
+    if (intervalRef.current) {
+      window.clearInterval(intervalRef.current)
+      intervalRef.current = null
     }
 
-    if (maxTimeoutRef.current) {
-      window.clearTimeout(maxTimeoutRef.current)
-      maxTimeoutRef.current = null
+    if (timeoutRef.current) {
+      window.clearTimeout(timeoutRef.current)
+      timeoutRef.current = null
     }
   }
 
-  useEffect(() => () => clearRecorderTimers(), [])
+  useEffect(() => () => clearTimers(), [])
 
   const stop = async () => {
-    clearRecorderTimers()
-    const recordedResult = await handle.stop()
+    clearTimers()
+    const result = await handle.stop()
 
-    if (!recordedResult || !onTranscribeAudio) {
+    if (!result) {
       setVoiceStatus('idle')
+
+      return
+    }
+
+    if (!onTranscribeAudio) {
+      setVoiceStatus('idle')
+
       return
     }
 
     setVoiceStatus('transcribing')
 
     try {
-      const transcriptionResult = (await onTranscribeAudio(recordedResult.audio)).trim()
+      const transcript = (await onTranscribeAudio(result.audio)).trim()
 
-      if (!transcriptionResult) {
-        notify({
-          kind: 'warning',
-          message: localizedVoiceCopy.tryRecordingAgain,
-          title: localizedVoiceCopy.noSpeechDetected
-        })
+      if (!transcript) {
+        notify({ kind: 'warning', title: voiceCopy.noSpeechDetected, message: voiceCopy.tryRecordingAgain })
       } else {
-        onTranscript(transcriptionResult)
+        onTranscript(transcript)
       }
-    } catch (err) {
-      notifyError(err, localizedVoiceCopy.transcriptionFailed)
+    } catch (error) {
+      notifyError(error, voiceCopy.transcriptionFailed)
     } finally {
       setVoiceStatus('idle')
       focusInput()
@@ -77,28 +79,22 @@ export function useVoiceRecorder({
 
   const start = async () => {
     if (!onTranscribeAudio) {
-      notify({
-        kind: 'warning',
-        message: localizedVoiceCopy.transcriptionUnavailable,
-        title: localizedVoiceCopy.unavailable
-      })
+      notify({ kind: 'warning', title: voiceCopy.unavailable, message: voiceCopy.transcriptionUnavailable })
+
       return
     }
 
     try {
-      await handle.start({ onError: err => notifyError(err, localizedVoiceCopy.recordingFailed) })
-      recordingStartTimeRef.current = Date.now()
+      await handle.start({ onError: error => notifyError(error, voiceCopy.recordingFailed) })
+      startedAtRef.current = Date.now()
       setElapsedSeconds(0)
       setVoiceStatus('recording')
-      pollIntervalRef.current = window.setInterval(
-        () => setElapsedSeconds((Date.now() - recordingStartTimeRef.current) / 1000),
-        250
-      )
-      const durationLimit = Math.max(1, Math.min(Math.trunc(maxRecordingSeconds), 600))
-      maxTimeoutRef.current = window.setTimeout(() => void stop(), durationLimit * 1000)
-    } catch (err) {
+      intervalRef.current = window.setInterval(() => setElapsedSeconds((Date.now() - startedAtRef.current) / 1000), 250)
+      const cap = Math.max(1, Math.min(Math.trunc(maxRecordingSeconds), 600))
+      timeoutRef.current = window.setTimeout(() => void stop(), cap * 1000)
+    } catch (error) {
       setVoiceStatus('idle')
-      notifyError(err, localizedVoiceCopy.recordingFailed)
+      notifyError(error, voiceCopy.recordingFailed)
     }
   }
 

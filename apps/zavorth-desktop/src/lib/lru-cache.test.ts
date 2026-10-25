@@ -1,7 +1,3 @@
-/**
- * Test suite: LruCache
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { LruCache } from './lru-cache'

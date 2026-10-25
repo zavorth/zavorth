@@ -197,11 +197,8 @@ export class ZavorthOperationalRefinementService {
       '/api/v2/a2ui/action',
       '/api/v2/a2ui/stream',
     ]);
-    const zavorthControlHandlersReady = this.hasAllMarkers('apps/zavorth-control-vite-shell/src/runtime-engines-ui.ts', [
-      'data-a2ui-refresh',
-      'data-a2ui-action',
-      '/api/v2/a2ui/action',
-    ]);
+    const zavorthControlHandlersReady = this.hasAllMarkers('src/domain/surface/presentation/zavorthControl/ZavorthControlPresentationDepsBridgeService.ts', ['a2ui'])
+      && this.hasAllMarkers('src/services/ZavorthA2UIService.ts', ['dispatchAction']);
     const evidenceItems: ZavorthOperationalRefinementEvidence[] = [
       evidence('snapshot', snapshot.surfaces.length > 0 ? 'ready' : 'blocked', `surfaces=${snapshot.surfaces.length}`),
       evidence('stream', stream.items.length >= 2 ? 'ready' : 'partial', `events=${stream.items.length}`),

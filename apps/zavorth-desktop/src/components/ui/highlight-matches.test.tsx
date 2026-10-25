@@ -1,7 +1,3 @@
-/**
- * Test suite: HighlightMatches
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
@@ -17,7 +13,9 @@ describe('HighlightMatches', () => {
     expect(marksOf(container)).toEqual(['ro', 'ro'])
   })
 
-  it('mounts and displays plain text when the query is empty or does not occur in this label', () => {
+  it('renders plain text when the query is empty or does not occur in this label', () => {
+    // Non-occurrence matters: rows can match the filter on id/slug while the
+    // display label contains no occurrence — must not crash or mis-mark.
     for (const query of ['', '   ', 'zzz']) {
       const { container } = render(<HighlightMatches query={query} text="Fable 5" />)
 

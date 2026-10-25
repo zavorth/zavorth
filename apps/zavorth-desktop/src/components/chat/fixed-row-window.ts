@@ -10,7 +10,7 @@ export interface TextLineChunk extends LineChunk<string> {
   text: string
 }
 
-export interface FixedRowWindowOptions {
+interface FixedRowWindowOptions {
   overscanRows: number
   rowPx: number
   rowsPerChunk: number
@@ -32,9 +32,11 @@ export function chunkLines<T>(lines: T[], perChunk: number): Array<LineChunk<T>>
   }
 
   const chunks: Array<LineChunk<T>> = []
+
   for (let start = 0; start < lines.length; start += perChunk) {
     chunks.push({ lines: lines.slice(start, start + perChunk), start })
   }
+
   return chunks
 }
 
@@ -45,7 +47,7 @@ export function chunkTextLines(text: string, perChunk: number): TextLineChunk[] 
   }))
 }
 
-type ChunkWindowState = Pick<FixedRowWindow, 'afterRows' | 'beforeRows' | 'endChunk' | 'startChunk'>
+type ChunkWindow = Pick<FixedRowWindow, 'afterRows' | 'beforeRows' | 'endChunk' | 'startChunk'>
 
 export function useFixedRowWindow({
   overscanRows,
@@ -54,10 +56,12 @@ export function useFixedRowWindow({
   totalRows
 }: FixedRowWindowOptions): FixedRowWindow {
   const scrollerRef = useRef<HTMLDivElement | null>(null)
-  const rafIdRef = useRef<number | null>(null)
+  const rafRef = useRef<number | null>(null)
 
-  const computeWindow = useCallback(
-    (node: HTMLDivElement | null): ChunkWindowState => {
+  // Derive the visible chunk window from a node's scroll geometry. Pure so we
+  // can compare results and skip a re-render unless the window actually moved.
+  const compute = useCallback(
+    (node: HTMLDivElement | null): ChunkWindow => {
       const height = node?.clientHeight || 800
       const scrollTop = node?.scrollTop ?? 0
       const firstRow = Math.max(0, Math.floor(scrollTop / rowPx) - overscanRows)
@@ -75,16 +79,20 @@ export function useFixedRowWindow({
     [overscanRows, rowPx, rowsPerChunk, totalRows]
   )
 
-  const [windowState, setWindowState] = useState<ChunkWindowState>(() => computeWindow(null))
+  const [win, setWin] = useState<ChunkWindow>(() => compute(null))
 
-  const syncWindow = useCallback(
+  // Only commit a new window when a boundary is crossed — scrolling within the
+  // current chunk span (the common case, every rAF) keeps the same object and
+  // re-renders nothing.
+  const sync = useCallback(
     (node: HTMLDivElement | null = scrollerRef.current) => {
       if (!node) {
         return
       }
 
-      const next = computeWindow(node)
-      setWindowState(prev =>
+      const next = compute(node)
+
+      setWin(prev =>
         prev.startChunk === next.startChunk &&
         prev.endChunk === next.endChunk &&
         prev.beforeRows === next.beforeRows &&
@@ -93,48 +101,55 @@ export function useFixedRowWindow({
           : next
       )
     },
-    [computeWindow]
+    [compute]
   )
 
-  const cancelPendingFrame = useCallback(() => {
-    if (rafIdRef.current != null) {
-      cancelAnimationFrame(rafIdRef.current)
-      rafIdRef.current = null
+  const cancelFrame = useCallback(() => {
+    if (rafRef.current == null) {
+      return
     }
+
+    cancelAnimationFrame(rafRef.current)
+    rafRef.current = null
   }, [])
 
   const onScroll = useCallback(
     (event: UIEvent<HTMLDivElement>) => {
       const node = event.currentTarget
-      cancelPendingFrame()
-      rafIdRef.current = requestAnimationFrame(() => {
-        rafIdRef.current = null
-        syncWindow(node)
+
+      cancelFrame()
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null
+        sync(node)
       })
     },
-    [cancelPendingFrame, syncWindow]
+    [cancelFrame, sync]
   )
 
+  // Re-sync on mount, on resize, and whenever the row geometry changes (new
+  // file/diff → `compute` identity changes → effect re-runs).
   useLayoutEffect(() => {
     const node = scrollerRef.current
+
     if (!node) {
       return
     }
 
-    syncWindow(node)
+    sync(node)
 
     if (typeof ResizeObserver === 'undefined') {
-      return cancelPendingFrame
+      return cancelFrame
     }
 
-    const observer = new ResizeObserver(() => syncWindow(node))
+    const observer = new ResizeObserver(() => sync(node))
+
     observer.observe(node)
 
     return () => {
       observer.disconnect()
-      cancelPendingFrame()
+      cancelFrame()
     }
-  }, [cancelPendingFrame, syncWindow])
+  }, [cancelFrame, sync])
 
-  return { ...windowState, onScroll, scrollerRef }
+  return { ...win, onScroll, scrollerRef }
 }

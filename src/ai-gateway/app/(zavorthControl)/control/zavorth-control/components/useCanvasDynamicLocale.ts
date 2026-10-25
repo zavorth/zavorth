@@ -24,8 +24,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   resolveCanvasLocaleFromCatalog,
-} from '../../../../../../presentation/surface/canvas/canvasLocaleCatalog.js';
-import type { CanvasLocaleStrings } from '../../../../../../presentation/surface/canvas/localeStrings.js';
+} from '../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js';
+import type { CanvasLocaleStrings } from '../../../../../../domain/surface/canvas/presentation/localeStrings.js';
 
 /** Locales served entirely by the static catalog — never touch the network. */
 const STATIC_CATALOG_LOCALES: ReadonlySet<string> = new Set(['en', 'pt-BR', 'fr', 'de', 'es']);

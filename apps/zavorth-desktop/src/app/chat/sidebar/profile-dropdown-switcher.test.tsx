@@ -1,7 +1,4 @@
-/**
- * Test suite: ProfileDropdownSwitcher
- * Sovereign Zavorth Desktop Verification Contract
- */
+// @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { atom } from 'nanostores'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -10,6 +7,9 @@ import { $profileRailVisible } from '@/store/profile-rail-prefs'
 
 import { ProfileSwitcher } from './profile-dropdown-switcher'
 
+// With the colored rail hidden, the statusbar's profile dropdown is the ONLY
+// door to switching profiles — it must list every profile of the active
+// gateway and select through the same store action the rail uses.
 
 const selectProfile = vi.fn()
 const setShowAllProfiles = vi.fn()

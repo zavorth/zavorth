@@ -1,6 +1,29 @@
+/**
+ * FancyZones runtime engine — verbatim port of the drag/highlight internals
+ * from PowerToys `FancyZonesLib` (microsoft/PowerToys, MIT):
+ *
+ *  - `Layout.cpp`   -> `zonesFromPoint` (sensitivity-radius capture, the
+ *    "captured but not strictly captured" rejection, the overlap resolution
+ *    algorithms incl. ClosestCenter with OVERLAPPING_CENTERS_SENSITIVITY),
+ *    `getCombinedZoneRange`, `getCombinedZonesRect`.
+ *  - `HighlightedZones.cpp` -> the `HighlightedZones` update state machine
+ *    (initial-zone latch + combined range while "select many" is held).
+ *  - `ZonesOverlay.cpp` -> animation timing: FadeInDurationMillis = 200,
+ *    FlashZonesDurationMillis = 700, alpha = clamp(t/200, 0.001, 1), and the
+ *    fill-alpha rule (highlightOpacity applies to BOTH inactive + highlight).
+ *  - `Colors.cpp` -> ZoneColors resolution (system-theme mode maps accent to
+ *    border+highlight and background to primary; number color auto-contrasts).
+ */
+
+// ---------------------------------------------------------------------------
+// Constants (ZonesOverlay.cpp / Layout.cpp / FancyZones defaults)
+// ---------------------------------------------------------------------------
+
 export const FADE_IN_DURATION_MILLIS = 200
 export const FLASH_ZONES_DURATION_MILLIS = 700
+/** LayoutDefaultSettings::DefaultSensitivityRadius. */
 export const DEFAULT_SENSITIVITY_RADIUS = 20
+/** ZoneSelectionAlgorithms::OVERLAPPING_CENTERS_SENSITIVITY. */
 const OVERLAPPING_CENTERS_SENSITIVITY = 75
 
 export type OverlappingZonesAlgorithm = 'Smallest' | 'Largest' | 'Positional' | 'ClosestCenter'
@@ -17,20 +40,43 @@ export interface EngineZone {
   rect: ZoneRect
 }
 
-export interface Point {
+interface Point {
   x: number
   y: number
 }
+
+const zoneArea = (z: EngineZone) => Math.max(0, z.rect.right - z.rect.left) * Math.max(0, z.rect.bottom - z.rect.top)
+
+// ---------------------------------------------------------------------------
+// ZonesOverlay::GetAnimationAlpha (verbatim ramp)
+// ---------------------------------------------------------------------------
+
+export function getAnimationAlpha(startedAtMs: number, nowMs: number, autoHide: boolean): number {
+  const millis = nowMs - startedAtMs
+
+  if (autoHide && millis > FLASH_ZONES_DURATION_MILLIS) {
+    return 0
+  }
+
+  // Return a positive value to avoid hiding.
+  return Math.min(Math.max(millis / FADE_IN_DURATION_MILLIS, 0.001), 1)
+}
+
+// ---------------------------------------------------------------------------
+// Colors (Colors.cpp + FancyZones settings defaults)
+// ---------------------------------------------------------------------------
 
 export interface ZoneColors {
   primaryColor: string
   borderColor: string
   highlightColor: string
   numberColor: string
+  /** 0..100, applied as fill alpha to BOTH primary and highlight fills. */
   highlightOpacity: number
 }
 
-export const defaultZoneColors: ZoneColors = {
+/** FancyZonesSettings defaults (custom-color mode). */
+export const FANCYZONES_DEFAULT_COLORS: ZoneColors = {
   primaryColor: '#F5FCFF',
   borderColor: '#FFFFFF',
   highlightColor: '#008CFF',
@@ -38,6 +84,11 @@ export const defaultZoneColors: ZoneColors = {
   highlightOpacity: 50
 }
 
+/**
+ * Colors::GetZoneColors systemTheme branch, mapped to our design tokens:
+ * accent -> border + highlight, surface -> primary, number auto-contrast
+ * (CSS light-dark handles what the C++ does with the black-background check).
+ */
 export function systemThemeZoneColors(): ZoneColors {
   return {
     primaryColor: 'var(--ui-bg-editor)',
@@ -48,165 +99,167 @@ export function systemThemeZoneColors(): ZoneColors {
   }
 }
 
-const computeZoneArea = (zone: EngineZone): number =>
-  Math.max(0, zone.rect.right - zone.rect.left) * Math.max(0, zone.rect.bottom - zone.rect.top)
+// ---------------------------------------------------------------------------
+// ZoneSelectionAlgorithms (Layout.cpp, verbatim)
+// ---------------------------------------------------------------------------
 
-export function getAnimationAlpha(startedAtMs: number, nowMs: number, autoHide: boolean): number {
-  const elapsedMillis = nowMs - startedAtMs
-
-  if (autoHide && elapsedMillis > FLASH_ZONES_DURATION_MILLIS) {
-    return 0
-  }
-
-  return Math.min(1, Math.max(0.001, elapsedMillis / FADE_IN_DURATION_MILLIS))
-}
-
-function selectZoneWithPriority(
-  zonesMap: Map<string, EngineZone>,
-  captured: string[],
-  isHigherPriority: (a: EngineZone, b: EngineZone) => boolean
+function zoneSelectPriority(
+  zones: Map<string, EngineZone>,
+  capturedZones: string[],
+  compare: (a: EngineZone, b: EngineZone) => boolean
 ): string[] {
-  let selectedIndex = 0
+  let chosen = 0
 
-  for (let i = 1; i < captured.length; i++) {
-    const candidate = zonesMap.get(captured[i])
-    const currentBest = zonesMap.get(captured[selectedIndex])
-    if (candidate && currentBest && isHigherPriority(candidate, currentBest)) {
-      selectedIndex = i
+  for (let i = 1; i < capturedZones.length; i++) {
+    if (compare(zones.get(capturedZones[i])!, zones.get(capturedZones[chosen])!)) {
+      chosen = i
     }
   }
 
-  return [captured[selectedIndex]]
+  return [capturedZones[chosen]]
 }
 
-function selectZonePositional(
-  zonesMap: Map<string, EngineZone>,
-  captured: string[],
+function zoneSelectSubregion(
+  zones: Map<string, EngineZone>,
+  capturedZones: string[],
   pt: Point,
   sensitivityRadius: number
 ): string[] {
-  const expandRect = (r: ZoneRect): ZoneRect => ({
-    top: r.top - sensitivityRadius / 2,
-    bottom: r.bottom + sensitivityRadius / 2,
-    left: r.left - sensitivityRadius / 2,
-    right: r.right + sensitivityRadius / 2
+  const expand = (rect: ZoneRect): ZoneRect => ({
+    top: rect.top - sensitivityRadius / 2,
+    bottom: rect.bottom + sensitivityRadius / 2,
+    left: rect.left - sensitivityRadius / 2,
+    right: rect.right + sensitivityRadius / 2
   })
 
-  let intersection = expandRect(zonesMap.get(captured[0])!.rect)
+  // Compute the overlapped rectangle.
+  let overlap = expand(zones.get(capturedZones[0])!.rect)
 
-  for (let i = 1; i < captured.length; i++) {
-    const r = expandRect(zonesMap.get(captured[i])!.rect)
-    intersection = {
-      top: Math.max(intersection.top, r.top),
-      left: Math.max(intersection.left, r.left),
-      bottom: Math.min(intersection.bottom, r.bottom),
-      right: Math.min(intersection.right, r.right)
+  for (let i = 1; i < capturedZones.length; i++) {
+    const current = expand(zones.get(capturedZones[i])!.rect)
+    overlap = {
+      top: Math.max(overlap.top, current.top),
+      left: Math.max(overlap.left, current.left),
+      bottom: Math.min(overlap.bottom, current.bottom),
+      right: Math.min(overlap.right, current.right)
     }
   }
 
-  const width = Math.max(intersection.right - intersection.left, 1)
-  const height = Math.max(intersection.bottom - intersection.top, 1)
-  const isVertical = height > width
+  // Avoid division by zero.
+  const width = Math.max(overlap.right - overlap.left, 1)
+  const height = Math.max(overlap.bottom - overlap.top, 1)
 
-  const rawIdx = isVertical
-    ? Math.floor(((pt.y - intersection.top) * captured.length) / height)
-    : Math.floor(((pt.x - intersection.left) * captured.length) / width)
+  const verticalSplit = height > width
+  let zoneIndex: number
 
-  const boundedIndex = Math.min(Math.max(rawIdx, 0), captured.length - 1)
-  return [captured[boundedIndex]]
-}
-
-function selectZoneClosestCenter(
-  zonesMap: Map<string, EngineZone>,
-  captured: string[],
-  pt: Point
-): string[] {
-  const getCenterOfZone = (z: EngineZone): Point => ({
-    x: (z.rect.left + z.rect.right) / 2,
-    y: (z.rect.top + z.rect.bottom) / 2
-  })
-
-  const squaredDistance = (p1: Point, p2: Point): number =>
-    (p1.x - p2.x) ** 2 + (p1.y - p2.y) ** 2
-
-  const isZoneCloser = (z1: EngineZone, z2: EngineZone): boolean => {
-    const center1 = getCenterOfZone(z1)
-    const center2 = getCenterOfZone(z2)
-
-    if (squaredDistance(center1, center2) > OVERLAPPING_CENTERS_SENSITIVITY) {
-      return squaredDistance(center1, pt) < squaredDistance(center2, pt)
-    }
-
-    return computeZoneArea(z1) < computeZoneArea(z2)
+  if (verticalSplit) {
+    zoneIndex = Math.floor(((pt.y - overlap.top) * capturedZones.length) / height)
+  } else {
+    zoneIndex = Math.floor(((pt.x - overlap.left) * capturedZones.length) / width)
   }
 
-  return selectZoneWithPriority(zonesMap, captured, isZoneCloser)
+  zoneIndex = Math.min(Math.max(zoneIndex, 0), capturedZones.length - 1)
+
+  return [capturedZones[zoneIndex]]
 }
+
+function zoneSelectClosestCenter(zones: Map<string, EngineZone>, capturedZones: string[], pt: Point): string[] {
+  const getCenter = (zone: EngineZone): Point => ({
+    x: (zone.rect.right + zone.rect.left) / 2,
+    y: (zone.rect.top + zone.rect.bottom) / 2
+  })
+
+  const pointDifference = (a: Point, b: Point) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)
+  const distanceFromCenter = (zone: EngineZone) => pointDifference(getCenter(zone), pt)
+
+  const closerToCenter = (zone1: EngineZone, zone2: EngineZone) => {
+    if (pointDifference(getCenter(zone1), getCenter(zone2)) > OVERLAPPING_CENTERS_SENSITIVITY) {
+      return distanceFromCenter(zone1) < distanceFromCenter(zone2)
+    }
+
+    return zoneArea(zone1) < zoneArea(zone2)
+  }
+
+  return zoneSelectPriority(zones, capturedZones, closerToCenter)
+}
+
+// ---------------------------------------------------------------------------
+// Layout::ZonesFromPoint (verbatim)
+// ---------------------------------------------------------------------------
 
 export function zonesFromPoint(
   zoneList: EngineZone[],
   pt: Point,
-  sensitivityRadius: number = DEFAULT_SENSITIVITY_RADIUS,
+  sensitivityRadius = DEFAULT_SENSITIVITY_RADIUS,
   overlappingAlgorithm: OverlappingZonesAlgorithm = 'Smallest'
 ): string[] {
-  const zonesMap = new Map(zoneList.map(z => [z.id, z]))
+  const zones = new Map(zoneList.map(z => [z.id, z]))
   const capturedZones: string[] = []
   const strictlyCapturedZones: string[] = []
 
   for (const zone of zoneList) {
-    const r = zone.rect
+    const zoneRect = zone.rect
 
     if (
-      r.left - sensitivityRadius <= pt.x &&
-      pt.x <= r.right + sensitivityRadius &&
-      r.top - sensitivityRadius <= pt.y &&
-      pt.y <= r.bottom + sensitivityRadius
+      zoneRect.left - sensitivityRadius <= pt.x &&
+      pt.x <= zoneRect.right + sensitivityRadius &&
+      zoneRect.top - sensitivityRadius <= pt.y &&
+      pt.y <= zoneRect.bottom + sensitivityRadius
     ) {
       capturedZones.push(zone.id)
     }
 
-    if (r.left <= pt.x && pt.x < r.right && r.top <= pt.y && pt.y < r.bottom) {
+    if (zoneRect.left <= pt.x && pt.x < zoneRect.right && zoneRect.top <= pt.y && pt.y < zoneRect.bottom) {
       strictlyCapturedZones.push(zone.id)
     }
   }
 
+  // If only one zone is captured, but it's not strictly captured
+  // don't consider it as captured.
   if (capturedZones.length === 1 && strictlyCapturedZones.length === 0) {
     return []
   }
 
-  let hasOverlap = false
+  // If captured zones do not overlap, return all of them.
+  // Otherwise, return one of them based on the chosen selection algorithm.
+  let overlap = false
 
-  outerLoop: for (let i = 0; i < capturedZones.length; i++) {
+  outer: for (let i = 0; i < capturedZones.length; i++) {
     for (let j = i + 1; j < capturedZones.length; j++) {
-      const rectI = zonesMap.get(capturedZones[i])!.rect
-      const rectJ = zonesMap.get(capturedZones[j])!.rect
+      const rectI = zones.get(capturedZones[i])!.rect
+      const rectJ = zones.get(capturedZones[j])!.rect
 
       if (
         Math.max(rectI.top, rectJ.top) + sensitivityRadius < Math.min(rectI.bottom, rectJ.bottom) &&
         Math.max(rectI.left, rectJ.left) + sensitivityRadius < Math.min(rectI.right, rectJ.right)
       ) {
-        hasOverlap = true
-        break outerLoop
+        overlap = true
+
+        break outer
       }
     }
   }
 
-  if (hasOverlap) {
+  if (overlap) {
     switch (overlappingAlgorithm) {
       case 'Smallest':
-        return selectZoneWithPriority(zonesMap, capturedZones, (a, b) => computeZoneArea(a) < computeZoneArea(b))
+        return zoneSelectPriority(zones, capturedZones, (a, b) => zoneArea(a) < zoneArea(b))
+
       case 'Largest':
-        return selectZoneWithPriority(zonesMap, capturedZones, (a, b) => computeZoneArea(a) > computeZoneArea(b))
+        return zoneSelectPriority(zones, capturedZones, (a, b) => zoneArea(a) > zoneArea(b))
+
       case 'Positional':
-        return selectZonePositional(zonesMap, capturedZones, pt, sensitivityRadius)
+        return zoneSelectSubregion(zones, capturedZones, pt, sensitivityRadius)
+
       case 'ClosestCenter':
-        return selectZoneClosestCenter(zonesMap, capturedZones, pt)
+        return zoneSelectClosestCenter(zones, capturedZones, pt)
     }
   }
 
   return capturedZones
 }
 
+/** The single zone a drop lands in: ClosestCenter among the highlighted set. */
 export function primaryZone(zoneList: EngineZone[], highlighted: string[], pt: Point): string | null {
   if (highlighted.length === 0) {
     return null
@@ -216,89 +269,99 @@ export function primaryZone(zoneList: EngineZone[], highlighted: string[], pt: P
     return highlighted[0]
   }
 
-  const zonesMap = new Map(zoneList.map(z => [z.id, z]))
-  return selectZoneClosestCenter(zonesMap, highlighted, pt)[0] ?? highlighted[0]
+  const zones = new Map(zoneList.map(z => [z.id, z]))
+
+  return zoneSelectClosestCenter(zones, highlighted, pt)[0] ?? highlighted[0]
 }
 
-export function getCombinedZoneRange(
-  zoneList: EngineZone[],
-  initialZones: string[],
-  finalZones: string[]
-): string[] {
-  const zonesMap = new Map(zoneList.map(z => [z.id, z]))
-  const combinedZoneIds = Array.from(new Set([...initialZones, ...finalZones]))
+// ---------------------------------------------------------------------------
+// Layout::GetCombinedZoneRange (verbatim)
+// ---------------------------------------------------------------------------
+
+export function getCombinedZoneRange(zoneList: EngineZone[], initialZones: string[], finalZones: string[]): string[] {
+  const zones = new Map(zoneList.map(z => [z.id, z]))
+  const combinedZones = [...new Set([...initialZones, ...finalZones])]
 
   let boundingRect: ZoneRect | null = null
 
-  for (const zoneId of combinedZoneIds) {
-    const zone = zonesMap.get(zoneId)
+  for (const zoneId of combinedZones) {
+    const zone = zones.get(zoneId)
+
     if (zone) {
-      const r = zone.rect
+      const rect = zone.rect
+
       if (!boundingRect) {
-        boundingRect = { ...r }
+        boundingRect = { ...rect }
       } else {
-        boundingRect.left = Math.min(boundingRect.left, r.left)
-        boundingRect.top = Math.min(boundingRect.top, r.top)
-        boundingRect.right = Math.max(boundingRect.right, r.right)
-        boundingRect.bottom = Math.max(boundingRect.bottom, r.bottom)
+        boundingRect.left = Math.min(boundingRect.left, rect.left)
+        boundingRect.top = Math.min(boundingRect.top, rect.top)
+        boundingRect.right = Math.max(boundingRect.right, rect.right)
+        boundingRect.bottom = Math.max(boundingRect.bottom, rect.bottom)
       }
     }
   }
 
-  const resultIds: string[] = []
+  const result: string[] = []
 
   if (boundingRect) {
     for (const zone of zoneList) {
-      const r = zone.rect
+      const rect = zone.rect
+
       if (
-        boundingRect.left <= r.left &&
-        r.right <= boundingRect.right &&
-        boundingRect.top <= r.top &&
-        r.bottom <= boundingRect.bottom
+        boundingRect.left <= rect.left &&
+        rect.right <= boundingRect.right &&
+        boundingRect.top <= rect.top &&
+        rect.bottom <= boundingRect.bottom
       ) {
-        resultIds.push(zone.id)
+        result.push(zone.id)
       }
     }
   }
 
-  return resultIds
+  return result
 }
 
+// ---------------------------------------------------------------------------
+// HighlightedZones (HighlightedZones.cpp, verbatim state machine)
+// ---------------------------------------------------------------------------
+
 export class HighlightedZones {
-  private activeZones: string[] = []
-  private originZones: string[] = []
+  private highlightZone: string[] = []
+  private initialHighlightZone: string[] = []
 
   zones(): readonly string[] {
-    return this.activeZones
+    return this.highlightZone
   }
 
   empty(): boolean {
-    return this.activeZones.length === 0
+    return this.highlightZone.length === 0
   }
 
+  /** Returns true when the highlight set changed. */
   update(zoneList: EngineZone[], point: Point, selectManyZones: boolean): boolean {
-    let computedHighlightZones = zonesFromPoint(zoneList, point)
+    let highlightZone = zonesFromPoint(zoneList, point)
 
     if (selectManyZones) {
-      if (this.originZones.length === 0) {
-        this.originZones = computedHighlightZones
+      if (this.initialHighlightZone.length === 0) {
+        // First time.
+        this.initialHighlightZone = highlightZone
       } else {
-        computedHighlightZones = getCombinedZoneRange(zoneList, this.originZones, computedHighlightZones)
+        highlightZone = getCombinedZoneRange(zoneList, this.initialHighlightZone, highlightZone)
       }
     } else {
-      this.originZones = []
+      this.initialHighlightZone = []
     }
 
-    const hasChanged =
-      computedHighlightZones.length !== this.activeZones.length ||
-      computedHighlightZones.some((id, idx) => id !== this.activeZones[idx])
+    const updated =
+      highlightZone.length !== this.highlightZone.length || highlightZone.some((z, i) => z !== this.highlightZone[i])
 
-    this.activeZones = computedHighlightZones
-    return hasChanged
+    this.highlightZone = highlightZone
+
+    return updated
   }
 
   reset(): void {
-    this.activeZones = []
-    this.originZones = []
+    this.highlightZone = []
+    this.initialHighlightZone = []
   }
 }

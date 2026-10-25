@@ -9,8 +9,7 @@ import { isLikelyProseCodeBlock, sanitizeLanguageTag } from '@/lib/markdown-code
  * everything here is a bounded regex scan or a line count. No store access.
  */
 
-export const ARTIFACT_KINDS = ['code', 'html', 'svg'] as const
-export type ArtifactKind = (typeof ARTIFACT_KINDS)[number]
+export type ArtifactKind = 'code' | 'html' | 'svg'
 
 export interface ArtifactDetection {
   kind: ArtifactKind

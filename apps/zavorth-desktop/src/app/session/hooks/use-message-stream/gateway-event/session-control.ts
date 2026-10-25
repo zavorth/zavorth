@@ -2,8 +2,8 @@ import { applySessionControlUpdate } from '@/store/session-control'
 
 import type { GatewayEventContext } from './types'
 
-export function handleControlEvent(context: GatewayEventContext): boolean {
-  const { event, payload, sessionId } = context
+export function handleControlEvent(ctx: GatewayEventContext): boolean {
+  const { event, payload, sessionId } = ctx
 
   if (event.type !== 'session.control.update') {
     return false
@@ -13,9 +13,8 @@ export function handleControlEvent(context: GatewayEventContext): boolean {
     return true
   }
 
-  const controlPayload =
-    payload && typeof payload === 'object' ? (payload as { control?: unknown }).control : undefined
+  const control = payload && typeof payload === 'object' ? (payload as { control?: unknown }).control : undefined
+  applySessionControlUpdate(sessionId, control)
 
-  applySessionControlUpdate(sessionId, controlPayload)
   return true
 }

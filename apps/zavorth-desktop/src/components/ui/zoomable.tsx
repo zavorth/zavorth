@@ -10,22 +10,33 @@ import { cn } from '@/lib/utils'
 import { useZoomPan } from './use-zoom-pan'
 
 interface ZoomableProps {
+  /** Inline content; also the default full-view content. */
   children: ReactNode
+  /** Full-view content, if it should differ from the inline version. */
   overlay?: ReactNode
+  /** Copy/export action shown in the viewer toolbar. */
   onCopy?: () => Promise<void> | void
+  /** Accessible label for the expand affordance. */
   label?: string
   className?: string
 }
 
+/**
+ * Generic click-to-expand viewer: renders inline content with a hover "expand"
+ * affordance, then opens a full overlay where the content can be panned/zoomed
+ * (see useZoomPan) and optionally copied. Content-agnostic — wrap a diagram,
+ * image, or any node.
+ */
 export function Zoomable({ children, overlay, onCopy, label = 'Open full view', className }: ZoomableProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [open, setOpen] = useState(false)
 
   return (
     <>
       <div className={cn('group/zoomable relative', className)}>
+        {/* The whole content is the trigger — click anywhere to open, like an image. */}
         <button
           className="block w-full cursor-zoom-in text-left"
-          onClick={() => setIsOpen(true)}
+          onClick={() => setOpen(true)}
           title={label}
           type="button"
         >
@@ -38,8 +49,8 @@ export function Zoomable({ children, overlay, onCopy, label = 'Open full view', 
           <Maximize className="size-4" />
         </span>
       </div>
-      {isOpen && (
-        <ZoomPanViewer onCopy={onCopy} onOpenChange={setIsOpen} open={isOpen}>
+      {open && (
+        <ZoomPanViewer onCopy={onCopy} onOpenChange={setOpen} open={open}>
           {overlay ?? children}
         </ZoomPanViewer>
       )}
@@ -106,18 +117,24 @@ function Toolbar({
   zoomOut: () => void
 }) {
   const [copied, setCopied] = useState(false)
-  const resetTimerRef = useRef<null | number>(null)
+  const resetRef = useRef<null | number>(null)
 
+  // Same reason as the close timer of ConfirmDialog. An unmount inside the
+  // 1500ms window used to leave this armed. The callback then called setState
+  // on a tree that is gone.
+  // The write below is a timer handle, and not a mirror of a reactive value.
+  // It happens on unmount only, and it clears the handle this component owns.
+  // eslint-disable-next-line no-restricted-syntax
   useEffect(() => {
     return () => {
-      if (resetTimerRef.current !== null) {
-        window.clearTimeout(resetTimerRef.current)
-        resetTimerRef.current = null
+      if (resetRef.current !== null) {
+        window.clearTimeout(resetRef.current)
+        resetRef.current = null
       }
     }
   }, [])
 
-  const handleCopyAction = async () => {
+  const copy = async () => {
     if (!onCopy) {
       return
     }
@@ -125,12 +142,12 @@ function Toolbar({
     await onCopy()
     setCopied(true)
 
-    if (resetTimerRef.current !== null) {
-      window.clearTimeout(resetTimerRef.current)
+    if (resetRef.current !== null) {
+      window.clearTimeout(resetRef.current)
     }
 
-    resetTimerRef.current = window.setTimeout(() => {
-      resetTimerRef.current = null
+    resetRef.current = window.setTimeout(() => {
+      resetRef.current = null
       setCopied(false)
     }, 1500)
   }
@@ -149,7 +166,7 @@ function Toolbar({
       {onCopy && (
         <>
           <Divider />
-          <ToolbarButton label={copied ? 'Copied' : 'Copy'} onClick={() => void handleCopyAction()}>
+          <ToolbarButton label={copied ? 'Copied' : 'Copy'} onClick={() => void copy()}>
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
           </ToolbarButton>
         </>

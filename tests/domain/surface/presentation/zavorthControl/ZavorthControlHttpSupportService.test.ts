@@ -5,11 +5,6 @@ import {
   ZavorthControlHttpSupportService,
 } from '../../../../../src/domain/surface/presentation/zavorthControl/ZavorthControlHttpSupportService';
 
-// Contention budget: these suites build the full ZavorthControlService graph
-// (giant fixture + import graph). They take 1-2 minutes each even solo; under
-// full-group parallel workers the budget must cover starvation.
-jest.setTimeout(600000);
-
 function requestFrom(chunks: Buffer[], headers: Record<string, string> = {}): IncomingMessage {
   const stream = Readable.from(chunks) as IncomingMessage;
   Object.defineProperty(stream, 'headers', { value: headers, configurable: true });

@@ -12,7 +12,7 @@ export interface ToolCallModel {
   error?: string;
 }
 
-export type ChatStreamEventType = 'token' | 'tool_call' | 'message' | 'done' | 'ping' | 'widget';
+export type ChatStreamEventType = 'token' | 'tool_call' | 'message' | 'done' | 'ping';
 
 export interface ChatStreamEvent {
   id: string;
@@ -132,14 +132,6 @@ export class ChatStreamSessionService {
       type: 'done',
       sessionId,
       payload: { messageId, durationMs },
-    });
-  }
-
-  public publishWidget(sessionId: string, widgetId: string, channel: string, content: unknown): void {
-    this.emitEvent({
-      type: 'widget',
-      sessionId,
-      payload: { widgetId, channel, content },
     });
   }
 

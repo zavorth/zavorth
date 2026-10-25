@@ -6,13 +6,13 @@
  */
 
 export interface PiiRedactionOptions {
-  /** Placeholder to replace secrets with. Defaults to '[REDACTED_SECRET]'. */
+  /** Placeholder to replace secrets with. Defaults to '[redacted-secret]'. */
   secretPlaceholder?: string;
   /** Placeholder to replace user home paths with. Defaults to '[REDACTED_USER_PATH]'. */
   pathPlaceholder?: string;
 }
 
-const DEFAULT_SECRET_PLACEHOLDER = '[REDACTED_SECRET]';
+const DEFAULT_SECRET_PLACEHOLDER = '[redacted-secret]';
 const DEFAULT_PATH_PLACEHOLDER = '[REDACTED_USER_PATH]';
 
 // Common secret patterns for external providers and key formats

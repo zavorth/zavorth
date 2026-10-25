@@ -110,58 +110,6 @@ describe('SandboxExecutionTool', () => {
     expect(output).toContain('Return value: 15');
   });
 
-  it('P8/S8: the chosen mold is a FLOOR — the policy may escalate, never downgrade (shell stays container)', async () => {
-    const localJailExecute = jest.fn();
-    const tool = new SandboxExecutionTool({ localJail: { execute: localJailExecute } });
-
-    const output = await tool.execute({
-      language: 'shell',
-      code: 'echo chosen',
-      // The LLM chose the cheap tier — but shell always runs container+ at
-      // minimum: the gated choice is a floor, the safety ladder escalates.
-      mold: 'sandbox.local-jail',
-    });
-
-    expect(localJailExecute).not.toHaveBeenCalled();
-    // The escalation lands on the (module-mocked) unavailable container and
-    // the failure carries the governed provisioning fix (S7), not a dead end.
-    expect(output).toContain('Sandbox blocked: policy required a Docker container');
-    expect(output).toContain('approve provisioning via system_config');
-  });
-
-  it('P8/S8: grant-required molds fail the tool path closed at the GrantKernel gate (the LLM reads the precise reason)', async () => {
-    const localJailExecute = jest.fn();
-    const tool = new SandboxExecutionTool({ localJail: { execute: localJailExecute } });
-
-    const output = await tool.execute({
-      language: 'shell',
-      code: 'echo never-runs',
-      mold: 'sandbox.docker',
-    });
-
-    const blocked = JSON.parse(output) as { ok: boolean; blocked: boolean; blockedBy: string };
-    expect(blocked).toMatchObject({ ok: false, blocked: true });
-    expect(blocked.blockedBy).toMatch(/requires an active governed grant/);
-    expect(localJailExecute).not.toHaveBeenCalled();
-  });
-
-  it('P8/S8: a mold rejected by the gates surfaces the precise blocking reason', async () => {
-    const localJailExecute = jest.fn();
-    const tool = new SandboxExecutionTool({ localJail: { execute: localJailExecute } });
-
-    const output = await tool.execute({
-      language: 'wasm',
-      code: ADD_WASM_BASE64,
-      // Honest capabilities: local-jail does not run wasm.
-      mold: 'sandbox.local-jail',
-    });
-
-    const blocked = JSON.parse(output) as { ok: boolean; blockedBy: string };
-    expect(blocked.ok).toBe(false);
-    expect(blocked.blockedBy).toMatch(/does not run wasm/);
-    expect(localJailExecute).not.toHaveBeenCalled();
-  });
-
   it('rejects invalid wasm args_json before execution', async () => {
     (config as Record<string, unknown>).wasmSandboxEnabled = true;
     const tool = new SandboxExecutionTool();

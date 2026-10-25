@@ -1,4 +1,4 @@
-import { ZavorthChannelLiveCanaryService } from '../src/services/ZavorthChannelLiveCanaryService.js';
+import { ZavorthChannelLiveCanaryService } from '../src/domain/channels/infrastructure/runtime-access/ZavorthChannelLiveCanaryService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

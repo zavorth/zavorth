@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import { ZavorthRuntimeReadinessService } from '../src/services/ZavorthRuntimeReadinessService.js';
-import { ZavorthRuntimeReadinessUxService } from '../src/services/ZavorthRuntimeReadinessUxService.js';
+import { ZavorthRuntimeReadinessService } from '../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
+import { ZavorthRuntimeReadinessUxService } from '../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.js';
 
 async function main() {
   const args = process.argv.slice(2);

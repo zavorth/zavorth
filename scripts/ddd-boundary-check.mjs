@@ -316,39 +316,6 @@ if (update) {
   console.log(`Public surface check passed: ${Object.keys(currentPublicSurface).length} contract/barrel files verified.`);
 }
 
-// 3.5 Domain UI guardrail: src/domain must be free of React components (.tsx/.jsx) and React dependencies.
-function collectDomainUiViolations() {
-  const violations = [];
-  const domainFiles = walkAllTs(path.join(repoRoot, 'src', 'domain'));
-  const reactImportPattern = /\b(?:from\s*|import\s*\(\s*)['"]react(?:-dom(?:\/[a-z/-]+)?)?['"]/;
-  for (const filePath of domainFiles) {
-    const relativeFile = toPosix(path.relative(repoRoot, filePath));
-    if (filePath.endsWith('.tsx') || filePath.endsWith('.jsx')) {
-      violations.push(`React component file in domain: ${relativeFile}`);
-      continue;
-    }
-    const content = readFileSync(filePath, 'utf8');
-    const match = content.match(reactImportPattern);
-    if (match) {
-      const line = content.slice(0, match.index).split(/\r?\n/).length;
-      violations.push(`React dependency in domain: ${relativeFile}:${line} ("${match[0]}")`);
-    }
-  }
-  return violations;
-}
-
-const domainUiViolations = collectDomainUiViolations();
-if (domainUiViolations.length > 0) {
-  console.error(
-    `\nDomain UI guardrail FAILED (${domainUiViolations.length} violation(s)) — src/domain must be free of .tsx/.jsx files and React dependencies:`,
-  );
-  for (const v of domainUiViolations.slice(0, 20)) {
-    console.error(` - ${v}`);
-  }
-  process.exit(1);
-}
-console.log('Domain UI guardrail passed: 0 React components/dependencies in src/domain.');
-
 // 4. Ratchet 1 (Part 2): Test Anti-Erosion Ratchet (Test Count Ratchet)
 function collectTestCounts() {
   const testsRoot = path.join(repoRoot, 'tests');

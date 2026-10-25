@@ -105,12 +105,10 @@ function build(key: string, remote: Item, url: string, prev?: Model): Model {
     options: prev?.options ?? {},
     headers: prev?.headers ?? {},
     release_date:
-      prev?.release_date ??
-      (remote.version.startsWith(`${remote.id}-`) ? remote.version.slice(remote.id.length + 1) : remote.version),
+      prev?.release_date ??       (remote.version.startsWith(`${remote.id}-`) ? remote.version.slice(remote.id.length + 1) : remote.version),
     variants: prev?.variants ?? {},
   }
 }
-
 
 export async function get(
   baseURL: string,

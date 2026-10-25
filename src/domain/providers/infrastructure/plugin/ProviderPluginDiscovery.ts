@@ -9,15 +9,8 @@ import {
   ProviderPluginSeam,
   type ProviderPlugin,
   type ProviderPluginContext,
-  type ProviderPluginMetadata,
 } from './ProviderPluginSeam.js';
 import { toProviderProtocol } from '../../../../contracts/runtime/model/index.js';
-import {
-  providerPluginPermissionSchema,
-  providerPluginSandboxProfileSchema,
-} from './ProviderPluginManifestSchema.js';
-import { planProviderSandbox } from '../sandbox/ProviderSandboxRuntimePolicy.js';
-import { createSupervisedProviderRegistration } from '../sandbox/ProviderSandboxRegistration.js';
 
 const manifestSchema = z.object({
   id: z.string().trim().min(1).optional(),
@@ -26,14 +19,10 @@ const manifestSchema = z.object({
   protocol: z.string().trim().min(1).optional(),
   baseUrl: z.string().trim().min(1).nullable().optional(),
   credentialEnv: z.string().trim().min(1).nullable().optional(),
-  secretRef: z.string().trim().min(1).nullable().optional(),
-  envVars: z.array(z.string().trim().min(1)).optional(),
   defaultModel: z.string().trim().min(1).optional(),
   main: z.string().trim().min(1).optional(),
   aliases: z.array(z.string()).optional(),
   description: z.string().optional(),
-  sandboxProfile: providerPluginSandboxProfileSchema.optional(),
-  permissions: z.array(providerPluginPermissionSchema).optional(),
   capabilities: z
     .object({
       chat: z.boolean().optional(),
@@ -146,8 +135,6 @@ function toSeamPlugin(
       capabilities: manifest.capabilities,
       toolCalling: manifest.toolCalling,
       streamingMode: manifest.streamingMode,
-      ...(manifest.sandboxProfile ? { sandboxProfile: manifest.sandboxProfile } : {}),
-      ...(manifest.permissions && manifest.permissions.length > 0 ? { permissions: manifest.permissions } : {}),
     },
     createProvider,
     ...(isAvailable ? { isAvailable } : {}),
@@ -315,38 +302,6 @@ async function loadDiskRoot(
         continue;
       }
       const entrypoint = resolveEntrypoint(pluginDir, parsed.data.main as string | undefined);
-      const plan = planProviderSandbox({
-        sandboxProfile: parsed.data.sandboxProfile ?? null,
-        permissions: parsed.data.permissions ?? null,
-      });
-      if (plan.runtime === 'supervised-process') {
-        // The plugin declares a sandbox profile: its code never enters this
-        // process. The manifest is the only thing read here, and the provider
-        // answers through the supervised adapter.
-        const metadata: ProviderPluginMetadata = {
-          id: dirId,
-          label: parsed.data.label ?? dirId,
-          protocol: toProviderProtocol(parsed.data.protocol ?? 'openai_compatible') ?? 'openai_compatible',
-          baseUrl: parsed.data.baseUrl ?? null,
-          credentialEnv: parsed.data.credentialEnv ?? null,
-          ...(parsed.data.secretRef ? { secretRef: parsed.data.secretRef } : {}),
-          defaultModel: parsed.data.defaultModel ?? 'default',
-        };
-        const registration = createSupervisedProviderRegistration({
-          providerId: dirId,
-          pluginDir,
-          pluginPath: entrypoint,
-          metadata,
-          plan,
-          manifestEnvVars: parsed.data.envVars,
-        });
-        ProviderPluginSeam.register(registration);
-        result.loaded.push(dirId);
-        logger.info(
-          `[ProviderDiscovery] Loaded provider plugin "${dirId}" from "${pluginDir}" (supervised ${plan.basis}).`,
-        );
-        continue;
-      }
       const exported = await importModule(pathToFileURL(entrypoint).href);
       const registration = normalizeModuleShape(exported, parsed.data, fallbackId);
       if (!isAllowed(registration.id, gates.enabled, gates.disabled)) {

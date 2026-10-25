@@ -1,15 +1,6 @@
 import { DynamicModelCatalogService } from '../../catalog/DynamicModelCatalogService.js';
 import type { CandidateModel } from './types.js';
-
-const TRANSCRIPTION_TAG_PATTERN = /whisper|nova-?2|parakeet|distil-whisper|speech-to-text|stt/i;
-const VOICE_TAG_PATTERN = /^tts-|eleven_|voice/i;
-
-function deriveModelTags(modelId: string): string[] {
-  const tags: string[] = [];
-  if (TRANSCRIPTION_TAG_PATTERN.test(modelId)) tags.push('transcription');
-  if (VOICE_TAG_PATTERN.test(modelId)) tags.push('voice');
-  return tags;
-}
+import { curatedModalityTags, readsMediaInput } from './modelModalityCurator.js';
 
 export function loadCatalogCandidates(): CandidateModel[] {
   const catalog = DynamicModelCatalogService.loadCatalog();
@@ -19,6 +10,7 @@ export function loadCatalogCandidates(): CandidateModel[] {
     const apiKeyEnvs = provider.env ?? [];
     for (const [key, model] of Object.entries(provider.models ?? {})) {
       const modelId = model.id || key;
+      const tags = curatedModalityTags(model);
       candidates.push({
         providerId: provider.id,
         modelId,
@@ -28,10 +20,12 @@ export function loadCatalogCandidates(): CandidateModel[] {
         historyRate: null,
         tombstoned: false,
         capabilities: {
-          attachment: model.attachment === true,
+          // A model that declares the image or video modality reads media
+          // in, even when the provider left the attachment flag unset.
+          attachment: model.attachment === true || readsMediaInput(model),
           reasoning: model.reasoning === true,
           toolCall: model.tool_call === true,
-          tags: deriveModelTags(modelId),
+          tags,
         },
         apiKeyEnvs,
       });

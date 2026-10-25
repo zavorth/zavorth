@@ -326,7 +326,6 @@ const desktopBridge = {
   },
   readFileText: filePath => ipcRenderer.invoke('zavorth:readFileText', filePath),
   readPluginSource: (filePath: string) => ipcRenderer.invoke('zavorth:readPluginSource', filePath),
-  writeFileText: (payload: { path: string; text: string }) => ipcRenderer.invoke('zavorth:writeFileText', payload),
   selectPaths: options => ipcRenderer.invoke('zavorth:selectPaths', options),
   selectSavePath: options => ipcRenderer.invoke('zavorth:selectSavePath', options),
   writeClipboard: text => ipcRenderer.invoke('zavorth:writeClipboard', text),
@@ -603,83 +602,6 @@ const desktopBridge = {
 
       return () => ipcRenderer.removeListener('zavorth:updates:progress', listener)
     }
-  },
-  capabilities: {
-    list: () => ipcRenderer.invoke('zavorth:capabilities:list'),
-    get: (id: string) => ipcRenderer.invoke('zavorth:capabilities:get', id),
-    setActive: (payload: { capabilityId: string; enabled: boolean }) =>
-      ipcRenderer.invoke('zavorth:capabilities:set-active', payload),
-    testSandbox: (payload: { capabilityId: string; parameters: Record<string, unknown> }) =>
-      ipcRenderer.invoke('zavorth:capabilities:test-sandbox', payload),
-    synthesizeSkill: (payload: { name: string; description: string; instructions: string }) =>
-      ipcRenderer.invoke('zavorth:capabilities:synthesize-skill', payload)
-  },
-  localization: {
-    translate: (payload: { locale: string; entries: Record<string, string> }) =>
-      ipcRenderer.invoke('zavorth:localization:translate', payload)
-  },
-  sessionBundles: {
-    exportBundle: (payload: { bundleData: unknown; targetPath?: string }) =>
-      ipcRenderer.invoke('zavorth:session:export-bundle', payload),
-    importBundle: (payload?: { sourcePath?: string }) =>
-      ipcRenderer.invoke('zavorth:session:import-bundle', payload)
-  },
-  offlineQueue: {
-    listJobs: (payload?: { sessionId?: string }) =>
-      ipcRenderer.invoke('zavorth:queue:list-jobs', payload),
-    enqueueJob: (payload: { sessionId: string; prompt: string; turnIndex?: number }) =>
-      ipcRenderer.invoke('zavorth:queue:enqueue-job', payload),
-    updateJobStatus: (payload: { jobId: string; status: 'syncing' | 'delivered' | 'failed'; error?: string }) =>
-      ipcRenderer.invoke('zavorth:queue:update-job-status', payload),
-    retryJob: (payload: { jobId: string }) =>
-      ipcRenderer.invoke('zavorth:queue:retry-job', payload),
-    clearJobs: (payload?: { sessionId?: string; onlyCompleted?: boolean }) =>
-      ipcRenderer.invoke('zavorth:queue:clear-jobs', payload)
-  },
-  tokenomics: {
-    recordTurn: (payload: { turn: unknown }) =>
-      ipcRenderer.invoke('zavorth:tokenomics:record-turn', payload),
-    getSessionSummary: (payload: { sessionId: string }) =>
-      ipcRenderer.invoke('zavorth:tokenomics:get-session-summary', payload),
-    getModelRates: (payload: { model: string }) =>
-      ipcRenderer.invoke('zavorth:tokenomics:get-model-rates', payload),
-    setModelRates: (payload: {
-      model: string
-      rates: {
-        inputPerMillionUsd: number
-        outputPerMillionUsd: number
-        cacheReadPerMillionUsd?: number
-        contextWindowTokens?: number
-      }
-    }) => ipcRenderer.invoke('zavorth:tokenomics:set-model-rates', payload)
-  },
-  radar: {
-    probeProvider: (payload: { providerId: string; timeoutMs?: number }) =>
-      ipcRenderer.invoke('zavorth:radar:probe-provider', payload),
-    getSnapshots: () =>
-      ipcRenderer.invoke('zavorth:radar:get-snapshots'),
-    probeAll: (payload?: { providerIds?: string[]; timeoutMs?: number }) =>
-      ipcRenderer.invoke('zavorth:radar:probe-all', payload)
-  },
-  modelFolders: {
-    list: () =>
-      ipcRenderer.invoke('zavorth:model-folders:list'),
-    save: (payload: { folder: unknown }) =>
-      ipcRenderer.invoke('zavorth:model-folders:save', payload),
-    delete: (payload: { id: string }) =>
-      ipcRenderer.invoke('zavorth:model-folders:delete', payload),
-    assignModel: (payload: { folderId: string; modelId: string }) =>
-      ipcRenderer.invoke('zavorth:model-folders:assign-model', payload),
-    unassignModel: (payload: { folderId: string; modelId: string }) =>
-      ipcRenderer.invoke('zavorth:model-folders:unassign-model', payload)
-  },
-  bots: {
-    list: () => ipcRenderer.invoke('zavorth:bots:list'),
-    get: (id: string) => ipcRenderer.invoke('zavorth:bots:get', id),
-    save: (persona: unknown) => ipcRenderer.invoke('zavorth:bots:save', persona),
-    delete: (id: string) => ipcRenderer.invoke('zavorth:bots:delete', id),
-    synthesize: (request: { userIntent: string; requestedId?: string }) =>
-      ipcRenderer.invoke('zavorth:bots:synthesize', request)
   },
   themes: {
     fetchMarketplace: id => ipcRenderer.invoke('zavorth:vscode-theme:fetch', id),

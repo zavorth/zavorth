@@ -1,7 +1,3 @@
-/**
- * Test suite: ListRestoreComposerResize
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { AssistantRuntimeProvider, type ThreadMessage, useExternalStoreRuntime } from '@assistant-ui/react'
 import { act, render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -190,6 +186,7 @@ describe('list post-settle restore vs composer-only resize', () => {
     expect(userRoot).toBeTruthy()
     expect(container.querySelector(`[data-slot="${CLEARANCE_SLOT}"]`)).toBeTruthy()
 
+    // Composer-only: clearance + viewport box move together; transcript rows do not.
     viewportScrollHeight = SCROLL_H + 80
     viewportClientHeight = CLIENT_H - 80
     clearanceHeight = 200
@@ -198,6 +195,7 @@ describe('list post-settle restore vs composer-only resize', () => {
     expect(vp.scrollTop).toBe(restoredTop)
     expect(container.querySelector('[data-slot="aui_user-message-root"]')).toBe(userRoot)
 
+    // CONTROL: real transcript growth must still re-pin the frozen fromBottom.
     viewportScrollHeight = SCROLL_H + 80 + 600
     fireContentResizes()
 

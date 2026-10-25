@@ -201,12 +201,6 @@ import {
   stopFind
 } from './find-in-page'
 import { createFirstRunSetupGate } from './first-run-setup-gate'
-import { registerBotsIpc } from './bots-ipc'
-import { registerCapabilitiesIpc } from './capabilities-ipc'
-import { registerLocalizationIpc } from './localization-ipc'
-import { registerSessionBundleIpc } from './session-bundle-ipc'
-import { registerTokenomicsIpc } from './tokenomics-ipc'
-import { registerProviderRadarIpc } from './provider-radar-ipc'
 import { registerFsIpc } from './fs-ipc'
 import {
   filenameFromContentDisposition,
@@ -415,7 +409,7 @@ import {
   windowOpacityFor,
   windowOpacityOptions
 } from './translucency'
-import { branchTipApiUrl, cacheIsFresh, compareApiUrl, type CompareCommit, githubRepoSlug, parseCompare } from './update-api-check'
+import { branchTipApiUrl, cacheIsFresh, compareApiUrl, githubRepoSlug, parseCompare } from './update-api-check'
 import { waitForUpdateClearance } from './update-gate'
 import { readLiveUpdateMarker, updateHandoffConflict, writeUpdateMarker } from './update-marker'
 import { isOfficialSshRemote, OFFICIAL_REPO_HTTPS_URL } from './update-remote'
@@ -3257,11 +3251,7 @@ async function checkUpdates({ force = false }: { force?: boolean } = {}) {
     dirty: dirtyStr.length > 0,
     zavorthRoot: updateRoot,
     fetchedAt: now,
-    ...status,
-    commits:
-      'commits' in status && Array.isArray(status.commits) && status.commits.length > 0
-        ? status.commits
-        : await readRecentLocalCommits(updateRoot)
+    ...status
   }
 
   writeUpdateCheckCache({ fetchedAt: now, currentSha, branch, status: result })
@@ -3285,33 +3275,6 @@ function writeUpdateCheckCache(entry) {
     writeFileAtomic(DESKTOP_UPDATE_CHECK_CACHE_PATH, JSON.stringify(entry))
   } catch (error) {
     rememberLog(`[updates] could not persist check cache: ${error?.message || error}`)
-  }
-}
-
-async function readRecentLocalCommits(updateRoot: string, limit = 15): Promise<CompareCommit[]> {
-  try {
-    const res = await runGit(['log', '-n', String(limit), '--format=%H%x00%s%x00%an%x00%at'], { cwd: updateRoot })
-    if (res.code !== 0 || !res.stdout.trim()) {
-      return []
-    }
-    return res.stdout
-      .trim()
-      .split('\n')
-      .map(line => {
-        const parts = line.split('\0')
-        if (parts.length < 4) return null
-        const [sha, summary, author, atStr] = parts
-        const atSec = parseInt(atStr, 10)
-        return {
-          sha: sha.trim(),
-          summary: summary.trim(),
-          author: author.trim(),
-          at: Number.isFinite(atSec) ? atSec * 1000 : Date.now()
-        }
-      })
-      .filter((c): c is CompareCommit => Boolean(c && c.sha))
-  } catch {
-    return []
   }
 }
 
@@ -13005,35 +12968,6 @@ async function runZavorthStart() {
     throw error
   }
 
-  // Developer preview mode: advances simulated boot cleanly without spawning
-  // or waiting on a local daemon, preventing timeout crashes in dev.
-  if (BOOT_FAKE_MODE) {
-    const fakeBaseUrl = DEV_SERVER || 'http://127.0.0.1:5174'
-    await advanceBootProgress('backend.resolve', 'Resolving Zavorth backend', 25)
-    await advanceBootProgress('backend.runtime', 'Zavorth runtime is ready', 60)
-    await advanceBootProgress('backend.spawn', 'Starting Zavorth backend', 85)
-    await advanceBootProgress('backend.ready', 'Zavorth backend is ready', 100)
-    updateBootProgress({
-      phase: 'backend.ready',
-      message: 'Zavorth backend is ready. Finalizing desktop startup',
-      progress: 100,
-      running: false,
-      error: null
-    })
-    backendStartFailure = null
-    return {
-      baseUrl: fakeBaseUrl,
-      mode: 'local' as const,
-      source: 'local',
-      authMode: 'token' as const,
-      token: 'fake-token',
-      profile: primaryProfileKey(),
-      wsUrl: fakeBaseUrl.replace(/^http/, 'ws') + '/api/ws?token=fake-token',
-      logs: zavorthLog.slice(-80),
-      ...getWindowState()
-    }
-  }
-
   const existingConnectionPromise = backendConnectionState.getPromise()
 
   if (existingConnectionPromise) {
@@ -17210,18 +17144,6 @@ ipcMain.handle('zavorth:readPluginSource', async (_event: unknown, filePath: unk
   }
 })
 
-ipcMain.handle('zavorth:writeFileText', async (_event: unknown, payload: unknown) => {
-  if (!payload || typeof payload !== 'object' || !('path' in payload) || typeof (payload as { path: unknown }).path !== 'string') {
-    throw new Error('Invalid file path for writing')
-  }
-  const typedPayload = payload as { path: string; text?: unknown }
-  const targetPath = path.resolve(typedPayload.path)
-  const textContent = typeof typedPayload.text === 'string' ? typedPayload.text : ''
-  await fs.promises.mkdir(path.dirname(targetPath), { recursive: true })
-  await fs.promises.writeFile(targetPath, textContent, 'utf8')
-  return { ok: true, path: targetPath }
-})
-
 ipcMain.handle('zavorth:selectPaths', async (_event, options: any = {}) => {
   const properties = options?.directories ? ['openDirectory'] : ['openFile']
 
@@ -17847,13 +17769,6 @@ ipcMain.on('ui:extension_failed', (_event, payload) => {
 })
 
 // Local filesystem + plugin-root IPC (readDir/reveal/rename/trash/…) — see fs-ipc.ts.
-registerBotsIpc({ zavorthHome: ZAVORTH_HOME })
-registerCapabilitiesIpc({ zavorthHome: ZAVORTH_HOME })
-registerLocalizationIpc({ storageDir: ZAVORTH_HOME })
-registerSessionBundleIpc({ zavorthHome: ZAVORTH_HOME })
-registerTokenomicsIpc({ zavorthHome: ZAVORTH_HOME })
-registerProviderRadarIpc({ zavorthHome: ZAVORTH_HOME })
-
 registerFsIpc({
   zavorthHome: ZAVORTH_HOME,
   readActiveDesktopProfile,

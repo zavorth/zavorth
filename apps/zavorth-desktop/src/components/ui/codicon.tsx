@@ -1,8 +1,3 @@
-/**
- * Zavorth Codicon Typography & Glyph Icon Component.
- * Integrates VS Code compatible glyphs with spin modifiers and icon adaptor utilities.
- */
-
 import type { Icon } from '@tabler/icons-react'
 import type * as React from 'react'
 
@@ -14,35 +9,24 @@ export interface CodiconProps extends React.HTMLAttributes<HTMLElement> {
   spinning?: boolean
 }
 
-export function Codicon({
-  className,
-  name,
-  size,
-  spinning = false,
-  style,
-  ...restProps
-}: CodiconProps): React.JSX.Element {
-  const dynamicStyle: React.CSSProperties = {
-    ...(size !== undefined && size !== '' ? { fontSize: size } : {}),
-    ...style
-  }
-
+export function Codicon({ className, name, size, spinning, style, ...props }: CodiconProps) {
   return (
     <i
       aria-hidden="true"
-      data-slot="codicon"
       className={cn('codicon', `codicon-${name}`, spinning && 'codicon-modifier-spin', className)}
-      style={dynamicStyle}
-      {...restProps}
+      style={{ ...(size != null && size !== '' ? { fontSize: size } : {}), ...style }}
+      {...props}
     />
   )
 }
 
-export function codiconIcon(glyphName: string): Icon {
-  const AdaptedIcon = ({ className }: { className?: string }): React.JSX.Element => (
-    <Codicon aria-hidden className={cn('leading-none', className)} name={glyphName} size="1em" />
-  )
+/** Wrap a codicon as a Tabler-shaped icon for nav rows that expect `IconComponent`. */
+export function codiconIcon(name: string): Icon {
+  function CodiconIcon({ className }: { className?: string }) {
+    return <Codicon aria-hidden className={cn('leading-none', className)} name={name} size="1em" />
+  }
 
-  AdaptedIcon.displayName = `ZavorthCodicon(${glyphName})`
-  return AdaptedIcon as unknown as Icon
+  CodiconIcon.displayName = `Codicon(${name})`
+
+  return CodiconIcon as Icon
 }

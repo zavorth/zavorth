@@ -237,8 +237,8 @@ export class ZavorthAppsSatelliteNodesService {
   }
 
   private buildHealth(): ZavorthAppsSatelliteHealth {
-    const satellitePwaReady = this.hasRepoFile('src/presentation/web-remote/web-remote.js')
-      && this.hasRepoFile('src/presentation/web-remote/web-remote.css');
+    const satellitePwaReady = this.hasRepoFile('src/presentation/web-remote/satellite.js')
+      && this.hasRepoFile('src/presentation/web-remote/satellite.css');
     const nodeHostReady = this.hasRepoFile('src/services/NodeInvokeService.ts')
       && this.hasRepoFile('src/services/NodeHeartbeatService.ts')
       && this.hasRepoFile('src/services/NodeHostCapabilityService.ts');
@@ -339,7 +339,7 @@ export class ZavorthAppsSatelliteNodesService {
   }
 
   private buildMobileSpec(): ZavorthAppsSatelliteMobileSpec {
-    const pwaReady = this.hasRepoFile('src/presentation/web-remote/web-remote.js');
+    const pwaReady = this.hasRepoFile('src/satellite/satellite.js');
     return {
       status: pwaReady ? 'spec-ready' : 'needs-configuration',
       ios: {
@@ -385,8 +385,8 @@ export class ZavorthAppsSatelliteNodesService {
       surface({
         id: 'satellite-pwa',
         label: 'Satellite PWA',
-        status: this.hasRepoFile('src/presentation/web-remote/web-remote.js') ? 'ready' : 'needs-configuration',
-        liveClaim: this.hasRepoFile('src/presentation/web-remote/web-remote.js') ? 'live-ready' : 'configurable',
+        status: this.hasRepoFile('src/satellite/satellite.js') ? 'ready' : 'needs-configuration',
+        liveClaim: this.hasRepoFile('src/satellite/satellite.js') ? 'live-ready' : 'configurable',
         capabilities: ['pairing claim', 'heartbeat', 'approval companion', 'offline queue', 'browser permissions'],
         setupCommand: 'zavorth apps --action pairing.qr --surface satellite-pwa',
         healthCommand: 'npm run satellite-device-live-plane:check --silent',

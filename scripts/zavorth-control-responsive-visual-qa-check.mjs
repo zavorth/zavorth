@@ -6,7 +6,7 @@ import { readTarget } from './lib/resolve-source.mjs';
 
 const rootDir = process.cwd();
 const files = {
-  css: 'src/presentation/zavorth-control//app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css',
+  css: 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css',
   visualQa: 'scripts/zavorth-control-visual-qa.ts',
   packageJson: 'package.json',
 };

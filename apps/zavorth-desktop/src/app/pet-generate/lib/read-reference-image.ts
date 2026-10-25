@@ -1,48 +1,49 @@
-const MAXIMUM_ALLOWED_INPUT_BYTES = 16 * 1024 * 1024
+const DEFAULT_MAX_INPUT_BYTES = 16 * 1024 * 1024
 
-function createHtmlImage(blobUrl: string): Promise<HTMLImageElement> {
-  const imageElement = new Image()
+function loadImage(url: string): Promise<HTMLImageElement> {
+  const img = new Image()
 
   return new Promise((resolve, reject) => {
-    imageElement.onload = () => resolve(imageElement)
-    imageElement.onerror = () => reject(new Error('unreadable image'))
-    imageElement.src = blobUrl
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('unreadable image'))
+    img.src = url
   })
 }
 
-/**
- * Loads an arbitrary reference image file and downsamples it into a memory-efficient
- * PNG data URL, preventing unbounded memory bloat on large source inputs.
- */
+// Read an image file as a downscaled PNG data URL. We decode from an object URL
+// (not readAsDataURL) so large files don't inflate into giant base64 strings
+// before we scale them down for generation.
 export async function readReferenceImage(
-  sourceFile: File,
-  maxDimension = 1024,
-  byteSizeLimit = MAXIMUM_ALLOWED_INPUT_BYTES
+  file: File,
+  max = 1024,
+  maxInputBytes = DEFAULT_MAX_INPUT_BYTES
 ): Promise<string> {
-  if (sourceFile.size > byteSizeLimit) {
+  if (file.size > maxInputBytes) {
     throw new Error('reference image too large')
   }
 
-  const ephemeralBlobUrl = URL.createObjectURL(sourceFile)
+  const objectUrl = URL.createObjectURL(file)
 
   try {
-    const loadedImage = await createHtmlImage(ephemeralBlobUrl)
-    const downscaleFactor = Math.min(1, maxDimension / Math.max(loadedImage.width, loadedImage.height))
-    const targetWidth = Math.max(1, Math.round(loadedImage.width * downscaleFactor))
-    const targetHeight = Math.max(1, Math.round(loadedImage.height * downscaleFactor))
+    const img = await loadImage(objectUrl)
+    const scale = Math.min(1, max / Math.max(img.width, img.height))
+    const width = Math.max(1, Math.round(img.width * scale))
+    const height = Math.max(1, Math.round(img.height * scale))
 
-    const offscreenCanvas = document.createElement('canvas')
-    offscreenCanvas.width = targetWidth
-    offscreenCanvas.height = targetHeight
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
 
-    const renderingContext = offscreenCanvas.getContext('2d')
-    if (!renderingContext) {
+    const ctx = canvas.getContext('2d')
+
+    if (!ctx) {
       throw new Error('could not create canvas context')
     }
 
-    renderingContext.drawImage(loadedImage, 0, 0, targetWidth, targetHeight)
-    return offscreenCanvas.toDataURL('image/png')
+    ctx.drawImage(img, 0, 0, width, height)
+
+    return canvas.toDataURL('image/png')
   } finally {
-    URL.revokeObjectURL(ephemeralBlobUrl)
+    URL.revokeObjectURL(objectUrl)
   }
 }

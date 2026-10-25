@@ -1,3 +1,5 @@
+import { redactSensitiveText } from '../../../security/SensitiveDataGuard.js';
+import { REDACTED_SECRET } from '../../../domain/security/SecretRedactionService.js';
 import type { ZavorthSetupStudioSnapshot } from './ZavorthSetupStudioSchema.js';
 
 export async function withTimeout<T>(operation: () => Promise<T>, timeoutMs: number): Promise<T> {
@@ -16,20 +18,26 @@ export async function withTimeout<T>(operation: () => Promise<T>, timeoutMs: num
   }
 }
 
+/**
+ * Masks everything a setup output must not carry.
+ *
+ * Two layers, each with a distinct job:
+ *
+ *   1. the values this setup flow is about to write into the environment —
+ *      they are not in the environment yet, so the central masking cannot
+ *      see them;
+ *   2. the generic secret patterns, delegated to the central redaction
+ *      service, so there is one list of secret patterns in the product
+ *      instead of one per surface.
+ */
 export function sanitizeOutput(value: string, snapshot: ZavorthSetupStudioSnapshot): string {
   let output = String(value || '');
   for (const entry of snapshot.plan.envUpdates) {
     if (entry.value && entry.value !== entry.redactedValue) {
-      output = output.split(entry.value).join('[redacted]');
+      output = output.split(entry.value).join(REDACTED_SECRET);
     }
   }
-  return output
-    .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, '[redacted]')
-    .replace(/\bhf_[A-Za-z0-9]{12,}\b/g, '[redacted]')
-    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[redacted]')
-    .replace(/\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{12,}\b/g, '[redacted]')
-    .replace(/\bxox[baprs]-[0-9A-Za-z-]{10,}\b/g, '[redacted]')
-    .replace(/\/\/[^/@\s]+:[^/@\s]+@/g, '//[redacted]:[redacted]@');
+  return redactSensitiveText(output);
 }
 
 export function orange(value: string): string {

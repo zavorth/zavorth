@@ -52,7 +52,7 @@ function ruleFilesExist() {
     'src/domain/ecosystem/skills/UniversalSkillIntakeService.ts',
     'scripts/zavorth-universal-skill-intake.ts',
     'scripts/zavorth-universal-skill-intake-check.mjs',
-    'tests/skills/UniversalSkillIntakeService.test.ts',
+    'tests/domain/ecosystem/skills/UniversalSkillIntakeService.test.ts',
     'package.json',
   ];
   const missing = files.filter((file) => !fs.existsSync(path.join(root, file)));

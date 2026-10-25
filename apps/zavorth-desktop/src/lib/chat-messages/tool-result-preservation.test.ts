@@ -1,7 +1,3 @@
-/**
- * Test suite: ToolResultPreservation
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { fromThreadMessageLike, getAutoStatus } from '@assistant-ui/core/internal'
 import { describe, expect, it } from 'vitest'
 
@@ -12,7 +8,7 @@ import { upsertToolPart } from './tool-parts'
 import type { ChatMessagePart } from './types'
 
 describe('live tool result evidence', () => {
-  it('retains every JSON value and display hints through the real runtime adapter and replay', () => {
+  it('preserves every JSON value and display hints through the real runtime adapter and replay', () => {
     const values = [
       'plain text\n',
       '',

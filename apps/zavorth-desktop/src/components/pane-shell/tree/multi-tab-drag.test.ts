@@ -1,7 +1,3 @@
-/**
- * Test suite: MultiTabDrag
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { findGroup, findGroupOfPane, group, mergeZonesWithPane, movePanes, reorderPanesInGroup, split } from './model'
@@ -31,6 +27,7 @@ describe('movePanes (multi-tab drag)', () => {
     const landed = findGroupOfPane(next, 'b')
 
     expect(landed).toMatchObject({ panes: ['b', 'c'], active: 'b' })
+    // One new zone, not one per pane: b and c share a group.
     expect(findGroupOfPane(next, 'c')).toBe(landed)
     expect(findGroup(next, 'left')).toMatchObject({ panes: ['a'] })
   })
@@ -46,16 +43,18 @@ describe('movePanes (multi-tab drag)', () => {
     expect(next).toMatchObject({ type: 'group', panes: ['x', 'a', 'b'], active: 'a' })
   })
 
-  it('maintains unchanged state when removal dissolves the target zone itself', () => {
+  it('is a no-op when removal dissolves the target zone itself', () => {
     const tree = split('row', [
       group(['a', 'b'], { active: 'a', id: 'left' }),
       group(['x'], { active: 'x', id: 'right' })
     ])
 
+    // Dropping right's only pane (as part of a block) "into right" — the
+    // target vanishes with the removal, so nothing moves.
     expect(movePanes(tree, ['x', 'a'], { groupId: 'right', pos: 'center' }, 'x')).toBe(tree)
   })
 
-  it('defaults to single-pane semantics for a one-id block', () => {
+  it('falls back to single-pane semantics for a one-id block', () => {
     const tree = split('row', [
       group(['a', 'b'], { active: 'a', id: 'left' }),
       group(['x'], { active: 'x', id: 'right' })
@@ -71,6 +70,7 @@ describe('reorderPanesInGroup (block reorder)', () => {
   it('moves a selection as one unit, preserving its internal order', () => {
     const tree = group(['a', 'b', 'c', 'd'], { active: 'a', id: 'g' })
 
+    // [a, c] to the end: index 2 among the remaining [b, d].
     expect(reorderPanesInGroup(tree, 'g', ['a', 'c'], 2)).toMatchObject({ panes: ['b', 'd', 'a', 'c'] })
   })
 
@@ -93,7 +93,7 @@ describe('mergeZonesWithPane with a multi-tab block', () => {
     expect(next).toMatchObject({ type: 'group', panes: ['a', 'b', 'x', 'y'] })
   })
 
-  it('resolves null for a non-rectangular span (caller defaults to a single-zone drop)', () => {
+  it('returns null for a non-rectangular span (caller falls back to a single-zone drop)', () => {
     const tree = split('row', [
       group(['a', 'b'], { active: 'a', id: 'left' }),
       group(['x'], { active: 'x', id: 'mid' }),
@@ -124,18 +124,22 @@ describe('tab selection (Chrome grammar)', () => {
 
     expect(selectionFor('g', order, 'b')).toEqual(['a', 'b', 'c'])
 
+    // Anchor holds at a (Chrome): re-ranging to d replaces, not extends.
     selectTabRange('g', order, 'd', 'a')
 
     expect(selectionFor('g', order, 'd')).toEqual(['a', 'b', 'c', 'd'])
   })
 
-  it('selectionFor answers null for an unselected pressed tab and discards stale ids', () => {
+  it('selectionFor answers null for an unselected pressed tab and drops stale ids', () => {
     clearTabSelection()
     toggleTabSelected('g', 'b', 'a')
     toggleTabSelected('g', 'c', 'a')
 
+    // Pressed tab outside the selection = single-tab drag.
     expect(selectionFor('g', ['a', 'b', 'c', 'd'], 'd')).toBeNull()
+    // 'a' closed since: it silently falls out, strip order preserved.
     expect(selectionFor('g', ['b', 'c', 'd'], 'b')).toEqual(['b', 'c'])
+    // Another zone never sees it.
     expect(selectionFor('other', ['b', 'c'], 'b')).toBeNull()
 
     clearTabSelection()

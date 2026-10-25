@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { useState, type ReactElement } from 'react'
+import { useState } from 'react'
 
 import { requestComposerSubmit } from '@/app/chat/composer/focus'
 import { Button } from '@/components/ui/button'
@@ -26,119 +26,133 @@ import {
   generateCommitMessage
 } from '@/store/review'
 
-const ACTION_ICON_SIZE = '0.85rem'
+// One size for every glyph in the bar so the row reads as a set of peers.
+const ICON = '0.85rem'
 
-export function ReviewShipBar(): ReactElement | null {
+// The commit / push / PR action bar at the bottom of the review pane. Supports
+// both paths: the user drives it directly, OR hands the whole thing to the agent
+// with one click (requestComposerSubmit sends it a task through the composer).
+export function ReviewShipBar() {
   const { t } = useI18n()
-  const codingTranslations = t.statusStack.coding
-  const modifiedFiles = useStore($reviewFiles)
-  const shipInfo = useStore($reviewShipInfo)
-  const activeScopeTarget = useStore($reviewScopeTarget)
-  const isShipBusy = useStore($reviewShipBusy)
-  const isGeneratingMessage = useStore($reviewCommitMsgBusy)
-  const defaultCommitAction = useStore($reviewCommitDefault)
-  const [commitMessageText, setCommitMessageText] = useState('')
-  const pullRequestActionLabel = shipInfo.pr?.url ? codingTranslations.openPr : codingTranslations.createPr
+  const c = t.statusStack.coding
+  const files = useStore($reviewFiles)
+  const ship = useStore($reviewShipInfo)
+  const scopeTarget = useStore($reviewScopeTarget)
+  const busy = useStore($reviewShipBusy)
+  const generating = useStore($reviewCommitMsgBusy)
+  const commitDefault = useStore($reviewCommitDefault)
+  const [message, setMessage] = useState('')
+  const prLabel = ship.pr?.url ? c.openPr : c.createPr
 
-  const hasModifiedFiles = modifiedFiles.length > 0
-  const canExecuteCommit = hasModifiedFiles && commitMessageText.trim().length > 0 && !isShipBusy
-  const canTriggerGenerate = hasModifiedFiles && !isGeneratingMessage && !isShipBusy
+  const hasFiles = files.length > 0
+  const canCommit = hasFiles && message.trim().length > 0 && !busy
+  const canGenerate = hasFiles && !generating && !busy
 
-  if (!hasModifiedFiles) {
+  // Nothing to commit → no ship bar at all; the pane just shows the tree /
+  // "No changes" state.
+  if (!hasFiles) {
     return null
   }
 
-  const handleCommitExecution = (action: CommitAction) => {
-    if (!canExecuteCommit) {
+  const runCommit = (action: CommitAction) => {
+    if (!canCommit) {
       return
     }
 
-    void commitChanges(commitMessageText, { push: action === 'commitPush' })
-      .then(() => setCommitMessageText(''))
-      .catch(err => notifyError(err, codingTranslations.commit))
+    void commitChanges(message, { push: action === 'commitPush' })
+      .then(() => setMessage(''))
+      .catch(err => notifyError(err, c.commit))
   }
 
-  const handleGenerateCommit = () => {
-    if (!canTriggerGenerate) {
+  // Draft the commit message off-thread (VS Code style); pass the current text
+  // so a re-press regenerates instead of returning the same thing.
+  const runGenerate = () => {
+    if (!canGenerate) {
       return
     }
 
-    void generateCommitMessage(commitMessageText)
-      .then(generatedText => generatedText && setCommitMessageText(generatedText))
-      .catch(err => notifyError(err, codingTranslations.generateCommitMessage))
+    void generateCommitMessage(message)
+      .then(text => text && setMessage(text))
+      .catch(err => notifyError(err, c.generateCommitMessage))
   }
 
   return (
     <div className="flex shrink-0 flex-col gap-1.5 p-2" data-suppress-pane-reveal-side="">
+      {/* Auto-growing message field (CSS field-sizing); generate/stop action
+          fills the right edge on one row, then sticks to the top as it grows. */}
       <div className="relative">
         <Textarea
           className="field-sizing-content max-h-40 min-h-0 resize-none pr-9"
-          disabled={isGeneratingMessage}
-          onChange={event => setCommitMessageText(event.target.value)}
+          disabled={generating}
+          onChange={event => setMessage(event.target.value)}
           onKeyDown={event => {
             if ((event.metaKey || event.ctrlKey) && isSubmitEnter(event)) {
               event.preventDefault()
-              handleCommitExecution(defaultCommitAction)
+              runCommit(commitDefault)
             }
           }}
-          placeholder={codingTranslations.commitPlaceholder(formatCombo('mod+enter'))}
+          placeholder={c.commitPlaceholder(formatCombo('mod+enter'))}
           rows={1}
           size="sm"
-          value={commitMessageText}
+          value={message}
         />
         <GenerateButton
           className="absolute top-px right-px h-6 w-8 rounded-l-none rounded-r-[2px]"
-          disabled={!canTriggerGenerate}
-          generating={isGeneratingMessage}
-          generatingLabel={codingTranslations.stopGenerating}
-          iconSize={ACTION_ICON_SIZE}
-          label={codingTranslations.generateCommitMessage}
+          disabled={!canGenerate}
+          generating={generating}
+          generatingLabel={c.stopGenerating}
+          iconSize={ICON}
+          label={c.generateCommitMessage}
           onCancel={cancelCommitMessage}
-          onGenerate={handleGenerateCommit}
+          onGenerate={runGenerate}
         />
       </div>
 
+      {/* Commit split (VS Code style). */}
       <div className="flex min-w-0">
         <SplitButton
           actions={[
-            { id: 'commit', label: codingTranslations.commit },
-            { id: 'commitPush', label: codingTranslations.commitAndPush }
+            { id: 'commit', label: c.commit },
+            { id: 'commitPush', label: c.commitAndPush }
           ]}
           className="min-w-0 flex-1"
-          disabled={!canExecuteCommit}
-          onTrigger={id => handleCommitExecution(id as CommitAction)}
+          disabled={!canCommit}
+          onTrigger={id => runCommit(id as CommitAction)}
           onValueChange={id => $reviewCommitDefault.set(id as CommitAction)}
-          primaryIcon={<Codicon name="check" size={ACTION_ICON_SIZE} />}
-          value={defaultCommitAction}
+          primaryIcon={<Codicon name="check" size={ICON} />}
+          value={commitDefault}
           variant="default"
         />
       </div>
 
+      {/* Hand it to the agent (one click sends a commit+PR task to the composer).
+          The PR button floats on the right (out of flow) so the label centers on
+          the whole bar; px-7 reserves the icon's width on both sides. */}
       <div className="relative flex min-w-0 items-center">
         <Button
           className="min-w-0 flex-1 justify-center px-7 text-[0.7rem] text-muted-foreground/85 hover:text-foreground"
-          disabled={!hasModifiedFiles}
+          disabled={!hasFiles}
           onClick={() => {
-            if (!requestComposerSubmit(codingTranslations.agentShipPrompt, { target: activeScopeTarget })) {
-              notifyError(new Error(codingTranslations.agentShipUnavailable), codingTranslations.agentShip)
+            if (!requestComposerSubmit(c.agentShipPrompt, { target: scopeTarget })) {
+              notifyError(new Error(c.agentShipUnavailable), c.agentShip)
             }
           }}
           size="sm"
           variant="ghost"
         >
-          <span className="truncate underline underline-offset-2">{codingTranslations.agentShip}</span>
+          <span className="truncate underline underline-offset-2">{c.agentShip}</span>
         </Button>
-        <Tip label={shipInfo.ghReady ? pullRequestActionLabel : codingTranslations.ghMissing}>
+        <Tip label={ship.ghReady ? prLabel : c.ghMissing}>
           <span className="absolute inset-y-0 right-0 flex items-center">
             <Button
-              aria-label={pullRequestActionLabel}
+              aria-label={prLabel}
               className="size-7 text-muted-foreground/80 hover:text-foreground"
-              disabled={!shipInfo.ghReady || isShipBusy}
-              onClick={() => void createOrOpenPr().catch(err => notifyError(err, pullRequestActionLabel))}
+              disabled={!ship.ghReady || busy}
+              onClick={() => void createOrOpenPr().catch(err => notifyError(err, prLabel))}
               size="icon-xs"
               variant="ghost"
             >
-              <Codicon name="git-pull-request" size={ACTION_ICON_SIZE} />
+              <Codicon name="git-pull-request" size={ICON} />
             </Button>
           </span>
         </Tip>

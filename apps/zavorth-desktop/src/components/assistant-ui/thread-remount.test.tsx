@@ -1,7 +1,3 @@
-/**
- * Test suite: ThreadRemount
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { AssistantRuntimeProvider, type ThreadMessage, useExternalStoreRuntime } from '@assistant-ui/react'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
@@ -58,6 +54,12 @@ function Harness({
 }
 
 describe('thread message mount stability', () => {
+  // Regression: the desktop controller re-renders every 15s (status
+  // snapshot poll) and used to pass freshly-created callbacks down to
+  // <Thread/>. Those callbacks were deps of the `messageComponents`
+  // useMemo, so new component *types* were created each poll and React
+  // unmounted/remounted every visible message — shiki re-highlighted
+  // code blocks and the whole thread visibly jumped.
   it('keeps message DOM nodes mounted when callback props get new identities', async () => {
     const { rerender } = render(<Harness onBranchInNewChat={() => {}} onCancel={() => {}} />)
 
@@ -69,6 +71,8 @@ describe('thread message mount stability', () => {
     const assistantBefore = screen.getByText('stable assistant reply')
     const userBefore = screen.getByText('hello from the user')
 
+    // Same data, new callback identities — exactly what a parent
+    // re-render driven by an unrelated state update produces.
     await act(async () => {
       rerender(<Harness onBranchInNewChat={() => {}} onCancel={() => {}} />)
     })

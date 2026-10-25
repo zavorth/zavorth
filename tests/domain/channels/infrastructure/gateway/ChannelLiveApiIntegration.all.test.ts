@@ -1,12 +1,11 @@
 import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory';
 import { ChannelLiveTransportRegistry } from '../../../../../src/gateways/ChannelLiveTransportRegistry';
 import { GatewayEventBus } from '../../../../../src/gateways/events/GatewayEventBus.js';
-import { ChannelPolicyManager } from '../../../../../src/domain/channels/application/policies/ChannelPolicyManager';
+import { ChannelPolicyManager } from '../../../../../src/channels/policies/ChannelPolicyManager';
 import type { WebhookGateway } from '../../../../../src/gateways/WebhookGateway';
 import { config } from '../../../../../src/config/index';
 import path from 'node:path';
 import os from 'node:os';
-import './helpers/loadAllChannelPlugins.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -230,7 +229,7 @@ describe('Channel live API integration (all factory channels)', () => {
       });
 
       try {
-        const gateway = ChannelGatewayFactory.createGateway(id, {
+        const gateway = ChannelGatewayFactory.createFromId(id, {
           eventBus: new GatewayEventBus(),
           policyManager: openPolicy(),
           fetchImpl: asPartial(fetchImpl),
@@ -285,7 +284,7 @@ describe('Channel live API integration (all factory channels)', () => {
   it('email densified path queues without raw SMTP network', async () => {
     const restore = injectCredentials('email');
     try {
-      const gateway = ChannelGatewayFactory.createGateway('email', {
+      const gateway = ChannelGatewayFactory.createFromId('email', {
         eventBus: new GatewayEventBus(),
         policyManager: openPolicy(),
         fetchImpl: asPartial(jest.fn(async () => new Response('should-not-be-called', { status: 500 }))),

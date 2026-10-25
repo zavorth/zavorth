@@ -70,9 +70,11 @@ describe('ZavorthBridgeMobileAccessService', () => {
           },
           initialStatus: {
             sidecar: { ready: false },
+            remoteMode: { active: false },
           },
           finalStatus: {
             sidecar: { ready: true },
+            remoteMode: { active: true },
             access: {
               readyForRemoteUse: true,
               protectedByPassword: true,
@@ -127,9 +129,11 @@ describe('ZavorthBridgeMobileAccessService', () => {
           },
           initialStatus: {
             sidecar: { ready: false },
+            remoteMode: { active: false },
           },
           finalStatus: {
             sidecar: { ready: false },
+            remoteMode: { active: false },
             access: {
               readyForRemoteUse: false,
               protectedByPassword: false,
@@ -165,10 +169,12 @@ describe('ZavorthBridgeMobileAccessService', () => {
       baseUrl: 'http://127.0.0.1:4747',
       requiresPassword: false,
       startedSidecar: true,
+      activatedRemoteMode: true,
       startedPublicTunnel: true,
     });
 
     const stopSidecar = jest.fn(async () => undefined);
+    const restoreRemoteMode = jest.fn(async () => ({ ok: true, active: false, changed: true, message: 'restored' }));
     const stopPublicTunnel = jest.fn(async () => undefined);
     const service = new ZavorthBridgeMobileAccessService({
       leaseService,
@@ -181,6 +187,9 @@ describe('ZavorthBridgeMobileAccessService', () => {
       publicTunnelService: asPartial({
         ensureStarted: jest.fn(),
         stop: stopPublicTunnel,
+      }),
+      remoteModeManager: asPartial({
+        restore: restoreRemoteMode,
       }),
       nativeService: asPartial({
         getStatus: jest.fn(async () => ({
@@ -200,6 +209,7 @@ describe('ZavorthBridgeMobileAccessService', () => {
 
     expect(stopSidecar).toHaveBeenCalled();
     expect(stopPublicTunnel).toHaveBeenCalled();
+    expect(restoreRemoteMode).toHaveBeenCalled();
     expect(result.state).toBe('stopped');
     expect(result.lease.active).toBe(false);
     expect(result.lease.status).toBe('revoked');
@@ -272,9 +282,11 @@ describe('ZavorthBridgeMobileAccessService', () => {
           playbook: { manualSteps: [] },
           initialStatus: {
             sidecar: { ready: true },
+            remoteMode: { active: true },
           },
           finalStatus: {
             sidecar: { ready: true },
+            remoteMode: { active: true },
             access: {
               readyForRemoteUse: true,
               protectedByPassword: false,

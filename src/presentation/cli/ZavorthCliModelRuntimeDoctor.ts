@@ -7,6 +7,7 @@
  */
 
 import { ModelRuntimeDiagnosticsService } from '../../../src/domain/providers/infrastructure/llm/ModelRuntimeDiagnosticsService.js';
+import { renderModelRuntimeDiagnosticsReport } from './doctor/ModelRuntimeDiagnosticsReport.js';
 import type { RuntimeRouteInput } from '../../contracts/runtime/model/index.js';
 
 function parseProviderModel(args: string[]): RuntimeRouteInput | undefined {
@@ -21,17 +22,25 @@ function parseProviderModel(args: string[]): RuntimeRouteInput | undefined {
   };
 }
 
+/**
+ * Prints the secret-free snapshot of the canonical model runtime: route,
+ * capabilities, circuit breakers, telemetry and per-surface connectivity.
+ * The report text is composed by the presentation layer, so it reads in the
+ * operator's language and explains route failures through the unified
+ * failure presentation.
+ */
 export function runModelRuntimeDoctor(
   rawArgs: string[] = [],
   diagnostics: ModelRuntimeDiagnosticsService = new ModelRuntimeDiagnosticsService(),
 ): number {
   const json = rawArgs.includes('--json');
   const input = parseProviderModel(rawArgs);
+  const snapshot = diagnostics.snapshot(input);
 
   if (json) {
-    console.log(JSON.stringify(diagnostics.snapshot(input), null, 2));
+    console.log(JSON.stringify(snapshot, null, 2));
   } else {
-    console.log(diagnostics.renderText(input));
+    console.log(renderModelRuntimeDiagnosticsReport(snapshot));
   }
   return diagnostics.describeRoute(input).ok ? 0 : 1;
 }

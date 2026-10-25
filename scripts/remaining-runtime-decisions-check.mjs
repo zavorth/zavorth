@@ -58,7 +58,7 @@ const rules = [
     id: 'remaining-runtime-tlon-closure',
     label: 'TLON is closed as a local bridge route',
     target: 'Channel Mesh exposes TLON through the governed local bridge route',
-    files: ['src/services/ChannelMeshConsistencyService.ts'],
+    files: ['src/domain/channels/application/mesh/ChannelMeshConsistencyService.ts'],
     needles: ['local-bridge', "'tlon'", '_PAIRING_REF'],
   }),
   ruleContainsAll({
@@ -85,7 +85,7 @@ const rules = [
     id: 'remaining-runtime-satellite-wrapper-closure',
     label: 'Satellite native wrapper decision is signed',
     target: 'Satellite consistency records PWA-first as the signed wrapper strategy',
-    files: ['src/services/SatelliteAppConsistencyService.ts'],
+    files: ['src/services/WebRemoteAppConsistencyService.ts'],
     needles: ['PWA-first is signed', 'nativeWrapperDecision', 'required: false'],
   }),
   ruleContainsAll({

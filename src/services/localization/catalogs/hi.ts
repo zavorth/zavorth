@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const hi: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Zavorth चैनल",
+    "envReadiness": "पर्यावरण तैयारी (टोकन मौजूद, मान छिपे हुए):",
+    "nextSteps": "अगले कदम:",
+    "tokenEnvSet": "टोकन एनवी सेट",
+    "notSet": "सेट नहीं",
+    "channelManifests": "क्षमता मैनिफेस्ट (चैनल-टैग):",
+    "noChannelManifests": "कोई चैनल-टैग क्षमता मैनिफेस्ट नहीं मिला।",
+    "tagline": "स्थानीय-प्रथम शासित AI एजेंट रनटाइम",
+    "usage": "उपयोग:",
+    "usageHome": "उत्पाद होम (ऑफ़लाइन)",
+    "usageCapability": "क्षमता चलाएँ",
+    "usageCode": "Code TUI खोलें",
+    "usageHelp": "यह स्क्रीन",
+    "usageVersion": "संस्करण प्रिंट करें",
+    "quickStart": "त्वरित शुरुआत:",
+    "qsDoctor": "टर्मिनल तैयारी का निदान करें",
+    "qsSetup": "प्रोवाइडर और ट्रस्ट कॉन्फ़िगर करें",
+    "qsStart": "शासित रनटाइम प्रारंभ करें",
+    "qsProviders": "प्रोवाइडर स्थिति",
+    "qsHome": "संक्षिप्त स्थिति और अगला कदम",
+    "qsCapabilities": "पूर्ण कमांड सूची",
+    "codeTui": "Code TUI:",
+    "codeShell": "कोडिंग शेल (इंटरैक्टिव)",
+    "codeVersion": "Code TUI संस्करण",
+    "commands": "कमांड:",
+    "moreCount": "+{count} और",
+    "more": "अधिक: zavorth capabilities",
+    "panelHelp": "Zavorth सहायता"
+  },
   "common": {
     "save": "सहेजें",
     "saving": "सहेजा जा रहा है...",
@@ -337,8 +367,7 @@ export const hi: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ स्थायी रूप से स्वीकृति दें"
         },
         "reject": "✗ अस्वीकार करें"
-      },
-      "queueTitle": "पेंडिंग मंजूरी ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -359,207 +388,8 @@ export const hi: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "गहन सत्यापन ने {path} के लिए परिवर्तन को अवरुद्ध कर दिया।",
         "inform_goal": "वह लक्ष्य बताएँ जिसे आप selfmod से प्राप्त करना चाहते हैं।",
         "no_safe_files": "इस लक्ष्य के लिए संशोधित करने हेतु कोई सुरक्षित फ़ाइलें नहीं मिलीं।",
-        "no_registry": "पूर्वावलोकन रिकॉर्ड किया गया। इस रनटाइम का कोई केंद्रीय मंजूरी रजिस्ट्री नहीं है, इसलिए यह निर्धारित करने के लिए कुछ भी नहीं है।"
+        "no_registry": "पूर्वावलोकन दर्ज किया गया। इस रनटाइम में कोई केंद्रीय अनुमोदन रजिस्टरी नहीं है, इसलिए यहाँ निर्णय लेने के लिए कुछ नहीं है।"
       }
-    }
-  },
-  "native": {
-    "tagline": "स्थानीय-प्रथम शासित AI एजेंट रनटाइम",
-    "usage": "उपयोग:",
-    "usageHome": "उत्पाद होम (ऑफलाइन)",
-    "usageCapability": "क्षमता चलाएँ",
-    "usageCode": "Code TUI खोलें",
-    "usageHelp": "यह स्क्रीन",
-    "usageVersion": "संस्करण प्रिंट करें",
-    "quickStart": "त्वरित शुरुआत:",
-    "qsDoctor": "टर्मिनल तैयारी का निदान करें",
-    "qsSetup": "प्रदाताओं को कॉन्फ़िगर करें और भरोसा करें",
-    "qsStart": "शासित रनटाइम प्रारंभ करें",
-    "qsProviders": "प्रदाता स्थिति",
-    "qsHome": "संक्षिप्त स्थिति और अगला कदम",
-    "qsCapabilities": "पूर्ण कमांड सूची",
-    "codeShell": "कोडिंग शेल (इंटरैक्टिव)",
-    "codeVersion": "कोड TUI संस्करण",
-    "commands": "कमांड:",
-    "moreCount": "+{count} अधिक",
-    "more": "अधिक: zavorth क्षमताएं",
-    "panelHelp": "Zavorth सहायता",
-    "panelChannels": "Zavorth चैनल",
-    "envReadiness": "पर्यावरण तैयारी (टोकन उपस्थित, मान छिपे हुए):",
-    "nextSteps": "अगला:",
-    "tokenEnvSet": "टोकन एनवी सेट",
-    "notSet": "सेट नहीं",
-    "channelManifests": "क्षमता मैनिफेस्ट (channel-tagged):",
-    "noChannelManifests": "कोई channel-tagged क्षमता मैनिफेस्ट नहीं मिला।",
-    "codeTui": "कोड TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "संक्षिप्त स्थिति और अगला कदम"
-    },
-    "chat": {
-      "description": "एजेंट से चैट करें"
-    },
-    "channels": {
-      "description": "जुड़े चैनल",
-      "pair": "चैनल पेयर करें",
-      "status": "चैनल स्थिति",
-      "doctor": "चैनल निदान",
-      "message": "चैनल संदेश भेजें",
-      "webhooks": "चैनल वेबहुक",
-      "gateway": "चैनल गेटवे"
-    },
-    "memory": {
-      "description": "मेमोरी प्लेन",
-      "search": "मेमोरी खोजें"
-    },
-    "install": {
-      "description": "ऐड-ऑन इंस्टॉल करें",
-      "plugins": "प्लगइन प्रबंधन",
-      "skills": "कौशल प्रबंधन",
-      "packages": "पैकेज प्रबंधन",
-      "browse": "ऐड-ऑन ब्राउज़ करें"
-    },
-    "daemon": {
-      "description": "डेमॉन जीवनचक्र",
-      "start": "डेमॉन शुरू करें",
-      "stop": "डेमॉन रोकें",
-      "status": "डेमॉन स्थिति",
-      "deploy": "डेमॉन तैनात करें"
-    },
-    "doctor": {
-      "description": "सिस्टम निदान",
-      "explain": "जांच समझाएँ",
-      "dns": "DNS जांच",
-      "proxy": "प्रॉक्सी जांच"
-    },
-    "tasks": {
-      "description": "कार्य और स्वचालन",
-      "board": "टास्क बोर्ड",
-      "workflows": "वर्कफ़्लो",
-      "goals": "लक्ष्य",
-      "cron": "निर्धारित कार्य",
-      "swarm": "समानांतर कार्य"
-    },
-    "config": {
-      "description": "कॉन्फ़िगरेशन",
-      "setup": "निर्देशित सेटअप",
-      "locale": "भाषा सेटिंग्स",
-      "skin": "रूप",
-      "rules": "नियम"
-    },
-    "security": {
-      "description": "सुरक्षा",
-      "secrets": "सीक्रेट",
-      "sandbox": "सैंडबॉक्स",
-      "pairing": "पेयरिंग",
-      "qr": "QR कोड"
-    },
-    "network": {
-      "description": "नेटवर्क",
-      "nodes": "मेश नोड्स",
-      "satellite": "सैटेलाइट"
-    },
-    "docs": {
-      "description": "दस्तावेज़ीकरण"
-    },
-    "backup": {
-      "description": "बैकअप",
-      "reset": "स्थिति रीसेट करें"
-    },
-    "help": {
-      "description": "कमांड सहायता"
-    },
-    "version": {
-      "description": "उत्पाद संस्करण"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "मुख्य",
-        "channels": "चैनल",
-        "runtime": "रनटाइम",
-        "plugins": "प्लगइन्स",
-        "system": "सिस्टम",
-        "operations": "संचालन",
-        "config": "कॉन्फ़िगरेशन",
-        "security": "सुरक्षा"
-      }
-    },
-    "shell": {
-      "placeholder": "Zavorth से पूछें",
-      "multilineHint": "नई पंक्ति के लिए Shift+Enter",
-      "dailyHint": "Enter भेजता है। Shift+Enter पंक्ति जोड़ता है। / कमांड खोलता है। v आवाज़ बदलता है।",
-      "opsHint": "Tab सेक्शन बदलता है। a अनुमोदन करता है। r अस्वीकार करता है। d स्थगित करता है। Ctrl+C सुरक्षित रूप से बाधित करता है।",
-      "section": {
-        "chat": "चैट",
-        "approvals": "अनुमोदन",
-        "diffs": "डिफ़",
-        "tasks": "कार्य",
-        "memory": "मेमोरी",
-        "providers": "प्रोवाइडर",
-        "channels": "चैनल",
-        "voice": "आवाज़",
-        "sandbox": "सैंडबॉक्स",
-        "logs": "लॉग"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "कार्य खोजें",
-          "preview": "कार्य प्रीव्यू"
-        },
-        "approvals": {
-          "open": "अनुमोदन समीक्षा"
-        },
-        "diff": {
-          "open": "डिफ़ खोलें"
-        },
-        "ide": {
-          "open": "एडिटर में खोलें"
-        },
-        "providers": {
-          "pick": "मॉडल चुनें"
-        },
-        "sandbox": {
-          "status": "सैंडबॉक्स स्थिति"
-        },
-        "satellite": {
-          "foundation": "डिवाइस नींव जांचें"
-        },
-        "swarm": {
-          "cloud-pool": "स्वार्म क्लाउड पूल जांचें",
-          "configure": "स्वार्म रन कॉन्फ़िगर करें",
-          "plan": "समानांतर कार्य योजना बनाएँ"
-        },
-        "voice": {
-          "toggle": "वॉइस वेक टॉगल करें"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "इंटरैक्टिव चैट सत्र एजेंट रनटाइम द्वारा शुरू किया जाता है।",
-      "chatHint": "टर्मिनल चैट सतह शुरू करने के लिए `zavorth chat` चलाएँ।",
-      "channelsStatus": "चैनल सूची नेटिव `zavorth channels` पथ से प्रदान की जाती है।",
-      "channelsHint": "चैनल पेयर करने के लिए `zavorth channels <name> pair` चलाएँ।",
-      "memoryHint": "मेमोरी खोज और निरीक्षण mnemos सेवा द्वारा किया जाता है।",
-      "installHint": "ऐड-ऑन प्रबंधन के लिए `zavorth install plugins` या `zavorth install skills` चलाएँ।",
-      "daemonStatus": "डेमॉन जीवनचक्र नेटिव `zavorth daemon` पथ से प्रदान किया जाता है।",
-      "daemonHint": "24/7 रनटाइम शुरू करने के लिए `zavorth daemon start` चलाएँ।",
-      "doctorStatus": "पूर्ण सिस्टम निदान नेटिव `zavorth doctor` पथ से प्रदान किया जाता है।",
-      "doctorHint": "स्वास्थ्य, नेटवर्क और डेटाबेस जांच के लिए `zavorth doctor` चलाएँ।",
-      "tasksHint": "टास्क बोर्ड, वर्कफ़्लो, लक्ष्य और cron यहाँ प्रबंधित हैं।",
-      "configHint": "निर्देशित विज़ार्ड के लिए `zavorth config setup` चलाएँ।",
-      "securityStatus": "वॉल्ट और सैंडबॉक्स स्थिति नेटिव सुरक्षा पथ्स से प्रदान की जाती है।",
-      "securityHint": "लाइव स्थिति के लिए `zavorth secrets` या `zavorth sandbox` चलाएँ।",
-      "networkHint": "मेश नोड्स, सैटेलाइट और DNS यहाँ जांचे जाते हैं।",
-      "docsHint": "दस्तावेज़ निर्माण docs सेवा द्वारा किया जाता है।",
-      "backupHint": "स्नैपशॉट बनाने के लिए `zavorth backup create` चलाएँ।",
-      "helpHint": "`zavorth <command>` चलाएँ या चैट में / दबाएँ।",
-      "versionStatus": "उत्पाद संस्करण नेटिव `zavorth --version` पथ से रिपोर्ट किया जाता है।",
-      "versionHint": "पूर्ण सिस्टम निदान के लिए `zavorth doctor` चलाएँ।"
     }
   }
 });

@@ -5,8 +5,8 @@ import {
   buildInboundChannelEvent,
   extractChannelMeshReplyEditEvent,
   extractChannelMeshReplyEvent,
-} from '../../../../../src/domain/channels/domain/contracts/ChannelMessageContract.js';
-import { ChannelPolicyManager } from '../../../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
+} from '../../../../../src/channels/contracts/ChannelMessageContract.js';
+import { ChannelPolicyManager } from '../../../../../src/channels/policies/ChannelPolicyManager.js';
 import {
   registerSurfaceProfile,
   resetSurfaceProfileRegistryForTests,

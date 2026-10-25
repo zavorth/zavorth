@@ -20,9 +20,14 @@ import type {
 import {
   replyWorkflowOperationalSurfaceResponse,
   replyWorkflowStageSurfaceResponse,
-} from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramWorkflowSurfaceResponses.js';
+} from '../../../../../../src/domain/channels/infrastructure/transports/telegram/TelegramWorkflowSurfaceResponses.js';
 
-import { asErrorLike } from '../../../../../../src/utils/errorLike';
+import { classifyFailurePresentation } from '../../../../../../src/domain/surface/application/failure-presentation/classifyFailurePresentation.js';
+import {
+  composeFailurePresentation,
+  composeResetsAtLine,
+  failurePresentationLabel,
+} from '../../../../../../src/domain/surface/application/failure-presentation/FailurePresentationService.js';
 
 export class MultiAgentPipeline {
   private readonly executionGateway: PipelineGateway;
@@ -123,7 +128,24 @@ export class MultiAgentPipeline {
       const run = this.workflowRuns.createRun(workflow, objective, workspace, phases, workspaceContext, options);
       await ctx.reply(this.presentation.formatWorkflowIntro(workflow, objective, workspace, phases, run, workspaceContext));
       await this.runner.continueWorkflow(ctx, run, phases, 0, [], workspaceContext);
-    } catch (error: unknown) { const err = asErrorLike(error); await ctx.reply(`Workflow interrupted.\n\nReason: ${err.message}`);
+    } catch (error: unknown) {
+      // Phase U4: never expose err.message to the chat — compose the unified
+      // failure descriptor into localized copy instead.
+      const presentation = classifyFailurePresentation({ error });
+      const composed = composeFailurePresentation(presentation);
+      const resetsAtLine = composeResetsAtLine(presentation);
+      const lines = [
+        'Workflow interrupted.',
+        `Reason: ${composed.whatHappened}`,
+        `${failurePresentationLabel('likelyCause')}: ${composed.likelyCause}`,
+        `${failurePresentationLabel('nextStep')}: ${composed.nextStep}`,
+        ...(composed.tryCommands.length > 0
+          ? [`${failurePresentationLabel('try')}: ${composed.tryCommands.join(' | ')}`]
+          : []),
+        ...(resetsAtLine ? [resetsAtLine] : []),
+        presentation.reference ? [`Reference: ${presentation.reference}`] : [],
+      ];
+      await ctx.reply(lines.join('\n\n'));
     }
   }
 

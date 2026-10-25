@@ -2,7 +2,7 @@ import {
   ZAVORTH_UX_ROLLOUT_EVIDENCE_CANARY_CONTRACT_VERSION,
   type ZavorthUxRolloutEvidenceInput,
 } from '../../../src/contracts/ZavorthUxRolloutEvidenceCanaryContract.js';
-import { ZavorthUxRolloutEvidenceCanaryService } from '../../../src/domain/governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService';
+import { ZavorthUxRolloutEvidenceCanaryService } from '../../../src/services/ZavorthUxRolloutEvidenceCanaryService.js';
 import type { ZavorthOperationalRolloutEvalSnapshot } from '../../../src/contracts/ZavorthOperationalRolloutEvalContract.js';
 
 describe('ZavorthUxRolloutEvidenceCanaryService', () => {

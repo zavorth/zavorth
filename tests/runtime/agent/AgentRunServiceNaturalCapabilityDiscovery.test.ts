@@ -80,9 +80,7 @@ describe('AgentRunService Natural Capability Discovery', () => {
     expect(result.run.status).toBe('completed');
     expect(result.run.metadata.naturalCapabilityDiscovery).toEqual(
       expect.objectContaining({
-        // The category label belongs to the discovery classifier (the selfmod
-        // lane retrained it); the invariant is the read-only read hint.
-        intentCategory: expect.any(String),
+        intentCategory: 'workspace-inspection',
         recommendedToolNames: expect.arrayContaining(['read_file']),
       }),
     );

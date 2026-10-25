@@ -1,7 +1,3 @@
-/**
- * Test suite: Utils
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import type { GatewayEventPayload } from '@/lib/chat-messages'
@@ -17,7 +13,7 @@ import {
 const payload = (over: Record<string, unknown>): GatewayEventPayload => over as GatewayEventPayload
 
 describe('completionErrorText', () => {
-  it('flags provider/HTTP/retry failures, disregards normal text', () => {
+  it('flags provider/HTTP/retry failures, ignores normal text', () => {
     expect(completionErrorText('API call failed after 3 retries: boom')).toMatch(/^API call failed/)
     expect(completionErrorText('HTTP 500 upstream')).toMatch(/^HTTP 500/)
     expect(completionErrorText('Gateway error: nope')).toMatch(/^Gateway error/)
@@ -46,7 +42,7 @@ describe('sessionInfoStatePatch / hasSessionInfoStatePatch', () => {
 })
 
 describe('delegateTaskPayloads', () => {
-  it('resolves [] for non-delegate events', () => {
+  it('returns [] for non-delegate events', () => {
     expect(delegateTaskPayloads(payload({ name: 'web_search' }), 'running')).toEqual([])
   })
 

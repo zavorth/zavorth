@@ -3,7 +3,7 @@ import {
 } from '../../../../../src/domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import {
   ChannelCapabilityEvidenceStore,
-} from '../../../../../src/domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
+} from '../../../../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
 import {
   SurfaceAffordancePortRegistry,
   type SurfaceReactionPort,

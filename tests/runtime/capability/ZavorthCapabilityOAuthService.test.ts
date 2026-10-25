@@ -1,4 +1,4 @@
-import { ZavorthCapabilityOAuthService } from '../../../src/shared/runtime/capability/ZavorthCapabilityOAuthService';
+import { ZavorthCapabilityOAuthService } from '../../../src/runtime/capability/ZavorthCapabilityOAuthService.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return {

@@ -1,7 +1,3 @@
-/**
- * Test suite: TooltipPlacement
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import { createRef, type ReactElement, type ReactNode, type Ref } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -95,7 +91,7 @@ describe('tooltip placement', () => {
     expect(latestContent().collisionBoundary).toBeUndefined()
   })
 
-  it('permits a control to opt out of its pane boundary', () => {
+  it('allows a control to opt out of its pane boundary', () => {
     render(
       <div data-tree-group="test-pane">
         <Tip boundary="viewport" label="Details">
@@ -107,7 +103,7 @@ describe('tooltip placement', () => {
     expect(latestContent().collisionBoundary).toBeUndefined()
   })
 
-  it('retains block content within one label surface', () => {
+  it('preserves block content within one label surface', () => {
     render(
       <Tip
         label={

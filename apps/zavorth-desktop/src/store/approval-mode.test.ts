@@ -1,7 +1,3 @@
-/**
- * Test suite: ApprovalMode
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { deferred } from '../test/deferred'
@@ -85,7 +81,7 @@ describe('profile-scoped approval mode cache', () => {
     expect(approvalModeForProfile('work')).toBe('smart')
   })
 
-  it('disregards a stale initial read after a newer write succeeds', async () => {
+  it('ignores a stale initial read after a newer write succeeds', async () => {
     const read = deferred<{ value: string }>()
 
     const request = vi

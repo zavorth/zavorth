@@ -1,7 +1,3 @@
-/**
- * Test suite: CommitChangelog
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { buildCommitChangelog, parseCommitHeader } from './commit-changelog'
@@ -23,7 +19,7 @@ describe('parseCommitHeader', () => {
     })
   })
 
-  it('interprets non-conventional commits as untyped with the full header as subject', () => {
+  it('treats non-conventional commits as untyped with the full header as subject', () => {
     expect(parseCommitHeader('Update README')).toEqual({
       breaking: false,
       scope: null,
@@ -32,14 +28,14 @@ describe('parseCommitHeader', () => {
     })
   })
 
-  it('disregards body lines and trims whitespace', () => {
+  it('ignores body lines and trims whitespace', () => {
     expect(parseCommitHeader('  fix: handle null input  \n\nMore detail')).toMatchObject({
       subject: 'handle null input',
       type: 'fix'
     })
   })
 
-  it('resolves empty subject for blank input', () => {
+  it('returns empty subject for blank input', () => {
     expect(parseCommitHeader('')).toEqual({ breaking: false, scope: null, subject: '', type: null })
   })
 })
@@ -59,7 +55,7 @@ describe('buildCommitChangelog', () => {
     expect(groups[1].items[0]).toBe('Jitter when dragging')
   })
 
-  it('suppresses chore/ci/docs/test commits', () => {
+  it('hides chore/ci/docs/test commits', () => {
     const groups = buildCommitChangelog([
       { summary: 'chore: bump deps' },
       { summary: 'ci: tweak workflow' },
@@ -78,7 +74,7 @@ describe('buildCommitChangelog', () => {
     expect(groups[0].items).toEqual(['Update sidebar styling'])
   })
 
-  it('defaults to a neutral placeholder when every commit is filtered or empty', () => {
+  it('falls back to a neutral placeholder when every commit is filtered or empty', () => {
     const groups = buildCommitChangelog([{ summary: 'chore: bump' }, { summary: 'ci: stuff' }])
 
     expect(groups).toEqual([{ id: 'other', items: ['Improvements and fixes'], label: 'In this update' }])

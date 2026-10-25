@@ -1,40 +1,60 @@
+/**
+ * Command-palette contribution surface — `palette` data contributions become
+ * rows in the ⌘K root list, same schema as every other area. Contributions
+ * with an `action` id render that action's live keybind as their hotkey hint.
+ */
+
 import { useContributions } from '@/contrib/react/use-contributions'
 import type { IconComponent } from '@/lib/icons'
 
-export const PALETTE_AREA = 'palette' as const
+export const PALETTE_AREA = 'palette'
 
+/** Payload of a `palette` data contribution. */
 export interface PaletteContribution {
-  readonly id: string
-  readonly label: string
-  readonly action?: string
-  readonly icon?: IconComponent
-  readonly keywords?: string[]
-  readonly run: () => void
-  readonly detail?: () => string
-  readonly detailVariant?: 'muted' | 'state'
-  readonly keepOpen?: boolean
+  id: string
+  label: string
+  /** Keybind action id — its live combo renders as the hotkey hint. */
+  action?: string
+  icon?: IconComponent
+  keywords?: string[]
+  run: () => void
+  /**
+   * Short note after the label — the live state the row acts on. A function
+   * because contributions register once at boot while that state keeps moving;
+   * the palette re-reads it on open.
+   */
+  detail?: () => string
+  /** `state` when running the row CHANGES what `detail` says. */
+  detailVariant?: 'muted' | 'state'
+  /** Leave the palette open after running — for rows you may run repeatedly. */
+  keepOpen?: boolean
 }
 
-export function usePaletteContributions(): Array<PaletteContribution & { readonly key: string }> {
+/** Contributed palette rows, with stable render keys. */
+export function usePaletteContributions(): Array<PaletteContribution & { key: string }> {
   return useContributions(PALETTE_AREA)
-    .map(entry => ({
-      key: `${entry.source ?? 'core'}:${entry.id}`,
-      ...(entry.data as PaletteContribution)
-    }))
+    .map(c => ({ key: `${c.source ?? 'core'}:${c.id}`, ...(c.data as PaletteContribution) }))
     .filter(item => Boolean(item.label && item.run))
 }
 
-export interface PaletteToggleSpec
-  extends Omit<PaletteContribution, 'detail' | 'detailVariant' | 'keepOpen' | 'run'> {
-  readonly get: () => boolean
-  readonly set: (enabled: boolean) => void
-}
+/**
+ * A binary setting as one palette row: `Toggle status bar` trailed by the live
+ * state. The verb says what the row does, the note says where it stands —
+ * neither alone is enough to act on.
+ *
+ * Rows keep the palette open: flipping a setting is the kind of thing you do
+ * two or three of in a row, and the note updating in place is the receipt.
+ */
+export function paletteToggle(
+  spec: Omit<PaletteContribution, 'detail' | 'detailVariant' | 'keepOpen' | 'run'> & {
+    get: () => boolean
+    set: (enabled: boolean) => void
+  }
+) {
+  const { get, keywords = [], set, ...rest } = spec
 
-export function paletteToggle(spec: PaletteToggleSpec) {
-  const { get, keywords = [], set, ...restFields } = spec
-
-  const toggleContribution: PaletteContribution = {
-    ...restFields,
+  const data: PaletteContribution = {
+    ...rest,
     detail: () => (get() ? 'on' : 'off'),
     detailVariant: 'state',
     keepOpen: true,
@@ -42,9 +62,5 @@ export function paletteToggle(spec: PaletteToggleSpec) {
     run: () => set(!get())
   }
 
-  return {
-    area: PALETTE_AREA,
-    data: toggleContribution,
-    id: toggleContribution.id
-  }
+  return { id: data.id, area: PALETTE_AREA, data }
 }

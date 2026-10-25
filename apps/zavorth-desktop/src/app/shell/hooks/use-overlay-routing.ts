@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-import type { CommandCenterSection } from '@/app/command-center'
+import { type CommandCenterSection } from '@/app/command-center'
 import {
   AGENTS_ROUTE,
   appViewForPath,
@@ -11,7 +11,7 @@ import {
   STARMAP_ROUTE
 } from '@/app/routes'
 
-const RECOGNIZED_COMMAND_CENTER_SECTIONS = ['sessions', 'system', 'usage'] as const
+const SECTIONS = ['sessions', 'system', 'usage'] as const
 
 export function useOverlayRouting() {
   const location = useLocation()
@@ -28,9 +28,11 @@ export function useOverlayRouting() {
   const chatOpen = currentView === 'chat'
   const overlayOpen = isOverlayView(currentView)
 
+  // Overlay routes (settings/command-center/agents) stash the underlying path
+  // so closing them returns there instead of bouncing to /.
   const returnPathRef = useRef(NEW_CHAT_ROUTE)
 
-  // eslint-disable-next-line no-restricted-syntax -- deliberate path snapshot across route transitions
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     if (!overlayOpen) {
       returnPathRef.current = `${location.pathname}${location.search}${location.hash}`
@@ -38,10 +40,7 @@ export function useOverlayRouting() {
   }, [location.hash, location.pathname, location.search, overlayOpen])
 
   const commandCenterInitialSection = useMemo<CommandCenterSection | undefined>(
-    () =>
-      RECOGNIZED_COMMAND_CENTER_SECTIONS.find(
-        sec => sec === new URLSearchParams(location.search).get('section')
-      ),
+    () => SECTIONS.find(value => value === new URLSearchParams(location.search).get('section')),
     [location.search]
   )
 

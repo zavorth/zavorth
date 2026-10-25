@@ -29,7 +29,7 @@ if (failed.length > 0) process.exitCode = 1;
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthScheduledTaskSurfaceContract.ts',
-    'src/services/ZavorthScheduledTaskSurfaceService.ts',
+    'src/domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.ts',
     'tests/domain/agent/ScheduledTaskSurfaceService.test.ts',
     'docs/README.md',
   ];
@@ -40,13 +40,13 @@ function ruleFilesExist() {
 function ruleMarkers() {
   const checks = [
     ['src/contracts/scheduler/ZavorthScheduledTaskSurfaceContract.ts', ['ZAVORTH_SCHEDULED_TASK_SURFACE_CONTRACT_VERSION', 'noLegacyDirectSchedulerMutation', '/unschedule <id>']],
-    ['src/services/ZavorthScheduledTaskSurfaceService.ts', ['ZavorthScheduledTaskPersistenceService', 'governed-scheduled-task-surfaces', 'approvalEnvelopeRequiredForMutation']],
-    ['src/services/ZavorthAutomationActionService.ts', ['ZavorthScheduledTaskSurfaceService', 'Persistence: ZavorthScheduledTaskPersistenceService']],
+    ['src/domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.ts', ['ZavorthScheduledTaskPersistenceService', 'governed-scheduled-task-surfaces', 'approvalEnvelopeRequiredForMutation']],
+    ['src/domain/execution/infrastructure/action/ZavorthAutomationActionService.ts', ['ZavorthScheduledTaskSurfaceService', 'Persistence: ZavorthScheduledTaskPersistenceService']],
     ['src/domain/channels/infrastructure/transports/telegram/controllers/TelegramSchedulerController.ts', ['ZavorthScheduledTaskSurfaceService', 'Governed schedule created', 'Recurring report scheduled']],
     ['src/domain/surface/presentation/shared-surface/SharedSurfaceOperationsCommandPack.ts', ["case '/schedule'", "case '/unschedule'", 'handleSchedule', 'handleReport']],
     ['src/services/SharedSurfaceCommandContract.ts', ["commandType: '/schedule'", "commandType: '/schedules'", "commandType: '/unschedule'", "commandType: '/report'"]],
     ['src/sdk/contracts.ts', ['ZavorthScheduledTaskSurfaceContract']],
-    ['src/sdk/index.ts', ['ZavorthScheduledTaskSurfaceService']],
+    ['src/sdk/public.ts', ['ZavorthScheduledTaskSurfaceService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

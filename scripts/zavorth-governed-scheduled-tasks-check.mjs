@@ -34,7 +34,7 @@ if (failed.length > 0) process.exitCode = 1;
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthScheduledTaskContract.ts',
-    'src/services/ZavorthGovernedScheduledTaskRegistryService.ts',
+    'src/domain/execution/infrastructure/scheduler/tasks/ZavorthGovernedScheduledTaskRegistryService.ts',
     'scripts/zavorth-governed-scheduled-tasks.ts',
     'scripts/zavorth-governed-scheduled-tasks-check.mjs',
     'tests/domain/agent/GovernedScheduledTaskRegistryService.test.ts',
@@ -47,10 +47,10 @@ function ruleFilesExist() {
 function ruleMarkers() {
   const checks = [
     ['src/contracts/scheduler/ZavorthScheduledTaskContract.ts', ['ZAVORTH_SCHEDULED_TASK_CONTRACT_VERSION', 'needs_reapproval', 'blocked', 'ZAVORTH_SCHEDULED_TASK_APPROVAL_TOOL']],
-    ['src/services/ZavorthGovernedScheduledTaskRegistryService.ts', ['checkpoint-1-governed-scheduled-task-contract', 'createToolSecurityApprovalEnvelope', 'verifyToolSecurityApprovalEnvelope', 'noCompoundScheduling']],
+    ['src/domain/execution/infrastructure/scheduler/tasks/ZavorthGovernedScheduledTaskRegistryService.ts', ['checkpoint-1-governed-scheduled-task-contract', 'createToolSecurityApprovalEnvelope', 'verifyToolSecurityApprovalEnvelope', 'noCompoundScheduling']],
     ['scripts/zavorth-governed-scheduled-tasks.ts', ['--owner-confirmed', '--approval=', '--kill-switch', '--max-mutations']],
     ['src/sdk/contracts.ts', ['ZavorthScheduledTaskContract']],
-    ['src/sdk/index.ts', ['ZavorthGovernedScheduledTaskRegistryService']],
+    ['src/sdk/public.ts', ['ZavorthGovernedScheduledTaskRegistryService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

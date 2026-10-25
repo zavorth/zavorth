@@ -1,11 +1,20 @@
-/**
- * Test suite: SurfaceVars
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { chatSurfaceRoot, clearSurfaceVar, COMPOSER_HEIGHT_VAR, setSurfaceVar } from './surface-vars'
 
+/**
+ * Regression: the thread's bottom gap going randomly huge and staying huge.
+ *
+ * `--thread-last-message-clearance` is `composer + status-stack + 2rem`, and
+ * both inputs are published by JS onto the owning `[data-chat-surface]`. The
+ * helpers used to fall back to `document.documentElement` when they couldn't
+ * find a surface — which is exactly the state a publisher is in once React has
+ * detached it. `:root` is where every surface's DEFAULTS live, so one such
+ * write becomes a global floor under every thread's clearance, inherited by
+ * every tab, until reload. Observed in the wild as
+ * `calc(56px + 176px + 2rem)`: a 176px status stack that had been gone for
+ * minutes, on a session that never had one.
+ */
 describe('surface measured-height vars', () => {
   afterEach(() => {
     document.documentElement.style.removeProperty(COMPOSER_HEIGHT_VAR)
@@ -35,6 +44,9 @@ describe('surface measured-height vars', () => {
   it('never poisons the document root from a detached publisher', () => {
     const { publisher } = surface()
 
+    // How the real leak happens: React removes the stack/composer div when it
+    // collapses, orphaning it from its surface, and a pending measurement
+    // publishes anyway. `closest()` from an orphan finds nothing.
     publisher.remove()
     setSurfaceVar(publisher, COMPOSER_HEIGHT_VAR, '176px')
 
@@ -54,6 +66,8 @@ describe('surface measured-height vars', () => {
     const { publisher, root } = surface()
     expect(chatSurfaceRoot(publisher)).toBe(root)
 
+    // A subtree detached whole still resolves — the surface is still an
+    // ancestor. Only losing the surface from the chain orphans the publisher.
     root.remove()
     expect(chatSurfaceRoot(publisher)).toBe(root)
 

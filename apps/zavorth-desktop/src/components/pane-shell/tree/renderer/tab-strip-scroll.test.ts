@@ -1,12 +1,9 @@
-/**
- * Test suite: TabStripScroll
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { tabStripScrollLeft } from './tab-strip-scroll'
 
 describe('tabStripScrollLeft', () => {
+  // 300px window over 900px of tabs + "+" → 600px of scroll range.
   const strip = (over: Partial<Parameters<typeof tabStripScrollLeft>[0]> = {}) =>
     tabStripScrollLeft({
       clientWidth: 300,

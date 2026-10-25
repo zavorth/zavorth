@@ -9,32 +9,43 @@ import { isAuxiliaryWindow } from '@/store/windows'
 
 import type { GatewayRequester } from '../types'
 
-export interface PetBridgeParams {
-  readonly requestGateway: GatewayRequester
-  readonly resumeSession: (sessionId: string) => Promise<unknown> | unknown
-  readonly submitText: (text: string) => Promise<unknown> | unknown
+interface PetBridgeParams {
+  requestGateway: GatewayRequester
+  resumeSession: (sessionId: string) => Promise<unknown> | unknown
+  submitText: (text: string) => Promise<unknown> | unknown
 }
 
+/**
+ * Wires the popped-out pet overlay back into the app: submit a prompt, resize,
+ * and open the most-recent thread, plus mirroring "a session is awaiting the
+ * user" into the pet's pose. Handlers register ONCE through refs tracking the
+ * latest callbacks — re-registering on identity churn leaves a nulled-handler
+ * window that can drop a submit. Primary window only.
+ */
 export function usePetBridge({ requestGateway, resumeSession, submitText }: PetBridgeParams): void {
-  const submitTextCallbackRef = useRef(submitText)
-  submitTextCallbackRef.current = submitText
-  const resumeSessionCallbackRef = useRef(resumeSession)
-  resumeSessionCallbackRef.current = resumeSession
-  const requestGatewayCallbackRef = useRef(requestGateway)
-  requestGatewayCallbackRef.current = requestGateway
+  const submitTextRef = useRef(submitText)
+  submitTextRef.current = submitText
+  const resumeSessionRef = useRef(resumeSession)
+  resumeSessionRef.current = resumeSession
+  const requestGatewayRef = useRef(requestGateway)
+  requestGatewayRef.current = requestGateway
 
   useEffect(() => {
     if (isAuxiliaryWindow()) {
       return
     }
 
-    setPetOverlaySubmitHandler(promptText => void submitTextCallbackRef.current(promptText))
-    setPetOverlayScaleHandler(scaleVal => setPetScale(requestGatewayCallbackRef.current, scaleVal))
+    setPetOverlaySubmitHandler(text => void submitTextRef.current(text))
+    // Alt+wheel resize from the popped-out pet — persist through this window's
+    // gateway (the overlay has none) so it survives restart.
+    setPetOverlayScaleHandler(scale => setPetScale(requestGatewayRef.current, scale))
+    // Mail icon: $sessions is most-recent-first; the pet is global, so "most
+    // recent" is the right target.
     setPetOverlayOpenAppHandler(() => {
-      const mostRecentSession = $sessions.get()[0]
+      const recent = $sessions.get()[0]
 
-      if (mostRecentSession?.id) {
-        void resumeSessionCallbackRef.current(mostRecentSession.id)
+      if (recent?.id) {
+        void resumeSessionRef.current(recent.id)
       }
     })
 
@@ -45,11 +56,13 @@ export function usePetBridge({ requestGateway, resumeSession, submitText }: PetB
     }
   }, [])
 
+  // Mirror "a session is blocked on the user" (clarify/approval) into the pet's
+  // awaitingInput flag so it shows the `waiting` pose.
   useEffect(() => {
-    const synchronizeAwaitingState = () =>
-      setPetActivity({ awaitingInput: $attentionSessionIds.get().length > 0 })
+    const sync = () => setPetActivity({ awaitingInput: $attentionSessionIds.get().length > 0 })
 
-    synchronizeAwaitingState()
-    return $attentionSessionIds.listen(synchronizeAwaitingState)
+    sync()
+
+    return $attentionSessionIds.listen(sync)
   }, [])
 }

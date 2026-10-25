@@ -4,19 +4,26 @@ import { CodeCardBody } from '@/components/chat/code-card'
 import { CopyButton } from '@/components/ui/copy-button'
 import { cn } from '@/lib/utils'
 
-export interface LogTailProps {
-  className?: string
-  emptyLabel: string
+interface LogTailProps {
+  /** null = still loading (shows the loading glyph); [] = loaded-but-empty
+   *  (shows `emptyLabel`); non-empty renders as a tailing terminal log. */
   lines: null | string[]
+  emptyLabel: string
+  className?: string
 }
 
+/** The shared terminal-log surface: CodeCardBody typography, a hover-reveal copy
+ *  button, and follow-the-tail scrolling (releases when the user scrolls up).
+ *  One component behind every log pane — MCP stdio/agent, hub action logs, etc.
+ *  — so they all read, copy, and scroll identically. */
 export function LogTail({ className, emptyLabel, lines }: LogTailProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  const isStickToBottomRef = useRef(true)
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+  const stickRef = useRef(true)
 
   useEffect(() => {
-    const el = containerRef.current
-    if (el && isStickToBottomRef.current) {
+    const el = scrollRef.current
+
+    if (el && stickRef.current) {
       el.scrollTop = el.scrollHeight
     }
   }, [lines])
@@ -35,9 +42,9 @@ export function LogTail({ className, emptyLabel, lines }: LogTailProps) {
         data-selectable-text="true"
         onScroll={event => {
           const el = event.currentTarget
-          isStickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+          stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
         }}
-        ref={containerRef}
+        ref={scrollRef}
       >
         {lines === null || lines.length === 0 ? (
           <p className="px-2 py-1.5 font-mono text-[0.7rem] leading-relaxed text-muted-foreground/50">

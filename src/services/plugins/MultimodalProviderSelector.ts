@@ -4,6 +4,8 @@ import os from 'os';
 import { logger } from '../../logger.js';
 import { selectModel } from '../../providers/selection/index.js';
 import type { CapabilityFilter } from '../../providers/selection/index.js';
+import { classifyFailurePresentation } from '../../domain/surface/application/failure-presentation/classifyFailurePresentation.js';
+import { FailurePresentationError } from '../../domain/surface/application/failure-presentation/FailurePresentationError.js';
 
 export interface MultimodalProvider {
   id: string;
@@ -50,10 +52,13 @@ function requireModelId(providerId: string, capability: Capability): string {
   const { modelId } = resolveModelId(providerId, capability);
   if (!modelId) {
     const plan = selectionPlan(capability);
-    throw new Error(
-      `No ${capability} model available for provider "${providerId}". ` +
-        `Set ZAVORTH_${plan.task.toUpperCase()}_MODEL or run "zavorth catalog sync".`,
-    );
+    const presentation = classifyFailurePresentation({
+      operationalCode: 'provider_not_configured',
+      providerLabel: providerId,
+      message: `No ${capability} model available for provider "${providerId}". `
+        + `Set ZAVORTH_${plan.task.toUpperCase()}_MODEL or run "zavorth catalog sync".`,
+    });
+    throw new FailurePresentationError(presentation);
   }
   return modelId;
 }
@@ -75,6 +80,25 @@ export function getAvailableProviders(capability: Capability): MultimodalProvide
 
 export function getBestProvider(capability: Capability): MultimodalProvider | null {
   return getAvailableProviders(capability)[0] || null;
+}
+
+/**
+ * Curl argv for a Gemini generateContent request (STT). The API key travels
+ * in the `x-goog-api-key` header — exactly like the vision path — and never
+ * in the URL query, where it would leak into logs, proxies and shell history.
+ * Exported so the transport construction stays testable without network IO.
+ */
+export function buildGeminiGenerateContentCurlArgs(input: {
+  modelId: string;
+  payloadFile: string;
+  apiKey: string;
+}): string[] {
+  return [
+    '-s', '-X', 'POST', '-H', 'Content-Type: application/json',
+    '-H', `x-goog-api-key: ${input.apiKey}`,
+    '-d', `@${input.payloadFile}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${input.modelId}:generateContent`,
+  ];
 }
 
 export async function callVisionProvider(
@@ -192,11 +216,11 @@ export async function callAudioProvider(
       const tmpFile = path.join(os.tmpdir(), `stt_gemini_${Date.now()}.json`);
       fs.writeFileSync(tmpFile, payload);
       try {
-        const result = execFileSync('curl', [
-          '-s', '-X', 'POST', '-H', 'Content-Type: application/json',
-          '-d', `@${tmpFile}`,
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${apiKey}`,
-        ], { timeout: 60000 }).toString();
+        const result = execFileSync(
+          'curl',
+          buildGeminiGenerateContentCurlArgs({ modelId, payloadFile: tmpFile, apiKey }),
+          { timeout: 60000 },
+        ).toString();
         const parsed = JSON.parse(result);
         return parsed.candidates?.[0]?.content?.parts?.[0]?.text || 'No transcription available.';
       } finally { try { fs.unlinkSync(tmpFile); } catch (error: unknown) {/* ignore */ logger.warn('[Multimodal  Selector] JSON parse failed', error); } }

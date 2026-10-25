@@ -45,8 +45,8 @@ function ruleFilesExist() {
     'docs/external-agent-gateway.md',
     'src/zavorth-cli.ts',
     'src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts',
-    'src/telegram/TelegramCommandRoutingService.ts',
-    'src/telegram/controllers/TelegramOpsController.ts',
+    'src/domain/channels/infrastructure/transports/telegram/TelegramCommandRoutingService.ts',
+    'src/domain/channels/infrastructure/transports/telegram/controllers/TelegramOpsController.ts',
     'package.json',
   ];
   const missing = files.filter((file) => !fs.existsSync(path.join(root, file)));
@@ -98,11 +98,11 @@ function ruleContainsMarkers() {
     ['src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteSupport.ts', [
       'ZAVORTH_EXTERNAL_AGENT_API_APPROVAL_TOKEN',
     ]],
-    ['src/telegram/TelegramCommandRoutingService.ts', [
+    ['src/domain/channels/infrastructure/transports/telegram/TelegramCommandRoutingService.ts', [
       '/externalagent',
       'handleExternalAgentGateway',
     ]],
-    ['src/telegram/controllers/TelegramOpsController.ts', [
+    ['src/domain/channels/infrastructure/transports/telegram/controllers/TelegramOpsController.ts', [
       'handleExternalAgentGateway',
       'parseExternalAgentGatewayTelegramArgs',
     ]],

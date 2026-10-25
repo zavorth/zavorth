@@ -1,7 +1,4 @@
-/**
- * Test suite: TranscriptDirective
- * Sovereign Zavorth Desktop Verification Contract
- */
+// @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -41,7 +38,7 @@ describe('TranscriptDirectiveLeaf', () => {
       } satisfies TranscriptDirectiveContribution
     })
 
-  it('mounts and displays the registered component for a claimed directive', () => {
+  it('renders the registered component for a claimed directive', () => {
     const dispose = contribution()
 
     try {
@@ -52,13 +49,13 @@ describe('TranscriptDirectiveLeaf', () => {
     }
   })
 
-  it('mounts and displays nothing for an unclaimed directive', () => {
+  it('renders nothing for an unclaimed directive', () => {
     const { container } = render(<TranscriptDirectiveLeaf text="::nobody-home" />)
 
     expect(container.firstChild).toBeNull()
   })
 
-  it('mounts and displays nothing for plain prose', () => {
+  it('renders nothing for plain prose', () => {
     const { container } = render(<TranscriptDirectiveLeaf text="just some text" />)
 
     expect(container.firstChild).toBeNull()
@@ -73,6 +70,7 @@ describe('TranscriptDirectiveLeaf', () => {
 
     try {
       render(<TranscriptDirectiveLeaf text="::demo" />)
+      // The chip fallback renders the contribution id, not a dead subtree.
       expect(screen.getByRole('button')).toBeTruthy()
     } finally {
       dispose()

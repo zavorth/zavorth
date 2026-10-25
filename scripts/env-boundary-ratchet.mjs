@@ -97,7 +97,9 @@ function classifyVar(name) {
 
 function scanFiles(config) {
   const ignoredSet = new Set(config.ignoredPaths);
-  const configBoundary = 'src/config/';
+  const boundaryPaths = Array.isArray(config.boundaryPaths) && config.boundaryPaths.length > 0
+    ? config.boundaryPaths
+    : ['src/config/'];
   const allSourceFiles = walk(path.join(repoRoot, 'src'), ignoredSet);
 
   const categories = Object.keys(config.ceilings);
@@ -108,7 +110,7 @@ function scanFiles(config) {
 
   for (const absPath of allSourceFiles) {
     const relPath = toPosix(path.relative(repoRoot, absPath));
-    if (relPath.startsWith(configBoundary)) continue;
+    if (boundaryPaths.some((prefix) => relPath.startsWith(prefix))) continue;
 
     const content = fs.readFileSync(absPath, 'utf8');
     const lines = content.split(/\r?\n/);

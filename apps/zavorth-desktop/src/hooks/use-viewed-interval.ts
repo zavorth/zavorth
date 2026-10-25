@@ -1,10 +1,18 @@
 import { useEffect, useRef } from 'react'
 
+/** Run a UI-only clock while this document is actually being viewed.
+ *
+ * macOS can leave an occluded BrowserWindow `visible`, and active streaming
+ * deliberately disables Chromium's background timer throttling. Pairing focus
+ * with visibility avoids waking React for elapsed labels nobody can see while
+ * a leading tick on return catches the UI up immediately.
+ */
 export function useViewedInterval(callback: () => void, intervalMs: number, enabled = true): void {
-  const latestCallback = useRef(callback)
+  const callbackRef = useRef(callback)
 
+  // eslint-disable-next-line no-restricted-syntax -- latest-callback ref avoids restarting the interval each render
   useEffect(() => {
-    latestCallback.current = callback
+    callbackRef.current = callback
   }, [callback])
 
   useEffect(() => {
@@ -12,42 +20,40 @@ export function useViewedInterval(callback: () => void, intervalMs: number, enab
       return
     }
 
-    let activeTimer: number | null = null
+    let intervalId: null | number = null
 
-    const stopTimer = () => {
-      if (activeTimer !== null) {
-        window.clearInterval(activeTimer)
-        activeTimer = null
+    const stop = () => {
+      if (intervalId !== null) {
+        window.clearInterval(intervalId)
+        intervalId = null
       }
     }
 
-    const evaluateVisibilityAndTick = () => {
-      const isDocumentActive = document.visibilityState === 'visible' && document.hasFocus()
+    const sync = () => {
+      const viewed = document.visibilityState === 'visible' && document.hasFocus()
 
-      if (!isDocumentActive) {
-        stopTimer()
+      if (!viewed) {
+        stop()
+
         return
       }
 
-      if (activeTimer === null) {
-        latestCallback.current()
-        activeTimer = window.setInterval(() => {
-          latestCallback.current()
-        }, intervalMs)
+      if (intervalId === null) {
+        callbackRef.current()
+        intervalId = window.setInterval(() => callbackRef.current(), intervalMs)
       }
     }
 
-    window.addEventListener('focus', evaluateVisibilityAndTick)
-    window.addEventListener('blur', evaluateVisibilityAndTick)
-    document.addEventListener('visibilitychange', evaluateVisibilityAndTick)
-
-    evaluateVisibilityAndTick()
+    window.addEventListener('focus', sync)
+    window.addEventListener('blur', sync)
+    document.addEventListener('visibilitychange', sync)
+    sync()
 
     return () => {
-      stopTimer()
-      window.removeEventListener('focus', evaluateVisibilityAndTick)
-      window.removeEventListener('blur', evaluateVisibilityAndTick)
-      document.removeEventListener('visibilitychange', evaluateVisibilityAndTick)
+      stop()
+      window.removeEventListener('focus', sync)
+      window.removeEventListener('blur', sync)
+      document.removeEventListener('visibilitychange', sync)
     }
   }, [enabled, intervalMs])
 }

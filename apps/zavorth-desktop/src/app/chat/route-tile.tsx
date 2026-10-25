@@ -1,3 +1,12 @@
+/**
+ * ROUTE (PAGE) TILES — a full-page view rendered as a layout-tree pane BESIDE
+ * the main thread, the page analog of session tiles. Built-in pages
+ * (Capabilities / Messaging / Artifacts) render their view; plugin pages render
+ * their `ROUTES_AREA` contribution. Lifecycle mirrors session tiles:
+ * `openRouteTile(path)` -> `watchRouteTiles` registers a pane docked beside
+ * main -> tree adoption lands it on the chosen edge; closing removes it.
+ */
+
 import { lazy, type ReactNode, Suspense } from 'react'
 
 import { ContribBoundary, ContribRender } from '@/contrib/react/boundary'
@@ -12,50 +21,55 @@ const SkillsView = lazy(async () => ({ default: (await import('../skills')).Skil
 const MessagingView = lazy(async () => ({ default: (await import('../messaging')).MessagingView }))
 const ArtifactsView = lazy(async () => ({ default: (await import('../artifacts')).ArtifactsView }))
 
+// Built-in page views + their pane titles, keyed by route.
 const BUILTIN_PAGES: Record<string, { render: () => ReactNode; title: string }> = {
   [ARTIFACTS_ROUTE]: { render: () => <ArtifactsView />, title: 'Artifacts' },
   [MESSAGING_ROUTE]: { render: () => <MessagingView />, title: 'Messaging' },
   [SKILLS_ROUTE]: { render: () => <SkillsView />, title: 'Capabilities' }
 }
 
-const formatRoutePathTitle = (routePath: string): string =>
-  routePath
+/** Humanize a route path into a tab title: `/my-atlas` → `My Atlas`. */
+const humanizePath = (path: string): string =>
+  path
     .replace(/^\/+/, '')
     .split(/[/-]/)
     .filter(Boolean)
-    .map(token => token.charAt(0).toUpperCase() + token.slice(1))
-    .join(' ') || routePath
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ') || path
 
-function resolveRouteTitle(routePath: string): string {
-  if (BUILTIN_PAGES[routePath]) {
-    return BUILTIN_PAGES[routePath].title
+/** Title for a route tile: the built-in name, the contribution's own `title`,
+ *  else a humanized path — never the internal `${source}:${id}` key. */
+function routeTitle(path: string): string {
+  if (BUILTIN_PAGES[path]) {
+    return BUILTIN_PAGES[path].title
   }
 
-  const matchingRouteContribution = contributedRoutes().find(route => route.path === routePath)
-  return matchingRouteContribution?.title ?? formatRoutePathTitle(routePath)
+  return contributedRoutes().find(r => r.path === path)?.title ?? humanizePath(path)
 }
 
 export function RouteTilePane({ path }: { path: string }) {
-  const builtinPageConfig = BUILTIN_PAGES[path]
-  const registeredRouteContributions = useContributions(ROUTES_AREA)
-  const matchingCustomRoute = builtinPageConfig
-    ? null
-    : contributedRoutes(registeredRouteContributions).find(route => route.path === path)
+  const builtin = BUILTIN_PAGES[path]
 
-  if (builtinPageConfig) {
+  // Subscribe so a plugin page tile appears the moment its route registers.
+  // The snapshot feeds the lookup: under React Compiler an independently
+  // called contributedRoutes() can stay memoized across that registration.
+  const contributions = useContributions(ROUTES_AREA)
+  const contrib = builtin ? null : contributedRoutes(contributions).find(r => r.path === path)
+
+  if (builtin) {
     return (
       <ContribBoundary id={path}>
         <Suspense fallback={null}>
-          <ContribRender render={builtinPageConfig.render} />
+          <ContribRender render={builtin.render} />
         </Suspense>
       </ContribBoundary>
     )
   }
 
-  if (matchingCustomRoute) {
+  if (contrib) {
     return (
       <ContribBoundary id={path}>
-        <ContribRender render={matchingCustomRoute.render} />
+        <ContribRender render={contrib.render} />
       </ContribBoundary>
     )
   }
@@ -67,14 +81,21 @@ export function RouteTilePane({ path }: { path: string }) {
   )
 }
 
+// ---------------------------------------------------------------------------
+// Route tile -> pane contribution sync (call once from the app root).
+// ---------------------------------------------------------------------------
+
+/** Keep pane contributions mirroring `$routeTiles`. Call once from the root. */
 export const watchRouteTiles = paneMirror<RouteTile>({
-  also: [$routesVersion],
-  close: closeRouteTile,
-  dir: tile => tile.dir,
-  key: tile => tile.path,
-  minWidth: '22rem',
-  prefix: 'route-tile',
-  render: path => <RouteTilePane path={path} />,
   source: $routeTiles,
-  title: resolveRouteTitle
+  // A tile restored before its plugin route registers must pick up the
+  // contribution's title once it lands, not keep the humanized-path fallback.
+  also: [$routesVersion],
+  key: t => t.path,
+  prefix: 'route-tile',
+  dir: t => t.dir,
+  minWidth: '22rem',
+  title: routeTitle,
+  render: path => <RouteTilePane path={path} />,
+  close: closeRouteTile
 })

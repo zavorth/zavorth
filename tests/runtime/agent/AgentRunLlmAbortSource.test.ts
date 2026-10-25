@@ -1,5 +1,5 @@
 import { AgentRunLlmRuntimeExecutor } from '../../../src/runtime/agent/AgentRunLlmRuntimeExecutor.js';
-import { withLlmAbortSource } from '../../../src/domain/execution/infrastructure/agent/flows/LlmAbortSource';
+import { withLlmAbortSource } from '../../../src/domain/execution/infrastructure/agent/flows/LlmAbortSource.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,

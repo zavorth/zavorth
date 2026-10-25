@@ -46,8 +46,8 @@ function ruleFilesExist() {
     'docs/external-agent-onboarding.md',
     'src/zavorth-cli.ts',
     'src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts',
-    'src/telegram/TelegramCommandRoutingService.ts',
-    'src/telegram/controllers/TelegramOpsController.ts',
+    'src/domain/channels/infrastructure/transports/telegram/TelegramCommandRoutingService.ts',
+    'src/domain/channels/infrastructure/transports/telegram/controllers/TelegramOpsController.ts',
     'package.json',
   ];
   const missing = files.filter((file) => !fs.existsSync(path.join(root, file)));
@@ -92,11 +92,11 @@ function ruleContainsMarkers() {
       '/api/runtime/external-agent-onboarding',
       'ZavorthExternalAgentOnboardingService',
     ]],
-    ['src/telegram/TelegramCommandRoutingService.ts', [
+    ['src/domain/channels/infrastructure/transports/telegram/TelegramCommandRoutingService.ts', [
       '/agentonboarding',
       'handleExternalAgentOnboarding',
     ]],
-    ['src/telegram/controllers/TelegramOpsController.ts', [
+    ['src/domain/channels/infrastructure/transports/telegram/controllers/TelegramOpsController.ts', [
       'handleExternalAgentOnboarding',
       'parseExternalAgentOnboardingTelegramArgs',
     ]],

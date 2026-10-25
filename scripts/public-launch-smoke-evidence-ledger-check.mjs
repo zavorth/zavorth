@@ -13,8 +13,8 @@ const rules = [
     target: 'Contract, service, tests, runner, docs and package scripts are present',
     files: [
       'src/contracts/PublicLaunchSmokeEvidenceLedgerContract.ts',
-      'src/services/PublicLaunchSmokeEvidenceLedgerService.ts',
-      'tests/services/PublicLaunchSmokeEvidenceLedgerService.test.ts',
+      'src/domain/governance/infrastructure/release/PublicLaunchSmokeEvidenceLedgerService.ts',
+      'tests/domain/governance/infrastructure/release/PublicLaunchSmokeEvidenceLedgerService.test.ts',
       'scripts/public-launch-smoke-evidence-ledger.ts',
       'scripts/public-launch-smoke-evidence-ledger-check.mjs',
       'docs/README.md',
@@ -43,7 +43,7 @@ const rules = [
     id: 'public-launch-smoke-evidence-ledger-service',
     label: 'Service builds smoke ledger from hardened release certification',
     target: 'Service consumes release hardening, requires dry proofs, keeps live smokes opt-in and emits receipts',
-    files: ['src/services/PublicLaunchSmokeEvidenceLedgerService.ts'],
+    files: ['src/domain/governance/infrastructure/release/PublicLaunchSmokeEvidenceLedgerService.ts'],
     needles: [
       'PublicLaunchSmokeEvidenceLedgerService',
       'ReleaseCertificationProfileHardeningService',
@@ -73,7 +73,7 @@ const rules = [
     id: 'public-launch-smoke-evidence-ledger-tests',
     label: 'Tests prove public launch smoke evidence ledger',
     target: 'Tests cover dry smokes, opt-in live smokes, receipts, policy, commands and formatted output',
-    files: ['tests/services/PublicLaunchSmokeEvidenceLedgerService.test.ts'],
+    files: ['tests/domain/governance/infrastructure/release/PublicLaunchSmokeEvidenceLedgerService.test.ts'],
     needles: [
       'builds a public launch-ready smoke evidence ledger',
       'requiredDrySmokes: 10',

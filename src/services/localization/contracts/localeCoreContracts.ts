@@ -13,10 +13,12 @@ import type {
 } from './localeSurfaceContracts.js';
 import type {
   LegacyDesktopTranslations,
+  LegacyDiagnosticsTranslations,
   LegacyErrorsTranslations,
   LegacyOnboardingTranslations,
   LegacyQuickstartTranslations,
   LegacyServicesTranslations,
+  LegacySetupStudioTranslations,
 } from './localeServicesContracts.js';
 
 export interface LegacyTelegramTranslations {
@@ -338,10 +340,12 @@ export interface LocalizationCatalogLegacy {
   common: LegacyCommonTranslations;
   dashboard: LegacyDashboardTranslations;
   desktop: LegacyDesktopTranslations;
+  diagnostics: LegacyDiagnosticsTranslations;
   errors: LegacyErrorsTranslations;
   onboarding: LegacyOnboardingTranslations;
   quickstart: LegacyQuickstartTranslations;
   services: LegacyServicesTranslations;
+  setupStudio: LegacySetupStudioTranslations;
   telegram: LegacyTelegramTranslations;
   'trust-loop': LegacyTrustLoopTranslations;
   zavorthControl: LegacyZavorthControlTranslations;

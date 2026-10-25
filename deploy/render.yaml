@@ -2,10 +2,10 @@ services:
   - type: web
     name: zavorth
     runtime: docker
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./deploy/production.Dockerfile
     plan: starter
     autoDeploy: true
-    healthCheckPath: /healthz
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production

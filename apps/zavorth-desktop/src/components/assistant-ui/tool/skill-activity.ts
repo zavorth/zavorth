@@ -12,6 +12,8 @@ interface SkillCall {
   toolName: string
 }
 
+/** Loading instructions is not the same action as reading a skill resource,
+ * and neither proves the task described by the skill has been completed. */
 export function skillActivityTitle(part: SkillCall, live = true): string | undefined {
   if (part.toolName !== 'skill_view' && part.toolName !== 'skills_list') {
     return undefined

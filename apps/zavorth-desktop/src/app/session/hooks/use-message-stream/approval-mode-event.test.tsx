@@ -1,7 +1,3 @@
-/**
- * Test suite: ApprovalModeEvent
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -44,7 +40,7 @@ describe('live session.info approval mode reconciliation', () => {
     expect(approvalModeForProfile('default')).toBe('smart')
   })
 
-  it('disregards stale session.info from a non-active session on the active gateway', () => {
+  it('ignores stale session.info from a non-active session on the active gateway', () => {
     mountStream()
 
     act(() =>

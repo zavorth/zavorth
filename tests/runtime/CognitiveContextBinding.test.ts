@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { AgentRunLlmRequestBuilder } from '../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder';
+import { AgentRunLlmRequestBuilder } from '../../src/runtime/agent/AgentRunLlmRequestBuilder';
 import type { UniversalAgentRequest, UniversalAgentRun } from '../../src/runtime/agent/UniversalAgentRuntimeTypes';
 import { ProfileManifestService } from '../../src/services/ProfileManifestService';
 

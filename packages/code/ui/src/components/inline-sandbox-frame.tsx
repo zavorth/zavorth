@@ -254,12 +254,8 @@ ${scriptTags}
       // 4. Dynamic Design Token & State Message Listener
       window.addEventListener('message', function(ev) {
         if (!ev.data) return;
-        if (ev.data.type === 'zavorth:theme-change') {
-          if (ev.data.theme) document.documentElement.setAttribute('data-theme', ev.data.theme);
-          if (ev.data.colorScheme) {
-            document.documentElement.setAttribute('data-color-scheme', ev.data.colorScheme);
-            document.documentElement.style.colorScheme = ev.data.colorScheme;
-          }
+        if (ev.data.type === 'zavorth:theme-change' && ev.data.theme) {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
         } else if (ev.data.channel === 'zavorth.prism.state' && ev.data.type === 'state_update') {
           _prismState = ev.data.state || {};
           for (var i = 0; i < _prismListeners.length; i++) {
@@ -280,7 +276,6 @@ export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
   const i18n = useI18n()
   const [frameHeight, setFrameHeight] = createSignal(resolveInitialHeight(props.size))
   const [isPinned, setIsPinned] = createSignal(Boolean(props.pin))
-  const [pinAnimating, setPinAnimating] = createSignal(false)
   const [copied, setCopied] = createSignal(false)
   let iframeRef: HTMLIFrameElement | undefined
 
@@ -310,48 +305,9 @@ export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
       }
     }
 
-    const syncThemeToFrame = () => {
-      if (!iframeRef?.contentWindow || typeof document === "undefined") return
-      const currentTheme =
-        document.documentElement.dataset.theme ||
-        document.documentElement.getAttribute("data-theme") ||
-        "oc-2"
-      const currentColor =
-        document.documentElement.dataset.colorScheme ||
-        document.documentElement.getAttribute("data-color-scheme") ||
-        "dark"
-      iframeRef.contentWindow.postMessage(
-        {
-          type: "zavorth:theme-change",
-          theme: currentTheme,
-          colorScheme: currentColor,
-        },
-        "*",
-      )
-    }
-
-    let themeObserver: MutationObserver | undefined
-    if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") {
-      themeObserver = new MutationObserver(() => {
-        syncThemeToFrame()
-      })
-      themeObserver.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["data-theme", "data-color-scheme", "class"],
-      })
-    }
-
-    if (iframeRef) {
-      iframeRef.addEventListener("load", syncThemeToFrame)
-    }
-
     window.addEventListener("message", handleMessage)
     onCleanup(() => {
       window.removeEventListener("message", handleMessage)
-      themeObserver?.disconnect()
-      if (iframeRef) {
-        iframeRef.removeEventListener("load", syncThemeToFrame)
-      }
     })
   })
 
@@ -369,8 +325,6 @@ export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
   const handleTogglePin = () => {
     const nextState = !isPinned()
     setIsPinned(nextState)
-    setPinAnimating(true)
-    setTimeout(() => setPinAnimating(false), 150)
     props.onPinToggle?.(nextState)
   }
 
@@ -414,7 +368,7 @@ export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
             icon={isPinned() ? "pin-fill" : "pin"}
             tooltip={isPinned() ? i18n.t("ui.inlineSandbox.pinned") : i18n.t("ui.inlineSandbox.pin")}
             onClick={handleTogglePin}
-            class={`w-7 h-7 ${isPinned() ? "text-accent" : "text-text-weak hover:text-text-base"} ${pinAnimating() ? "animate-[pin-pop_0.15s_ease-out]" : ""}`}
+            class={`w-7 h-7 ${isPinned() ? "text-accent" : "text-text-weak hover:text-text-base"}`}
           />
         </div>
       </div>

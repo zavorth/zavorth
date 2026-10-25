@@ -1,9 +1,9 @@
-/**
- * Test suite: FloatingAdoption
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+// A `placement: 'floating'` pane must never enter the layout tree. Adoption is
+// what turns a contribution into a track (and therefore into something that
+// steals width from a zone), so this exercises the real `adoptContributedPanes`
+// path via `watchContributedPanes` rather than asserting on the filter itself.
 
 describe('floating panes stay out of the layout tree', () => {
   beforeEach(() => {
@@ -56,6 +56,8 @@ describe('floating panes stay out of the layout tree', () => {
     const ids = model.allPaneIds(tree.$layoutTree.get()!)
 
     expect(ids).not.toContain('hud')
+    // Control: a normal placement DOES get adopted through the same pass, so
+    // the exclusion is specific to 'floating', not a broken adoption run.
     expect(ids).toContain('files')
   })
 
@@ -74,6 +76,7 @@ describe('floating panes stay out of the layout tree', () => {
 
     const root = tree.$layoutTree.get()!
 
+    // Still the single group it was declared as — no track was created.
     expect(root.type).toBe('group')
     expect(model.allPaneIds(root)).toEqual(['workspace'])
   })
@@ -84,6 +87,7 @@ describe('floating panes stay out of the layout tree', () => {
     registry.register({ id: 'hud', area: 'panes', data: { placement: 'floating' }, render: () => null })
     tree.watchContributedPanes()
 
+    // A later registration re-runs adoption via the registry subscription.
     registry.register({ id: 'terminal', area: 'panes', data: { placement: 'bottom' }, render: () => null })
 
     const ids = model.allPaneIds(tree.$layoutTree.get()!)

@@ -44,11 +44,11 @@ function ruleFilesExist() {
     'scripts/zavorth-external-agent-migration-pack.ts',
     'scripts/zavorth-external-agent-migration-pack-check.mjs',
     'tests/services/ZavorthExternalAgentMigrationPackService.test.ts',
-    'tests/telegram/TelegramCommandRoutingService.test.ts',
+    'tests/domain/channels/infrastructure/transports/telegram/TelegramCommandRoutingService.test.ts',
     'package.json',
     'src/zavorth-cli.ts',
-    'src/telegram/TelegramCommandRoutingService.ts',
-    'src/telegram/controllers/TelegramOpsController.ts',
+    'src/domain/channels/infrastructure/transports/telegram/TelegramCommandRoutingService.ts',
+    'src/domain/channels/infrastructure/transports/telegram/controllers/TelegramOpsController.ts',
   ];
   const missing = files.filter((file) => !fs.existsSync(path.join(root, file)));
   return {
@@ -85,12 +85,12 @@ function ruleMarkers() {
       'runExternalAgentMigrationPack',
       'agent import',
     ]],
-    ['src/telegram/TelegramCommandRoutingService.ts', [
+    ['src/domain/channels/infrastructure/transports/telegram/TelegramCommandRoutingService.ts', [
       'handleExternalAgentMigrationPack',
       '/agentimport',
       '/agentmigration',
     ]],
-    ['src/telegram/controllers/TelegramOpsController.ts', [
+    ['src/domain/channels/infrastructure/transports/telegram/controllers/TelegramOpsController.ts', [
       'ZavorthExternalAgentMigrationPackService',
       'handleExternalAgentMigrationPack',
       'parseExternalAgentMigrationTelegramArgs',

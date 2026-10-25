@@ -1,4 +1,4 @@
-import { StagnationAndLoopBreakerService } from '../../../src/domain/execution/infrastructure/agent/StagnationAndLoopBreakerService';
+import { StagnationAndLoopBreakerService } from '../../../src/runtime/agent/StagnationAndLoopBreakerService.js';
 
 describe('StagnationAndLoopBreakerService', () => {
   let detector: StagnationAndLoopBreakerService;

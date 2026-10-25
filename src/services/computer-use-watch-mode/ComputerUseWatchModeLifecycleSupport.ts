@@ -486,10 +486,21 @@ export class ComputerUseWatchModeLifecycleSupport {
     if (run.budget.screenshotRedactionMode === 'metadata-only') {
       return null;
     }
-    const targetEntry = entryId
+
+    const preferred = entryId
       ? run.timeline.find((entry) => entry.entryId === entryId && entry.screenshotPath)
       : [...run.timeline].reverse().find((entry) => entry.screenshotPath);
-    const screenshotPath = targetEntry?.screenshotPath || run.latestScreenshotPath;
+
+    let screenshotPath = preferred?.screenshotPath ?? run.latestScreenshotPath;
+    if (!screenshotPath || !fs.existsSync(screenshotPath)) {
+      // artifactLimit pode ter podado o artefato preferido; recai sobre a
+      // entrada mais recente da linha do tempo cujo screenshot ainda existe no disco.
+      screenshotPath =
+        [...run.timeline].reverse().find(
+          (entry) => entry.screenshotPath && fs.existsSync(entry.screenshotPath),
+        )?.screenshotPath ?? null;
+    }
+
     if (!screenshotPath || !fs.existsSync(screenshotPath)) {
       return null;
     }

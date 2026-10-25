@@ -1,81 +1,98 @@
+// Dev-only nanostores churn counter — the state-side companion to
+// `render-counter.ts`. Render counts tell you WHAT re-rendered; this tells you
+// WHICH ATOM pushed the update, and whether the push was worth making.
+//
+// The headline metric is `wasted`: notifications whose new value is deep-equal
+// to the old one. `@nanostores/react`'s `useStore` bails out on REFERENCE
+// equality only (`snapshotRef.current === value`), so publishing a fresh array
+// or object with identical contents re-renders every subscriber for nothing.
+// That is the exact failure `apps/desktop/AGENTS.md` names: "Preserve reference
+// identity on no-ops."
+//
+// `listeners` is read from the store's own `lc` (listener count) at notify
+// time, because `onNotify` fires even when a store has zero subscribers — a
+// raw notify count over-reports. `notifies x listeners` is the real fan-out.
+
 import { onNotify, type Store } from 'nanostores'
 
 export interface AtomChurn {
+  /** Times the store notified its listeners. */
   notifies: number
+  /**
+   * ...of those, how many pushed a value deep-equal to the previous one.
+   * Pure waste: every subscriber re-rendered and nothing actually changed.
+   */
   wasted: number
+  /** Peak listener count seen at notify time (`store.lc`). */
   peakListeners: number
+  /** Sum of listeners across notifications — the true re-render fan-out. */
   fanout: number
 }
 
-const observedChurn = new Map<string, AtomChurn>()
-const teardownCallbacks: Array<() => void> = []
-let isRecordingActive = false
+const churn = new Map<string, AtomChurn>()
+const unsubscribes: Array<() => void> = []
+let recording = false
 
-const createBlankChurn = (): AtomChurn => ({ fanout: 0, notifies: 0, peakListeners: 0, wasted: 0 })
+const blank = (): AtomChurn => ({ fanout: 0, notifies: 0, peakListeners: 0, wasted: 0 })
 
-function deepStructuralEqual(first: unknown, second: unknown, currentDepth = 0): boolean {
-  if (Object.is(first, second)) {
+/** Structural equality, depth-capped so a long transcript array doesn't make
+ *  the instrumentation itself the bottleneck. Beyond the cap we compare by
+ *  reference, which under-reports waste rather than inventing it. */
+function equal(a: unknown, b: unknown, depth = 0): boolean {
+  if (Object.is(a, b)) {
     return true
   }
 
-  if (
-    currentDepth > 3 ||
-    typeof first !== 'object' ||
-    typeof second !== 'object' ||
-    first === null ||
-    second === null
-  ) {
+  if (depth > 3 || typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) {
     return false
   }
 
-  if (Array.isArray(first) !== Array.isArray(second)) {
+  if (Array.isArray(a) !== Array.isArray(b)) {
     return false
   }
 
-  const keysA = Object.keys(first as object)
-  const keysB = Object.keys(second as object)
+  const ka = Object.keys(a as object)
+  const kb = Object.keys(b as object)
 
-  if (keysA.length !== keysB.length) {
+  if (ka.length !== kb.length) {
     return false
   }
 
-  return keysA.every(key =>
-    deepStructuralEqual(
-      (first as Record<string, unknown>)[key],
-      (second as Record<string, unknown>)[key],
-      currentDepth + 1
-    )
-  )
+  return ka.every(k => equal((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], depth + 1))
 }
 
-export function watchAtom(atomName: string, storeInstance: Store): () => void {
-  const unsubscribe = onNotify(storeInstance, ({ oldValue }) => {
-    if (!isRecordingActive) {
+/** Watch one store. Call at module scope for each atom you want attributed. */
+export function watchAtom(name: string, store: Store) {
+  const off = onNotify(store, ({ oldValue }) => {
+    if (!recording) {
       return
     }
 
-    const record = observedChurn.get(atomName) ?? createBlankChurn()
-    const currentListeners = (storeInstance as unknown as { lc?: number }).lc ?? 0
-    const nextValue = (storeInstance as unknown as { value?: unknown }).value
+    const entry = churn.get(name) ?? blank()
+    // `lc` is nanostores' listener count — see node_modules/nanostores/atom/index.js.
+    const listeners = (store as unknown as { lc?: number }).lc ?? 0
+    const next = (store as unknown as { value?: unknown }).value
 
-    record.notifies += 1
-    record.fanout += currentListeners
-    record.peakListeners = Math.max(record.peakListeners, currentListeners)
+    entry.notifies += 1
+    entry.fanout += listeners
+    entry.peakListeners = Math.max(entry.peakListeners, listeners)
 
-    if (deepStructuralEqual(oldValue, nextValue)) {
-      record.wasted += 1
+    if (equal(oldValue, next)) {
+      entry.wasted += 1
     }
 
-    observedChurn.set(atomName, record)
+    churn.set(name, entry)
   })
 
-  teardownCallbacks.push(unsubscribe)
-  return unsubscribe
+  unsubscribes.push(off)
+
+  return off
 }
 
-function generateChurnReport(limit = 40): Array<AtomChurn & { name: string }> {
-  return [...observedChurn.entries()]
-    .map(([name, data]) => ({ name, ...data }))
+/** Rows sorted by wasted notifications, then fan-out — the fix list, in order. */
+function report(limit = 40) {
+  return [...churn.entries()]
+    .map(([name, c]) => ({ name, ...c }))
     .sort((a, b) => b.wasted - a.wasted || b.fanout - a.fanout)
     .slice(0, limit)
 }
@@ -90,6 +107,7 @@ declare global {
       recording: () => boolean
       report: (limit?: number) => Array<AtomChurn & { name: string }>
       get: (name: string) => AtomChurn | undefined
+      /** Names of every watched store, whether or not it has notified. */
       watched: () => string[]
     }
   }
@@ -97,18 +115,18 @@ declare global {
 
 if (typeof window !== 'undefined' && !window.__ATOM_CHURN__) {
   window.__ATOM_CHURN__ = {
-    churn: observedChurn,
-    clear: () => observedChurn.clear(),
-    get: (name: string) => observedChurn.get(name),
-    recording: () => isRecordingActive,
-    report: generateChurnReport,
+    churn,
+    clear: () => churn.clear(),
+    get: name => churn.get(name),
+    recording: () => recording,
+    report,
     start: () => {
-      observedChurn.clear()
-      isRecordingActive = true
+      churn.clear()
+      recording = true
     },
     stop: () => {
-      isRecordingActive = false
+      recording = false
     },
-    watched: () => [...observedChurn.keys()]
+    watched: () => [...churn.keys()]
   }
 }

@@ -1,7 +1,3 @@
-/**
- * Test suite: TerminalFont
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import {
@@ -22,7 +18,7 @@ describe('terminal font resolution', () => {
     expect(resolveTerminalFontFamily('  MesloLGS NF  ')).toBe(`'MesloLGS NF', ${DEFAULT_TERMINAL_FONT_FAMILY}`)
   })
 
-  it('retains an authored CSS stack before the bundled fallbacks', () => {
+  it('preserves an authored CSS stack before the bundled fallbacks', () => {
     expect(resolveTerminalFontFamily("'Hack Nerd Font', monospace")).toBe(
       `'Hack Nerd Font', monospace, ${DEFAULT_TERMINAL_FONT_FAMILY}`
     )
@@ -77,7 +73,7 @@ describe('terminal font lifecycle', () => {
     ).resolves.toBeNull()
   })
 
-  it('synchronizes a mounted terminal without replacing it', async () => {
+  it('updates a mounted terminal without replacing it', async () => {
     const term = {
       options: { fontFamily: 'fallback' },
       rows: 24,

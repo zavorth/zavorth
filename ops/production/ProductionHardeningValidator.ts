@@ -48,7 +48,7 @@ export class ProductionHardeningValidator {
 
   public validate(): ProductionValidationReport {
     const composePath = path.resolve(this.projectRoot, 'deploy', 'docker-compose.prod.yml');
-    const dockerfilePath = path.resolve(this.projectRoot, 'Dockerfile');
+    const dockerfilePath = path.resolve(this.projectRoot, 'deploy', 'production.Dockerfile');
     const hardeningScriptPath = path.resolve(this.projectRoot, 'ops', 'production', 'host-hardening.sh');
     const disasterRecoveryPlanPath = path.resolve(this.projectRoot, 'ops', 'recovery', 'DisasterRecoveryPlan.md');
     const sandboxDoctorPath = path.resolve(this.projectRoot, 'scripts', 'sandbox-doctor.sh');
@@ -108,12 +108,12 @@ export class ProductionHardeningValidator {
       assertCheck(volumes.some((entry) => entry.includes('/usr/src/app/data')), 'compose.volume.data', 'compose de producao persiste /data'),
       assertCheck(volumes.some((entry) => entry.includes('/usr/src/app/tmp')), 'compose.volume.tmp', 'compose de producao persiste /tmp'),
       assertCheck(volumes.some((entry) => entry.includes('/usr/src/app/memory')), 'compose.volume.memory', 'compose de producao persiste /memory'),
-      assertCheck(healthcheckTest.includes('/healthz'), 'compose.healthcheck', 'compose de producao valida /healthz (rota real do runtime)'),
+      assertCheck(healthcheckTest.includes('/api/auth/status'), 'compose.healthcheck', 'compose de producao valida /api/auth/status'),
       assertCheck(zavorth?.logging?.driver === 'json-file', 'compose.logging.driver', 'compose usa logging json-file previsivel'),
       assertCheck(loggingOptions['max-size'] === '25m', 'compose.logging.max_size', 'compose limita log em 25 MB por arquivo'),
       assertCheck(loggingOptions['max-file'] === '5', 'compose.logging.max_file', 'compose limita rotacao a 5 arquivos'),
       assertCheck(this.existsSync(dockerfilePath), 'dockerfile.exists', 'Dockerfile de producao existe'),
-      assertCheck(/CMD\s+\["node",\s*"dist\/src\/host\.js"\]/.test(dockerfileRaw), 'dockerfile.cmd', 'Dockerfile de producao sobe o host supervisor (dist/src/host.js)'),
+      assertCheck(/CMD\s+\["node",\s*"dist\/host\.js"\]/.test(dockerfileRaw), 'dockerfile.cmd', 'Dockerfile de producao sobe dist/host.js'),
       assertCheck(/USER\s+zavorth/.test(dockerfileRaw), 'dockerfile.user', 'Production Dockerfile runs as user zavorth'),
       assertCheck(/EXPOSE\s+33333/.test(dockerfileRaw), 'dockerfile.port', 'Production Dockerfile exposes port 33333'),
       assertCheck(/VOLUME\s+\["\/usr\/src\/app\/data",\s*"\/usr\/src\/app\/tmp",\s*"\/usr\/src\/app\/memory"\]/.test(dockerfileRaw), 'dockerfile.volumes', 'Dockerfile de producao declara volumes persistentes'),

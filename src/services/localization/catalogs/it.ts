@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const it: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Canali Zavorth",
+    "envReadiness": "Disponibilità dell'ambiente (token presenti, valori nascosti):",
+    "nextSteps": "Passi successivi:",
+    "tokenEnvSet": "token ambiente impostato",
+    "notSet": "non impostato",
+    "channelManifests": "Manifesti di capacità (etichettati per canale):",
+    "noChannelManifests": "Nessun manifesto di capacità etichettato per canale trovato.",
+    "tagline": "Runtime di agente AI governato, locale per primo",
+    "usage": "Utilizzo:",
+    "usageHome": "home del prodotto (offline)",
+    "usageCapability": "esegui una capacità",
+    "usageCode": "apri Code TUI",
+    "usageHelp": "questa schermata",
+    "usageVersion": "stampa la versione",
+    "quickStart": "Avvio rapido:",
+    "qsDoctor": "diagnostica la preparazione del terminale",
+    "qsSetup": "configura provider e fiducia",
+    "qsStart": "avvia il runtime governato",
+    "qsProviders": "stato dei provider",
+    "qsHome": "stato breve e passo successivo",
+    "qsCapabilities": "elenco completo dei comandi",
+    "codeTui": "Code TUI:",
+    "codeShell": "shell di codifica (interattiva)",
+    "codeVersion": "versione di Code TUI",
+    "commands": "Comandi:",
+    "moreCount": "+{count} altri",
+    "more": "Altro: zavorth capabilities",
+    "panelHelp": "Guida Zavorth"
+  },
   "common": {
     "save": "Salva",
     "saving": "Salvataggio...",
@@ -334,8 +364,7 @@ export const it: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Approva permanentemente"
         },
         "reject": "✗ Rifiuta"
-      },
-      "queueTitle": "Approvazioni in sospeso ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -356,202 +385,8 @@ export const it: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "La convalida approfondita ha bloccato la modifica per {path}.",
         "inform_goal": "Descrivi l'obiettivo che vuoi far raggiungere al selfmod.",
         "no_safe_files": "Nessun file sicuro da modificare è stato trovato per questo obiettivo.",
-        "no_registry": "Anteprima registrata. Questo runtime non ha un registro centrale di approvazioni, quindi non c'è nulla da decidere qui."
+        "no_registry": "Anteprima registrata. Questo runtime non ha un registro centrale delle approvazioni, quindi qui non c'è nulla da decidere."
       }
-    }
-  },
-  "native": {
-    "tagline": "Runtime per agenti AI governato in modo local-first",
-    "usage": "Utilizzo:",
-    "usageHome": "pagina principale del prodotto (offline)",
-    "usageCapability": "esegui una capacità",
-    "usageCode": "apri Code TUI",
-    "usageHelp": "questa schermata",
-    "usageVersion": "stampa versione",
-    "quickStart": "Avvio rapido:",
-    "qsDoctor": "diagnostica la preparazione del terminale",
-    "qsSetup": "configura provider e trust",
-    "qsStart": "avvia il runtime governato",
-    "qsProviders": "stato provider",
-    "qsHome": "stato sintetico e prossimo passo",
-    "qsCapabilities": "elenco completo dei comandi",
-    "codeShell": "shell di codifica (interattiva)",
-    "codeVersion": "Versione Codifica TUI",
-    "commands": "Comandi:",
-    "moreCount": "+{count} altri",
-    "more": "Altro: capacità zavorth",
-    "panelHelp": "Guida Zavorth",
-    "panelChannels": "Canali Zavorth",
-    "envReadiness": "Prontezza ambiente (token presenti, valori nascosti):",
-    "nextSteps": "Prossimi passi:",
-    "tokenEnvSet": "token ambiente impostato",
-    "notSet": "non impostato",
-    "channelManifests": "Manifest delle capacità (channel-tagged):",
-    "noChannelManifests": "Nessun manifest delle capacità channel-tagged trovato.",
-    "codeTui": "Codifica TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "Stato rapido e passo successivo"
-    },
-    "chat": {
-      "description": "Chatta con l agente"
-    },
-    "channels": {
-      "description": "Canali connessi",
-      "pair": "Associa un canale",
-      "status": "Stato dei canali",
-      "doctor": "Diagnostica canali",
-      "message": "Invia un messaggio al canale",
-      "webhooks": "Webhook del canale",
-      "gateway": "Gateway del canale"
-    },
-    "memory": {
-      "description": "Piano di memoria",
-      "search": "Cerca nella memoria"
-    },
-    "install": {
-      "description": "Installa componenti",
-      "plugins": "Gestisci i plugin",
-      "skills": "Gestisci le skill",
-      "packages": "Gestisci i pacchetti",
-      "browse": "Sfoglia i componenti"
-    },
-    "daemon": {
-      "description": "Ciclo di vita del daemon",
-      "start": "Avvia il daemon",
-      "stop": "Ferma il daemon",
-      "status": "Stato del daemon",
-      "deploy": "Distribuisci il daemon"
-    },
-    "doctor": {
-      "description": "Diagnostica di sistema",
-      "explain": "Spiega una verifica",
-      "dns": "Verifica DNS",
-      "proxy": "Verifica proxy"
-    },
-    "tasks": {
-      "description": "Attività e automazione",
-      "board": "Bacheca delle attività",
-      "workflows": "Flussi di lavoro",
-      "goals": "Obiettivi",
-      "cron": "Attività programmate",
-      "swarm": "Lavoro parallelo"
-    },
-    "config": {
-      "description": "Configurazione",
-      "setup": "Configurazione guidata",
-      "locale": "Impostazioni lingua",
-      "skin": "Aspetto",
-      "rules": "Regole"
-    },
-    "security": {
-      "description": "Sicurezza",
-      "secrets": "Segreti",
-      "pairing": "Associazione",
-      "qr": "Codici QR"
-    },
-    "network": {
-      "description": "Rete",
-      "nodes": "Nodi mesh"
-    },
-    "docs": {
-      "description": "Documentazione"
-    },
-    "backup": {
-      "reset": "Reimposta lo stato"
-    },
-    "help": {
-      "description": "Guida ai comandi"
-    },
-    "version": {
-      "description": "Versione del prodotto"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "Principale",
-        "channels": "Canali",
-        "runtime": "Esecuzione",
-        "plugins": "Plugin",
-        "system": "Sistema",
-        "operations": "Operazioni",
-        "config": "Configurazione",
-        "security": "Sicurezza"
-      }
-    },
-    "shell": {
-      "placeholder": "Chiedi a Zavorth",
-      "multilineHint": "Shift+Invio per una nuova riga",
-      "dailyHint": "Invio invia. Shift+Invio aggiunge una riga. / apre i comandi. v attiva la voce.",
-      "opsHint": "Tab cambia sezione. a approva. r rifiuta. d rimanda. Ctrl+C interrompe in sicurezza.",
-      "section": {
-        "approvals": "Approvazioni",
-        "diffs": "Diff",
-        "tasks": "Attività",
-        "memory": "Memoria",
-        "providers": "Provider",
-        "channels": "Canali",
-        "voice": "Voce",
-        "logs": "Registri"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "Cerca azione",
-          "preview": "Anteprima azione"
-        },
-        "approvals": {
-          "open": "Rivedi approvazioni"
-        },
-        "diff": {
-          "open": "Apri diff"
-        },
-        "ide": {
-          "open": "Apri nell editor"
-        },
-        "providers": {
-          "pick": "Scegli il modello"
-        },
-        "sandbox": {
-          "status": "Stato del sandbox"
-        },
-        "satellite": {
-          "foundation": "Verifica la base dei dispositivi"
-        },
-        "swarm": {
-          "cloud-pool": "Verifica il pool cloud dello swarm",
-          "configure": "Configura l esecuzione swarm",
-          "plan": "Pianifica il lavoro parallelo"
-        },
-        "voice": {
-          "toggle": "Attiva la voce"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "La sessione di chat interattiva è avviata dal runtime dell agente.",
-      "chatHint": "Esegui `zavorth chat` per avviare la superficie di chat del terminale.",
-      "channelsStatus": "L inventario dei canali è fornito dal percorso nativo `zavorth channels`.",
-      "channelsHint": "Esegui `zavorth channels <name> pair` per associare un canale.",
-      "memoryHint": "La ricerca e l ispezione della memoria sono gestite dal servizio mnemos.",
-      "installHint": "Esegui `zavorth install plugins` o `zavorth install skills` per gestire i componenti.",
-      "daemonStatus": "Il ciclo di vita del daemon è fornito dal percorso nativo `zavorth daemon`.",
-      "daemonHint": "Esegui `zavorth daemon start` per avviare il runtime 24/7.",
-      "doctorStatus": "La diagnostica completa è fornita dal percorso nativo `zavorth doctor`.",
-      "doctorHint": "Esegui `zavorth doctor` per i controlli di salute, rete e database.",
-      "tasksHint": "Bacheche delle attività, flussi, obiettivi e cron sono gestiti qui.",
-      "configHint": "Esegui `zavorth config setup` per la configurazione guidata.",
-      "securityStatus": "Lo stato del caveau e del sandbox è fornito dai percorsi nativi di sicurezza.",
-      "securityHint": "Esegui `zavorth secrets` o `zavorth sandbox` per lo stato live.",
-      "networkHint": "Nodi mesh, satelliti e DNS vengono ispezionati qui.",
-      "docsHint": "La generazione della documentazione è gestita dal servizio docs.",
-      "backupHint": "Esegui `zavorth backup create` per creare uno snapshot.",
-      "helpHint": "Esegui `zavorth <command>` oppure premi / dentro la chat.",
-      "versionStatus": "La versione del prodotto è riportata dal percorso nativo `zavorth --version`.",
-      "versionHint": "Esegui `zavorth doctor` per la diagnostica completa."
     }
   }
 });

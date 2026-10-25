@@ -54,7 +54,7 @@ export const dict = {
   "ui.sessionTurn.status.makingEdits": "Wprowadzanie zmian",
   "ui.sessionTurn.status.runningCommands": "Uruchamianie poleceń",
   "ui.sessionTurn.status.thinking": "Myślenie",
-  "ui.sessionTurn.status.thinkingWithTopic": "Myślenie - {{topic}}",
+  "ui.sessionTurn.status.thinkingWithTopic": "Myślenie ? {{topic}}",
   "ui.sessionTurn.status.gatheringThoughts": "Zbieranie myśli",
   "ui.sessionTurn.status.consideringNextSteps": "Rozważanie kolejnych kroków",
 
@@ -156,18 +156,4 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Kopiuj błąd",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
-  "ui.inlineSandbox.initializing": "Inicjalizacja środowiska widżetu...",
-  "ui.inlineSandbox.loadingComponents": "Ładowanie komponentów wizualnych...",
-  "ui.inlineSandbox.preparingView": "Przygotowywanie dynamicznego interaktywnego widoku...",
-  "ui.inlineSandbox.defaultTitle": "Dynamiczny widżet",
-  "ui.inlineSandbox.copied": "Skopiowano",
-  "ui.inlineSandbox.copyCode": "Kopiuj kod",
-  "ui.inlineSandbox.pinned": "Przypięto",
-  "ui.inlineSandbox.pin": "Przypnij do panelu",
-  "ui.dashboard.title": "Panel",
-  "ui.dashboard.pinnedCount": "Przypięte widżety: {{count}}",
-  "ui.dashboard.refresh": "Odśwież",
-  "ui.dashboard.emptyTitle": "Brak przypiętych widżetów",
-  "ui.dashboard.emptyDescription": "Przypnij widżety z czatu, aby zobaczyć je tutaj.",
-  "ui.dashboard.unpin": "Odepnij"
 }

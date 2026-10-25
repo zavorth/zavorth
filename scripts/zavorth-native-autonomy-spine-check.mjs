@@ -31,17 +31,17 @@ if (failed.length > 0) process.exitCode = 1;
 
 function filesExist() {
   const files = [
-    'src/contracts/ZavorthNativeAutonomySpineContract.ts',
+    'src/contracts/native/ZavorthNativeAutonomySpineContract.ts',
     'src/services/ZavorthExperienceLearningDaemonService.ts',
     'src/services/ZavorthSkillForgeRuntimeService.ts',
-    'src/services/ZavorthChannelLiveCertificationService.ts',
+    'src/domain/channels/application/services/ZavorthChannelLiveCertificationService.ts',
     'src/services/ZavorthExecutionBackendProviderService.ts',
     'src/contracts/ZavorthDepthModeContract.ts',
     'src/contracts/ZavorthDynamicMissionHarnessContract.ts',
     'src/contracts/MnemosDreamCycleContract.ts',
     'src/services/ZavorthDepthModeService.ts',
     'src/services/ZavorthDynamicMissionHarnessService.ts',
-    'src/services/MnemosDreamCycleService.ts',
+    'src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.ts',
     'src/services/ZavorthNativeAutonomySpineService.ts',
     'src/runtime/agent/AgentRunService.ts',
     'scripts/zavorth-native-autonomy-spine.ts',
@@ -71,7 +71,7 @@ function markersPresent() {
       'executableSupportFilesHeldForApproval',
       'materialized: false',
     ]],
-    ['src/services/ZavorthChannelLiveCertificationService.ts', [
+    ['src/domain/channels/application/services/ZavorthChannelLiveCertificationService.ts', [
       'stopRequiredBeforeLiveRoute',
       'stubsNeverDefaultRoute',
       'defaultRouteAllowed',
@@ -105,7 +105,7 @@ function markersPresent() {
       'createRun',
       'workflow-run-service',
     ]],
-    ['src/services/MnemosDreamCycleService.ts', [
+    ['src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.ts', [
       'sourceStoreImmutable',
       'separateCandidateStore',
       'quarantine-secret',
@@ -170,7 +170,7 @@ function markersPresent() {
       'MnemosDreamCycleContract',
       'ZavorthDepthModeContract',
     ]],
-    ['src/sdk/index.ts', [
+    ['src/sdk/public.ts', [
       'ZavorthExperienceLearningDaemonService',
       'ZavorthSkillForgeRuntimeService',
       'ZavorthChannelLiveCertificationService',

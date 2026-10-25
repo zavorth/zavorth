@@ -1,40 +1,46 @@
 import { atom, computed } from 'nanostores'
+
 import { findGroup, findGroupOfPane } from '@/components/pane-shell/tree/model'
 import { $activeTreeGroup, $layoutTree } from '@/components/pane-shell/tree/store'
 import { $workspaceMode } from '@/components/pane-shell/workspace-scope'
 
-const $lastFocusedContentGroup = atom<null | string>(null)
+// The sidebar still owns keyboard focus, but navigating its chrome must not
+// replace the chat being worked in with the route's (possibly hidden) primary.
+const $lastContentGroup = atom<null | string>(null)
 
-$activeTreeGroup.subscribe(activeGroupId => {
-  const currentTree = $layoutTree.get()
-  const paneActive = activeGroupId && currentTree ? findGroup(currentTree, activeGroupId)?.active : undefined
+$activeTreeGroup.subscribe(groupId => {
+  const tree = $layoutTree.get()
+  const active = groupId && tree ? findGroup(tree, groupId)?.active : undefined
 
-  if (paneActive !== 'sessions') {
-    $lastFocusedContentGroup.set(activeGroupId)
+  if (active !== 'sessions') {
+    $lastContentGroup.set(groupId)
   }
 })
 
 export const $focusedTreePaneId = computed(
-  [$activeTreeGroup, $layoutTree, $workspaceMode, $lastFocusedContentGroup],
-  (activeGroupId, currentTree, currentWorkspaceMode, lastGroup) => {
-    let resolvedActive = activeGroupId && currentTree ? findGroup(currentTree, activeGroupId)?.active : undefined
+  [$activeTreeGroup, $layoutTree, $workspaceMode, $lastContentGroup],
+  (groupId, tree, workspaceMode, lastContentGroup) => {
+    let active = groupId && tree ? findGroup(tree, groupId)?.active : undefined
 
-    if (resolvedActive === 'sessions' && currentTree) {
-      const fallbackGroup = lastGroup ? findGroup(currentTree, lastGroup) : null
-      resolvedActive = (fallbackGroup ?? findGroupOfPane(currentTree, 'workspace'))?.active
+    if (active === 'sessions' && tree) {
+      const content = lastContentGroup ? findGroup(tree, lastContentGroup) : null
+      active = (content ?? findGroupOfPane(tree, 'workspace'))?.active
     }
 
-    if (resolvedActive?.startsWith('session-tile:')) {
-      return resolvedActive
+    if (active?.startsWith('session-tile:')) {
+      return active
     }
 
-    if (currentWorkspaceMode === 'bots' && currentTree) {
-      const primaryPane = findGroupOfPane(currentTree, 'workspace')?.active
-      if (primaryPane?.startsWith('session-tile:')) {
-        return primaryPane
+    // Bot chats are tiles, never the primary selection. Sidebar roster focus
+    // must not publish a null session and let the Bots home reclaim the chat.
+    if (workspaceMode === 'bots' && tree) {
+      const mainActive = findGroupOfPane(tree, 'workspace')?.active
+
+      if (mainActive?.startsWith('session-tile:')) {
+        return mainActive
       }
     }
 
-    return resolvedActive
+    return active
   }
 )

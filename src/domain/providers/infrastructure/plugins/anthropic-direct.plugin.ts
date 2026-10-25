@@ -1,19 +1,22 @@
 import { AnthropicDirectProviderAdapter } from '../../../../adapters/providers/AnthropicDirectProviderAdapter.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import type { ProviderPlugin } from '../plugin/ProviderPluginSeam.js';
+import { isProviderConfigured } from '../../catalog/UniversalProviderCatalog.js';
 
 const anthropicDirectPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'anthropic-direct',
+  metadata: {
+    id: 'anthropic-direct',
+    label: 'Anthropic (Direct SDK)',
     aliases: ['anthropic', 'claude-direct', 'anthropic_direct', 'anthropic-sdk'],
-    description: 'Anthropic (Direct SDK)',
-    authType: 'api_key',
-    envVars: ['ANTHROPIC_API_KEY'],
+    protocol: 'claude_native',
+    baseUrl: null,
+    credentialEnv: 'ANTHROPIC_API_KEY',
     defaultModel: 'claude-sonnet-4-6',
   },
-  create: (target) => new AnthropicDirectProviderAdapter({
-    apiKey: target.apiKey,
-    baseUrl: target.baseUrl,
-    modelName: target.modelName,
+  isAvailable: () => isProviderConfigured('anthropic-direct'),
+  createProvider: (ctx) => new AnthropicDirectProviderAdapter({
+    apiKey: ctx.credentialEnv ? process.env[ctx.credentialEnv] || '' : '',
+    baseUrl: ctx.baseUrl ?? undefined,
+    modelName: ctx.modelName ?? undefined,
   }),
 };
 

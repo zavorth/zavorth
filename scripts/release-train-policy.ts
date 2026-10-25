@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'fs';
 import path from 'path';
-import { ReleaseTrainService } from '../src/services/ReleaseTrainService.js';
+import { ReleaseTrainService } from '../src/domain/governance/infrastructure/release/ReleaseTrainService.js';
 import {
   HOTFIX_PLAYBOOK,
   RELEASE_CANDIDATE_CHECKLIST,

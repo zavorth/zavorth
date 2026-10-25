@@ -22,21 +22,27 @@ import { useComposerAttachmentProviders } from './contrib'
 import { GHOST_ICON_BTN } from './controls'
 import type { ChatBarState } from './types'
 
-const PROMPT_SNIPPET_KEYS = ['codeReview', 'implementationPlan', 'explainThis']
+const SNIPPET_KEYS = ['codeReview', 'implementationPlan', 'explainThis']
 
 export function ContextMenu({
+  state,
   onInsertText,
   onOpenUrlDialog,
   onPasteClipboardImage,
   onPickFiles,
   onPickFolders,
-  onPickImages,
-  state
+  onPickImages
 }: ContextMenuProps) {
   const { t } = useI18n()
-  const composerLocale = t.composer
-  const [isSnippetsModalOpen, setIsSnippetsModalOpen] = useState(false)
-  const registeredAttachmentProviders = useComposerAttachmentProviders()
+  const c = t.composer
+  // Prompt snippets used to be a Radix submenu. That submenu didn't open
+  // reliably when the parent menu was positioned at the bottom of the
+  // window (composer "+" anchor), so we promoted it to a real Dialog —
+  // easier to grow with search / descriptions, and no positioning math.
+  const [snippetsOpen, setSnippetsOpen] = useState(false)
+  // `composer.attachments` contributions — plugin/core-registered rows that
+  // extend this menu through the same registry as every other surface.
+  const attachmentProviders = useComposerAttachmentProviders()
 
   return (
     <>
@@ -60,36 +66,36 @@ export function ContextMenu({
         </Tip>
         <DropdownMenuContent align="start" className={cn('w-60', composerPanelCard)} side="top" sideOffset={6}>
           <DropdownMenuLabel className="px-2 pb-0.5 pt-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-(--ui-text-tertiary)">
-            {composerLocale.attachLabel}
+            {c.attachLabel}
           </DropdownMenuLabel>
           <ContextMenuItem disabled={!onPickFiles} icon={FileText} onSelect={onPickFiles}>
-            {composerLocale.files}
+            {c.files}
           </ContextMenuItem>
           <ContextMenuItem disabled={!onPickFolders} icon={FolderOpen} onSelect={onPickFolders}>
-            {composerLocale.folder}
+            {c.folder}
           </ContextMenuItem>
           <ContextMenuItem disabled={!onPickImages} icon={ImageIcon} onSelect={onPickImages}>
-            {composerLocale.images}
+            {c.images}
           </ContextMenuItem>
           <ContextMenuItem
             disabled={!onPasteClipboardImage}
             icon={Clipboard}
             onSelect={onPasteClipboardImage ? () => void onPasteClipboardImage() : undefined}
           >
-            {composerLocale.pasteImage}
+            {c.pasteImage}
           </ContextMenuItem>
           <ContextMenuItem icon={Link} onSelect={onOpenUrlDialog}>
-            {composerLocale.url}
+            {c.url}
           </ContextMenuItem>
 
           <DropdownMenuSeparator />
 
-          <ContextMenuItem icon={MessageSquareText} onSelect={() => setIsSnippetsModalOpen(true)}>
-            {composerLocale.promptSnippets}
+          <ContextMenuItem icon={MessageSquareText} onSelect={() => setSnippetsOpen(true)}>
+            {c.promptSnippets}
           </ContextMenuItem>
 
-          {registeredAttachmentProviders.length > 0 && <DropdownMenuSeparator />}
-          {registeredAttachmentProviders.map(provider => (
+          {attachmentProviders.length > 0 && <DropdownMenuSeparator />}
+          {attachmentProviders.map(provider => (
             <DropdownMenuItem
               className="text-[length:var(--conversation-tool-font-size)] focus:bg-(--ui-bg-tertiary)"
               key={provider.key}
@@ -103,52 +109,48 @@ export function ContextMenu({
           <DropdownMenuSeparator />
 
           <div className="px-2 py-1 text-[0.7rem] text-muted-foreground/80">
-            {composerLocale.tipPre}
+            {c.tipPre}
             <Kbd size="sm">@</Kbd>
-            {composerLocale.tipPost}
+            {c.tipPost}
           </div>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <PromptSnippetsDialog
-        onInsertText={onInsertText}
-        onOpenChange={setIsSnippetsModalOpen}
-        open={isSnippetsModalOpen}
-      />
+      <PromptSnippetsDialog onInsertText={onInsertText} onOpenChange={setSnippetsOpen} open={snippetsOpen} />
     </>
   )
 }
 
 function PromptSnippetsDialog({ onInsertText, onOpenChange, open }: PromptSnippetsDialogProps) {
   const { t } = useI18n()
-  const composerLocale = t.composer
+  const c = t.composer
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{composerLocale.snippetsTitle}</DialogTitle>
-          <DialogDescription>{composerLocale.snippetsDesc}</DialogDescription>
+          <DialogTitle>{c.snippetsTitle}</DialogTitle>
+          <DialogDescription>{c.snippetsDesc}</DialogDescription>
         </DialogHeader>
         <ul className="grid gap-1">
-          {PROMPT_SNIPPET_KEYS.map(snippetKey => {
-            const currentSnippet = composerLocale.snippets[snippetKey]
+          {SNIPPET_KEYS.map(key => {
+            const snippet = c.snippets[key]
 
             return (
-              <li key={snippetKey}>
+              <li key={key}>
                 <button
                   className="group/snippet flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-(--ui-stroke-tertiary) hover:bg-(--ui-control-hover-background) focus-visible:border-(--ui-stroke-tertiary) focus-visible:bg-(--ui-control-hover-background) focus-visible:outline-none"
                   onClick={() => {
-                    onInsertText(currentSnippet.text)
+                    onInsertText(snippet.text)
                     onOpenChange(false)
                   }}
                   type="button"
                 >
                   <MessageSquareText className="mt-0.5 size-3.5 shrink-0 text-(--ui-text-tertiary) group-hover/snippet:text-foreground" />
                   <span className="grid min-w-0 gap-0.5">
-                    <span className="text-sm font-medium text-foreground">{currentSnippet.label}</span>
+                    <span className="text-sm font-medium text-foreground">{snippet.label}</span>
                     <span className="text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
-                      {currentSnippet.description}
+                      {snippet.description}
                     </span>
                   </span>
                 </button>
@@ -163,6 +165,7 @@ function PromptSnippetsDialog({ onInsertText, onOpenChange, open }: PromptSnippe
 
 export function ContextMenuItem({ children, disabled, icon: Icon, onSelect }: ContextMenuItemProps) {
   return (
+    // Override font size + highlight to match the / · @ completion rows exactly.
     <DropdownMenuItem
       className="text-[length:var(--conversation-tool-font-size)] focus:bg-(--ui-bg-tertiary)"
       disabled={disabled}
@@ -174,14 +177,14 @@ export function ContextMenuItem({ children, disabled, icon: Icon, onSelect }: Co
   )
 }
 
-export interface ContextMenuItemProps {
+interface ContextMenuItemProps {
   children: string
   disabled?: boolean
   icon: IconComponent
   onSelect?: () => void
 }
 
-export interface ContextMenuProps {
+interface ContextMenuProps {
   onInsertText: (text: string) => void
   onOpenUrlDialog: () => void
   onPasteClipboardImage?: (opts?: { silent?: boolean }) => Promise<boolean> | void
@@ -191,7 +194,7 @@ export interface ContextMenuProps {
   state: ChatBarState
 }
 
-export interface PromptSnippetsDialogProps {
+interface PromptSnippetsDialogProps {
   onInsertText: (text: string) => void
   onOpenChange: (open: boolean) => void
   open: boolean

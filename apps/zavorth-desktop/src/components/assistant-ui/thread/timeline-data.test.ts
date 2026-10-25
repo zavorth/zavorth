@@ -1,7 +1,3 @@
-/**
- * Test suite: TimelineData
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -52,7 +48,7 @@ describe('deriveTimelineEntries', () => {
     ])
   })
 
-  it('discards blanks and background-process notifications', () => {
+  it('drops blanks and background-process notifications', () => {
     expect(
       deriveTimelineEntries([
         { id: 'u1', role: 'user', text: '   ' },
@@ -69,11 +65,11 @@ describe('sameTimelineEntries', () => {
     { id: 'u2', preview: 'second' }
   ]
 
-  it('interprets an identical derivation as unchanged, so the memo can reuse it', () => {
+  it('treats an identical derivation as unchanged, so the memo can reuse it', () => {
     expect(sameTimelineEntries(rail, [...rail.map(e => ({ ...e }))])).toBe(true)
   })
 
-  it('identifies a changed preview, id, or length', () => {
+  it('detects a changed preview, id, or length', () => {
     expect(sameTimelineEntries(rail, [rail[0], { id: 'u2', preview: 'edited' }])).toBe(false)
     expect(sameTimelineEntries(rail, [rail[0], { id: 'u9', preview: 'second' }])).toBe(false)
     expect(sameTimelineEntries(rail, [rail[0]])).toBe(false)
@@ -91,11 +87,11 @@ describe('sameTimelineEntries', () => {
 })
 
 describe('activeTimelineIndex', () => {
-  it('resolves the last prompt scrolled to or above the top edge', () => {
+  it('returns the last prompt scrolled to or above the top edge', () => {
     expect(activeTimelineIndex([-400, -10, 320])).toBe(1)
   })
 
-  it('defaults to the first rendered entry', () => {
+  it('falls back to the first rendered entry', () => {
     expect(activeTimelineIndex([null, 120, 480])).toBe(1)
     expect(activeTimelineIndex([null, null])).toBe(0)
   })

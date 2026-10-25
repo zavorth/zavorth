@@ -1,7 +1,3 @@
-/**
- * Test suite: HostState
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createClientSessionState } from '@/lib/chat-runtime'
@@ -10,6 +6,13 @@ import { $sessionStates, dropSessionState, publishSessionState } from '@/store/s
 
 import { host } from './index'
 
+// Plugins read app state exclusively through host.state — and before this
+// contract existed, only the PRIMARY workspace tab was reachable
+// ($activeSessionId). Clicking a tile never moved any plugin-visible atom,
+// and tile focus is pure renderer state that gateway RPC can never see, so
+// no plugin-side workaround was possible. These atoms are the plugin door to
+// the same focused-session signals the core statusbar reads
+// (use-statusbar-items.tsx).
 
 describe('host.state focused-session atoms', () => {
   beforeEach(() => {
@@ -72,6 +75,7 @@ describe('host.state focused-session atoms', () => {
     const model = await import('@/components/pane-shell/tree/model')
     const { registry } = await import('@/contrib/registry')
 
+    // A second chat zone holding a session tile, next to the main workspace.
     for (const id of ['workspace', 'session-tile:tile-a']) {
       registry.register({
         area: 'panes',
@@ -92,6 +96,9 @@ describe('host.state focused-session atoms', () => {
     const primaryBefore = session.$activeSessionId.get()
     const primarySelection = session.$selectedStoredSessionId.get()
 
+    // Bind the tile to a live runtime with its own usage, so the readout
+    // atoms (focusedSessionId / focusedUsage) — not just the navigation id —
+    // are proven to follow the tile.
     const tileUsage = {
       calls: 3,
       input: 1200,
@@ -108,12 +115,15 @@ describe('host.state focused-session atoms', () => {
       'runtime-tile-a': { storedSessionId: 'tile-a', usage: tileUsage } as never
     })
 
+    // Focusing the tile zone moves the focused atoms onto the tile's session…
     tree.noteActiveTreeGroup('grp-side')
     expect(host.state.focusedStoredSessionId.get()).toBe('tile-a')
     expect(host.state.focusedSessionId.get()).toBe('runtime-tile-a')
     expect(host.state.focusedUsage.get()).toBe(tileUsage)
+    // …while the primary-only atom a plugin used to rely on does not move.
     expect(host.state.activeSessionId.get()).toBe(primaryBefore)
 
+    // Focusing back homes to the primary's selection, whatever it is.
     tree.noteActiveTreeGroup('grp-main')
     expect(host.state.focusedStoredSessionId.get()).toBe(primarySelection)
   })
@@ -138,7 +148,7 @@ describe('host.state.focusedSessionProfile', () => {
     return { host, profile, session, states }
   }
 
-  it('is a readonly atom that defaults to the gateway profile with no focused session', async () => {
+  it('is a readonly atom that falls back to the gateway profile with no focused session', async () => {
     const { host, profile } = await setup()
 
     expect(typeof host.state.focusedSessionProfile.get).toBe('function')
@@ -152,12 +162,15 @@ describe('host.state.focusedSessionProfile', () => {
   it('resolves the focused session to the owner stamped on its session row, not the socket home', async () => {
     const { host, profile, session } = await setup()
 
+    // The gateway socket is homed on default (e.g. cold start), but the chat
+    // on screen belongs to newsanalyst — the readout must say newsanalyst.
     profile.$activeGatewayProfile.set('default')
     session.$sessions.set([{ id: 'news-1', profile: 'newsanalyst' } as never])
     session.$selectedStoredSessionId.set('news-1')
 
     expect(host.state.focusedSessionProfile.get()).toBe('newsanalyst')
 
+    // An uncached/unstamped id inherits the gateway profile (the old ladder).
     session.$selectedStoredSessionId.set('unknown-id')
     expect(host.state.focusedSessionProfile.get()).toBe('default')
 

@@ -1,15 +1,15 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { buildInboundChannelEvent } from '../../../src/domain/channels/domain/contracts/ChannelMessageContract.js';
-import { ChannelMeshOnboardingGate } from '../../../src/domain/channels/application/onboarding/ChannelMeshOnboardingGate.js';
+import { buildInboundChannelEvent } from '../../../src/channels/contracts/ChannelMessageContract.js';
+import { ChannelMeshOnboardingGate } from '../../../src/channels/onboarding/ChannelMeshOnboardingGate.js';
 import { GatewayEventBus } from '../../../src/gateways/events/GatewayEventBus.js';
 import {
   ZavorthAgentGateway,
   JsonAgentRunStore,
   JsonAgentWorkflowQueueStore,
 } from '../../../src/runtime/agent/index.js';
-import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort.js';
+import { MemoryReplyPort } from '../../../src/runtime/reply/index.js';
 
 import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
 
@@ -92,10 +92,7 @@ describe('ZavorthAgentGateway', () => {
     );
     expect(result.run.toolExposure).toEqual(
       expect.objectContaining({
-        // Mode derives from the exposure mix (S5 system tools are risk
-        // 'unknown', so the mode lands in the contract vocabulary, not
-        // frozen at 'safe'); the requested tool keeps its own risk.
-        mode: expect.stringMatching(/^(safe|confirm|restricted|unknown)$/),
+        mode: 'safe',
         tools: expect.arrayContaining([
           expect.objectContaining({
             id: 'read_file',
@@ -625,79 +622,6 @@ describe('ZavorthAgentGateway', () => {
         text: 'Aprovado. Continuei a execucao com seguranca.',
       }),
     );
-  });
-
-  it('rejects a stale expectedVersion without resuming the run (approval CAS)', async () => {
-    const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(() => ({
-      status: 'completed',
-      summary: 'nao deveria executar',
-      replyText: 'nao deveria executar',
-      events: [],
-    }));
-    const gateway = new ZavorthAgentGateway({
-      now: () => new Date('2026-04-26T13:11:00.000Z'),
-      idFactory: createIdFactory(),
-      executor,
-    });
-
-    const pending = await gateway.handle({
-      userId: 'grey',
-      channel: 'cli',
-      sessionId: 'session-cas-conflict',
-      text: 'rode npm test',
-      requestedTools: ['shell.exec'],
-    });
-
-    // Desktop observed version 0; Telegram replays a decision carrying a
-    // divergent (already consumed) version token.
-    const conflicted = await gateway.approve(pending.run.approvals[0].id, {
-      expectedVersion: 7,
-    });
-
-    expect(executor).not.toHaveBeenCalled();
-    expect(conflicted).toEqual(
-      expect.objectContaining({
-        ok: false,
-        decision: 'approved',
-        resumed: false,
-        error: expect.stringContaining('APPROVAL_VERSION_CONFLICT'),
-      }),
-    );
-    expect(conflicted?.run.approvals[0].status).toBe('pending');
-  });
-
-  it('increments the run version on approval so concurrent surfaces cannot double-execute', async () => {
-    const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(() => ({
-      status: 'completed',
-      summary: 'Comando executado apos aprovacao.',
-      replyText: 'Aprovado. Continuei a execucao com seguranca.',
-      events: [],
-    }));
-    const gateway = new ZavorthAgentGateway({
-      now: () => new Date('2026-04-26T13:12:00.000Z'),
-      idFactory: createIdFactory(),
-      executor,
-    });
-
-    const pending = await gateway.handle({
-      userId: 'grey',
-      channel: 'cli',
-      sessionId: 'session-cas-increment',
-      text: 'rode npm test',
-      requestedTools: ['shell.exec'],
-    });
-
-    const approvalId = pending.run.approvals[0].id;
-    const approved = await gateway.approve(approvalId, { expectedVersion: 0 });
-
-    expect(executor).toHaveBeenCalledTimes(1);
-    expect(approved?.ok).toBe(true);
-    expect(approved?.run.version).toBe(1);
-
-    // A second surface resolving the same ref after CAS finds no pending approval.
-    const replay = await gateway.approve(approvalId, { expectedVersion: 0 });
-    expect(replay).toBeNull();
-    expect(executor).toHaveBeenCalledTimes(1);
   });
 
   it('resumes approved Echo Hands through the existing tool runtime without a parallel executor', async () => {

@@ -1,7 +1,7 @@
 import readline from 'readline/promises';
 import { stdin as input, stdout as output } from 'process';
 import { ChannelGatewayFactory } from '../../gateways/ChannelGatewayFactory.js';
-import { normalizeChannelId } from '../../domain/channels/domain/normalizeChannelId.js';
+import { normalizeChannelId } from '../../channels/normalizeChannelId.js';
 import { asErrorLike } from '../../utils/errorLike';
 
 import { CoreOrchestrator } from '../../core/CoreOrchestrator.js';

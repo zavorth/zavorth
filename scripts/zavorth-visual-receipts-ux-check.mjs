@@ -6,14 +6,14 @@ const root = process.cwd();
 const read = (file) => readFileSync(join(root, file), 'utf8');
 
 const files = {
-  contract: 'src/contracts/ZavorthVisualReceiptUxContract.ts',
+  contract: 'src/domain/ecosystem/application/contracts/ZavorthVisualReceiptUxContract.ts',
   service: 'src/services/ZavorthVisualReceiptUxService.ts',
   webStateRoute: 'src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts',
   webZavorthControlRoute: 'src/domain/surface/presentation/web-app/WebAppRuntimeZavorthControlRouteService.ts',
   operationsPanel: 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlOperationsPanel.tsx',
   script: 'scripts/zavorth-visual-receipts-ux.ts',
   test: 'tests/services/ZavorthVisualReceiptUxService.test.ts',
-  packageJson: 'package.json',
+  checkRegistry: 'scripts/registry/checks.json',
 };
 
 const checks = [
@@ -28,8 +28,8 @@ const checks = [
   [files.operationsPanel, 'projection-only'],
   [files.operationsPanel, 'onDraftCommand(asText(action.command'],
   [files.script, 'ZavorthVisualReceiptUxService'],
-  [files.test, '[REDACTED_SECRET]'],
-  [files.packageJson, 'zavorth:visual-receipts:check'],
+  [files.test, '[redacted-secret]'],
+  [files.checkRegistry, 'scripts/zavorth-visual-receipts-ux-check.mjs'],
 ];
 
 const failures = checks.filter(([file, needle]) => !read(file).includes(needle));

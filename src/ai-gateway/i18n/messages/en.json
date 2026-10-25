@@ -3240,42 +3240,5 @@
       "issues": "Detected Issues",
       "checklist": "Accessibility Checklist"
     }
-  },
-  "workbench": {
-    "explorerTitle": "Explorer",
-    "searchFilesPlaceholder": "Search files (Ctrl+P)...",
-    "terminalTitle": "Terminal",
-    "terminalFixAction": "Fix error with Zavorth",
-    "pdfViewer": {
-      "pageOf": "Page {current} of {total}",
-      "zoomIn": "Zoom In",
-      "zoomOut": "Zoom Out",
-      "fitWidth": "Fit to Width",
-      "searchPlaceholder": "Search in document...",
-      "noMatches": "No matches found",
-      "matchCount": "{current} of {total} matches",
-      "close": "Close PDF viewer",
-      "maximize": "Maximize"
-    },
-    "editor": {
-      "inlinePromptPlaceholder": "Ask Zavorth to edit selected code (Ctrl+K)...",
-      "acceptHunk": "Accept change",
-      "rejectHunk": "Reject change",
-      "acceptAll": "Accept all changes",
-      "revertTurn": "Undo turn modifications"
-    },
-    "mermaid": {
-      "openInStudio": "Open in Studio",
-      "copySvg": "Copy SVG",
-      "copiedSvg": "SVG copied to clipboard",
-      "zoomPan": "Zoom & Pan",
-      "diagramRendered": "Architecture Diagram"
-    },
-    "table": {
-      "copyCsv": "Copy CSV",
-      "copyMarkdown": "Copy Markdown",
-      "copiedCsv": "CSV copied",
-      "copiedMarkdown": "Markdown copied"
-    }
   }
 }

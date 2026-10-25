@@ -201,7 +201,7 @@ const CANDIDATES: CandidateTemplate[] = [
     sourceFiles: [
       'src/services/ZavorthChannelCapabilityAtlasService.ts',
       'src/services/ChannelProgressSurfaceService.ts',
-      'src/domain/channels/infrastructure/plugins/telegram/bot-gateway/BotGatewayState.ts',
+      'src/domain/channels/infrastructure/transports/telegram/bot-gateway/BotGatewayState.ts',
     ],
     desiredActionIds: [
       'channels.list',

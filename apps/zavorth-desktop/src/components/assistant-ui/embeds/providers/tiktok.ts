@@ -14,6 +14,8 @@ export const tiktok: EmbedMatcher = url => {
   }
 
   return {
+    // The official player is a clean dark video iframe (no white blockquote
+    // chrome), so it goes through the plain-iframe frame path, sized 9:16.
     aspectRatio: 9 / 16,
     embedUrl: `https://www.tiktok.com/player/v1/${id}`,
     id: `tiktok:${id}`,

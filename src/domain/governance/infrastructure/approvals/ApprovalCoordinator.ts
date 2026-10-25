@@ -2,12 +2,12 @@ import {
   parseChannelMeshApprovalCommand,
   parseChannelMeshApprovalToken,
   type ChannelMeshApprovalCommand,
-} from '../../../../domain/channels/application/commands/ChannelMeshCommandParser.js';
+} from '../../../../channels/commands/ChannelMeshCommandParser.js';
 import {
   renderApprovalDecisionReceiptForSurface,
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
-} from '../../../../domain/channels/application/capabilities/SurfaceCapabilityGate.js';
+} from '../../../../channels/capabilities/SurfaceCapabilityGate.js';
 import {
   formatChannelApprovalString,
 } from '../../../../services/localization/channelApprovalStrings.js';

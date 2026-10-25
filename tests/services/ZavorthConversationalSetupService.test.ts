@@ -31,7 +31,7 @@ describe('ZavorthConversationalSetupService', () => {
 
     expect(snapshot.surface).toBe('conversational-setup');
     expect(snapshot.status).toBe('ready');
-    expect(snapshot.uiLanguage).toBe('en-US');
+    expect(snapshot.uiLanguage).toBe('en');
     expect(snapshot.answers.preferredLanguage).toBe('English');
     // Intent-based profile matching is delegated to the upstream LLM agent;
     // the deterministic service falls back to 'personal' when no explicit profile is provided.
@@ -53,7 +53,7 @@ describe('ZavorthConversationalSetupService', () => {
     expect(snapshot.safety.rawSecretDetected).toBe(true);
     expect(snapshot.safety.rawSecretsSerialized).toBe(false);
     expect(serialized).not.toContain('super-secret-token-value');
-    expect(serialized).toContain('[REDACTED_SECRET]');
+    expect(serialized).toContain('[redacted-secret]');
   });
 
   it('refuses apply unless local profile confirmation is explicit', () => {

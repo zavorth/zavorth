@@ -2,6 +2,7 @@ import fs from 'fs';
 import { config } from '../config/index.js';
 import { ZavorthBridgeCompanionBridge } from '../agents/ZavorthBridgeCompanionBridge.js';
 import type { TerminalSidecarSnapshot } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
+import { RemoteModeManager, type RemoteModeResult } from './RemoteModeManager.js';
 import { WindowsSessionService, type WindowsSessionStatus } from './WindowsSessionService.js';
 import { safeFetch } from '../security/SafeFetchService.js';
 import { logger } from '../logger.js';
@@ -21,6 +22,11 @@ export type ZavorthBridgeRemoteNativeStatus = {
     lastSyncedHandoff: string | null;
     capabilities: string[];
   };
+  remoteMode: {
+    active: boolean | null;
+    changed: boolean | null;
+    message: string | null;
+  };
   session: {
     accessible: boolean | null;
     lockedLikely: boolean | null;
@@ -38,10 +44,12 @@ export type ZavorthBridgeRemoteNativeStatus = {
 };
 
 type BridgeLike = Pick<ZavorthBridgeCompanionBridge, 'readStatus' | 'isOnline'>;
+type RemoteModeLike = Pick<RemoteModeManager, 'status'>;
 type SessionLike = Pick<WindowsSessionService, 'status'>;
 
 type ZavorthBridgeRemoteNativeServiceOptions = {
   bridge?: BridgeLike;
+  remoteModeManager?: RemoteModeLike;
   windowsSessionService?: SessionLike;
   sidecarStatusFilePath?: string;
   sidecarBaseUrl?: string;
@@ -49,22 +57,25 @@ type ZavorthBridgeRemoteNativeServiceOptions = {
 
 export class ZavorthBridgeRemoteNativeService {
   private readonly bridge: BridgeLike;
+  private readonly remoteModeManager: RemoteModeLike;
   private readonly windowsSessionService: SessionLike;
   private readonly sidecarStatusFilePath: string;
   private readonly sidecarBaseUrl: string;
 
   constructor(options: ZavorthBridgeRemoteNativeServiceOptions = {}) {
     this.bridge = options.bridge || new ZavorthBridgeCompanionBridge();
+    this.remoteModeManager = options.remoteModeManager || new RemoteModeManager();
     this.windowsSessionService = options.windowsSessionService || new WindowsSessionService();
     this.sidecarStatusFilePath = options.sidecarStatusFilePath || config.ZavorthTerminalSidecarStatusFile;
     this.sidecarBaseUrl = options.sidecarBaseUrl || config.ZavorthTerminalBaseUrl;
   }
 
   public async getStatus(): Promise<ZavorthBridgeRemoteNativeStatus> {
-    const [sidecar, sidecarHealth, bridgeStatus, session] = await Promise.all([
+    const [sidecar, sidecarHealth, bridgeStatus, remoteMode, session] = await Promise.all([
       this.readSidecarSnapshot(),
       this.isSidecarHealthy(),
       this.readBridgeStatus(),
+      this.safeRemoteModeStatus(),
       this.safeSessionStatus(),
     ]);
 
@@ -79,6 +90,7 @@ export class ZavorthBridgeRemoteNativeService {
       sidecar?.ready
       && sidecarHealth.ok
       && bridgeStatus?.online
+      && remoteMode?.active !== false
       && session?.accessible !== false,
     );
 
@@ -92,6 +104,9 @@ export class ZavorthBridgeRemoteNativeService {
     if (!bridgeStatus?.online) {
       recommendations.push('Open ZavorthBridge with the bridge active to expose status, handoffs, and native commands.');
     }
+    if (remoteMode?.active === false) {
+      recommendations.push('Enable remote mode before using ZavorthBridge outside the local session.');
+    }
     if (session?.accessible === false) {
       recommendations.push('Unlock the Windows session to allow automation and ZavorthBridge window control.');
     }
@@ -102,6 +117,7 @@ export class ZavorthBridgeRemoteNativeService {
     const summaryParts = [
       sidecar?.ready && sidecarHealth.ok ? 'sidecar ready' : 'sidecar incomplete',
       bridgeStatus?.online ? 'bridge online' : 'bridge offline',
+      remoteMode?.active === false ? 'remote mode inactive' : 'remote mode ok',
       session?.accessible === false ? 'session blocked' : 'session ok',
       localUrl ? `local url ${localUrl}` : 'without local url',
     ];
@@ -117,6 +133,11 @@ export class ZavorthBridgeRemoteNativeService {
         pendingHandoffs: typeof bridgeStatus?.pendingHandoffs === 'number' ? bridgeStatus.pendingHandoffs : null,
         lastSyncedHandoff: bridgeStatus?.lastSyncedHandoff || null,
         capabilities,
+      },
+      remoteMode: {
+        active: remoteMode?.active ?? null,
+        changed: remoteMode?.changed ?? null,
+        message: remoteMode?.message || null,
       },
       session: {
         accessible: session?.accessible ?? null,
@@ -192,6 +213,12 @@ export class ZavorthBridgeRemoteNativeService {
         lastSyncedHandoff: status?.lastSyncedHandoff || null,
         capabilities: status?.capabilities || {},
       };
+    } catch (error: unknown) {logger.warn('[Zavorth Bridge Remote Native] filesystem check failed', error); return null; }
+  }
+
+  private async safeRemoteModeStatus(): Promise<RemoteModeResult | null> {
+    try {
+      return await this.remoteModeManager.status();
     } catch (error: unknown) {logger.warn('[Zavorth Bridge Remote Native] filesystem check failed', error); return null; }
   }
 

@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import { Spring, SPRING_PRESETS } from '../../packages/mascot-engine/src/core/SpringKinematics.js';
 import { BusyGate } from '../../packages/mascot-engine/src/core/BusyGate.js';
 import { AegisSwarmManager } from '../../packages/mascot-engine/src/aegis/AegisSwarm.js';
@@ -119,7 +119,7 @@ describe('AegisOrbBot', () => {
   it('provides all 5 canonical skins with full palette contracts', () => {
     const skins = Object.keys(ZAVORTH_ORB_SKINS);
     expect(skins).toContain('emerald');
-    expect(skins).toContain('studioWhite');
+    expect(skins).toContain('grok');
     expect(skins).toContain('titanium');
     expect(skins).toContain('obsidian');
     expect(skins).toContain('chrome');

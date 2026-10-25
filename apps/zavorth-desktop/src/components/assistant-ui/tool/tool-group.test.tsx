@@ -1,7 +1,3 @@
-/**
- * Test suite: ToolGroup
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { type ThreadMessage } from '@assistant-ui/react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,13 +12,18 @@ import { stubThreadEnvironment, stubThreadViewportSize, ThreadRuntime } from '..
 import { Thread } from '../thread'
 import { formatTimelineRange } from '../thread/timestamp'
 
+// Timeline timestamps render only when `display.timestamps` is enabled.
 $displayTimestamps.set(true)
 
+// Tool runs retain their own disclosure behavior. Approvals belong to a
+// persistent transcript host outside those runs, so collapsing or mounting a
+// tool row cannot hide or relocate the decision.
 
 const createdAt = new Date('2026-06-03T00:00:00.000Z')
 
 const resizeObservers = new Set<TestResizeObserver>()
 
+// This suite drives resizes by hand, so it needs observers it can reach.
 class TestResizeObserver {
   private target: Element | null = null
 
@@ -45,6 +46,8 @@ stubThreadEnvironment()
 stubThreadViewportSize()
 vi.stubGlobal('ResizeObserver', TestResizeObserver)
 
+// A running assistant message with two tools: a completed read_file plus a
+// pending terminal (no result), rendered as a flat two-row list.
 function groupedPendingMessage(): ThreadMessage {
   return {
     id: 'assistant-group-1',
@@ -158,6 +161,8 @@ function failedOnlyMessage(): ThreadMessage {
   } as unknown as ThreadMessage
 }
 
+// Two settled activity calls in a row, so the run earns a summary line and
+// collapses behind it.
 function settledRunMessage(): ThreadMessage {
   return {
     id: 'assistant-settled-run',
@@ -196,6 +201,9 @@ function settledRunMessage(): ThreadMessage {
   } as unknown as ThreadMessage
 }
 
+// Activity, an edit, then more activity — all adjacent, so assistant-ui hands
+// the whole stretch over as one group. The edit is the deliverable and has to
+// survive that as its own card.
 function editBetweenRunsMessage(): ThreadMessage {
   return {
     id: 'assistant-edit-between-runs',
@@ -254,6 +262,8 @@ function editBetweenRunsMessage(): ThreadMessage {
   } as unknown as ThreadMessage
 }
 
+// A finished turn that left a call without a result — interrupted, or the
+// result landed elsewhere. The run is history and has to behave like it.
 function abandonedRunMessage(): ThreadMessage {
   return {
     id: 'assistant-abandoned-run',
@@ -287,6 +297,9 @@ function abandonedRunMessage(): ThreadMessage {
   } as unknown as ThreadMessage
 }
 
+// The gap between one sequential call finishing and the next arriving: the
+// turn is still running, the run is still the tail, but for this instant every
+// call has a result.
 function betweenSequentialCallsMessage(): ThreadMessage {
   return {
     id: 'assistant-between-calls',
@@ -321,6 +334,8 @@ function betweenSequentialCallsMessage(): ThreadMessage {
   } as unknown as ThreadMessage
 }
 
+// Still streaming, but the agent has moved past its first run and left both of
+// its calls unresolved. Only the run at the tail is still live.
 function movedOnMessage(): ThreadMessage {
   return {
     id: 'assistant-moved-on',
@@ -409,6 +424,9 @@ describe('settled tool run', () => {
   })
 })
 
+// A diff is what the user reviews, so it is never what gets summarized away.
+// It stays on screen at the point in the turn where it happened, with the
+// activity either side of it collapsing around it.
 describe('a file edit among ordinary activity', () => {
   it('stays visible between the two runs it interrupted', async () => {
     const { container } = render(<GroupHarness message={editBetweenRunsMessage()} />)
@@ -431,6 +449,9 @@ describe('a file edit among ordinary activity', () => {
   })
 })
 
+// The transcript rests its scaffolding at a fade, keyed off one attribute. A
+// surface that renders without it is brighter than everything around it, which
+// is how two adjacent, identical rows came to sit at two opacities.
 describe('transcript fade', () => {
   it('marks every row and summary as scaffolding', async () => {
     const { container } = render(<GroupHarness message={editBetweenRunsMessage()} />)
@@ -454,7 +475,7 @@ describe('live tool run', () => {
     })
   })
 
-  it('honors explicit disclosure across live synchronizes and completion', async () => {
+  it('honors explicit disclosure across live updates and completion', async () => {
     const message = groupedPendingMessage()
     const { container, rerender } = render(<GroupHarness message={message} />)
     const toggle = () => container.querySelector('[data-tool-summary] button[aria-expanded]') as HTMLButtonElement
@@ -491,7 +512,7 @@ describe('live tool run', () => {
     expect(container.querySelectorAll('[data-tool-row]')).toHaveLength(0)
   })
 
-  it('synchronizes named skill summaries when identifying arguments arrive late', async () => {
+  it('updates named skill summaries when identifying arguments arrive late', async () => {
     const message = groupedPendingMessage()
     const first = { ...message.content[0], toolName: 'skill_view', args: {}, result: { success: true } }
 
@@ -506,6 +527,10 @@ describe('live tool run', () => {
     await waitFor(() => expect(summary()).toContain('research-notes'))
   })
 
+  // Liveness used to also require an unresolved call, which is false for the
+  // instant between one sequential call finishing and the next arriving — so a
+  // string of commands settled and re-opened between every one, unmounting the
+  // ticker and dropping its reel back to the first row instead of scrolling.
   it('stays live in the gap between two sequential calls', async () => {
     const { container } = render(<GroupHarness message={betweenSequentialCallsMessage()} />)
 
@@ -514,7 +539,10 @@ describe('live tool run', () => {
     expect(container.querySelector('[data-tool-summary] button[aria-expanded]')).not.toBeNull()
   })
 
-  it('discards the one-line window when a row inside it is opened', async () => {
+  // The ticker is a one-line window, so a row opened inside it had its output
+  // sliced to that line and then ticked away by the next call. Opening a row
+  // is a request to read it: the run gives up the window until it settles.
+  it('drops the one-line window when a row inside it is opened', async () => {
     const { container } = render(<GroupHarness message={betweenSequentialCallsMessage()} />)
 
     await screen.findByText('Running 2 commands')
@@ -529,10 +557,14 @@ describe('live tool run', () => {
       expect(container.querySelector('[data-tool-ticker]')).toBeNull()
     })
 
+    // ...and the row it opened is still on screen to be read.
     expect(container.querySelector('[data-tool-row][data-tool-open]')).not.toBeNull()
   })
 })
 
+// A run whose calls never resolved used to read as live forever, which stranded
+// it in the present tense and — because a live run withholds its toggle — left
+// it permanently expanded with no way to collapse it.
 describe('tool run left unresolved', () => {
   it('settles with the turn rather than narrating work that stopped', async () => {
     const { container } = render(<GroupHarness message={abandonedRunMessage()} />)
@@ -600,6 +632,10 @@ describe('flat tool list approval surfacing', () => {
   })
 
   it('keeps a dismissed row hidden after a remount (virtualization)', async () => {
+    // The thread virtualizes, so a row's component unmounts/remounts as it
+    // scrolls. Dismissal must persist across that — component-local state would
+    // forget it and the row would pop back. Simulate the remount by unmounting
+    // and rendering the same message fresh.
     const first = render(<GroupHarness message={completedOnlyMessage()} />)
 
     fireEvent.click(await screen.findByLabelText('Dismiss'))
@@ -612,6 +648,8 @@ describe('flat tool list approval surfacing', () => {
 
     render(<GroupHarness message={completedOnlyMessage()} />)
 
+    // The row is the only thing this message renders, so staying dismissed
+    // means nothing comes back — including its dismiss control.
     await waitFor(() => {
       expect(screen.queryByLabelText('Dismiss')).toBeNull()
     })
@@ -674,7 +712,7 @@ describe('tool error explanations', () => {
 })
 
 describe('tool lifecycle timestamps', () => {
-  it('displays the precise call and completion times on a settled tool row', async () => {
+  it('shows the precise call and completion times on a settled tool row', async () => {
     const { container } = render(<GroupHarness message={completedOnlyMessage()} />)
 
     await screen.findByText(/Read/)
@@ -688,7 +726,7 @@ describe('tool lifecycle timestamps', () => {
     expect(timestamps).toContain(formatTimelineRange(startedAt, createdAt.getTime() / 1000 + 12.875))
   })
 
-  it('displays the full lifecycle range when settled calls are collapsed', async () => {
+  it('shows the full lifecycle range when settled calls are collapsed', async () => {
     const { container } = render(<GroupHarness message={settledRunMessage()} />)
 
     await waitFor(() => expect(container.querySelector('[data-tool-summary]')).toBeTruthy())

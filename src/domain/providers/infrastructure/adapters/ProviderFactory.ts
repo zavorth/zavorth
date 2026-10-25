@@ -2,18 +2,11 @@ import { type ProviderCatalogEntry } from '../../catalog/UniversalProviderCatalo
 import { ZavorthProviderFuzzyResolver, ProviderMatch } from '../../catalog/ZavorthProviderFuzzyResolver.js';
 import { providerCatalogRegistry, type ProviderCatalogUpdate, type ProviderReadiness, type RegisteredProvider } from '../../catalog/ProviderCatalogRegistry.js';
 import { DynamicModelCatalogService } from '../../catalog/DynamicModelCatalogService.js';
-import { ZavorthUniversalAdapter } from './ZavorthUniversalAdapter.js';
-import type { AdapterConfig } from '../protocols/ProtocolAdapter.js';
-import { resolveModelCapabilities, type ModelCapabilities } from '../protocols/ModelCapabilities.js';
-import { resolveVisionSync } from '../catalog/ModelCapabilitiesSource.js';
+import type { ZavorthUniversalAdapter } from './ZavorthUniversalAdapter.js';
+import { buildUniversalProvider, resolveCatalogBaseUrl } from './UniversalProviderBuilder.js';
+import { decorateLlmProvider } from './decorateLlmProvider.js';
 import type { ILlmProvider } from '../../domain/ports/ILanguageModelProvider.js';
-import { wrapLlmProviderWithEgressGuard } from '../../../../security/LlmEgressGuard.js';
-import { EmulatedToolCallingProviderDecorator } from './EmulatedToolCallingProviderDecorator.js';
 import { getProviderPlugin } from '../plugin/ProviderPluginSeam.js';
-import { resolveImageInputMode } from '../vision/ImageInputRouter.js';
-import { getModelForProvider } from '../../../../config/sections/modelsConfig.js';
-import { ProviderCredentialResolver } from '../../application/services/ProviderCredentialResolver.js';
-import '../protocols/index.js';
 
 export interface RuntimeTarget {
   providerName: string;
@@ -65,8 +58,6 @@ export type ProviderFactoryCustomRegistration = {
   name: string;
   baseUrl: string;
   apiKeyEnv: string;
-  /** Vault reference of the provider credential (the durable pointer). */
-  secretRef?: string | null;
   defaultModel?: string | null;
   models?: string[];
 };
@@ -137,7 +128,6 @@ export class ProviderFactory {
       name: entry.name,
       baseUrl: entry.baseUrl || '',
       apiKeyEnv: entry.apiKeyEnv || entry.envKey || '',
-      secretRef: entry.secretRef || null,
       defaultModel: entry.defaultModel || null,
       models: entry.models?.length ? entry.models : undefined,
     };
@@ -153,17 +143,12 @@ export class ProviderFactory {
       provider = plugin.createProvider({
         baseUrl: target.baseUrl || plugin.metadata.baseUrl || null,
         credentialEnv: plugin.metadata.credentialEnv,
+        modelName: target.modelName ?? null,
       });
     } else {
       provider = this.buildSingleProvider(target);
     }
-    const guarded = wrapLlmProviderWithEgressGuard(provider);
-    const decorated = new EmulatedToolCallingProviderDecorator(guarded, {
-      providerType: target.providerName,
-      protocolFamily: providerCatalogRegistry.get(target.providerName)?.protocol,
-      compressContext: process.env.ZAVORTH_COMPRESS_CONTEXT === '1',
-      modelResolver: (modelName?: string) => DynamicModelCatalogService.getModel(modelName || '', target.providerName),
-    });
+    const decorated = decorateLlmProvider(provider, { providerType: target.providerName });
     this.cache.set(target.providerName, decorated);
     return decorated;
   }
@@ -185,10 +170,7 @@ export class ProviderFactory {
             providerName: entry.id,
             routeKind: 'custom_compatible',
             baseUrl: entry.baseUrl || '',
-            apiKey: ProviderCredentialResolver.resolve({
-              secretRef: entry.secretRef,
-              envKey: entry.apiKeyEnv,
-            }),
+            apiKey: entry.apiKeyEnv ? process.env[entry.apiKeyEnv] : undefined,
             modelName: entry.defaultModel || undefined,
           };
         }
@@ -265,12 +247,7 @@ export class ProviderFactory {
         modelName,
         runtimeSupported: true,
         adapterKind: 'openai_compatible',
-        apiKey: inputObj?.apiKey !== undefined
-          ? inputObj.apiKey
-          : ProviderCredentialResolver.resolve({
-            secretRef: provider.secretRef,
-            envKey: provider.apiKeyEnv,
-          }),
+        apiKey: inputObj?.apiKey !== undefined ? inputObj.apiKey : (provider.apiKeyEnv ? process.env[provider.apiKeyEnv] : '') || '',
         baseUrl: inputObj?.baseUrl || provider.baseUrl || '',
         firstClassProvider: false,
         genericCompatible: true,
@@ -298,61 +275,6 @@ export class ProviderFactory {
     };
   }
 
-  private static resolveCapabilities(
-    providerId: string,
-    protocol: string,
-    modelName: string | undefined,
-  ): { capabilities: ModelCapabilities; pluginVision: boolean | undefined } {
-    const pluginCapabilities = getProviderPlugin(providerId)?.metadata.capabilities;
-    const model = modelName
-      ? DynamicModelCatalogService.getModel(modelName, providerId)
-      : null;
-    const variants = modelName
-      ? DynamicModelCatalogService.getModelVariants(modelName, providerId)
-          .map((variant) => variant.effort)
-          .filter((effort): effort is string => typeof effort === 'string')
-      : [];
-    const vision = resolveVisionSync({
-      providerId,
-      modelId: modelName,
-      protocol,
-      pluginVision: pluginCapabilities?.vision,
-    });
-    return {
-      capabilities: resolveModelCapabilities({
-        protocol,
-        resolvedVision: vision.vision,
-        pluginVisionToolMessages: pluginCapabilities?.visionToolMessages,
-        pluginPromptCaching: pluginCapabilities?.promptCaching,
-        modelTemperatureSupported: model?.temperature,
-        modelReasoningSupported: model?.reasoning,
-        modelReasoningEfforts: variants,
-      }),
-      pluginVision: pluginCapabilities?.vision,
-    };
-  }
-
-  private static resolveUnitPrices(
-    providerId: string,
-    modelName: string | undefined,
-  ): { inputPerMillionUsd?: number; outputPerMillionUsd?: number } | undefined {
-    if (!modelName) {
-      return undefined;
-    }
-    const cost = DynamicModelCatalogService.getModel(modelName, providerId)?.cost;
-    if (!cost) {
-      return undefined;
-    }
-    const prices: { inputPerMillionUsd?: number; outputPerMillionUsd?: number } = {};
-    if (typeof cost.input === 'number') {
-      prices.inputPerMillionUsd = cost.input;
-    }
-    if (typeof cost.output === 'number') {
-      prices.outputPerMillionUsd = cost.output;
-    }
-    return Object.keys(prices).length > 0 ? prices : undefined;
-  }
-
   static buildSingleProvider(target: ProviderFactoryRuntimeTarget): ZavorthUniversalAdapter {
     if (target.genericCompatible && target.adapterKind === 'openai_compatible') {
       const entry = providerCatalogRegistry.get(target.providerName);
@@ -365,22 +287,13 @@ export class ProviderFactory {
       if (!target.modelName) {
         throw new Error(`Provider ${target.providerName} requires an explicit default model`);
       }
-      const resolved = this.resolveCapabilities(
-        target.providerName,
-        'openai_compatible',
-        target.modelName,
-      );
-      return new ZavorthUniversalAdapter({
+      return buildUniversalProvider({
         providerId: target.providerName,
+        protocol: 'openai_compatible',
         baseUrl: target.baseUrl,
         apiKey: target.apiKey || '',
-        defaultModel: target.modelName,
-        protocol: 'openai_compatible',
-        modelCapabilities: resolved.capabilities,
-        pluginVision: resolved.pluginVision,
-        unitPrices: this.resolveUnitPrices(target.providerName, target.modelName),
-        authType: providerCatalogRegistry.get(target.providerName)?.authType,
-        imageInputMode: resolveImageInputMode(process.env),
+        requestedModelName: target.modelName,
+        pluginCapabilities: getProviderPlugin(target.providerName)?.metadata.capabilities,
       });
     }
 
@@ -391,43 +304,22 @@ export class ProviderFactory {
     if (!entry.runtimeSupported) {
       throw new Error(`Provider ${target.providerName} cannot be used as a chat model`);
     }
-    const defaultModel = target.modelName || entry.defaultModel || getModelForProvider(entry.id);
-    if (!defaultModel) {
-      throw new Error(`Provider ${target.providerName} has no default model`);
-    }
 
     const dynamicProvider = DynamicModelCatalogService.getProvider(entry.id);
     const envKey = dynamicProvider?.env?.[0] || entry.envKey;
     const apiKey = target.apiKey || (envKey ? process.env[envKey] : '') || process.env[entry.envKey] || '';
-    const baseUrl = target.baseUrl || this.getBaseUrl(entry);
-    if (!baseUrl) {
-      throw new Error(`Provider ${target.providerName} has no configured base URL`);
-    }
 
-    const resolved = this.resolveCapabilities(
-      entry.id,
-      entry.protocol,
-      defaultModel,
-    );
-    return new ZavorthUniversalAdapter({
+    return buildUniversalProvider({
       providerId: entry.id,
-      baseUrl,
+      protocol: entry.protocol,
+      baseUrl: target.baseUrl || resolveCatalogBaseUrl(entry) || '',
       apiKey,
-      defaultModel,
-      protocol: entry.protocol as AdapterConfig['protocol'],
-      modelCapabilities: resolved.capabilities,
-      pluginVision: resolved.pluginVision,
-      unitPrices: this.resolveUnitPrices(entry.id, defaultModel),
-      authType: entry.authType,
-      imageInputMode: resolveImageInputMode(process.env),
+      requestedModelName: target.modelName,
+      pluginCapabilities: getProviderPlugin(entry.id)?.metadata.capabilities,
     });
   }
 
   private static getBaseUrl(entry: ProviderCatalogEntry): string | undefined {
-    const dynamicProvider = DynamicModelCatalogService.getProvider(entry.id);
-    if (dynamicProvider?.api) {
-      return dynamicProvider.api;
-    }
-    return entry.baseUrl || undefined;
+    return resolveCatalogBaseUrl(entry);
   }
 }

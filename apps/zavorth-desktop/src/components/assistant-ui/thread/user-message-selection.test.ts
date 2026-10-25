@@ -1,7 +1,3 @@
-/**
- * Test suite: UserMessageSelection
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { hasTextSelection } from './user-message'

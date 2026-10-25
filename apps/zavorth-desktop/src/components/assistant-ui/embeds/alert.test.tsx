@@ -1,14 +1,10 @@
-/**
- * Test suite: Alert
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { createElement } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { extractAlert } from './alert'
 
 describe('extractAlert', () => {
-  it('identifies each GFM alert kind from the leading marker', () => {
+  it('detects each GFM alert kind from the leading marker', () => {
     for (const [marker, type] of [
       ['[!NOTE]', 'note'],
       ['[!TIP]', 'tip'],
@@ -27,7 +23,7 @@ describe('extractAlert', () => {
     expect(extractAlert(createElement('p', null, '[!note] hi'))?.type).toBe('note')
   })
 
-  it('resolves null for a plain blockquote', () => {
+  it('returns null for a plain blockquote', () => {
     expect(extractAlert(createElement('p', null, 'just a quote'))).toBeNull()
     expect(extractAlert('no marker here')).toBeNull()
   })
@@ -36,6 +32,7 @@ describe('extractAlert', () => {
     const result = extractAlert(createElement('p', null, '[!WARNING]\nDanger ahead'))
 
     expect(result).not.toBeNull()
+    // The marker must not survive into the rendered body.
     expect(JSON.stringify(result?.body)).not.toContain('[!WARNING]')
     expect(JSON.stringify(result?.body)).toContain('Danger ahead')
   })

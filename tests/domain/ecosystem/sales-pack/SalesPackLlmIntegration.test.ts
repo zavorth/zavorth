@@ -33,7 +33,7 @@ describe('SalesPack LLM Integration & Agnosticism (F15.1)', () => {
           response: {
             content: 'Entendemos sua preocupação com o valor. Temos planos anuais com desconto de até 15%.',
           },
-        }),
+        });
     };
 
     const adapter = new LlmSalesIntelligenceAdapter({
@@ -117,7 +117,7 @@ describe('SalesPack LLM Integration & Agnosticism (F15.1)', () => {
           response: {
             content: 'Votre demande d’annulation a été transmise à notre équipe pour traitement.',
           },
-        }),
+        });
     };
 
     const adapter = new LlmSalesIntelligenceAdapter({

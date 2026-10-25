@@ -1,5 +1,8 @@
-import { createActionIntent, isObservationIntent } from '../../../src/shared/runtime/effects/ActionIntent';
-import { createResourceRef } from '../../../src/shared/runtime/effects/EffectScope';;
+import {
+  createActionIntent,
+  createResourceRef,
+  isObservationIntent,
+} from '../../../src/runtime/effects/index.js';
 
 describe('ActionIntent contracts', () => {
   it('creates a normalized observation intent without granting execution authority', () => {

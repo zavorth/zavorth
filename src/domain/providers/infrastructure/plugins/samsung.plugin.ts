@@ -1,22 +1,13 @@
-import { GatewayProvider } from '../adapters/GatewayProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const samsungPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'samsung',
-    aliases: ['samsung-gauss', 'samsung_gauss'],
-    description: 'Samsung Gauss',
-    authType: 'api_key',
-    envVars: ['SAMSUNG_GAUSS_API_KEY'],
-    baseUrl: 'https://api.samsung.com/gauss/v1',
-    defaultModel: 'samsung-gauss-chat',
-  },
-  create: (target) => new GatewayProvider({
-    name: 'samsung',
-    baseURL: target.baseUrl || 'https://api.samsung.com/gauss/v1',
-    apiKey: target.apiKey || process.env.SAMSUNG_GAUSS_API_KEY || 'samsung-api-key',
-    modelName: target.modelName,
-  }),
-};
+const samsungPlugin = createDeclarativeProviderPlugin({
+  id: 'samsung',
+  label: 'Samsung Gauss',
+  aliases: ['samsung-gauss', 'samsung_gauss'],
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.samsung.com/gauss/v1',
+  credentialEnv: 'SAMSUNG_GAUSS_API_KEY',
+  defaultModel: 'samsung-gauss-chat',
+});
 
 export default samsungPlugin;

@@ -1,7 +1,3 @@
-/**
- * Test suite: Content
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -13,7 +9,7 @@ import {
 } from './content'
 
 describe('partText', () => {
-  it('resolves plain strings as-is', () => {
+  it('returns plain strings as-is', () => {
     expect(partText('hello')).toBe('hello')
   })
 
@@ -22,7 +18,7 @@ describe('partText', () => {
     expect(partText({ type: 'text', text: 'b' })).toBe('b')
   })
 
-  it('disregards non-text parts and malformed input', () => {
+  it('ignores non-text parts and malformed input', () => {
     expect(partText({ type: 'tool', text: 'x' })).toBe('')
     expect(partText({ text: 42 })).toBe('')
     expect(partText(null)).toBe('')
@@ -39,14 +35,14 @@ describe('messageContentText', () => {
     expect(messageContentText([{ text: ' a' }, { type: 'text', text: 'b ' }])).toBe('ab')
   })
 
-  it('resolves empty string for non-string, non-array content', () => {
+  it('returns empty string for non-string, non-array content', () => {
     expect(messageContentText(null)).toBe('')
     expect(messageContentText({ text: 'x' })).toBe('')
   })
 })
 
 describe('contentHasVisibleText', () => {
-  it('identifies visible text in strings and arrays', () => {
+  it('detects visible text in strings and arrays', () => {
     expect(contentHasVisibleText('hi')).toBe(true)
     expect(contentHasVisibleText([{ text: '   ' }, { text: 'x' }])).toBe(true)
   })
@@ -59,12 +55,12 @@ describe('contentHasVisibleText', () => {
 })
 
 describe('messageAttachmentRefs', () => {
-  it('resolves string arrays untouched', () => {
+  it('returns string arrays untouched', () => {
     const value = ['@file:a', '@file:b']
     expect(messageAttachmentRefs(value)).toBe(value)
   })
 
-  it('resolves a stable empty array for invalid input', () => {
+  it('returns a stable empty array for invalid input', () => {
     const a = messageAttachmentRefs(null)
     const b = messageAttachmentRefs([1, 2])
     expect(a).toEqual([])
@@ -73,7 +69,7 @@ describe('messageAttachmentRefs', () => {
 })
 
 describe('pickPrimaryPreviewTarget', () => {
-  it('resolves the input when one or zero targets', () => {
+  it('returns the input when one or zero targets', () => {
     expect(pickPrimaryPreviewTarget([])).toEqual([])
     expect(pickPrimaryPreviewTarget(['https://x.dev'])).toEqual(['https://x.dev'])
   })
@@ -84,7 +80,7 @@ describe('pickPrimaryPreviewTarget', () => {
     ])
   })
 
-  it('defaults to the last target when no localhost URL', () => {
+  it('falls back to the last target when no localhost URL', () => {
     expect(pickPrimaryPreviewTarget(['https://a.dev', 'https://b.dev'])).toEqual(['https://b.dev'])
   })
 })

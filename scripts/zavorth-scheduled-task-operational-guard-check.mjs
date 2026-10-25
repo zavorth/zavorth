@@ -31,7 +31,7 @@ if (failed.length > 0) process.exitCode = 1;
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthScheduledTaskOperationalGuardContract.ts',
-    'src/services/ZavorthScheduledTaskOperationalGuardService.ts',
+    'src/domain/execution/application/services/action/ZavorthScheduledTaskOperationalGuardService.ts',
     'scripts/zavorth-scheduled-task-operational-guard.ts',
     'scripts/zavorth-scheduled-task-operational-guard-check.mjs',
     'tests/domain/agent/ScheduledTaskOperationalGuardService.test.ts',
@@ -44,14 +44,14 @@ function ruleFilesExist() {
 function ruleMarkers() {
   const checks = [
     ['src/contracts/scheduler/ZavorthScheduledTaskOperationalGuardContract.ts', ['ZAVORTH_SCHEDULED_TASK_OPERATIONAL_GUARD_CONTRACT_VERSION', 'approvalExpiredTasks', 'explicitApplyRequiredForAutoPause']],
-    ['src/services/ZavorthScheduledTaskOperationalGuardService.ts', ['renewal-expiry-auto-pause', 'approval_expired', 'auto_pause_recommended', 'noWorkloadExecution']],
-    ['src/services/ZavorthAutomationActionService.ts', ["'reapprove'", 'automation-reapprove']],
+    ['src/domain/execution/application/services/action/ZavorthScheduledTaskOperationalGuardService.ts', ['renewal-expiry-auto-pause', 'approval_expired', 'auto_pause_recommended', 'noWorkloadExecution']],
+    ['src/domain/execution/infrastructure/action/ZavorthAutomationActionService.ts', ["'reapprove'", 'automation-reapprove']],
     ['src/domain/surface/presentation/shared-surface/SharedSurfaceOperationsCommandPack.ts', ['reapprove|renew']],
     ['src/domain/channels/infrastructure/transports/telegram/controllers/TelegramSchedulerController.ts', ['reapprove', 'renew']],
-    ['src/services/ZavorthAutomationControlPlaneService.ts', ['operationalGuard', 'approvalExpiredTasks', 'autoPauseRecommendedTasks']],
-    ['src/services/SchedulerService.ts', ['pauseTask(id: string, reason?: string | null)']],
+    ['src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.ts', ['operationalGuard', 'approvalExpiredTasks', 'autoPauseRecommendedTasks']],
+    ['src/domain/execution/application/services/SchedulerService.ts', ['pauseTask(id: string, reason?: string | null)']],
     ['src/sdk/contracts.ts', ['ZavorthScheduledTaskOperationalGuardContract']],
-    ['src/sdk/index.ts', ['ZavorthScheduledTaskOperationalGuardService']],
+    ['src/sdk/public.ts', ['ZavorthScheduledTaskOperationalGuardService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

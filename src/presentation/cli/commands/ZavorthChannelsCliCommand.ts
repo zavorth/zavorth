@@ -1,5 +1,5 @@
 import { defaultChannelGatewayRegistry } from '../../../gateways/ChannelGatewayRegistry.js';
-import { defaultChannelDeliveryLedgerService } from '../../../domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
+import { defaultChannelDeliveryLedgerService } from '../../../channels/ledger/ChannelDeliveryLedgerService.js';
 import { loadDiskChannelPlugins } from '../../../providers/plugins/PluginLoader.js';
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthCliContract.js';
 

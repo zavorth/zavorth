@@ -1,15 +1,12 @@
-import { OpenRouterProvider } from '../adapters/OpenRouterProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const openrouterPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'openrouter',
-    description: 'OpenRouter',
-    authType: 'api_key',
-    envVars: ['OPENROUTER_API_KEY'],
-    defaultModel: 'openrouter/auto',
-  },
-  create: () => new OpenRouterProvider(),
-};
+const openrouterPlugin = createDeclarativeProviderPlugin({
+  id: 'openrouter',
+  label: 'OpenRouter',
+  protocol: 'openai_compatible',
+  baseUrl: 'https://openrouter.ai/api/v1',
+  credentialEnv: 'OPENROUTER_API_KEY',
+  defaultModel: 'openrouter/auto',
+});
 
 export default openrouterPlugin;

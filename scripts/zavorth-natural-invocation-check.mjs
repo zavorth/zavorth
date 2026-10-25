@@ -27,10 +27,10 @@ if (failed.length > 0) process.exitCode = 1;
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthNaturalInvocationContract.ts',
-    'src/contracts/ZavorthSubagentAutoInvocationContract.ts',
+    'src/contracts/runtime/ZavorthSubagentAutoInvocationContract.ts',
     'src/contracts/ZavorthSandboxLifecycleContract.ts',
     'src/services/ZavorthNaturalInvocationRouter.ts',
-    'src/services/ZavorthSubagentAutoInvocationPolicyService.ts',
+    'src/domain/governance/infrastructure/policy/ZavorthSubagentAutoInvocationPolicyService.ts',
     'src/services/ZavorthSandboxLifecycleManager.ts',
     'scripts/zavorth-natural-invocation.ts',
   ];
@@ -45,7 +45,7 @@ function ruleMarkers() {
     ['src/services/ZavorthNaturalInvocationRouter.ts', ['/agents spawn', '/skills absorb', '/sandbox', '/invoke']],
     ['src/services/ZavorthNaturalInvocationRouter.ts', ['use a melhor skill', 'quebre', 'spawn_team', 'buildSurfaceCommands']],
     ['src/services/ZavorthNaturalInvocationRouter.ts', ['ZavorthSandboxLifecycleManager', 'looksLikeSandboxLifecycleRequest', 'looksLikeSandboxLifecycleMutation']],
-    ['src/services/ZavorthSubagentAutoInvocationPolicyService.ts', ['invoke_live_subagents', 'workspaceMutationRequiresApproval', 'Direct mode skips implicit subagent auto-routing', 'publicRationale', 'noRawChainOfThought']],
+    ['src/domain/governance/infrastructure/policy/ZavorthSubagentAutoInvocationPolicyService.ts', ['invoke_live_subagents', 'workspaceMutationRequiresApproval', 'Direct mode skips implicit subagent auto-routing', 'publicRationale', 'noRawChainOfThought']],
     ['src/domain/surface/presentation/shared-surface/SharedSurfaceEcosystemCommandPack.ts', ['case \'/sandbox\'', 'looksLikeSandboxLifecycleRequest']],
     ['scripts/zavorth-natural-invocation.ts', ['--dry-live', '--no-auto-live-subagents']],
     ['package.json', ['zavorth:natural-invocation', 'zavorth:natural-invocation:json', 'zavorth:natural-invocation:check']],

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ReleaseCandidateDistributionRehearsalService } from '../src/services/ReleaseCandidateDistributionRehearsalService.js';
+import { ReleaseCandidateDistributionRehearsalService } from '../src/domain/governance/infrastructure/release/ReleaseCandidateDistributionRehearsalService.js';
 
 const asJson = process.argv.includes('--json');
 const requireRehearsed = process.argv.includes('--require-rehearsed');

@@ -1,7 +1,7 @@
 import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { ServiceCompositionRoot } from '../../src/bootstrap/ServiceCompositionRoot.js';
-import { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger';
+import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

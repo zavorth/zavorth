@@ -1,66 +1,57 @@
+// Resolves the error card's title/body for a failed turn from the i18n tables
+// (`assistant.thread.errorCodes` / `errorAuthKinds` / `errorLayers`), so the
+// inline card and the global gateway-error toast read the same words for the
+// same failure. Sibling of error-surface.ts because i18n/types.ts imports the
+// code list from there — importing Translations back would be a cycle.
+
 import type { ErrorCardCopy, Translations } from '@/i18n/types'
-import { errorCardKey, type ErrorSurface } from './error-surface'
+
+import { errorCardKey, type ErrorSurface, isFreeTierSurface } from './error-surface'
 
 export interface ErrorCardText {
   title: string
   body: string
 }
 
-function resolveCopyValue(resolver: ErrorCardCopy['title'], provider: string): string {
-  if (typeof resolver === 'function') {
-    return resolver(provider)
-  }
-  return resolver
-}
+const render = (value: ErrorCardCopy['title'], provider: string) =>
+  typeof value === 'function' ? value(provider) : value
 
-export function errorProviderName(
-  threadCatalog: Translations['assistant']['thread'],
-  surface?: ErrorSurface | null
-): string {
-  if (surface?.providerLabel && surface.providerLabel.trim().length > 0) {
-    return surface.providerLabel
-  }
-  if (surface?.provider && surface.provider.trim().length > 0) {
-    return surface.provider
-  }
-  return threadCatalog.errorGenericProvider
+/** The failing provider's display name for copy — the descriptor's label,
+ *  else its id, else the generic "the AI service". */
+export function errorProviderName(thread: Translations['assistant']['thread'], surface?: ErrorSurface | null): string {
+  return surface?.providerLabel || surface?.provider || thread.errorGenericProvider
 }
 
 export function errorCardText(
-  threadCatalog: Translations['assistant']['thread'],
+  thread: Translations['assistant']['thread'],
   surface: ErrorSurface | null | undefined
 ): ErrorCardText {
-  const providerTitle = errorProviderName(threadCatalog, surface)
+  const provider = errorProviderName(thread, surface)
 
-  if (surface?.layer === 'auth') {
-    if (surface.authKind === 'oauth') {
-      return {
-        title: resolveCopyValue(threadCatalog.errorAuthKinds.oauth.title, providerTitle),
-        body: threadCatalog.errorOauthExpired(providerTitle)
-      }
-    }
-    if (surface.authKind === 'api_key') {
-      const apiKeyDescriptor = threadCatalog.errorAuthKinds.api_key
-      return {
-        title: resolveCopyValue(apiKeyDescriptor.title, providerTitle),
-        body: resolveCopyValue(apiKeyDescriptor.body, providerTitle)
-      }
-    }
+  // A credential rejection is worded by HOW the provider is credentialed
+  // (key vs sign-in), which the code alone (`auth`) cannot tell.
+  if (surface?.layer === 'auth' && surface.authKind === 'oauth') {
+    return { body: thread.errorOauthExpired(provider), title: render(thread.errorAuthKinds.oauth.title, provider) }
   }
 
-  const surfaceKey = errorCardKey(surface)
+  if (surface?.layer === 'auth' && surface.authKind === 'api_key') {
+    const copy = thread.errorAuthKinds.api_key
 
-  if ('code' in surfaceKey) {
-    const errorDescriptor = threadCatalog.errorCodes[surfaceKey.code]
-    const customMessage = surface?.message ? surface.message : null
+    return { body: render(copy.body, provider), title: render(copy.title, provider) }
+  }
+
+  const key = errorCardKey(surface)
+
+  if ('code' in key) {
+    const copy = thread.errorCodes[key.code]
+
+    // A free-tier refusal arrives with the backend's own sentence (the wait, the
+    // model, the way forward); the table body is only the fallback for an older backend.
     return {
-      title: resolveCopyValue(errorDescriptor.title, providerTitle),
-      body: customMessage ?? resolveCopyValue(errorDescriptor.body, providerTitle)
+      body: (isFreeTierSurface(surface) && surface?.message) || render(copy.body, provider),
+      title: render(copy.title, provider)
     }
   }
 
-  return {
-    title: threadCatalog.errorLayers[surfaceKey.layer],
-    body: threadCatalog.errorLayerBodies[surfaceKey.layer]
-  }
+  return { body: thread.errorLayerBodies[key.layer], title: thread.errorLayers[key.layer] }
 }

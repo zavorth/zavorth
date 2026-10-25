@@ -8,7 +8,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('ZavorthBridgeRemotePlaybookService', () => {
-  it('builds a recovery playbook for an unstable sidecar under cooldown', () => {
+  it('builds a recovery playbook for inactive remote mode under cooldown', () => {
     const service = new ZavorthBridgeRemotePlaybookService();
     const playbook = service.build({
       checkedAt: '2026-03-29T23:40:00.000Z',
@@ -17,16 +17,16 @@ describe('ZavorthBridgeRemotePlaybookService', () => {
       initialStatus: asPartial({}),
       finalStatus: asPartial({}),
       initialIncidents: {
-        primaryCode: 'sidecar_unready',
+        primaryCode: 'remote_mode_inactive',
         severity: 'warning',
-        codes: ['sidecar_unready'],
-        autoRepairableActions: ['start-sidecar'],
+        codes: ['remote_mode_inactive'],
+        autoRepairableActions: ['activate-remote-mode'],
       },
       finalIncidents: {
-        primaryCode: 'sidecar_unready',
+        primaryCode: 'remote_mode_inactive',
         severity: 'warning',
-        codes: ['sidecar_unready'],
-        autoRepairableActions: ['start-sidecar'],
+        codes: ['remote_mode_inactive'],
+        autoRepairableActions: ['activate-remote-mode'],
       },
       repairPolicy: {
         cooldownActive: true,
@@ -39,13 +39,13 @@ describe('ZavorthBridgeRemotePlaybookService', () => {
       readyBefore: false,
       readyAfter: false,
       repaired: false,
-      remainingRecommendations: ['Start the ZavorthBridge remote sidecar'],
+      remainingRecommendations: ['Enable remote mode'],
       summary: 'Cooldown active',
       playbook: asPartial({}),
     });
 
-    expect(playbook.title).toContain('unstable');
-    expect(playbook.urgency).toBe('high');
+    expect(playbook.title).toContain('remote mode');
+    expect(playbook.urgency).toBe('warning');
     expect(playbook.retryGuidance).toContain('Cooldown active');
     expect(playbook.automaticActions).toEqual(['automatic repair suppressed by cooldown']);
   });

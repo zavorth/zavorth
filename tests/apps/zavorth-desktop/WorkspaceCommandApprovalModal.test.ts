@@ -3,10 +3,10 @@ import os from 'os';
 import path from 'path';
 import * as http from 'http';
 import { Database } from '../../../src/storage/Database.js';
-import { WorkspaceCommandApprovalService } from '../../../src/domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService';
+import { WorkspaceCommandApprovalService } from '../../../src/services/WorkspaceCommandApprovalService.js';
 import { WorkspaceSessionGrantCache } from '../../../src/services/WorkspaceSessionGrantCache.js';
 import { ZavorthControlCoreRouteService } from '../../../src/services/ZavorthControlCoreRouteService.js';
-import { SecurityAuditLogger } from '../../../src/domain/security/application/services/SecurityAuditLogger';
+import { SecurityAuditLogger } from '../../../src/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../src/storage/LogRepository.js';
 
 describe('WorkspaceCommandApproval Integration Tests', () => {

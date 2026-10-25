@@ -14,165 +14,168 @@ import { $repoStatusByCwd } from '@/store/coding-status'
 import { $gateway } from '@/store/gateway'
 import { $currentCwd, $messages, setBusy, setCurrentCwdTransient, setMessages } from '@/store/session'
 
-interface PerformanceSample {
-  actualDuration: number
-  baseDuration: number
-  commitTime: number
+type Sample = {
   id: string
   phase: string
+  actualDuration: number
+  baseDuration: number
   startTime: number
+  commitTime: number
 }
 
-interface SyntheticDriverHandle {
-  stop: () => void
-}
+type SyntheticDriverHandle = { stop: () => void }
 
 declare global {
   interface Window {
     __PERF_PROBE__?: {
-      clear: () => void
+      samples: Sample[]
       enabled: boolean
-      samples: PerformanceSample[]
-      summary: () => Record<string, { count: number; max: number; p50: number; p95: number; total: number }>
+      clear: () => void
+      summary: () => Record<string, { count: number; total: number; max: number; p50: number; p95: number }>
     }
     __PERF_DRIVE__?: {
-      connected: () => boolean
+      /** Inject an assistant message and grow it by `chunk` every `intervalMs`. Returns a stop handle. */
+      stream: (opts?: { chunk?: string; intervalMs?: number; totalTokens?: number }) => SyntheticDriverHandle
+      /**
+       * Replace the transcript with `turns` synthetic user/assistant pairs of
+       * realistic mixed markdown, then resolve with the ms elapsed from the
+       * `setMessages` commit to the second animation frame (a mount+paint
+       * proxy). Used by the `transcript` perf scenario. `reset()` restores.
+       */
       loadTranscript: (turns?: number) => Promise<number>
-      reset: () => void
+      /**
+       * Whether the active gateway socket is open. The perf harness waits on
+       * this before measuring so background reconnect churn (a booting/absent
+       * backend) doesn't contaminate frame-pacing numbers.
+       */
+      connected: () => boolean
+      /** Mount files + multiple xterms for the synthetic right-pane scenario. */
+      rightPaneSetup: (opts: { cwd: string; terminals?: number }) => { procId: string; terminalIds: string[] }
       rightPaneGit: (path: string, kind?: 'added' | 'conflicted' | 'modified') => void
       rightPaneReset: () => void
       rightPaneSelect: (id: string) => void
-      rightPaneSetup: (opts: { cwd: string; terminals?: number }) => { procId: string; terminalIds: string[] }
       rightPaneWrite: (procId: string, chunk: string) => void
+      reset: () => void
       snapshotMsgs: () => number
-      stream: (opts?: {
-        chunk?: string
-        flushMinMs?: number
-        intervalMs?: number
-        totalTokens?: number
-      }) => SyntheticDriverHandle
     }
   }
 }
 
 if (typeof window !== 'undefined' && !window.__PERF_PROBE__) {
-  const recordedSamples: PerformanceSample[] = []
+  const samples: Sample[] = []
   window.__PERF_PROBE__ = {
-    clear: () => {
-      recordedSamples.length = 0
-    },
+    samples,
     enabled: false,
-    samples: recordedSamples,
+    clear: () => {
+      samples.length = 0
+    },
     summary: () => {
-      const durationGroups = new Map<string, number[]>()
+      const byId = new Map<string, number[]>()
 
-      for (const sample of recordedSamples) {
-        const sampleKey = `${sample.id}:${sample.phase}`
-        const durations = durationGroups.get(sampleKey) ?? []
-        durations.push(sample.actualDuration)
-        durationGroups.set(sampleKey, durations)
+      for (const s of samples) {
+        const k = `${s.id}:${s.phase}`
+        const arr = byId.get(k) ?? []
+        arr.push(s.actualDuration)
+        byId.set(k, arr)
       }
 
-      const summaryOutput: Record<string, { count: number; max: number; p50: number; p95: number; total: number }> = {}
+      const out: Record<string, { count: number; total: number; max: number; p50: number; p95: number }> = {}
 
-      for (const [key, durations] of durationGroups) {
-        durations.sort((valA, valB) => valA - valB)
-        const totalDuration = durations.reduce((acc, curr) => acc + curr, 0)
-        summaryOutput[key] = {
-          count: durations.length,
-          max: Math.round(durations[durations.length - 1] * 100) / 100,
-          p50: Math.round(durations[Math.floor(durations.length * 0.5)] * 100) / 100,
-          p95: Math.round(durations[Math.floor(durations.length * 0.95)] * 100) / 100,
-          total: Math.round(totalDuration * 100) / 100
+      for (const [k, arr] of byId) {
+        arr.sort((a, b) => a - b)
+        const total = arr.reduce((a, b) => a + b, 0)
+        out[k] = {
+          count: arr.length,
+          total: Math.round(total * 100) / 100,
+          max: Math.round(arr[arr.length - 1] * 100) / 100,
+          p50: Math.round(arr[Math.floor(arr.length * 0.5)] * 100) / 100,
+          p95: Math.round(arr[Math.floor(arr.length * 0.95)] * 100) / 100
         }
       }
 
-      return summaryOutput
+      return out
     }
   }
 }
 
-const handleProfilerRender: ProfilerOnRenderCallback = (
-  id,
-  phase,
-  actualDuration,
-  baseDuration,
-  startTime,
-  commitTime
-) => {
-  const activeProbe = typeof window !== 'undefined' ? window.__PERF_PROBE__ : undefined
+const onRender: ProfilerOnRenderCallback = (id, phase, actualDuration, baseDuration, startTime, commitTime) => {
+  const probe = typeof window !== 'undefined' ? window.__PERF_PROBE__ : undefined
 
-  if (!activeProbe || !activeProbe.enabled) {
+  if (!probe || !probe.enabled) {
     return
   }
 
-  activeProbe.samples.push({
-    actualDuration,
-    baseDuration,
-    commitTime,
-    id,
-    phase,
-    startTime
-  })
+  probe.samples.push({ id, phase, actualDuration, baseDuration, startTime, commitTime })
 
-  if (activeProbe.samples.length > 5000) {
-    activeProbe.samples.splice(0, activeProbe.samples.length - 5000)
+  if (probe.samples.length > 5000) {
+    probe.samples.splice(0, probe.samples.length - 5000)
   }
 }
 
 if (typeof window !== 'undefined' && !window.__PERF_DRIVE__) {
-  let initialMessagesBaseline: ReturnType<typeof $messages.get> | null = null
-  let runningDriverHandle: SyntheticDriverHandle | null = null
+  // Synthetic stream driver — pushes tokens through the live $messages atom so the
+  // assistant-ui runtime + react tree sees them exactly as a real LLM stream would.
+  // Driven by the perf harness (scripts/perf/) when no live LLM credit is available.
+  let baseline: ReturnType<typeof $messages.get> | null = null
+  let activeHandle: SyntheticDriverHandle | null = null
 
-  let rightSidebarBaseline: {
-    activeTerminalId: string | null
+  let rightPaneBaseline: null | {
+    activeTerminalId: null | string
     cwd: string
     repoStatusByCwd: ReturnType<typeof $repoStatusByCwd.get>
     takeover: boolean
     terminals: readonly TerminalEntry[]
-  } | null = null
+  } = null
 
-  const restoreRightSidebarState = () => {
-    if (!rightSidebarBaseline) {
+  const stop = () => {
+    activeHandle = null
+    setBusy(false)
+  }
+
+  const resetRightPane = () => {
+    if (!rightPaneBaseline) {
       return
     }
 
-    setTerminalTakeover(rightSidebarBaseline.takeover)
-    $terminals.set(rightSidebarBaseline.terminals)
-    $activeTerminalId.set(rightSidebarBaseline.activeTerminalId)
-    $repoStatusByCwd.set(rightSidebarBaseline.repoStatusByCwd)
-    setCurrentCwdTransient(rightSidebarBaseline.cwd)
-    rightSidebarBaseline = null
+    setTerminalTakeover(rightPaneBaseline.takeover)
+    $terminals.set(rightPaneBaseline.terminals)
+    $activeTerminalId.set(rightPaneBaseline.activeTerminalId)
+    $repoStatusByCwd.set(rightPaneBaseline.repoStatusByCwd)
+    setCurrentCwdTransient(rightPaneBaseline.cwd)
+    rightPaneBaseline = null
   }
 
-  const generateSyntheticConversationTurn = (turnIndex: number): ReturnType<typeof $messages.get> => {
-    const userMessage = {
-      id: `perf-u-${turnIndex}`,
-      parts: [
-        {
-          text: `Question ${turnIndex}: how does the widget in module ${turnIndex} handle back-pressure?`,
-          type: 'text' as const
-        }
-      ],
+  // One synthetic turn's worth of mixed markdown — prose, a list, a fenced
+  // code block, inline code, a link, and a short table — so a loaded transcript
+  // exercises the same render cost (Streamdown blocks, code cards) a real one
+  // would. Kept deterministic (seeded by index) so runs are comparable.
+  const syntheticTurn = (i: number): ReturnType<typeof $messages.get> => {
+    const user = {
+      id: `perf-u-${i}`,
       role: 'user' as const,
+      parts: [
+        { type: 'text' as const, text: `Question ${i}: how does the widget in module ${i} handle back-pressure?` }
+      ],
       timestamp: Date.now()
     }
 
-    const assistantMessage = {
-      id: `perf-a-${turnIndex}`,
+    const assistant = {
+      id: `perf-a-${i}`,
+      role: 'assistant' as const,
       parts: [
         {
+          type: 'text' as const,
           text: [
-            `## Answer ${turnIndex}`,
+            `## Answer ${i}`,
             '',
-            `The widget buffers writes and applies a bounded queue. Key points for module \`${turnIndex}\`:`,
+            `The widget buffers writes and applies a bounded queue. Key points for module \`${i}\`:`,
             '',
             '- It coalesces bursts into a single flush.',
             '- Back-pressure propagates via a `Promise` that resolves on drain.',
             '- See [the design note](https://example.com/design) for the state machine.',
             '',
             '```ts',
-            `function flush${turnIndex}(items: number[]) {`,
+            `function flush${i}(items: number[]) {`,
             '  return items.reduce((a, b) => a + b, 0)',
             '}',
             '```',
@@ -182,19 +185,18 @@ if (typeof window !== 'undefined' && !window.__PERF_DRIVE__) {
             '| enqueue | O(1) |',
             '| flush | O(n) |',
             ''
-          ].join('\n'),
-          type: 'text' as const
+          ].join('\n')
         }
       ],
-      pending: false,
-      role: 'assistant' as const,
-      timestamp: Date.now()
+      timestamp: Date.now(),
+      pending: false
     }
 
-    return [userMessage, assistantMessage]
+    return [user, assistant]
   }
 
   window.__PERF_DRIVE__ = {
+    snapshotMsgs: () => $messages.get().length,
     connected: () => {
       try {
         return $gateway.get()?.connectionState === 'open'
@@ -202,72 +204,40 @@ if (typeof window !== 'undefined' && !window.__PERF_DRIVE__) {
         return false
       }
     },
-    loadTranscript: (turns = 200) => {
-      if (!initialMessagesBaseline) {
-        initialMessagesBaseline = $messages.get()
-      }
-
-      const generatedMessages: ReturnType<typeof $messages.get> = []
-      for (let i = 0; i < turns; i += 1) {
-        generatedMessages.push(...generateSyntheticConversationTurn(i))
-      }
-
-      const initialTimestamp = performance.now()
-      setMessages(generatedMessages)
-
-      return new Promise<number>(resolve => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            resolve(performance.now() - initialTimestamp)
-          })
-        })
-      })
-    },
-    reset: () => {
-      runningDriverHandle?.stop()
-      restoreRightSidebarState()
-
-      if (initialMessagesBaseline) {
-        setMessages(initialMessagesBaseline)
-      }
-
-      initialMessagesBaseline = null
-      setBusy(false)
-    },
-    rightPaneGit: (filePath, statusKind = 'modified') => {
-      const gitFileEntry = {
-        conflicted: statusKind === 'conflicted',
-        path: filePath,
+    rightPaneGit: (path, kind = 'modified') => {
+      const file = {
+        conflicted: kind === 'conflicted',
+        path,
         staged: false,
-        unstaged: statusKind === 'modified',
-        untracked: statusKind === 'added'
+        unstaged: kind === 'modified',
+        untracked: kind === 'added'
       }
 
-      const activeCwd = $currentCwd.get().trim()
+      const cwd = $currentCwd.get().trim()
       $repoStatusByCwd.set({
         ...$repoStatusByCwd.get(),
-        [activeCwd]: {
+        [cwd]: {
           added: 0,
           ahead: 0,
           behind: 0,
           branch: 'perf',
           changed: 1,
-          conflicted: statusKind === 'conflicted' ? 1 : 0,
+          conflicted: kind === 'conflicted' ? 1 : 0,
           defaultBranch: 'main',
           detached: false,
-          files: [gitFileEntry],
+          files: [file],
           removed: 0,
           staged: 0,
-          unstaged: statusKind === 'modified' ? 1 : 0,
-          untracked: statusKind === 'added' ? 1 : 0
+          unstaged: kind === 'modified' ? 1 : 0,
+          untracked: kind === 'added' ? 1 : 0
         }
       })
     },
-    rightPaneReset: restoreRightSidebarState,
+    rightPaneReset: resetRightPane,
     rightPaneSelect: selectTerminal,
     rightPaneSetup: ({ cwd, terminals = 3 }) => {
-      restoreRightSidebarState()
-      rightSidebarBaseline = {
+      resetRightPane()
+      rightPaneBaseline = {
         activeTerminalId: $activeTerminalId.get(),
         cwd: $currentCwd.get(),
         repoStatusByCwd: $repoStatusByCwd.get(),
@@ -276,172 +246,218 @@ if (typeof window !== 'undefined' && !window.__PERF_DRIVE__) {
       }
 
       setCurrentCwdTransient(cwd)
-      const allocatedTerminalIds = [createTerminal(cwd)]
-      let activeProcessId = ''
+      const terminalIds = [createTerminal(cwd)]
+      let procId = ''
 
-      for (let idx = 1; idx < Math.max(1, terminals); idx += 1) {
-        activeProcessId = `right-pane-perf-${Date.now()}-${idx}`
-        const terminalId = ensureAgentTerminal(activeProcessId, `perf output ${idx}`)
-        if (terminalId) {
-          allocatedTerminalIds.push(terminalId)
+      for (let index = 1; index < Math.max(1, terminals); index += 1) {
+        procId = `right-pane-perf-${Date.now()}-${index}`
+        const id = ensureAgentTerminal(procId, `perf output ${index}`)
+
+        if (id) {
+          terminalIds.push(id)
         }
       }
 
-      if (activeProcessId) {
-        selectTerminal(allocatedTerminalIds.at(-1) ?? allocatedTerminalIds[0])
+      if (procId) {
+        selectTerminal(terminalIds.at(-1) ?? terminalIds[0])
       }
 
       setTerminalTakeover(true)
-      return { procId: activeProcessId, terminalIds: allocatedTerminalIds }
+
+      return { procId, terminalIds }
     },
     rightPaneWrite: (procId, chunk) => writeAgentTerminalChunk(procId, chunk),
-    snapshotMsgs: () => $messages.get().length,
-    stream: ({
-      chunk = 'word ',
-      flushMinMs = 0,
-      intervalMs = 16,
-      totalTokens = 400
-    } = {}) => {
-      runningDriverHandle?.stop()
-      const currentConversation = $messages.get()
-
-      if (!initialMessagesBaseline) {
-        initialMessagesBaseline = currentConversation
+    loadTranscript: (turns = 200) => {
+      if (!baseline) {
+        baseline = $messages.get()
       }
 
-      const targetMessageId = `synthetic-${Date.now()}`
+      const next: ReturnType<typeof $messages.get> = []
+
+      for (let i = 0; i < turns; i += 1) {
+        next.push(...syntheticTurn(i))
+      }
+
+      const t0 = performance.now()
+      setMessages(next)
+
+      return new Promise<number>(resolve => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            resolve(performance.now() - t0)
+          })
+        })
+      })
+    },
+    reset: () => {
+      activeHandle?.stop()
+      resetRightPane()
+
+      if (baseline) {
+        setMessages(baseline)
+      }
+
+      baseline = null
+      setBusy(false)
+    },
+    stream: ({
+      chunk = 'word ',
+      intervalMs = 16,
+      totalTokens = 400,
+      // Mimic `use-message-stream.scheduleDeltaFlush` — batch token deltas
+      // into at-most one $messages update every `flushMinMs` ms, exactly as
+      // the real gateway path does. With this on, the synthetic harness's
+      // numbers actually reflect what a real LLM stream of the same token
+      // rate would feel like. Set to 0 to bypass and apply every token
+      // immediately (worst-case).
+      flushMinMs = 0
+    }: { chunk?: string; intervalMs?: number; totalTokens?: number; flushMinMs?: number } = {}) => {
+      activeHandle?.stop()
+      const current = $messages.get()
+
+      if (!baseline) {
+        baseline = current
+      }
+
+      const msgId = `synthetic-${Date.now()}`
+      // Seed an empty assistant message — assistant-ui will see it grow.
       setMessages([
-        ...currentConversation,
+        ...current,
         {
-          id: targetMessageId,
-          parts: [{ text: '', type: 'text' }],
-          pending: true,
+          id: msgId,
           role: 'assistant',
-          timestamp: Date.now()
+          parts: [{ type: 'text', text: '' }],
+          timestamp: Date.now(),
+          pending: true
         }
       ])
       setBusy(true)
 
-      let tokensEmitted = 0
-      let pendingTokenDelta = ''
-      let lastFlushTimestamp = 0
-      let tickTimeoutTimer: ReturnType<typeof setTimeout> | null = null
-      let scheduledFlushHandle: number | null = null
+      let pushed = 0
+      let pendingDelta = ''
+      let lastFlushAt = 0
+      let timer: ReturnType<typeof setTimeout> | null = null
+      let flushHandle: number | null = null
 
-      const appendMessageDelta = (deltaText: string) => {
-        if (!deltaText) {
+      const applyDelta = (delta: string) => {
+        if (!delta) {
           return
         }
 
-        setMessages(previousMessages =>
-          previousMessages.map(message => {
-            if (message.id !== targetMessageId) {
-              return message
+        setMessages(prev =>
+          prev.map(m => {
+            if (m.id !== msgId) {
+              return m
             }
 
-            const messageLeadingParts = message.parts.slice(0, -1)
-            const messageTrailingPart = message.parts.at(-1)
-            const existingText =
-              messageTrailingPart && messageTrailingPart.type === 'text'
-                ? messageTrailingPart.text
-                : ''
+            const head = m.parts.slice(0, -1)
+            const last = m.parts.at(-1)
+            const lastText = last && last.type === 'text' ? last.text : ''
 
             return {
-              ...message,
-              parts: [...messageLeadingParts, { text: existingText + deltaText, type: 'text' }]
+              ...m,
+              parts: [...head, { type: 'text', text: lastText + delta }]
             }
           })
         )
       }
 
-      const executeFlushImmediately = () => {
-        scheduledFlushHandle = null
-        lastFlushTimestamp = performance.now()
-        const textToFlush = pendingTokenDelta
-        pendingTokenDelta = ''
-        appendMessageDelta(textToFlush)
+      const flushNow = () => {
+        flushHandle = null
+        lastFlushAt = performance.now()
+        const delta = pendingDelta
+        pendingDelta = ''
+        applyDelta(delta)
       }
 
-      const requestScheduledFlush = () => {
-        if (scheduledFlushHandle !== null) {
+      const scheduleFlush = () => {
+        if (flushHandle !== null) {
           return
         }
 
         if (flushMinMs <= 0) {
-          executeFlushImmediately()
+          flushNow()
+
           return
         }
 
-        const elapsedSinceLastFlush = performance.now() - lastFlushTimestamp
-        const requiredWaitMs = Math.max(0, flushMinMs - elapsedSinceLastFlush)
-        scheduledFlushHandle =
-          requiredWaitMs <= 0 && typeof requestAnimationFrame === 'function'
-            ? requestAnimationFrame(executeFlushImmediately)
-            : (setTimeout(executeFlushImmediately, requiredWaitMs) as unknown as number)
+        const since = performance.now() - lastFlushAt
+        const wait = Math.max(0, flushMinMs - since)
+        flushHandle =
+          wait <= 0 && typeof requestAnimationFrame === 'function'
+            ? requestAnimationFrame(flushNow)
+            : (setTimeout(flushNow, wait) as unknown as number)
       }
 
-      const syntheticHandle: SyntheticDriverHandle = {
+      const handle: SyntheticDriverHandle = {
         stop: () => {
-          if (tickTimeoutTimer) {
-            clearTimeout(tickTimeoutTimer)
-          }
-          tickTimeoutTimer = null
-
-          if (scheduledFlushHandle !== null) {
-            clearTimeout(scheduledFlushHandle)
-            cancelAnimationFrame?.(scheduledFlushHandle)
-          }
-          scheduledFlushHandle = null
-
-          if (pendingTokenDelta) {
-            appendMessageDelta(pendingTokenDelta)
-            pendingTokenDelta = ''
+          if (timer) {
+            clearTimeout(timer)
           }
 
-          runningDriverHandle = null
-          setMessages(previousMessages =>
-            previousMessages.map(m => (m.id === targetMessageId ? { ...m, pending: false } : m))
-          )
+          timer = null
+
+          if (flushHandle !== null) {
+            clearTimeout(flushHandle)
+            cancelAnimationFrame?.(flushHandle)
+          }
+
+          flushHandle = null
+
+          if (pendingDelta) {
+            applyDelta(pendingDelta)
+            pendingDelta = ''
+          }
+
+          activeHandle = null
+          // Mark message finalized.
+          setMessages(prev => prev.map(m => (m.id === msgId ? { ...m, pending: false } : m)))
           setBusy(false)
         }
       }
 
-      runningDriverHandle = syntheticHandle
+      activeHandle = handle
 
-      const handleStreamTick = () => {
-        if (runningDriverHandle !== syntheticHandle) {
+      const tick = () => {
+        if (activeHandle !== handle) {
           return
         }
 
-        if (tokensEmitted >= totalTokens) {
-          if (pendingTokenDelta) {
-            executeFlushImmediately()
+        if (pushed >= totalTokens) {
+          if (pendingDelta) {
+            flushNow()
           }
-          syntheticHandle.stop()
+
+          handle.stop()
+
           return
         }
 
-        tokensEmitted += 1
+        pushed += 1
 
         if (flushMinMs > 0) {
-          pendingTokenDelta += chunk
-          requestScheduledFlush()
+          pendingDelta += chunk
+          scheduleFlush()
         } else {
-          appendMessageDelta(chunk)
+          applyDelta(chunk)
         }
 
-        tickTimeoutTimer = setTimeout(handleStreamTick, intervalMs)
+        timer = setTimeout(tick, intervalMs)
       }
 
-      tickTimeoutTimer = setTimeout(handleStreamTick, intervalMs)
-      return syntheticHandle
+      timer = setTimeout(tick, intervalMs)
+
+      return handle
     }
   }
+
+  // Suppress dead-import warning.
+  void stop
 }
 
-export function PerfProbe({ children, id }: { children: ReactNode; id: string }) {
+export function PerfProbe({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <Profiler id={id} onRender={handleProfilerRender}>
+    <Profiler id={id} onRender={onRender}>
       {children}
     </Profiler>
   )

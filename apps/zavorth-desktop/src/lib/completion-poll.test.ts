@@ -1,7 +1,3 @@
-/**
- * Test suite: CompletionPoll
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { startCompletionPoll } from './completion-poll'

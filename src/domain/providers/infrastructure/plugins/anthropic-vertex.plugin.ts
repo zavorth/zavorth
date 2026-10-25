@@ -1,17 +1,20 @@
 import { AnthropicVertexProviderAdapter } from '../../../../adapters/providers/AnthropicVertexProviderAdapter.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import type { ProviderPlugin } from '../plugin/ProviderPluginSeam.js';
+import { isProviderConfigured } from '../../catalog/UniversalProviderCatalog.js';
 
 const anthropicVertexPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'anthropic-vertex',
+  metadata: {
+    id: 'anthropic-vertex',
+    label: 'Anthropic via Google Cloud Vertex',
     aliases: ['anthropic_vertex', 'claude-vertex', 'vertex-claude'],
-    description: 'Anthropic via Google Cloud Vertex',
-    authType: 'oauth',
-    envVars: ['ANTHROPIC_VERTEX_MODEL'],
+    protocol: 'claude_native',
+    baseUrl: null,
+    credentialEnv: 'ANTHROPIC_VERTEX_PROJECT_ID',
     defaultModel: 'claude-sonnet-4-6',
   },
-  create: (target) => new AnthropicVertexProviderAdapter({
-    modelName: target.modelName,
+  isAvailable: () => isProviderConfigured('anthropic-vertex'),
+  createProvider: (ctx) => new AnthropicVertexProviderAdapter({
+    modelName: ctx.modelName ?? undefined,
   }),
 };
 

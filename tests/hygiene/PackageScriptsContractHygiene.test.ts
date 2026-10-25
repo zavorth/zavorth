@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const root = path.resolve(__dirname, '../../');
 const SCRIPT_REFERENCE_PATTERN = /\b(?:npm|pnpm|yarn|bun)\s+run\s+([a-zA-Z0-9][a-zA-Z0-9:_-]*)/g;
-const CANONICAL_GATES = ['check', 'typecheck', 'build', 'dev', 'test', 'lint'];
+const CANONICAL_GATES = ['typecheck', 'build', 'dev', 'test', 'lint', 'gate'];
 
 const AUTOMATION_TARGETS = [
   '.github',
@@ -94,8 +94,8 @@ describe('PackageScriptsContractHygiene', () => {
     for (const gate of CANONICAL_GATES) {
       expect(pkg.scripts[gate]).toBeDefined();
     }
-    expect(pkg.scripts.check).toContain('runtime:check');
-    expect(pkg.scripts.typecheck).toContain('runtime:check');
+    expect(pkg.scripts.typecheck).toContain('tsc');
+    expect(pkg.scripts.gate).toContain('typecheck');
   });
 
   it('resolves every script invoked by automation surfaces', () => {
@@ -119,6 +119,21 @@ describe('PackageScriptsContractHygiene', () => {
       }
     }
     expect(dangling).toEqual([]);
+  });
+
+  it('points every package script at an existing repository file target', () => {
+    const FILE_TARGET_PATTERN =
+      /(?:^|[\s"'=(])((?:\.\/)?(?:scripts|src|tests|apps|devtools|config)\/[A-Za-z0-9._\-/]+\.[cm]?[jt]sx?)/g;
+    const missing: string[] = [];
+    for (const [scriptName, command] of Object.entries(pkg.scripts)) {
+      for (const match of command.matchAll(FILE_TARGET_PATTERN)) {
+        const target = match[1].replace(/^\.\//, '');
+        if (!fs.existsSync(path.join(root, target))) {
+          missing.push(`${scriptName} -> ${target}`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
   });
 
   it('keeps deprecated scripts quarantined in the legacy manifest', () => {

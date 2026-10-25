@@ -1,4 +1,4 @@
-import { AgentRunLlmRequestBuilder } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder';
+import { AgentRunLlmRequestBuilder } from '../../../src/runtime/agent/AgentRunLlmRequestBuilder.js';
 import { applyExplicitProviderProfile } from '../../../src/services/experience/ExperienceCoreService.js';
 import { readExplicitProviderSelection } from '../../../src/config/sections/providerConfig.js';
 import type {

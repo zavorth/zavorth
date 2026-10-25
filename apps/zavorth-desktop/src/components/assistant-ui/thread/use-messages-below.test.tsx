@@ -1,7 +1,3 @@
-/**
- * Test suite: UseMessagesBelow
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -73,7 +69,7 @@ describe('messages below the viewport', () => {
     expect(countMessagesBelow(viewport, content)).toBe(0)
   })
 
-  it('remeasures scroll and resize, disregards hidden panes, and clears at the bottom', () => {
+  it('remeasures scroll and resize, ignores hidden panes, and clears at the bottom', () => {
     const { viewport, content, assistantRect } = transcript()
     let frame: FrameRequestCallback | undefined
     let resize: ResizeObserverCallback | undefined
@@ -118,6 +114,7 @@ describe('messages below the viewport', () => {
     flush()
     expect($threadMessagesBelowBySession.get()['runtime-a'] ?? 0).toBe(1)
 
+    // Another visible pane reaching bottom must not erase this reader's count.
     const sibling = renderHook(() => useMessagesBelow({ ...options, sessionId: 'runtime-b', isAtBottom: true }))
     expect($threadMessagesBelowBySession.get()['runtime-a']).toBe(1)
     sibling.unmount()

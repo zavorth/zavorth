@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   CanvasSessionService,
+  type CanvasSessionServiceOptions,
 } from '../../src/services/CanvasSessionService.js';
 import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
@@ -57,7 +58,6 @@ describe('CanvasSessionService (Durable Storage & Lifecycle)', () => {
       engineId: 'shield',
       designMode: 'draft',
       summary: 'Initial draft for landing page',
-      sessionMetadata: { studioOwnerActorId: 'user-1' },
       usage: {
         promptTokens: 800,
         completionTokens: 250,
@@ -73,7 +73,6 @@ describe('CanvasSessionService (Durable Storage & Lifecycle)', () => {
     expect(session.attempts).toHaveLength(1);
     expect(session.attempts[0]?.usage?.totalTokens).toBe(1050);
     expect(session.attempts[0]?.metadata).toEqual({ source: 'test-suite' });
-    expect(session.metadata).toEqual({ studioOwnerActorId: 'user-1' });
 
     const files = fs.readdirSync(tempStorageDir);
     expect(files).toHaveLength(1);
@@ -83,33 +82,7 @@ describe('CanvasSessionService (Durable Storage & Lifecycle)', () => {
     const parsed = JSON.parse(savedContent);
     expect(parsed.sessionId).toBe(session.sessionId);
     expect(parsed.designMode).toBe('draft');
-    expect(parsed.metadata).toEqual({ studioOwnerActorId: 'user-1' });
     expect(parsed.attempts[0].usage.totalTokens).toBe(1050);
-  });
-
-  it('preserves session ownership metadata when a visual artifact becomes the active Canvas attempt', async () => {
-    const { previewServer, traceService } = createMocks();
-    const service = new CanvasSessionService(previewServer, traceService, {
-      storageDir: tempStorageDir,
-      enablePersistence: true,
-    });
-    const session = await service.create({ sessionMetadata: { studioOwnerActorId: 'user-1' } });
-    service.mergeSessionMetadata(session.sessionId, { studioActiveAttemptId: 'studio-revision:1' });
-
-    const artifact = service.recordVisualArtifact(session.sessionId, {
-      title: 'Revenue chart',
-      kind: 'chart',
-      document: { type: 'bar', values: [3, 5] },
-    });
-
-    const updated = service.list().find((candidate) => candidate.sessionId === session.sessionId);
-    expect(artifact).not.toBeNull();
-    expect(updated?.activeAttemptId).toBe(artifact?.attemptId);
-    expect(updated?.attempts[0]?.metadata?.visualArtifact).toBe(true);
-    expect(updated?.metadata).toEqual({
-      studioOwnerActorId: 'user-1',
-      studioActiveAttemptId: 'studio-revision:1',
-    });
   });
 
   it('records incremental attempts with usage metrics and updates disk state', async () => {

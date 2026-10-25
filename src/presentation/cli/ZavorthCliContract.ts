@@ -48,7 +48,6 @@ import type { ZavorthReleasePresenceControlPlaneService } from '../../domain/gov
 import type { ZavorthAgentGateway } from '../../runtime/agent/index.js';
 import type { ExperienceCoreService } from '../../services/experience/ExperienceCoreService.js';
 import type { ZavorthHeadlessApprovalMode } from './headless/ZavorthHeadlessCommand.js';
-import type { ProviderOperation } from '../../domain/providers/application/services/ProviderOperationSelection.js';
 
 export type ZavorthCliFlags = {
   command: string | null;
@@ -65,13 +64,6 @@ export type ZavorthCliFlags = {
   commandText: string | null;
   headless: boolean;
   approvalMode: ZavorthHeadlessApprovalMode | null;
-  /**
-   * Session-scoped provider overrides parsed from `--provider-<operation>`.
-   * They are never persisted: the next process starts from zavorth.yml again.
-   */
-  providerByOperation?: Partial<Record<ProviderOperation, string>>;
-  /** Session-scoped model overrides parsed from `--model-<operation>`. */
-  modelByOperation?: Partial<Record<ProviderOperation, string>>;
   terminalStream?: CliTerminalStreamSink | null;
   terminalAbortSignal?: AbortSignal | null;
 };

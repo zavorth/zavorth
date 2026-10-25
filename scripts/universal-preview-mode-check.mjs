@@ -42,7 +42,7 @@ const rules = [
     label: 'Agent run uses Universal Preview',
     target: 'Runs store preview snapshots and preview-only requests short-circuit before execution',
     files: [
-      'src/runtime/agent/AgentRunFactory.ts',
+      'src/domain/execution/infrastructure/agent/AgentRunFactory.ts',
       'src/runtime/agent/AgentRunService.ts',
       'src/runtime/agent/index.ts',
     ],

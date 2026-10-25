@@ -7,7 +7,6 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
-import { defaultTierGuard, type TierGuardLike } from '../../security/SecurityTierGuard.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -56,23 +55,11 @@ export class MultiBackendTerminalTool extends BaseTool {
     required: ['command'],
   };
 
-  public constructor(private tierGuard: TierGuardLike = defaultTierGuard) {
-    super();
-  }
-
-  public setTierGuard(tierGuard: TierGuardLike): void {
-    this.tierGuard = tierGuard;
-  }
-
   public async execute(args: Record<string, unknown>): Promise<string> {
     const command = String(args.command || '');
     if (!command) {
       return 'Error: the "command" parameter is required.';
     }
-
-    // Fail closed before shell discovery or spawn. ToolExecutor applies the
-    // same guard, but the tool must not be safe only because of its caller.
-    this.tierGuard.assertCommandAllowed(command);
 
     const backend = String(args.backend || this.detectDefaultShell()) as ShellBackend;
     const validBackends: ShellBackend[] = ['bash', 'zsh', 'powershell', 'cmd', 'fish', 'nushell'];

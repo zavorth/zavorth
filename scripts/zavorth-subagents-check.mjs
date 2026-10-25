@@ -29,7 +29,7 @@ if (failed.length > 0) process.exitCode = 1;
 
 function ruleFilesExist() {
   const files = [
-    'src/contracts/ZavorthSubagentRuntimeContract.ts',
+    'src/contracts/runtime/ZavorthSubagentRuntimeContract.ts',
     'src/contracts/ZavorthInvocationReceiptContract.ts',
     'src/agents/ZavorthSubagentRuntimeService.ts',
     'src/services/ZavorthLiveSubagentExecutionService.ts',
@@ -42,12 +42,12 @@ function ruleFilesExist() {
 
 function ruleMarkers() {
   const checks = [
-    ['src/contracts/ZavorthSubagentRuntimeContract.ts', ['subagents.spawn', 'subagents.wait', 'thread-bound', 'explicitUserSubagentsCanRunReadOnly', 'readOnlyToolsRequirePolicyBroker', 'subagentToolCallsAreLimited', 'liveWorkersAreConcurrent', 'autoInvocationTelemetry']],
+    ['src/contracts/runtime/ZavorthSubagentRuntimeContract.ts', ['subagents.spawn', 'subagents.wait', 'thread-bound', 'explicitUserSubagentsCanRunReadOnly', 'readOnlyToolsRequirePolicyBroker', 'subagentToolCallsAreLimited', 'liveWorkersAreConcurrent', 'autoInvocationTelemetry']],
     ['src/agents/ZavorthSubagentRuntimeService.ts', ['ZavorthGovernedSubagentService', 'ZavorthLiveSubagentExecutionService', 'createSubagentResultReceipt', 'Policy Broker', 'maxSpawnDepth', 'public-readonly-research-precleared', 'Auto subagent decision']],
     ['src/services/ZavorthLiveSubagentExecutionService.ts', ['subagent-readonly-tool-call', 'workspace-readonly-tool-allowed', 'mutating-or-unknown-tool-blocked', 'Tool policy: requested=']],
     ['src/services/ZavorthSubagentInvocationGatewayService.ts', ['invokeFromCron', 'invokeFromSkill', 'invokeFromPlugin', 'sourceSurface']],
     ['scripts/zavorth-subagents.ts', ['--explicit-subagents', '--dry-live', '--no-persist', 'subagents.spawn']],
-    ['src/telegram/commandCatalog.ts', ['/subagent', '/sessions_spawn', 'agents']],
+    ['src/domain/execution/infrastructure/commands/commandCatalog.ts', ['/subagent', '/sessions_spawn', 'agents']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

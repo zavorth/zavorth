@@ -1,7 +1,3 @@
-/**
- * Test suite: TranscriptProvenance
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { createClientSessionState } from '@/lib/chat-runtime'
@@ -21,7 +17,7 @@ const expected = createPersistedDisplayTranscriptProvenance({
 })
 
 describe('transcript provenance', () => {
-  it('conforms to only the same connection, profile, stored id, and lineage', () => {
+  it('matches only the same connection, profile, stored id, and lineage', () => {
     const state = createClientSessionState('stored-1')
     state.transcriptProvenance = expected
 
@@ -52,7 +48,7 @@ describe('transcript provenance', () => {
     expect(withoutTranscriptProvenance(state).transcriptProvenance).toBeUndefined()
   })
 
-  it('suppresses messages from the view without dropping the cache entry', () => {
+  it('hides messages from the view without dropping the cache entry', () => {
     const state = createClientSessionState('stored-1')
     state.messages = [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: 'hi' }] }]
 

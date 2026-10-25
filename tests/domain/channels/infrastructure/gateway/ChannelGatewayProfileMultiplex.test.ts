@@ -13,7 +13,7 @@ import type {
   CanonicalChannelEvent,
   CanonicalApprovalIntent,
 } from '../../../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
-import { defaultChannelDeliveryLedgerService } from '../../../../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
+import { defaultChannelDeliveryLedgerService } from '../../../../../src/channels/ledger/ChannelDeliveryLedgerService.js';
 import { SessionPersistenceStore } from '../../../../../src/runtime/sessions/SessionPersistenceStore.js';
 import { buildZavorthDoctorPremiumSnapshot } from '../../../../../src/cli/doctor/ZavorthDoctorCheckRegistry.js';
 import { handleZavorthChannelsCliCommand } from '../../../../../src/cli/commands/ZavorthChannelsCliCommand.js';

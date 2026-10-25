@@ -1,17 +1,14 @@
 import { atom, computed } from 'nanostores'
+
 import { translateNow } from '@/i18n'
 import { stableArray } from '@/lib/stable-array'
 import { type TodoItem, type TodoStatus, todoTree } from '@/lib/todos'
+
 import { $gateway } from './gateway'
 import { $goalsBySession, type GoalStatus } from './goals'
 import { dispatchNativeNotification } from './native-notifications'
 import { notifyError } from './notifications'
-import {
-  isSessionGone,
-  isSessionGoneForBackgroundPolling,
-  markSessionGone,
-  noteRuntimeAlive
-} from './runtime-gone'
+import { isSessionGone, isSessionGoneForBackgroundPolling, markSessionGone, noteRuntimeAlive } from './runtime-gone'
 import { $sessions, lineageAliases } from './session'
 import { ambientRequestFor } from './session-gone-latch'
 import { $sessionStates, requestForOwnedSession } from './session-states'
@@ -25,248 +22,272 @@ export {
   resetBackgroundPollingGuard
 } from './runtime-gone'
 
+/** Composer status stack feed — merged todos, subagents, background per session. */
 export type StatusItemState = 'done' | 'failed' | 'running'
 export type StatusItemType = 'background' | 'goal' | 'subagent' | 'todo'
 
 export interface ComposerStatusItem {
+  /** background: non-zero exit shown inline when failed. */
   exitCode?: number
+  /** subagent: active tool label shown on the right. */
   currentTool?: string
+  /** todo: nesting depth (0 = top-level) for indented subtask rows. */
   depth?: number
+  /** goal: active | paused | waiting | done. */
   goalStatus?: GoalStatus
   id: string
+  /** background process: captured stdout/stderr tail for the inline viewer. */
   output?: string
+  /** subagent: its own stored session id — row click opens that session window
+   *  (livestreamed by the gateway's child-session mirror). */
   sessionId?: string
   state: StatusItemState
   title: string
+  /** todo: the full four-state status driving the row's checkmark glyph. */
   todoStatus?: TodoStatus
   type: StatusItemType
 }
 
+// Writable source for background work, synced from the gateway's process
+// registry (`terminal(background=true)` spawns) via `process.list`.
 export const $backgroundStatusBySession = atom<Record<string, ComposerStatusItem[]>>({})
 
-let trackedBackgroundRunningIds: readonly string[] = []
-
+// Stored session ids that have at least one RUNNING background process. The
+// sidebar row reads this for a hollow dot — distinct from the filled dot of an
+// active LLM turn — so the user can tell at a glance "this session has
+// something chugging along in the background" even when the turn is idle.
+//
+// $backgroundStatusBySession is keyed by RUNTIME session id (gateway events
+// and process.list both speak that); the sidebar row knows only the STORED id.
+// $sessionStates bridges the two: runtime id → state.storedSessionId, then
+// lineageAliases covers whichever tip of that conversation a surface holds.
+// Perf: recomputes on every $sessionStates change (message deltas, tens/sec),
+// but the background-running set rarely moves. `stableArray` keeps the prior
+// reference when unchanged so rows reading this don't re-render per token.
+let backgroundRunningIds: readonly string[] = []
 export const $backgroundRunningSessionIds = computed(
   [$backgroundStatusBySession, $sessionStates, $sessions],
-  (backgroundMap, sessionStatesMap, activeSessions) => {
-    const runningSessionSet = new Set<string>()
+  (bg, states, sessions) => {
+    const ids = new Set<string>()
 
-    for (const [runtimeId, processItems] of Object.entries(backgroundMap)) {
-      if (!processItems.some(item => item.state === 'running')) {
+    for (const [runtimeId, items] of Object.entries(bg)) {
+      if (!items.some(i => i.state === 'running')) {
         continue
       }
 
-      const canonicalId = sessionStatesMap[runtimeId]?.storedSessionId ?? runtimeId
-      for (const alias of lineageAliases(canonicalId, activeSessions)) {
-        runningSessionSet.add(alias)
+      // Same fresh-chat fallback as the working/attention projections: before a
+      // conversation is persisted its runtime id is the id surfaces key on.
+      for (const alias of lineageAliases(states[runtimeId]?.storedSessionId ?? runtimeId, sessions)) {
+        ids.add(alias)
       }
     }
 
-    return (trackedBackgroundRunningIds = stableArray(trackedBackgroundRunningIds, [...runningSessionSet]))
+    return (backgroundRunningIds = stableArray(backgroundRunningIds, [...ids]))
   }
 )
 
-const userDismissedProcessIdsBySession = new Map<string, Set<string>>()
+// Rows the user X-ed away. The registry keeps finished processes around for a
+// while, so without this every refresh would resurrect a dismissed row.
+const dismissedBySession = new Map<string, Set<string>>()
 
-const TASK_SUCCESS_LINGER_MS = 4_000
-const TASK_FAILURE_LINGER_MS = 12_000
-const autoPurgeTimersBySession = new Map<string, Map<string, ReturnType<typeof setTimeout>>>()
+// Finished tasks self-clear so the stack only ever holds running work. Success
+// goes quick; failure lingers longer so its exit code stays readable (the output
+// also lives in the transcript). A manual X still drops either at once.
+const SUCCESS_LINGER_MS = 4_000
+const FAILURE_LINGER_MS = 12_000
+const autoClearTimers = new Map<string, Map<string, ReturnType<typeof setTimeout>>>()
 
-function scheduleAutomaticDismissal(sessionId: string, itemId: string, delayMs: number): void {
-  let sessionTimers = autoPurgeTimersBySession.get(sessionId)
+function scheduleAutoDismiss(sid: string, id: string, delayMs: number) {
+  let timers = autoClearTimers.get(sid)
 
-  if (sessionTimers?.has(itemId)) {
+  if (timers?.has(id)) {
     return
   }
 
-  if (!sessionTimers) {
-    sessionTimers = new Map()
-    autoPurgeTimersBySession.set(sessionId, sessionTimers)
+  if (!timers) {
+    timers = new Map()
+    autoClearTimers.set(sid, timers)
   }
 
-  sessionTimers.set(
-    itemId,
+  timers.set(
+    id,
     setTimeout(() => {
-      autoPurgeTimersBySession.get(sessionId)?.delete(itemId)
-      dismissBackgroundProcess(sessionId, itemId)
+      autoClearTimers.get(sid)?.delete(id)
+      dismissBackgroundProcess(sid, id)
     }, delayMs)
   )
 }
 
-function cancelAutomaticDismissal(sessionId: string, itemId: string): void {
-  const sessionTimers = autoPurgeTimersBySession.get(sessionId)
-  if (!sessionTimers) {
+function cancelAutoDismiss(sid: string, id: string) {
+  const timers = autoClearTimers.get(sid)
+
+  if (!timers) {
     return
   }
 
-  const timerHandle = sessionTimers.get(itemId)
-  if (timerHandle !== undefined) {
-    clearTimeout(timerHandle)
-    sessionTimers.delete(itemId)
+  const timer = timers.get(id)
+
+  if (timer !== undefined) {
+    clearTimeout(timer)
+    timers.delete(id)
   }
 }
 
-function purgeAllSessionDismissalTimers(sessionId: string): void {
-  const sessionTimers = autoPurgeTimersBySession.get(sessionId)
-  if (!sessionTimers) {
+function cancelAllAutoDismiss(sid: string) {
+  const timers = autoClearTimers.get(sid)
+
+  if (!timers) {
     return
   }
 
-  for (const timer of sessionTimers.values()) {
+  for (const timer of timers.values()) {
     clearTimeout(timer)
   }
 
-  autoPurgeTimersBySession.delete(sessionId)
+  autoClearTimers.delete(sid)
 }
 
-const mapSubagentToStatusItem = (agent: SubagentProgress): ComposerStatusItem => ({
-  currentTool: agent.currentTool,
-  id: agent.id,
-  sessionId: agent.sessionId,
+const subToItem = (s: SubagentProgress): ComposerStatusItem => ({
+  currentTool: s.currentTool,
+  id: s.id,
+  sessionId: s.sessionId,
   state: 'running',
-  title: agent.goal,
+  title: s.goal,
   type: 'subagent'
 })
 
-const mapTodoToStatusItem = (task: TodoItem, treeDepth: number): ComposerStatusItem => ({
-  depth: treeDepth,
-  id: `todo:${task.id}`,
-  state: task.status === 'in_progress' ? 'running' : 'done',
-  title: task.content,
-  todoStatus: task.status,
+const todoToItem = (t: TodoItem, depth: number): ComposerStatusItem => ({
+  depth,
+  id: `todo:${t.id}`,
+  state: t.status === 'in_progress' ? 'running' : 'done',
+  title: t.content,
+  todoStatus: t.status,
   type: 'todo'
 })
 
-const mapGoalToStatusItem = (standingGoal: { detail?: string; status: GoalStatus; title: string }): ComposerStatusItem => ({
-  currentTool: standingGoal.detail,
-  goalStatus: standingGoal.status,
+const goalToItem = (goal: { detail?: string; status: GoalStatus; title: string }): ComposerStatusItem => ({
+  currentTool: goal.detail,
+  goalStatus: goal.status,
   id: 'goal:standing',
-  state: standingGoal.status === 'active' || standingGoal.status === 'waiting' ? 'running' : 'done',
-  title: standingGoal.title,
+  state: goal.status === 'active' || goal.status === 'waiting' ? 'running' : 'done',
+  title: goal.title,
   type: 'goal'
 })
 
-const areStatusItemsIdentical = (first: ComposerStatusItem, second: ComposerStatusItem): boolean =>
-  first.id === second.id &&
-  first.type === second.type &&
-  first.state === second.state &&
-  first.title === second.title &&
-  first.output === second.output &&
-  first.exitCode === second.exitCode &&
-  first.currentTool === second.currentTool &&
-  first.goalStatus === second.goalStatus &&
-  first.todoStatus === second.todoStatus &&
-  first.depth === second.depth &&
-  first.sessionId === second.sessionId
+// The single thing the stack reads: a typed, merged item list per session.
+//
+// Identity contract: this computed's inputs churn constantly during a turn (a
+// subagent tick, a 5s background poll, a todo update — in ANY session), but
+// the merged output for most sessions is unchanged. Rebuilding fresh arrays
+// and item objects every time handed every mounted composer stack a new
+// reference per recompute — cross-session churn × open tiles. Stabilize both
+// levels: an unchanged session keeps its previous array (and item objects),
+// and a fully-unchanged map keeps its previous reference so `computed` skips
+// the notify entirely ("preserve reference identity on no-ops").
+const sameStatusItem = (a: ComposerStatusItem, b: ComposerStatusItem) =>
+  a.id === b.id &&
+  a.type === b.type &&
+  a.state === b.state &&
+  a.title === b.title &&
+  a.output === b.output &&
+  a.exitCode === b.exitCode &&
+  a.currentTool === b.currentTool &&
+  a.goalStatus === b.goalStatus &&
+  a.todoStatus === b.todoStatus &&
+  a.depth === b.depth &&
+  a.sessionId === b.sessionId
 
-const preserveItemReferenceIdentity = (
-  previousItems: ComposerStatusItem[] | undefined,
-  incomingItems: ComposerStatusItem[]
-): ComposerStatusItem[] => {
-  if (!previousItems) {
-    return incomingItems
+const stabilizeItems = (prev: ComposerStatusItem[] | undefined, next: ComposerStatusItem[]): ComposerStatusItem[] => {
+  if (!prev) {
+    return next
   }
 
-  const stabilizedCollection = incomingItems.map((item, idx) =>
-    previousItems[idx] && areStatusItemsIdentical(previousItems[idx], item)
-      ? previousItems[idx]
-      : item
-  )
+  const merged = next.map((item, i) => (prev[i] && sameStatusItem(prev[i], item) ? prev[i] : item))
 
-  const isStructureIdentical =
-    stabilizedCollection.length === previousItems.length &&
-    stabilizedCollection.every((item, idx) => item === previousItems[idx])
-
-  return isStructureIdentical ? previousItems : stabilizedCollection
+  return merged.length === prev.length && merged.every((item, i) => item === prev[i]) ? prev : merged
 }
 
-let cachedStatusAggregation: Record<string, ComposerStatusItem[]> = {}
+let prevStatusItems: Record<string, ComposerStatusItem[]> = {}
 
 export const $statusItemsBySession = computed(
   [$goalsBySession, $subagentsBySession, $backgroundStatusBySession, $todosBySession],
-  (goalsStore, subagentsStore, backgroundStore, todosStore) => {
-    const aggregatedResults: Record<string, ComposerStatusItem[]> = {}
+  (goals, subs, background, todos) => {
+    const out: Record<string, ComposerStatusItem[]> = {}
 
-    const appendItems = (sid: string, newItems: ComposerStatusItem[]) => {
-      if (newItems.length > 0) {
-        aggregatedResults[sid] = aggregatedResults[sid]
-          ? [...aggregatedResults[sid], ...newItems]
-          : newItems
+    const push = (sid: string, items: ComposerStatusItem[]) => {
+      if (items.length > 0) {
+        out[sid] = out[sid] ? [...out[sid], ...items] : items
       }
     }
 
-    for (const [sid, tasksList] of Object.entries(todosStore)) {
-      appendItems(
+    for (const [sid, list] of Object.entries(todos)) {
+      push(
         sid,
-        todoTree(tasksList).map(([item, depth]) => mapTodoToStatusItem(item, depth))
+        todoTree(list).map(([t, depth]) => todoToItem(t, depth))
       )
     }
 
-    for (const [sid, goalRecord] of Object.entries(goalsStore)) {
-      appendItems(sid, [mapGoalToStatusItem(goalRecord)])
+    for (const [sid, goal] of Object.entries(goals)) {
+      push(sid, [goalToItem(goal)])
     }
 
-    for (const [sid, subagentsList] of Object.entries(subagentsStore)) {
-      appendItems(
-        sid,
-        subagentsList
-          .filter(agent => agent.status === 'running' || agent.status === 'queued')
-          .map(mapSubagentToStatusItem)
-      )
+    for (const [sid, list] of Object.entries(subs)) {
+      push(sid, list.filter(s => s.status === 'running' || s.status === 'queued').map(subToItem))
     }
 
-    for (const [sid, bgItems] of Object.entries(backgroundStore)) {
-      appendItems(sid, bgItems)
+    for (const [sid, list] of Object.entries(background)) {
+      push(sid, list)
     }
 
-    let isGloballyUnchanged = Object.keys(cachedStatusAggregation).length === Object.keys(aggregatedResults).length
+    let unchanged = Object.keys(prevStatusItems).length === Object.keys(out).length
 
-    for (const sid of Object.keys(aggregatedResults)) {
-      aggregatedResults[sid] = preserveItemReferenceIdentity(cachedStatusAggregation[sid], aggregatedResults[sid]!)
-      isGloballyUnchanged &&= aggregatedResults[sid] === cachedStatusAggregation[sid]
+    for (const sid of Object.keys(out)) {
+      out[sid] = stabilizeItems(prevStatusItems[sid], out[sid]!)
+      unchanged &&= out[sid] === prevStatusItems[sid]
     }
 
-    return (cachedStatusAggregation = isGloballyUnchanged ? cachedStatusAggregation : aggregatedResults)
+    return (prevStatusItems = unchanged ? prevStatusItems : out)
   }
 )
 
-const CATEGORY_PRECEDENCE_ORDER: readonly StatusItemType[] = ['goal', 'todo', 'subagent', 'background']
+// Fixed render order for the groups in the stack (top → bottom, above queue).
+const TYPE_ORDER: readonly StatusItemType[] = ['goal', 'todo', 'subagent', 'background']
 
 export interface StatusGroup {
   items: ComposerStatusItem[]
   type: StatusItemType
 }
 
-export function groupStatusItems(rawItems: readonly ComposerStatusItem[]): StatusGroup[] {
-  const groupedByType = new Map<StatusItemType, ComposerStatusItem[]>()
+export function groupStatusItems(items: readonly ComposerStatusItem[]): StatusGroup[] {
+  const byType = new Map<StatusItemType, ComposerStatusItem[]>()
 
-  for (const item of rawItems) {
-    const bucket = groupedByType.get(item.type)
-    if (bucket) {
-      bucket.push(item)
+  for (const item of items) {
+    const list = byType.get(item.type)
+
+    if (list) {
+      list.push(item)
     } else {
-      groupedByType.set(item.type, [item])
+      byType.set(item.type, [item])
     }
   }
 
-  return CATEGORY_PRECEDENCE_ORDER
-    .filter(type => groupedByType.has(type))
-    .map(type => ({ items: groupedByType.get(type)!, type }))
+  return TYPE_ORDER.filter(type => byType.has(type)).map(type => ({ items: byType.get(type)!, type }))
 }
 
-const persistBackgroundProcesses = (sessionId: string, itemsList: ComposerStatusItem[]): void => {
-  const activeRecord = $backgroundStatusBySession.get()
-  const updatedRecord = { ...activeRecord }
+const writeBackground = (sid: string, items: ComposerStatusItem[]) => {
+  const current = $backgroundStatusBySession.get()
+  const next = { ...current }
 
-  if (itemsList.length > 0) {
-    updatedRecord[sessionId] = itemsList
+  if (items.length > 0) {
+    next[sid] = items
   } else {
-    delete updatedRecord[sessionId]
+    delete next[sid]
   }
 
-  $backgroundStatusBySession.set(updatedRecord)
+  $backgroundStatusBySession.set(next)
 }
 
+// `tui_gateway` process.list entry (tools/process_registry.list_sessions + output_tail).
 interface GatewayProcessEntry {
   command?: string
   exit_code?: number
@@ -275,41 +296,49 @@ interface GatewayProcessEntry {
   status?: string
 }
 
-const transformProcessEntry = (proc: GatewayProcessEntry): ComposerStatusItem => {
-  const isTerminated = proc.status === 'exited'
-  const finalCode = typeof proc.exit_code === 'number' ? proc.exit_code : undefined
+const toBackgroundItem = (proc: GatewayProcessEntry): ComposerStatusItem => {
+  const exited = proc.status === 'exited'
+  const exitCode = typeof proc.exit_code === 'number' ? proc.exit_code : undefined
 
   return {
-    exitCode: finalCode,
+    exitCode,
     id: proc.session_id ?? '',
     output: proc.output_tail || undefined,
-    state: isTerminated ? (finalCode ? 'failed' : 'done') : 'running',
+    state: exited ? (exitCode ? 'failed' : 'done') : 'running',
     title: (proc.command ?? '').split('\n')[0]!.trim() || 'background process',
     type: 'background'
   }
 }
 
-const hasBackgroundItemContentShifted = (a: ComposerStatusItem, b: ComposerStatusItem): boolean =>
+const sameItem = (a: ComposerStatusItem, b: ComposerStatusItem) =>
   a.state === b.state && a.title === b.title && a.output === b.output && a.exitCode === b.exitCode
 
-export function reconcileBackgroundProcesses(sessionId: string, processEntries: GatewayProcessEntry[]): void {
-  const dismissedSet = userDismissedProcessIdsBySession.get(sessionId)
+/**
+ * Layout-stable sync of the registry snapshot into the store: existing rows
+ * keep their position (status flips happen in place, never reorder), new
+ * processes append, dismissed ids stay gone, and unchanged rows keep their
+ * object identity so memoised rows skip re-rendering.
+ */
+export function reconcileBackgroundProcesses(sid: string, procs: GatewayProcessEntry[]) {
+  const dismissed = dismissedBySession.get(sid)
 
-  const freshMap = new Map(
-    processEntries
-      .filter(proc => proc.session_id && !dismissedSet?.has(proc.session_id))
-      .map(proc => [proc.session_id!, transformProcessEntry(proc)])
+  const fresh = new Map(
+    procs
+      .filter(proc => proc.session_id && !dismissed?.has(proc.session_id))
+      .map(proc => [proc.session_id!, toBackgroundItem(proc)])
   )
 
-  const priorCollection = $backgroundStatusBySession.get()[sessionId] ?? []
-  const priorStateMap = new Map(priorCollection.map(item => [item.id, item.state]))
+  const prev = $backgroundStatusBySession.get()[sid] ?? []
 
-  for (const [id, item] of freshMap) {
-    if (item.state !== 'running' && priorStateMap.get(id) === 'running') {
+  // running → exited since the last snapshot = a background process just finished.
+  const prevState = new Map(prev.map(item => [item.id, item.state]))
+
+  for (const [id, item] of fresh) {
+    if (item.state !== 'running' && prevState.get(id) === 'running') {
       dispatchNativeNotification({
         body: item.title,
         kind: 'backgroundDone',
-        sessionId,
+        sessionId: sid,
         title: translateNow(
           item.state === 'failed'
             ? 'notifications.native.backgroundFailedTitle'
@@ -319,140 +348,172 @@ export function reconcileBackgroundProcesses(sessionId: string, processEntries: 
     }
   }
 
-  const reconciledExisting = priorCollection.flatMap(oldItem => {
-    const matchedNew = freshMap.get(oldItem.id)
-    freshMap.delete(oldItem.id)
-    return matchedNew ? [hasBackgroundItemContentShifted(oldItem, matchedNew) ? oldItem : matchedNew] : []
+  const kept = prev.flatMap(old => {
+    const next = fresh.get(old.id)
+    fresh.delete(old.id)
+
+    return next ? [sameItem(old, next) ? old : next] : []
   })
 
-  const mergedItems = [...reconciledExisting, ...freshMap.values()]
+  const next = [...kept, ...fresh.values()]
 
-  if (dismissedSet) {
-    const liveIds = new Set(processEntries.map(proc => proc.session_id))
-    for (const dismissedId of dismissedSet) {
-      if (!liveIds.has(dismissedId)) {
-        dismissedSet.delete(dismissedId)
+  // Dismissals only need remembering while the registry still reports the id.
+  if (dismissed) {
+    const reported = new Set(procs.map(proc => proc.session_id))
+
+    for (const id of dismissed) {
+      if (!reported.has(id)) {
+        dismissed.delete(id)
       }
     }
   }
 
-  const finishedRetentionIntervals = new Map(
-    mergedItems
+  // Arm the self-clear on every finished task (failures linger longer); cancel
+  // it for anything running again or gone from the snapshot.
+  const finishedDelay = new Map(
+    next
       .filter(item => item.state !== 'running')
-      .map(item => [item.id, item.state === 'failed' ? TASK_FAILURE_LINGER_MS : TASK_SUCCESS_LINGER_MS])
+      .map(item => [item.id, item.state === 'failed' ? FAILURE_LINGER_MS : SUCCESS_LINGER_MS])
   )
 
-  for (const [id, delay] of finishedRetentionIntervals) {
-    scheduleAutomaticDismissal(sessionId, id, delay)
+  for (const [id, delay] of finishedDelay) {
+    scheduleAutoDismiss(sid, id, delay)
   }
 
-  for (const registeredId of [...(autoPurgeTimersBySession.get(sessionId)?.keys() ?? [])]) {
-    if (!finishedRetentionIntervals.has(registeredId)) {
-      cancelAutomaticDismissal(sessionId, registeredId)
+  for (const id of [...(autoClearTimers.get(sid)?.keys() ?? [])]) {
+    if (!finishedDelay.has(id)) {
+      cancelAutoDismiss(sid, id)
     }
   }
 
-  if (
-    mergedItems.length === priorCollection.length &&
-    mergedItems.every((item, idx) => item === priorCollection[idx])
-  ) {
+  if (next.length === prev.length && next.every((item, i) => item === prev[i])) {
     return
   }
 
-  persistBackgroundProcesses(sessionId, mergedItems)
+  writeBackground(sid, next)
 }
 
-export async function refreshBackgroundProcesses(sessionId: string): Promise<void> {
-  const connection = $gateway.get()
+/** Pull the session's live process snapshot from the gateway. */
+export async function refreshBackgroundProcesses(sid: string): Promise<void> {
+  const gateway = $gateway.get()
 
-  if (!sessionId || !connection || isSessionGone(sessionId)) {
+  if (!sid || !gateway || isSessionGone(sid)) {
     return
   }
 
   try {
-    const outcome = await requestForOwnedSession<{ processes?: GatewayProcessEntry[] }>(
-      sessionId,
-      ambientRequestFor(connection),
+    const result = await requestForOwnedSession<{ processes?: GatewayProcessEntry[] }>(
+      sid,
+      ambientRequestFor(gateway),
       'process.list',
-      { session_id: sessionId }
+      { session_id: sid }
     )
 
-    reconcileBackgroundProcesses(sessionId, outcome?.processes ?? [])
-    noteRuntimeAlive(sessionId)
+    reconcileBackgroundProcesses(sid, result?.processes ?? [])
+    // The binding answered, so it is healthy: refund the stored session's
+    // recovery budget (a heal that stuck must not count against the next one).
+    noteRuntimeAlive(sid)
   } catch (error) {
+    // A gone session never comes back under this runtime id: stop polling it,
+    // or the 5s timer hammers the gateway with 4001s for the window's lifetime.
     if (isSessionGoneForBackgroundPolling(error)) {
-      markSessionGone(sessionId)
-    }
-  }
-}
+      markSessionGone(sid)
 
-export function dismissBackgroundProcess(sessionId: string, processId: string): void {
-  cancelAutomaticDismissal(sessionId, processId)
-
-  const dismissedSet = userDismissedProcessIdsBySession.get(sessionId) ?? new Set<string>()
-  dismissedSet.add(processId)
-  userDismissedProcessIdsBySession.set(sessionId, dismissedSet)
-
-  const activeItems = $backgroundStatusBySession.get()[sessionId] ?? []
-  persistBackgroundProcesses(sessionId, activeItems.filter(item => item.id !== processId))
-}
-
-export async function stopBackgroundProcess(sessionId: string, processId: string): Promise<void> {
-  const connection = $gateway.get()
-
-  if (isSessionGone(sessionId)) {
-    dismissBackgroundProcess(sessionId, processId)
-    return
-  }
-
-  if (!connection) {
-    notifyError(new Error('Gateway is not connected'), 'Could not stop the process')
-    return
-  }
-
-  try {
-    await requestForOwnedSession(sessionId, ambientRequestFor(connection), 'process.kill', {
-      process_id: processId,
-      session_id: sessionId
-    })
-    dismissBackgroundProcess(sessionId, processId)
-  } catch (rejection) {
-    if (isSessionGoneForBackgroundPolling(rejection)) {
-      dismissBackgroundProcess(sessionId, processId)
-      markSessionGone(sessionId)
       return
     }
 
-    notifyError(rejection, 'Could not stop the process')
+    // Transient socket loss — the next trigger (event or poll) retries.
   }
 }
 
-export function resetSessionBackground(sessionId: string): void {
-  if (!sessionId) {
+/** X on a finished row: drop it now and keep it dropped across refreshes. */
+export function dismissBackgroundProcess(sid: string, id: string) {
+  cancelAutoDismiss(sid, id)
+
+  const dismissed = dismissedBySession.get(sid) ?? new Set<string>()
+  dismissed.add(id)
+  dismissedBySession.set(sid, dismissed)
+
+  const list = $backgroundStatusBySession.get()[sid] ?? []
+
+  writeBackground(
+    sid,
+    list.filter(item => item.id !== id)
+  )
+}
+
+/** X on a running row: kill the process for real, THEN drop the row. Only drop
+ *  on a confirmed kill — dismissing unconditionally (the old behavior) hid the
+ *  row while the process lived on, stranding rogue tasks. On failure the row
+ *  stays so the user can retry / see it didn't die. */
+export async function stopBackgroundProcess(sid: string, id: string): Promise<void> {
+  const gateway = $gateway.get()
+
+  if (isSessionGone(sid)) {
+    // The backend has already declared this runtime gone, so there is no
+    // authoritative process left to kill through this session. Remove the
+    // stale local row instead of leaving the Stop button permanently inert.
+    dismissBackgroundProcess(sid, id)
+
     return
   }
 
-  purgeAllSessionDismissalTimers(sessionId)
+  if (!gateway) {
+    notifyError(new Error('Gateway is not connected'), 'Could not stop the process')
 
-  const connection = $gateway.get()
-  const activeItems = $backgroundStatusBySession.get()[sessionId] ?? []
-  const dismissedSet = userDismissedProcessIdsBySession.get(sessionId) ?? new Set<string>()
+    return
+  }
 
-  for (const item of activeItems) {
-    dismissedSet.add(item.id)
+  try {
+    await requestForOwnedSession(sid, ambientRequestFor(gateway), 'process.kill', { process_id: id, session_id: sid })
+    dismissBackgroundProcess(sid, id)
+  } catch (err) {
+    if (isSessionGoneForBackgroundPolling(err)) {
+      dismissBackgroundProcess(sid, id)
+      markSessionGone(sid)
 
-    if (item.state === 'running' && connection && !isSessionGone(sessionId)) {
-      void requestForOwnedSession(sessionId, ambientRequestFor(connection), 'process.kill', {
-        process_id: item.id,
-        session_id: sessionId
-      }).catch(err => {
-        if (isSessionGoneForBackgroundPolling(err)) {
-          markSessionGone(sessionId)
-        }
-      })
+      return
+    }
+
+    notifyError(err, 'Could not stop the process')
+  }
+}
+
+/**
+ * Rewind cleanup: a restore/edit discards the turns that spawned these
+ * processes, so they belong to an abandoned timeline. Kill the live ones and
+ * drop every row. Ids are marked dismissed so an in-flight `process.list` poll
+ * (kill is async) can't resurrect them; reconcile garbage-collects those once
+ * the registry stops reporting them.
+ */
+export function resetSessionBackground(sid: string) {
+  if (!sid) {
+    return
+  }
+
+  cancelAllAutoDismiss(sid)
+
+  const gateway = $gateway.get()
+  const list = $backgroundStatusBySession.get()[sid] ?? []
+  const dismissed = dismissedBySession.get(sid) ?? new Set<string>()
+
+  for (const item of list) {
+    dismissed.add(item.id)
+
+    if (item.state === 'running') {
+      if (gateway && !isSessionGone(sid)) {
+        void requestForOwnedSession(sid, ambientRequestFor(gateway), 'process.kill', {
+          process_id: item.id,
+          session_id: sid
+        }).catch(error => {
+          if (isSessionGoneForBackgroundPolling(error)) {
+            markSessionGone(sid)
+          }
+        })
+      }
     }
   }
 
-  userDismissedProcessIdsBySession.set(sessionId, dismissedSet)
-  persistBackgroundProcesses(sessionId, [])
+  dismissedBySession.set(sid, dismissed)
+  writeBackground(sid, [])
 }

@@ -2,12 +2,12 @@
 /**
  * Maturity production readiness gate (post-plan).
  *
- * Checks in-repo artifacts for maturity phases 1–8 without secrets,
+ * Checks in-repo artifacts for maturity phases 1â€“8 without secrets,
  * live network publish, or full monorepo CI.
  *
  * Exit codes:
- * default / --json → always 0 (informational)
- * --strict → non-zero if any required check fails
+ * default / --json â†’ always 0 (informational)
+ * --strict â†’ non-zero if any required check fails
  */
 
 import fs from 'node:fs';
@@ -17,18 +17,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const CONTRACT_VERSION = 'maturity-production-readiness/1';
 
-const REQUIRED_REACT_ISLANDS = [
- 'apps/zavorth-control-vite-shell/src/react/DashboardReactIslands.tsx',
- 'apps/zavorth-control-vite-shell/src/react/mountDashboardReactIslands.ts',
-];
-
 const REQUIRED_DESKTOP_UPDATER = [
  'apps/zavorth-desktop/electron/updater-process.ts',
  'apps/zavorth-desktop/electron/update-gate.ts',
  'apps/zavorth-desktop/electron/update-api-check.ts',
 ];
 
-const REQUIRED_MEMORY_V2 = ['src/services/memory/IMemoryBackend.ts', 'src/services/memory/MemoryBackendCompat.ts'];
+const REQUIRED_MEMORY_V2 = [
+  'src/domain/memory/domain/ports/IMemoryBackend.ts',
+  'src/domain/memory/domain/services/MemoryBackendCompat.ts',
+];
 
 const GATE_SCRIPT_KEYS = [
  'maturity:production-readiness',
@@ -86,17 +84,6 @@ export function runMaturityProductionReadiness(options = {}) {
  // --- Required: phase doc status ---
  checks.push(checkProductGovernanceDoc(root));
 
- // --- Required: React island sources ---
- checks.push(
- checkFilesExist(root, {
- id: 'react-island-sources',
- required: true,
- files: REQUIRED_REACT_ISLANDS,
- passSummary: 'React island sources present (DashboardReactIslands + mount)',
- failSummary: 'Missing React island source file(s)',
- }),
- );
-
  // --- Required: desktop update modules (sovereign desktop updater subsystem) ---
  checks.push(
  checkFilesExist(root, {
@@ -124,7 +111,7 @@ export function runMaturityProductionReadiness(options = {}) {
  checkFilesExist(root, {
  id: 'natural-schedule-parser',
  required: true,
- files: ['src/services/scheduling/NaturalScheduleParser.ts'],
+ files: ['src/domain/execution/application/services/scheduling/NaturalScheduleParser.ts'],
  passSummary: 'NaturalScheduleParser exists',
  failSummary: 'NaturalScheduleParser.ts missing',
  }),
@@ -135,9 +122,6 @@ export function runMaturityProductionReadiness(options = {}) {
 
  // --- Required: root package.json gate scripts ---
  checks.push(checkRootGateScripts(root));
-
- // --- Advisory: built Vite shell artifact ---
- checks.push(checkViteShellArtifact(root));
 
  // --- Advisory: desktop signing status (no secrets printed) ---
  checks.push(checkDesktopSigningStatus(root, env));
@@ -196,8 +180,8 @@ function checkProductGovernanceDoc(root) {
  const text = fs.readFileSync(abs, 'utf8');
  const statusLineOk =
  /Status:\s*\*\*Phase\s*8\s*DONE\*\*/i.test(text) ||
- (/Phase\s*8\s*DONE/i.test(text) && /phases...\s*1\s*[–-]\s*8/i.test(text)) ||
- /maturity plan complete\s*\(phases...\s*1\s*[–-]\s*8\)/i.test(text);
+ (/Phase\s*8\s*DONE/i.test(text) && /phases...\s*1\s*[â€“-]\s*8/i.test(text)) ||
+ /maturity plan complete\s*\(phases...\s*1\s*[â€“-]\s*8\)/i.test(text);
 
  const tablePhasesDone = [1, 2, 3, 4, 5, 6, 7, 8].every((n) => {
  const re = new RegExp(`\\|\\s*\\*\\*${n}\\*\\*[^|]*\\|[^|]*\\|[^|]*\\|\\s*\\*\\*DONE\\*\\*`, 'i');
@@ -212,7 +196,7 @@ function checkProductGovernanceDoc(root) {
  required: true,
  status: ok ? 'pass' : 'fail',
  summary: ok ? 'Milestone doc reports complete'
- : 'Phase doc does not clearly mark phases 1–8 as DONE',
+ : 'Phase doc does not clearly mark phases 1â€“8 as DONE',
  details: { path: rel, statusLineOk, tablePhasesDone },
  };
 }
@@ -238,7 +222,7 @@ function checkFilesExist(root, spec) {
  * @returns {CheckResult}
  */
 function checkSessionPersistenceSqlite(root) {
- const rel = 'src/runtime/sessions/SessionPersistenceStore.ts';
+ const rel = 'src/domain/execution/infrastructure/sessions/SessionPersistenceStore.ts';
  const abs = path.join(root, rel);
  if (!fs.existsSync(abs)) {
  return {
@@ -302,75 +286,6 @@ function checkRootGateScripts(root) {
 
 /**
  * @param {string} root
- * @returns {CheckResult}
- */
-function checkViteShellArtifact(root) {
- const dirRel = 'src/presentation/zavorth-control//public/zavorth-control-vite-shell';
- const dirAbs = path.join(root, dirRel);
- if (!fs.existsSync(dirAbs)) {
- return {
- id: 'vite-shell-artifact-react-island',
- required: false,
- status: 'warn',
- summary: 'Built Vite shell artifact missing — run `npm run zavorth-control-vite:build`',
- details: { path: dirRel },
- };
- }
-
- const found = findNeedleInTree(dirAbs, 'data-react-dashboard-island', 40);
- return {
- id: 'vite-shell-artifact-react-island',
- required: false,
- status: found ? 'pass' : 'warn',
- summary: found ? 'Built Vite shell artifact contains data-react-dashboard-island'
- : 'Built Vite shell artifact lacks data-react-dashboard-island — run `npm run zavorth-control-vite:build`',
- details: { path: dirRel, found },
- };
-}
-
-/**
- * Walk a small tree for a string needle in text files.
- * @param {string} dir
- * @param {string} needle
- * @param {number} maxFiles
- */
-function findNeedleInTree(dir, needle, maxFiles) {
- /** @type {string[]} */
- const stack = [dir];
- let scanned = 0;
- while (stack.length > 0 && scanned < maxFiles) {
- const current = stack.pop();
- if (!current) break;
- let entries;
- try {
- entries = fs.readdirSync(current, { withFileTypes: true });
- } catch {
- continue;
- }
- for (const entry of entries) {
- const full = path.join(current, entry.name);
- if (entry.isDirectory()) {
- if (entry.name === 'node_modules' || entry.name === '.git') continue;
- stack.push(full);
- continue;
- }
- if (!entry.isFile()) continue;
- if (!/\.(js|mjs|cjs|html|css|map|json|svg|txt)$/i.test(entry.name)) continue;
- scanned += 1;
- try {
- const content = fs.readFileSync(full, 'utf8');
- if (content.includes(needle)) return true;
- } catch {
- // binary / unreadable
- }
- if (scanned >= maxFiles) break;
- }
- }
- return false;
-}
-
-/**
- * @param {string} root
  * @param {NodeJS.ProcessEnv} env
  * @returns {CheckResult}
  */
@@ -398,7 +313,7 @@ function checkDesktopSigningStatus(root, env) {
  };
  }
  const status = signing.resolveSigningStatus(env);
- // Never print secrets — only booleans / readiness flags from the helper.
+ // Never print secrets â€” only booleans / readiness flags from the helper.
  const shippingReady = Boolean(status?.shippingReady);
  const windowsReady = Boolean(status?.windows?.readyToSign);
  const macReady = Boolean(status?.mac?.readyToSign);
@@ -423,7 +338,7 @@ function checkDesktopSigningStatus(root, env) {
  id: 'desktop-signing-status',
  required: false,
  status: 'warn',
- summary: 'Signing not configured — installers will be unsigned (operator-owned certs)',
+ summary: 'Signing not configured â€” installers will be unsigned (operator-owned certs)',
  details: {
  shippingReady: false,
  windowsReadyToSign: windowsReady,
@@ -485,13 +400,13 @@ function checkElectronUpdaterDependency(root) {
  */
 function checkGhTokenPresent(env) {
  const present = Boolean(String(env.GH_TOKEN || '').trim() || String(env.GITHUB_TOKEN || '').trim());
- // Never print token value — boolean only.
+ // Never print token value â€” boolean only.
  return {
  id: 'gh-token-present',
  required: false,
  status: present ? 'pass' : 'warn',
  summary: present ? 'GH_TOKEN or GITHUB_TOKEN is present in environment (value not shown)'
- : 'GH_TOKEN / GITHUB_TOKEN not set — required for desktop publish to GitHub Releases (operator-owned)',
+ : 'GH_TOKEN / GITHUB_TOKEN not set â€” required for desktop publish to GitHub Releases (operator-owned)',
  details: { present },
  };
 }

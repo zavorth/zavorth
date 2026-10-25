@@ -111,14 +111,11 @@ describe('LlmEgressGuard', () => {
     expect(JSON.stringify(provider.chat.mock.calls[0][0])).not.toContain('abcdefghijklmnopqrstuvwxyz123456');
   });
 
-  it('keeps ProviderFactory wired to the egress guard for direct provider callers', () => {
-    // The implementation lives in the provider domain since the catalog root
-    // was drained; the legacy root is a forwarder without the wiring.
-    const source = readFileSync(
-      resolve(root, 'src/domain/providers/infrastructure/adapters/ProviderFactory.ts'),
-      'utf8',
-    );
+  it('keeps the canonical provider factory wired to the egress guard for direct provider callers', () => {
+    const factory = readFileSync(resolve(root, 'src/domain/providers/infrastructure/adapters/ProviderFactory.ts'), 'utf8');
+    const decorator = readFileSync(resolve(root, 'src/domain/providers/infrastructure/adapters/decorateLlmProvider.ts'), 'utf8');
 
-    expect(source).toContain('wrapLlmProviderWithEgressGuard');
+    expect(factory).toContain('decorateLlmProvider');
+    expect(decorator).toContain('wrapLlmProviderWithEgressGuard');
   });
 });

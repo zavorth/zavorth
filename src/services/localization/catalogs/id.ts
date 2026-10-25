@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const id: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Saluran Zavorth",
+    "envReadiness": "Kesiapan lingkungan (token tersedia, nilai disembunyikan):",
+    "nextSteps": "Berikutnya:",
+    "tokenEnvSet": "token lingkungan diatur",
+    "notSet": "belum diatur",
+    "channelManifests": "Manifest kapabilitas (bertag saluran):",
+    "noChannelManifests": "Tidak ditemukan manifest kapabilitas bertag saluran.",
+    "tagline": "Runtime agen AI terkelola dengan prioritas lokal",
+    "usage": "Penggunaan:",
+    "usageHome": "beranda produk (offline)",
+    "usageCapability": "jalankan sebuah kapabilitas",
+    "usageCode": "buka Code TUI",
+    "usageHelp": "layar ini",
+    "usageVersion": "cetak versi",
+    "quickStart": "Mulai cepat:",
+    "qsDoctor": "diagnosis kesiapan terminal",
+    "qsSetup": "konfigurasi penyedia dan kepercayaan",
+    "qsStart": "mulai runtime terkelola",
+    "qsProviders": "status penyedia",
+    "qsHome": "status singkat dan langkah berikutnya",
+    "qsCapabilities": "daftar perintah lengkap",
+    "codeTui": "Code TUI:",
+    "codeShell": "shell pengodean (interaktif)",
+    "codeVersion": "versi Code TUI",
+    "commands": "Perintah:",
+    "moreCount": "+{count} lainnya",
+    "more": "Selengkapnya: zavorth capabilities",
+    "panelHelp": "Bantuan Zavorth"
+  },
   "common": {
     "save": "Simpan",
     "saving": "Menyimpan...",
@@ -328,8 +358,7 @@ export const id: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Setujui secara permanen"
         },
         "reject": "✗ Tolak"
-      },
-      "queueTitle": "Persetujuan Tertunda ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -350,205 +379,8 @@ export const id: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Validasi mendalam memblokir perubahan untuk {path}.",
         "inform_goal": "Jelaskan tujuan yang ingin dicapai oleh selfmod.",
         "no_safe_files": "Tidak ditemukan file aman untuk dimodifikasi bagi tujuan ini.",
-        "no_registry": "Pratinjau direkam. Runtime ini tidak memiliki registri persetujuan terpusat, sehingga tidak ada yang perlu diputuskan di sini."
+        "no_registry": "Pratinjau tercatat. Runtime ini tidak memiliki registri persetujuan terpusat, jadi tidak ada yang perlu diputuskan di sini."
       }
-    }
-  },
-  "native": {
-    "tagline": "Runtime agen AI lokal yang dikelola sendiri",
-    "usage": "Penggunaan:",
-    "usageHome": "beranda produk (offline)",
-    "usageCapability": "jalankan sebuah kapabilitas",
-    "usageCode": "buka Code TUI",
-    "usageHelp": "layar ini",
-    "usageVersion": "cetak versi",
-    "quickStart": "Mulai cepat:",
-    "qsDoctor": "diagnosis kesiapan terminal",
-    "qsSetup": "konfigurasi penyedia & kepercayaan",
-    "qsStart": "mulai runtime terkelola",
-    "qsProviders": "status penyedia",
-    "qsHome": "status singkat & langkah berikutnya",
-    "qsCapabilities": "daftar perintah lengkap",
-    "codeShell": "shell coding (interaktif)",
-    "codeVersion": "Versi Kode TUI",
-    "commands": "Perintah:",
-    "moreCount": "+{count} lainnya",
-    "more": "Lainnya: kemampuan zavorth",
-    "panelHelp": "bantuan Zavorth",
-    "panelChannels": "saluran Zavorth",
-    "envReadiness": "Kesiapan lingkungan (token ada, nilai disembunyikan):",
-    "nextSteps": "Langkah berikutnya:",
-    "tokenEnvSet": "token lingkungan diatur",
-    "notSet": "belum diatur",
-    "channelManifests": "Manifest kapabilitas (channel-tagged):",
-    "noChannelManifests": "Tidak ditemukan manifest kapabilitas channel-tagged.",
-    "codeTui": "Kode TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "Status ringkas dan langkah berikutnya"
-    },
-    "chat": {
-      "description": "Mengobrol dengan agen"
-    },
-    "channels": {
-      "description": "Kanal terhubung",
-      "pair": "Pasangkan kanal",
-      "status": "Status kanal",
-      "doctor": "Diagnostik kanal",
-      "message": "Kirim pesan kanal",
-      "webhooks": "Webhook kanal",
-      "gateway": "Gerbang kanal"
-    },
-    "memory": {
-      "description": "Lapisan memori",
-      "search": "Cari di memori"
-    },
-    "install": {
-      "description": "Instal add-on",
-      "plugins": "Kelola plugin",
-      "skills": "Kelola keterampilan",
-      "packages": "Kelola paket",
-      "browse": "Jelajahi add-on"
-    },
-    "daemon": {
-      "description": "Siklus hidup daemon",
-      "start": "Mulai daemon",
-      "stop": "Hentikan daemon",
-      "status": "Status daemon",
-      "deploy": "Terapkan daemon"
-    },
-    "doctor": {
-      "description": "Diagnostik sistem",
-      "explain": "Jelaskan pemeriksaan",
-      "dns": "Pemeriksaan DNS",
-      "proxy": "Pemeriksaan proxy"
-    },
-    "tasks": {
-      "description": "Tugas dan otomasi",
-      "board": "Papan tugas",
-      "workflows": "Alur kerja",
-      "goals": "Tujuan",
-      "cron": "Tugas terjadwal",
-      "swarm": "Pekerjaan paralel"
-    },
-    "config": {
-      "description": "Konfigurasi",
-      "setup": "Pengaturan terbimbing",
-      "locale": "Pengaturan bahasa",
-      "skin": "Tampilan",
-      "rules": "Aturan"
-    },
-    "security": {
-      "description": "Keamanan",
-      "secrets": "Rahasia",
-      "sandbox": "Kotak pasir",
-      "pairing": "Pemasangan",
-      "qr": "Kode QR"
-    },
-    "network": {
-      "description": "Jaringan",
-      "nodes": "Node mesh",
-      "satellite": "Satelit"
-    },
-    "docs": {
-      "description": "Dokumentasi"
-    },
-    "backup": {
-      "description": "Pencadangan",
-      "reset": "Setel ulang status"
-    },
-    "help": {
-      "description": "Bantuan perintah"
-    },
-    "version": {
-      "description": "Versi produk"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "Utama",
-        "channels": "Kanal",
-        "plugins": "Plugin",
-        "system": "Sistem",
-        "operations": "Operasi",
-        "config": "Konfigurasi",
-        "security": "Keamanan"
-      }
-    },
-    "shell": {
-      "placeholder": "Tanya Zavorth",
-      "multilineHint": "Shift+Enter untuk baris baru",
-      "dailyHint": "Enter mengirim. Shift+Enter menambah baris. / membuka perintah. v mengalihkan suara.",
-      "opsHint": "Tab berpindah bagian. a menyetujui. r menolak. d menunda. Ctrl+C menghentikan dengan aman.",
-      "section": {
-        "approvals": "Persetujuan",
-        "diffs": "Perbedaan",
-        "tasks": "Tugas",
-        "memory": "Memori",
-        "providers": "Penyedia",
-        "channels": "Kanal",
-        "voice": "Suara",
-        "sandbox": "Kotak pasir",
-        "logs": "Log"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "Cari tindakan",
-          "preview": "Pratinjau tindakan"
-        },
-        "approvals": {
-          "open": "Tinjau persetujuan"
-        },
-        "diff": {
-          "open": "Buka perbedaan"
-        },
-        "ide": {
-          "open": "Buka di editor"
-        },
-        "providers": {
-          "pick": "Pilih model"
-        },
-        "sandbox": {
-          "status": "Status kotak pasir"
-        },
-        "satellite": {
-          "foundation": "Periksa fondasi perangkat"
-        },
-        "swarm": {
-          "cloud-pool": "Periksa kolam cloud swarm",
-          "configure": "Konfigurasi run swarm",
-          "plan": "Rencanakan pekerjaan paralel"
-        },
-        "voice": {
-          "toggle": "Alihkan aktf suara"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "Sesi chat interaktif diluncurkan oleh runtime agen.",
-      "chatHint": "Jalankan `zavorth chat` untuk memulai permukaan chat terminal.",
-      "channelsStatus": "Inventaris kanal disediakan oleh jalur asli `zavorth channels`.",
-      "channelsHint": "Jalankan `zavorth channels <name> pair` untuk memasangkan kanal.",
-      "memoryHint": "Pencarian dan pemeriksaan memori ditangani oleh layanan mnemos.",
-      "installHint": "Jalankan `zavorth install plugins` atau `zavorth install skills` untuk mengelola add-on.",
-      "daemonStatus": "Siklus hidup daemon disediakan oleh jalur asli `zavorth daemon`.",
-      "daemonHint": "Jalankan `zavorth daemon start` untuk meluncurkan runtime 24/7.",
-      "doctorStatus": "Diagnostik sistem penuh disediakan oleh jalur asli `zavorth doctor`.",
-      "doctorHint": "Jalankan `zavorth doctor` untuk pemeriksaan kesehatan, jaringan, dan basis data.",
-      "tasksHint": "Papan tugas, alur kerja, tujuan, dan cron dikelola di sini.",
-      "configHint": "Jalankan `zavorth config setup` untuk wizard terbimbing.",
-      "securityStatus": "Status vault dan kotak pasir disediakan oleh jalur keamanan asli.",
-      "securityHint": "Jalankan `zavorth secrets` atau `zavorth sandbox` untuk status langsung.",
-      "networkHint": "Node mesh, satelit, dan DNS diperiksa di sini.",
-      "docsHint": "Pembuatan dokumentasi ditangani oleh layanan docs.",
-      "backupHint": "Jalankan `zavorth backup create` untuk membuat snapshot.",
-      "helpHint": "Jalankan `zavorth <command>` atau tekan / di dalam chat.",
-      "versionStatus": "Versi produk dilaporkan oleh jalur asli `zavorth --version`.",
-      "versionHint": "Jalankan `zavorth doctor` untuk diagnostik sistem penuh."
     }
   }
 });

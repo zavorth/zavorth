@@ -33,7 +33,7 @@ if (failed.length > 0) process.exitCode = 1;
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthUxRolloutEvidenceCanaryContract.ts',
-    'src/services/ZavorthUxRolloutEvidenceCanaryService.ts',
+    'src/domain/governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService.ts',
     'scripts/zavorth-ux-rollout-evidence-canary.ts',
     'scripts/zavorth-ux-rollout-evidence-canary-check.mjs',
     'tests/domain/agent/UxRolloutEvidenceCanaryService.test.ts',
@@ -46,10 +46,10 @@ function ruleFilesExist() {
 function ruleMarkers() {
   const checks = [
     ['src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.ts', ['ZAVORTH_UX_ROLLOUT_EVIDENCE_CANARY_CONTRACT_VERSION', 'liveCanaryRequiresOwnerApproval', 'evidenceNotPersistedByDefault', 'evidenceMustBeRedacted']],
-    ['src/services/ZavorthUxRolloutEvidenceCanaryService.ts', ['ux-rollout-evidence-canary', 'ZavorthOperationalRolloutEvalService', 'redactText', 'liveApprovalRequired']],
+    ['src/domain/governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService.ts', ['ux-rollout-evidence-canary', 'ZavorthOperationalRolloutEvalService', 'redactText', 'liveApprovalRequired']],
     ['scripts/zavorth-ux-rollout-evidence-canary.ts', ['--evidence', '--live', '--approval', '--require-all-surfaces']],
     ['src/sdk/contracts.ts', ['ZavorthUxRolloutEvidenceCanaryContract']],
-    ['src/sdk/index.ts', ['ZavorthUxRolloutEvidenceCanaryService']],
+    ['src/sdk/public.ts', ['ZavorthUxRolloutEvidenceCanaryService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

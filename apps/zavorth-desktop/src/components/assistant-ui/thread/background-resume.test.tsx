@@ -1,7 +1,3 @@
-/**
- * Test suite: BackgroundResume
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup, render } from '@testing-library/react'
 import { atom } from 'nanostores'
 import { afterEach, expect, it } from 'vitest'

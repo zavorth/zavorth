@@ -185,7 +185,7 @@ const ADAPTERS: AdapterDescriptor[] = [
     providerId: 'local-openai-compatible',
     family: 'local-openai-compatible',
     decision: 'provider-mesh-only',
-    adapterPath: 'src/providers/LocalLlamaProvider.ts + src/domain/providers/infrastructure/adapters/GatewayProvider.ts',
+    adapterPath: 'src/providers/LocalLlamaProvider.ts + src/providers/GatewayProvider.ts',
     providerFactoryName: 'ollama|lmstudio|vllm|custom-openai-compatible',
     defaultModelName: 'local-model',
     route: {

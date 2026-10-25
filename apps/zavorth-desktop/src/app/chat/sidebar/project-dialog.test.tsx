@@ -1,7 +1,3 @@
-/**
- * Test suite: ProjectDialog
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type * as Nanostores from 'nanostores'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -37,10 +33,16 @@ vi.mock('@/i18n', () => ({
   })
 }))
 
+// $projectDialog is a real nanostore atom in the app; recreate it here so
+// useStore behaves identically without pulling in the rest of the projects
+// store (backend calls, project list, etc.) which is irrelevant to the Tip fix.
+// vi.mock factories are hoisted above the rest of the file, so the atom must
+// be created inside vi.hoisted to exist by the time the factory runs.
 const { $newProjectDropPlacement, $projectDialog } = vi.hoisted(() => {
   const { atom } = require('nanostores') as typeof Nanostores
 
   return {
+    // Where a "New project" DRAG armed its drop (null = plain click).
     $newProjectDropPlacement: atom<{ anchor: string; before?: null | string; dir: string } | null>(null),
     $projectDialog: atom<{ mode: 'create' | 'rename' | 'add-folder'; name?: string; projectId?: string } | null>({
       mode: 'create'
@@ -70,6 +72,10 @@ vi.mock('@/lib/project-idea-templates', () => ({
 
 const tipTrigger = (el: HTMLElement) => el.closest('[data-slot="tooltip-trigger"]')
 
+// Fill the create form and click Create once the form is actually submittable
+// (creation requires a name + at least one folder, so the button stays
+// disabled until both are in). Awaiting the enable also keeps an async submit
+// from one test leaking into the next.
 async function fillCreateForm() {
   fireEvent.change(screen.getByPlaceholderText('Project name'), { target: { value: 'Skunkworks' } })
   fireEvent.click(screen.getByRole('button', { name: 'Add folder' }))
@@ -110,6 +116,8 @@ describe('ProjectDialog', () => {
 
     expect(createProject.mock.calls[0]?.[0]).toMatchObject({ dropPlacement: placement })
 
+    // Closing the dialog clears the store's arm so no later create inherits it.
+    // The clear rides the post-close effect, so wait for it to flush.
     await waitFor(() => expect(clearNewProjectDropPlacement).toHaveBeenCalled())
   })
 
@@ -126,9 +134,12 @@ describe('ProjectDialog', () => {
     await fillCreateForm()
     await waitFor(() => expect(createProject).toHaveBeenCalledOnce())
 
+    // The failed attempt consumed nothing and closed nothing — the dialog
+    // stays open for a retry with the placement intact.
     expect(clearNewProjectDropPlacement).not.toHaveBeenCalled()
     expect(createProject.mock.calls[0]?.[0]).toMatchObject({ dropPlacement: placement })
 
+    // Retry succeeds → forwards the SAME placement.
     await fillCreateForm()
     await waitFor(() => expect(createProject).toHaveBeenCalledTimes(2))
     expect(createProject.mock.calls[1]?.[0]).toMatchObject({ dropPlacement: placement })

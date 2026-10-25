@@ -1,3 +1,5 @@
+import type { FailurePresentation } from './FailurePresentationContract.js';
+
 export const SURFACE_RESPONSE_CONTRACT_VERSION = 'surface-response/v1' as const;
 
 export type SurfaceResponseVersion = typeof SURFACE_RESPONSE_CONTRACT_VERSION;
@@ -190,6 +192,17 @@ export type SurfaceBlock =
       title?: string | null;
       columns: readonly BoardColumn[];
       tone?: SurfaceResponseTone;
+    }
+  | {
+      /**
+       * Unified failure block (hardening phase U1): the only way a failure
+       * crosses the surface seam. Copy composes from the presentation via
+       * `composeFailurePresentation`; renderers never hand-compose failure
+       * text. `tone` is fixed at 'danger' by the contract.
+       */
+      kind: 'failure';
+      presentation: FailurePresentation;
+      tone: 'danger';
     };
 
 export interface BoardCard {

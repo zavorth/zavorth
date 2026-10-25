@@ -13,7 +13,6 @@
  * the catalog stay coherent across surfaces.
  */
 import { getSharedExternalAgentGateway } from './ExternalAgentGatewayCompositionRoot.js';
-import { join } from 'node:path';
 import type { ZavorthExternalAgentGatewayService } from './ZavorthExternalAgentGatewayService.js';
 import { ExternalAgentDiscoveryCacheStore } from '../infrastructure/discovery/ExternalAgentDiscoveryCacheStore.js';
 import { WorkspaceManifestDiscoverySource } from '../infrastructure/discovery/WorkspaceManifestDiscoverySource.js';
@@ -36,30 +35,7 @@ import type { DiscoveryTriageAssessment } from '../domain/discovery/DiscoveryTri
 import type { IsolationPlaneKind } from '../domain/execution/isolation/IsolationPlaneKind.js';
 import { IsolationPlaneManagerService } from '../infrastructure/execution/isolation/IsolationPlaneManagerService.js';
 import { ProcessDirectIsolationRuntimeAdapter } from '../infrastructure/execution/isolation/ProcessDirectIsolationRuntimeAdapter.js';
-import {
-  ContainerDockerIsolationRuntimeAdapter,
-} from '../infrastructure/execution/isolation/ContainerDockerIsolationRuntimeAdapter.js';
-import {
-  DeclarativeCliIsolationRuntimeAdapter,
-  type DeclarativeEngineDefinition,
-} from '../infrastructure/execution/isolation/DeclarativeCliIsolationRuntimeAdapter.js';
-import {
-  ExecutionEngineRegistry,
-  type EngineCapabilityFlags,
-} from '../infrastructure/execution/isolation/ExecutionEngineRegistry.js';
-import {
-  readUserEnginesFile,
-  DEFAULT_SANDBOX_IMAGE,
-} from '../infrastructure/execution/isolation/UserEnginesConfig.js';
 import { AgentIsolationPreparerService } from '../infrastructure/execution/isolation/AgentIsolationPreparerService.js';
-import { DelegationStreamCoordinator } from '../domain/execution/streaming/DelegationStreamCoordinator.js';
-import { AnsiInlineExecutionRenderer } from '../infrastructure/execution/streaming/AnsiInlineExecutionRenderer.js';
-import { DelegationSseBridge } from '../infrastructure/execution/streaming/DelegationSseBridge.js';
-import {
-  MessagingDelegationDebouncer,
-  type DelegationMessageDigest,
-} from '../infrastructure/execution/streaming/MessagingDelegationDebouncer.js';
-import type { AgentRunRuntimeEventType } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { buildDelegatedCapabilityManifests } from '../domain/orchestration/capabilities/DelegatedCapabilityBridge.js';
 import type { DelegatedCapabilityManifest } from '../domain/orchestration/capabilities/DelegatedCapabilityManifest.js';
 import { DelegatedCapabilityArsenalService } from '../domain/orchestration/capabilities/DelegatedCapabilityArsenalService.js';
@@ -110,12 +86,6 @@ export interface ExternalAgentDiscoveryComposition {
   readonly arsenal: DelegatedCapabilityArsenalService;
   readonly isolationManager: IsolationPlaneManagerService;
   readonly isolationPreparer: AgentIsolationPreparerService;
-  /** Agnostic engine balcão (P7.c): every registered execution engine + honest capabilities. */
-  readonly engineRegistry: ExecutionEngineRegistry;
-  /** Delegation streaming plane (P7.d): throttled lifecycle + activity events. */
-  readonly delegationStream: DelegationStreamCoordinator;
-  /** Typed SSE replay bridge (P7.d): Workbench/PrismUI consumption with reconnect. */
-  readonly delegationSse: DelegationSseBridge;
   readonly delegatingTool: DelegatingCapabilityTool;
   /** Shared lean reliability ledger (P7.a.2): tool records, arsenal exposes. */
   readonly reliabilityLedger: AgentReliabilityLedger;
@@ -145,29 +115,6 @@ export interface ExternalAgentDiscoveryCompositionRootRuntime {
   readonly onBudgetEvent?: (event: BudgetEvent) => void;
   /** Composition-level stall guard (P7.b): applied when the delegation hints none. */
   readonly idleTimeoutMs?: number;
-  /** Path to the user-declared engines file (P7.c). Default: <root>/data/runtime/execution-engines.json. */
-  readonly userEnginesConfigPath?: string;
-  /** Default sandbox image for the built-in Docker engine (P7.c). */
-  readonly dockerImage?: string;
-  /**
-   * Canonical runtime event bus (P7.d): the delegation stream flows into it
-   * so chat, channels and every other subscriber see the same facts.
-   */
-  readonly runtimeBus?: {
-    readonly emit: (
-      type: AgentRunRuntimeEventType,
-      payload?: Record<string, unknown>,
-    ) => void | Promise<void>;
-  } | null;
-  /** CLI in-place ANSI stream (P7.d): when provided, the renderer draws live status. */
-  readonly ansiStream?: { readonly write: (text: string) => void } | null;
-  /** Messaging attribution (P7.d): resolves a delegation event to a channel chat. */
-  readonly messagingRouting?: ((event: { readonly agentId: string; readonly capabilityId: string }) => {
-    readonly channel: string;
-    readonly chatId: string;
-  } | null) | null;
-  /** Messaging dispatch (P7.d): sends/edits one aggregated digest on a channel. */
-  readonly messagingDispatch?: ((digest: DelegationMessageDigest) => void | Promise<void>) | null;
   readonly now?: () => Date;
 }
 
@@ -341,137 +288,22 @@ function buildComposition(
     health: reliabilityLedger,
   });
 
-  // Delegation streaming plane (P7.d): one canonical emission fans out to
-  // every surface — the runtime bus (chat/channels subscribe to the same
-  // facts), the typed SSE bridge (Workbench/PrismUI with replay), the CLI
-  // ANSI in-place renderer and the messaging debouncer (rate-limit shield).
-  const delegationSse = new DelegationSseBridge();
-  // CLI in-place renderer (P7.e plug): ON by default — the renderer itself
-  // degrades (TTY in-place; TERM=dumb/CI/piped = clean append), so every
-  // consumer of this composition gets live delegation status for free.
-  // Surfaces opt out explicitly with ansiStream: null.
-  const ansiWriter = runtime.ansiStream === undefined
-    ? { write: (text: string) => process.stdout.write(text) }
-    : runtime.ansiStream;
-  const delegationAnsi = ansiWriter
-    ? new AnsiInlineExecutionRenderer({ write: ansiWriter.write })
-    : null;
-  const delegationDebouncer =
-    runtime.messagingRouting && runtime.messagingDispatch
-      ? new MessagingDelegationDebouncer({ dispatch: runtime.messagingDispatch })
-      : null;
-  const runtimeBus = runtime.runtimeBus ?? null;
-  const delegationStream = new DelegationStreamCoordinator({
-    sink: (event) => {
-      try {
-        const emitted = runtimeBus?.emit(
-          event.kind as AgentRunRuntimeEventType,
-          event as unknown as Record<string, unknown>,
-        );
-        if (emitted instanceof Promise) {
-          emitted.catch(() => {
-            // the bus must never break the stream
-          });
-        }
-      } catch {
-        // the bus must never break the stream
-      }
-      delegationSse.publish(event);
-      delegationAnsi?.consume(event);
-      const routing = delegationDebouncer ? (runtime.messagingRouting?.(event) ?? null) : null;
-      if (delegationDebouncer && routing) {
-        delegationDebouncer.offer(event, routing);
-      }
-    },
-    now,
-  });
-  const onIsolationActivity = (detail: {
-    readonly handleId: string;
-    readonly stream: 'stdout' | 'stderr';
-    readonly chunkBytes: number;
-    readonly tail: string;
-  }) => {
-    const agentId = isolationPreparer.agentIdForHandle(detail.handleId);
-    if (agentId) {
-      delegationStream.recordActivity(agentId, detail.chunkBytes, detail.tail);
-    }
-  };
-
   const isolationManager = new IsolationPlaneManagerService();
   const onBudgetEvent = runtime.onBudgetEvent ?? null;
-  const engineRegistry = new ExecutionEngineRegistry();
-  const onIsolationStall = ({ handleId, idleTimeoutMs }: { handleId: string; idleTimeoutMs: number }) => {
-    const agentId = isolationPreparer.agentIdForHandle(handleId) ?? '';
-    onBudgetEvent?.({
-      type: 'agent.budget.stall_detected',
-      executionId: handleId,
-      agentId,
-      detail: `output silent beyond the ${idleTimeoutMs}ms idle budget`,
-    });
-  };
-
-  // User-declared engines register FIRST: registration order is preference
-  // order, so a user engine overrides the built-in for its plane kind.
-  let userEngines: readonly DeclarativeEngineDefinition[] = [];
-  let userDockerImage: string | null = null;
-  try {
-    const userEnginesPath =
-      runtime.userEnginesConfigPath ??
-      join(runtime.projectRoot ?? process.cwd(), 'data', 'runtime', 'execution-engines.json');
-    const userEnginesFile = readUserEnginesFile(userEnginesPath);
-    userEngines = userEnginesFile.engines;
-    userDockerImage = userEnginesFile.dockerImage;
-  } catch (error) {
-    logger.warn(
-      'user execution-engines config rejected; proceeding with built-in engines only',
-      { error: error instanceof Error ? error.message : String(error) },
-    );
-    userEngines = [];
-    userDockerImage = null;
-  }
-  for (const def of userEngines) {
-    engineRegistry.register({
-      kind: def.kind,
-      label: def.label,
-      capabilities: def.capabilities,
-      adapter: new DeclarativeCliIsolationRuntimeAdapter({
-        now,
-        definition: def,
-        onStall: onIsolationStall,
-        onActivity: onIsolationActivity,
-      }),
-    });
-  }
-
-  engineRegistry.register({
-    kind: 'process-direct',
-    label: 'host-child-process',
-    // Honest capabilities: a direct child process has no network, memory,
-    // or filesystem boundary of its own.
-    capabilities: { networking: false, memoryCap: false, ephemeralFs: false, gpu: false },
-    adapter: new ProcessDirectIsolationRuntimeAdapter({
+  isolationManager.register(
+    new ProcessDirectIsolationRuntimeAdapter({
       now,
-      onStall: onIsolationStall,
-      onActivity: onIsolationActivity,
+      onStall: ({ handleId, idleTimeoutMs }) => {
+        const agentId = isolationPreparer.agentIdForHandle(handleId) ?? '';
+        onBudgetEvent?.({
+          type: 'agent.budget.stall_detected',
+          executionId: handleId,
+          agentId,
+          detail: `output silent beyond the ${idleTimeoutMs}ms idle budget`,
+        });
+      },
     }),
-  });
-  engineRegistry.register({
-    kind: 'container-docker',
-    label: 'docker-one-shot',
-    // Docker enforces a real network boundary (--network none), a memory
-    // cap (--memory via spec) and an ephemeral filesystem (--tmpfs /tmp).
-    capabilities: { networking: true, memoryCap: true, ephemeralFs: true, gpu: false },
-    adapter: new ContainerDockerIsolationRuntimeAdapter({
-      now,
-      image: runtime.dockerImage ?? userDockerImage ?? DEFAULT_SANDBOX_IMAGE,
-      onStall: onIsolationStall,
-      onActivity: onIsolationActivity,
-    }),
-  });
-
-  for (const adapter of engineRegistry.preferredEngines()) {
-    isolationManager.register(adapter);
-  }
+  );
   const isolationPreparer = new AgentIsolationPreparerService({
     manager: isolationManager,
     listProfiles: gateway,
@@ -488,7 +320,6 @@ function buildComposition(
     isolation: isolationPreparer,
     reliabilityLedger,
     emit: onBudgetEvent,
-    delegationStream,
   });
 
   const semanticEnrichment =
@@ -509,9 +340,6 @@ function buildComposition(
     arsenal,
     isolationManager,
     isolationPreparer,
-    engineRegistry,
-    delegationStream,
-    delegationSse,
     delegatingTool,
     reliabilityLedger,
     onBudgetEvent,

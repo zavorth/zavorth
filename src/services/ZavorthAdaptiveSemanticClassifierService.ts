@@ -12,6 +12,7 @@ import type {
 import type { ZavorthLearningMemoryRisk } from '../contracts/ZavorthMemoryLearningLoopContract.js';
 import { logger } from '../logger.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 
 type SemanticClassifierRuntime = {
   llmGate?: ZavorthAdaptiveSemanticLlmGate | null;
@@ -237,12 +238,15 @@ export class ZavorthAdaptiveSemanticClassifierService implements ZavorthAdaptive
   }
 
   private redact(value: unknown, maxChars = 1200): string {
-    return collapseWhitespace(String(value ?? ''))
-      .trim()
-      .slice(0, maxChars)
-      .replace(/\b(token|secret|password|api[_ -]?key|private[_ -]?key|credential)\s*[:=]\s*\S+/gi, '$1=[REDACTED]')
-      .replace(/\b(?:sk-|hf_|AIza|xoxb-|ghp_)[A-Za-z0-9_-]{6,}\b/g, '[REDACTED_SECRET]')
-      .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]');
+    return redactSecretText(
+      collapseWhitespace(String(value ?? ''))
+        .trim()
+        .slice(0, maxChars),
+      '[redacted-secret]',
+      { minTokenBodyLength: 6 }
+    )
+    .replace(/\b(token|secret|password|api[_ -]?key|private[_ -]?key|credential)\s*[:=]\s*\S+/gi, '$1=[REDACTED]')
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]');
   }
 
   private uniqueUses(uses: ZavorthUserModelUse[]): ZavorthUserModelUse[] {

@@ -6,6 +6,11 @@ import { extractToolErrorMessage } from '@/lib/tool-result-summary'
 import { fileEditBasename, isFileEditTool, parseMaybeObject } from './fallback-model'
 import { skillActivityTitle } from './skill-activity'
 
+/**
+ * The little a summary needs from a tool call, stated structurally so both
+ * shapes of tool part satisfy it — the stored `ChatMessagePart` and the live
+ * one assistant-ui hands to a renderer.
+ */
 export interface ToolCallLike {
   args?: unknown
   completedAt?: number
@@ -21,6 +26,8 @@ export function isToolCallPart<T extends { type: string }>(part: T): part is Ext
 
 type RunCategory = 'delegate' | 'edit' | 'explore' | 'other' | 'run'
 
+// Clause order is fixed so the same run always reads the same way, whichever
+// category happens to be live.
 const CATEGORY_ORDER: readonly RunCategory[] = ['edit', 'explore', 'run', 'delegate', 'other']
 
 const CATEGORY_COPY: Record<RunCategory, { noun: [string, string]; past: string; present: string }> = {
@@ -41,7 +48,7 @@ const EXPLORE_TOOLS = new Set([
   'web_search'
 ])
 
-function classifyToolCategory(toolName: string): RunCategory {
+function toolCategory(toolName: string): RunCategory {
   if (isFileEditTool(toolName)) {
     return 'edit'
   }
@@ -61,33 +68,46 @@ function classifyToolCategory(toolName: string): RunCategory {
   return 'other'
 }
 
-function isCallPending(tool: ToolCallLike): boolean {
+function isPending(tool: ToolCallLike): boolean {
   return tool.result === undefined && tool.completedAt === undefined
 }
 
+/**
+ * How a tool reads while it is happening — "Editing", "Exploring". Shared with
+ * the status line that covers the gap before a tool starts, so the same run is
+ * described in the same words from the moment the model drafts it.
+ */
 export function toolPresentVerb(toolName: string): string {
   if (toolName === 'skill_view') {
     return translateNow('assistant.tool.skillActivity.loading')
   }
 
-  return CATEGORY_COPY[classifyToolCategory(toolName)].present
+  return CATEGORY_COPY[toolCategory(toolName)].present
 }
 
-function resolveToolTarget(tool: ToolCallLike): string {
+/** The thing a tool acted on, as the header should name it. */
+function toolTarget(tool: ToolCallLike): string {
   const args = parseMaybeObject(tool.args)
 
-  if (classifyToolCategory(tool.toolName) === 'run') {
+  if (toolCategory(tool.toolName) === 'run') {
     return summarizeShellCommand(firstStringField(args, ['command', 'code']))
   }
 
   const path = firstStringField(args, ['path', 'file', 'filepath'])
+
   return path ? fileEditBasename(path) : firstStringField(args, ['query', 'url'])
 }
 
-function buildCategoryClause(category: RunCategory, tools: ToolCallLike[], live: boolean): string {
+/**
+ * One clause per category. A category holding a single thing says what it was
+ * ("Edited wiring.tsx"); anything else counts ("explored 3 files"). A settled
+ * command is the exception — "ran 5 commands" is the useful reading, and a
+ * command line only earns its space while it's the thing you're waiting on.
+ */
+function clause(category: RunCategory, tools: ToolCallLike[], live: boolean): string {
   const copy = CATEGORY_COPY[category]
   const verb = live ? copy.present : copy.past
-  const target = tools.length === 1 ? resolveToolTarget(tools[0]) : ''
+  const target = tools.length === 1 ? toolTarget(tools[0]) : ''
 
   if (target && (live || category !== 'run')) {
     return `${verb} ${target}`
@@ -96,40 +116,65 @@ function buildCategoryClause(category: RunCategory, tools: ToolCallLike[], live:
   return `${verb} ${tools.length} ${copy.noun[tools.length === 1 ? 0 : 1]}`
 }
 
-function lowerInitialChar(text: string): string {
+function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1)
 }
 
+/**
+ * Collapse a run of tool calls into the single grey line that stands in for it
+ * — "Explored 3 files, ran 5 commands". While the run is live, the category
+ * holding its most recent call speaks in the present tense so the line reads as
+ * work in progress rather than work already done.
+ *
+ * Whether the run is `live` is the caller's to say, not something readable off
+ * the calls: a call can be left without a result by a turn that ended or an
+ * agent that moved on, and a run like that has to read as finished rather than
+ * narrate work that stopped happening.
+ *
+ * A run only ever holds ephemeral activity — file edits and other cards are
+ * split out before this sees them (`splitRunItems`), so there is no aggregate
+ * diff to report here; each edit carries its own +N/−M on its card.
+ */
 export function summarizeToolRun(tools: readonly ToolCallLike[], live: boolean): string {
-  const narratingCall = live ? (tools.find(isCallPending) ?? tools.at(-1)) : undefined
-  const liveCategory = narratingCall ? classifyToolCategory(narratingCall.toolName) : null
+  // Which clause narrates in the present tense: normally the outstanding call,
+  // but sequential calls leave gaps where the run is still going and nothing is
+  // pending. The most recent call covers those, and it's the one the ticker is
+  // showing anyway.
+  const narrating = live ? (tools.find(isPending) ?? tools.at(-1)) : undefined
+  const liveCategory = narrating ? toolCategory(narrating.toolName) : null
 
-  const groupedByCategory = new Map<RunCategory, ToolCallLike[]>()
+  const byCategory = new Map<RunCategory, ToolCallLike[]>()
   const skillClauses: string[] = []
 
   for (const tool of tools) {
-    const skillTitle = skillActivityTitle(tool, live)
-    if (skillTitle) {
-      skillClauses.push(skillTitle)
+    const skill = skillActivityTitle(tool, live)
+
+    if (skill) {
+      skillClauses.push(skill)
+
       continue
     }
 
-    const category = classifyToolCategory(tool.toolName)
-    const existing = groupedByCategory.get(category)
-    if (existing) {
-      existing.push(tool)
+    const category = toolCategory(tool.toolName)
+    const group = byCategory.get(category)
+
+    if (group) {
+      group.push(tool)
     } else {
-      groupedByCategory.set(category, [tool])
+      byCategory.set(category, [tool])
     }
   }
 
-  const categoryClauses = CATEGORY_ORDER.flatMap(category => {
-    const group = groupedByCategory.get(category)
-    return group ? [buildCategoryClause(category, group, category === liveCategory)] : []
+  const clauses = CATEGORY_ORDER.flatMap(category => {
+    const group = byCategory.get(category)
+
+    return group ? [clause(category, group, category === liveCategory)] : []
   })
 
-  const failureCount = tools.filter(tool => {
+  const failed = tools.filter(tool => {
     const result = parseMaybeObject(tool.result)
+
+    // Explicit success beats stale envelope errors, as in individual rows.
     return (
       result.success !== true &&
       result.ok !== true &&
@@ -137,11 +182,9 @@ export function summarizeToolRun(tools: readonly ToolCallLike[], live: boolean):
     )
   }).length
 
-  if (failureCount > 0) {
-    categoryClauses.push(translateNow('assistant.tool.failedCalls', failureCount))
+  if (failed) {
+    clauses.push(translateNow('assistant.tool.failedCalls', failed))
   }
 
-  return [...skillClauses, ...categoryClauses]
-    .map((text, index) => (index === 0 ? text : lowerInitialChar(text)))
-    .join(', ')
+  return [...skillClauses, ...clauses].map((text, index) => (index === 0 ? text : lowerFirst(text))).join(', ')
 }

@@ -1,11 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  IconGitBranch,
+  IconTarget,
+  IconBolt,
+  IconBrain,
+  IconStethoscope,
+  IconSparkles,
+} from '@tabler/icons-react';
 
 export interface SlashCommandItem {
   id: string;
   command: string;
   title: string;
   description: string;
-  icon?: string;
+  icon?: React.ComponentType<{ className?: string }>;
   badge?: string;
   category?: 'session' | 'mission' | 'runtime' | 'system' | string;
   serviceTarget?: string;
@@ -32,7 +40,7 @@ export const DEFAULT_SLASH_COMMANDS: SlashCommandItem[] = [
     command: '/fork',
     title: 'Fork Conversation',
     description: 'Branch conversation at current turn into a new isolated session',
-    icon: '🍴',
+    icon: IconGitBranch,
     badge: 'Session',
     category: 'session',
     serviceTarget: 'ZavorthSessionForkEngine',
@@ -43,7 +51,7 @@ export const DEFAULT_SLASH_COMMANDS: SlashCommandItem[] = [
     command: '/goal',
     title: 'Mission Goal Plane',
     description: 'Decompose prompt into a structured mission goal with subtasks',
-    icon: '🎯',
+    icon: IconTarget,
     badge: 'GoalPlane',
     category: 'mission',
     serviceTarget: 'GoalPlaneService',
@@ -54,7 +62,7 @@ export const DEFAULT_SLASH_COMMANDS: SlashCommandItem[] = [
     command: '/skills',
     title: 'Capability Registry',
     description: 'Explore and invoke registered agent capabilities and tools',
-    icon: '⚡',
+    icon: IconBolt,
     badge: 'Capabilities',
     category: 'runtime',
     serviceTarget: 'CapabilityRegistry',
@@ -65,7 +73,7 @@ export const DEFAULT_SLASH_COMMANDS: SlashCommandItem[] = [
     command: '/model',
     title: 'Dynamic Model Catalog',
     description: 'Configure active model provider and reasoning depth level',
-    icon: '🧠',
+    icon: IconBrain,
     badge: 'Models',
     category: 'runtime',
     serviceTarget: 'DynamicModelCatalogService',
@@ -76,7 +84,7 @@ export const DEFAULT_SLASH_COMMANDS: SlashCommandItem[] = [
     command: '/doctor',
     title: 'System Diagnostics',
     description: 'Run full readiness matrix and diagnostic health verification',
-    icon: '🩺',
+    icon: IconStethoscope,
     badge: 'Diagnostics',
     category: 'system',
     serviceTarget: 'LiveReadinessService',
@@ -87,7 +95,7 @@ export const DEFAULT_SLASH_COMMANDS: SlashCommandItem[] = [
     command: '/clean',
     title: 'System Cleanup',
     description: 'Execute system cleanup, clear scratch data, and release memory',
-    icon: '🧹',
+    icon: IconSparkles,
     badge: 'Cleanup',
     category: 'system',
     serviceTarget: 'SystemCleanupService',
@@ -250,7 +258,7 @@ export function ZavorthControlSlashPopover({
                 <div className="zv-slash-popover__item-left">
                   {item.icon ? (
                     <span className="zv-slash-popover__item-icon" aria-hidden="true">
-                      {item.icon}
+                      <item.icon className="zv-slash-popover__item-icon-svg" />
                     </span>
                   ) : null}
                   <div className="zv-slash-popover__item-info">

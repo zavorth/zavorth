@@ -2,7 +2,7 @@
 import process from 'node:process';
 
 import type { RemoteMeshSandboxAuditTimelineSnapshot } from '../src/contracts/RemoteMeshSandboxAuditTimelineContract.js';
-import { RemoteMeshSandboxAuditTimelineService } from '../src/services/RemoteMeshSandboxAuditTimelineService.js';
+import { RemoteMeshSandboxAuditTimelineService } from '../src/domain/governance/infrastructure/audit/RemoteMeshSandboxAuditTimelineService.js';
 import {
   MockRemoteMeshLiveProbeTransport,
   RemoteMeshSandboxLiveProbeExecutorService,

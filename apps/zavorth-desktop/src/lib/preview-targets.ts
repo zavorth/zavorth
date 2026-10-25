@@ -1,23 +1,23 @@
-const PREVIEW_DIRECTIVE_PATTERN = /\[Preview:[^\]]+\]\((?<href>#preview[:/][^)]+)\)/gi
+const PREVIEW_MARKDOWN_RE = /\[Preview:[^\]]+\]\((?<href>#preview[:/][^)]+)\)/gi
 
 export function stripPreviewTargets(text: string): string {
-  return text.replace(PREVIEW_DIRECTIVE_PATTERN, '')
+  return text.replace(PREVIEW_MARKDOWN_RE, '')
 }
 
 export function extractPreviewTargets(text: string): string[] {
-  const collection: string[] = []
-  const uniqueKeys = new Set<string>()
+  const targets: string[] = []
+  const seen = new Set<string>()
 
-  for (const match of text.matchAll(PREVIEW_DIRECTIVE_PATTERN)) {
-    const extracted = previewTargetFromMarkdownHref(match.groups?.href)
+  for (const match of text.matchAll(PREVIEW_MARKDOWN_RE)) {
+    const target = previewTargetFromMarkdownHref(match.groups?.href)
 
-    if (extracted && !uniqueKeys.has(extracted)) {
-      uniqueKeys.add(extracted)
-      collection.push(extracted)
+    if (target && !seen.has(target)) {
+      seen.add(target)
+      targets.push(target)
     }
   }
 
-  return collection
+  return targets
 }
 
 export function previewMarkdownHref(target: string): string {
@@ -38,14 +38,15 @@ export function previewTargetFromMarkdownHref(href?: string): string | null {
 
 export function previewName(target: string): string {
   try {
-    const parsed = new URL(target)
+    const url = new URL(target)
 
-    if (parsed.protocol === 'file:') {
-      return decodeURIComponent(parsed.pathname).split(/[\\/]/).filter(Boolean).pop() || target
+    if (url.protocol === 'file:') {
+      return decodeURIComponent(url.pathname).split(/[\\/]/).filter(Boolean).pop() || target
     }
 
-    const trailingSegment = parsed.pathname.split('/').filter(Boolean).pop()
-    return trailingSegment || parsed.host
+    const file = url.pathname.split('/').filter(Boolean).pop()
+
+    return file || url.host
   } catch {
     return target.split(/[\\/]/).filter(Boolean).pop() || target
   }
@@ -53,5 +54,6 @@ export function previewName(target: string): string {
 
 export function previewDisplayLabel(target: string): string {
   const escaped = previewName(target).replace(/[[\]\\]/g, '\\$&')
+
   return `Preview: ${escaped}`
 }

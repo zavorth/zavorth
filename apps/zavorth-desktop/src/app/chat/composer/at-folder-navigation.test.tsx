@@ -1,7 +1,3 @@
-/**
- * Test suite: AtFolderNavigation
- * Sovereign Zavorth Desktop Verification Contract
- */
 import type { Unstable_TriggerItem } from '@assistant-ui/core'
 import { act, renderHook } from '@testing-library/react'
 import { createRef } from 'react'
@@ -10,6 +6,15 @@ import { describe, expect, it, vi } from 'vitest'
 import { useComposerTrigger } from './hooks/use-composer-trigger'
 import { composerPlainText, renderComposerContents, RICH_INPUT_SLOT } from './rich-editor'
 
+/**
+ * Folder navigation in the `@` popover, driven through the REAL hook against a
+ * real contentEditable.
+ *
+ * Tab and Enter used to be the same branch, so picking a folder always
+ * committed a chip and closed the menu — there was no way to walk into a
+ * subdirectory from the list. Tab now descends, Enter still commits, and
+ * Backspace climbs back out one segment.
+ */
 function folderItem(path: string): Unstable_TriggerItem {
   return {
     id: `@folder:${path}|0`,
@@ -28,10 +33,14 @@ function folderItem(path: string): Unstable_TriggerItem {
 function setup(initialText: string) {
   const editor = document.createElement('div')
   editor.contentEditable = 'true'
+  // The real composer marks its editor with this slot; `composerPlainText`
+  // keys off it to decide whether a DIV contributes a trailing newline.
+  // Without it the harness would silently diverge from production text.
   editor.dataset.slot = RICH_INPUT_SLOT
   document.body.append(editor)
   renderComposerContents(editor, initialText)
 
+  // Caret at the end, which is where a typed trigger always leaves it.
   const range = document.createRange()
   range.selectNodeContents(editor)
   range.collapse(false)
@@ -73,6 +82,7 @@ describe('@ folder navigation', () => {
       result.current.replaceTriggerWithChip(folderItem('apps'), { descend: true })
     })
 
+    // Plain text, not a chip — the token is still being typed.
     expect(composerPlainText(editor)).toBe('@apps/')
     expect(editor.querySelector('[data-ref-text]')).toBeNull()
   })
@@ -136,7 +146,7 @@ describe('@ folder navigation', () => {
     expect(composerPlainText(editor)).toBe('@apps/')
   })
 
-  it('Backspace discards a partially typed segment before its parent', () => {
+  it('Backspace drops a partially typed segment before its parent', () => {
     const { editor, result } = setup('@apps/desk')
 
     act(() => {
@@ -154,10 +164,11 @@ describe('@ folder navigation', () => {
       handled = result.current.ascendTriggerPath()
     })
 
+    // No `/` in the query — normal character deletion must still happen.
     expect(handled).toBe(false)
   })
 
-  it('retains text typed before the mention', () => {
+  it('preserves text typed before the mention', () => {
     const { editor, result } = setup('look at @app')
 
     act(() => {

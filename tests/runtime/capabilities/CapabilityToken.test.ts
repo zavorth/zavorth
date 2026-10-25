@@ -2,12 +2,12 @@ import {
   capabilityTokenAllows,
   createCapabilityToken,
   verifyCapabilityTokenTime,
-} from '../../../src/shared/runtime/capabilities/CapabilityToken';
+} from '../../../src/runtime/capabilities/index.js';
 import {
   createResourceRef,
-} from '../../../src/shared/runtime/effects/EffectScope';
+} from '../../../src/runtime/effects/index.js';
 
-import type { CapabilityScope } from '../../../src/shared/runtime/capabilities/CapabilityToken';
+import type { CapabilityScope } from '../../../src/runtime/capabilities/index.js';
 
 describe('CapabilityToken contracts', () => {
   const workspaceReadScope: CapabilityScope = {

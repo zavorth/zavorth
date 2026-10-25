@@ -232,23 +232,6 @@ export type GatewayControlSocketDeps = {
   buildRuntime: (input: BuildRuntimeParams) => Promise<ZavorthGatewayRuntimeSnapshot>;
   processChatSend: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   spawnSession: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
-  studioList?: (userId: string | null) => Promise<unknown>;
-  studioCreate?: (userId: string | null, title: string, spaceId?: string) => Promise<unknown>;
-  studioSpaceList?: (userId: string | null, query: unknown) => Promise<unknown>;
-  studioSpaceCreate?: (userId: string | null, input: unknown) => Promise<unknown>;
-  studioSpaceRename?: (userId: string | null, input: unknown) => Promise<unknown>;
-  studioSpaceMembersList?: (userId: string | null, spaceId: string) => Promise<unknown>;
-  studioSpaceMemberAdd?: (userId: string | null, input: unknown) => Promise<unknown>;
-  studioSpaceMemberRemove?: (userId: string | null, input: unknown) => Promise<unknown>;
-  studioOpen?: (userId: string | null, input: { itemId: string; spaceId?: string; revisionId?: string }) => Promise<unknown>;
-  studioResolveContext?: (userId: string | null, target: unknown) => Promise<unknown>;
-  studioPrepareAgentContext?: (userId: string | null, target: unknown) => Promise<unknown>;
-  studioProposalList?: (userId: string | null, itemId: string) => Promise<unknown>;
-  studioCreateProposal?: (userId: string | null, input: { target: unknown; summary: string; operations: unknown[] }) => Promise<unknown>;
-  studioReviewProposal?: (userId: string | null, proposalId: string) => Promise<unknown>;
-  studioDecideProposal?: (userId: string | null, decision: unknown) => Promise<unknown>;
-  studioCreateShare?: (userId: string | null, request: unknown) => Promise<unknown>;
-  studioRevokeShare?: (userId: string | null, shareId: string) => Promise<unknown>;
   heartbeatIntervalMs?: number;
 };
 

@@ -455,7 +455,6 @@ export const dict = {
   "tui.ritual.streak": "连续 · {{days}} 天",
   "tui.ritual.streak_one": "连续 · 1 天",
   "tui.ritual.enabled": "已显示连续记录",
-
   "tui.ritual.disabled": "已隐藏连续记录",
   "tui.command.ritual.streak.title": "切换连续记录显示",
   "tui.voice.chip_idle": "[ 🎙  语音 ]",

@@ -12,17 +12,17 @@ export function stableId(prefix: string, parts: Array<string | number | boolean 
 export function redactSensitiveText(input: string | null | undefined): string {
   const text = String(input || '');
   return text
-    .replace(/\bsk-[A-Za-z0-9_-]{6,}\b/g, '[REDACTED_SECRET]')
-    .replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{20,}\b/g, '[REDACTED_SECRET]')
-    .replace(/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/gi, '[REDACTED_SECRET]')
-    .replace(/\bAIza[0-9A-Za-z\-_]{20,}\b/g, '[REDACTED_SECRET]')
-    .replace(/\b\d{6,12}:[A-Za-z0-9_-]{20,}\b/g, '[REDACTED_SECRET]')
+    .replace(/\bsk-[A-Za-z0-9_-]{6,}\b/g, '[redacted-secret]')
+    .replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{20,}\b/g, '[redacted-secret]')
+    .replace(/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/gi, '[redacted-secret]')
+    .replace(/\bAIza[0-9A-Za-z\-_]{20,}\b/g, '[redacted-secret]')
+    .replace(/\b\d{6,12}:[A-Za-z0-9_-]{20,}\b/g, '[redacted-secret]')
     .replace(/\b(?:token|api[_-]?key|secret|password|passwd|pwd|access[_-]?token|client[_-]?secret)\s*[:=]\s*[^\s,;]+/gi, (match) => {
       const sep = match.includes('=') ? '=' : ':';
       const [key] = match.split(/[:=]/);
-      return `${key.trim()}${sep}[REDACTED_SECRET]`;
+      return `${key.trim()}${sep}[redacted-secret]`;
     })
-    .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}\b/gi, '$1 [REDACTED_SECRET]')
+    .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}\b/gi, '$1 [redacted-secret]')
     .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, '[REDACTED_JWT]');
 }
 

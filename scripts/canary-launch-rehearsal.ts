@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { CanaryLaunchRehearsalService } from '../src/services/CanaryLaunchRehearsalService.js';
+import { CanaryLaunchRehearsalService } from '../src/domain/governance/infrastructure/release/CanaryLaunchRehearsalService.js';
 
 const asJson = process.argv.includes('--json');
 const requireRehearsed = process.argv.includes('--require-rehearsed');

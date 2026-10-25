@@ -9,9 +9,8 @@ import {
   startRegisteredChannelGateways,
   type ChannelGatewayProbeSource,
   type ChannelGatewayWiring,
-} from '../domain/channels/infrastructure/gateway/channelGatewayBoot.js';
+} from '../gateways/channels/channelGatewayBoot.js';
 import { getSystemLifecycleBus } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
-import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
 
 export async function startChannelGateways(
   foundation: BootstrapFoundation,
@@ -111,14 +110,7 @@ function composeChannelBootWiring(surfaceRuntime: BootstrapSurfaceRuntime): Chan
   const wiring = buildChannelGatewayBootWiring(
     surfaceRuntime.gateways as unknown as Record<string, ChannelGatewayProbeSource | undefined>,
   );
-  // Zero privileges (P8/S0): the control-surface start wiring is keyed by the
-  // PRIMARY plugin id from the declarative catalog — the same shape any
-  // primary channel would take, no channel name written here.
-  const primarySurfaceId = getChannelPluginRegistry().getPrimarySurfaceId();
-  if (!primarySurfaceId) {
-    throw new Error('Primary channel plugin unresolved: the declarative catalog must be loaded before starting channel gateways.');
-  }
-  wiring[primarySurfaceId] = {
+  wiring.telegram = {
     start: () => surfaceRuntime.botGateway.startZavorthControlSurface(),
     probeRuntime: () => ({
       running: surfaceRuntime.botGateway.isStarted(),

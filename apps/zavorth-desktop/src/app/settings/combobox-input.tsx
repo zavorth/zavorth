@@ -8,15 +8,19 @@ import { useI18n } from '@/i18n'
 import { isSubmitEnter } from '@/lib/ime'
 import { cn } from '@/lib/utils'
 
-export interface ComboboxInputProps {
-  readonly value: string
-  readonly onChange: (value: string) => void
-  readonly options: string[]
-  readonly optionLabels?: Record<string, string>
-  readonly placeholder?: string
-  readonly className?: string
-}
-
+/**
+ * Free-input combobox for open-world fields (voice/model names): a plain
+ * Input the user can type anything into, plus a dropdown listing ALL known
+ * options.
+ *
+ * Replaces the old `<Input list="…">` + `<datalist>` rendering for
+ * FREE_INPUT_KEYS: native datalists filter by the field's current value, so a
+ * field already holding a valid option (e.g. `gpt-4o-mini-tts`) suggested
+ * only that one entry — users couldn't discover the other models/voices at
+ * all (and on some platforms datalists barely render). Suggestions filter by
+ * substring while typing, but an exact-match value shows the full list so an
+ * already-configured field still exposes every alternative.
+ */
 export function ComboboxInput({
   value,
   onChange,
@@ -24,34 +28,40 @@ export function ComboboxInput({
   optionLabels,
   placeholder,
   className
-}: ComboboxInputProps) {
+}: {
+  value: string
+  onChange: (value: string) => void
+  options: string[]
+  optionLabels?: Record<string, string>
+  placeholder?: string
+  className?: string
+}) {
   const { t } = useI18n()
-  const [isOpen, setIsOpen] = useState(false)
+  const [open, setOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const normalizedQuery = value.trim().toLowerCase()
-  const isExactSelected = options.some(opt => opt.toLowerCase() === normalizedQuery)
+  const query = value.trim().toLowerCase()
+  const isExact = options.some(option => option.toLowerCase() === query)
 
-  const filteredOptions = normalizedQuery && !isExactSelected
-    ? options.filter(opt => opt.toLowerCase().includes(normalizedQuery))
-    : options
+  const visible = query && !isExact ? options.filter(option => option.toLowerCase().includes(query)) : options
 
   return (
-    <Popover onOpenChange={setIsOpen} open={isOpen}>
+    <Popover onOpenChange={setOpen} open={open}>
       <PopoverAnchor asChild>
         <div className={cn('relative', className)}>
           <Input
             className="w-full pr-7"
-            onChange={event => {
-              onChange(event.target.value)
-              if (!isOpen) {
-                setIsOpen(true)
+            onChange={e => {
+              onChange(e.target.value)
+
+              if (!open) {
+                setOpen(true)
               }
             }}
-            onFocus={() => setIsOpen(true)}
-            onKeyDown={event => {
-              if (event.key === 'Escape' || event.key === 'Tab' || isSubmitEnter(event)) {
-                setIsOpen(false)
+            onFocus={() => setOpen(true)}
+            onKeyDown={e => {
+              if (e.key === 'Escape' || e.key === 'Tab' || isSubmitEnter(e)) {
+                setOpen(false)
               }
             }}
             placeholder={placeholder}
@@ -62,35 +72,39 @@ export function ComboboxInput({
             aria-label={t.settings.config.showOptions}
             className="absolute inset-y-0 right-1.5 flex items-center text-muted-foreground"
             onClick={() => {
-              setIsOpen(prev => !prev)
+              setOpen(current => !current)
               inputRef.current?.focus()
             }}
             tabIndex={-1}
             type="button"
           >
-            <Codicon name={isOpen ? 'chevron-up' : 'chevron-down'} size="1rem" />
+            <Codicon name={open ? 'chevron-up' : 'chevron-down'} size="1rem" />
           </button>
         </div>
       </PopoverAnchor>
       <PopoverContent
         align="start"
         className="min-w-(--radix-popover-trigger-width) p-0"
-        onOpenAutoFocus={event => event.preventDefault()}
+        onOpenAutoFocus={e => e.preventDefault()}
       >
         <Command shouldFilter={false}>
           <CommandList>
-            {filteredOptions.length > 0 && (
+            {visible.length > 0 && (
               <CommandGroup>
-                {filteredOptions.map(option => (
+                {visible.map(option => (
                   <CommandItem
                     key={option}
                     onSelect={() => {
                       onChange(option)
-                      setIsOpen(false)
+                      setOpen(false)
                     }}
                     value={option}
                   >
-                    <span>{optionLabels?.[option] ?? option}</span>
+                    <Codicon
+                      className={cn('mr-2 size-4', option === value ? 'opacity-100' : 'opacity-0')}
+                      name="check"
+                    />
+                    <span className="truncate">{optionLabels?.[option] ?? option}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>

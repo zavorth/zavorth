@@ -31,7 +31,7 @@ if (failed.length > 0) process.exitCode = 1;
 
 function ruleFilesExist() {
   const files = [
-    'src/contracts/channel/ChannelCapabilityContract.ts',
+    'src/contracts/ChannelCapabilityContract.ts',
     'src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.ts',
     'scripts/zavorth-channel-capability-awareness.ts',
     'scripts/zavorth-channel-capability-awareness-check.mjs',
@@ -44,7 +44,7 @@ function ruleFilesExist() {
 
 function ruleMarkers() {
   const checks = [
-    ['src/contracts/channel/ChannelCapabilityContract.ts', ['CHANNEL_CAPABILITY_CONTRACT_VERSION', 'inline_keyboard', 'action_row_components', 'structured_text_fallback']],
+    ['src/contracts/channel/ChannelCapabilityContract.ts', ['CHANNEL_CAPABILITY_CONTRACT_VERSION', 'telegram_inline_keyboard', 'discord_components', 'structured_text_fallback']],
     ['src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.ts', ['checkpoint-7-channel-capability-awareness', 'renderSurfaceResponseForTarget', 'noTelegramPrivileging']],
     ['scripts/zavorth-channel-capability-awareness.ts', ['--channel=', 'ZavorthChannelCapabilityAwarenessService']],
     ['src/sdk/contracts.ts', ['ChannelCapabilityContract']],

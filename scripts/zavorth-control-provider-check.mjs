@@ -1,2 +1,2 @@
 #!/usr/bin/env node
-await import('./zavorth-dashboard-provider-cockpit-check.mjs');
+await import('./zavorth-dashboard-provider-check.mjs');

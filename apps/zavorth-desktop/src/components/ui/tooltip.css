@@ -1,4 +1,3 @@
-/* Zavorth Tooltip Bubble Layout & Animations */
 .tooltip-bubble {
   max-width: min(24rem, calc(100vw - 1.5rem), var(--radix-tooltip-content-available-width, 24rem));
   border-radius: 0.25rem;
@@ -8,6 +7,8 @@
   transform-origin: var(--radix-tooltip-content-transform-origin);
 }
 
+/* Radix's positioning wrapper otherwise intercepts adjacent controls even
+   when the visible content has pointer-events: none. Leave other poppers alone. */
 [data-radix-popper-content-wrapper]:has(> .tooltip-bubble) {
   pointer-events: none;
 }

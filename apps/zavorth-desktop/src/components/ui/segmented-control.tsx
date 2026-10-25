@@ -13,10 +13,17 @@ interface SegmentedControlProps<T extends string> {
   value: T
   onChange: (id: T) => void
   className?: string
+  /** Icon buttons retain localized labels for tooltips and screen readers. */
   iconOnly?: boolean
+  /** Dims the whole track and blocks selection (e.g. gated behind a prerequisite). */
   disabled?: boolean
 }
 
+/**
+ * Grouped one-row toggle used for small mutually-exclusive choices
+ * (color mode, tool-call display, usage period, etc.). Flat by design —
+ * no per-option borders, just a tinted track with a raised active pill.
+ */
 export function SegmentedControl<T extends string>({
   className,
   disabled = false,
@@ -34,15 +41,15 @@ export function SegmentedControl<T extends string>({
       )}
     >
       {options.map(({ id, label, icon: Icon }) => {
-        const isSelected = value === id
+        const active = value === id
 
-        const triggerButton = (
+        const button = (
           <button
             aria-label={iconOnly ? label : undefined}
-            aria-pressed={isSelected}
+            aria-pressed={active}
             className={cn(
               'flex items-center justify-center gap-1 rounded-[3px] px-2.5 py-0.5 text-[0.6875rem] font-medium transition-colors disabled:cursor-default',
-              isSelected ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+              active ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
               iconOnly && Icon && 'size-6 p-0 text-sm'
             )}
             disabled={disabled}
@@ -55,7 +62,7 @@ export function SegmentedControl<T extends string>({
           </button>
         )
 
-        return iconOnly && Icon ? <Tip key={id} label={label}>{triggerButton}</Tip> : triggerButton
+        return iconOnly && Icon ? <Tip key={id} label={label}>{button}</Tip> : button
       })}
     </div>
   )

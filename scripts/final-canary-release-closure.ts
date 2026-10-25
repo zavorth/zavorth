@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { FinalCanaryReleaseClosureService } from '../src/services/FinalCanaryReleaseClosureService.js';
+import { FinalCanaryReleaseClosureService } from '../src/domain/governance/infrastructure/release/FinalCanaryReleaseClosureService.js';
 
 const asJson = process.argv.includes('--json');
 const requireClosureReady = process.argv.includes('--require-closure-ready');

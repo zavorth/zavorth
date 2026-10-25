@@ -12,7 +12,7 @@ const rules = [
     label: 'Pre-Canary Gate files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/ReleaseCandidatePreCanaryGateService.ts',
+      'src/domain/execution/infrastructure/agent/ReleaseCandidatePreCanaryGateService.ts',
       'src/presentation/cli//ZavorthCliReleaseCandidatePreCanaryGateRenderer.ts',
       'tests/runtime/agent/ReleaseCandidatePreCanaryGateService.test.ts',
       'tests/runtime/agent/AgentRunServiceReleaseCandidatePreCanaryGate.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'release-candidate-pre-canary-contract',
     label: 'Release Candidate Pre-Canary contract exists',
     target: 'Service gates evidence pack, ecosystem publishing, Autopilot RC and explicit go/no-go without canary/rollout/deploy',
-    files: ['src/runtime/agent/ReleaseCandidatePreCanaryGateService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/ReleaseCandidatePreCanaryGateService.ts'],
     needles: [
       'RELEASE_CANDIDATE_PRE_CANARY_GATE_CONTRACT_VERSION',
       '2026-05-04.pre-canary',

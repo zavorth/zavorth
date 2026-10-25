@@ -1,39 +1,34 @@
-/**
- * Zavorth Frame Coalescing Scheduler.
- * Batches rapid event streams (e.g. mouse drag, window resize) into a single execution per animation frame.
- */
+/** Coalesce a stream of values (pointermove positions, resize deltas) to one
+ *  `apply` per animation frame, so a drag can't drive several layouts per frame.
+ *  `push` records the latest value and schedules a frame; `finish` commits the
+ *  last value and cancels any pending frame (call it on pointerup/cancel).
+ *  `null` is the empty sentinel, so `T` must never legitimately be `null`. */
+export function rafCoalesce<T>(apply: (value: T) => void): { finish: () => void; push: (value: T) => void } {
+  let frame: null | number = null
+  let pending: null | T = null
 
-export interface RafScheduler<T> {
-  push: (value: T) => void
-  finish: () => void
-}
+  const flush = () => {
+    frame = null
 
-export function rafCoalesce<T>(consumer: (payload: T) => void): RafScheduler<T> {
-  let pendingFrameId: number | null = null
-  let pendingValue: T | null = null
-
-  const handleFrameTick = (): void => {
-    pendingFrameId = null
-    if (pendingValue !== null) {
-      consumer(pendingValue)
+    if (pending !== null) {
+      apply(pending)
     }
   }
 
   return {
-    push(latestValue: T): void {
-      pendingValue = latestValue
-      if (pendingFrameId === null) {
-        pendingFrameId = requestAnimationFrame(handleFrameTick)
+    finish() {
+      if (frame !== null) {
+        cancelAnimationFrame(frame)
+        frame = null
+      }
+
+      if (pending !== null) {
+        apply(pending)
       }
     },
-    finish(): void {
-      if (pendingFrameId !== null) {
-        cancelAnimationFrame(pendingFrameId)
-        pendingFrameId = null
-      }
-      if (pendingValue !== null) {
-        consumer(pendingValue)
-      }
+    push(value) {
+      pending = value
+      frame ??= requestAnimationFrame(flush)
     }
   }
 }

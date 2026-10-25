@@ -3,24 +3,18 @@ import type {
   DocumentExtractionReceipt,
 } from '../contracts/SourceMemoryDocumentTerminalPackContract.js';
 import { PdfExtractionAdapter } from '../adapters/documents/PdfExtractionAdapter.js';
+
 import { ReadabilityExtractionAdapter } from '../adapters/documents/ReadabilityExtractionAdapter.js';
-import { UniversalDocumentExtractionAdapter } from '../adapters/documents/UniversalDocumentExtractionAdapter.js';
-import type {
-  UniversalExtractionRequest,
-  UniversalExtractionResult,
-} from '../contracts/UniversalDocumentExtractorContract.js';
 
 type Runtime = {
   now?: () => Date;
   pdfAdapter?: PdfExtractionAdapter;
   readabilityAdapter?: ReadabilityExtractionAdapter;
-  universalAdapter?: UniversalDocumentExtractionAdapter;
 };
 
 export class SourceDocumentExtractionService {
   private readonly pdfAdapter: PdfExtractionAdapter;
   private readonly readabilityAdapter: ReadabilityExtractionAdapter;
-  private readonly universalAdapter: UniversalDocumentExtractionAdapter;
 
   constructor(runtime: Runtime = {}) {
     this.pdfAdapter = runtime.pdfAdapter || new PdfExtractionAdapter({
@@ -29,13 +23,6 @@ export class SourceDocumentExtractionService {
     this.readabilityAdapter = runtime.readabilityAdapter || new ReadabilityExtractionAdapter({
       now: runtime.now,
     });
-    this.universalAdapter = runtime.universalAdapter || new UniversalDocumentExtractionAdapter({
-      now: runtime.now,
-    });
-  }
-
-  public async extractUniversal(request: UniversalExtractionRequest): Promise<UniversalExtractionResult> {
-    return this.universalAdapter.extract(request);
   }
 
   public extractPdf(input: {

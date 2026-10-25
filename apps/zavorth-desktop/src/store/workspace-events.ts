@@ -1,99 +1,121 @@
 import { atom } from 'nanostores'
 
-export const $workspaceChangeTick = atom<number>(0)
+// Event-driven "the working tree changed" signal — the smart replacement for
+// polling. The agent only mutates files by running a tool, so the message
+// stream's `tool.complete` (esp. ones carrying an inline_diff) is the precise
+// trigger. Surfaces that mirror the filesystem / git state — the coding rail,
+// the review pane, the file tree — subscribe to this tick and refresh, so they
+// move exactly when the agent acts and stay idle otherwise.
 
-let pendingModifiedDirectories = new Set<string>()
-let pendingFullScanRequired = false
+export const $workspaceChangeTick = atom(0)
 
+// What changed since the last consume. The file tree targets `dirs` (surgical
+// subtree re-reads) and only falls back to a whole-tree rescan when `full` is
+// set — an opaque mutation (a terminal command, or a path we can't resolve to
+// the tree's absolute ids) whose touched paths we can't enumerate. Coarse
+// subscribers (coding rail, review) ignore this and just react to the tick.
+let pendingDirs = new Set<string>()
+let pendingFull = false
+
+/** Drain the accumulated change since the previous call (the tree's consumer). */
 export function consumeWorkspaceChange(): { dirs: string[]; full: boolean } {
-  const extracted = {
-    dirs: [...pendingModifiedDirectories],
-    full: pendingFullScanRequired
-  }
-  pendingModifiedDirectories = new Set()
-  pendingFullScanRequired = false
+  const change = { dirs: [...pendingDirs], full: pendingFull }
+  pendingDirs = new Set()
+  pendingFull = false
 
-  return extracted
+  return change
 }
 
-function resolveDirectoryParent(targetPath: string): string | null {
-  const normalized = targetPath.replace(/\\/g, '/').replace(/\/+$/, '')
-  const isAbsolute = normalized.startsWith('/') || /^[a-z]:\//i.test(normalized)
-  const lastSlashIndex = normalized.lastIndexOf('/')
+// Parent dir of an ABSOLUTE path (POSIX or `C:/…`); null for a relative path we
+// can't anchor to the tree — the caller treats null as "rescan to be safe".
+function dirOf(path: string): null | string {
+  const p = path.replace(/\\/g, '/').replace(/\/+$/, '')
+  const absolute = p.startsWith('/') || /^[a-z]:\//i.test(p)
+  const slash = p.lastIndexOf('/')
 
-  return isAbsolute && lastSlashIndex >= 0 ? normalized.slice(0, lastSlashIndex) : null
+  return absolute && slash >= 0 ? p.slice(0, slash) : null
 }
 
-const DEBOUNCE_COALESCE_INTERVAL_MS = 500
-let lastNotificationTimestamp = 0
-let scheduledTrailingTimer: ReturnType<typeof setTimeout> | null = null
+// Throttle so a burst of edits in one turn coalesces: fire on the leading edge
+// for instant feedback, then at most once per window (a trailing fire catches
+// the last edit of the burst).
+const MIN_INTERVAL_MS = 500
+let lastFired = 0
+let trailing: null | ReturnType<typeof setTimeout> = null
 
-function triggerWorkspaceNotification(): void {
-  lastNotificationTimestamp = Date.now()
+function fire(): void {
+  lastFired = Date.now()
   $workspaceChangeTick.set($workspaceChangeTick.get() + 1)
 }
 
-export function notifyWorkspaceChanged(modifiedPath?: string): void {
-  const directory = modifiedPath ? resolveDirectoryParent(modifiedPath) : null
+/** @param changedPath absolute path a tool touched; omit (or pass a relative /
+ *  unknowable path) to force a full-tree rescan. */
+export function notifyWorkspaceChanged(changedPath?: string): void {
+  const dir = changedPath ? dirOf(changedPath) : null
 
-  if (directory) {
-    pendingModifiedDirectories.add(directory)
+  if (dir) {
+    pendingDirs.add(dir)
   } else {
-    pendingFullScanRequired = true
+    pendingFull = true
   }
 
-  const elapsed = Date.now() - lastNotificationTimestamp
+  const since = Date.now() - lastFired
 
-  if (elapsed >= DEBOUNCE_COALESCE_INTERVAL_MS) {
-    if (scheduledTrailingTimer) {
-      clearTimeout(scheduledTrailingTimer)
-      scheduledTrailingTimer = null
+  if (since >= MIN_INTERVAL_MS) {
+    if (trailing) {
+      clearTimeout(trailing)
+      trailing = null
     }
-    triggerWorkspaceNotification()
-  } else if (!scheduledTrailingTimer) {
-    scheduledTrailingTimer = setTimeout(() => {
-      scheduledTrailingTimer = null
-      triggerWorkspaceNotification()
-    }, DEBOUNCE_COALESCE_INTERVAL_MS - elapsed)
+
+    fire()
+  } else if (!trailing) {
+    trailing = setTimeout(() => {
+      trailing = null
+      fire()
+    }, MIN_INTERVAL_MS - since)
   }
 }
 
-const MUTATIVE_TOOL_PATTERN =
+// Tool names that can touch the working tree (everything else — read_file,
+// search, web — never does, so it shouldn't trigger a refresh). NB: no bare
+// `file` token — it matched the read-only `read_file` / `search_files` /
+// `list_files`, firing a git probe on the single most common tool. Real file
+// writers carry a verb (`write_file`, `apply_patch`, …) or an inline_diff.
+const MUTATING_TOOL_RE =
   /terminal|shell|exec|bash|command|write|edit|patch|replace|apply|create|delete|remove|move|rename|mkdir|format/i
 
+/** True when a finished tool may have changed files (carries a diff, or its
+ *  name implies a filesystem/terminal mutation). */
 export function toolMayMutateFiles(payload: { name?: unknown; tool?: unknown; inline_diff?: unknown }): boolean {
-  if (typeof payload.inline_diff === 'string' && payload.inline_diff.trim().length > 0) {
+  if (typeof payload.inline_diff === 'string' && payload.inline_diff.trim()) {
     return true
   }
 
-  const toolIdentifier = String(payload.name ?? payload.tool ?? '')
-  return MUTATIVE_TOOL_PATTERN.test(toolIdentifier)
+  const name = String(payload.name ?? payload.tool ?? '')
+
+  return MUTATING_TOOL_RE.test(name)
 }
 
-const CANDIDATE_PATH_PARAMETER_KEYS = [
-  'path',
-  'file_path',
-  'filename',
-  'file',
-  'target_file',
-  'new_path',
-  'dest',
-  'destination'
-]
+// Common arg keys a single-file writer/mover uses for its target. A hit lets the
+// tree target that dir; a miss (terminal, multi-path, odd schema) → full rescan.
+const PATH_ARG_KEYS = ['path', 'file_path', 'filename', 'file', 'target_file', 'new_path', 'dest', 'destination']
 
+/** Best-effort absolute path a finished tool touched, from its args — or
+ *  undefined (→ full rescan) for terminal/opaque/multi-path mutations. */
 export function toolChangedPath(payload: { args?: unknown; arguments?: unknown }): string | undefined {
-  const argumentData = payload.args ?? payload.arguments
+  const args = payload.args ?? payload.arguments
 
-  if (!argumentData || typeof argumentData !== 'object') {
+  if (!args || typeof args !== 'object') {
     return undefined
   }
 
-  const paramRecord = argumentData as Record<string, unknown>
+  const record = args as Record<string, unknown>
 
-  for (const property of CANDIDATE_PATH_PARAMETER_KEYS) {
-    const val = paramRecord[property]
-    if (typeof val === 'string' && val.trim().length > 0) {
-      return val.trim()
+  for (const key of PATH_ARG_KEYS) {
+    const value = record[key]
+
+    if (typeof value === 'string' && value.trim()) {
+      return value.trim()
     }
   }
 

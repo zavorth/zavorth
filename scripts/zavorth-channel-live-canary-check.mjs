@@ -7,7 +7,7 @@ const root = process.cwd();
 const tsx = path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
 const requiredFiles = [
   'src/contracts/ZavorthChannelLiveCanaryContract.ts',
-  'src/services/ZavorthChannelLiveCanaryService.ts',
+  'src/domain/channels/infrastructure/runtime-access/ZavorthChannelLiveCanaryService.ts',
   'scripts/zavorth-channel-live-canary.ts',
   'scripts/zavorth-channel-live-canary-check.mjs',
   'tests/services/ZavorthChannelLiveCanaryService.test.ts',

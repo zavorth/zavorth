@@ -22,7 +22,7 @@ describe('ZavorthProductHardeningService', () => {
       'quality-gates',
       'surface-consolidation',
       'install-ux',
-      'dashboard-ux',
+      'zavorthControl-ux',
       'certification',
       'repo-hygiene',
     ]);
@@ -51,7 +51,7 @@ describe('ZavorthProductHardeningService', () => {
     const report = JSON.stringify(snapshot);
 
     expect(snapshot.commands.qa).toContain('qa:zavorth-product-hardening');
-    expect(snapshot.commands.dashboard).toContain('zavorth-control-vite:check');
+    expect(snapshot.commands.zavorthControl).toContain('zavorthControl-visual-qa');
     expect(snapshot.safety).toEqual(expect.objectContaining({
       noSilentMutation: true,
       secretValuesSerialized: false,

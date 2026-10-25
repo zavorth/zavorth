@@ -11,6 +11,7 @@ interface StatusControlRowProps {
   icon?: string
 }
 
+/** Text/detail rows share the task icon column without decorating supporting copy. */
 export function StatusControlRow({ children, className, icon }: StatusControlRowProps) {
   return (
     <StatusRow

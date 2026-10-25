@@ -13,11 +13,11 @@ const env = {
 
 const requiredFiles = [
   'src/contracts/ZavorthTransactionApprovalContract.ts',
-  'src/services/ZavorthTransactionApprovalLedgerService.ts',
+  'src/domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService.ts',
   'scripts/zavorth-transaction-approval.ts',
   'docs/README.md',
   'tests/contracts/ZavorthTransactionApprovalContract.test.ts',
-  'tests/services/ZavorthTransactionApprovalLedgerService.test.ts',
+  'tests/domain/governance/ZavorthTransactionApprovalLedgerService.test.ts',
 ];
 
 const requiredPackageScripts = [
@@ -45,7 +45,7 @@ try {
     }
   }
 
-  const serviceText = readFileSync(join(root, 'src/services/ZavorthTransactionApprovalLedgerService.ts'), 'utf8');
+  const serviceText = readFileSync(join(root, 'src/domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService.ts'), 'utf8');
   for (const marker of [
     'liveExecutionAuthorized: false',
     'liveActionApplied: false',

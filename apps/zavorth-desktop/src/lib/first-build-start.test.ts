@@ -1,7 +1,3 @@
-/**
- * Test suite: FirstBuildStart
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import type { ChatMessagePart } from '@/lib/chat-messages'

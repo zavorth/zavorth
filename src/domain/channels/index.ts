@@ -5,28 +5,24 @@ export * from './infrastructure/ChannelMeshServiceAdapter';
 export * from './presentation/ChannelsDomainPresenter';
 
 // Consolidated from src/channels/index.ts (M3)
-export * from './infrastructure/plugins/slack/SlackChannelAdapter.js';
-export * from './infrastructure/plugins/whatsapp/WhatsAppChannelAdapter.js';
-export * from '../../domain/channels/infrastructure/plugins/signal/SignalChannelAdapter.js';
-export * from '../../domain/channels/infrastructure/plugins/imessage/IMessageMacBridgeAdapter.js';
-export * from '../../domain/channels/infrastructure/plugins/teams/TeamsChannelAdapter.js';
-export * from '../../domain/channels/infrastructure/plugins/email/EmailChannelAdapter.js';
-export * from './domain/contracts/ChannelMessageContract.js';
-export * from './application/ledger/ChannelDeliveryLedgerService.js';
-export * from './application/policies/ChannelPolicyManager.js';
-export * from './application/commands/ChannelCommandCatalog.js';
-export * from './application/commands/ChannelCommandParser.js';
-export * from './application/commands/ExternalExecutorIdentity.js';
+export * from './infrastructure/transports/slack/SlackChannelAdapter.js';
+export * from './infrastructure/transports/whatsapp/WhatsAppChannelAdapter.js';
+export * from '../../gateways/channels/signal/SignalChannelAdapter.js';
+export * from '../../gateways/channels/imessage/IMessageMacBridgeAdapter.js';
+export * from '../../gateways/channels/teams/TeamsChannelAdapter.js';
+export * from '../../gateways/channels/email/EmailChannelAdapter.js';
+export * from '../../channels/contracts/ChannelMessageContract.js';
+export * from '../../channels/ledger/ChannelDeliveryLedgerService.js';
+export * from '../../channels/policies/ChannelPolicyManager.js';
+export * from '../../channels/commands/ChannelCommandCatalog.js';
+export * from '../../channels/commands/ChannelCommandParser.js';
+export * from '../../channels/commands/ExternalExecutorIdentity.js';
 export {
   channelIdsEqual,
   listChannelIdAliases,
   normalizeChannelId,
-} from '../../domain/channels/domain/normalizeChannelId.js';
-// Channel plugin system (P8/S0): contract, catalog, factory.
-export * from './application/plugins/ChannelPluginManifest.js';
-export * from './application/plugins/ChannelPluginContract.js';
-export * from './application/plugins/ChannelPluginCatalogContract.js';
-export * from './application/plugins/defineChannelPlugin.js';
+} from '../../channels/normalizeChannelId.js';
+export * from '../../channels/plugins/defineChannel.js';
 export * from './domain/ChannelFeatureProfile.js';
 export * from './application/capabilities/ChannelCapabilityEvidenceStore.js';
 export * from './application/capabilities/SurfaceCapabilityGate.js';
@@ -44,7 +40,7 @@ export * from './infrastructure/security/ChannelPiiRedactionService.js';
 export * from './application/mesh/ZavorthFederatedMeshControlPlaneService.js';
 export * from './infrastructure/mesh/RemoteMeshNotebookScopedMcpServerService.js';
 export * from './infrastructure/mesh/RemoteMeshNotebookScopedMcpToolCatalog.js';
-export * from './infrastructure/plugins/index.js';
+export * from './infrastructure/transports/index.js';
 export * from './infrastructure/gateway/ChannelGatewayBridge.js';
 export * from './infrastructure/gateway/ChannelGatewayFactory.js';
 export * from './infrastructure/gateway/ChannelGatewayRegistry.js';

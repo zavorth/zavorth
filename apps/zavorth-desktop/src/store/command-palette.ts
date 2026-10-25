@@ -1,46 +1,59 @@
 import { atom } from 'nanostores'
+
 import { releaseTypingFocus } from '@/components/ui/keyboard-first'
 
-export const $commandPaletteOpen = atom<boolean>(false)
+/** Whether the global command palette (Cmd/Ctrl+K) is currently open. */
+export const $commandPaletteOpen = atom(false)
+
+/** Optional nested page to open when the palette next opens (e.g. `pets`). */
 export const $commandPalettePage = atom<string | null>(null)
+
+/** Optional search text to prefill when the palette next opens (type-to-search
+ *  from a surface: the keystroke that opened the palette must not be lost). */
 export const $commandPaletteSeed = atom<string | null>(null)
 
 export function openCommandPalette(): void {
   $commandPaletteOpen.set(true)
 }
 
-export function openCommandPalettePage(targetPage: string, initialSeedText?: string): void {
-  $commandPalettePage.set(targetPage)
+/** Open the palette directly on a nested page (`theme`, `pets`, …). */
+export function openCommandPalettePage(page: string, seed?: string): void {
+  $commandPalettePage.set(page)
 
-  if (initialSeedText) {
-    $commandPaletteSeed.set(initialSeedText)
+  if (seed) {
+    $commandPaletteSeed.set(seed)
   }
 
   $commandPaletteOpen.set(true)
 }
 
-function updatePaletteVisibility(shouldBeOpen: boolean): void {
-  const previouslyOpen = $commandPaletteOpen.get()
-  $commandPaletteOpen.set(shouldBeOpen)
+// Closing hands the keyboard back to the composer — a hotkey-opened overlay
+// owes typing focus to whatever the user was writing, not to its trigger.
+// Skipped when the palette action itself moved focus (navigating to a route,
+// opening a dialog): those surfaces claim focus after this runs.
+function setOpen(open: boolean): void {
+  const wasOpen = $commandPaletteOpen.get()
 
-  if (!shouldBeOpen) {
+  $commandPaletteOpen.set(open)
+
+  if (!open) {
     $commandPalettePage.set(null)
     $commandPaletteSeed.set(null)
 
-    if (previouslyOpen) {
+    if (wasOpen) {
       releaseTypingFocus()
     }
   }
 }
 
 export function closeCommandPalette(): void {
-  updatePaletteVisibility(false)
+  setOpen(false)
 }
 
-export function setCommandPaletteOpen(isOpen: boolean): void {
-  updatePaletteVisibility(isOpen)
+export function setCommandPaletteOpen(open: boolean): void {
+  setOpen(open)
 }
 
 export function toggleCommandPalette(): void {
-  updatePaletteVisibility(!$commandPaletteOpen.get())
+  setOpen(!$commandPaletteOpen.get())
 }

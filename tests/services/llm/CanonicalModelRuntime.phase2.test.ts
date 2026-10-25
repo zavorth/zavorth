@@ -11,6 +11,7 @@ import type { RegisteredProvider } from '../../../src/domain/providers/catalog/P
 import type { ModelDefinition } from '../../../src/domain/providers/catalog/DynamicModelCatalogService.js';
 import { defaultLlmRuntimeTelemetryService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
 import { ProviderHotPathCircuitBreaker } from '../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
+import { resetFabricResilienceRuntimeForTests } from '../../../src/domain/providers/infrastructure/fabric/FabricResilienceRuntime.js';
 import {
   assertCanonicalModelRuntime,
   CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION,
@@ -111,6 +112,10 @@ describe('CanonicalModelRuntime (Phase 2 integration)', () => {
     (asPartial(config)).openaiModel = 'openai-default-model';
     defaultLlmRuntimeTelemetryService.clear();
     ProviderHotPathCircuitBreaker.resetInstanceForTests();
+    // The execution loop now also records on the Fabric resilience breaker;
+    // reset it alongside the hot-path breaker so transient-failure tests stay
+    // isolated from each other.
+    resetFabricResilienceRuntimeForTests();
     delete process.env.ZAVORTH_ECHO_LLM_FALLBACK_ORDER;
     delete process.env.ZAVORTH_PROVIDER_FALLBACK_ORDER;
     delete process.env.ZAVORTH_SECONDARY_MODEL_ID;
@@ -123,6 +128,7 @@ describe('CanonicalModelRuntime (Phase 2 integration)', () => {
     process.env = { ...envBackup };
     defaultLlmRuntimeTelemetryService.clear();
     ProviderHotPathCircuitBreaker.resetInstanceForTests();
+    resetFabricResilienceRuntimeForTests();
   });
 
   it('factory produces a runtime that satisfies the canonical contract', () => {

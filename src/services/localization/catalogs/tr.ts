@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const tr: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Zavorth kanalları",
+    "envReadiness": "Ortam hazırlığı (token mevcut, değerler gizli):",
+    "nextSteps": "Sonraki adımlar:",
+    "tokenEnvSet": "ortam token ayarlı",
+    "notSet": "ayarlı değil",
+    "channelManifests": "Yetenek manifestleri (kanal etiketli):",
+    "noChannelManifests": "Kanal etiketli yetenek manifesti bulunamadı.",
+    "tagline": "Yerel öncelikli yönetilen yapay zekâ ajanı çalışma zamanı",
+    "usage": "Kullanım:",
+    "usageHome": "ürün ana sayfası (çevrimdışı)",
+    "usageCapability": "bir yetenek çalıştır",
+    "usageCode": "Code TUI aç",
+    "usageHelp": "bu ekran",
+    "usageVersion": "sürümü yazdır",
+    "quickStart": "Hızlı başlangıç:",
+    "qsDoctor": "terminal hazırlığını teşhis et",
+    "qsSetup": "sağlayıcıları ve güveni yapılandır",
+    "qsStart": "yönetilen çalışma zamanını başlat",
+    "qsProviders": "sağlayıcı durumu",
+    "qsHome": "kısa durum ve sonraki adım",
+    "qsCapabilities": "tam komut listesi",
+    "codeTui": "Code TUI:",
+    "codeShell": "kodlama kabuğu (etkileşimli)",
+    "codeVersion": "Code TUI sürümü",
+    "commands": "Komutlar:",
+    "moreCount": "+{count} daha",
+    "more": "Daha fazla: zavorth capabilities",
+    "panelHelp": "Zavorth yardımı"
+  },
   "common": {
     "save": "Kaydet",
     "saving": "Kaydediliyor...",
@@ -335,8 +365,7 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Kalıcı olarak onayla"
         },
         "reject": "✗ Reddet"
-      },
-      "queueTitle": "Bekleyen onaylar ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -357,207 +386,8 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Derin doğrulama, {path} için değişikliği engelledi.",
         "inform_goal": "Selfmod'un ulaşmasını istediğiniz hedefi tanımlayın.",
         "no_safe_files": "Bu hedef için değiştirilebilecek güvenli dosya bulunamadı.",
-        "no_registry": "Önizleme kaydedildi. Bu çalışma zamanında merkezi bir onay kayıt defteri yok, bu yüzden burada karar verilecek bir şey yok."
+        "no_registry": "Önizleme kaydedildi. Bu çalışma ortamında merkezi bir onay kaydı yok, bu yüzden burada karar verilecek bir şey yok."
       }
-    }
-  },
-  "native": {
-    "tagline": "Yerel öncelikli yönetilen AI aracı çalışma zamanı",
-    "usage": "Kullanım:",
-    "usageHome": "ürün ana sayfası (çevrimdışı)",
-    "usageCapability": "bir yetenek çalıştır",
-    "usageCode": "Code TUI aç",
-    "usageHelp": "bu ekran",
-    "usageVersion": "sürümü yazdır",
-    "quickStart": "Hızlı başlangıç:",
-    "qsDoctor": "terminal hazırlığını teşhis et",
-    "qsSetup": "sağlayıcıları & güveni yapılandır",
-    "qsStart": "yönetilen çalışma zamanını başlat",
-    "qsProviders": "sağlayıcı durumu",
-    "qsHome": "kısa durum & sonraki adım",
-    "qsCapabilities": "tam komut listesi",
-    "codeShell": "kodlama kabuğu (etkileşimli)",
-    "codeVersion": "Kod TUI sürümü",
-    "commands": "Komutlar:",
-    "moreCount": "+{count} daha fazla",
-    "more": "Daha fazlası: zavorth yetenekleri",
-    "panelHelp": "Zavorth yardım",
-    "panelChannels": "Zavorth kanalları",
-    "envReadiness": "Çevre hazırlığı (simge present, değerler gizli):",
-    "nextSteps": "Sonraki:",
-    "tokenEnvSet": "ortam token ayarlı",
-    "notSet": "ayrılmadı",
-    "channelManifests": "Yetenek manifestoları (channel-tagged):",
-    "noChannelManifests": "channel-tagged yetenek manifestosu bulunamadı.",
-    "codeTui": "Kod TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "Kısa durum ve sonraki adım"
-    },
-    "chat": {
-      "description": "Ajanla sohbet"
-    },
-    "channels": {
-      "description": "Bağlı kanallar",
-      "pair": "Kanal eşleştir",
-      "status": "Kanal durumu",
-      "doctor": "Kanal tanılama",
-      "message": "Kanal mesajı gönder",
-      "webhooks": "Kanal web kancaları",
-      "gateway": "Kanal ağ geçidi"
-    },
-    "memory": {
-      "description": "Bellek katmanı",
-      "search": "Bellekte ara"
-    },
-    "install": {
-      "description": "Eklenti kur",
-      "plugins": "Eklentileri yönet",
-      "skills": "Yetenekleri yönet",
-      "packages": "Paketleri yönet",
-      "browse": "Eklentilere göz at"
-    },
-    "daemon": {
-      "description": "Daemon yaşam döngüsü",
-      "start": "Daemonu başlat",
-      "stop": "Daemonu durdur",
-      "status": "Daemon durumu",
-      "deploy": "Daemonu dağıt"
-    },
-    "doctor": {
-      "description": "Sistem tanılama",
-      "explain": "Kontrolu açıkla",
-      "dns": "DNS kontrolü",
-      "proxy": "Vekil sunucu kontrolü"
-    },
-    "tasks": {
-      "description": "Görevler ve otomasyon",
-      "board": "Görev panosu",
-      "workflows": "İş akışları",
-      "goals": "Hedefler",
-      "cron": "Zamanlanmış görevler",
-      "swarm": "Paralel çalışma"
-    },
-    "config": {
-      "description": "Yapılandırma",
-      "setup": "Rehberli kurulum",
-      "locale": "Dil ayarları",
-      "skin": "Görünüm",
-      "rules": "Kurallar"
-    },
-    "security": {
-      "description": "Güvenlik",
-      "secrets": "Sırlar",
-      "sandbox": "Kum havuzu",
-      "pairing": "Eşleştirme",
-      "qr": "QR kodları"
-    },
-    "network": {
-      "description": "Ağ",
-      "nodes": "Ağ düğümleri",
-      "satellite": "Uydu"
-    },
-    "docs": {
-      "description": "Belgelendirme"
-    },
-    "backup": {
-      "description": "Yedek",
-      "reset": "Durumu sıfırla"
-    },
-    "help": {
-      "description": "Komut yardımı"
-    },
-    "version": {
-      "description": "Ürün sürümü"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "Genel",
-        "channels": "Kanallar",
-        "runtime": "Çalışma",
-        "plugins": "Eklentiler",
-        "system": "Sistem",
-        "operations": "İşlemler",
-        "config": "Yapılandırma",
-        "security": "Güvenlik"
-      }
-    },
-    "shell": {
-      "placeholder": "Zavorth'a sorun",
-      "multilineHint": "Yeni satır için Shift+Enter",
-      "dailyHint": "Enter gönderir. Shift+Enter satır ekler. / komutları açar. v sesi değiştirir.",
-      "opsHint": "Tab bölümleri değiştirir. a onaylar. r reddeder. d ertele. Ctrl+C güvenle keser.",
-      "section": {
-        "chat": "Sohbet",
-        "approvals": "Onaylar",
-        "diffs": "Farklılıklar",
-        "tasks": "Görevler",
-        "memory": "Bellek",
-        "providers": "Sağlayıcılar",
-        "channels": "Kanallar",
-        "voice": "Ses",
-        "sandbox": "Kum havuzu",
-        "logs": "Günlükler"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "Eylem ara",
-          "preview": "Eylemi önizle"
-        },
-        "approvals": {
-          "open": "Onayları incele"
-        },
-        "diff": {
-          "open": "Farklılıkları aç"
-        },
-        "ide": {
-          "open": "Düzenleyicide aç"
-        },
-        "providers": {
-          "pick": "Model seç"
-        },
-        "sandbox": {
-          "status": "Kum havuzu durumu"
-        },
-        "satellite": {
-          "foundation": "Cihaz altyapısını kontrol et"
-        },
-        "swarm": {
-          "cloud-pool": "Sürü bulut havuzunu kontrol et",
-          "configure": "Sürü çalışmasını yapılandır",
-          "plan": "Paralel çalışmayı planla"
-        },
-        "voice": {
-          "toggle": "Ses uyandırmayı değiştir"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "Etkileşimli sohbet oturumu ajan çalışma zamanı tarafından başlatılır.",
-      "chatHint": "Terminal sohbetini başlatmak için `zavorth chat` çalıştırın.",
-      "channelsStatus": "Kanal listesi yerel `zavorth channels` yolu tarafından sağlanır.",
-      "channelsHint": "Bir kanalı eşleştirmek için `zavorth channels <name> pair` çalıştırın.",
-      "memoryHint": "Bellek arama ve incelemesi mnemos hizmeti tarafından yapılır.",
-      "installHint": "Eklentileri yönetmek için `zavorth install plugins` veya `zavorth install skills` çalıştırın.",
-      "daemonStatus": "Daemon yaşam döngüsü yerel `zavorth daemon` yolu tarafından sağlanır.",
-      "daemonHint": "24/7 çalışma zamanını başlatmak için `zavorth daemon start` çalıştırın.",
-      "doctorStatus": "Tam sistem tanılama yerel `zavorth doctor` yolu tarafından sağlanır.",
-      "doctorHint": "Sağlık, ağ ve veritabanı kontrolleri için `zavorth doctor` çalıştırın.",
-      "tasksHint": "Görev panoları, iş akışları, hedefler ve cron burada yönetilir.",
-      "configHint": "Rehberli sihirbaz için `zavorth config setup` çalıştırın.",
-      "securityStatus": "Kasa ve kum havuzu durumu yerel güvenlik yolları tarafından sağlanır.",
-      "securityHint": "Canlı durum için `zavorth secrets` veya `zavorth sandbox` çalıştırın.",
-      "networkHint": "Ağ düğümleri, uydular ve DNS burada incelenir.",
-      "docsHint": "Belgelendirme oluşturma docs hizmeti tarafından yapılır.",
-      "backupHint": "Anlık görüntü oluşturmak için `zavorth backup create` çalıştırın.",
-      "helpHint": "`zavorth <command>` çalıştırın veya sohbette / tuşuna basın.",
-      "versionStatus": "Ürün sürümü yerel `zavorth --version` yolu tarafından bildirilir.",
-      "versionHint": "Tam sistem tanılama için `zavorth doctor` çalıştırın."
     }
   }
 });

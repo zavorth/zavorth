@@ -6,9 +6,7 @@
  *   npx tsx scripts/generate-bin-i18n-table.ts          (write the table)
  *   npx tsx scripts/generate-bin-i18n-table.ts --check  (verify, exit 1 on drift)
  *
- * Shape: { [key]: { [locale]: value } } with English present wherever the
- * English catalog carries the key. The key set is the UNION of every locale's
- * native section: no locale is privileged, and each may introduce its own keys.
+ * Shape: { [key]: { [locale]: value } } with English always present.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -44,19 +42,9 @@ async function buildTable(): Promise<string> {
     process.exit(1);
   }
 
-  const keySet = new Set<string>();
-  for (const native of byLocale.values()) {
-    for (const key of Object.keys(native)) {
-      keySet.add(key);
-    }
-  }
-
   const table: Record<string, Record<string, string>> = {};
-  for (const key of [...keySet].sort()) {
-    const entry: Record<string, string> = {};
-    if (typeof english[key] === 'string' && english[key].length > 0) {
-      entry.en = english[key];
-    }
+  for (const key of Object.keys(english).sort()) {
+    const entry: Record<string, string> = { en: english[key] };
     for (const [locale, native] of byLocale) {
       if (locale === 'en') continue;
       const value = native[key];

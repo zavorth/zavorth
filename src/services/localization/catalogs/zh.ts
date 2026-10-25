@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const zh: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Zavorth 渠道",
+    "envReadiness": "环境就绪状态(令牌存在,值已隐藏):",
+    "nextSteps": "下一步:",
+    "tokenEnvSet": "令牌环境已设置",
+    "notSet": "未设置",
+    "channelManifests": "能力清单(渠道标签):",
+    "noChannelManifests": "未找到带渠道标签的能力清单。",
+    "tagline": "本地优先的受管AI智能体运行时",
+    "usage": "用法:",
+    "usageHome": "产品主页(离线)",
+    "usageCapability": "运行一项能力",
+    "usageCode": "打开 Code TUI",
+    "usageHelp": "本屏幕",
+    "usageVersion": "打印版本",
+    "quickStart": "快速开始:",
+    "qsDoctor": "诊断终端就绪状态",
+    "qsSetup": "配置提供商与信任",
+    "qsStart": "启动受管运行时",
+    "qsProviders": "提供商状态",
+    "qsHome": "简短状态与下一步",
+    "qsCapabilities": "完整命令列表",
+    "codeTui": "Code TUI:",
+    "codeShell": "编码终端(交互式)",
+    "codeVersion": "Code TUI 版本",
+    "commands": "命令:",
+    "moreCount": "+{count} 更多",
+    "more": "更多: zavorth capabilities",
+    "panelHelp": "Zavorth 帮助"
+  },
   "common": {
     "save": "保存",
     "saving": "正在保存...",
@@ -337,8 +367,7 @@ export const zh: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ 永久批准"
         },
         "reject": "✗ 拒绝"
-      },
-      "queueTitle": "待审批 ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -359,207 +388,8 @@ export const zh: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "深度验证阻止了 {path} 的更改。",
         "inform_goal": "请描述您希望 selfmod 实现的目标。",
         "no_safe_files": "未找到可针对此目标安全修改的文件。",
-        "no_registry": "已记录预览。此运行时没有中央审批注册表，因此这里无需做出任何决定。"
+        "no_registry": "预览已记录。此运行环境没有中央审批注册表，因此此处无需做出决定。"
       }
-    }
-  },
-  "native": {
-    "tagline": "本地优先治理的 AI 智能体运行时",
-    "usage": "用法：",
-    "usageHome": "产品主页（离线）",
-    "usageCapability": "运行一项能力",
-    "usageCode": "打开 Code TUI",
-    "usageHelp": "此屏幕",
-    "usageVersion": "打印版本",
-    "quickStart": "快速开始：",
-    "qsDoctor": "诊断终端就绪状态",
-    "qsSetup": "配置提供者和信任",
-    "qsStart": "启动受管运行时",
-    "qsProviders": "提供者状态",
-    "qsHome": "简短状态和下一步",
-    "qsCapabilities": "完整命令列表",
-    "codeShell": "编码 shell（交互式）",
-    "codeVersion": "Code TUI 版本",
-    "commands": "命令：",
-    "moreCount": "+{count} 更多",
-    "more": "更多：zavorth 功能",
-    "panelHelp": "Zavorth 帮助",
-    "panelChannels": "Zavorth 频道",
-    "envReadiness": "环境就绪（已提供令牌，值已隐藏）：",
-    "nextSteps": "下一步：",
-    "tokenEnvSet": "令牌环境已设置",
-    "notSet": "未设置",
-    "channelManifests": "功能清单（channel-tagged）：",
-    "noChannelManifests": "未找到 channel-tagged 功能清单。",
-    "codeTui": "Code TUI："
-  },
-  "command": {
-    "home": {
-      "description": "简要状态和下一步"
-    },
-    "chat": {
-      "description": "与代理聊天"
-    },
-    "channels": {
-      "description": "已连接的渠道",
-      "pair": "配对渠道",
-      "status": "渠道状态",
-      "doctor": "渠道诊断",
-      "message": "发送渠道消息",
-      "webhooks": "渠道 Webhook",
-      "gateway": "渠道网关"
-    },
-    "memory": {
-      "description": "内存层",
-      "search": "搜索内存"
-    },
-    "install": {
-      "description": "安装加载项",
-      "plugins": "管理插件",
-      "skills": "管理技能",
-      "packages": "管理包",
-      "browse": "浏览加载项"
-    },
-    "daemon": {
-      "description": "守护进程生命周期",
-      "start": "启动守护进程",
-      "stop": "停止守护进程",
-      "status": "守护进程状态",
-      "deploy": "部署守护进程"
-    },
-    "doctor": {
-      "description": "系统诊断",
-      "explain": "解释检查项",
-      "dns": "DNS 检查",
-      "proxy": "代理检查"
-    },
-    "tasks": {
-      "description": "任务与自动化",
-      "board": "任务板",
-      "workflows": "工作流",
-      "goals": "目标",
-      "cron": "计划任务",
-      "swarm": "并行工作"
-    },
-    "config": {
-      "description": "配置",
-      "setup": "引导式设置",
-      "locale": "语言设置",
-      "skin": "外观",
-      "rules": "规则"
-    },
-    "security": {
-      "description": "安全",
-      "secrets": "机密",
-      "sandbox": "沙盒",
-      "pairing": "配对",
-      "qr": "二维码"
-    },
-    "network": {
-      "description": "网络",
-      "nodes": "网格节点",
-      "satellite": "卫星"
-    },
-    "docs": {
-      "description": "文档"
-    },
-    "backup": {
-      "description": "备份",
-      "reset": "重置状态"
-    },
-    "help": {
-      "description": "命令帮助"
-    },
-    "version": {
-      "description": "产品版本"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "基本",
-        "channels": "渠道",
-        "runtime": "运行时",
-        "plugins": "插件",
-        "system": "系统",
-        "operations": "运营",
-        "config": "配置",
-        "security": "安全"
-      }
-    },
-    "shell": {
-      "placeholder": "询问 Zavorth",
-      "multilineHint": "Shift+Enter 换行",
-      "dailyHint": "Enter 发送。Shift+Enter 换行。/ 打开命令。v 切换语音。",
-      "opsHint": "Tab 切换区域。a 批准。r 拒绝。d 推迟。Ctrl+C 安全中断。",
-      "section": {
-        "chat": "聊天",
-        "approvals": "审批",
-        "diffs": "差异",
-        "tasks": "任务",
-        "memory": "内存",
-        "providers": "提供程序",
-        "channels": "渠道",
-        "voice": "语音",
-        "sandbox": "沙盒",
-        "logs": "日志"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "查找操作",
-          "preview": "预览操作"
-        },
-        "approvals": {
-          "open": "查看审批"
-        },
-        "diff": {
-          "open": "打开差异"
-        },
-        "ide": {
-          "open": "在编辑器中打开"
-        },
-        "providers": {
-          "pick": "选择模型"
-        },
-        "sandbox": {
-          "status": "沙盒状态"
-        },
-        "satellite": {
-          "foundation": "检查设备基础"
-        },
-        "swarm": {
-          "cloud-pool": "检查群体云池",
-          "configure": "配置群体运行",
-          "plan": "规划并行工作"
-        },
-        "voice": {
-          "toggle": "切换语音唤醒"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "交互式聊天会话由代理运行时启动。",
-      "chatHint": "运行 `zavorth chat` 启动终端聊天。",
-      "channelsStatus": "渠道清单由原生路径 `zavorth channels` 提供。",
-      "channelsHint": "运行 `zavorth channels <name> pair` 配对渠道。",
-      "memoryHint": "内存搜索和检查由 mnemos 服务处理。",
-      "installHint": "运行 `zavorth install plugins` 或 `zavorth install skills` 管理加载项。",
-      "daemonStatus": "守护进程生命周期由原生路径 `zavorth daemon` 提供。",
-      "daemonHint": "运行 `zavorth daemon start` 启动全天候运行时。",
-      "doctorStatus": "完整的系统诊断由原生路径 `zavorth doctor` 提供。",
-      "doctorHint": "运行 `zavorth doctor` 检查健康、网络和数据库。",
-      "tasksHint": "任务板、工作流、目标和定时任务在此管理。",
-      "configHint": "运行 `zavorth config setup` 打开引导向导。",
-      "securityStatus": "保险库和沙盒状态由原生安全路径提供。",
-      "securityHint": "运行 `zavorth secrets` 或 `zavorth sandbox` 查看实时状态。",
-      "networkHint": "网格节点、卫星和 DNS 在此检查。",
-      "docsHint": "文档生成由 docs 服务处理。",
-      "backupHint": "运行 `zavorth backup create` 创建快照。",
-      "helpHint": "运行 `zavorth <command>` 或在聊天中按 /。",
-      "versionStatus": "产品版本由原生路径 `zavorth --version` 报告。",
-      "versionHint": "运行 `zavorth doctor` 获取完整的系统诊断。"
     }
   }
 });

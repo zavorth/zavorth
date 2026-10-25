@@ -13,8 +13,8 @@ const rules = [
     target: 'Contract, service, tests, runner, docs and package scripts are present',
     files: [
       'src/contracts/ReleaseCandidatePackageFreezeContract.ts',
-      'src/services/ReleaseCandidatePackageFreezeService.ts',
-      'tests/services/ReleaseCandidatePackageFreezeService.test.ts',
+      'src/domain/governance/infrastructure/release/ReleaseCandidatePackageFreezeService.ts',
+      'tests/domain/governance/infrastructure/release/ReleaseCandidatePackageFreezeService.test.ts',
       'scripts/release-candidate-package-freeze.ts',
       'scripts/release-candidate-package-freeze-check.mjs',
       'docs/README.md',
@@ -43,7 +43,7 @@ const rules = [
     id: 'release-candidate-package-freeze-service',
     label: 'Service freezes RC package from public launch smoke ledger',
     target: 'Service consumes Intent model5, locks package artifacts, forbids publish side effects and emits receipts',
-    files: ['src/services/ReleaseCandidatePackageFreezeService.ts'],
+    files: ['src/domain/governance/infrastructure/release/ReleaseCandidatePackageFreezeService.ts'],
     needles: [
       'ReleaseCandidatePackageFreezeService',
       'PublicLaunchSmokeEvidenceLedgerService',
@@ -73,7 +73,7 @@ const rules = [
     id: 'release-candidate-package-freeze-tests',
     label: 'Tests prove release candidate package freeze',
     target: 'Tests cover frozen package identity, artifacts, receipts, no-publish policy, commands and formatted output',
-    files: ['tests/services/ReleaseCandidatePackageFreezeService.test.ts'],
+    files: ['tests/domain/governance/infrastructure/release/ReleaseCandidatePackageFreezeService.test.ts'],
     needles: [
       'freezes a release candidate package from the public launch smoke ledger',
       'releaseCandidateId: \'zavorth@1.1.0-rc.1\'',

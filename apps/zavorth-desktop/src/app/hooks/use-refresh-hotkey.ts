@@ -1,15 +1,20 @@
 import { useEffect, useRef } from 'react'
 
+/**
+ * Binds the bare `r` key to a refresh action while the calling view is mounted.
+ * Ignored when a modifier is held, the event repeats, or focus is in an
+ * editable field (so typing "r" in a search/input never triggers it).
+ */
 export function useRefreshHotkey(onRefresh: () => void, enabled = true) {
-  const refreshCallbackRef = useRef(onRefresh)
-  refreshCallbackRef.current = onRefresh
+  const ref = useRef(onRefresh)
+  ref.current = onRefresh
 
   useEffect(() => {
     if (!enabled) {
       return
     }
 
-    const handleKeydown = (event: KeyboardEvent) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'r' && event.key !== 'R') {
         return
       }
@@ -18,22 +23,23 @@ export function useRefreshHotkey(onRefresh: () => void, enabled = true) {
         return
       }
 
-      const activeElement = event.target as HTMLElement | null
+      const target = event.target as HTMLElement | null
 
       if (
-        activeElement?.isContentEditable ||
-        activeElement instanceof HTMLInputElement ||
-        activeElement instanceof HTMLTextAreaElement ||
-        activeElement instanceof HTMLSelectElement
+        target?.isContentEditable ||
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
       ) {
         return
       }
 
       event.preventDefault()
-      refreshCallbackRef.current()
+      ref.current()
     }
 
-    window.addEventListener('keydown', handleKeydown)
-    return () => window.removeEventListener('keydown', handleKeydown)
+    window.addEventListener('keydown', onKeyDown)
+
+    return () => window.removeEventListener('keydown', onKeyDown)
   }, [enabled])
 }

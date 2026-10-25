@@ -22,12 +22,9 @@ import { PROVIDER_INTERVIEW_QUESTIONS, getInterviewQuestionForObservation } from
 import { ProviderProbeLadderService, type ProviderProbeInput } from './ProviderProbeLadderService.js';
 import { ProviderInterviewStateStore } from './ProviderInterviewStateStore.js';
 import { DeclarativeWireSchemaCompiler } from './DeclarativeWireSchemaCompiler.js';
-import { ProviderAuthoringService } from '../authoring/ProviderAuthoringService.js';
-import { LocalEncryptedProviderSecretStore } from '../../application/services/ProviderSecretStore.js';
 import { updateProviderInZavorthYaml } from '../../../../config/zavorthYaml.js';
 import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
 import { ProviderFactory } from '../../../../providers/ProviderFactory.js';
-import { ProviderSelectionError } from '../../application/services/ProviderOperationSelection.js';
 import {
   createSurfaceResponse,
   type SurfaceResponse,
@@ -60,44 +57,15 @@ export class ProviderInterviewService {
   private probeLadder: ProviderProbeLadderService;
   private stateStore: ProviderInterviewStateStore;
   private wireCompiler: DeclarativeWireSchemaCompiler;
-  private authoringService: ProviderAuthoringService;
-  private secretStore: LocalEncryptedProviderSecretStore;
 
   constructor(deps: {
     probeLadder?: ProviderProbeLadderService;
     stateStore?: ProviderInterviewStateStore;
     wireCompiler?: DeclarativeWireSchemaCompiler;
-    authoringService?: ProviderAuthoringService;
-    secretStore?: LocalEncryptedProviderSecretStore;
   } = {}) {
     this.probeLadder = deps.probeLadder || new ProviderProbeLadderService();
     this.stateStore = deps.stateStore || new ProviderInterviewStateStore();
     this.wireCompiler = deps.wireCompiler || new DeclarativeWireSchemaCompiler();
-    this.authoringService = deps.authoringService || new ProviderAuthoringService();
-    this.secretStore = deps.secretStore || LocalEncryptedProviderSecretStore.getInstance();
-  }
-
-  /**
-   * Persists a plaintext credential into the vault and attaches the
-   * resulting reference to the session. The raw key stays in memory only.
-   */
-  private async saveCredentialToVault(providerId: string, apiKey: string): Promise<string> {
-    const saved = await this.secretStore.saveSecret(providerId, apiKey);
-    return saved.secretRef;
-  }
-
-  /**
-   * Re-hydrates the in-memory raw key from the vault for a session loaded
-   * from disk (resume path). The persisted session never carries plaintext.
-   */
-  private hydrateSessionKey(session: ProviderInterviewSession): ProviderInterviewSession {
-    if (!session.apiKey && session.secretRef) {
-      const resolved = this.secretStore.getSecretSync(session.secretRef);
-      if (resolved) {
-        session.apiKey = resolved;
-      }
-    }
-    return session;
   }
 
   /**
@@ -131,23 +99,13 @@ export class ProviderInterviewService {
 
     // 2. Happy Path: Fully OpenAI-compatible
     if (probeResult.observation === 'okCompatible' && !input.forceInterview) {
-      // Phase 3: the credential goes to the vault; zavorth.yml only ever
-      // receives the resulting secretRef.
-      const happyPathSecretRef = apiKey ? await this.saveCredentialToVault(providerId, apiKey) : undefined;
-      this.registerOpenAiCompatibleProvider(
-        providerId,
-        cleanBaseUrl,
-        happyPathSecretRef,
-        this.resolveDiscoveredModel(defaultModel, probeResult.discoveredModels),
-        input.projectRoot,
-      );
+      this.registerOpenAiCompatibleProvider(providerId, cleanBaseUrl, apiKey, defaultModel, input.projectRoot);
 
       const session: ProviderInterviewSession = {
         id: crypto.randomUUID(),
         providerId,
         baseUrl: cleanBaseUrl,
         apiKey,
-        secretRef: happyPathSecretRef,
         currentObservation: 'okCompatible',
         status: 'completed',
         appliedPatches: [],
@@ -256,9 +214,6 @@ export class ProviderInterviewService {
     if (!session) {
       throw new Error(`Interview session not found for ID/Token: ${sessionIdOrToken}`);
     }
-    // The persisted session never carries plaintext; re-resolve the raw key
-    // from the vault for probing/authoring during this process.
-    session = this.hydrateSessionKey(session);
 
     const currentObs = session.currentObservation as Exclude<ProbeObservation, 'okCompatible'>;
     const question = getInterviewQuestionForObservation(currentObs);
@@ -272,9 +227,6 @@ export class ProviderInterviewService {
     const patch: ProviderPatch = {
       providerId: session.providerId,
     };
-    // Phase 3: set when the credential was removed on purpose, so the YAML
-    // write drops the stored reference instead of keeping the old one.
-    let clearPersistedSecretRef = false;
 
     if (choice.actionType === 'set_config') {
       if (choiceId === 'fix_base_url' || choiceId === 'adjust_base_path') {
@@ -286,14 +238,10 @@ export class ProviderInterviewService {
       } else if (choiceId === 'update_api_key' || choiceId === 'update_api_key_forbidden') {
         patch.apiKey = String(inputValue || '').trim();
         session.apiKey = patch.apiKey;
-        // Phase 3: durable credential lives in the vault, not in zavorth.yml.
-        session.secretRef = await this.saveCredentialToVault(session.providerId, patch.apiKey);
       } else if (choiceId === 'disable_auth') {
         patch.authType = 'none';
         patch.apiKey = '';
         session.apiKey = undefined;
-        session.secretRef = undefined;
-        clearPersistedSecretRef = true;
       } else if (choiceId === 'custom_auth_header') {
         patch.customAuthHeader = String(inputValue || '').trim();
       } else if (choiceId === 'allow_self_signed') {
@@ -321,20 +269,19 @@ export class ProviderInterviewService {
     const validatedPatch = ProviderPatchSchema.parse(patch);
     session.appliedPatches.push(validatedPatch);
 
-    // 2. Persist patch into zavorth.yml (vault reference only — never plaintext)
+    // 2. Persist patch into zavorth.yml
     updateProviderInZavorthYaml(
       session.providerId,
       {
         baseUrl: session.baseUrl,
-        secretRef: session.secretRef,
-        clearSecretRef: clearPersistedSecretRef,
+        apiKey: session.apiKey,
         defaultModel: validatedPatch.defaultModel,
         extra: validatedPatch.extra,
       },
       options.projectRoot,
     );
 
-    // 3. Handle Special Execution Branches (Compiler & Authoring)
+    // 3. Handle special execution branch (declarative wire compilation)
     if (choice.actionType === 'declarative_wire' && validatedPatch.declarativeWireSchema) {
       const compileRes = await this.wireCompiler.compileAndRegister(validatedPatch.declarativeWireSchema, {
         apiKey: session.apiKey,
@@ -384,78 +331,6 @@ export class ProviderInterviewService {
       }
     }
 
-    if (choice.actionType === 'delegate_authoring') {
-      session.status = 'compiling';
-      const previousModel = [...session.appliedPatches]
-        .reverse()
-        .find((patch) => Boolean(patch.defaultModel?.trim()))?.defaultModel;
-      const authoringModel = validatedPatch.defaultModel?.trim() || previousModel?.trim();
-      if (!authoringModel) {
-        throw new ProviderSelectionError(
-          'MODEL_REQUIRED',
-          `Provider authoring for '${session.providerId}' needs an explicit model. ` +
-          'Answer the model prompt or set the model before delegating authoring.',
-          { providerId: session.providerId },
-        );
-      }
-      const authorRes = await this.authoringService.authorProvider({
-        providerId: session.providerId,
-        baseUrl: session.baseUrl,
-        // The session already stored this credential in the vault: reuse the
-        // reference instead of creating a second entry for the same key. The
-        // raw key is still passed so the authored plugin can reach the
-        // provider during the harness run.
-        apiKey: session.apiKey,
-        ...(session.secretRef ? { secretRef: session.secretRef } : {}),
-        defaultModel: authoringModel,
-      });
-
-      const message = authorRes.outcome === 'failed'
-        ? `Provider authoring did not converge: ${authorRes.message}`
-        : authorRes.approvalId
-          ? `Provider "${session.providerId}" was drafted and verified. `
-            + `Publication waits for approval "${authorRes.approvalId}".`
-          : `Provider "${session.providerId}" was drafted and verified. `
-            + `No approval window could be opened, so the artifact stays unpublished.`;
-
-      session.status = authorRes.outcome === 'failed' ? 'interviewing' : 'completed';
-      session.diagnosticLedger.push({
-        timestamp: new Date().toISOString(),
-        step: 'agent_authoring',
-        details: {
-          entrypointPath: authorRes.entrypointPath,
-          ...(authorRes.approvalId ? { approvalId: authorRes.approvalId } : {}),
-        },
-        message,
-      });
-      this.stateStore.saveSession(session);
-
-      const drafted = authorRes.outcome !== 'failed';
-      const surface = createSurfaceResponse({
-        id: `interview-authoring-${session.providerId}`,
-        intent: 'status',
-        tone: drafted ? 'success' : 'warning',
-        title: `Zavorth Agent Authoring: ${session.providerId}`,
-        summary: message,
-        blocks: [{ kind: 'text', text: authorRes.message, tone: drafted ? 'success' : 'warning' }],
-      });
-
-      return {
-        session,
-        completed: drafted,
-        probeResult: {
-          observation: drafted ? 'okCompatible' : 'unexpectedEnvelope',
-          endpoint: session.baseUrl,
-          statusCode: drafted ? 200 : null,
-          statusText: drafted ? 'OK' : 'Pending',
-          headers: {},
-          durationMs: 0,
-        },
-        surfaceResponse: surface,
-        message,
-      };
-    }
-
     // 4. Re-run mechanical probe ladder with updated config
     const probeResult = await this.probeLadder.probe({
       providerId: session.providerId,
@@ -480,8 +355,8 @@ export class ProviderInterviewService {
       this.registerOpenAiCompatibleProvider(
         session.providerId,
         session.baseUrl,
-        session.secretRef,
-        this.resolveDiscoveredModel(validatedPatch.defaultModel, probeResult.discoveredModels),
+        session.apiKey,
+        validatedPatch.defaultModel,
         options.projectRoot,
       );
 
@@ -545,8 +420,6 @@ export class ProviderInterviewService {
     if (!session) {
       throw new Error(`No interview session found to resume for ID/Token: ${sessionIdOrToken}`);
     }
-    // Re-hydrate the raw key from the vault for probing during this process.
-    session = this.hydrateSessionKey(session);
 
     if (session.status === 'completed') {
       return {
@@ -619,44 +492,19 @@ export class ProviderInterviewService {
     });
   }
 
-  /**
-   * An explicit model always wins. A single discovered model is unambiguous
-   * and can be adopted; several discovered models are not a default, so the
-   * caller must ask the operator instead of silently taking the first one.
-   */
-  private resolveDiscoveredModel(
-    explicitModel: string | undefined,
-    discoveredModels: string[] | undefined,
-  ): string | undefined {
-    const explicit = String(explicitModel || '').trim();
-    if (explicit) {
-      return explicit;
-    }
-    const discovered = (discoveredModels ?? []).map((model) => model.trim()).filter(Boolean);
-    return discovered.length === 1 ? discovered[0] : undefined;
-  }
-
   private registerOpenAiCompatibleProvider(
     providerId: string,
     baseUrl: string,
-    secretRef: string | undefined,
+    apiKey?: string,
     defaultModel?: string,
     projectRoot?: string,
   ): void {
-    const modelId = String(defaultModel || '').trim();
-    if (!modelId) {
-      throw new ProviderSelectionError(
-        'MODEL_REQUIRED',
-        `Provider '${providerId}' needs an explicit default model before it can be registered.`,
-        { providerId },
-      );
-    }
     updateProviderInZavorthYaml(
       providerId,
       {
         baseUrl,
-        secretRef,
-        defaultModel: modelId,
+        apiKey,
+        defaultModel: defaultModel || 'default',
       },
       projectRoot,
     );
@@ -666,7 +514,7 @@ export class ProviderInterviewService {
       name: providerId,
       baseUrl,
       apiKeyEnv: `${providerId.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_API_KEY`,
-      defaultModel: modelId,
+      defaultModel: defaultModel || 'default',
     });
   }
 }

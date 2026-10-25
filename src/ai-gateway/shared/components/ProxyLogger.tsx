@@ -1,10 +1,10 @@
 "use client";
 
+import { IconLock } from '@tabler/icons-react';
 import { asErrorLike } from '../../../utils/errorLike';
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { clientLogger } from '@/shared/utils/clientLogger';
 
-import Card from "./Card";
 import ProxyLogDetail from "./ProxyLogDetail";
 import {
   TYPE_COLORS,
@@ -33,7 +33,7 @@ const COLUMNS = [
   { key: "type", label: "Type" },
   { key: "level", label: "Level" },
   { key: "provider", label: "Provider" },
-  { key: "target", label: "Target" },
+  { key: "target", label: "IconTarget" },
   { key: "latency", label: "Latency" },
   { key: "ip", label: "Public IP" },
   { key: "time", label: "Time" },
@@ -167,14 +167,14 @@ export default function ProxyLogger() {
           {recording ? "Recording" : "Paused"}
         </button>
 
-        {/* Search */}
+        {/* IconSearch */}
         <div className="flex-1 min-w-[200px] relative">
           <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-[18px]">
             search
           </span>
           <input
             type="text"
-            placeholder="Search host, provider, target, IP..."
+            placeholder="IconSearch host, provider, target, IP..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2 rounded-lg bg-bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-primary"
@@ -251,7 +251,8 @@ export default function ProxyLogger() {
           )}
           {tlsCount > 0 && (
             <span className="px-2 py-1 rounded bg-cyan-500/10 text-cyan-400 font-mono">
-              🔒 {tlsCount} TLS
+              <IconLock className="proxy-logger__lock-icon" />
+              {tlsCount} TLS
             </span>
           )}
         </div>
@@ -345,7 +346,7 @@ export default function ProxyLogger() {
       </div>
 
       {/* Table */}
-      <Card className="overflow-hidden bg-black/5 dark:bg-black/20">
+      <div className="overflow-hidden bg-black/5 dark:bg-black/20">
         <div className="p-0 overflow-x-auto max-h-[calc(100vh-320px)] overflow-y-auto">
           {loading && logs.length === 0 ? (
             <div className="p-8 text-center text-text-muted">Loading proxy logs...</div>
@@ -402,7 +403,7 @@ export default function ProxyLogger() {
                   )}
                   {visibleColumns.target && (
                     <th className="px-3 py-2.5 font-semibold text-text-muted uppercase tracking-wider text-[10px]">
-                      Target
+                      IconTarget
                     </th>
                   )}
                   {visibleColumns.latency && (
@@ -470,7 +471,7 @@ export default function ProxyLogger() {
                               }}
                               title="Chrome 124 TLS Fingerprint"
                             >
-                              <span style={{ fontSize: "10px" }}>🔒</span> TLS
+                              <IconLock style={{ fontSize: "10px" }} /> TLS
                             </span>
                           ) : (
                             <span className="text-text-muted text-[10px]">—</span>
@@ -544,7 +545,7 @@ export default function ProxyLogger() {
             </table>
           )}
         </div>
-      </Card>
+      </div>
 
       {/* Detail Panel */}
       {selectedLog && <ProxyLogDetail log={selectedLog} onClose={() => setSelectedLog(null)} />}

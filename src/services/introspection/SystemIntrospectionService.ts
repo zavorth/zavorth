@@ -19,12 +19,9 @@ import { EcosystemExtensionsSubsystem } from '../../domain/governance/infrastruc
 import { ToolHookPipelineService } from '../ToolHookPipelineService.js';
 import { PluginDiscoveryService } from '../PluginDiscoveryService.js';
 import { UiExtensionRegistry } from '../ui-extensions/UiExtensionRegistry.js';
-import { getChannelPluginRegistry } from '../../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
-import { getChannelPluginHotSwapService } from '../../domain/channels/infrastructure/gateway/ChannelPluginHotSwapService.js';
 import { config } from '../../config/index.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
-import { DynamicModelCatalogService, type ModelDefinition } from '../../domain/providers/catalog/DynamicModelCatalogService.js';
 
 export interface SystemIntrospectionServiceOptions {
   readonly subsystemRegistry?: SubsystemRegistry;
@@ -33,55 +30,17 @@ export interface SystemIntrospectionServiceOptions {
   readonly pathPolicy?: SelfModificationPathPolicyService;
   readonly pluginDiscovery?: PluginDiscoveryService;
   readonly projectRoot?: string;
-  /**
-   * P8/S5: live channel-plugin activation state (unified registry + hot-swap
-   * runtime). Injectable seam; the default reader resolves the process-wide
-   * registry and, when composed, the hot-swap service's live-transport view.
-   */
-  readonly channelPluginStateReader?: () => ReadonlyArray<ChannelPluginStateSnapshot>;
-}
-
-/** P8/S5: the unified-registry activation truth for one channel plugin. */
-export interface ChannelPluginStateSnapshot {
-  readonly id: string;
-  readonly label: string;
-  readonly enabled: boolean;
-  readonly primary: boolean;
-  readonly configured: boolean;
-  readonly running: boolean;
-}
-
-/**
- * P8/S5 default activation reader: the unified plugin registry is the
- * identity truth; the composed hot-swap service holds the live-transport
- * view (absent before composition — a configured+enabled plugin is then
- * nominally serving, which is the honest pre-boot answer).
- */
-function defaultChannelPluginStateReader(): ReadonlyArray<ChannelPluginStateSnapshot> {
-  const registry = getChannelPluginRegistry();
-  const hotSwap = getChannelPluginHotSwapService();
-  const runningById = new Map(
-    (hotSwap?.listSwappablePlugins() ?? []).map((view) => [view.id, view.running]),
-  );
-  return registry.listChannelPlugins().map((registration) => ({
-    id: registration.id,
-    label: registration.manifest?.label ?? registration.id,
-    enabled: registration.enabled,
-    primary: registration.primary,
-    configured: registration.configured,
-    running: runningById.get(registration.id) ?? registration.enabled,
-  }));
 }
 
 export class SystemIntrospectionService {
   private static instance: SystemIntrospectionService | null = null;
+
   private readonly subsystemRegistry: SubsystemRegistry;
   private readonly channelRegistry: ChannelGatewayRegistry;
   private readonly taskRouteStore: TaskRouteStoreService;
   private readonly pathPolicy: SelfModificationPathPolicyService;
   private readonly pluginDiscovery: PluginDiscoveryService;
   private readonly projectRoot: string;
-  private readonly channelPluginStateReader: () => ReadonlyArray<ChannelPluginStateSnapshot>;
 
   constructor(options: SystemIntrospectionServiceOptions = {}) {
     this.projectRoot = options.projectRoot || process.cwd();
@@ -94,7 +53,6 @@ export class SystemIntrospectionService {
       new PluginDiscoveryService({
         projectRoot: this.projectRoot,
       });
-    this.channelPluginStateReader = options.channelPluginStateReader || defaultChannelPluginStateReader;
   }
 
   public static getInstance(): SystemIntrospectionService {
@@ -106,14 +64,6 @@ export class SystemIntrospectionService {
 
   public static setInstanceForTesting(inst: SystemIntrospectionService | null): void {
     SystemIntrospectionService.instance = inst;
-  }
-  private readChannelPluginStates(): ReadonlyArray<ChannelPluginStateSnapshot> {
-    try {
-      return this.channelPluginStateReader();
-    } catch {
-      // Fail-soft: introspection never breaks because one seam is absent.
-      return [];
-    }
   }
 
   public collectAllResources(): readonly IIntrospectableResource[] {
@@ -141,16 +91,9 @@ export class SystemIntrospectionService {
       });
     }
 
-    // 2. Inspect Channels dynamically (P8/S5: merged with the unified
-    //    plugin-registry activation truth — the agent reads live ground
-    //    truth: which channels are declared, enabled, running, failing).
+    // 2. Inspect Channels dynamically
     try {
-      const pluginStates = this.readChannelPluginStates();
-      const pluginStateById = new Map(pluginStates.map((state) => [state.id, state]));
-      const describedIds = new Set<string>();
-
       for (const desc of this.channelRegistry.listPlatformDescriptors()) {
-        describedIds.add(desc.id);
         let readiness: CapabilityReadinessState = 'operational';
         const missingRequirements: string[] = [];
 
@@ -191,24 +134,11 @@ export class SystemIntrospectionService {
           }
         }
 
-        const pluginState = pluginStateById.get(desc.id) ?? null;
-        // The declarative catalog is the activation authority (P8/S0/S4):
-        // a plugin disabled there serves nothing — report it as such, and
-        // let the more severe of the two states win.
-        if (pluginState && !pluginState.enabled) {
-          readiness = 'disabled_by_policy';
-          missingRequirements.length = 0;
-          missingRequirements.push('Disabled in the declarative channel catalog (enable via channel lifecycle / system_config).');
-        } else if (pluginState && !pluginState.configured && readiness === 'operational') {
-          readiness = 'unconfigured';
-          missingRequirements.push('Plugin reports itself as not configured (missing credentials or bridge).');
-        }
-
         resources.push({
           id: desc.id,
           category: 'channel',
           readiness,
-          summary: pluginState?.label || desc.label,
+          summary: desc.label,
           missingRequirements: missingRequirements.length > 0 ? missingRequirements : undefined,
           configSchema: {
             type: 'object',
@@ -224,43 +154,6 @@ export class SystemIntrospectionService {
             supportsMedia: desc.supportsMedia,
             supportsInteractiveApprovals: desc.supportsInteractiveApprovals,
             modalities: desc.sensory?.modalities ?? [],
-            ...(pluginState
-              ? {
-                  pluginEnabled: pluginState.enabled,
-                  pluginPrimary: pluginState.primary,
-                  pluginConfigured: pluginState.configured,
-                  pluginRunning: pluginState.running,
-                }
-              : {}),
-          },
-        });
-      }
-
-      // P8/S5: plugins registered in the unified registry but absent from
-      // this registry's descriptors (the kit-declared simple family on a
-      // default-constructed channel registry) are still REAL channels — the
-      // agent must see them.
-      for (const state of pluginStates) {
-        if (describedIds.has(state.id)) continue;
-        const readiness: CapabilityReadinessState = state.enabled
-          ? (state.configured ? 'operational' : 'unconfigured')
-          : 'disabled_by_policy';
-        resources.push({
-          id: state.id,
-          category: 'channel',
-          readiness,
-          summary: state.label,
-          missingRequirements: readiness === 'unconfigured'
-            ? ['Plugin reports itself as not configured (missing credentials or bridge).']
-            : readiness === 'disabled_by_policy'
-              ? ['Disabled in the declarative channel catalog (enable via channel lifecycle / system_config).']
-              : undefined,
-          metadata: {
-            pluginEnabled: state.enabled,
-            pluginPrimary: state.primary,
-            pluginConfigured: state.configured,
-            pluginRunning: state.running,
-            transportType: 'webhook-plugin',
           },
         });
       }
@@ -371,146 +264,6 @@ export class SystemIntrospectionService {
       }
     } catch (err: unknown) {
       logger.warn('[SystemIntrospectionService] Failed to introspect providers', {
-        error: asErrorLike(err).message,
-      });
-    }
-
-    // 4b. Inspect Models dynamically with pricing rates, limits, and custom overrides
-    try {
-      const pricingSubsystem = this.subsystemRegistry.get('pricing') as
-        | { listOverrides?: () => Array<{ providerId: string; modelId: string; rates: unknown; contextWindowTokens?: number; notes?: string }> }
-        | undefined;
-      const customOverrides = new Map<string, { providerId: string; modelId: string; rates: unknown; contextWindowTokens?: number; notes?: string }>();
-      if (pricingSubsystem && typeof pricingSubsystem.listOverrides === 'function') {
-        for (const override of pricingSubsystem.listOverrides()) {
-          const key = `${override.providerId.toLowerCase()}::${override.modelId.toLowerCase()}`;
-          customOverrides.set(key, override);
-        }
-      }
-
-      let allModels: ModelDefinition[] = [];
-      try {
-        allModels = DynamicModelCatalogService.getAllModels();
-      } catch {
-        allModels = [];
-      }
-
-      const seenModels = new Set<string>();
-
-      for (const m of allModels) {
-        const key = `${m.providerId.toLowerCase()}::${m.id.toLowerCase()}`;
-        seenModels.add(key);
-
-        const override = customOverrides.get(key);
-        const cost = override && typeof override.rates === 'object' && override.rates !== null
-          ? {
-              input: (override.rates as { inputPerMillionUsd?: number }).inputPerMillionUsd ?? m.cost?.input ?? 0,
-              output: (override.rates as { outputPerMillionUsd?: number }).outputPerMillionUsd ?? m.cost?.output ?? 0,
-              cache_read: (override.rates as { cacheReadPerMillionUsd?: number }).cacheReadPerMillionUsd ?? m.cost?.cache_read,
-              cache_write: (override.rates as { cacheWritePerMillionUsd?: number }).cacheWritePerMillionUsd ?? m.cost?.cache_write,
-            }
-          : m.cost || { input: 0, output: 0 };
-
-        const contextTokens = override?.contextWindowTokens ?? m.limit?.context;
-        const isFree = (cost.input === 0 && cost.output === 0) || m.open_weights === true;
-        const isUnmetered = cost.input === 0 && cost.output === 0 && !m.open_weights;
-
-        let readiness: CapabilityReadinessState = 'operational';
-        const missingRequirements: string[] = [];
-
-        if (isUnmetered) {
-          readiness = 'unconfigured';
-          missingRequirements.push('Pricing rates unmetered; configure rates via system_config (pricing).');
-        }
-
-        const cacheDesc = cost.cache_read !== undefined ? `, Cache: $${cost.cache_read}/1M` : '';
-        const openDesc = m.open_weights ? ' [Open Weights]' : '';
-        const overrideDesc = override ? ' [User Override]' : '';
-
-        resources.push({
-          id: `model:${m.providerId}/${m.id}`,
-          category: 'model',
-          readiness,
-          summary: `LLM Model: ${m.name || m.id} (${m.providerName || m.providerId}) - In: $${cost.input}/1M, Out: $${cost.output}/1M${cacheDesc}${openDesc}${overrideDesc}`,
-          missingRequirements: missingRequirements.length > 0 ? missingRequirements : undefined,
-          configSchema: {
-            type: 'object',
-            properties: {
-              inputPerMillionUsd: { type: 'number', description: 'Input token rate per million USD' },
-              outputPerMillionUsd: { type: 'number', description: 'Output token rate per million USD' },
-              cacheReadPerMillionUsd: { type: 'number', description: 'Optional cache read token rate per million USD' },
-              contextWindowTokens: { type: 'number', description: 'Optional maximum context window in tokens' },
-            },
-          },
-          metadata: {
-            modelId: m.id,
-            modelName: m.name || m.id,
-            providerId: m.providerId,
-            providerName: m.providerName || m.providerId,
-            family: m.family,
-            cost,
-            limit: m.limit ? { ...m.limit, context: contextTokens ?? m.limit.context } : (contextTokens ? { context: contextTokens, output: 16384 } : undefined),
-            openWeights: m.open_weights ?? false,
-            isFree,
-            isUnmetered,
-            reasoning: m.reasoning ?? false,
-            reasoningOptions: m.reasoning_options,
-            toolCall: m.tool_call,
-            hasOverride: Boolean(override),
-            notes: override?.notes,
-          },
-        });
-      }
-
-      for (const [key, override] of customOverrides.entries()) {
-        if (!seenModels.has(key)) {
-          seenModels.add(key);
-          const rates = override.rates as {
-            inputPerMillionUsd?: number;
-            outputPerMillionUsd?: number;
-            cacheReadPerMillionUsd?: number;
-            cacheWritePerMillionUsd?: number;
-          };
-          const cost = {
-            input: rates?.inputPerMillionUsd ?? 0,
-            output: rates?.outputPerMillionUsd ?? 0,
-            cache_read: rates?.cacheReadPerMillionUsd,
-            cache_write: rates?.cacheWritePerMillionUsd,
-          };
-          const isFree = cost.input === 0 && cost.output === 0;
-          const cacheDesc = cost.cache_read !== undefined ? `, Cache: $${cost.cache_read}/1M` : '';
-
-          resources.push({
-            id: `model:${override.providerId}/${override.modelId}`,
-            category: 'model',
-            readiness: 'operational',
-            summary: `LLM Model: ${override.modelId} (${override.providerId}) - In: $${cost.input}/1M, Out: $${cost.output}/1M${cacheDesc} [Custom Override]`,
-            configSchema: {
-              type: 'object',
-              properties: {
-                inputPerMillionUsd: { type: 'number', description: 'Input token rate per million USD' },
-                outputPerMillionUsd: { type: 'number', description: 'Output token rate per million USD' },
-                cacheReadPerMillionUsd: { type: 'number', description: 'Optional cache read token rate per million USD' },
-                contextWindowTokens: { type: 'number', description: 'Optional maximum context window in tokens' },
-              },
-            },
-            metadata: {
-              modelId: override.modelId,
-              modelName: override.modelId,
-              providerId: override.providerId,
-              providerName: override.providerId,
-              cost,
-              limit: override.contextWindowTokens ? { context: override.contextWindowTokens, output: 16384 } : undefined,
-              isFree,
-              isUnmetered: false,
-              hasOverride: true,
-              notes: override.notes,
-            },
-          });
-        }
-      }
-    } catch (err: unknown) {
-      logger.warn('[SystemIntrospectionService] Failed to introspect models', {
         error: asErrorLike(err).message,
       });
     }
@@ -797,24 +550,7 @@ export class SystemIntrospectionService {
       }
     }
     if (filter?.targetId) {
-      const target = filter.targetId.trim().toLowerCase();
-      resources = resources.filter((r) => {
-        const idLower = r.id.toLowerCase();
-        if (idLower === target) return true;
-        if (idLower === `model:${target}` || idLower === `grant:${target}` || idLower === `task_route:${target}`) return true;
-        if (r.category === 'model') {
-          const modelId = typeof r.metadata?.modelId === 'string' ? r.metadata.modelId.toLowerCase() : '';
-          const providerId = typeof r.metadata?.providerId === 'string' ? r.metadata.providerId.toLowerCase() : '';
-          return (
-            modelId === target ||
-            `${providerId}/${modelId}` === target ||
-            `model:${providerId}/${modelId}` === target ||
-            idLower.endsWith(`/${target}`) ||
-            idLower.endsWith(`:${target}`)
-          );
-        }
-        return false;
-      });
+      resources = resources.filter((r) => r.id === filter.targetId);
     }
     if (filter?.state) {
       resources = resources.filter((r) => r.readiness === filter.state);

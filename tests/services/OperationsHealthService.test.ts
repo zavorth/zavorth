@@ -296,6 +296,7 @@ describe('OperationsHealthService', () => {
         baseUrl: 'http://127.0.0.1:4747',
         requiresPassword: true,
         startedSidecar: true,
+        activatedRemoteMode: true,
         note: 'Mobile access granted.',
       }),
       'utf8',

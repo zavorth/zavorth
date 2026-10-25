@@ -3,7 +3,13 @@ import type { Extension } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 
-interface EditorPalette {
+// GitHub "default" palettes, mirroring the read view's Shiki themes
+// (`github-light-default` / `github-dark-default`) so the spot editor matches
+// the preview it replaces. These are token *colors*; CodeMirror tokenizes with
+// Lezer rather than Shiki's TextMate grammars, so it's a palette match rather
+// than a byte-identical one — close enough that switching in/out of edit mode
+// doesn't recolor the file.
+interface GithubPalette {
   comment: string
   constant: string
   entity: string
@@ -15,7 +21,7 @@ interface EditorPalette {
   type: string
 }
 
-const DARK_PALETTE: EditorPalette = {
+const DARK: GithubPalette = {
   comment: '#8b949e',
   constant: '#79c0ff',
   entity: '#d2a8ff',
@@ -27,7 +33,7 @@ const DARK_PALETTE: EditorPalette = {
   type: '#ffa657'
 }
 
-const LIGHT_PALETTE: EditorPalette = {
+const LIGHT: GithubPalette = {
   comment: '#6e7781',
   constant: '#0550ae',
   entity: '#8250df',
@@ -39,7 +45,7 @@ const LIGHT_PALETTE: EditorPalette = {
   type: '#953800'
 }
 
-function createSyntaxHighlightingStyle(p: EditorPalette): HighlightStyle {
+function makeHighlightStyle(p: GithubPalette): HighlightStyle {
   return HighlightStyle.define([
     { color: p.keyword, tag: [t.keyword, t.modifier, t.controlKeyword, t.operatorKeyword, t.moduleKeyword] },
     { color: p.string, tag: [t.string, t.special(t.string), t.attributeValue] },
@@ -70,25 +76,29 @@ function createSyntaxHighlightingStyle(p: EditorPalette): HighlightStyle {
   ])
 }
 
-const DARK_HIGHLIGHT_STYLE = createSyntaxHighlightingStyle(DARK_PALETTE)
-const LIGHT_HIGHLIGHT_STYLE = createSyntaxHighlightingStyle(LIGHT_PALETTE)
+const DARK_STYLE = makeHighlightStyle(DARK)
+const LIGHT_STYLE = makeHighlightStyle(LIGHT)
 
-export function githubEditorTheme(isDark: boolean): Extension {
-  const palette = isDark ? DARK_PALETTE : LIGHT_PALETTE
+// Editor chrome (caret, selection, active line, gutters) on a transparent
+// background so the pane surface shows through, paired with the matching
+// GitHub highlight style.
+export function githubEditorTheme(dark: boolean): Extension {
+  const p = dark ? DARK : LIGHT
 
   return [
     EditorView.theme(
       {
-        '&': { backgroundColor: 'transparent', color: palette.fg },
+        '&': { backgroundColor: 'transparent', color: p.fg },
         '&.cm-focused .cm-selectionBackground, .cm-content ::selection, .cm-selectionBackground': {
-          backgroundColor: isDark ? 'rgba(56,139,253,0.25)' : 'rgba(84,174,255,0.28)'
+          backgroundColor: dark ? 'rgba(56,139,253,0.25)' : 'rgba(84,174,255,0.28)'
         },
-        '.cm-content': { caretColor: palette.fg },
-        '.cm-cursor, .cm-dropCursor': { borderLeftColor: palette.fg },
+        // Match the read view's gutter: dim, right-aligned line numbers.
+        '.cm-content': { caretColor: p.fg },
+        '.cm-cursor, .cm-dropCursor': { borderLeftColor: p.fg },
         '.cm-gutters': { backgroundColor: 'transparent', border: 'none' }
       },
-      { dark: isDark }
+      { dark }
     ),
-    syntaxHighlighting(isDark ? DARK_HIGHLIGHT_STYLE : LIGHT_HIGHLIGHT_STYLE)
+    syntaxHighlighting(dark ? DARK_STYLE : LIGHT_STYLE)
   ]
 }

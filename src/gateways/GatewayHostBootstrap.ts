@@ -1,8 +1,8 @@
 import { CanonicalPublicApiService } from '../api/public/CanonicalPublicApiService.js';
 import { PublicApiRouter } from '../api/public/PublicApiRouter.js';
 import { configureCanonicalPublicApi } from '../api/public/endpoints.js';
-import { CliChannelAdapter } from '../domain/channels/infrastructure/adapters/CliChannelAdapter.js';
-import { WebChannelAdapter } from '../domain/channels/infrastructure/adapters/WebChannelAdapter.js';
+import { CliChannelAdapter } from './channels/cli/CliChannelAdapter.js';
+import { WebChannelAdapter } from './channels/web/WebChannelAdapter.js';
 import { GatewayHostService, type GatewayHostOptions } from './core/GatewayHostService.js';
 import { GatewayRuntime } from './core/GatewayRuntime.js';
 import { asErrorLike } from '../utils/errorLike.js';

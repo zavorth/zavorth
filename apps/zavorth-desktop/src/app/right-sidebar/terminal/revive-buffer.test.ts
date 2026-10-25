@@ -1,11 +1,8 @@
-/**
- * Test suite: ReviveBuffer
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { cleanReviveSnapshot, isIdlePromptOnly, parseOscCwd } from './use-terminal-session'
 
+// A default-PowerShell idle prompt: no blank-line separator before it.
 const PS_PROMPT = 'PS C:\\Users\\Aleksandr>'
 
 describe('isIdlePromptOnly', () => {
@@ -22,7 +19,7 @@ describe('isIdlePromptOnly', () => {
     expect(isIdlePromptOnly([PS_PROMPT, PS_PROMPT, PS_PROMPT].join('\r\n'))).toBe(true)
   })
 
-  it('disregards blank gaps between repeated prompts (the "gapped" variant)', () => {
+  it('ignores blank gaps between repeated prompts (the "gapped" variant)', () => {
     expect(isIdlePromptOnly([PS_PROMPT, '', '', PS_PROMPT].join('\r\n'))).toBe(true)
   })
 
@@ -36,25 +33,27 @@ describe('isIdlePromptOnly', () => {
 })
 
 describe('cleanReviveSnapshot', () => {
-  it('discards a spaced trailing prompt block after a blank separator (starship)', () => {
+  it('drops a spaced trailing prompt block after a blank separator (starship)', () => {
     const snapshot = ['echo hi', 'hi', '', PS_PROMPT].join('\r\n')
 
     expect(cleanReviveSnapshot(snapshot)).toBe('echo hi\r\nhi')
   })
 
-  it('discards a multi-line prompt block after a blank separator (powerline)', () => {
+  it('drops a multi-line prompt block after a blank separator (powerline)', () => {
     const snapshot = ['work', '', '┌─ user@host ~/project', '└─$'].join('\r\n')
 
     expect(cleanReviveSnapshot(snapshot)).toBe('work')
   })
 
-  it('discards a single-line trailing prompt with no preceding blank line (PowerShell)', () => {
+  it('drops a single-line trailing prompt with no preceding blank line (PowerShell)', () => {
+    // Default PowerShell prints no blank line before its prompt; the fresh shell
+    // reprints it on boot, so the redundant idle prompt must be trimmed here.
     const snapshot = ['echo hi', 'hi', PS_PROMPT].join('\r\n')
 
     expect(cleanReviveSnapshot(snapshot)).toBe('echo hi\r\nhi')
   })
 
-  it('keeps command output and discards only the trailing prompt on a long history', () => {
+  it('keeps command output and drops only the trailing prompt on a long history', () => {
     const history = ['cmd1', 'out1', 'cmd2', 'out2']
     const snapshot = [...history, PS_PROMPT].join('\r\n')
 
@@ -66,7 +65,7 @@ describe('cleanReviveSnapshot', () => {
     expect(cleanReviveSnapshot([PS_PROMPT, '', ''].join('\r\n'))).toBe('')
   })
 
-  it('resolves empty for a blank-only buffer without throwing', () => {
+  it('returns empty for a blank-only buffer without throwing', () => {
     expect(cleanReviveSnapshot('')).toBe('')
     expect(cleanReviveSnapshot('\r\n  \r\n')).toBe('')
   })
@@ -81,7 +80,7 @@ describe('parseOscCwd', () => {
     expect(parseOscCwd(7, 'file:///C:/Users/Aleksandr/project')).toBe('C:/Users/Aleksandr/project')
   })
 
-  it('disregards non-file OSC 7 payloads', () => {
+  it('ignores non-file OSC 7 payloads', () => {
     expect(parseOscCwd(7, 'https://example.com')).toBeNull()
     expect(parseOscCwd(7, '')).toBeNull()
   })
@@ -91,7 +90,7 @@ describe('parseOscCwd', () => {
     expect(parseOscCwd(9, '9;/home/al/src')).toBe('/home/al/src')
   })
 
-  it('disregards OSC 9 sub-commands other than 9;<path> (e.g. progress)', () => {
+  it('ignores OSC 9 sub-commands other than 9;<path> (e.g. progress)', () => {
     expect(parseOscCwd(9, '4;3')).toBeNull()
     expect(parseOscCwd(9, 'some notification')).toBeNull()
   })

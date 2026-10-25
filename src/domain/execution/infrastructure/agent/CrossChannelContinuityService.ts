@@ -1,4 +1,4 @@
-import { normalizeChannelId } from '../../../../domain/channels/domain/normalizeChannelId.js';
+import { normalizeChannelId } from '../../../../channels/normalizeChannelId.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { queryUniversalAgentRuns } from './flows/RunObservatory.js';
 import type {

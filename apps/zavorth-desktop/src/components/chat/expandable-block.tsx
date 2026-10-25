@@ -6,47 +6,59 @@ import { useResizeObserver } from '@/hooks/use-resize-observer'
 import { ChevronDown } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
-export interface ExpandableBlockProps {
+interface ExpandableBlockProps {
   children: ReactNode
   className?: string
 }
 
 export function ExpandableBlock({ children, className }: ExpandableBlockProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [isExpanded, setIsExpanded] = useState(false)
-  const [hasOverflow, setHasOverflow] = useState(false)
+  const innerRef = useRef<HTMLDivElement>(null)
+  const [expanded, setExpanded] = useState(false)
+  const [overflowing, setOverflowing] = useState(false)
 
-  const handleResize = useCallback(() => {
-    const el = containerRef.current
+  // Measure inside ResizeObserver timing only (layout is clean there). A
+  // synchronous mount-time scrollHeight read forces a reflow per instance,
+  // and a tool-heavy transcript mounts dozens of these on a session switch.
+  const measure = useCallback(() => {
+    const el = innerRef.current
+
     if (el) {
-      setHasOverflow(el.scrollHeight > 121)
+      setOverflowing(el.scrollHeight > 121)
     }
   }, [])
 
-  useResizeObserver(handleResize, containerRef)
+  useResizeObserver(measure, innerRef)
 
   return (
     <div className="relative">
       <div
         className={cn(
+          // `scrollbar-overlay` opts out of the app-wide classic thin gutters so
+          // this scroller keeps platform overlay bars (no always-on track).
           'scrollbar-overlay overflow-y-auto overflow-x-auto',
-          isExpanded ? 'max-h-[40dvh]' : 'max-h-[7.5rem]',
+          expanded ? 'max-h-[40dvh]' : 'max-h-[7.5rem]',
           className
         )}
-        ref={containerRef}
+        ref={innerRef}
       >
         {children}
       </div>
-      {hasOverflow && (
+      {overflowing && (
+        // The fade is a pure overflow cue and must not intercept pointer events:
+        // it spans the full bottom edge (over the horizontal scrollbar of a wide
+        // code block AND the block's last line), so making it clickable killed
+        // both sideways scrolling and text selection. Keep the fade
+        // `pointer-events-none` and pin the only clickable target — a compact
+        // toggle — to the right edge, clear of the draggable scrollbar track.
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-7 justify-end bg-linear-to-t from-[var(--expandable-fade-from,var(--ui-chat-surface-background))] to-transparent">
           <button
-            aria-expanded={isExpanded}
-            aria-label={isExpanded ? 'Collapse' : 'Expand'}
+            aria-expanded={expanded}
+            aria-label={expanded ? 'Collapse' : 'Expand'}
             className="pointer-events-auto flex h-7 w-9 cursor-pointer items-end justify-center pb-1 text-muted-foreground/70 transition-colors hover:text-foreground"
-            onClick={() => setIsExpanded(prev => !prev)}
+            onClick={() => setExpanded(v => !v)}
             type="button"
           >
-            <ChevronDown className={cn('size-3.5 transition-transform', isExpanded && 'rotate-180')} />
+            <ChevronDown className={cn('size-3.5 transition-transform', expanded && 'rotate-180')} />
           </button>
         </div>
       )}

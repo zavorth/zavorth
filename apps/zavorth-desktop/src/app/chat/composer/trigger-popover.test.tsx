@@ -1,7 +1,3 @@
-/**
- * Test suite: TriggerPopover
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -67,7 +63,7 @@ afterEach(() => {
 })
 
 describe('ComposerTriggerPopover i18n', () => {
-  it('mounts and displays localized empty lookup copy for @ references', () => {
+  it('renders localized empty lookup copy for @ references', () => {
     const { container } = renderPopover('@')
 
     expect(screen.getByText('没有匹配项。')).toBeTruthy()
@@ -77,13 +73,15 @@ describe('ComposerTriggerPopover i18n', () => {
     expect(container.textContent).toContain('@folder:')
   })
 
-  it('mounts and displays localized loading copy for slash commands', () => {
+  it('renders localized loading copy for slash commands', () => {
     renderPopover('/', true)
 
+    // While loading the popover shows only the spinner + loading copy — the
+    // `/help` empty-state hint is reserved for the resolved (not-loading) state.
     expect(screen.getByText('查找中…')).toBeTruthy()
   })
 
-  it('mounts and displays the slash empty-state hint when not loading', () => {
+  it('renders the slash empty-state hint when not loading', () => {
     const { container } = renderPopover('/')
 
     expect(screen.getByText('没有匹配项。')).toBeTruthy()

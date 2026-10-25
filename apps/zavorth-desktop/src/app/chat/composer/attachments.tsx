@@ -35,17 +35,11 @@ export function AttachmentList({
   )
 }
 
-function AttachmentPill({
-  attachment,
-  onRemove
-}: {
-  attachment: ComposerAttachment
-  onRemove?: (id: string) => void
-}) {
+function AttachmentPill({ attachment, onRemove }: { attachment: ComposerAttachment; onRemove?: (id: string) => void }) {
   const { t } = useI18n()
-  const composerLocale = t.composer
+  const c = t.composer
 
-  const AttachmentIcon = {
+  const Icon = {
     file: FileText,
     folder: FolderOpen,
     image: ImageIcon,
@@ -54,95 +48,101 @@ function AttachmentPill({
     url: Link
   }[attachment.kind]
 
-  const activeCwd = useStore(useSessionView().$cwd)
-  const isUploadInProgress = attachment.uploadState === 'uploading'
-  const hasUploadFailure = attachment.uploadState === 'error'
+  // The tile's cwd when this pill lives in a tile composer, not the primary's:
+  // a relative attachment path has to resolve against its own session's root.
+  const cwd = useStore(useSessionView().$cwd)
+  const isUploading = attachment.uploadState === 'uploading'
+  const hasUploadError = attachment.uploadState === 'error'
 
-  const canBePreviewed =
-    attachment.kind !== 'folder' &&
-    attachment.kind !== 'terminal' &&
-    attachment.kind !== 'review' &&
-    !isUploadInProgress
+  // A review card's detail is its resolved-comment JSON, not a previewable
+  // path — clicking it should do nothing rather than toast a bogus failure.
+  const canPreview =
+    attachment.kind !== 'folder' && attachment.kind !== 'terminal' && attachment.kind !== 'review' && !isUploading
 
-  const secondaryDetailText =
+  const detail =
     attachment.kind !== 'review' && attachment.detail && attachment.detail !== attachment.label
       ? attachment.detail
       : undefined
 
-  const [activeImageDataUrl, setActiveImageDataUrl] = useState<string>()
-  const resolvedLightboxSource =
-    attachment.kind === 'image' && !isUploadInProgress
-      ? attachment.previewUrl || activeImageDataUrl
-      : undefined
-  const [isLightboxOpen, setIsLightboxOpen] = useState(false)
-  const { download, saving } = useImageDownload(resolvedLightboxSource)
+  // Keep full image bytes out of composer state. New chips read their path only
+  // when clicked; previewUrl remains a compatibility fallback for older drafts.
+  const [loadedImageSrc, setLoadedImageSrc] = useState<string>()
+  const lightboxSrc = attachment.kind === 'image' && !isUploading ? attachment.previewUrl || loadedImageSrc : undefined
+  const [lightboxOpen, setLightboxOpen] = useState(false)
+  const { download, saving } = useImageDownload(lightboxSrc)
 
-  async function handleOpenAttachment() {
-    if (!canBePreviewed) {
+  async function openAttachment() {
+    if (!canPreview) {
       return
     }
 
     if (attachment.kind === 'image') {
       try {
-        let imageSource = resolvedLightboxSource || ''
+        let source = lightboxSrc || ''
 
-        if (!imageSource) {
-          const candidatePaths = [attachment.path, attachment.detail].filter(
-            (candidatePath, idx, list): candidatePath is string =>
-              Boolean(candidatePath) && list.indexOf(candidatePath) === idx
+        // Upload may replace `path` with a gateway-side staged path while
+        // `detail` still carries the original host path. If submit then fails,
+        // keep the surviving chip previewable across split-filesystem setups.
+        if (!source) {
+          const paths = [attachment.path, attachment.detail].filter(
+            (path, index, candidates): path is string => Boolean(path) && candidates.indexOf(path) === index
           )
 
-          let recordedError: unknown
+          let lastError: unknown
 
-          for (const targetPath of candidatePaths) {
+          for (const path of paths) {
             try {
-              imageSource = await readDesktopFileDataUrlLocalFirst(targetPath)
-              if (imageSource) {
+              source = await readDesktopFileDataUrlLocalFirst(path)
+
+              if (source) {
                 break
               }
-            } catch (err) {
-              recordedError = err
+            } catch (error) {
+              lastError = error
             }
           }
 
-          if (!imageSource && recordedError) {
-            throw recordedError
+          if (!source && lastError) {
+            throw lastError
           }
         }
 
-        if (!imageSource) {
-          throw new Error(composerLocale.couldNotPreview(attachment.label))
+        if (!source) {
+          throw new Error(c.couldNotPreview(attachment.label))
         }
 
-        setActiveImageDataUrl(imageSource)
-        setIsLightboxOpen(true)
-      } catch (err) {
-        notifyError(err, composerLocale.previewUnavailable)
+        setLoadedImageSrc(source)
+        setLightboxOpen(true)
+      } catch (error) {
+        notifyError(error, c.previewUnavailable)
       }
+
       return
     }
 
-    const uncleanedTarget =
+    const rawTarget =
       attachment.path ||
       attachment.detail ||
       attachment.refText?.replace(/^@(file|image|url):/, '') ||
       attachment.label ||
       ''
 
-    const normalizedTarget = uncleanedTarget.replace(/^`|`$/g, '')
-    if (!normalizedTarget) {
+    const target = rawTarget.replace(/^`|`$/g, '')
+
+    if (!target) {
       return
     }
 
     try {
-      const targetPreview = await normalizeOrLocalPreviewTarget(normalizedTarget, activeCwd || undefined)
-      if (!targetPreview) {
-        throw new Error(composerLocale.couldNotPreview(attachment.label))
+      const preview = await normalizeOrLocalPreviewTarget(target, cwd || undefined)
+
+      if (!preview) {
+        throw new Error(c.couldNotPreview(attachment.label))
       }
 
-      openPreview(targetPreview, 'manual')
-    } catch (err) {
-      notifyError(err, composerLocale.previewUnavailable)
+      openPreview(preview, 'manual')
+    } catch (error) {
+      notifyError(error, c.previewUnavailable)
     }
   }
 
@@ -151,16 +151,16 @@ function AttachmentPill({
       <Tip label={attachment.path || attachment.detail || attachment.label}>
         <div className="group/attachment relative min-w-0 shrink-0">
           <button
-            aria-busy={isUploadInProgress || undefined}
-            aria-label={canBePreviewed ? composerLocale.previewLabel(attachment.label) : attachment.label}
+            aria-busy={isUploading || undefined}
+            aria-label={canPreview ? c.previewLabel(attachment.label) : attachment.label}
             className={cn(
               'flex max-w-56 items-center gap-2 rounded-2xl border bg-background/50 px-2 py-1.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-colors disabled:cursor-default',
-              hasUploadFailure
+              hasUploadError
                 ? 'border-destructive/45 hover:border-destructive/60'
                 : 'border-border/60 hover:border-primary/35 hover:bg-accent/45'
             )}
-            disabled={!canBePreviewed}
-            onClick={() => void handleOpenAttachment()}
+            disabled={!canPreview}
+            onClick={() => void openAttachment()}
             type="button"
           >
             <span className="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg border border-border/55 bg-muted/35 text-muted-foreground">
@@ -172,14 +172,14 @@ function AttachmentPill({
                   src={attachment.thumbnailUrl ?? attachment.previewUrl}
                 />
               ) : (
-                <AttachmentIcon className="size-3.5" />
+                <Icon className="size-3.5" />
               )}
-              {isUploadInProgress && (
+              {isUploading && (
                 <span className="absolute inset-0 grid place-items-center bg-background/60 backdrop-blur-[1px]">
                   <Loader2 className="size-3.5 animate-spin text-foreground/75" />
                 </span>
               )}
-              {hasUploadFailure && (
+              {hasUploadError && (
                 <span className="absolute inset-0 grid place-items-center bg-destructive/15">
                   <AlertCircle className="size-3.5 text-destructive" />
                 </span>
@@ -189,21 +189,21 @@ function AttachmentPill({
               <span className="block truncate text-[0.72rem] font-medium leading-4 text-foreground/90">
                 {attachment.label}
               </span>
-              {secondaryDetailText && (
+              {detail && (
                 <span
                   className={cn(
                     'block truncate text-[0.62rem] leading-3.5',
-                    hasUploadFailure ? 'text-destructive/80' : 'text-muted-foreground/65'
+                    hasUploadError ? 'text-destructive/80' : 'text-muted-foreground/65'
                   )}
                 >
-                  {secondaryDetailText}
+                  {detail}
                 </span>
               )}
             </span>
           </button>
           {onRemove && (
             <button
-              aria-label={composerLocale.removeAttachment(attachment.label)}
+              aria-label={c.removeAttachment(attachment.label)}
               className="absolute -right-1 -top-1 grid size-3.5 place-items-center rounded-full border border-border/70 bg-background text-muted-foreground opacity-0 shadow-xs transition hover:bg-accent hover:text-foreground group-hover/attachment:opacity-100 focus-visible:opacity-100"
               onClick={() => onRemove(attachment.id)}
               type="button"
@@ -213,20 +213,21 @@ function AttachmentPill({
           )}
         </div>
       </Tip>
-      {resolvedLightboxSource && (
+      {lightboxSrc && (
         <ImageLightbox
           alt={attachment.label}
           copy={t.desktop}
           onClick={download}
           onOpenChange={open => {
-            setIsLightboxOpen(open)
+            setLightboxOpen(open)
+
             if (!open && !attachment.previewUrl) {
-              setActiveImageDataUrl(undefined)
+              setLoadedImageSrc(undefined)
             }
           }}
-          open={isLightboxOpen}
+          open={lightboxOpen}
           saving={saving}
-          src={resolvedLightboxSource}
+          src={lightboxSrc}
         />
       )}
     </>

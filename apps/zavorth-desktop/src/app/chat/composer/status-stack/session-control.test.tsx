@@ -1,7 +1,3 @@
-/**
- * Test suite: SessionControl
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -159,6 +155,8 @@ describe('ComposerStatusStack session-control UI', () => {
     clearQueuedPrompts('stored-1')
   })
 
+  // 1. initial structured hydration on mount; old-gateway/legacy goal remains until supported
+  // 1. initial structured hydration on mount; old-gateway/legacy goal remains until supported
   it('calls refreshSessionControl on mount and keeps legacy goal while capability is unknown/unsupported', () => {
     $goalsBySession.set({
       [SID]: { status: 'active', title: 'Legacy Goal Title', updatedAt: Date.now() }
@@ -171,10 +169,12 @@ describe('ComposerStatusStack session-control UI', () => {
 
     expect(mockRefreshSessionControl).toHaveBeenCalledWith(SID)
     expect(mockRefreshSessionGoal).not.toHaveBeenCalled()
+    // Legacy goal remains available while capability is unknown.
     fireEvent.click(screen.getByRole('button', { name: /Goal active/ }))
     expect(screen.getByText('Legacy Goal Title')).toBeTruthy()
   })
 
+  // 2. supported structured goal replaces, not duplicates, legacy goal
   it('replaces legacy goal when structured session control is supported without duplication', () => {
     $goalsBySession.set({
       [SID]: { status: 'active', title: 'Legacy Goal Title', updatedAt: Date.now() }
@@ -193,6 +193,7 @@ describe('ComposerStatusStack session-control UI', () => {
     expect(screen.queryByText('Legacy Goal Title')).toBeNull()
   })
 
+  // 11. loop pause/resume/stop calls exact action
   it('calls loop.pause when pause loop is clicked', async () => {
     mockRunSessionControlAction.mockResolvedValue({
       type: 'exec',
@@ -224,7 +225,8 @@ describe('ComposerStatusStack session-control UI', () => {
     })
   })
 
-  it("displays a precise live countdown and makes an overdue heartbeat's idle wait explicit", () => {
+  // 12. heartbeat interval/next/fire count and controls
+  it("shows a precise live countdown and makes an overdue heartbeat's idle wait explicit", () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(1_700_000_030_000))
 
@@ -258,6 +260,7 @@ describe('ComposerStatusStack session-control UI', () => {
     }
   })
 
+  // 13. action rejection produces alert/live feedback
   it('displays an alert role when action rejects', async () => {
     mockRunSessionControlAction.mockRejectedValue(new Error('Gateway rejected mutation'))
 
@@ -281,6 +284,7 @@ describe('ComposerStatusStack session-control UI', () => {
     expect(alert.textContent).toContain('Gateway rejected mutation')
   })
 
+  // 14. send dispatch submits exact hidden continuation via ChatBar callback and never calls a text slash path
   it('submits hidden continuation on send dispatch through onSubmit callback', async () => {
     const onSubmit = vi.fn().mockResolvedValue(true)
 
@@ -316,7 +320,8 @@ describe('ComposerStatusStack session-control UI', () => {
     })
   })
 
-  it('reports continuation failure when onSubmit resolves false or is missing', async () => {
+  // 21. continuation failure when onSubmit returns false
+  it('reports continuation failure when onSubmit returns false or is missing', async () => {
     const onSubmit = vi.fn().mockResolvedValue(false)
 
     mockRunSessionControlAction.mockResolvedValue({

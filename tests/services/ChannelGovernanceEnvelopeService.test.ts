@@ -1,5 +1,5 @@
 import { ChannelGovernanceEnvelopeService } from '../../src/domain/channels/application/policies/ChannelGovernanceEnvelopeService.js';
-import type { CanonicalChannelInboundMessage } from '../../src/domain/channels/domain/contracts/ChannelMessageContract.js';
+import type { CanonicalChannelInboundMessage } from '../../src/channels/contracts/ChannelMessageContract.js';
 
 describe('ChannelGovernanceEnvelopeService', () => {
   const service = new ChannelGovernanceEnvelopeService({

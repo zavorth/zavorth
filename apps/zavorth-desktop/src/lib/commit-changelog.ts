@@ -1,3 +1,15 @@
+/**
+ * Tiny user-facing changelog builder. Takes a list of raw commit summaries,
+ * parses the Conventional Commits 1.0 header (`type(scope)!: subject`),
+ * filters internal noise (chore/ci/docs/...), and groups the rest into
+ * friendly buckets for end users (What's new, Fixed, Faster, Improved).
+ *
+ * Inlined (rather than depending on `conventional-commits-parser`) because
+ * that package's index re-exports a Node `stream` helper which won't load
+ * in the sandboxed Electron renderer, and its actual parse logic for the
+ * header is a small regex.
+ */
+
 import { capitalize } from '@/lib/text'
 
 export type CommitGroupId = 'new' | 'fixed' | 'faster' | 'improved' | 'other'
@@ -9,8 +21,8 @@ export interface CommitGroup {
 }
 
 export interface ParsedCommit {
-  type: string | null
-  scope: string | null
+  type: null | string
+  scope: null | string
   breaking: boolean
   subject: string
 }
@@ -25,7 +37,7 @@ interface BuildOptions {
   maxTotal?: number
 }
 
-const METADATA_BY_GROUP: Record<CommitGroupId, { label: string; order: number }> = {
+const GROUP_META: Record<CommitGroupId, { label: string; order: number }> = {
   new: { label: "What's new", order: 0 },
   fixed: { label: 'Fixed', order: 1 },
   faster: { label: 'Faster', order: 2 },
@@ -33,22 +45,22 @@ const METADATA_BY_GROUP: Record<CommitGroupId, { label: string; order: number }>
   other: { label: 'Other improvements', order: 4 }
 }
 
-const TYPE_MAPPINGS: Record<string, CommitGroupId> = {
-  a11y: 'improved',
-  bugfix: 'fixed',
+const TYPE_TO_GROUP: Record<string, CommitGroupId> = {
   feat: 'new',
   feature: 'new',
   fix: 'fixed',
+  bugfix: 'fixed',
   hotfix: 'fixed',
+  revert: 'fixed',
   perf: 'faster',
   performance: 'faster',
   refactor: 'improved',
-  revert: 'fixed',
+  a11y: 'improved',
   ui: 'improved',
   ux: 'improved'
 }
 
-const IGNORED_COMMIT_TYPES = new Set([
+const HIDDEN_TYPES = new Set([
   'build',
   'chore',
   'ci',
@@ -64,25 +76,22 @@ const IGNORED_COMMIT_TYPES = new Set([
   'wip'
 ])
 
-const DEFAULT_FALLBACK_GROUP: CommitGroup = {
-  id: 'other',
-  items: ['Improvements and fixes'],
-  label: 'In this update'
-}
+const FALLBACK_GROUP: CommitGroup = { id: 'other', items: ['Improvements and fixes'], label: 'In this update' }
 
-const CONVENTIONAL_PATTERN = /^(?<type>[a-zA-Z][a-zA-Z0-9_-]*)(?:\((?<scope>[^)]+)\))?(?<bang>!)?:\s+(?<subject>.+)$/
+const CONVENTIONAL_HEADER = /^(?<type>[a-zA-Z][a-zA-Z0-9_-]*)(?:\((?<scope>[^)]+)\))?(?<bang>!)?:\s+(?<subject>.+)$/
 
-export function parseCommitHeader(rawLine: string): ParsedCommit {
-  const line = (rawLine ?? '').split(/\r?\n/, 1)[0].trim()
+/** Parse a single commit header line per Conventional Commits 1.0. */
+export function parseCommitHeader(raw: string): ParsedCommit {
+  const header = (raw ?? '').split(/\r?\n/, 1)[0].trim()
 
-  if (!line) {
+  if (!header) {
     return { breaking: false, scope: null, subject: '', type: null }
   }
 
-  const match = CONVENTIONAL_PATTERN.exec(line)
+  const match = CONVENTIONAL_HEADER.exec(header)
 
   if (!match?.groups) {
-    return { breaking: false, scope: null, subject: line, type: null }
+    return { breaking: false, scope: null, subject: header, type: null }
   }
 
   return {
@@ -93,81 +102,78 @@ export function parseCommitHeader(rawLine: string): ParsedCommit {
   }
 }
 
-function normalizeCommitSubject(subject: string): string {
-  const trimmed = subject
+function tidySubject(subject: string): string {
+  const cleaned = subject
     .replace(/\s+/g, ' ')
     .replace(/[.;,\s]+$/, '')
     .trim()
 
-  if (!trimmed) {
-    return trimmed
+  if (!cleaned) {
+    return cleaned
   }
 
-  return capitalize(trimmed)
+  return capitalize(cleaned)
 }
 
+/**
+ * Build a small grouped changelog from a list of raw commits.
+ * Always returns at least one group; falls back to a neutral placeholder
+ * when every commit was filtered or unparseable.
+ */
 export function buildCommitChangelog(
   commits: readonly CommitChangelogInput[] | undefined,
   options: BuildOptions = {}
 ): CommitGroup[] {
   const { maxGroups = 3, maxPerGroup = 4, maxTotal = 6 } = options
-  const groupedBuckets = new Map<CommitGroupId, string[]>()
-  const trackedSubjects = new Set<string>()
-  let emittedCount = 0
+  const groups = new Map<CommitGroupId, string[]>()
+  const seen = new Set<string>()
+  let total = 0
 
-  for (const item of commits ?? []) {
-    if (emittedCount >= maxTotal) {
+  for (const commit of commits ?? []) {
+    if (total >= maxTotal) {
       break
     }
 
-    const parsed = parseCommitHeader(item.summary ?? '')
+    const parsed = parseCommitHeader(commit.summary ?? '')
 
-    if (parsed.type && IGNORED_COMMIT_TYPES.has(parsed.type)) {
+    if (parsed.type && HIDDEN_TYPES.has(parsed.type)) {
       continue
     }
 
-    const groupId: CommitGroupId = parsed.type ? (TYPE_MAPPINGS[parsed.type] ?? 'other') : 'other'
-    const subject = normalizeCommitSubject(parsed.subject)
+    const groupId: CommitGroupId = parsed.type ? (TYPE_TO_GROUP[parsed.type] ?? 'other') : 'other'
+    const subject = tidySubject(parsed.subject)
 
     if (!subject) {
       continue
     }
 
-    const deduplicationKey = subject.toLowerCase()
+    const dedupeKey = subject.toLowerCase()
 
-    if (trackedSubjects.has(deduplicationKey)) {
+    if (seen.has(dedupeKey)) {
       continue
     }
 
-    let bucket = groupedBuckets.get(groupId)
-    if (!bucket) {
-      bucket = []
-      groupedBuckets.set(groupId, bucket)
-    }
+    const bucket = groups.get(groupId) ?? []
 
     if (bucket.length >= maxPerGroup) {
       continue
     }
 
     bucket.push(subject)
-    trackedSubjects.add(deduplicationKey)
-    emittedCount += 1
+    groups.set(groupId, bucket)
+    seen.add(dedupeKey)
+    total += 1
   }
 
-  const finalGroups = Array.from(groupedBuckets.entries())
-    .map(([id, items]) => ({
-      id,
-      items,
-      label: METADATA_BY_GROUP[id].label,
-      order: METADATA_BY_GROUP[id].order
-    }))
+  const result = Array.from(groups.entries())
+    .map(([id, items]) => ({ id, items, label: GROUP_META[id].label, order: GROUP_META[id].order }))
     .sort((a, b) => a.order - b.order)
     .slice(0, maxGroups)
     .map(({ id, items, label }): CommitGroup => ({ id, items, label }))
 
-  if (finalGroups.length === 0) {
-    return [DEFAULT_FALLBACK_GROUP]
+  if (result.length === 0) {
+    return [FALLBACK_GROUP]
   }
 
-  return finalGroups
+  return result
 }

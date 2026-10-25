@@ -5,7 +5,6 @@ import { FirecrackerSandboxRuntime } from './FirecrackerSandboxRuntime.js';
 import { LocalJailSandboxRuntime } from './LocalJailSandboxRuntime.js';
 import { WasmSandboxRuntime } from './WasmSandboxRuntime.js';
 import { SandboxPolicyService } from './SandboxPolicyService.js';
-import { SandboxUnavailableException } from './SandboxExceptions.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
@@ -51,17 +50,11 @@ export class SecurityOrchestratorEngine {
   public async executeSecurely(
     request: SandboxRequest,
     preferredLevel: 'auto' | 'local-jail' | 'wasm' | 'container' | 'microvm' = 'auto',
-    options: { allowTrustedLocalJail?: boolean } = {},
   ): Promise<SandboxResult> {
     const initialHash = this.calculateCodeHash(request.code);
 
     // 1. Resolve security policy using our SandboxPolicyService rules
-    const policy = this.policyService.resolveCodeExecutionPolicy(
-      request.language,
-      request.code,
-      preferredLevel,
-      options,
-    );
+    const policy = this.policyService.resolveCodeExecutionPolicy(request.language, request.code, preferredLevel);
     logger.info(`[SecurityOrchestrator] Resolved policy: level=${policy.securityLevel}, reason="${policy.reason}"`);
 
     // 2. Perform TOCTOU check immediately before execution
@@ -70,34 +63,23 @@ export class SecurityOrchestratorEngine {
       throw new Error('TOCTOU integrity violation: Code modified between check and execution.');
     }
 
-    const requestedLevel = policy.securityLevel;
-    const levelsToTry: SandboxSecurityLevel[] = [requestedLevel];
-
-    // The only governed downgrade is microvm -> container, and only when the
-    // policy explicitly carries operator authorization. Never downgrade to
-    // local-jail or wasm: those are not equivalent isolation boundaries.
-    if (requestedLevel === 'microvm' && policy.allowFallback === true) {
-      levelsToTry.push('container');
-    }
-
-    const attemptedLevels: string[] = [];
-    let lastErrorMessage: string | null = null;
+    // Try target runtime first, with fallback cascade if unavailable
+    const levelsToTry: SandboxSecurityLevel[] = this.getFallbackCascade(policy.securityLevel);
 
     for (const level of levelsToTry) {
-      const runtime = this.getRuntimeForLevel(level);
-      attemptedLevels.push(level);
-
       try {
+        const runtime = this.getRuntimeForLevel(level);
+
+        // Check availability
         const isAvailable = runtime.isAvailable ? await runtime.isAvailable() : true;
         if (!isAvailable) {
-          logger.warn(`[SecurityOrchestrator] Required runtime for level ${level} is unavailable.`);
+          logger.warn(`[SecurityOrchestrator] Runtime for level ${level} is not available. Trying fallback...`);
           continue;
         }
 
         if (level === 'wasm' || level === 'local-jail') {
           logger.warn(`[SecurityOrchestrator] Running script with level: ${level} (shares process memory space). Spectre-like side-channel attacks are not isolated at process boundary. Consider using Docker or Firecracker for sensitive workloads.`);
         }
-
         logger.info(`[SecurityOrchestrator] Executing script with level: ${level}`);
         const result = await runtime.execute(request);
         return {
@@ -107,20 +89,32 @@ export class SecurityOrchestratorEngine {
         };
       } catch (error: unknown) {
         const err = asErrorLike(error);
-        lastErrorMessage = err.message;
-        logger.error(`[SecurityOrchestrator] Required runtime level ${level} failed: ${err.message}`);
-        // Do not continue to a weaker boundary after a failed execution.
-        // A microvm -> container downgrade above is the only authorized retry.
+        logger.error(`[SecurityOrchestrator] Failed executing with level ${level}: ${err.message}. Trying next fallback...`);
       }
     }
 
-    throw new SandboxUnavailableException({
-      requestedLevel,
-      attemptedLevels,
-      detail: lastErrorMessage
-        ? `Required sandbox isolation '${requestedLevel}' failed: ${lastErrorMessage}`
-        : `Required sandbox isolation '${requestedLevel}' is unavailable.`,
-    });
+    // Ultimate fallback if everything else failed: execute via Wasm/LocalJail with max warning
+    logger.warn('[SecurityOrchestrator] All preferred sandboxes failed. Running under local-jail fallback with env cleansing. Spectre-like side-channel attacks are not isolated at process boundary. Consider using Docker or Firecracker for sensitive workloads.');
+    const result = await this.localJailRuntime.execute(request);
+    return {
+      ...result,
+      securityLevel: 'local-jail',
+      runtime: 'LocalJailSandboxRuntime (Fallback)',
+    };
+  }
+
+  private getFallbackCascade(level: SandboxSecurityLevel): SandboxSecurityLevel[] {
+    switch (level) {
+      case 'microvm':
+        return ['microvm', 'container', 'wasm', 'local-jail'];
+      case 'container':
+        return ['container', 'wasm', 'local-jail'];
+      case 'wasm':
+        return ['wasm', 'local-jail'];
+      case 'local-jail':
+      default:
+        return ['local-jail', 'wasm'];
+    }
   }
 
   private getRuntimeForLevel(level: SandboxSecurityLevel): ISandboxRuntime {

@@ -1,3 +1,14 @@
+/**
+ * Curated brand glyphs for MCP server names — extracted from the mcp-tab's
+ * avatar (its `MCP_BRAND_ICONS`) the moment a second surface (the composer
+ * suggestion pills / inline setup card) needed the same identity ladder.
+ *
+ * This is the first rung only. Everything below it — the endpoint's own
+ * favicon, then the initial — lives in `components/ui/connector-logo`, which
+ * is what a surface should render when it wants a mark rather than a glyph.
+ * Either way we never ask a third-party favicon service: an MCP URL can be a
+ * private host, and that lookup would leak the hostname off-box.
+ */
 import {
   SiAirtable,
   SiAsana,
@@ -39,6 +50,9 @@ import type { ComponentType, SVGProps } from 'react'
 export interface McpBrand {
   Icon: ComponentType<SVGProps<SVGSVGElement>>
   color: string
+  /** The official mark is black/white (GitHub, Vercel, Notion): render it in
+   *  `currentColor` so it follows the theme instead of vanishing on dark. The
+   *  `color` stays for tint backgrounds (the avatar chip), never the glyph. */
   monochrome?: boolean
 }
 
@@ -52,6 +66,8 @@ export const MCP_BRAND_ICONS: Record<string, McpBrand> = {
   github: { Icon: SiGithub, color: '#181717', monochrome: true },
   gitlab: { Icon: SiGitlab, color: '#FC6D26' },
   gmail: { Icon: SiGmail, color: '#EA4335' },
+  // Gateway spelling (connector slugs), plus the hyphenated form MCP server
+  // names tend to use.
   googlecalendar: { Icon: SiGooglecalendar, color: '#4285F4' },
   'google-calendar': { Icon: SiGooglecalendar, color: '#4285F4' },
   googledrive: { Icon: SiGoogledrive, color: '#4285F4' },
@@ -69,6 +85,9 @@ export const MCP_BRAND_ICONS: Record<string, McpBrand> = {
   postgres: { Icon: SiPostgresql, color: '#4169E1' },
   postgresql: { Icon: SiPostgresql, color: '#4169E1' },
   sentry: { Icon: SiSentry, color: '#362D59' },
+  // simple-icons dropped Slack's mark on a trademark request and the site's
+  // favicon is a flat purple square that reads as a blank disc at chip size.
+  // Tabler's outline pinwheel is the one recognisable Slack we can ship.
   slack: { Icon: IconBrandSlack as ComponentType<SVGProps<SVGSVGElement>>, color: '#4A154B' },
   spotify: { Icon: SiSpotify, color: '#1DB954' },
   square: { Icon: SiSquare, color: '#3E4348', monochrome: true },
@@ -83,22 +102,28 @@ export const MCP_BRAND_ICONS: Record<string, McpBrand> = {
   zapier: { Icon: SiZapier, color: '#FF4A00' }
 }
 
+/** Inline-glyph color for a brand: monochrome marks inherit the surrounding
+ *  text color; branded marks use the brand color. */
 export const brandGlyphStyle = (brand: McpBrand): { color: string } | undefined =>
   brand.monochrome ? undefined : { color: brand.color }
 
-const normalizeIdentifier = (val: string): string => val.toLowerCase().replace(/[^a-z0-9]/g, '')
+/** The same brand under every spelling a connector arrives with: catalog slug
+ *  (`unreal-engine`), registry id (`unreal_engine`), display name (`Unreal
+ *  Engine`). Compare on letters and digits alone so none of them miss. */
+const squash = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]/g, '')
 
 export const brandFor = (name: string): McpBrand | null => {
-  const targetKey = normalizeIdentifier(name)
-  if (!targetKey) {
+  const target = squash(name)
+
+  if (!target) {
     return null
   }
 
   const entries = Object.entries(MCP_BRAND_ICONS)
 
   return (
-    entries.find(([k]) => normalizeIdentifier(k) === targetKey)?.[1] ??
-    entries.find(([k]) => targetKey.includes(normalizeIdentifier(k)))?.[1] ??
+    entries.find(([key]) => squash(key) === target)?.[1] ??
+    entries.find(([key]) => target.includes(squash(key)))?.[1] ??
     null
   )
 }

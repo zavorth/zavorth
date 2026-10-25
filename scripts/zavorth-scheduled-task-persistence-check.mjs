@@ -32,7 +32,7 @@ if (failed.length > 0) process.exitCode = 1;
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthScheduledTaskPersistenceContract.ts',
-    'src/services/ZavorthScheduledTaskPersistenceService.ts',
+    'src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskPersistenceService.ts',
     'scripts/zavorth-scheduled-task-persistence.ts',
     'scripts/zavorth-scheduled-task-persistence-check.mjs',
     'tests/domain/agent/ScheduledTaskPersistenceService.test.ts',
@@ -45,12 +45,12 @@ function ruleFilesExist() {
 function ruleMarkers() {
   const checks = [
     ['src/contracts/scheduler/ZavorthScheduledTaskPersistenceContract.ts', ['ZAVORTH_SCHEDULED_TASK_PERSISTENCE_CONTRACT_VERSION', 'persisted', 'reapproved', 'storesGovernedScopeInGuardrails']],
-    ['src/services/ZavorthScheduledTaskPersistenceService.ts', ['checkpoint-3-persisted-scheduled-task-registration', 'scheduleTask', 'governedScheduledTask', 'updateTaskRuntimeMetadata']],
-    ['src/services/SchedulerService.ts', ['governedScheduledTask', 'updateTaskRuntimeMetadata', 'SchedulerGovernedScheduledTaskMetadata']],
+    ['src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskPersistenceService.ts', ['checkpoint-3-persisted-scheduled-task-registration', 'scheduleTask', 'governedScheduledTask', 'updateTaskRuntimeMetadata']],
+    ['src/domain/execution/application/services/SchedulerService.ts', ['governedScheduledTask', 'updateTaskRuntimeMetadata', 'SchedulerGovernedScheduledTaskMetadata']],
     ['src/storage/SchedulerRepository.ts', ['updateRuntimeMetadata']],
     ['scripts/zavorth-scheduled-task-persistence.ts', ['--action=', '--fixture-scheduler', '--owner-confirmed', '--approval=']],
     ['src/sdk/contracts.ts', ['ZavorthScheduledTaskPersistenceContract']],
-    ['src/sdk/index.ts', ['ZavorthScheduledTaskPersistenceService']],
+    ['src/sdk/public.ts', ['ZavorthScheduledTaskPersistenceService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

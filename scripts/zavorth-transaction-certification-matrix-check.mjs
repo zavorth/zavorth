@@ -14,11 +14,11 @@ const env = {
 
 const requiredFiles = [
   'src/contracts/ZavorthTransactionCertificationContract.ts',
-  'src/services/ZavorthTransactionCertificationService.ts',
+  'src/domain/governance/infrastructure/transaction/ZavorthTransactionCertificationService.ts',
   'scripts/zavorth-transaction-certification.ts',
   'docs/README.md',
   'tests/contracts/ZavorthTransactionCertificationContract.test.ts',
-  'tests/services/ZavorthTransactionCertificationService.test.ts',
+  'tests/domain/governance/infrastructure/transaction/ZavorthTransactionCertificationService.test.ts',
 ];
 
 const requiredPackageScripts = [
@@ -47,7 +47,7 @@ try {
   }
 
   const contractText = readFileSync(join(root, 'src/contracts/ZavorthTransactionCertificationContract.ts'), 'utf8');
-  const serviceText = readFileSync(join(root, 'src/services/ZavorthTransactionCertificationService.ts'), 'utf8');
+  const serviceText = readFileSync(join(root, 'src/domain/governance/infrastructure/transaction/ZavorthTransactionCertificationService.ts'), 'utf8');
   const docsText = readFileSync(join(root, 'docs/README.md'), 'utf8');
   for (const marker of [
     'zavorth-transaction-certification/gate-9',

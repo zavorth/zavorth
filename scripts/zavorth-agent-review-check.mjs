@@ -41,8 +41,8 @@ function ruleFilesExist() {
     'scripts/zavorth-agent-review.ts',
     'scripts/zavorth-agent-review-check.mjs',
     'tests/services/ZavorthAgentReviewService.test.ts',
-    'src/runtime/review/GovernedReviewService.ts',
-    'src/runtime/review/GovernedReviewZavorthControlPresenter.ts',
+    'src/domain/execution/infrastructure/review/GovernedReviewService.ts',
+    'src/domain/execution/infrastructure/review/GovernedReviewZavorthControlPresenter.ts',
     'package.json',
     'src/zavorth-cli.ts',
   ];

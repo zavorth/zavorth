@@ -792,7 +792,7 @@ export class ZavorthProductizationProtectedRuntimeService {
 
 export function sanitizeMissionText(value: string): string {
   return value
-    .replace(/\b(sk|pk|ghp|gho|xox[baprs])[-_A-Za-z0-9]{12,}\b/g, '[REDACTED_SECRET]')
+    .replace(/\b(sk|pk|ghp|gho|xox[baprs])[-_A-Za-z0-9]{12,}\b/g, '[redacted-secret]')
     .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]')
     .slice(0, 4000);
 }

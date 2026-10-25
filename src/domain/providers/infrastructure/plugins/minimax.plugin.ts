@@ -1,14 +1,12 @@
-import { MiniMaxProvider } from '../adapters/MiniMaxProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const minimaxPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'minimax',
-    description: 'MiniMax',
-    authType: 'api_key',
-    envVars: ['MINIMAX_API_KEY'],
-  },
-  create: () => new MiniMaxProvider(),
-};
+const minimaxPlugin = createDeclarativeProviderPlugin({
+  id: 'minimax',
+  label: 'MiniMax',
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.minimax.chat/v1',
+  credentialEnv: 'MINIMAX_API_KEY',
+  defaultModel: '',
+});
 
 export default minimaxPlugin;

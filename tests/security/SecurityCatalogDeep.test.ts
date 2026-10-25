@@ -30,7 +30,7 @@ const SECURITY_FILES = [
   'EgressGuard.ts',
   'EgressNetPolicyGuard.ts',
   'LlmEgressGuard.ts',
-  'GlobalTierState.ts',
+  'OperationalMode.ts',
   'OperationalSecurityDoctor.ts',
   'PluginEntrypointSecurity.ts',
   'PolicyEngine.ts',
@@ -46,7 +46,6 @@ const SECURITY_FILES = [
   'SecurityOperationalPreset.ts',
   'SecurityPolicyBroker.ts',
   'SecurityProfile.ts',
-  'SecurityTierGuard.ts',
   'SensitiveDataGuard.ts',
   'SecretRedactionService.ts',
   'SupplyChainVerifier.ts',
@@ -103,7 +102,7 @@ const DANGEROUS_TOOLS = [
 
 const SECURITY_PROFILES = ['personal', 'professional', 'enterprise'];
 
-
+const OPERATIONAL_MODES = ['READ_ONLY', 'WORKSPACE', 'BUILD', 'PRIVILEGED'];
 
 describe('Security file catalog', () => {
   it('security directory exists', () => {
@@ -239,12 +238,6 @@ describe('AgentToolSecurityCatalog structure', () => {
     readSecurityFile('AgentToolSecurityCatalog.ts'),
     readSecurityFile('AgentToolSecurityBootstrapManifest.ts'),
     readSecurityFile('AgentToolSecurityDefinitionFactories.ts'),
-    // The definitions themselves live in the split definition modules —
-    // the catalog aggregates them.
-    readSecurityFile('definitions/AgentToolSecurity.CodingDefinitions.ts'),
-    readSecurityFile('definitions/AgentToolSecurity.CoreDefinitions.ts'),
-    readSecurityFile('definitions/AgentToolSecurity.EcosystemDefinitions.ts'),
-    readSecurityFile('definitions/AgentToolSecurity.SurfaceDefinitions.ts'),
   ].join('\n');
 
   it('exports NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS', () => {
@@ -706,60 +699,84 @@ describe('AgentSecurityInventory structure', () => {
   });
 });
 
-describe('GlobalTierState structure', () => {
-  const content = readSecurityFile('GlobalTierState.ts');
+describe('OperationalMode structure', () => {
+  const content = readSecurityFile('OperationalMode.ts');
 
-  it('exports parsePersistedTier accepting both vocabularies', () => {
-    expect(content).toMatch(/export\s+function\s+parsePersistedTier/);
+  it('exports OperationalMode enum', () => {
+    expect(content).toMatch(/export\s+enum\s+OperationalMode/);
   });
 
-  it('exports GlobalTierState class', () => {
-    expect(content).toMatch(/export\s+class\s+GlobalTierState/);
+  it('exports ModePermissions interface', () => {
+    expect(content).toMatch(/export\s+interface\s+ModePermissions/);
   });
 
-  it('GlobalTierState has get method', () => {
-    expect(content).toMatch(/public\s+get\s*\(/);
+  it('exports ModeManager class', () => {
+    expect(content).toMatch(/export\s+class\s+ModeManager/);
   });
 
-  it('GlobalTierState has set method', () => {
-    expect(content).toMatch(/public\s+set\s*\(/);
+  OPERATIONAL_MODES.forEach((mode) => {
+    it(`defines mode: ${mode}`, () => {
+      expect(content).toContain(mode);
+    });
   });
 
-  it('fails closed: unknown persisted values fall back to the constructor tier', () => {
-    expect(content).toMatch(/legacyTierNameToTier\(value\)\s*\?\?\s*fallback/);
+  it('ModeManager has getMode method', () => {
+    expect(content).toMatch(/getMode\s*\(/);
+  });
+
+  it('ModeManager has setMode method', () => {
+    expect(content).toMatch(/setMode\s*\(/);
+  });
+
+  it('ModeManager has getPermissions method', () => {
+    expect(content).toMatch(/getPermissions\s*\(/);
+  });
+
+  it('ModeManager has isAllowed method', () => {
+    expect(content).toMatch(/isAllowed\s*\(/);
+  });
+
+  it('ModeManager has static minimumModeFor method', () => {
+    expect(content).toMatch(/static\s+minimumModeFor\s*\(/);
+  });
+
+  it('ModeManager has isSufficientFor method', () => {
+    expect(content).toMatch(/isSufficientFor\s*\(/);
+  });
+
+  it('ModePermissions has canRead field', () => {
+    expect(content).toMatch(/canRead:\s*boolean/);
+  });
+
+  it('ModePermissions has canWrite field', () => {
+    expect(content).toMatch(/canWrite:\s*boolean/);
+  });
+
+  it('ModePermissions has canExecuteCommands field', () => {
+    expect(content).toMatch(/canExecuteCommands:\s*boolean/);
+  });
+
+  it('ModePermissions has canDelete field', () => {
+    expect(content).toMatch(/canDelete:\s*boolean/);
+  });
+
+  it('ModePermissions has canAccessNetwork field', () => {
+    expect(content).toMatch(/canAccessNetwork:\s*boolean/);
+  });
+
+  it('ModePermissions has canUseSudo field', () => {
+    expect(content).toMatch(/canUseSudo:\s*boolean/);
+  });
+
+  it('READ_ONLY has no write permission', () => {
+    expect(content).toMatch(/READ_ONLY[\s\S]{0,200}canWrite:\s*false/);
+  });
+
+  it('PRIVILEGED has all permissions', () => {
+    expect(content).toMatch(/PRIVILEGED[\s\S]{0,200}canUseSudo:\s*true/);
   });
 });
 
-describe('SecurityTierGuard structure', () => {
-  const content = readSecurityFile('SecurityTierGuard.ts');
-
-  it('exports the TierGuardLike contract with the full check surface', () => {
-    expect(content).toMatch(/export\s+interface\s+TierGuardLike/);
-    expect(content).toMatch(/getTier\s*\(/);
-    expect(content).toMatch(/assertRequestAllowed\s*\(/);
-  });
-
-  it('exports the typed guard error', () => {
-    expect(content).toMatch(/export\s+class\s+SecurityTierGuardError/);
-    expect(content).toMatch(/TIER_INSUFFICIENT/);
-  });
-
-  it('exports the minimum-tier table function', () => {
-    expect(content).toMatch(/export\s+function\s+minimumTierFor/);
-  });
-
-  it('gates every tier of the vocabulary', () => {
-    expect(content).toMatch(/SecurityTier\.ReadOnly/);
-    expect(content).toMatch(/SecurityTier\.Workspace/);
-    expect(content).toMatch(/SecurityTier\.Execute/);
-    expect(content).toMatch(/SecurityTier\.Privileged/);
-  });
-
-  it('exports the fail-closed standalone default guard', () => {
-    expect(content).toMatch(/export\s+const\s+defaultTierGuard/);
-    expect(content).toMatch(/SecurityTier\.Workspace/);
-  });
-});
 describe('TrustedBoundary structure', () => {
   const content = readSecurityFile('TrustedBoundary.ts');
 

@@ -34,7 +34,7 @@ const switchThumbVariants = cva(
   }
 )
 
-export function Switch({
+function Switch({
   className,
   size,
   ...props
@@ -45,3 +45,5 @@ export function Switch({
     </SwitchPrimitive.Root>
   )
 }
+
+export { Switch }

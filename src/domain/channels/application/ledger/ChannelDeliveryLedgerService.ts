@@ -5,7 +5,7 @@ import {
   type ChannelDeliveryStatus,
   type ChannelTransportType,
   createDeliveryLedgerEntry,
-} from '../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
+} from '../../../../channels/contracts/ChannelMessageContract.js';
 import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 
 const config = readProviderRuntimeConfig();

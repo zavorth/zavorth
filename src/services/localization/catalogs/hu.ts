@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const hu: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Zavorth csatornák",
+    "envReadiness": "Környezet készség (tokenek jelen, értékek rejtve):",
+    "nextSteps": "Következő:",
+    "tokenEnvSet": "token környezet beállítva",
+    "notSet": "nincs beállítva",
+    "channelManifests": "Képességmanifesztumok (csatorna-címkézve):",
+    "noChannelManifests": "Nem találhatók csatorna-címkézett képességmanifesztumok.",
+    "tagline": "Helyi prioritású, felügyelt AI-ügynök futtatókörnyezet",
+    "usage": "Használat:",
+    "usageHome": "termék kezdőlap (offline)",
+    "usageCapability": "képesség futtatása",
+    "usageCode": "Code TUI megnyitása",
+    "usageHelp": "ez a képernyő",
+    "usageVersion": "verzió kiírása",
+    "quickStart": "Gyors kezdés:",
+    "qsDoctor": "terminál készenlétének diagnosztizálása",
+    "qsSetup": "szolgáltatók és megbízhatóság beállítása",
+    "qsStart": "a felügyelt futtatókörnyezet indítása",
+    "qsProviders": "szolgáltató állapota",
+    "qsHome": "rövid állapot és következő lépés",
+    "qsCapabilities": "teljes parancslista",
+    "codeTui": "Code TUI:",
+    "codeShell": "kódoló héj (interaktív)",
+    "codeVersion": "Code TUI verzió",
+    "commands": "Parancsok:",
+    "moreCount": "+{count} további",
+    "more": "Tovább: zavorth capabilities",
+    "panelHelp": "Zavorth súgó"
+  },
   "common": {
     "save": "Mentés",
     "saving": "Mentés...",
@@ -337,8 +367,7 @@ export const hu: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Végleges jóváhagyás"
         },
         "reject": "✗ Elutasítás"
-      },
-      "queueTitle": "Függőben lévő jóváhagyások ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -359,207 +388,8 @@ export const hu: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "A mély ellenőrzés blokkolta a módosítást a(z) {path} esetében.",
         "inform_goal": "Írd le a célt, amelyet az önmódosítással el szeretnél érni.",
         "no_safe_files": "Ehhez a célhoz nem találhatók biztonságosan módosítható fájlok.",
-        "no_registry": "Előnézet rögzítve. Ennek a futtatási környezetnek nincs központi jóváhagyási nyilvántartása, így nincs mit eldönteni."
+        "no_registry": "Előnézet rögzítve. Ez a futtatókörnyezet nem rendelkezik központi jóváhagyási regiszterrel, így itt nincs mit eldönteni."
       }
-    }
-  },
-  "native": {
-    "tagline": "Helyi első vezérelt AI ügynök futtatórendszer",
-    "usage": "Használat:",
-    "usageHome": "termék kezdőlapja (offline)",
-    "usageCapability": "képesség futtatása",
-    "usageCode": "Code TUI megnyitása",
-    "usageHelp": "ez a képernyő",
-    "usageVersion": "verzió kiírása",
-    "quickStart": "Gyors kezdés:",
-    "qsDoctor": "terminál készenlétének diagnosztizálása",
-    "qsSetup": "szolgáltatók és bizalom beállítása",
-    "qsStart": "a felügyelt futtatókörnyezet indítása",
-    "qsProviders": "szolgáltató állapot",
-    "qsHome": "rövid állapot és következő lépés",
-    "qsCapabilities": "teljes parancslista",
-    "codeShell": "kódolási héj (interaktív)",
-    "codeVersion": "Kód TUI verzió",
-    "commands": "Parancsok:",
-    "moreCount": "+{count} több",
-    "more": "Továbbiak: zavorth képességek",
-    "panelHelp": "Zavorth súgó",
-    "panelChannels": "Zavorth csatornák",
-    "envReadiness": "Környezet kész (tokenek jelen, értékek elrejtve):",
-    "nextSteps": "Következő:",
-    "tokenEnvSet": "token környezet beállítva",
-    "notSet": "nincs beállítva",
-    "channelManifests": "Képesség manifesztumok (channel-tagged):",
-    "noChannelManifests": "Nem található channel-tagged képesség manifesztum.",
-    "codeTui": "Kód TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "Rövid állapot és következő lépés"
-    },
-    "chat": {
-      "description": "Csevegés az ügynökkel"
-    },
-    "channels": {
-      "description": "Csatlakoztatott csatornák",
-      "pair": "Csatorna párosítása",
-      "status": "Csatorna állapota",
-      "doctor": "Csatornádiagnosztika",
-      "message": "Csatornaüzenet küldése",
-      "webhooks": "Csatorna webhookok",
-      "gateway": "Csatorna-átjáró"
-    },
-    "memory": {
-      "description": "Memóriaréteg",
-      "search": "Keresés a memóriában"
-    },
-    "install": {
-      "description": "Bővítmények telepítése",
-      "plugins": "Bővítmények kezelése",
-      "skills": "Készségek kezelése",
-      "packages": "Csomagok kezelése",
-      "browse": "Bővítmények böngészése"
-    },
-    "daemon": {
-      "description": "Démon életciklusa",
-      "start": "Démon indítása",
-      "stop": "Démon leállítása",
-      "status": "Démon állapota",
-      "deploy": "Démon üzembe helyezése"
-    },
-    "doctor": {
-      "description": "Rendszerdiagnosztika",
-      "explain": "Ellenőrzés magyarázata",
-      "dns": "DNS-ellenőrzés",
-      "proxy": "Proxy-ellenőrzés"
-    },
-    "tasks": {
-      "description": "Feladatok és automatizálás",
-      "board": "Feladattábla",
-      "workflows": "Munkafolyamatok",
-      "goals": "Célok",
-      "cron": "Ütemezett feladatok",
-      "swarm": "Párhuzamos munka"
-    },
-    "config": {
-      "description": "Konfiguráció",
-      "setup": "Vezetett beállítás",
-      "locale": "Nyelvi beállítások",
-      "skin": "Megjelenés",
-      "rules": "Szabályok"
-    },
-    "security": {
-      "description": "Biztonság",
-      "secrets": "Titkok",
-      "sandbox": "Homokozó",
-      "pairing": "Párosítás",
-      "qr": "QR-kódok"
-    },
-    "network": {
-      "description": "Hálózat",
-      "nodes": "Hálócsomópontok",
-      "satellite": "Műhold"
-    },
-    "docs": {
-      "description": "Dokumentáció"
-    },
-    "backup": {
-      "description": "Biztonsági mentés",
-      "reset": "Állapot visszaállítása"
-    },
-    "help": {
-      "description": "Parancssúgó"
-    },
-    "version": {
-      "description": "Termékverzió"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "Általános",
-        "channels": "Csatornák",
-        "runtime": "Futás",
-        "plugins": "Bővítmények",
-        "system": "Rendszer",
-        "operations": "Üzemeltetés",
-        "config": "Konfiguráció",
-        "security": "Biztonság"
-      }
-    },
-    "shell": {
-      "placeholder": "Kérdezze meg a Zavorthot",
-      "multilineHint": "Shift+Enter új sorhoz",
-      "dailyHint": "Az Enter küld. A Shift+Enter sort ad hozzá. A / parancsokat nyit meg. A v hangot vált.",
-      "opsHint": "A Tab szakaszokat vált. Az a jóváhagy. Az r elutasít. A d halaszt. A Ctrl+C biztonságosan megszakít.",
-      "section": {
-        "chat": "Csevegés",
-        "approvals": "Jóváhagyások",
-        "diffs": "Diffek",
-        "tasks": "Feladatok",
-        "memory": "Memória",
-        "providers": "Szolgáltatók",
-        "channels": "Csatornák",
-        "voice": "Hang",
-        "sandbox": "Homokozó",
-        "logs": "Naplók"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "Művelet keresése",
-          "preview": "Művelet előnézete"
-        },
-        "approvals": {
-          "open": "Jóváhagyások áttekintése"
-        },
-        "diff": {
-          "open": "Diffek megnyitása"
-        },
-        "ide": {
-          "open": "Megnyitás szerkesztőben"
-        },
-        "providers": {
-          "pick": "Modell kiválasztása"
-        },
-        "sandbox": {
-          "status": "Homokozó állapota"
-        },
-        "satellite": {
-          "foundation": "Eszközalap ellenőrzése"
-        },
-        "swarm": {
-          "cloud-pool": "Felhőpool ellenőrzése",
-          "configure": "Futás konfigurálása",
-          "plan": "Párhuzamos munka tervezése"
-        },
-        "voice": {
-          "toggle": "Hangos ébresztés váltása"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "Az interaktív csevegést az ügynök futtatókörnyezete indítja el.",
-      "chatHint": "Futtassa a `zavorth chat` parancsot a terminál csevegés indításához.",
-      "channelsStatus": "A csatornalistát a natív `zavorth channels` útvonal szolgáltatja.",
-      "channelsHint": "Futtassa a `zavorth channels <name> pair` parancsot csatorna párosításához.",
-      "memoryHint": "A memóriakeresést és -vizsgálatot az mnemos szolgáltatás végzi.",
-      "installHint": "Futtassa a `zavorth install plugins` vagy `zavorth install skills` parancsot a bővítmények kezeléséhez.",
-      "daemonStatus": "A démon életciklusát a natív `zavorth daemon` útvonal szolgáltatja.",
-      "daemonHint": "Futtassa a `zavorth daemon start` parancsot a 24/7 futás indításához.",
-      "doctorStatus": "A teljes rendszerdiagnosztikát a natív `zavorth doctor` útvonal szolgáltatja.",
-      "doctorHint": "Futtassa a `zavorth doctor` parancsot egészség-, hálózat- és adatbázis-ellenőrzésekhez.",
-      "tasksHint": "A feladattáblákat, munkafolyamatokat, célokat és cront itt kezeljük.",
-      "configHint": "Futtassa a `zavorth config setup` parancsot a vezetett varázslóhoz.",
-      "securityStatus": "A trezor és a homokozó állapotát a natív biztonsági útvonalak szolgáltatják.",
-      "securityHint": "Futtassa a `zavorth secrets` vagy `zavorth sandbox` parancsot az élő állapothoz.",
-      "networkHint": "A hálócsomópontokat, műholdakat és DNS-t itt vizsgáljuk.",
-      "docsHint": "A dokumentációgenerálást a docs szolgáltatás végzi.",
-      "backupHint": "Futtassa a `zavorth backup create` parancsot pillanatkép készítéséhez.",
-      "helpHint": "Futtassa a `zavorth <command>` parancsot, vagy nyomja meg a / billentyűt a csevegésben.",
-      "versionStatus": "A termékverziót a natív `zavorth --version` útvonal közli.",
-      "versionHint": "Futtassa a `zavorth doctor` parancsot a teljes rendszerdiagnosztikához."
     }
   }
 });

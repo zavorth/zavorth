@@ -7,21 +7,26 @@ interface SessionPickerOverlayProps {
   onResume: (storedSessionId: string) => void
 }
 
+/**
+ * Mounts the session picker that `/resume` (and `/sessions`, `/switch`) opens —
+ * the desktop equivalent of the TUI's sessions overlay. Resuming runs through
+ * the same `resumeSession` path the sidebar uses.
+ */
 export function SessionPickerOverlay({ onResume }: SessionPickerOverlayProps) {
-  const isPickerOpen = useStore($sessionPickerOpen)
-  const isGatewayConnected = useStore($gatewayState) === 'open'
-  const activeSessionIdentifier = useStore($selectedStoredSessionId)
+  const open = useStore($sessionPickerOpen)
+  const gatewayOpen = useStore($gatewayState) === 'open'
+  const activeStoredSessionId = useStore($selectedStoredSessionId)
 
-  if (!isGatewayConnected) {
+  if (!gatewayOpen) {
     return null
   }
 
   return (
     <SessionPickerDialog
-      activeStoredSessionId={activeSessionIdentifier}
+      activeStoredSessionId={activeStoredSessionId}
       onOpenChange={setSessionPickerOpen}
       onResume={onResume}
-      open={isPickerOpen}
+      open={open}
     />
   )
 }

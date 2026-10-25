@@ -1,7 +1,3 @@
-/**
- * Test suite: TranscriptBand
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, render } from '@testing-library/react'
 import { type ReactNode, useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -54,6 +50,10 @@ afterEach(() => {
 })
 
 describe('useHudTranscriptBand', () => {
+  // The bug this replaced: the probe polled every 500ms for the lifetime of
+  // the HUD window, duplicating every measurement the ResizeObserver already
+  // owned once the viewport existed — a permanent idle timer firing re-renders
+  // forever instead of the "poll briefly, then hand off" the code documented.
   it('stops polling once the viewport mounts', () => {
     const measureSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
     const { rerender } = render(<Harness withViewport={false} />)
@@ -77,6 +77,9 @@ describe('useHudTranscriptBand', () => {
     expect(muchLater).toBe(justAfterFound)
   })
 
+  // TurnRow roots now carry data-slot="aui_message-group". The band must still
+  // treat them as transcript rows; matching only *:not([data-slot]) leaves a
+  // short session at --hud-band-height: 0px and clips the transcript.
   it('measures a TurnRow with data-slot="aui_message-group" as transcript height', () => {
     stubMeasuredRects()
 

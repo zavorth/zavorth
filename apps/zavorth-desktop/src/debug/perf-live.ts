@@ -1,3 +1,22 @@
+// Live interaction profiler — for driving the app by hand and seeing what the
+// app actually does under YOUR sessions, not a synthetic scenario's.
+//
+// The synthetic scenarios seed toy transcripts (short prose, no tool calls, no
+// code blocks). A real session is heavier in ways that matter, so a scenario
+// can report 57fps on a gesture that visibly lags in the real app. This closes
+// that gap by measuring the real thing.
+//
+// It arms itself on any pointerdown on a resize handle and on composer typing,
+// records frames + render attribution for the duration of the interaction, and
+// prints a table when the interaction ends. Idle cost is zero: nothing is
+// observed until an interaction starts.
+//
+//   window.__PERF_LIVE__.on()      start watching (also: ?perflive=1)
+//   window.__PERF_LIVE__.off()
+//   window.__PERF_LIVE__.last()    the most recent report as an object
+//
+// Dev-only; the whole debug/ graph is aliased out of production builds.
+
 interface Sample {
   kind: string
   ms: number
@@ -11,6 +30,11 @@ interface Sample {
   longFrames: LongFrame[]
 }
 
+/** One Long Animation Frame, attributed. `styleMs` is the engine's style+layout
+ *  time inside the frame; `scripts` names who ran JS and for how long. This is
+ *  the half the render counter cannot see — a frame can cost 900ms with almost
+ *  no React in it, and only LoAF says whether that was layout, a ResizeObserver
+ *  callback loop, or some timer. */
 interface LongFrame {
   ms: number
   styleMs: number
@@ -18,38 +42,44 @@ interface LongFrame {
   scripts: Array<{ invoker: string; ms: number; src: string }>
 }
 
-const RESIZE_HANDLE_QUERY =
+const RESIZE_SELECTOR =
   '[role="separator"], [data-slot="pane-resize-handle"], [class*="cursor-col-resize"], [class*="cursor-row-resize"]'
 
-const TEXT_INPUT_QUERY = '[contenteditable="true"], textarea, input[type="text"]'
+const TYPING_SELECTOR = '[contenteditable="true"], textarea, input[type="text"]'
 
-const IDLE_COOLDOWN_MS = 350
-const MINIMUM_FRAME_COUNT = 6
+// A gesture is "over" once this long passes with no further input events.
+const IDLE_END_MS = 350
+// Don't report trivial blips (a click, a single keypress).
+const MIN_FRAMES = 6
 
-let isWatchingEvents = false
+let watching = false
 
-let activeSession: {
+let active: null | {
   kind: string
   startedAt: number
   frames: number[]
   last: number
   raf: number
   endTimer: ReturnType<typeof setTimeout> | null
-} | null = null
+} = null
 
-let mostRecentReport: Sample | null = null
-let observedLongFrames: LongFrame[] = []
+let lastReport: null | Sample = null
 
-const performanceLongFrameObserver =
+// Long Animation Frames observed while a gesture is active. LoAF entries name
+// the scripts inside each long frame and split out style/layout time — the
+// half of a frame the render counter cannot see.
+let longFrames: LongFrame[] = []
+
+const loafObserver =
   typeof PerformanceObserver !== 'undefined' &&
   PerformanceObserver.supportedEntryTypes?.includes('long-animation-frame')
-    ? new PerformanceObserver(entryList => {
-        if (!activeSession) {
+    ? new PerformanceObserver(list => {
+        if (!active) {
           return
         }
 
-        for (const rawEntry of entryList.getEntries()) {
-          const entry = rawEntry as PerformanceEntry & {
+        for (const entry of list.getEntries()) {
+          const e = entry as PerformanceEntry & {
             blockingDuration?: number
             styleAndLayoutStart?: number
             renderStart?: number
@@ -62,178 +92,180 @@ const performanceLongFrameObserver =
             }>
           }
 
-          observedLongFrames.push({
-            blockingMs: Math.round(entry.blockingDuration ?? 0),
-            ms: Math.round(entry.duration),
-            scripts: (entry.scripts ?? [])
-              .filter(script => script.duration >= 5)
-              .map(script => ({
-                invoker: `${script.invokerType ?? ''}:${script.invoker ?? script.sourceFunctionName ?? '?'}`,
-                ms: Math.round(script.duration),
-                src: (script.sourceURL ?? '').split('/').pop() ?? ''
+          longFrames.push({
+            blockingMs: Math.round(e.blockingDuration ?? 0),
+            ms: Math.round(e.duration),
+            scripts: (e.scripts ?? [])
+              .filter(s => s.duration >= 5)
+              .map(s => ({
+                invoker: `${s.invokerType ?? ''}:${s.invoker ?? s.sourceFunctionName ?? '?'}`,
+                ms: Math.round(s.duration),
+                src: (s.sourceURL ?? '').split('/').pop() ?? ''
               })),
-            styleMs: entry.styleAndLayoutStart
-              ? Math.round(entry.startTime + entry.duration - entry.styleAndLayoutStart)
-              : 0
+            // styleAndLayoutStart -> frame end is the engine's style+layout tail.
+            styleMs: e.styleAndLayoutStart ? Math.round(e.startTime + e.duration - e.styleAndLayoutStart) : 0
           })
         }
       })
     : null
 
-const calculatePercentile = (orderedNumbers: number[], quantile: number): number => {
-  if (orderedNumbers.length === 0) {
-    return 0
-  }
-  const index = Math.min(orderedNumbers.length - 1, Math.floor(orderedNumbers.length * quantile))
-  return orderedNumbers[index]
-}
+const pct = (sorted: number[], p: number) =>
+  sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : 0
 
-function finalizeSession(): void {
-  if (!activeSession) {
+function finish() {
+  if (!active) {
     return
   }
 
-  const { kind, startedAt, frames, raf } = activeSession
-  activeSession = null
+  const { kind, startedAt, frames, raf } = active
+  active = null
   cancelAnimationFrame(raf)
-  performanceLongFrameObserver?.disconnect()
-
-  const capturedFrames = observedLongFrames
-  observedLongFrames = []
+  loafObserver?.disconnect()
+  const capturedLongFrames = longFrames
+  longFrames = []
 
   const counter = window.__RENDER_COUNTS__
-  const totalCommits = counter?.commits() ?? 0
+  const commits = counter?.commits() ?? 0
 
-  const topOffenders = (counter?.report(12) ?? []).map(row => ({
-    name: row.name,
-    renders: row.renders,
-    totalMs: row.totalMs,
-    wasted: row.wasted
+  const top = (counter?.report(12) ?? []).map(r => ({
+    name: r.name,
+    renders: r.renders,
+    wasted: r.wasted,
+    totalMs: r.totalMs
   }))
 
   counter?.stop()
 
-  if (frames.length < MINIMUM_FRAME_COUNT) {
+  if (frames.length < MIN_FRAMES) {
     return
   }
 
-  const aggregateDuration = frames.reduce((sum, current) => sum + current, 0)
-  const sortedIntervals = [...frames].sort((a, b) => a - b)
+  const total = frames.reduce((a, b) => a + b, 0)
+  const sorted = [...frames].sort((a, b) => a - b)
 
-  const summaryReport: Sample = {
-    commits: totalCommits,
-    fps: Math.round((frames.length / aggregateDuration) * 1000 * 10) / 10,
+  const report: Sample = {
+    commits,
+    fps: Math.round((frames.length / total) * 1000 * 10) / 10,
     frames: frames.length,
     kind,
-    longFrames: capturedFrames,
+    longFrames: capturedLongFrames,
     ms: Math.round(performance.now() - startedAt),
-    p95: Math.round(calculatePercentile(sortedIntervals, 0.95) * 10) / 10,
+    p95: Math.round(pct(sorted, 0.95) * 10) / 10,
     slow33: frames.filter(f => f > 33).length,
-    top: topOffenders,
-    worst: Math.round(sortedIntervals[sortedIntervals.length - 1] * 10) / 10
+    top,
+    worst: Math.round(sorted[sorted.length - 1] * 10) / 10
   }
 
-  mostRecentReport = summaryReport
+  lastReport = report
 
-  const badgeStyle = `background:${summaryReport.fps < 45 ? '#c0392b' : '#27ae60'};color:#fff;padding:1px 6px;border-radius:3px`
-  const logHeader =
-    `%c${kind}%c  ${summaryReport.fps}fps  |  ${summaryReport.frames} frames in ${summaryReport.ms}ms  |  ` +
-    `p95 ${summaryReport.p95}ms  worst ${summaryReport.worst}ms  |  ${summaryReport.slow33} slow  |  ${totalCommits} commits`
+  const headline =
+    `%c${kind}%c  ${report.fps}fps  ·  ${report.frames} frames in ${report.ms}ms  ·  ` +
+    `p95 ${report.p95}ms  worst ${report.worst}ms  ·  ${report.slow33} slow  ·  ${commits} commits`
 
-  console.log(logHeader, badgeStyle, 'color:inherit')
+  console.log(
+    headline,
+    `background:${report.fps < 45 ? '#c0392b' : '#27ae60'};color:#fff;padding:1px 6px;border-radius:3px`,
+    'color:inherit'
+  )
 
-  if (topOffenders.length > 0) {
-    console.table(topOffenders)
+  if (top.length) {
+    console.table(top)
   }
 
-  for (const longFrame of capturedFrames.slice(0, 8)) {
-    const scriptsSummary =
-      longFrame.scripts.map(s => `${s.invoker}@${s.src} ${s.ms}ms`).join('  |  ') || '(no script >= 5ms)'
-    console.log(
-      `  [perf] longframe ${longFrame.ms}ms  style+layout ${longFrame.styleMs}ms  block ${longFrame.blockingMs}ms  ->  ${scriptsSummary}`
-    )
+  // The frame-engine side: what each long frame actually spent its time on.
+  for (const lf of capturedLongFrames.slice(0, 8)) {
+    const scripts = lf.scripts.map(s => `${s.invoker}@${s.src} ${s.ms}ms`).join('  |  ') || '(no script ≥5ms)'
+    console.log(`  ⏱ longframe ${lf.ms}ms  style+layout ${lf.styleMs}ms  block ${lf.blockingMs}ms  →  ${scripts}`)
   }
 }
 
-function initiateTracking(gestureKind: string): void {
-  if (activeSession) {
-    if (activeSession.endTimer) {
-      clearTimeout(activeSession.endTimer)
+function begin(kind: string) {
+  if (active) {
+    // Same gesture continuing — just push the end deadline out.
+    if (active.endTimer) {
+      clearTimeout(active.endTimer)
     }
-    activeSession.endTimer = setTimeout(finalizeSession, IDLE_COOLDOWN_MS)
+
+    active.endTimer = setTimeout(finish, IDLE_END_MS)
+
     return
   }
 
   window.__RENDER_COUNTS__?.start()
 
   try {
-    performanceLongFrameObserver?.observe({ buffered: true, type: 'long-animation-frame' })
+    // Buffered so a long frame already in flight when the gesture starts is
+    // still attributed to it.
+    loafObserver?.observe({ buffered: true, type: 'long-animation-frame' })
   } catch {
-    // Graceful fallback on engines without long-animation-frame API
+    // Older runtime without LoAF — headline still works, attribution is empty.
   }
 
-  const timestamp = performance.now()
+  const now = performance.now()
 
-  const sessionData = {
-    endTimer: setTimeout(finalizeSession, IDLE_COOLDOWN_MS) as ReturnType<typeof setTimeout> | null,
+  const state = {
+    endTimer: setTimeout(finish, IDLE_END_MS) as ReturnType<typeof setTimeout> | null,
     frames: [] as number[],
-    kind: gestureKind,
-    last: timestamp,
+    kind,
+    last: now,
     raf: 0,
-    startedAt: timestamp
+    startedAt: now
   }
 
-  const frameTick = () => {
-    if (activeSession !== sessionData) {
+  const tick = () => {
+    if (active !== state) {
       return
     }
 
-    const currentNow = performance.now()
-    sessionData.frames.push(currentNow - sessionData.last)
-    sessionData.last = currentNow
-    sessionData.raf = requestAnimationFrame(frameTick)
+    const t = performance.now()
+    state.frames.push(t - state.last)
+    state.last = t
+    state.raf = requestAnimationFrame(tick)
   }
 
-  activeSession = sessionData
-  sessionData.raf = requestAnimationFrame(frameTick)
+  active = state
+  state.raf = requestAnimationFrame(tick)
 }
 
-function handlePointerDown(event: PointerEvent): void {
+function onPointerDown(event: PointerEvent) {
   const target = event.target as Element | null
-  if (target?.closest?.(RESIZE_HANDLE_QUERY)) {
-    initiateTracking('resize')
+
+  if (target?.closest?.(RESIZE_SELECTOR)) {
+    begin('resize')
   }
 }
 
-function handlePointerMove(): void {
-  if (activeSession?.kind === 'resize') {
-    initiateTracking('resize')
+function onPointerMove() {
+  if (active?.kind === 'resize') {
+    begin('resize')
   }
 }
 
-function handleKeyDown(event: KeyboardEvent): void {
+function onKeyDown(event: KeyboardEvent) {
   const target = event.target as Element | null
+
+  // Ignore pure modifiers and navigation — we want real text entry.
   if (event.key.length !== 1 && event.key !== 'Backspace') {
     return
   }
 
-  if (target?.closest?.(TEXT_INPUT_QUERY)) {
-    initiateTracking('typing')
+  if (target?.closest?.(TYPING_SELECTOR)) {
+    begin('typing')
   }
 }
 
-function activateLiveProfiling(): string {
-  if (isWatchingEvents) {
+function on() {
+  if (watching) {
     return 'already watching'
   }
 
-  isWatchingEvents = true
-  window.addEventListener('pointerdown', handlePointerDown, true)
-  window.addEventListener('pointermove', handlePointerMove, true)
-  window.addEventListener('keydown', handleKeyDown, true)
+  watching = true
+  window.addEventListener('pointerdown', onPointerDown, true)
+  window.addEventListener('pointermove', onPointerMove, true)
+  window.addEventListener('keydown', onKeyDown, true)
 
   console.log(
-    '%cperf-live%c armed — resize a pane or type in composer to capture frame timings.',
+    '%cperf-live%c armed — resize a pane or type in the composer; a report prints when you stop.',
     'background:#5a7db0;color:#fff;padding:1px 6px;border-radius:3px',
     'color:inherit'
   )
@@ -241,12 +273,12 @@ function activateLiveProfiling(): string {
   return 'watching'
 }
 
-function deactivateLiveProfiling(): string {
-  isWatchingEvents = false
-  window.removeEventListener('pointerdown', handlePointerDown, true)
-  window.removeEventListener('pointermove', handlePointerMove, true)
-  window.removeEventListener('keydown', handleKeyDown, true)
-  finalizeSession()
+function off() {
+  watching = false
+  window.removeEventListener('pointerdown', onPointerDown, true)
+  window.removeEventListener('pointermove', onPointerMove, true)
+  window.removeEventListener('keydown', onKeyDown, true)
+  finish()
 
   return 'stopped'
 }
@@ -256,22 +288,18 @@ declare global {
     __PERF_LIVE__?: {
       on: () => string
       off: () => string
-      last: () => Sample | null
+      last: () => null | Sample
       watching: () => boolean
     }
   }
 }
 
 if (typeof window !== 'undefined' && !window.__PERF_LIVE__) {
-  window.__PERF_LIVE__ = {
-    last: () => mostRecentReport,
-    off: deactivateLiveProfiling,
-    on: activateLiveProfiling,
-    watching: () => isWatchingEvents
-  }
+  window.__PERF_LIVE__ = { last: () => lastReport, off, on, watching: () => watching }
 
+  // Opt in for a whole session with ?perflive=1 so a reload keeps measuring.
   if (new URLSearchParams(window.location.search).get('perflive') === '1') {
-    activateLiveProfiling()
+    on()
   }
 }
 

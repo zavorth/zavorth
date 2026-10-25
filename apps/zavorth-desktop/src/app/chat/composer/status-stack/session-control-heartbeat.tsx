@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useState, type ReactElement } from 'react'
+import { memo, useCallback, useEffect, useState } from 'react'
 
 import { StatusControlRow } from '@/components/chat/status-control-row'
 import { StatusSection } from '@/components/chat/status-section'
@@ -36,22 +36,21 @@ interface HeartbeatSectionProps {
   onFeedback: (error: string | null, success: string | null) => void
 }
 
-function useHeartbeatPulse(isActive: boolean): number {
-  const [currentTimestamp, setCurrentTimestamp] = useState(() => Date.now())
+function useHeartbeatClock(active: boolean): number {
+  const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
-    if (!isActive) {
+    if (!active) {
       return
     }
 
-    const intervalHandle = window.setInterval(() => {
-      setCurrentTimestamp(Date.now())
-    }, 1000)
+    const tick = () => setNow(Date.now())
+    const interval = window.setInterval(tick, 1_000)
 
-    return () => window.clearInterval(intervalHandle)
-  }, [isActive])
+    return () => window.clearInterval(interval)
+  }, [active])
 
-  return currentTimestamp
+  return now
 }
 
 export const SessionControlHeartbeatSection = memo(function SessionControlHeartbeatSection({
@@ -59,81 +58,85 @@ export const SessionControlHeartbeatSection = memo(function SessionControlHeartb
   sessionId,
   pendingAction,
   onFeedback
-}: HeartbeatSectionProps): ReactElement {
+}: HeartbeatSectionProps) {
   const { t } = useI18n()
-  const ctrlTranslations = t.statusStack.control
+  const s = t.statusStack
+  const ctrl = s.control
 
-  const [confirmPrompt, setConfirmPrompt] = useState<ConfirmState | null>(null)
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const isOperationBusy = Boolean(pendingAction)
+  const [confirmState, setConfirmState] = useState<ConfirmState | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const isBusy = Boolean(pendingAction)
 
-  const executeControlAction = useCallback(
+  const handleAction = useCallback(
     async (action: SessionControlAction, args?: SessionControlActionArgs): Promise<boolean> => {
       onFeedback(null, null)
+
       try {
         await runSessionControlAction(sessionId, action, args)
-        onFeedback(null, ctrlTranslations.actionSucceeded)
+        onFeedback(null, ctrl.actionSucceeded)
+
         return true
       } catch (err) {
-        const failureDetails = err instanceof Error ? err.message : String(err)
-        onFeedback(ctrlTranslations.actionFailed(failureDetails), null)
+        const msg = err instanceof Error ? err.message : String(err)
+        onFeedback(ctrl.actionFailed(msg), null)
+
         return false
       }
     },
-    [sessionId, onFeedback, ctrlTranslations]
+    [sessionId, onFeedback, ctrl]
   )
 
-  const isPaused = heartbeat.status === 'paused'
-  const stateLabel = isPaused ? ctrlTranslations.heartbeatPaused : ctrlTranslations.heartbeatActive
-  const currentNow = useHeartbeatPulse(heartbeat.status === 'active')
-  const intervalDisplay = formatHeartbeatInterval(heartbeat.interval_seconds, t)
-  const dueAnchorTimestamp = (heartbeat.last_fired_at || heartbeat.created_at) + heartbeat.interval_seconds
-  const dueAnchorMs = dueAnchorTimestamp > 1e11 ? dueAnchorTimestamp : dueAnchorTimestamp * 1000
-  const isOverdue = heartbeat.status === 'active' && dueAnchorMs <= currentNow
+  const stateLabel = heartbeat.status === 'paused' ? ctrl.heartbeatPaused : ctrl.heartbeatActive
+  const now = useHeartbeatClock(heartbeat.status === 'active')
+  const intervalLabel = formatHeartbeatInterval(heartbeat.interval_seconds, t)
+  const nextDueTimestamp = (heartbeat.last_fired_at || heartbeat.created_at) + heartbeat.interval_seconds
+  const nextDueMs = nextDueTimestamp > 1e11 ? nextDueTimestamp : nextDueTimestamp * 1_000
+  const isDue = heartbeat.status === 'active' && nextDueMs <= now
 
-  const scheduleDescriptor =
+  const nextRunLabel =
     heartbeat.status === 'active'
-      ? ` · ${isOverdue ? ctrlTranslations.heartbeatDueWaitingForIdle : ctrlTranslations.heartbeatNext(formatHeartbeatCountdown(dueAnchorTimestamp, currentNow))}`
+      ? ` · ${isDue ? ctrl.heartbeatDueWaitingForIdle : ctrl.heartbeatNext(formatHeartbeatCountdown(nextDueTimestamp, now))}`
       : ''
 
-  const pulseToneClass = isPaused ? 'text-red-500' : isOverdue ? 'text-amber-500' : 'text-emerald-500'
-  const compositeLabel = `${stateLabel} · ${intervalDisplay}${scheduleDescriptor}`
+  const iconClass = heartbeat.status === 'paused' ? 'text-red-500' : isDue ? 'text-amber-500' : 'text-emerald-500'
 
-  const requestHeartbeatPurge = () => {
-    setConfirmPrompt({
-      title: ctrlTranslations.clearHeartbeatConfirmTitle,
-      description: ctrlTranslations.clearHeartbeatConfirmBody,
+  const headerLabel = `${stateLabel} · ${intervalLabel}${nextRunLabel}`
+
+  const confirmClearHeartbeat = () => {
+    setConfirmState({
+      title: ctrl.clearHeartbeatConfirmTitle,
+      description: ctrl.clearHeartbeatConfirmBody,
       destructive: true,
-      confirmLabel: ctrlTranslations.clearHeartbeat,
+      confirmLabel: ctrl.clearHeartbeat,
       onConfirm: async () => {
-        await executeControlAction('heartbeat.clear')
+        await handleAction('heartbeat.clear')
       }
     })
   }
 
-  const renderActionItems = (isContextMenu = false) => {
-    const MenuItemComponent = isContextMenu ? ContextMenuItem : DropdownMenuItem
-    const SeparatorComponent = isContextMenu ? ContextMenuSeparator : DropdownMenuSeparator
+  const renderMenuItems = (isContext = false) => {
+    const Item = isContext ? ContextMenuItem : DropdownMenuItem
+    const Sep = isContext ? ContextMenuSeparator : DropdownMenuSeparator
 
     return (
       <>
         {heartbeat.status === 'active' && (
-          <MenuItemComponent disabled={isOperationBusy} onSelect={() => void executeControlAction('heartbeat.pause')}>
+          <Item disabled={isBusy} onSelect={() => void handleAction('heartbeat.pause')}>
             <Codicon name="debug-pause" size="0.8rem" />
-            <span>{ctrlTranslations.pauseHeartbeat}</span>
-          </MenuItemComponent>
+            <span>{ctrl.pauseHeartbeat}</span>
+          </Item>
         )}
         {heartbeat.status === 'paused' && (
-          <MenuItemComponent disabled={isOperationBusy} onSelect={() => void executeControlAction('heartbeat.resume')}>
+          <Item disabled={isBusy} onSelect={() => void handleAction('heartbeat.resume')}>
             <Codicon name="play" size="0.8rem" />
-            <span>{ctrlTranslations.resumeHeartbeat}</span>
-          </MenuItemComponent>
+            <span>{ctrl.resumeHeartbeat}</span>
+          </Item>
         )}
-        <SeparatorComponent />
-        <MenuItemComponent disabled={isOperationBusy} onSelect={requestHeartbeatPurge} variant="destructive">
+        <Sep />
+        <Item disabled={isBusy} onSelect={confirmClearHeartbeat} variant="destructive">
           <Codicon name="trash" size="0.8rem" />
-          <span>{ctrlTranslations.clearHeartbeat}</span>
-        </MenuItemComponent>
+          <span>{ctrl.clearHeartbeat}</span>
+        </Item>
       </>
     )
   }
@@ -145,23 +148,25 @@ export const SessionControlHeartbeatSection = memo(function SessionControlHeartb
           <div data-slot="session-control-heartbeat">
             <StatusSection
               accessory={
-                <DropdownMenu onOpenChange={setIsMenuOpen} open={isMenuOpen}>
+                <DropdownMenu onOpenChange={setMenuOpen} open={menuOpen}>
                   <span className="inline-flex">
                     <DropdownMenuTrigger asChild>
                       <Button
                         aria-haspopup="menu"
-                        aria-label={ctrlTranslations.heartbeatActions}
+                        aria-label={ctrl.heartbeatActions}
                         className="size-6 rounded-md text-muted-foreground/70 hover:text-foreground/90"
-                        disabled={isOperationBusy}
+                        disabled={isBusy}
                         onClick={event => {
+                          // Radix opens pointer interactions from pointerdown. Keyboard,
+                          // assistive-tech, and programmatic clicks have no pointer sequence.
                           if (event.detail === 0) {
-                            setIsMenuOpen(true)
+                            setMenuOpen(true)
                           }
                         }}
-                        onKeyDown={event => {
-                          if (event.key === 'F10' && event.shiftKey) {
-                            event.preventDefault()
-                            setIsMenuOpen(true)
+                        onKeyDown={e => {
+                          if (e.key === 'F10' && e.shiftKey) {
+                            e.preventDefault()
+                            setMenuOpen(true)
                           }
                         }}
                         size="icon-xs"
@@ -173,38 +178,38 @@ export const SessionControlHeartbeatSection = memo(function SessionControlHeartb
                     </DropdownMenuTrigger>
                   </span>
                   <DropdownMenuContent align="end" className="w-44">
-                    {renderActionItems(false)}
+                    {renderMenuItems(false)}
                   </DropdownMenuContent>
                 </DropdownMenu>
               }
               defaultCollapsed={true}
-              icon={<Codicon className={pulseToneClass} name="pulse" size="0.8rem" />}
-              label={compositeLabel}
+              icon={<Codicon className={iconClass} name="pulse" size="0.8rem" />}
+              label={headerLabel}
             >
               <div>
                 <StatusControlRow className="text-[0.73rem] leading-4 text-foreground/92 break-words" icon="bell">
                   {heartbeat.prompt}
                 </StatusControlRow>
                 <StatusControlRow icon="history">
-                  {ctrlTranslations.heartbeatFiredCount(heartbeat.fire_count)}
+                  {ctrl.heartbeatFiredCount(heartbeat.fire_count)}
                 </StatusControlRow>
               </div>
             </StatusSection>
           </div>
         </ContextMenuTrigger>
-        <ContextMenuContent className="w-44">{renderActionItems(true)}</ContextMenuContent>
+        <ContextMenuContent className="w-44">{renderMenuItems(true)}</ContextMenuContent>
       </ContextMenu>
 
-      {confirmPrompt && (
+      {confirmState && (
         <ConfirmDialog
           cancelLabel={t.common.cancel}
-          confirmLabel={confirmPrompt.confirmLabel}
-          description={confirmPrompt.description}
-          destructive={confirmPrompt.destructive}
-          onClose={() => setConfirmPrompt(null)}
-          onConfirm={confirmPrompt.onConfirm}
-          open={Boolean(confirmPrompt)}
-          title={confirmPrompt.title}
+          confirmLabel={confirmState.confirmLabel}
+          description={confirmState.description}
+          destructive={confirmState.destructive}
+          onClose={() => setConfirmState(null)}
+          onConfirm={confirmState.onConfirm}
+          open={Boolean(confirmState)}
+          title={confirmState.title}
         />
       )}
     </>

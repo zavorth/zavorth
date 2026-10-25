@@ -1,21 +1,22 @@
 import { LocalLlamaProvider } from '../adapters/LocalLlamaProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
-import { findModelForProvider } from '../../../../config/index.js';
-
-const ollamaDefaultModel = process.env.OLLAMA_MODEL || findModelForProvider('ollama') || 'llama3';
+import type { ProviderPlugin } from '../plugin/ProviderPluginSeam.js';
+import { isProviderConfigured } from '../../catalog/UniversalProviderCatalog.js';
+import { getModelForProvider } from '../../../../config/index.js';
 
 const ollamaPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'ollama',
+  metadata: {
+    id: 'ollama',
+    label: 'Ollama (local models)',
     aliases: ['local-llama', 'local_llama', 'localllama'],
-    description: 'Ollama (local models)',
-    authType: 'none',
+    protocol: 'ollama_native',
     baseUrl: 'http://localhost:11434/v1',
-    defaultModel: ollamaDefaultModel,
+    credentialEnv: null,
+    defaultModel: process.env.OLLAMA_MODEL || getModelForProvider('ollama'),
   },
-  create: (target) => new LocalLlamaProvider({
-    baseUrl: target.baseUrl || process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1',
-    modelName: target.modelName || ollamaDefaultModel,
+  isAvailable: () => isProviderConfigured('ollama'),
+  createProvider: (ctx) => new LocalLlamaProvider({
+    baseUrl: ctx.baseUrl || process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1',
+    modelName: ctx.modelName || process.env.OLLAMA_MODEL || getModelForProvider('ollama'),
   }),
 };
 

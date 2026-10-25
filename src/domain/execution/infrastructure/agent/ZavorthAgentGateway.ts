@@ -44,23 +44,23 @@ import {
 
 import { resolveAgentGatewayTraceId, withAgentGatewayTraceMetadata } from './AgentGatewayTelemetry.js';
 
-import { ChannelFormattingService, type ChannelMessagePlatform } from '../../../../domain/channels/application/formatting/ChannelFormattingService.js';
-import { resolveOutboundCharLimitOverride } from '../../../../domain/channels/application/formatting/ChannelMessageLimitDirectory.js';
-import { ChannelMeshOnboardingGate } from '../../../../domain/channels/application/onboarding/ChannelMeshOnboardingGate.js';
-import { TypingHeartbeat } from '../../../../domain/channels/application/presence/TypingHeartbeat.js';
-import type { ChannelPolicyManager } from '../../../../domain/channels/application/policies/ChannelPolicyManager.js';
+import { ChannelFormattingService, type ChannelMessagePlatform } from '../../../../channels/formatting/ChannelFormattingService.js';
+import { resolveOutboundCharLimitOverride } from '../../../../channels/formatting/ChannelMessageLimitDirectory.js';
+import { ChannelMeshOnboardingGate } from '../../../../channels/onboarding/ChannelMeshOnboardingGate.js';
+import { TypingHeartbeat } from '../../../../channels/presence/TypingHeartbeat.js';
+import type { ChannelPolicyManager } from '../../../../channels/policies/ChannelPolicyManager.js';
 import {
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
   supportsSurfacePromptCardEdits,
-} from '../../../../domain/channels/application/capabilities/SurfaceCapabilityGate.js';
+} from '../../../../channels/capabilities/SurfaceCapabilityGate.js';
 import { formatChannelApprovalString } from '../../../../services/localization/channelApprovalStrings.js';
 import {
   buildOutboundReplyEditEvent,
   buildOutboundReplyEvent,
   buildOutboundTypingEvent,
   type CanonicalChannelPlatform,
-} from '../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
+} from '../../../../channels/contracts/ChannelMessageContract.js';
 import type { ApprovalMenuRegistrationOptions } from '../../../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import { config } from '../../../../config/index.js';
 import { computeRetryDelayMs } from '../../../../providers/protocols/RetryPolicyEngine.js';
@@ -318,15 +318,6 @@ export class ZavorthAgentGateway {
     this.runService.addRuntimeEventBus(service);
   }
 
-  public getRuntimeEventBuses(): ZavorthAgentGatewayRuntime['runtimeEventBus'][] {
-    const buses: ZavorthAgentGatewayRuntime['runtimeEventBus'][] = [];
-    if (this.runService.runtimeEventBus) {
-      buses.push(this.runService.runtimeEventBus);
-    }
-    buses.push(...this.runService.runtimeEventBusSubscribers);
-    return buses;
-  }
-
   public removeRuntimeEventBus(service: ZavorthAgentGatewayRuntime['runtimeEventBus']): void {
     this.runService.removeRuntimeEventBus(service);
   }
@@ -444,11 +435,6 @@ export class ZavorthAgentGateway {
       sessionId?: string | null;
       /** Menu keys of the presenter chats whose own decision resolved the ref. */
       decidingPresenterMenuKeys?: string[] | null;
-      /**
-       * Optimistic concurrency token. Desktop and Telegram may both render the
-       * same approval; only the caller holding this version may execute it.
-       */
-      expectedVersion?: number | null;
     } = {},
   ): Promise<UniversalAgentApprovalDecisionResult | null> {
     const target = this.findPendingApproval(ref);
@@ -457,24 +443,6 @@ export class ZavorthAgentGateway {
     }
 
     const { run, approval } = target;
-    const currentVersion = typeof run.version === 'number' ? run.version : 0;
-    if (
-      options.expectedVersion !== undefined &&
-      options.expectedVersion !== null &&
-      options.expectedVersion !== currentVersion
-    ) {
-      return {
-        ok: false,
-        run,
-        replies: [],
-        approval,
-        decision: 'approved',
-        resumed: false,
-        queued: false,
-        workflowJob: null,
-        error: `APPROVAL_VERSION_CONFLICT: expected ${options.expectedVersion}, found ${currentVersion}.`,
-      };
-    }
 
     const choice = normalizeAgentPermissionChoice(options.choice) || 'once';
 
@@ -503,7 +471,6 @@ export class ZavorthAgentGateway {
 
     const now = this.nowIso();
     approval.status = 'approved';
-    run.version = currentVersion + 1;
     run.updatedAt = now;
     run.events.push({
       id: `${approval.id}:approved`,

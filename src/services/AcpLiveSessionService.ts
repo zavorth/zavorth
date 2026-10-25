@@ -4,6 +4,7 @@ import { warnDeprecatedEnvVar, yamlFirst } from '../config/yamlPrecedence.js';
 
 import { createHash, randomUUID } from 'node:crypto';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative as relativePath, resolve } from 'node:path';
 import { Readable, Writable, Transform } from 'node:stream';
@@ -875,13 +876,21 @@ function extractAcpPermissionToolName(request: RequestPermissionRequest): string
 }
 
 function sanitizeText(value: string): string {
-  return String(value || '')
-    .replace(/\b(sk-[A-Za-z0-9_-]{4,})\b/g, '[REDACTED_SECRET]')
-    .replace(/\b(xox[baprs]-[A-Za-z0-9-]{4,})\b/g, '[REDACTED_SECRET]')
-    .replace(/\b(gh[pousr]_[A-Za-z0-9_]{4,})\b/g, '[REDACTED_SECRET]')
-    .replace(/\b([A-Za-z0-9+/]{40,}={0,2})\b/g, '[REDACTED_SECRET]')
-    .replace(/\b([A-Z0-9_]*(?:api[_-]?key|TOKEN|SECRET|PASSWORD|PASS|CREDENTIAL|AUTHORIZATION)[A-Z0-9_]*)\s*[:=]\s*([^\s"'`,;]+)/gi, '$1=[redacted]')
-    .slice(0, 2000);
+  return redactSecretText(
+    String(value || ''),
+    (matched) => {
+      if (/^sk/i.test(matched)) return '[redacted-secret]';
+      if (/^xox/i.test(matched)) return '[redacted-secret]';
+      if (/^gh/i.test(matched)) return '[redacted-secret]';
+      return '[redacted-secret]';
+    },
+    { minTokenBodyLength: 4 }
+  )
+  .replace(
+    /\b([A-Z0-9_]*(?:api[_-]?key|TOKEN|SECRET|PASSWORD|PASS|CREDENTIAL|AUTHORIZATION)[A-Z0-9_]*)\s*[:=]\s*([^\s"'`,;]+)/gi,
+    '$1=[redacted]'
+  )
+  .slice(0, 2000);
 }
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {

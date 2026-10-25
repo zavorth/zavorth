@@ -41,28 +41,30 @@ describe('ZavorthAdaptiveSemanticClassifierService', () => {
     expect(classification.evidence).toEqual(expect.arrayContaining(['semantic-provider:llm-gated-json']));
   });
 
-  it('does not call the LLM gate for high-confidence local low-risk preferences', async () => {
+  it('does not call the LLM gate when the local classification is already high-confidence', async () => {
     const llmGate: ZavorthAdaptiveSemanticLlmGate = {
       classify: jest.fn(async () => JSON.stringify({
         language: 'en',
-        recommendedLane: 'red',
-        sensitivity: 'sensitive',
-        risk: 'medium',
-        confidence: 0.99,
+        recommendedLane: 'yellow',
+        sensitivity: 'normal',
+        risk: 'low',
+        confidence: 0.9,
       })),
     };
     const service = new ZavorthAdaptiveSemanticClassifierService({ llmGate });
 
     const classification = await service.classify({
-      text: 'The user prefers direct Portuguese answers with evidence and concise tradeoffs.',
-      redactedText: 'The user prefers direct Portuguese answers with evidence and concise tradeoffs.',
-      technicalFindings: [],
+      text: 'The operator mentioned a health condition in passing.',
+      redactedText: 'The operator mentioned a health condition in passing.',
+      technicalFindings: ['sensitive-user-state'],
       sourceSurface: 'test',
     });
 
     expect(llmGate.classify).not.toHaveBeenCalled();
     expect(classification.provider).toBe('local-heuristic');
-    expect(classification.recommendedLane).toBe('green');
+    expect(classification.recommendedLane).toBe('red');
+    expect(classification.confidence).toBeGreaterThanOrEqual(0.75);
+    expect(classification.usedFor).toEqual(['safety_only']);
   });
 
   it('downgrades weak LLM Green Lane responses to Yellow digest review', async () => {

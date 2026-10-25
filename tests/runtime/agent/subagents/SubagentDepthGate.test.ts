@@ -1,4 +1,4 @@
-import { SubagentDepthGate, DEFAULT_MAX_SUBAGENT_DEPTH } from '../../../../src/domain/execution/infrastructure/agent/subagents/SubagentDepthGate';
+import { SubagentDepthGate, DEFAULT_MAX_SUBAGENT_DEPTH } from '../../../../src/runtime/agent/subagents/SubagentDepthGate.js';
 
 describe('SubagentDepthGate', () => {
   it('defaults to maximum depth of 3', () => {

@@ -120,7 +120,7 @@ describe('ErrorNormalizationService - Combinatorial Matrix Tests', () => {
 
   // Sanitization matrix
   const sanitizationInputs = [
-    { raw: 'key sk-abc123XYZ7890123456789 is invalid', expected: 'key [REDACTED_SECRET] is invalid' },
+    { raw: 'key sk-abc123XYZ7890123456789 is invalid', expected: 'key [redacted-secret] is invalid' },
     { raw: 'Bearer sk-abc123XYZ7890123456789 in header', expected: '[REDACTED_BEARER] in header' },
     { raw: 'Authorization: Bearer sk-abc123XYZ7890123456789', expected: '[REDACTED_AUTHORIZATION]' },
     { raw: 'secret_my-awesome-key-ref failed', expected: '[REDACTED_SECRET_REF] failed' },
@@ -145,7 +145,7 @@ describe('ErrorNormalizationService - Combinatorial Matrix Tests', () => {
           const hasRedaction = sanitized.includes('[REDACTED_AUTHORIZATION]') || sanitized.includes('[REDACTED_BEARER]');
           expect(hasRedaction).toBe(true);
         } else if (input.raw.includes('sk-')) {
-          expect(sanitized).toContain('[REDACTED_SECRET]');
+          expect(sanitized).toContain('[redacted-secret]');
         }
       });
     }

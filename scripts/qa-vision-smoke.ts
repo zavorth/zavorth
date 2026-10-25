@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { ComputerUseWatchModeService } from '../src/services/ComputerUseWatchModeService.js';
 import type { ComputerUseConfig, ComputerUseSnapshot } from '../src/agents/ComputerUseAgent.js';
-import { SystemScreenshotTool } from '../src/nexus/tools/os/SystemScreenshotTool.js';
-import { SystemVisionAnalysisTool } from '../src/nexus/tools/os/SystemVisionAnalysisTool.js';
+import { SystemScreenshotTool } from '../src/domain/ecosystem/tool-runtime/tools/os/SystemScreenshotTool.js';
+import { SystemVisionAnalysisTool } from '../src/domain/ecosystem/tool-runtime/tools/os/SystemVisionAnalysisTool.js';
 
 const tinyPngBase64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';

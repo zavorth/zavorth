@@ -8,7 +8,7 @@ import type {
   ChannelPolicyState,
   ChannelPolicySummary,
 } from '../../../../contracts/ChannelMeshContract.js';
-import { getExplicitExecutorForCommand } from '../../../../domain/channels/application/commands/ChannelCommandCatalog.js';
+import { getExplicitExecutorForCommand } from '../../../../channels/commands/ChannelCommandCatalog.js';
 import {
   EXTERNAL_EXECUTOR_COMMAND,
   EXTERNAL_REVIEW_COMMAND,
@@ -16,7 +16,7 @@ import {
   LEGACY_EXTERNAL_COMMAND,
   LEGACY_EXTERNAL_REVIEW_COMMAND,
   LEGACY_EXTERNAL_REVIEW_DASH_COMMAND,
-} from '../../../../domain/channels/application/commands/ExternalExecutorIdentity.js';
+} from '../../../../channels/commands/ExternalExecutorIdentity.js';
 
 const FUN_COMMANDS = ['/roll', '/coinflip', '/8ball', '/joke', '/roulette'];
 

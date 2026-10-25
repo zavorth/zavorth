@@ -13,7 +13,7 @@ const rules = [
     target: 'Contract, service, tests, docs and package scripts are present',
     files: [
       'src/contracts/ChannelMeshConsistencyContract.ts',
-      'src/services/ChannelMeshConsistencyService.ts',
+      'src/domain/channels/application/mesh/ChannelMeshConsistencyService.ts',
       'tests/services/ChannelMeshConsistencyService.test.ts',
       'docs/README.md',
       'docs/README.md',
@@ -39,7 +39,7 @@ const rules = [
     id: 'channel-mesh-consistency-service',
     label: 'Service maps channel.message inventory into governed connector routes',
     target: 'Service uses normalization, gateway adapter registry, generated plugin manifests and dry-runs',
-    files: ['src/services/ChannelMeshConsistencyService.ts'],
+    files: ['src/domain/channels/application/mesh/ChannelMeshConsistencyService.ts'],
     needles: [
       'channel.message',
       'CapabilityNormalizationService',

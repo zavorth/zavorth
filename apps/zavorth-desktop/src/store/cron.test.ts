@@ -1,7 +1,3 @@
-/**
- * Test suite: Cron
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { $cronJobs, beginCronJobsRequest, commitCronJobsRequest, setCronJobs, updateCronJobs } from './cron'

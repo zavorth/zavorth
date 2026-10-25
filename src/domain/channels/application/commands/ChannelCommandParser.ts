@@ -1,4 +1,4 @@
-import { getExplicitExecutorForCommand, isKnownCommand, resolveCommandAlias } from '../../../../domain/channels/application/commands/ChannelCommandCatalog.js';
+import { getExplicitExecutorForCommand, isKnownCommand, resolveCommandAlias } from '../../../../channels/commands/ChannelCommandCatalog.js';
 
 export interface ParsedCommand {
   command_type: string;

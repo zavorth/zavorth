@@ -8,8 +8,8 @@ import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { ZavorthChannelActionService } from '../../src/domain/channels/application/services/ZavorthChannelActionService.js';
 import { OperationsReportService } from '../../src/observability/OperationsReportService.js';
 import { ProductObservabilityService } from '../../src/observability/ProductObservabilityService.js';
-import { WorkflowRunService } from '../../src/services/WorkflowRunService';
-import { RuntimeDiagnosticsService } from '../../src/domain/governance/infrastructure/health/RuntimeDiagnosticsService';
+import { WorkflowRunService } from '../../src/runtime/workflows/WorkflowRunService.js';
+import { RuntimeDiagnosticsService } from '../../src/services/RuntimeDiagnosticsService.js';
 import type { ZavorthControlService } from '../../src/services/ZavorthControlService.js';
 
 type AnyAsService = {

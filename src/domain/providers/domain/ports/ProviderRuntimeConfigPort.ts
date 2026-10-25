@@ -10,8 +10,6 @@
  * it through `readProviderRuntimeConfig()` / `readProviderRuntimeModel()`.
  */
 
-import * as path from 'node:path';
-
 export interface ProviderRuntimeConfigPort {
   /** Workspace roots. */
   readonly projectRoot: string;
@@ -93,27 +91,10 @@ export class ProviderRuntimeConfigUnavailableError extends Error {
 
 /**
  * Shallow mirror of the `ZavorthYamlConfig` slice the provider resolution
- * ladder reads (agent/provider pins, per-operation selections and the legacy
- * providers default route).
+ * ladder reads (agent/provider pins and the providers default route).
  */
-export type ZavorthYamlOperationSelection =
-  | string
-  | {
-      provider: string;
-      model?: string;
-    };
-
 export type ZavorthYamlRuntimeConfigSlice = {
-  agent?: {
-    provider?: string;
-    model?: string;
-    providers?: Partial<
-      Record<
-        'text' | 'image' | 'video' | 'speech' | 'transcription' | 'music' | 'embedding',
-        ZavorthYamlOperationSelection
-      >
-    >;
-  };
+  agent?: { provider?: string; model?: string };
   providers?: { default?: string };
 };
 
@@ -122,10 +103,6 @@ export type ZavorthProviderRuntimeSettings = {
   apiKey?: string;
   keyPool?: string[];
   baseUrl?: string;
-  /** Persisted vault reference (resolved to `apiKey` at the config boundary). */
-  secretRef?: string;
-  /** Persisted vault references (resolved to `keyPool` at the config boundary). */
-  keyPoolRefs?: string[];
 };
 
 type ConfigRoot = {
@@ -185,65 +162,6 @@ export function readZavorthProviderRuntimeSettings(
   return loadProviderConfigSection().getProviderSettings(providerId, env);
 }
 
-function createFallbackConfigRoot(): ConfigRoot {
-  const root = process.cwd();
-  const fallbackConfig: ProviderRuntimeConfigPort = {
-    projectRoot: root,
-    dataDir: path.join(root, 'data'),
-    runtimeDir: path.join(root, 'runtime'),
-    skillsDir: path.join(root, 'skills'),
-    operationalMemoryDir: path.join(root, 'memory'),
-    messageCharLimitOverrides: {},
-    skillsCurationEnabled: false,
-    skillsCurationArchiveAfterDays: 30,
-    llmProvider: 'mock',
-    geminiModel: 'gemini-1.5-pro',
-    geminiDefaultModel: 'gemini-1.5-pro',
-    gemmaModel: 'gemma-2-27b-it',
-    deepseekModel: 'deepseek-chat',
-    openaiModel: 'gpt-4o',
-    minimaxModel: 'MiniMax-Text-01',
-    AIGatewayModel: 'default',
-    openRouterModel: 'default',
-    openCodeModel: 'default',
-    qwenModel: 'qwen-2.5-72b-instruct',
-    groqModel: 'llama-3.3-70b-versatile',
-    xaiModel: 'grok-beta',
-    mistralModel: 'mistral-large-latest',
-    cerebrasModel: 'llama3.1-70b',
-    togetherModel: 'meta-llama/Llama-3-70b-chat-hf',
-    ai21Model: 'jamba-1.5-large',
-    inflectionModel: 'inflection-3-pi',
-    // The AIGateway face of the runtime: the fallback keeps the gateway
-    // DISABLED and points at the documented local defaults, so a process
-    // without the dynamic config module still type-checks and fails closed.
-    AIGatewayBaseUrl: 'http://127.0.0.1:21128/v1',
-    AIGatewayUpstreamBaseUrl: 'http://127.0.0.1:20128/v1',
-    AIGatewayGatewayStatusFile: path.join(root, 'data', 'runtime', 'ai-gateway-last.json'),
-    AIGatewayOverlayFile: path.join(root, 'config', 'AIGateway-overlay.json'),
-    zavorthAIGatewayGatewayEnabled: false,
-    zavorthAIGatewayGatewayHost: '127.0.0.1',
-    zavorthAIGatewayGatewayPort: 21128,
-    zavorthAIGatewayGatewayBaseUrl: 'http://127.0.0.1:21128',
-    // Credentials never live in the static fallback: empty means unconfigured.
-    deepseekApiKey: '',
-    deepgramApiKey: '',
-    geminiApiKey: '',
-    geminiApiKeys: [],
-    minimaxApiKey: '',
-    openaiApiKey: '',
-    openaiApiKeys: [],
-    openCodeApiKey: '',
-    openRouterApiKey: '',
-    puterAuthToken: '',
-  };
-  return {
-    config: fallbackConfig,
-    getModelForProvider: () => 'default-model',
-    loadZavorthYaml: () => ({}),
-  };
-}
-
 function loadConfigRoot(): ConfigRoot {
   if (cachedRoot) {
     return cachedRoot;
@@ -252,18 +170,9 @@ function loadConfigRoot(): ConfigRoot {
     ? require
     : (globalThis as { require?: NodeRequire }).require;
   if (typeof dynamicRequire !== 'function') {
-    cachedRoot = createFallbackConfigRoot();
-    return cachedRoot;
+    throw new ProviderRuntimeConfigUnavailableError();
   }
-  try {
-    cachedRoot = dynamicRequire('../../../../shared/config/index.js') as ConfigRoot;
-  } catch {
-    try {
-      cachedRoot = dynamicRequire('../../../../shared/config/index') as ConfigRoot;
-    } catch {
-      cachedRoot = createFallbackConfigRoot();
-    }
-  }
+  cachedRoot = dynamicRequire('../../../../shared/config/index.js') as ConfigRoot;
   return cachedRoot;
 }
 
@@ -277,10 +186,6 @@ function loadProviderConfigSection(): ProviderConfigSectionModule {
   if (typeof dynamicRequire !== 'function') {
     throw new ProviderRuntimeConfigUnavailableError();
   }
-  try {
-    cachedProviderConfigSection = dynamicRequire('../../../../shared/config/sections/providerConfig.js') as ProviderConfigSectionModule;
-  } catch {
-    cachedProviderConfigSection = dynamicRequire('../../../../shared/config/sections/providerConfig') as ProviderConfigSectionModule;
-  }
+  cachedProviderConfigSection = dynamicRequire('../../../../shared/config/sections/providerConfig.js') as ProviderConfigSectionModule;
   return cachedProviderConfigSection;
 }

@@ -11,6 +11,19 @@ import {
   ZavorthControlSlashPopover,
   type SlashCommandItem,
 } from './ZavorthControlSlashPopover.js';
+import {
+  IconBolt,
+  IconTarget,
+  IconTools,
+  IconBrain,
+  IconEye,
+  IconMusic,
+  IconVideo,
+  IconCode,
+  IconFileText,
+  IconPackage,
+  IconPaperclip,
+} from '@tabler/icons-react';
 
 export type ComposerExecutionMode = 'chat' | 'goal' | 'swarm';
 export type ZavorthExecutionMode = ComposerExecutionMode;
@@ -102,27 +115,27 @@ function formatBytes(bytes: number): string {
   return `${size.toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
 }
 
-function getFileIcon(filename: string, mimeType?: string): string {
+function getFileIcon(filename: string, mimeType?: string): React.ComponentType<{ className?: string }> {
   const ext = filename.split('.').pop()?.toLowerCase() ?? '';
   if (mimeType?.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) {
-    return '🖼️';
+    return IconEye;
   }
   if (mimeType?.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'm4a'].includes(ext)) {
-    return '🎵';
+    return IconMusic;
   }
   if (mimeType?.startsWith('video/') || ['mp4', 'webm', 'mov'].includes(ext)) {
-    return '🎬';
+    return IconVideo;
   }
   if (['ts', 'tsx', 'js', 'jsx', 'json', 'py', 'rs', 'go', 'html', 'css'].includes(ext)) {
-    return '💻';
+    return IconCode;
   }
   if (['pdf', 'doc', 'docx', 'txt', 'md'].includes(ext)) {
-    return '📄';
+    return IconFileText;
   }
   if (['zip', 'tar', 'gz', 'rar'].includes(ext)) {
-    return '📦';
+    return IconPackage;
   }
-  return '📎';
+  return IconPaperclip;
 }
 
 export function ZavorthControlChatComposer({
@@ -236,7 +249,7 @@ export function ZavorthControlChatComposer({
     onPromptChange?.(value);
     onDraftChange?.(value);
 
-    // Check for slash command trigger
+    // IconCheck for slash command trigger
     if (value.startsWith('/')) {
       setSlashPopoverOpen(true);
       setSlashQuery(value);
@@ -405,8 +418,10 @@ export function ZavorthControlChatComposer({
             onClick={() => handleModeChange('chat')}
             disabled={disabled}
           >
-            <span className="zv-mode-pill__icon">⚡</span>
-            <span className="zv-mode-pill__label">Chat</span>
+            <span className="zv-mode-pill__icon">
+              <IconBolt className="zv-mode-pill__icon-svg" />
+            </span>
+            <span className="zv-mode-pill__label">IconMessage</span>
           </button>
           <button
             type="button"
@@ -417,7 +432,9 @@ export function ZavorthControlChatComposer({
             onClick={() => handleModeChange('goal')}
             disabled={disabled}
           >
-            <span className="zv-mode-pill__icon">🎯</span>
+            <span className="zv-mode-pill__icon">
+              <IconTarget className="zv-mode-pill__icon-svg" />
+            </span>
             <span className="zv-mode-pill__label">Goal</span>
           </button>
           <button
@@ -429,7 +446,9 @@ export function ZavorthControlChatComposer({
             onClick={() => handleModeChange('swarm')}
             disabled={disabled}
           >
-            <span className="zv-mode-pill__icon">🛠️</span>
+            <span className="zv-mode-pill__icon">
+              <IconTools className="zv-mode-pill__icon-svg" />
+            </span>
             <span className="zv-mode-pill__label">Swarm</span>
           </button>
         </div>
@@ -437,7 +456,9 @@ export function ZavorthControlChatComposer({
         <div className="zv-composer__selectors">
           {/* Model Catalog Selector */}
           <div className="zv-model-selector" title="Select model provider">
-            <span className="zv-model-selector__icon">🧠</span>
+            <span className="zv-model-selector__icon">
+              <IconBrain className="zv-model-selector__icon-svg" />
+            </span>
             <select
               className="zv-model-selector__select"
               value={internalModel}
@@ -482,6 +503,7 @@ export function ZavorthControlChatComposer({
         >
           {attachments.map((file) => {
             const rawSize = file.size ?? file.sizeBytes ?? 0;
+            const FileIcon = getFileIcon(file.name, file.mimeType ?? file.type);
             return (
               <div
                 key={file.id}
@@ -490,7 +512,7 @@ export function ZavorthControlChatComposer({
                 title={`${file.name} (${formatBytes(rawSize)})`}
               >
                 <span className="zv-attachment-chip__icon" aria-hidden="true">
-                  {getFileIcon(file.name, file.mimeType ?? file.type)}
+                  <FileIcon className="zv-attachment-chip__icon-svg" />
                 </span>
                 <span className="zv-attachment-chip__name">{file.name}</span>
                 <span className="zv-attachment-chip__size">{formatBytes(rawSize)}</span>
@@ -532,7 +554,7 @@ export function ZavorthControlChatComposer({
           onChange={handleTextChange}
           onKeyDown={handleKeyDown}
           rows={1}
-          aria-label="Chat prompt input"
+          aria-label="IconMessage prompt input"
         />
       </div>
 
@@ -556,7 +578,8 @@ export function ZavorthControlChatComposer({
             title="Attach files (or drag and drop)"
             aria-label="Attach files"
           >
-            📎 Attach
+            <IconPaperclip className="zv-composer__attach-icon" />
+            Attach
           </button>
 
           {/* Token Counter Estimate */}

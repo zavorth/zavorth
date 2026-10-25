@@ -1,4 +1,4 @@
-import { ChannelCommandParser, type ParsedCommand } from '../../../src/domain/channels/application/commands/ChannelCommandParser';
+import { ChannelCommandParser, type ParsedCommand } from '../../../src/channels/commands/ChannelCommandParser';
 import { GatewayPermissionBroker } from '../../../src/telegram/bot-gateway/GatewayPermissionBroker';
 import {
   processTextMessage,

@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const af: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Zavorth-kanale",
+    "envReadiness": "Omgewingsgereedheid (tokens teenwoordig, waardes verborge):",
+    "nextSteps": "Volgende:",
+    "tokenEnvSet": "token-omgewing gestel",
+    "notSet": "nie gestel nie",
+    "channelManifests": "Vermoë-manifeste (kanaal-getagd):",
+    "noChannelManifests": "Geen kanaal-getagde vermoë-manifeste gevind nie.",
+    "tagline": "Plaaslike eerste beheerde KI-agent runtime",
+    "usage": "Gebruik:",
+    "usageHome": "produk-tuis (vanlyn)",
+    "usageCapability": "voer 'n vermoë uit",
+    "usageCode": "maak Code TUI oop",
+    "usageHelp": "hierdie skerm",
+    "usageVersion": "druk weergawe",
+    "quickStart": "Vinnige begin:",
+    "qsDoctor": "diagnoseer terminale gereedheid",
+    "qsSetup": "stel verskaffers en vertroue op",
+    "qsStart": "begin die beheerde runtime",
+    "qsProviders": "verskafferstatus",
+    "qsHome": "kort status en volgende stap",
+    "qsCapabilities": "volledige opdraglys",
+    "codeTui": "Code TUI:",
+    "codeShell": "koderingsdop (interaktief)",
+    "codeVersion": "Code TUI-weergawe",
+    "commands": "Opdragte:",
+    "moreCount": "+{count} meer",
+    "more": "Meer: zavorth capabilities",
+    "panelHelp": "Zavorth-hulp"
+  },
   "common": {
     "save": "Stoor",
     "saving": "Stoor tans...",
@@ -354,205 +384,6 @@ export const af: LocalizationCatalog = overlayOnEnglish({
         "no_safe_files": "Geen veilige lêers om te wysig is vir hierdie doel gevind nie.",
         "no_registry": "Voorskou aangeteken. Hierdie runtime het geen sentrale goedkeuringsregister nie, so daar is niks om hier te besluit nie."
       }
-    }
-  },
-  "native": {
-    "tagline": "Plaaslike-eerste beheerde AI-agentuitvoering",
-    "usage": "Gebruik:",
-    "usageHome": "produk-tuis (afgelê)",
-    "usageCapability": "voer 'n vermoë uit",
-    "usageCode": "maak Code TUI oop",
-    "usageHelp": "hierdie skerm",
-    "usageVersion": "druk weergawe",
-    "quickStart": "Vinnige begin:",
-    "qsDoctor": "diagnoseer terminale gereedheid",
-    "qsSetup": "konfigureer verskaffers & vertroue",
-    "qsStart": "begin die beheerde runtime",
-    "qsProviders": "verskafferstatus",
-    "qsHome": "kort status & volgende stap",
-    "qsCapabilities": "volledige opdraglys",
-    "codeShell": "programmeerskulp (interaktief)",
-    "codeVersion": "Kode TUI-weergawe",
-    "commands": "Opdragte:",
-    "moreCount": "+{count} meer",
-    "more": "Meer: zavorth vermoëns",
-    "panelHelp": "Zavorth-hulp",
-    "panelChannels": "Zavorth-kanale",
-    "envReadiness": "Omgewingsgereedheid (token aanwesig, waardes verbergen):",
-    "nextSteps": "Volgende:",
-    "tokenEnvSet": "token-omgewing gestel",
-    "notSet": "nie gestel nie",
-    "channelManifests": "Vermoë-manifes (channel-tagged):",
-    "noChannelManifests": "Geen channel-tagged-vermoë-manifes gevind nie.",
-    "codeTui": "Kode TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "Kort status en volgende stap"
-    },
-    "chat": {
-      "description": "Gesels met die agent"
-    },
-    "channels": {
-      "description": "Gekoppelde kanale",
-      "pair": "Koppel kanaal",
-      "status": "Kanaalstatus",
-      "doctor": "Kanaal diagnostiek",
-      "message": "Stuur kanaalboodskap",
-      "webhooks": "Kanaal-webknoppe",
-      "gateway": "Kanaalpoort"
-    },
-    "memory": {
-      "description": "Geheue-vlak",
-      "search": "Soek in geheue"
-    },
-    "install": {
-      "description": "Installeer bykomendhede",
-      "plugins": "Bestuur inproppe",
-      "skills": "Bestuur vaardighede",
-      "packages": "Bestuur pakkette",
-      "browse": "Snuffel bykomendhede"
-    },
-    "daemon": {
-      "description": "Daemon-lewenssiklus",
-      "start": "Begin daemon",
-      "stop": "Stop daemon",
-      "status": "Daemon-status",
-      "deploy": "Ontplo daemon"
-    },
-    "doctor": {
-      "description": "Stelsel diagnostiek",
-      "explain": "Verduidelik toets",
-      "dns": "DNS-toets",
-      "proxy": "Instaanbediener-toets"
-    },
-    "tasks": {
-      "description": "Take en outomatisering",
-      "board": "Taakbord",
-      "workflows": "Werksvloei",
-      "goals": "Doelwitte",
-      "cron": "Geskeduleerde take",
-      "swarm": "Parallelle werk"
-    },
-    "config": {
-      "description": "Opstelling",
-      "setup": "Begeleide opstelling",
-      "locale": "Taalinstellings",
-      "skin": "Voorkoms",
-      "rules": "Reëls"
-    },
-    "security": {
-      "description": "Sekuriteit",
-      "secrets": "Geheime",
-      "sandbox": "Sandbak",
-      "pairing": "Koppeling",
-      "qr": "QR-kodes"
-    },
-    "network": {
-      "description": "Netwerk",
-      "nodes": "Maas-nodusse",
-      "satellite": "Satelliet"
-    },
-    "docs": {
-      "description": "Dokumentasie"
-    },
-    "backup": {
-      "description": "Rugsteun",
-      "reset": "Stel status terug"
-    },
-    "help": {
-      "description": "Opdragte-hulp"
-    },
-    "version": {
-      "description": "Produkweergawe"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "Algemeen",
-        "channels": "Kanale",
-        "runtime": "Looptyd",
-        "plugins": "Inproppe",
-        "system": "Stelsel",
-        "operations": "Bedryf",
-        "config": "Opstelling",
-        "security": "Sekuriteit"
-      }
-    },
-    "shell": {
-      "placeholder": "Vra Zavorth",
-      "multilineHint": "Shift+Enter vir nuwe reël",
-      "dailyHint": "Enter stuur. Shift+Enter voeg 'n reël by. / maak opdragte oop. v wissel stem.",
-      "opsHint": "Tab wissel areas. a keur goed. r wys af. d stel uit. Ctrl+C onderbreek veilig.",
-      "section": {
-        "chat": "Klets",
-        "approvals": "Goedkeurings",
-        "diffs": "Verskille",
-        "tasks": "Take",
-        "memory": "Geheue",
-        "providers": "Verskaffers",
-        "channels": "Kanale",
-        "voice": "Stem",
-        "sandbox": "Sandbak",
-        "logs": "Lêers"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "Soek aksie",
-          "preview": "Voorskou aksie"
-        },
-        "approvals": {
-          "open": "Hersien goedkeurings"
-        },
-        "diff": {
-          "open": "Maak verskille oop"
-        },
-        "ide": {
-          "open": "Maak oop in redigeerder"
-        },
-        "providers": {
-          "pick": "Kies model"
-        },
-        "sandbox": {
-          "status": "Sandbakstatus"
-        },
-        "satellite": {
-          "foundation": "Gaan toestelgrondslag na"
-        },
-        "swarm": {
-          "cloud-pool": "Gaan swerm-wolkpoel na",
-          "configure": "Stel swerm-loop op",
-          "plan": "Beplan parallelle werk"
-        },
-        "voice": {
-          "toggle": "Wissel stemopwek"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "Die interaktiewe kantsessie word deur die agent-looptyd gelanceer.",
-      "chatHint": "Voer `zavorth chat` uit om die terminaal-kantroppervlak te begin.",
-      "channelsStatus": "Die kanaal-inventaris word deur die inheemse `zavorth channels`-roete verskaf.",
-      "channelsHint": "Voer `zavorth channels <name> pair` uit om 'n kanaal te koppel.",
-      "memoryHint": "Geheuesoek en -inspeksie word deur die mnemos-diens hanteer.",
-      "installHint": "Voer `zavorth install plugins` of `zavorth install skills` uit om bykomendhede te bestuur.",
-      "daemonStatus": "Die daemon-lewenssiklus word deur die inheemse `zavorth daemon`-roete verskaf.",
-      "daemonHint": "Voer `zavorth daemon start` uit om die 24/7-looptyd te begin.",
-      "doctorStatus": "Volledige stelsel diagnostiek word deur die inheemse `zavorth doctor`-roete verskaf.",
-      "doctorHint": "Voer `zavorth doctor` uit vir gesondheid-, netwerk- en databasetoetse.",
-      "tasksHint": "Taakborde, werksvloei, doelwitte en cron word hier bestuur.",
-      "configHint": "Voer `zavorth config setup` uit vir die begeleide instrukteur.",
-      "securityStatus": "Kluis- en sandbakstatus word deur die inheemse sekuriteitsroetes verskaf.",
-      "securityHint": "Voer `zavorth secrets` of `zavorth sandbox` uit vir lewendige status.",
-      "networkHint": "Maas-nodusse, satelliete en DNS word hier geïnspekteer.",
-      "docsHint": "Dokumentasie-generering word deur die docs-diens hanteer.",
-      "backupHint": "Voer `zavorth backup create` uit om 'n rugsteun te maak.",
-      "helpHint": "Voer `zavorth <command>` uit of druk / binne die klets.",
-      "versionStatus": "Die produkweergawe word deur die inheemse `zavorth --version`-roete gerapporteer.",
-      "versionHint": "Voer `zavorth doctor` uit vir volledige stelsel diagnostiek."
     }
   }
 });

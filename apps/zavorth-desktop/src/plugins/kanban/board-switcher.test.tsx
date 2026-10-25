@@ -1,7 +1,3 @@
-/**
- * Test suite: BoardSwitcher
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -31,7 +27,11 @@ const mount = () =>
   )
 
 describe('board switcher', () => {
-  it('mounts and displays while its dialogs are closed', async () => {
+  // The rename and settings dialogs stay mounted while closed, so they render
+  // with a null board on every pass. Reading the slug inside their mutation
+  // callback used to crash the whole contribution, because the React Compiler
+  // lifts a callback's property reads into its render-time dependency check.
+  it('renders while its dialogs are closed', async () => {
     mount()
 
     expect(await screen.findByText('Shipping')).toBeTruthy()

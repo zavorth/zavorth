@@ -232,7 +232,7 @@ function redactTransactionSourceText(text: string): { text: string; wasRedacted:
     /\b(sk-[A-Za-z0-9_-]{12}|pk_live_[A-Za-z0-9_-]{12}|rk_live_[A-Za-z0-9_-]{12})\b/g,
     (match) => {
       markers.push(match.slice(0, 2));
-      return '[REDACTED_SECRET]';
+      return '[redacted-secret]';
     },
   );
 

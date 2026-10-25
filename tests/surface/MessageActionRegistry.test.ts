@@ -4,7 +4,7 @@ import {
 import type { MessageActionRegistration } from '../../src/domain/surface/application/surface-response/MessageActionContract.js';
 import {
   ChannelCapabilityEvidenceStore,
-} from '../../src/domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
+} from '../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
 import {
   buildSuggestedPermissionReactions,
   registerPermissionReactionActions,

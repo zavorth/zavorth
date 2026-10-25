@@ -1,7 +1,3 @@
-/**
- * Test suite: Usage
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,6 +8,8 @@ import { $currentUsage } from '@/store/session'
 import { type MessageStreamHarness, renderMessageStream } from './test-harness'
 
 const SID = 'session-1'
+// $currentUsage mirrors the primary session; ClientSessionState.usage drives
+// the same status bar when a secondary tile is focused.
 const BASELINE = { calls: 2, input: 500, output: 40, total: 540 }
 
 let stream: MessageStreamHarness
@@ -43,6 +41,7 @@ describe('useMessageStream status-bar usage scoping', () => {
       })
     )
 
+    // Merge, not replace: fields absent from the tick keep their prior values.
     expect($currentUsage.get()).toEqual({ ...BASELINE, context_percent: 42, input: 1200, total: 1280 })
     expect(sessionStates.get(SID)?.usage).toEqual({
       ...BASELINE,
@@ -86,7 +85,7 @@ describe('useMessageStream status-bar usage scoping', () => {
     expect($currentUsage.get()).toEqual({ calls: 3, input: 1500, output: 90, total: 1590 })
   })
 
-  it('disregards message.complete usage from a background session', () => {
+  it('ignores message.complete usage from a background session', () => {
     mountStream()
 
     act(() =>

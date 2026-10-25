@@ -20,7 +20,7 @@ const rules = [
       'scripts/media-generation-live-plane-check.mjs',
       'docs/README.md',
       'src/sdk/contracts.ts',
-      'src/sdk/index.ts',
+      'src/sdk/public.ts',
       'package.json',
     ],
   }),
@@ -98,7 +98,7 @@ const rules = [
     id: 'media-generation-live-sdk',
     label: 'SDK exposes Runtime gateway contract and service',
     target: 'Runtime gateway can be imported from SDK barrels',
-    files: ['src/sdk/contracts.ts', 'src/sdk/index.ts'],
+    files: ['src/sdk/contracts.ts', 'src/sdk/public.ts'],
     needles: [
       'MediaGenerationLivePlane',
     ],

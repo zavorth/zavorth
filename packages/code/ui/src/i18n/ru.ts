@@ -156,18 +156,4 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Скопировать ошибку",
   "ui.message.duration.seconds": "{{count}}с",
   "ui.message.duration.minutesSeconds": "{{minutes}}м {{seconds}}с",
-  "ui.inlineSandbox.initializing": "Инициализация среды виджета...",
-  "ui.inlineSandbox.loadingComponents": "Загрузка визуальных компонентов...",
-  "ui.inlineSandbox.preparingView": "Подготовка динамического интерактивного представления...",
-  "ui.inlineSandbox.defaultTitle": "Динамический виджет",
-  "ui.inlineSandbox.copied": "Скопировано",
-  "ui.inlineSandbox.copyCode": "Копировать код",
-  "ui.inlineSandbox.pinned": "Закреплено",
-  "ui.inlineSandbox.pin": "Закрепить на панели",
-  "ui.dashboard.title": "Панель управления",
-  "ui.dashboard.pinnedCount": "Закреплённых виджетов: {{count}}",
-  "ui.dashboard.refresh": "Обновить",
-  "ui.dashboard.emptyTitle": "Пока нет закреплённых виджетов",
-  "ui.dashboard.emptyDescription": "Закрепите виджеты из чата, чтобы видеть их здесь.",
-  "ui.dashboard.unpin": "Открепить"
 }

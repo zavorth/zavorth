@@ -1,7 +1,4 @@
-/**
- * Test suite: GatewayGroupsDrag
- * Sovereign Zavorth Desktop Verification Contract
- */
+// @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -17,6 +14,11 @@ import { $gatewayGroupOrder } from './gateway-group-preferences'
 
 import { ChatSidebar } from './index'
 
+// Gateway/profile groups reorder by drag as well as by the ⋯ menu's Move
+// up/down. The grab handle only reveals itself on hover, so the visible
+// affordance is the header itself: a press on the label must arm the dnd
+// sortable (the lead handle already did). Proven red on the version where only
+// the handle carried the listeners.
 
 const noop = () => {}
 
@@ -73,6 +75,10 @@ it('reorders gateway sections by dragging the header label, not only the grab ha
   const device = screen.getByText('This device').closest('[data-gateway-section]') as HTMLElement
   expect(sectionIds()).toEqual([JSON.stringify(['gateway', 'remote-1']), JSON.stringify(['gateway', 'local'])])
 
+  // dnd-kit's KeyboardSensor: Space on the focused sortable arms the drag,
+  // ArrowUp moves it over the previous item, Space drops. Drives the same
+  // listeners the pointer path binds, without needing layout in jsdom.
+  // The fold link, not the row (which dnd-kit also names as a sortable button).
   const label = within(device).getByRole('button', { expanded: true, name: 'This device' })
   label.focus()
   await act(async () => {

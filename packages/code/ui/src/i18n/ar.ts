@@ -157,18 +157,4 @@ export const dict = {
   "ui.toolErrorCard.copyError": "نسخ الخطأ",
   "ui.message.duration.seconds": "{{count}}ث",
   "ui.message.duration.minutesSeconds": "{{minutes}}د {{seconds}}ث",
-  "ui.inlineSandbox.initializing": "جاري تهيئة بيئة الأداة...",
-  "ui.inlineSandbox.loadingComponents": "جاري تحميل المكونات المرئية...",
-  "ui.inlineSandbox.preparingView": "جاري إعداد العرض التفاعلي الديناميكي...",
-  "ui.inlineSandbox.defaultTitle": "أداة ديناميكية",
-  "ui.inlineSandbox.copied": "تم النسخ",
-  "ui.inlineSandbox.copyCode": "نسخ الكود",
-  "ui.inlineSandbox.pinned": "مثبت",
-  "ui.inlineSandbox.pin": "تثبيت في اللوحة",
-  "ui.dashboard.title": "لوحة التحكم",
-  "ui.dashboard.pinnedCount": "{{count}} أداة مثبتة",
-  "ui.dashboard.refresh": "تحديث",
-  "ui.dashboard.emptyTitle": "لا توجد أدوات مثبتة بعد",
-  "ui.dashboard.emptyDescription": "ثبت الأدوات من المحادثة لرؤيتها هنا.",
-  "ui.dashboard.unpin": "إلغاء التثبيت"
 }

@@ -8,101 +8,13 @@ import {
   parseList,
   parseStringMap,
 } from '../configHelpers';
-import { loadZavorthYaml, type PersistedProviderSettings, type ProviderSettings, ProviderSettingsSchema } from '../zavorthYaml';
+import { loadZavorthYaml, type ProviderSettings, ProviderSettingsSchema } from '../zavorthYaml';
 import { loadBridgeYaml, loadGatewayYaml } from '../gatewayGate.js';
 import { yamlFirst } from '../yamlPrecedence.js';
 import { loadAutomationsYaml } from '../automationsGate.js';
 
 export type { ProviderSettings };
 export { ProviderSettingsSchema };
-
-/**
- * Lazy vault resolver for persisted `secretRef` / `keyPoolRefs` values.
- *
- * The store lives in the provider domain tier and is reached through a lazy
- * dynamic require (same pattern as the runtime config port) so this shared
- * config module keeps no static dependency on the domain. Resolution must
- * happen lazily: `buildProviderConfig` runs while `config` is still being
- * constructed, and the secret store's database singleton reads `config`,
- * which would close a require cycle if resolved eagerly.
- */
-type ProviderSecretStoreModule = {
-  LocalEncryptedProviderSecretStore: {
-    getInstance(): { getSecretSync(secretRef: string): string | null };
-  };
-};
-
-let cachedSecretStoreModule: ProviderSecretStoreModule | null = null;
-
-/**
- * Plaintext credentials resolved per secretRef, cached for the process
- * lifetime. Secret refs are immutable (saving a new key mints a new ref), so
- * a per-ref cache never goes stale — and it keeps repeated ladder resolutions
- * from paying the PBKDF2 decryption cost on every call.
- */
-const resolvedSecretRefCache = new Map<string, string>();
-
-function loadProviderSecretStoreModule(): ProviderSecretStoreModule | null {
-  if (cachedSecretStoreModule) {
-    return cachedSecretStoreModule;
-  }
-  const dynamicRequire: NodeRequire | undefined = typeof require !== 'undefined'
-    ? require
-    : (globalThis as { require?: NodeRequire }).require;
-  if (typeof dynamicRequire !== 'function') {
-    return null;
-  }
-  try {
-    cachedSecretStoreModule = dynamicRequire(
-      '../../../domain/providers/application/services/ProviderSecretStore.js',
-    ) as ProviderSecretStoreModule;
-    return cachedSecretStoreModule;
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.warn(`[providerConfig] Provider secret store module failed to load: ${message}`);
-    return null;
-  }
-}
-
-/**
- * Resolves a persisted vault reference to its plaintext credential.
- * Fail-closed: an unresolvable ref yields an empty credential (the runtime
- * then reports missing credentials for the provider) and the failure is
- * logged, never silently dropped.
- */
-export function resolveProviderSecretRefSync(secretRef: string | undefined): string {
-  const cleanRef = String(secretRef || '').trim();
-  if (!cleanRef) {
-    return '';
-  }
-  const cached = resolvedSecretRefCache.get(cleanRef);
-  if (cached !== undefined) {
-    return cached;
-  }
-  const storeModule = loadProviderSecretStoreModule();
-  if (!storeModule) {
-    console.warn('[providerConfig] Provider secret store unavailable; cannot resolve secretRef.');
-    return '';
-  }
-  try {
-    const resolved = storeModule.LocalEncryptedProviderSecretStore.getInstance().getSecretSync(cleanRef) || '';
-    resolvedSecretRefCache.set(cleanRef, resolved);
-    return resolved;
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.warn(`[providerConfig] Failed to resolve provider secretRef: ${message}`);
-    return '';
-  }
-}
-
-export function resolveProviderSecretRefsSync(secretRefs: string[] | undefined): string[] {
-  if (!secretRefs || secretRefs.length === 0) {
-    return [];
-  }
-  return secretRefs
-    .map((ref) => resolveProviderSecretRefSync(ref))
-    .filter((key) => key.length > 0);
-}
 
 function parseBooleanFlag(rawValue: string | undefined, fallback: boolean): boolean {
   const normalized = String(rawValue ?? '').trim().toLowerCase();
@@ -171,13 +83,10 @@ export function collectProviderKeyPool(
   return pool;
 }
 
-/**
- * Env-only provider settings. Used for boot-time snapshots (the deprecated
- * accessors) where vault resolution must NOT happen: the config root is still
- * being constructed, and the secret store reads `config` — resolving there
- * would close a require cycle.
- */
-function readEnvProviderSettings(providerId: string, env: NodeJS.ProcessEnv): ProviderSettings {
+export function getProviderSettings(
+  providerId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): ProviderSettings {
   const normalized = providerId.trim().toLowerCase();
   const prefix = normalized.toUpperCase();
   const rawKey = env[`${prefix}_API_KEY`] || env[PRIMARY_KEY_ENV_FALLBACKS[prefix] || ''];
@@ -189,52 +98,6 @@ function readEnvProviderSettings(providerId: string, env: NodeJS.ProcessEnv): Pr
     keyPool,
     baseUrl,
     extra: {},
-    secretRef: undefined,
-    keyPoolRefs: [],
-  };
-}
-
-/**
- * Reads the persisted (vault-reference) settings of a provider from
- * zavorth.yml. Returns null when the file carries no entry for that provider.
- *
- * A plaintext-credential file is reported loudly and treated as "no persisted
- * settings": the plaintext key can never be read (the persisted schema rejects
- * it), so the provider simply falls back to ambient env credentials.
- */
-function readPersistedProviderSettings(providerId: string): PersistedProviderSettings | null {
-  try {
-    const yamlConfig = loadZavorthYaml();
-    const settings = yamlConfig.providers?.settings as Record<string, PersistedProviderSettings> | undefined;
-    return settings?.[providerId.trim().toLowerCase()] ?? null;
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`[providerConfig] Persisted provider settings unavailable for '${providerId}': ${message}`);
-    return null;
-  }
-}
-
-export function getProviderSettings(
-  providerId: string,
-  env: NodeJS.ProcessEnv = process.env,
-): ProviderSettings {
-  const envSettings = readEnvProviderSettings(providerId, env);
-  const normalized = providerId.trim().toLowerCase();
-
-  // Phase 3: a persisted vault reference is an explicit operator act and
-  // outranks ambient env credentials, mirroring the old "YAML apiKey beats
-  // env" precedence.
-  const persisted = readPersistedProviderSettings(normalized);
-  const vaultApiKey = resolveProviderSecretRefSync(persisted?.secretRef);
-  const vaultKeyPool = resolveProviderSecretRefsSync(persisted?.keyPoolRefs);
-
-  return {
-    apiKey: vaultApiKey || envSettings.apiKey,
-    keyPool: vaultKeyPool.length > 0 ? vaultKeyPool : envSettings.keyPool,
-    baseUrl: persisted?.baseUrl || envSettings.baseUrl,
-    extra: persisted?.extra || {},
-    secretRef: persisted?.secretRef,
-    keyPoolRefs: persisted?.keyPoolRefs || [],
   };
 }
 
@@ -329,68 +192,41 @@ export function buildProviderConfig(projectRoot?: string) {
           keyPool: collectProviderKeyPool(vendorId),
           baseUrl: getEnvUrl(`${vendorId.toUpperCase()}_BASE_URL`),
           extra: {},
-          secretRef: undefined,
-          keyPoolRefs: [],
         };
       }
     }
   }
 
-  // Merge any custom providers declared in zavorth.yml.
-  // Phase 3: persisted settings carry vault references (`secretRef` /
-  // `keyPoolRefs`), never plaintext credentials. References are stored on the
-  // runtime entry and resolved lazily inside getProviderSettings, after the
-  // config root is fully constructed.
+  // Merge any custom providers declared in zavorth.yml
   for (const [providerId, customSettings] of Object.entries(
-    (yamlCustomProviders || {}) as Record<string, PersistedProviderSettings>,
+    (yamlCustomProviders || {}) as Record<string, ProviderSettings>,
   )) {
     const norm = providerId.trim().toLowerCase();
-    const existing = providers[norm] || { apiKey: '', keyPool: [], baseUrl: '', extra: {}, secretRef: undefined, keyPoolRefs: [] as string[] };
+    const existing = providers[norm] || { apiKey: '', keyPool: [], baseUrl: '', extra: {} };
     providers[norm] = {
-      apiKey: existing.apiKey,
-      keyPool: existing.keyPool,
+      apiKey: customSettings.apiKey || existing.apiKey,
+      keyPool: customSettings.keyPool?.length ? customSettings.keyPool : existing.keyPool,
       baseUrl: customSettings.baseUrl || existing.baseUrl,
       extra: { ...existing.extra, ...(customSettings.extra || {}) },
-      secretRef: customSettings.secretRef || existing.secretRef,
-      keyPoolRefs: customSettings.keyPoolRefs?.length ? customSettings.keyPoolRefs : existing.keyPoolRefs,
     };
   }
 
   const getProviderSettings = (providerId: string): ProviderSettings => {
     const normalized = providerId.trim().toLowerCase();
     const prefix = normalized.toUpperCase();
-    const mapped = providers[normalized];
-    if (mapped) {
-      // Vault references outrank ambient env credentials, mirroring the
-      // previous precedence where an explicit zavorth.yml apiKey overrode env.
-      const vaultApiKey = resolveProviderSecretRefSync(mapped.secretRef);
-      const vaultKeyPool = resolveProviderSecretRefsSync(mapped.keyPoolRefs);
-      return {
-        apiKey: vaultApiKey || mapped.apiKey || '',
-        keyPool: vaultKeyPool.length > 0 ? vaultKeyPool : mapped.keyPool,
-        baseUrl: mapped.baseUrl || '',
-        extra: mapped.extra || {},
-        secretRef: mapped.secretRef,
-        keyPoolRefs: mapped.keyPoolRefs || [],
-      };
-    }
-    return {
-      apiKey: getEnv(`${prefix}_API_KEY`),
-      keyPool: collectProviderKeyPool(prefix),
-      baseUrl: getEnvUrl(`${prefix}_BASE_URL`),
-      extra: {},
-      secretRef: undefined,
-      keyPoolRefs: [],
-    };
+    return (
+      providers[normalized] || {
+        apiKey: getEnv(`${prefix}_API_KEY`),
+        keyPool: collectProviderKeyPool(prefix),
+        baseUrl: getEnvUrl(`${prefix}_BASE_URL`),
+        extra: {},
+      }
+    );
   };
 
-  /**
-   * Resolve settings for a provider derived from its primary credential env name.
-   * Boot-time snapshot: env only, no vault resolution (the config root is still
-   * under construction here).
-   */
+  /** Resolve settings for a provider derived from its primary credential env name. */
   const settingsForEnvKey = (envKey: string): ProviderSettings =>
-    readEnvProviderSettings(envKey.replace(/_API_KEY$/u, '').toLowerCase(), process.env);
+    getProviderSettings(envKey.replace(/_API_KEY$/u, '').toLowerCase());
 
 
   const hasEnvEchoOverride =
@@ -493,7 +329,7 @@ export function buildProviderConfig(projectRoot?: string) {
     /** @deprecated Derive from getProviderSettings(id) at the boundary instead. */
     openaiApiKeys: settingsForEnvKey('OPENAI_API_KEY').keyPool,
     minimaxApiKey: getEnv('MINIMAX_API_KEY'),
-    AIGatewayApiKey: readEnvProviderSettings('aigateway', process.env).apiKey || '',
+    AIGatewayApiKey: getProviderSettings('aigateway').apiKey || '',
     puterAuthToken: getEnv('PUTER_AUTH_TOKEN', getEnv('QWEN_PUTER_AUTH_TOKEN')),
     groqApiKey: settingsForEnvKey('GROQ_API_KEY').apiKey || '',
     xaiApiKey: getEnv('XAI_API_KEY'),

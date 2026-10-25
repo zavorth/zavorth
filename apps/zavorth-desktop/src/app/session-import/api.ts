@@ -2,46 +2,46 @@ import { requestGatewayForAgent } from '@/store/gateway'
 import type { SessionOwnerRoute } from '@/store/session-request-router'
 
 export interface ForeignSession {
-  readonly id: string
-  readonly source: 'claude' | 'codex'
-  readonly label: string
-  readonly title: string
-  readonly cwd: string | null
-  readonly mtime: number
-  readonly turn_count: number
-  readonly excerpt: string
+  id: string
+  source: 'claude' | 'codex'
+  label: string
+  title: string
+  cwd: string | null
+  mtime: number
+  turn_count: number
+  excerpt: string
 }
 
 export interface ForeignPage {
-  readonly sessions: ForeignSession[]
-  readonly next_offset: number | null
-  readonly host: string
-  readonly unreadable: number
+  sessions: ForeignSession[]
+  next_offset: number | null
+  host: string
+  unreadable: number
 }
 
 export interface ForeignPreview {
-  readonly truncated: boolean
-  readonly messages: Array<{ readonly role: string; readonly content: string }>
-  readonly total: number
-  readonly already_imported: string | null
-  readonly cwd: string | null
+  truncated: boolean
+  messages: { role: string; content: string }[]
+  total: number
+  already_imported: string | null
+  cwd: string | null
 }
 
 export interface ForeignImportResult {
-  readonly session_id: string
-  readonly already_imported: boolean
+  session_id: string
+  already_imported: boolean
 }
 
 export function foreignRequest<T>(
   owner: SessionOwnerRoute,
-  actionType: 'list' | 'preview' | 'import',
+  method: 'list' | 'preview' | 'import',
   params: Record<string, unknown>,
   signal?: AbortSignal
-): Promise<T> {
+) {
   return requestGatewayForAgent<T>(
     owner.connectionId,
     owner.profile,
-    `session.foreign.${actionType}`,
+    `session.foreign.${method}`,
     params,
     60_000,
     signal

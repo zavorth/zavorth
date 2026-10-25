@@ -1,4 +1,4 @@
-import { ZavorthTrustPanelService } from '../src/services/ZavorthTrustPanelService.js';
+import { ZavorthTrustPanelService } from '../src/domain/governance/infrastructure/attestation/ZavorthTrustPanelService.js';
 
 const args = process.argv.slice(2);
 

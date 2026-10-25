@@ -8,16 +8,41 @@ import {
   runningFromDist,
   projectRoot,
 } from './ZavorthCliCommandRuntime.js';
+import {
+  buildZavorthCliFailureReport,
+  type ZavorthCliErrorLogOptions,
+} from './ZavorthCliFailureReport.js';
 
 export { entryDir, runningFromDist, projectRoot };
 
-export async function logCliError(message: string, title = 'Zavorth Error'): Promise<void> {
+export type { ZavorthCliErrorLogOptions } from './ZavorthCliFailureReport.js';
+
+/**
+ * Report one CLI failure to the operator. The message is a classification
+ * signal, not copy: the user-facing output is composed from the unified
+ * failure-presentation descriptor (what happened / likely cause / next
+ * step / try commands), plus the correlation reference when present, and
+ * the redacted rawCapped details line in debug mode (phase U2).
+ */
+export async function logCliError(
+  message: string,
+  title = 'Zavorth Error',
+  options?: ZavorthCliErrorLogOptions,
+): Promise<void> {
+  const report = buildZavorthCliFailureReport({
+    message,
+    error: options?.error,
+    providerLabel: options?.providerLabel,
+    apiKeyEnv: options?.apiKeyEnv,
+    debug: options?.debug,
+  });
+  const body = report.lines.join('\n');
   const isTTY = process.stderr.isTTY && !process.argv.includes('--json');
   if (isTTY) {
     const { TerminalPanel } = await import('./presentation/TerminalPanel.js');
-    TerminalPanel.error(message, title);
+    TerminalPanel.error(body, title);
   } else {
-    process.stderr.write(`${title}: ${message}\n`);
+    process.stderr.write(`${title}: ${body}\n`);
   }
 }
 

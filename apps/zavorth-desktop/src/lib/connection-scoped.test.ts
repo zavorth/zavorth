@@ -1,7 +1,3 @@
-/**
- * Test suite: ConnectionScoped
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { connectionScopeSuffix } from './connection-scoped'

@@ -11,7 +11,7 @@ import { GenerateButton } from '@/components/ui/generate-button'
 import { Input } from '@/components/ui/input'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
-import { ImageIcon, Sparkles } from '@/lib/icons'
+import { Egg, ImageIcon } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
 import { cn } from '@/lib/utils'
 import {
@@ -47,72 +47,82 @@ import { ProviderPicker } from './components/provider-picker'
 import { ReferenceChip } from './components/reference-chip'
 import { readReferenceImage } from './lib/read-reference-image'
 
+// The generate → hatch → adopt controller. A thin view over the `pet-generate`
+// store; the store owns the steps and persists inputs across close/reopen.
 export function PetGenerateContent() {
   const { t } = useI18n()
   const copy = t.commandCenter.generatePet
   const { requestGateway } = useGatewayRequest()
   const navigate = useNavigate()
 
-  const genStatus = useStore($petGenStatus)
-  const genError = useStore($petGenError)
-  const isBackendAvailable = useStore($petGenAvailable)
-  const isUnavailable = isBackendAvailable === false
-  const draftsRoster = useStore($petGenDrafts)
-  const selectedDraftIndex = useStore($petGenSelected)
-  const previewPet = useStore($petGenPreview)
-  const currentStage = useStore($petGenStage)
+  const status = useStore($petGenStatus)
+  const error = useStore($petGenError)
+  const available = useStore($petGenAvailable)
+  // `null` = not yet probed → stay optimistic (show the prompt); only the
+  // confirmed-no-backend case swaps in the setup card.
+  const unavailable = available === false
+  const drafts = useStore($petGenDrafts)
+  const selected = useStore($petGenSelected)
+  const preview = useStore($petGenPreview)
+  const stage = useStore($petGenStage)
 
-  const promptInput = useStore($petGenInput)
-  const referenceDataUri = useStore($petGenRefImage)
-  const referenceFileName = useStore($petGenRefName)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  // Inputs live in atoms so they survive a close/reopen (and background runs).
+  const prompt = useStore($petGenInput)
+  const refImage = useStore($petGenRefImage)
+  const refName = useStore($petGenRefName)
+  const fileRef = useRef<HTMLInputElement>(null)
 
-  const [pendingRemixDraft, setPendingRemixDraft] = useState<{ dataUri: string } | null>(null)
+  // The draft awaiting the one-time "remix regenerates" confirmation.
+  const [remixPending, setRemixPending] = useState<{ dataUri: string } | null>(null)
 
+  // Probe backend availability on open — and again whenever the content
+  // remounts (e.g. after returning from the providers settings), so adding a
+  // key flips the setup card to the prompt with no manual refresh.
   useEffect(() => {
     void checkPetGenAvailable(requestGateway)
   }, [requestGateway])
 
-  const isOperationBusy = genStatus === 'generating' || genStatus === 'hatching'
-  const hasLoadedDrafts = draftsRoster.length > 0
-  const isCurrentlyGenerating = genStatus === 'generating'
+  const busy = status === 'generating' || status === 'hatching'
+  const hasDrafts = drafts.length > 0
+  const generating = status === 'generating'
 
-  const isDefaultEmptyView =
-    !hasLoadedDrafts &&
-    !isCurrentlyGenerating &&
-    genStatus !== 'hatching' &&
-    genStatus !== 'preview' &&
-    genStatus !== 'adopting' &&
-    genStatus !== 'stale'
+  // The idle "describe a pet" state — egg + suggestions get generous, equidistant
+  // breathing room (gap-4) from the prompt; the working states stay compact.
+  const isEmptyState =
+    !hasDrafts &&
+    !generating &&
+    status !== 'hatching' &&
+    status !== 'preview' &&
+    status !== 'adopting' &&
+    status !== 'stale'
 
-  const triggerDraftGeneration = () => {
-    if ((promptInput.trim() || referenceDataUri) && !isOperationBusy) {
-      void generateDrafts(requestGateway, {
-        prompt: promptInput.trim(),
-        referenceImage: referenceDataUri ?? undefined
-      })
+  const generate = () => {
+    if ((prompt.trim() || refImage) && !busy) {
+      void generateDrafts(requestGateway, { prompt: prompt.trim(), referenceImage: refImage ?? undefined })
     }
   }
 
-  const handleClearReferenceImage = () => {
+  const clearReference = () => {
     $petGenRefImage.set(null)
     $petGenRefName.set('')
   }
 
-  const handleSelectReferenceImage = (file: File | undefined) => {
+  const pickReference = (file: File | undefined) => {
     if (!file) {
       return
     }
 
-    const formatReferenceError = (reason: unknown): string => {
-      const msg = reason instanceof Error ? reason.message.toLowerCase() : ''
-      return msg.includes('too large') ? copy.referenceImageTooLarge : copy.referenceImageInvalid
+    const mapReferenceError = (reason: unknown): string => {
+      const message = reason instanceof Error ? reason.message.toLowerCase() : ''
+
+      return message.includes('too large') ? copy.referenceImageTooLarge : copy.referenceImageInvalid
     }
 
     void readReferenceImage(file)
-      .then(dataUri => {
-        $petGenRefImage.set(dataUri)
+      .then(dataUrl => {
+        $petGenRefImage.set(dataUrl)
         $petGenRefName.set(file.name)
+        // Clear picker-only errors once the reference is valid again.
 
         if ($petGenStatus.get() === 'error' && $petGenDrafts.get().length === 0) {
           $petGenStatus.set('idle')
@@ -122,90 +132,91 @@ export function PetGenerateContent() {
       .catch(reason => {
         $petGenRefImage.set(null)
         $petGenRefName.set('')
-        $petGenError.set(formatReferenceError(reason))
+        $petGenError.set(mapReferenceError(reason))
 
-        if (!isOperationBusy) {
+        if (!busy) {
           $petGenStatus.set('error')
         }
       })
   }
 
-  const handleSelectExamplePrompt = (exampleText: string) => {
-    $petGenInput.set(exampleText)
-    void generateDrafts(requestGateway, { prompt: exampleText })
+  // One-click an example prompt straight into a draft round.
+  const runExample = (example: string) => {
+    $petGenInput.set(example)
+    void generateDrafts(requestGateway, { prompt: example })
   }
 
-  const executeRemixDraft = (targetDraft: { dataUri: string }) => {
-    void generateDrafts(requestGateway, {
-      prompt: promptInput.trim(),
-      referenceImage: targetDraft.dataUri
-    })
+  // A remix re-runs generation grounded on an existing draft — same prompt, stay
+  // on step 2 — so the user explores variations without starting over.
+  const runRemix = (draft: { dataUri: string }) => {
+    void generateDrafts(requestGateway, { prompt: prompt.trim(), referenceImage: draft.dataUri })
   }
 
-  const handleInitiateRemix = (targetDraft: { dataUri: string }) => {
-    if (isOperationBusy) {
+  // Slow, and it replaces the current drafts — so confirm once, then remember it.
+  const remixDraft = (draft: { dataUri: string }) => {
+    if (busy) {
       return
     }
 
     if ($petGenRemixConfirmed.get()) {
-      executeRemixDraft(targetDraft)
+      runRemix(draft)
+
       return
     }
 
-    setPendingRemixDraft(targetDraft)
+    setRemixPending(draft)
   }
 
-  const handleHatchSelectedDraft = () => {
-    if (selectedDraftIndex === null) {
+  // Hatch the selected draft. The user can pick one before the rest stream in —
+  // if so, abort the remaining generations first (keeping the drafts we have).
+  // The prompt is grounding text, not a label; the user names it on reveal.
+  const hatch = () => {
+    if (selected === null) {
       return
     }
 
-    if (isCurrentlyGenerating) {
+    if (generating) {
       cancelGenerate()
     }
 
-    void hatchSelected(requestGateway, {
-      name: cleanPetName(promptInput),
-      prompt: promptInput.trim()
-    })
+    void hatchSelected(requestGateway, { name: cleanPetName(prompt), prompt: prompt.trim() })
   }
 
-  const handleAdoptPet = (nameString: string) => {
-    void adoptHatched(requestGateway, nameString).then(result => {
-      if (result.ok) {
+  const adopt = (finalName: string) => {
+    void adoptHatched(requestGateway, finalName).then(out => {
+      if (out.ok) {
         triggerHaptic('crisp')
         closePetGenerate()
       }
     })
   }
 
-  const contextualDialogTitle =
-    genStatus === 'hatching'
-      ? copy.spawning
-      : genStatus === 'preview' || genStatus === 'adopting'
-        ? copy.hatched
-        : copy.title
+  // The header title tracks the phase instead of sticking on "Generate a pet".
+  const headerTitle =
+    status === 'hatching' ? copy.spawning : status === 'preview' || status === 'adopting' ? copy.hatched : copy.title
 
-  const navigateToProvidersSettings = () => navigate(`${SETTINGS_ROUTE}?tab=providers`)
+  // Send the user to set up a key without closing — the overlay yields to the
+  // settings route (useRouteOverlayActive) and reappears + re-checks on return.
+  const setupImageGen = () => navigate(`${SETTINGS_ROUTE}?tab=providers`)
 
-  const shouldRenderPromptInput =
-    !isUnavailable &&
-    genStatus !== 'hatching' &&
-    genStatus !== 'preview' &&
-    genStatus !== 'adopting'
+  // Prompt input only belongs on the describe/draft screens (and never when
+  // there's no backend to generate with).
+  const showPrompt = !unavailable && status !== 'hatching' && status !== 'preview' && status !== 'adopting'
 
   return (
     <>
-      {isUnavailable ? (
+      {unavailable ? (
         <DialogTitle className="sr-only">{copy.title}</DialogTitle>
       ) : (
         <DialogHeader>
-          <DialogTitle icon={Sparkles}>{contextualDialogTitle}</DialogTitle>
+          <DialogTitle icon={Egg}>{headerTitle}</DialogTitle>
         </DialogHeader>
       )}
 
-      <div className={cn('flex min-h-0 flex-1 flex-col', isDefaultEmptyView ? 'gap-4' : 'gap-2.5')}>
-        {shouldRenderPromptInput && (
+      <div className={cn('flex min-h-0 flex-1 flex-col', isEmptyState ? 'gap-4' : 'gap-2.5')}>
+        {/* Concept prompt with the inline sparkle generate/stop affordance (the
+            same primitive as the commit-message + project-idea fields). */}
+        {showPrompt && (
           <div className="flex flex-col gap-1.5">
             <div className="relative">
               <Input
@@ -215,35 +226,33 @@ export function PetGenerateContent() {
                 onKeyDown={event => {
                   if (isSubmitEnter(event)) {
                     event.preventDefault()
-                    triggerDraftGeneration()
+                    generate()
                   }
                 }}
                 placeholder={copy.placeholder}
-                value={promptInput}
+                value={prompt}
               />
               <GenerateButton
                 className="absolute right-1 top-1/2 -translate-y-1/2"
-                disabled={!promptInput.trim() && !referenceDataUri}
-                generating={isCurrentlyGenerating}
+                disabled={!prompt.trim() && !refImage}
+                generating={generating}
                 generatingLabel={t.common.cancel}
                 label={copy.generate}
+                // Inline cancel should match step-2 cancel semantics: abort and
+                // return to step 1 (prompt retained for quick tweaks).
                 onCancel={discardDrafts}
-                onGenerate={triggerDraftGeneration}
+                onGenerate={generate}
               />
             </div>
 
             <div className="flex items-center gap-2">
               <ProviderPicker />
-              {referenceDataUri ? (
-                <ReferenceChip
-                  name={referenceFileName}
-                  onRemove={handleClearReferenceImage}
-                  src={referenceDataUri}
-                />
+              {refImage ? (
+                <ReferenceChip name={refName} onRemove={clearReference} src={refImage} />
               ) : (
                 <button
                   className="ml-auto flex h-6 items-center gap-1.5 text-[0.6875rem] text-(--ui-text-tertiary) transition hover:text-foreground"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => fileRef.current?.click()}
                   type="button"
                 >
                   <ImageIcon className="size-3" />
@@ -252,53 +261,59 @@ export function PetGenerateContent() {
               )}
             </div>
 
+            {/* Optional reference photo — make a pet from the user's own image.
+                Styled like the chat composer's attachment pill. */}
             <Input
               accept="image/*"
               className="hidden"
               onChange={event => {
-                handleSelectReferenceImage(event.target.files?.[0])
+                pickReference(event.target.files?.[0])
                 event.target.value = ''
               }}
-              ref={fileInputRef}
+              ref={fileRef}
               type="file"
             />
           </div>
         )}
 
-        {genStatus === 'error' && hasLoadedDrafts && (
+        {/* Hatch failed but the drafts are still here — show why above the grid so
+            the user can re-pick and retry without losing their options. */}
+        {status === 'error' && hasDrafts && (
           <Alert variant="destructive">
-            <AlertDescription>{genError || copy.genericError}</AlertDescription>
+            <AlertDescription>{error || copy.genericError}</AlertDescription>
           </Alert>
         )}
 
-        {isUnavailable ? (
-          <GenerateUnavailable onSetup={navigateToProvidersSettings} />
-        ) : genStatus === 'stale' ? (
+        {unavailable ? (
+          <GenerateUnavailable onSetup={setupImageGen} />
+        ) : status === 'stale' ? (
           <Alert variant="destructive">
             <AlertDescription>{copy.staleBackend}</AlertDescription>
           </Alert>
-        ) : genStatus === 'hatching' ? (
-          <HatchingView stage={currentStage} />
-        ) : (genStatus === 'preview' || genStatus === 'adopting') && previewPet ? (
+        ) : status === 'hatching' ? (
+          <HatchingView stage={stage} />
+        ) : (status === 'preview' || status === 'adopting') && preview ? (
           <HatchPreview
-            adopting={genStatus === 'adopting'}
-            error={genError}
-            onAdopt={handleAdoptPet}
+            adopting={status === 'adopting'}
+            error={error}
+            onAdopt={adopt}
             onDiscard={() => void discardHatched(requestGateway)}
-            pet={previewPet}
+            pet={preview}
           />
-        ) : !hasLoadedDrafts && !isCurrentlyGenerating ? (
-          <EmptyHint onExample={handleSelectExamplePrompt} />
+        ) : !hasDrafts && !generating ? (
+          // Doubles as the error-empty state — the failure reason rides the
+          // dialog's footer banner, so here we just offer the retry sparks.
+          <EmptyHint onExample={runExample} />
         ) : (
           <DraftGrid
-            drafts={draftsRoster}
-            generating={isCurrentlyGenerating}
-            hasDrafts={hasLoadedDrafts}
+            drafts={drafts}
+            generating={generating}
+            hasDrafts={hasDrafts}
             onCancel={discardDrafts}
-            onHatch={handleHatchSelectedDraft}
-            onRemix={handleInitiateRemix}
+            onHatch={hatch}
+            onRemix={remixDraft}
             onSelect={index => $petGenSelected.set(index)}
-            selected={selectedDraftIndex}
+            selected={selected}
           />
         )}
       </div>
@@ -306,14 +321,15 @@ export function PetGenerateContent() {
       <ConfirmDialog
         confirmLabel={copy.remix}
         description={copy.remixConfirmBody}
-        onClose={() => setPendingRemixDraft(null)}
+        onClose={() => setRemixPending(null)}
         onConfirm={() => {
           markRemixConfirmed()
-          if (pendingRemixDraft) {
-            executeRemixDraft(pendingRemixDraft)
+
+          if (remixPending) {
+            runRemix(remixPending)
           }
         }}
-        open={pendingRemixDraft !== null}
+        open={remixPending !== null}
         title={copy.remixConfirmTitle}
       />
     </>

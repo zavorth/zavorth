@@ -12,7 +12,7 @@ import {
   resolveFull,
   buildToolRegistry,
 } from '../src/cognitive-firewall';
-import type { ToolDefinition } from '../src/providers/ILlmProvider';
+import type { ToolDefinition } from '../src/providers/ILlmProvider.js';
 
 // ── Mock tool registry ──────────────────────────────────────────
 const ALL_TOOLS: ToolDefinition[] = [

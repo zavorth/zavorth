@@ -59,6 +59,64 @@ export interface LegacyDesktopTranslations {
   };
 }
 
+/** Copy fields for one failure situation (unified failure presentation, phase U1). */
+export interface FailureCopyFields {
+  whatHappened: string;
+  likelyCause: string;
+  nextStep: string;
+}
+
+/**
+ * Copy for the unified failure presentation (`failure-presentation/v1`).
+ * Keys derive deterministically from the taxon:
+ * `errors.presentation.<class>.<code>.<field>` falling back to
+ * `errors.presentation.<class>.default.<field>`. Code entries exist only
+ * where the situation needs copy of its own; `operational` carries one
+ * entry per code because each is a distinct user situation.
+ */
+/**
+ * Line labels for rendering a failure presentation (phase U2, gate finding
+ * L4). Renderers prefix each composed copy field with these instead of
+ * hardcoding English. `resetsAt` is a full sentence template: `{resetsAt}`
+ * receives the humanized clock time ('14:32') and `{until}` the compact
+ * remaining window ('1h 05m').
+ */
+export interface FailurePresentationLabelFields {
+  whatHappened: string;
+  likelyCause: string;
+  nextStep: string;
+  try: string;
+  details: string;
+  resetsAt: string;
+}
+
+export interface LegacyErrorsPresentationTranslations {
+  /** Fills `{provider}` when no provider label exists (EN 'the provider'). */
+  providerFallback: string;
+  labels: FailurePresentationLabelFields;
+  aborted: { default: FailureCopyFields };
+  authentication: { default: FailureCopyFields };
+  authorization: { default: FailureCopyFields };
+  invalid_request: { default: FailureCopyFields; content_policy: FailureCopyFields };
+  malformed_response: { default: FailureCopyFields };
+  network: { default: FailureCopyFields; timeout: FailureCopyFields };
+  not_found: { default: FailureCopyFields };
+  operational: {
+    default: FailureCopyFields;
+    invalid_workspace: FailureCopyFields;
+    missing_config: FailureCopyFields;
+    non_interactive_terminal: FailureCopyFields;
+    permission_required: FailureCopyFields;
+    policy_blocked: FailureCopyFields;
+    provider_not_configured: FailureCopyFields;
+    runtime_not_running: FailureCopyFields;
+    unexpected: FailureCopyFields;
+  };
+  provider_unavailable: { default: FailureCopyFields };
+  rate_limited: { default: FailureCopyFields; quota_exhausted: FailureCopyFields };
+  unknown: { default: FailureCopyFields };
+}
+
 export interface LegacyErrorsTranslations {
   channel: {
     authentication_failed: string;
@@ -84,6 +142,7 @@ export interface LegacyErrorsTranslations {
     save_failed: string;
     search_failed: string;
   };
+  presentation: LegacyErrorsPresentationTranslations;
   provider: {
     api_key_invalid: string;
     api_key_missing: string;
@@ -105,6 +164,269 @@ export interface LegacyErrorsTranslations {
     invalid_manifest: string;
     load_failed: string;
     not_found: string;
+  };
+}
+
+/**
+ * Operator-facing diagnostics copy (`zavorth doctor model-runtime`).
+ *
+ * The doctor report is rendered by the presentation layer; the domain only
+ * produces the snapshot. Every line of the report resolves through these
+ * keys, so the same diagnostic reads in the operator's language.
+ */
+export interface LegacyDiagnosticsTranslations {
+  modelRuntime: {
+    title: string;
+    engine: string;
+    preferredProvider: string;
+    none: string;
+    notAvailable: string;
+    route: string;
+    routeResolved: string;
+    routeCredential: string;
+    routeCapabilities: string;
+    routeEvidence: string;
+    catalogLine: string;
+    catalogCurrent: string;
+    catalogStale: string;
+    catalogMissing: string;
+    catalogAge: string;
+    evidenceItem: string;
+    evidenceItemExpires: string;
+    providerPlugins: string;
+    noneRegistered: string;
+    pluginEntry: string;
+    circuitBreakers: string;
+    noneRecorded: string;
+    breakerEntry: string;
+    fabricResilience: string;
+    fabricCounts: string;
+    noEventsYet: string;
+    telemetry: string;
+    surfaces: string;
+    noAttemptsYet: string;
+    surfaceEntry: string;
+    contextPressure: string;
+    noTurnsYet: string;
+    contextPressureEntry: string;
+    compactionRecommended: string;
+    fabricCircuitTransition: string;
+    fabricFailoverProposed: string;
+    fabricFailoverUnavailable: string;
+    fabricRoutingAdvisory: string;
+    fabricRetryIn: string;
+  };
+}
+
+/**
+ * Setup studio copy (the guided "First Light" setup flow).
+ *
+ * The review screens, the applied summary, the security notice and the live
+ * hatch messages resolve through these keys.
+ */
+export interface LegacySetupStudioTranslations {
+  firstLight: string;
+  skillVerification: string;
+  prompt: {
+    review: string;
+    apply: string;
+    cancelled: string;
+  };
+  review: {
+    title: string;
+    provider: string;
+    webSearch: string;
+    channels: string;
+    mnemos: string;
+    home: string;
+    automationEnabled: string;
+    automationSkip: string;
+    envUpdatesNone: string;
+    envUpdates: string;
+    noRuntimeStarted: string;
+    sensitiveActions: string;
+  };
+  snapshot: {
+    detected: string;
+    notFound: string;
+    notConfigured: string;
+    none: string;
+    isolatedMode: string;
+    compatMode: string;
+    profile: string;
+    env: string;
+    provider: string;
+    model: string;
+    channels: string;
+    noRemoteChannel: string;
+    tools: string;
+    unsupportedHere: string;
+    blockedByPolicy: string;
+    capabilityAvailable: string;
+    capabilityReceipts: string;
+    capabilityActivation: string;
+    capabilityStatus: string;
+    modelNotSelected: string;
+    modelNeedsProvider: string;
+    modelNext: string;
+    modelSelected: string;
+    credentialSecret: string;
+    noApiKey: string;
+    liveValidation: string;
+    localSurfaces: string;
+    remoteSurfaces: string;
+    unknownSenders: string;
+    runtime: string;
+    gateway: string;
+    control: string;
+    noAutoRestart: string;
+    startLater: string;
+    providerDeferred: string;
+    providerSelected: string;
+    envUpdatesNone: string;
+    envUpdates: string;
+    automationEnabled: string;
+    automationSkip: string;
+    previewOnly: string;
+    guidedSetup: string;
+    path: string;
+    home: string;
+    homeMode: string;
+    skillGovernance: string;
+    mode: string;
+    config: string;
+    section: string;
+    skillGovernanceSummary: string;
+    webSearch: string;
+    mnemos: string;
+    active: string;
+    source: string;
+    isolated: string;
+    status: string;
+    switch: string;
+    migrate: string;
+    governanceMode: string;
+    governanceSwitchLater: string;
+    noAutoStart: string;
+    sensitiveWork: string;
+    yes: string;
+    no: string;
+  };
+  nextActions: {
+    applySection: string;
+    previewFull: string;
+    preview: string;
+    apply: string;
+    checkReadiness: string;
+    openControl: string;
+    detailWritesAfterConfirmation: string;
+    detailSafePreview: string;
+    detailInteractive: string;
+  };
+  warnings: {
+    apiKeyTooShort: string;
+    telegramMissingAllowlist: string;
+    mnemosBroadScope: string;
+  };
+  wizard: {
+    steps: {
+      security: { title: string; detail: string };
+      existingConfig: { title: string; detailDetected: string; detailFresh: string };
+      setupMode: { title: string; detailPreview: string; detailInteractive: string };
+      provider: { title: string };
+      channels: { title: string };
+      webSearch: { title: string; detailNotInspected: string };
+      skills: { title: string; detail: string; detailNotInspected: string };
+      hooks: { title: string; detailConfigured: string; detailLater: string };
+      gateway: { title: string };
+      controlUi: { title: string; detailNotInspected: string };
+      memory: { title: string };
+      trust: { title: string; detailWarnings: string; detailGoverned: string };
+      doctor: { title: string; detail: string };
+      hatch: { title: string; detail: string };
+    };
+    pageTitle: {
+      overview: string;
+      provider: string;
+      channels: string;
+      skills: string;
+      hatch: string;
+    };
+    pageIntent: {
+      overview: string;
+      provider: string;
+      channels: string;
+      skills: string;
+      hatch: string;
+    };
+    secretLabel: {
+      providerSecret: string;
+      searchSecret: string;
+      telegramBotToken: string;
+      telegramAllowedUserIds: string;
+      discordBotToken: string;
+      slackBotToken: string;
+      emailSmtpUrl: string;
+    };
+    /** Panel titles of the interactive wizard. */
+    panelTitle: Record<string, string>;
+    /** One prompt per named step of the interactive wizard. */
+    prompt: Record<string, string>;
+    /** Copy shown when the operator leaves the wizard. */
+    cancelled: string;
+    /**
+     * Option labels and hints of the interactive wizard, per step. The
+     * options are data (one entry per choice), so the shape is open; the code
+     * reaches them through the typed key union.
+     */
+    option: Record<string, Record<string, { label?: string; hint?: string }>>;
+    /** Notes shown by the wizard panels, grouped per panel. */
+    panel: Record<string, Record<string, string>>;
+  };
+  sections: {
+    securityWarning: string;
+    workspace: string;
+    plan: string;
+    modelCheck: string;
+    surfaces: string;
+    readiness: string;
+    capabilityActions: string;
+    gatewayRuntime: string;
+    home: string;
+    skillGovernance: string;
+    whatHappensNext: string;
+    attention: string;
+  };
+  applied: {
+    title: string;
+    configuration: string;
+    provider: string;
+    channels: string;
+    governance: string;
+    memory: string;
+    nextSteps: string;
+    nextChat: string;
+    nextProviders: string;
+    nextChannels: string;
+    nextDoctor: string;
+    providerDeferred: string;
+    channelsNone: string;
+  };
+  security: {
+    localFirst: string;
+    approval: string;
+    pairing: string;
+    keepSecrets: string;
+    audit: string;
+    compactRoutes: string;
+    compactSandbox: string;
+    compactNoSecrets: string;
+  };
+  hatch: {
+    title: string;
+    empty: string;
+    failed: string;
+    noRuntime: string;
   };
 }
 
@@ -470,7 +792,6 @@ export interface LegacyServicesTranslations {
     plan_attachment_description: string;
     plan_description: string;
     plan_input_description: string;
-    provider_author_description: string;
     qa_description: string;
     replayloop_description: string;
     report_description: string;

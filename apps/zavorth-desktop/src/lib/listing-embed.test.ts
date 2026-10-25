@@ -1,11 +1,8 @@
-/**
- * Test suite: ListingEmbed
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { hostLabel, parseListings, specLine } from './listing-embed'
 
+// Shaped like what the agent actually emits after a portal sweep.
 const REAL = JSON.stringify({
   listings: [
     {
@@ -32,10 +29,12 @@ describe('parseListings', () => {
 
     expect(listing.address).toBe('51 Via Los Altos, Tiburon, CA 94920')
     expect(listing.beds).toBe(3)
+    // String decimals survive: half-baths are real.
     expect(listing.baths).toBe(3.5)
     expect(listing.images).toHaveLength(2)
     expect(listing.facts).toHaveLength(3)
     expect(listing.catches).toHaveLength(2)
+    // A bare URL gets the portal host as its label.
     expect(listing.links[1].label).toBe('redfin.com')
   })
 
@@ -44,11 +43,11 @@ describe('parseListings', () => {
     expect(parseListings('[{"address":"1 Main St"},{"address":"2 Main St"}]')).toHaveLength(2)
   })
 
-  it('discards entries with no address — a card needs an identity', () => {
+  it('drops entries with no address — a card needs an identity', () => {
     expect(parseListings('[{"price":"$1"},{"address":"1 Main St"}]')).toHaveLength(1)
   })
 
-  it('resolves nothing for non-JSON so the plain code block wins', () => {
+  it('returns nothing for non-JSON so the plain code block wins', () => {
     expect(parseListings('not json at all')).toEqual([])
     expect(parseListings('{"address":"x"')).toEqual([])
   })

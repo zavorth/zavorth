@@ -26,6 +26,7 @@ describe('ZavorthBridgeRemoteIncidentService', () => {
         lastSyncedHandoff: null,
         capabilities: ['canStartNewConversation'],
       },
+      remoteMode: { active: true, changed: false, message: 'ativo' },
       session: { accessible: true, lockedLikely: false, desktopName: 'Default', message: 'ok' },
       access: {
         localUrl: 'http://192.168.0.10:4747',
@@ -56,6 +57,7 @@ describe('ZavorthBridgeRemoteIncidentService', () => {
         lastSyncedHandoff: null,
         capabilities: [],
       },
+      remoteMode: { active: false, changed: false, message: 'inativo' },
       session: { accessible: true, lockedLikely: false, desktopName: 'Default', message: 'ok' },
       access: {
         localUrl: null,
@@ -74,12 +76,14 @@ describe('ZavorthBridgeRemoteIncidentService', () => {
         'bridge_offline',
         'sidecar_http_unhealthy',
         'sidecar_unready',
+        'remote_mode_inactive',
       ]),
     );
     expect(result.autoRepairableActions).toEqual(
       expect.arrayContaining([
         'launch-zavorth-bridge-app',
         'start-sidecar',
+        'activate-remote-mode',
       ]),
     );
   });

@@ -1,13 +1,9 @@
-/**
- * Test suite: Pool
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { mapPool } from './pool'
 
 describe('mapPool', () => {
-  it('retains input order regardless of completion order', async () => {
+  it('preserves input order regardless of completion order', async () => {
     const out = await mapPool([30, 10, 20], 3, async ms => {
       await new Promise(r => setTimeout(r, ms))
 

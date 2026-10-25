@@ -49,7 +49,7 @@ function ruleMarkers() {
     ['src/services/ZavorthToolOrchestrationVerificationService.ts', ['tool-orchestration-verification', 'ZavorthContextRecoveryAssimilationService', 'No tool route required', 'Do not claim a tool ran']],
     ['scripts/zavorth-tool-orchestration-verification.ts', ['--evidence', '--check', '--failure', '--json']],
     ['src/sdk/contracts.ts', ['ZavorthToolOrchestrationVerificationContract']],
-    ['src/sdk/index.ts', ['ZavorthToolOrchestrationVerificationService']],
+    ['src/sdk/public.ts', ['ZavorthToolOrchestrationVerificationService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

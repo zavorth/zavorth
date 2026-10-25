@@ -1,3 +1,4 @@
+import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
 export const RUNTIME_ADAPTER_SECRET_REF_RESOLVER_BOUNDARY_NOW = '2026-04-28T18:00:00.000Z' as const;
 export const RUNTIME_ADAPTER_SECRET_REF_RESOLVER_BOUNDARY_RUNTIME_ID = 'runtime-adapter-secret-ref-resolver-boundary' as const;
 
@@ -193,11 +194,8 @@ function redactedText(value: string, rawSecretValue?: string): string {
     redacted = redacted.split(rawSecretValue).join('[redacted-secret]');
   }
 
-  return redacted
-    .replace(/(--(?:password|token)\s+)([^\s]+)/gi, '$1[redacted-secret]')
-    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, '[redacted-secret]')
-    .replace(/\b([A-Z0-9_]*(?:API|ACCESS|AUTH|SECRET|TOKEN|KEY)[A-Z0-9_]*)=([^\s]+)/gi, '$1=[redacted-secret]')
-    .replace(/\b(api[_-]?key|authorization|secret|token)(\s*[:=]\s*)([^\s]+)/gi, '$1$2[redacted-secret]');
+    const prepared = redacted.replace(/(--(?:password|token)\s+)([^\s]+)/gi, '$1[redacted-secret]');
+    return redactSecretText(prepared, '[redacted-secret]');
 }
 
 function createExecutionGate(fixtureResolverOnly: boolean): RuntimeAdapterSecretResolverExecutionGate {

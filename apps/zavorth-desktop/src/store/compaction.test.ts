@@ -1,7 +1,3 @@
-/**
- * Test suite: Compaction
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { $compactingSessions, sessionCompacting, setSessionCompacting } from './compaction'
@@ -34,7 +30,7 @@ describe('compaction store', () => {
     expect($compactingSessions.get()).toEqual({ 'session-b': true })
   })
 
-  it('maintains unchanged state when clearing an unknown session', () => {
+  it('is a no-op when clearing an unknown session', () => {
     setSessionCompacting('session-a', true)
     const before = $compactingSessions.get()
 

@@ -87,6 +87,16 @@ export type MediaJobCancelReceipt = {
   cancelledAt: string;
 };
 
+export type MediaJobStatusSnapshot = {
+  status: MediaJobStatusReceipt['status'];
+  outputs: AdapterGenerationOutput[];
+};
+
+export type MediaJobSubmission = {
+  jobId: string | null;
+  outputs: AdapterGenerationOutput[];
+};
+
 export class DirectImageGenerationLiveAdapter implements IMediaGenerationAdapter {
   public readonly supportedModalities: MediaGenerationModality[] = ['image'];
   public readonly adapterId: string;
@@ -180,7 +190,7 @@ export class AsyncMediaJobGenerationLiveAdapter implements IMediaGenerationAdapt
       throw new Error(`${this.adapterId} requires fetch in the runtime.`);
     }
     const modality = request.modality || this.supportedModalities[0] || 'video';
-    const submitted = await this.submitJob(request, modality);
+    const submitted = await this.submitToProvider(request, modality);
     const immediate = normalizeMediaOutputs(submitted.payload, {
       providerId: this.config.providerId,
       modelId: String(request.providerHints?.model || this.config.modelId || '').trim() || null,
@@ -220,6 +230,49 @@ export class AsyncMediaJobGenerationLiveAdapter implements IMediaGenerationAdapt
     throw new Error(`${this.adapterId} job ${submitted.jobId} did not complete within polling budget.`);
   }
 
+  /**
+   * Submits one generation job, returning its id plus any immediate outputs.
+   * Exposed as part of the universal Fabric job protocol (submit/poll/cancel);
+   * `generate()` keeps its own submit-poll loop for backwards compatibility.
+   */
+  public async submitJob(request: MediaGenerationRequest): Promise<MediaJobSubmission> {
+    const modality = request.modality || this.supportedModalities[0] || 'video';
+    const submitted = await this.submitToProvider(request, modality);
+    return {
+      jobId: submitted.jobId,
+      outputs: normalizeMediaOutputs(submitted.payload, {
+        providerId: this.config.providerId,
+        modelId: String(request.providerHints?.model || this.config.modelId || '').trim() || null,
+        modality,
+        fallbackContentType: contentTypeForModality(modality),
+      }),
+    };
+  }
+
+  /**
+   * Reads one job status snapshot. When the provider reports a completed
+   * status, the result payload is normalized into adapter outputs.
+   */
+  public async pollStatus(
+    jobId: string,
+    context: { modelId?: string | null; modality?: MediaGenerationModality } = {},
+  ): Promise<MediaJobStatusSnapshot> {
+    const payload = await this.fetchJson(this.pollUrl(jobId), 'GET');
+    const rawStatus = normalizeStatus(readPath(payload, this.config.statusPath));
+    const modality = context.modality || this.supportedModalities[0] || 'video';
+    let outputs: AdapterGenerationOutput[] = [];
+    if (this.config.completedStatuses.includes(rawStatus)) {
+      const resultPayload = readPath(payload, this.config.resultPath) || payload;
+      outputs = normalizeMediaOutputs(resultPayload as MediaGenerationPayload | null, {
+        providerId: this.config.providerId,
+        modelId: context.modelId ?? this.config.modelId ?? null,
+        modality,
+        fallbackContentType: contentTypeForModality(modality),
+      });
+    }
+    return { status: toReceiptStatus(rawStatus), outputs };
+  }
+
   public async getJobStatus(jobId: string): Promise<MediaJobStatusReceipt> {
     if (!this.config.pollUrlTemplate) {
       throw new Error(`${this.adapterId} does not expose a poll URL template.`);
@@ -247,7 +300,7 @@ export class AsyncMediaJobGenerationLiveAdapter implements IMediaGenerationAdapt
     };
   }
 
-  private async submitJob(request: MediaGenerationRequest, modality: MediaGenerationModality): Promise<{
+  private async submitToProvider(request: MediaGenerationRequest, modality: MediaGenerationModality): Promise<{
     jobId: string | null;
     payload: MediaGenerationPayload | null;
   }> {

@@ -8,12 +8,8 @@ import {
 } from '../../../src/domain/surface/application/surface-projection/index.js';
 import {
   CLI_SURFACE_PROFILE,
-  resolveSurfaceProfileForChannel,
+  TELEGRAM_SURFACE_PROFILE,
 } from '../../../src/domain/surface/application/surface-affordance/index.js';
-
-// Channel surfaces are declared by their plugins and adopted at registration.
-// Resolve them at run time instead of snapshotting at import.
-const TELEGRAM_SURFACE_PROFILE = resolveSurfaceProfileForChannel('telegram');
 
 function challengeCard(): SemanticCard {
   return {

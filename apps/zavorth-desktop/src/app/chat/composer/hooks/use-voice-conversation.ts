@@ -25,527 +25,612 @@ interface PendingVoiceResponse {
 }
 
 interface VoiceConversationOptions {
-  beforeMicOpen?: () => Promise<void> | void
   busy: boolean
-  consumePendingResponse: () => void
   enabled: boolean
   onFatalError?: () => void
+  /** Interrupt the in-flight agent turn (the same seam as the Stop button).
+   *  Fired when the user speaks while the model is still generating. */
   onInterrupt?: () => Promise<void> | void
   onStopWord?: () => void
   onSubmit: (text: string) => Promise<void> | void
   onTranscribeAudio?: (audio: Blob) => Promise<string>
   pendingResponse: () => PendingVoiceResponse | null
+  consumePendingResponse: () => void
+  /** Awaited right before the mic is opened. Used to let the wake-word listener
+   *  fully release the capture device first, so the two never contend. */
+  beforeMicOpen?: () => Promise<void> | void
 }
 
+/** How long a barge-triggered interrupt may take to settle before we submit
+ *  the captured utterance anyway. */
 const INTERRUPT_SETTLE_TIMEOUT_MS = 5_000
 
 export function useVoiceConversation({
-  beforeMicOpen,
   busy,
-  consumePendingResponse,
   enabled,
   onFatalError,
   onInterrupt,
   onStopWord,
   onSubmit,
   onTranscribeAudio,
-  pendingResponse
+  pendingResponse,
+  consumePendingResponse,
+  beforeMicOpen
 }: VoiceConversationOptions) {
   const { t } = useI18n()
-  const localizedVoiceCopy = t.notifications.voice
-  const { handle, level } = useMicRecorder(localizedVoiceCopy)
-
-  const [conversationStatus, setConversationStatus] = useState<ConversationStatus>('idle')
-  const [isMicrophoneMuted, setIsMicrophoneMuted] = useState(false)
-
-  const activeTurnTimeoutRef = useRef<number | null>(null)
-  const isPendingStartRef = useRef(false)
-  const isClosingTurnRef = useRef(false)
-  const isAwaitingSpokenTurnRef = useRef(false)
-  const activeResponseIdRef = useRef<string | null>(null)
-  const spokenSourceOffsetRef = useRef(0)
-  const activeSpeechSessionRef = useRef<SpeechStreamSession | null>(null)
-  const stopBargeMonitorCallbackRef = useRef<(() => void) | null>(null)
-  const isBargeCaptureInProgressRef = useRef(false)
-  const hasBargeTriggeredRef = useRef(false)
+  const voiceCopy = t.notifications.voice
+  const { handle, level } = useMicRecorder(voiceCopy)
+  const [status, setStatus] = useState<ConversationStatus>('idle')
+  const [muted, setMuted] = useState(false)
+  const turnTimeoutRef = useRef<number | null>(null)
+  const pendingStartRef = useRef(false)
+  const turnClosingRef = useRef(false)
+  const awaitingSpokenResponseRef = useRef(false)
+  const responseIdRef = useRef<string | null>(null)
+  const spokenSourceLengthRef = useRef(0)
+  const speechSessionRef = useRef<null | SpeechStreamSession>(null)
+  const stopBargeMonitorRef = useRef<(() => void) | null>(null)
+  const bargeCapturePendingRef = useRef(false)
+  const bargedRef = useRef(false)
   const speechStartSequenceRef = useRef(0)
+  const enabledRef = useRef(enabled)
+  const mutedRef = useRef(muted)
+  const busyRef = useRef(busy)
+  const statusRef = useRef<ConversationStatus>('idle')
+  const wasEnabledRef = useRef(enabled)
+  const onStopWordRef = useRef(onStopWord)
+  const onInterruptRef = useRef(onInterrupt)
 
-  const enabledStateRef = useRef(enabled)
-  const mutedStateRef = useRef(isMicrophoneMuted)
-  const busyStateRef = useRef(busy)
-  const conversationStatusRef = useRef<ConversationStatus>('idle')
-  const previousEnabledRef = useRef(enabled)
-
-  const onStopWordHandlerRef = useRef(onStopWord)
-  const onInterruptHandlerRef = useRef(onInterrupt)
-  const beforeMicOpenHandlerRef = useRef(beforeMicOpen)
-
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    onInterruptHandlerRef.current = onInterrupt
+    onInterruptRef.current = onInterrupt
   }, [onInterrupt])
 
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    onStopWordHandlerRef.current = onStopWord
+    onStopWordRef.current = onStopWord
   }, [onStopWord])
 
+  const beforeMicOpenRef = useRef(beforeMicOpen)
+
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    beforeMicOpenHandlerRef.current = beforeMicOpen
+    beforeMicOpenRef.current = beforeMicOpen
   }, [beforeMicOpen])
 
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    enabledStateRef.current = enabled
+    enabledRef.current = enabled
   }, [enabled])
 
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    mutedStateRef.current = isMicrophoneMuted
-  }, [isMicrophoneMuted])
+    mutedRef.current = muted
+  }, [muted])
 
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    busyStateRef.current = busy
+    busyRef.current = busy
   }, [busy])
 
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    conversationStatusRef.current = conversationStatus
-  }, [conversationStatus])
+    statusRef.current = status
+  }, [status])
 
-  const clearTurnTimer = () => {
-    if (activeTurnTimeoutRef.current) {
-      window.clearTimeout(activeTurnTimeoutRef.current)
-      activeTurnTimeoutRef.current = null
+  const clearTurnTimeout = () => {
+    if (turnTimeoutRef.current) {
+      window.clearTimeout(turnTimeoutRef.current)
+      turnTimeoutRef.current = null
     }
   }
 
-  const terminateSpeechSession = () => {
-    stopBargeMonitorCallbackRef.current?.()
-    stopBargeMonitorCallbackRef.current = null
-    isBargeCaptureInProgressRef.current = false
-    hasBargeTriggeredRef.current = false
-    activeSpeechSessionRef.current = null
-    activeResponseIdRef.current = null
-    spokenSourceOffsetRef.current = 0
+  const dropSpeechSession = () => {
+    stopBargeMonitorRef.current?.()
+    stopBargeMonitorRef.current = null
+    bargeCapturePendingRef.current = false
+    bargedRef.current = false
+    speechSessionRef.current = null
+    responseIdRef.current = null
+    spokenSourceLengthRef.current = 0
   }
 
-  const executeTurnProcessing = useCallback(
-    async (forceTranscription = false) => {
-      if (isClosingTurnRef.current) {
+  const handleTurn = useCallback(
+    async (forceTranscribe = false) => {
+      if (turnClosingRef.current) {
         return
       }
 
-      isClosingTurnRef.current = true
-      clearTurnTimer()
-      setConversationStatus('transcribing')
+      turnClosingRef.current = true
+      clearTurnTimeout()
+      setStatus('transcribing')
 
       try {
-        const audioRecordingResult = await handle.stop()
+        const result = await handle.stop()
 
-        if (!audioRecordingResult || (!audioRecordingResult.heardSpeech && !forceTranscription) || !onTranscribeAudio) {
-          if (
-            enabledStateRef.current &&
-            !mutedStateRef.current &&
-            !busyStateRef.current &&
-            conversationStatusRef.current !== 'speaking'
-          ) {
-            isPendingStartRef.current = true
+        if (!result || (!result.heardSpeech && !forceTranscribe) || !onTranscribeAudio) {
+          if (enabledRef.current && !mutedRef.current && !busyRef.current && statusRef.current !== 'speaking') {
+            pendingStartRef.current = true
           }
 
-          setConversationStatus('idle')
+          setStatus('idle')
+
           return
         }
 
         try {
-          const transcribedQuery = (await onTranscribeAudio(audioRecordingResult.audio)).trim()
+          const transcript = (await onTranscribeAudio(result.audio)).trim()
 
-          if (!transcribedQuery) {
-            if (enabledStateRef.current) {
-              isPendingStartRef.current = true
+          if (!transcript) {
+            if (enabledRef.current) {
+              pendingStartRef.current = true
             }
 
-            setConversationStatus('idle')
+            setStatus('idle')
+
             return
           }
 
-          if (isVoiceStopCommand(transcribedQuery)) {
-            terminateSpeechSession()
-            setConversationStatus('idle')
-            onStopWordHandlerRef.current?.()
+          // A spoken "stop" (or "never mind", "goodbye", …) ends the
+          // conversation instead of being submitted as a turn. Only whole-
+          // utterance stop commands match, so "stop the container" still goes
+          // through as a real request.
+          if (isVoiceStopCommand(transcript)) {
+            dropSpeechSession()
+            setStatus('idle')
+            onStopWordRef.current?.()
+
             return
           }
 
-          isAwaitingSpokenTurnRef.current = true
-          terminateSpeechSession()
-          await onSubmit(transcribedQuery)
-          setConversationStatus('thinking')
-        } catch (err) {
-          notifyError(err, localizedVoiceCopy.transcriptionFailed)
+          awaitingSpokenResponseRef.current = true
+          dropSpeechSession()
+          await onSubmit(transcript)
+          setStatus('thinking')
+        } catch (error) {
+          notifyError(error, voiceCopy.transcriptionFailed)
 
-          if (enabledStateRef.current && !mutedStateRef.current && !busyStateRef.current) {
-            isPendingStartRef.current = true
+          if (enabledRef.current && !mutedRef.current && !busyRef.current) {
+            pendingStartRef.current = true
           }
 
-          setConversationStatus('idle')
+          setStatus('idle')
         }
       } finally {
-        isClosingTurnRef.current = false
+        turnClosingRef.current = false
       }
     },
-    [handle, onSubmit, onTranscribeAudio, localizedVoiceCopy.transcriptionFailed]
+    [handle, onSubmit, onTranscribeAudio, voiceCopy.transcriptionFailed]
   )
 
-  const initiateListening = useCallback(async () => {
-    isPendingStartRef.current = false
+  const startListening = useCallback(async () => {
+    pendingStartRef.current = false
 
-    if (!enabledStateRef.current || mutedStateRef.current || busyStateRef.current) {
+    if (!enabledRef.current || mutedRef.current || busyRef.current) {
       return
     }
 
-    if (isBargeCaptureInProgressRef.current || conversationStatusRef.current !== 'idle') {
+    if (bargeCapturePendingRef.current) {
+      return // the barge monitor is mid-capture and owns the mic
+    }
+
+    if (statusRef.current !== 'idle') {
       return
     }
 
+    // Let the wake-word listener fully release the capture device before we
+    // open ours — opening the mic while wake still holds it makes getUserMedia
+    // fail (the "clicked voice but it never starts listening" bug).
     try {
-      await beforeMicOpenHandlerRef.current?.()
+      await beforeMicOpenRef.current?.()
     } catch {
-      // Allow user explicit activation even if pausing background capture fails
+      // A pause failure shouldn't block the user's explicit start.
     }
 
-    if (
-      !enabledStateRef.current ||
-      mutedStateRef.current ||
-      busyStateRef.current ||
-      conversationStatusRef.current !== 'idle'
-    ) {
+    // enabled/muted/busy or an interleaved turn may have changed while we waited.
+    if (!enabledRef.current || mutedRef.current || busyRef.current || statusRef.current !== 'idle') {
       return
     }
 
     try {
+      // VAD tuning mirrors `tools.voice_mode` defaults so the browser loop matches the CLI.
       await handle.start({
+        silenceLevel: 0.075,
+        silenceMs: 1_250,
         idleSilenceMs: 12_000,
         onError: error => {
-          notifyError(error, localizedVoiceCopy.microphoneFailed)
-          isPendingStartRef.current = false
+          notifyError(error, voiceCopy.microphoneFailed)
+          pendingStartRef.current = false
           onFatalError?.()
         },
-        onSilence: () => void executeTurnProcessing(),
-        silenceLevel: 0.075,
-        silenceMs: 1_250
+        onSilence: () => void handleTurn()
       })
-
-      setConversationStatus('listening')
-      clearTurnTimer()
-      activeTurnTimeoutRef.current = window.setTimeout(() => void executeTurnProcessing(), 60_000)
-    } catch (err) {
-      notifyError(err, localizedVoiceCopy.couldNotStartSession)
-      isPendingStartRef.current = false
-      setConversationStatus('idle')
+      setStatus('listening')
+      // Clear any prior turn-timeout before arming a fresh one. Each listen
+      // cycle reassigns turnTimeoutRef; without clearing first, a stale 60s
+      // timer from an earlier cycle survives and later fires handleTurn() in
+      // the middle of a new listen, cutting it short (or, after enough idle
+      // re-listens, wedging the loop into a state it doesn't re-arm from).
+      clearTurnTimeout()
+      turnTimeoutRef.current = window.setTimeout(() => void handleTurn(), 60_000)
+    } catch (error) {
+      notifyError(error, voiceCopy.couldNotStartSession)
+      pendingStartRef.current = false
+      setStatus('idle')
       onFatalError?.()
     }
-  }, [
-    executeTurnProcessing,
-    handle,
-    onFatalError,
-    localizedVoiceCopy.couldNotStartSession,
-    localizedVoiceCopy.microphoneFailed
-  ])
+  }, [handle, handleTurn, onFatalError, voiceCopy.couldNotStartSession, voiceCopy.microphoneFailed])
 
-  const settleSpeechTurn = useCallback(
-    (isBarged: boolean, wasExplicitlyHalted = false) => {
-      if (isBarged || !isAwaitingSpokenTurnRef.current) {
-        isAwaitingSpokenTurnRef.current = false
+  const settleAfterSpeech = useCallback(
+    (barged: boolean, stoppedDuringSetup = false) => {
+      if (barged || !awaitingSpokenResponseRef.current) {
+        awaitingSpokenResponseRef.current = false
         consumePendingResponse()
       }
 
-      if (isBargeCaptureInProgressRef.current) {
-        activeSpeechSessionRef.current = null
-        activeResponseIdRef.current = null
-        spokenSourceOffsetRef.current = 0
-        setConversationStatus('listening')
+      if (bargeCapturePendingRef.current) {
+        // The barge monitor is still capturing the user's interruption — it
+        // owns the next turn. Keep it alive and don't re-open the mic; the
+        // utterance callback transcribes and submits when they go quiet.
+        speechSessionRef.current = null
+        responseIdRef.current = null
+        spokenSourceLengthRef.current = 0
+        setStatus('listening')
+
         return
       }
 
-      terminateSpeechSession()
+      dropSpeechSession()
 
-      const wasCancelledByOperator =
-        wasExplicitlyHalted ||
+      // If stopVoicePlayback() was called externally (Stop button, end), the
+      // voice-playback sequence has advanced past what we captured at speech
+      // start — don't auto-start the next sentence, the user chose to stop.
+      const stoppedByUser =
+        stoppedDuringSetup ||
         (speechStartSequenceRef.current > 0 && $voicePlayback.get().sequence > speechStartSequenceRef.current)
 
       speechStartSequenceRef.current = 0
 
-      if (enabledStateRef.current && !wasCancelledByOperator) {
-        isPendingStartRef.current = true
+      if (enabledRef.current && !stoppedByUser) {
+        pendingStartRef.current = true
       }
 
-      setConversationStatus('idle')
+      setStatus('idle')
     },
     [consumePendingResponse]
   )
 
-  const submitCapturedAudioUtterance = useCallback(
-    async (capturedAudio: Blob | null) => {
-      const restoreListeningState = () => {
-        if (enabledStateRef.current && !mutedStateRef.current) {
-          isPendingStartRef.current = true
+  /**
+   * Submit the utterance the barge monitor captured — the user's interruption
+   * from its first syllable, no re-listen round trip. Empty/failed captures
+   * fall back to normal listening.
+   */
+  const submitCapturedUtterance = useCallback(
+    async (audio: Blob | null) => {
+      const resumeListening = () => {
+        if (enabledRef.current && !mutedRef.current) {
+          pendingStartRef.current = true
         }
-        setConversationStatus('idle')
+
+        setStatus('idle')
       }
 
-      if (!capturedAudio || !onTranscribeAudio) {
-        restoreListeningState()
+      if (!audio || !onTranscribeAudio) {
+        resumeListening()
+
         return
       }
 
-      setConversationStatus('transcribing')
+      setStatus('transcribing')
 
       try {
-        const transcribedText = (await onTranscribeAudio(capturedAudio)).trim()
-        if (!transcribedText) {
-          restoreListeningState()
+        const transcript = (await onTranscribeAudio(audio)).trim()
+
+        if (!transcript) {
+          resumeListening()
+
           return
         }
 
-        if (isVoiceStopCommand(transcribedText)) {
-          terminateSpeechSession()
-          setConversationStatus('idle')
-          onStopWordHandlerRef.current?.()
+        // A spoken stop command while barging means "stop everything" — the
+        // turn/playback was already cut at trip time; now end the conversation
+        // instead of submitting "stop" as a new prompt.
+        if (isVoiceStopCommand(transcript)) {
+          dropSpeechSession()
+          setStatus('idle')
+          onStopWordRef.current?.()
+
           return
         }
 
+        // A generation-phase barge interrupted the in-flight turn; the submit
+        // path refuses while `busy`, so wait for the interrupt to settle.
         const deadline = Date.now() + INTERRUPT_SETTLE_TIMEOUT_MS
-        while (busyStateRef.current && Date.now() < deadline) {
+
+        while (busyRef.current && Date.now() < deadline) {
           await new Promise(resolve => window.setTimeout(resolve, 100))
         }
 
-        isAwaitingSpokenTurnRef.current = true
-        terminateSpeechSession()
+        awaitingSpokenResponseRef.current = true
+        dropSpeechSession()
         consumePendingResponse()
-        await onSubmit(transcribedText)
-        setConversationStatus('thinking')
-      } catch (err) {
-        notifyError(err, localizedVoiceCopy.transcriptionFailed)
-        restoreListeningState()
+        await onSubmit(transcript)
+        setStatus('thinking')
+      } catch (error) {
+        notifyError(error, voiceCopy.transcriptionFailed)
+        resumeListening()
       }
     },
-    [consumePendingResponse, onSubmit, onTranscribeAudio, localizedVoiceCopy.transcriptionFailed]
+    [consumePendingResponse, onSubmit, onTranscribeAudio, voiceCopy.transcriptionFailed]
   )
 
-  const ensureFullDuplexBargeMonitor = useCallback(() => {
-    if (stopBargeMonitorCallbackRef.current) {
+  /**
+   * Full-duplex barge-in monitor for the WHOLE agent turn: armed at submit,
+   * live through generation (thinking) AND playback (speaking).
+   *
+   * - generation phase (`busy`): speech interrupts the in-flight turn via
+   *   `onInterrupt` — the same seam as the Stop button — and cuts any TTS that
+   *   managed to start, so the stale reply never speaks.
+   * - playback phase: speech cuts playback and the captured interruption is
+   *   transcribed and submitted as the next turn.
+   *
+   * Idempotent — one monitor owns the mic per turn; re-arming while one is
+   * live is a no-op (the live/fallback speech paths and the turn-drive effect
+   * all call this).
+   */
+  const ensureBargeMonitor = useCallback(() => {
+    if (stopBargeMonitorRef.current) {
       return
     }
 
-    stopBargeMonitorCallbackRef.current = monitorSpeechDuringPlayback({
+    stopBargeMonitorRef.current = monitorSpeechDuringPlayback({
       isPlaying: () => $voicePlayback.get().status === 'speaking',
       onSpeech: () => {
-        isBargeCaptureInProgressRef.current = true
-        hasBargeTriggeredRef.current = true
+        bargeCapturePendingRef.current = true
+        bargedRef.current = true
         markVoicePlaybackInterrupted()
         stopVoicePlayback()
 
-        if (busyStateRef.current) {
-          void onInterruptHandlerRef.current?.()
+        if (busyRef.current) {
+          // Mid-generation: stop the in-flight turn so the captured utterance
+          // becomes the next one instead of queueing behind a stale reply.
+          void onInterruptRef.current?.()
         }
       },
-      onUtterance: capturedBlob => {
-        isBargeCaptureInProgressRef.current = false
-        stopBargeMonitorCallbackRef.current = null
-        void submitCapturedAudioUtterance(capturedBlob)
+      onUtterance: audio => {
+        bargeCapturePendingRef.current = false
+        stopBargeMonitorRef.current = null
+        void submitCapturedUtterance(audio)
       }
     })
-  }, [submitCapturedAudioUtterance])
+  }, [submitCapturedUtterance])
 
-  const feedIncomingTextToSpeechSession = useCallback(
-    (responseIdentifier: string) => {
-      const activeSession = activeSpeechSessionRef.current
-      if (!activeSession || activeResponseIdRef.current !== responseIdentifier) {
+  /** Push any new reply text into the live session; finish when complete. */
+  const feedSpeechSession = useCallback(
+    (responseId: string) => {
+      const session = speechSessionRef.current
+
+      if (!session || responseIdRef.current !== responseId) {
         return
       }
 
-      const latestResponse = pendingResponse()
-      if (latestResponse && latestResponse.id === responseIdentifier) {
-        if (latestResponse.text.length > spokenSourceOffsetRef.current) {
-          activeSession.append(latestResponse.text.slice(spokenSourceOffsetRef.current))
-          spokenSourceOffsetRef.current = latestResponse.text.length
+      const response = pendingResponse()
+
+      if (response && response.id === responseId) {
+        if (response.text.length > spokenSourceLengthRef.current) {
+          session.append(response.text.slice(spokenSourceLengthRef.current))
+          spokenSourceLengthRef.current = response.text.length
         }
 
-        if (!latestResponse.pending && !busyStateRef.current) {
-          activeSession.finish()
+        if (!response.pending && !busyRef.current) {
+          session.finish()
         }
-      } else if (!busyStateRef.current) {
-        activeSession.finish()
+      } else if (!busyRef.current) {
+        // Reply consumed/vanished while we were speaking — close out the turn.
+        session.finish()
       }
     },
     [pendingResponse]
   )
 
-  const pollAndPlayFallbackSpeech = useCallback(
-    (responseIdentifier: string) => {
-      const pollLoop = () => {
-        if (activeResponseIdRef.current !== responseIdentifier) {
+  /** Whole-text fallback: wait for the reply to complete, then speak it. */
+  const awaitFallbackSpeech = useCallback(
+    (responseId: string) => {
+      const poll = () => {
+        if (responseIdRef.current !== responseId) {
           return
         }
 
-        const candidateResponse = pendingResponse()
-        if (!candidateResponse || candidateResponse.id !== responseIdentifier) {
-          settleSpeechTurn(false)
+        const response = pendingResponse()
+
+        if (!response || response.id !== responseId) {
+          settleAfterSpeech(false)
+
           return
         }
 
-        if (candidateResponse.pending || busyStateRef.current) {
-          window.setTimeout(pollLoop, 250)
+        if (response.pending || busyRef.current) {
+          window.setTimeout(poll, 250)
+
           return
         }
 
-        ensureFullDuplexBargeMonitor()
+        // The full-duplex monitor is normally already live (armed at submit);
+        // this is a safety net for read-aloud-style entries into the loop.
+        ensureBargeMonitor()
 
-        const playbackOperation = playSpeechText(candidateResponse.text, { source: 'voice-conversation' })
+        const playback = playSpeechText(response.text, { source: 'voice-conversation' })
+        // playSpeechText performs its normal cleanup synchronously before
+        // returning. Capture the sequence after that internal increment so
+        // only a later, external stop suppresses the next listen cycle.
         speechStartSequenceRef.current = $voicePlayback.get().sequence
 
-        void playbackOperation
-          .catch(err => notifyError(err, localizedVoiceCopy.playbackFailed))
+        void playback
+          .catch(error => notifyError(error, voiceCopy.playbackFailed))
           .finally(() => {
-            if (activeResponseIdRef.current === responseIdentifier) {
-              isAwaitingSpokenTurnRef.current = false
-              settleSpeechTurn(hasBargeTriggeredRef.current)
+            if (responseIdRef.current === responseId) {
+              awaitingSpokenResponseRef.current = false
+              settleAfterSpeech(bargedRef.current)
             }
           })
       }
 
-      pollLoop()
+      poll()
     },
-    [ensureFullDuplexBargeMonitor, pendingResponse, settleSpeechTurn, localizedVoiceCopy.playbackFailed]
+    [ensureBargeMonitor, pendingResponse, settleAfterSpeech, voiceCopy.playbackFailed]
   )
 
-  const streamLiveSpeechResponse = useCallback(
-    (responseIdentifier: string) => {
-      const sequencePriorToStart = $voicePlayback.get().sequence
+  /**
+   * Live-speak the streaming reply: one speech session per response, fed
+   * incremental text as the assistant generates it. Audio overlaps generation
+   * — no wait for the full reply, no per-sentence gaps.
+   */
+  const openLiveSpeech = useCallback(
+    (responseId: string) => {
+      const sequenceBeforeStart = $voicePlayback.get().sequence
 
-      activeResponseIdRef.current = responseIdentifier
-      spokenSourceOffsetRef.current = 0
-      setConversationStatus('speaking')
-      ensureFullDuplexBargeMonitor()
+      responseIdRef.current = responseId
+      spokenSourceLengthRef.current = 0
+      setStatus('speaking')
+
+      // VAD barge-in: the user talking over the reply cuts playback, drops
+      // the not-yet-spoken remainder, AND keeps capturing — the interruption
+      // is transcribed from its first syllable instead of losing the opening
+      // words to a mic re-open. Usually already live (armed at submit).
+      ensureBargeMonitor()
 
       void (async () => {
-        const speechSession = await startSpeechStream({ source: 'voice-conversation' })
+        const session = await startSpeechStream({ source: 'voice-conversation' })
 
-        if (activeResponseIdRef.current !== responseIdentifier) {
-          if (speechSession) {
+        // The session may resolve after the loop moved on (barge, disable).
+        if (responseIdRef.current !== responseId) {
+          if (session) {
             stopVoicePlayback()
           }
+
           return
         }
 
-        if (!speechSession) {
-          if ($voicePlayback.get().sequence > sequencePriorToStart) {
-            isAwaitingSpokenTurnRef.current = false
-            settleSpeechTurn(false, true)
+        if (!session) {
+          // Stream discovery can also fail after an explicit Stop landed
+          // during its async URL lookup. In that case, do not turn the stopped
+          // live attempt into fresh fallback playback.
+          if ($voicePlayback.get().sequence > sequenceBeforeStart) {
+            awaitingSpokenResponseRef.current = false
+            settleAfterSpeech(false, true)
+
             return
           }
 
-          activeSpeechSessionRef.current = null
-          pollAndPlayFallbackSpeech(responseIdentifier)
+          // No streaming backend/provider: speak the whole reply once it lands.
+          speechSessionRef.current = null
+          awaitFallbackSpeech(responseId)
+
           return
         }
 
-        const sequenceAfterInitialization = $voicePlayback.get().sequence
-        const userStoppedDuringStart = sequenceAfterInitialization > sequencePriorToStart + 1
+        // startSpeechStream calls stopVoicePlayback once after its async URL
+        // lookup. A second sequence bump means the user pressed Stop while
+        // setup was still pending. Do not absorb that explicit stop into the
+        // post-start baseline or allow the new session to play.
+        const sequenceAfterStart = $voicePlayback.get().sequence
+        const stoppedDuringStart = sequenceAfterStart > sequenceBeforeStart + 1
 
-        speechStartSequenceRef.current = sequenceAfterInitialization
-        activeSpeechSessionRef.current = speechSession
+        speechStartSequenceRef.current = sequenceAfterStart
+        speechSessionRef.current = session
 
-        if (userStoppedDuringStart) {
+        if (stoppedDuringStart) {
           stopVoicePlayback()
-          isAwaitingSpokenTurnRef.current = false
-          settleSpeechTurn(false, true)
+          awaitingSpokenResponseRef.current = false
+          settleAfterSpeech(false, true)
+
           return
         }
 
-        const feedIntervalHandle = window.setInterval(
-          () => feedIncomingTextToSpeechSession(responseIdentifier),
-          150
-        )
-        feedIncomingTextToSpeechSession(responseIdentifier)
+        // Timer-driven feed: reply text flows into the session at delta rate
+        // regardless of React render cadence.
+        const feedTimer = window.setInterval(() => feedSpeechSession(responseId), 150)
+        feedSpeechSession(responseId)
 
-        const sessionResult = await speechSession.done
-        window.clearInterval(feedIntervalHandle)
+        const outcome = await session.done
+        window.clearInterval(feedTimer)
 
-        if (activeResponseIdRef.current !== responseIdentifier) {
+        if (responseIdRef.current !== responseId) {
           return
         }
 
-        if (sessionResult === 'fallback') {
-          pollAndPlayFallbackSpeech(responseIdentifier)
+        if (outcome === 'fallback') {
+          awaitFallbackSpeech(responseId)
+
           return
         }
 
-        isAwaitingSpokenTurnRef.current = false
-        settleSpeechTurn(hasBargeTriggeredRef.current)
+        awaitingSpokenResponseRef.current = false
+        settleAfterSpeech(bargedRef.current)
       })()
     },
-    [
-      ensureFullDuplexBargeMonitor,
-      feedIncomingTextToSpeechSession,
-      pollAndPlayFallbackSpeech,
-      settleSpeechTurn
-    ]
+    [awaitFallbackSpeech, ensureBargeMonitor, feedSpeechSession, settleAfterSpeech]
   )
 
   const start = useCallback(async () => {
     if (!onTranscribeAudio) {
       notify({
         kind: 'warning',
-        message: localizedVoiceCopy.configureSpeechToText,
-        title: localizedVoiceCopy.unavailable
+        title: voiceCopy.unavailable,
+        message: voiceCopy.configureSpeechToText
       })
       onFatalError?.()
+
       return
     }
 
-    setIsMicrophoneMuted(false)
-    isAwaitingSpokenTurnRef.current = false
-    terminateSpeechSession()
+    setMuted(false)
+    awaitingSpokenResponseRef.current = false
+    dropSpeechSession()
     consumePendingResponse()
-    isPendingStartRef.current = true
-    await initiateListening()
+    pendingStartRef.current = true
+    await startListening()
   }, [
     consumePendingResponse,
-    initiateListening,
     onFatalError,
     onTranscribeAudio,
-    localizedVoiceCopy.configureSpeechToText,
-    localizedVoiceCopy.unavailable
+    startListening,
+    voiceCopy.configureSpeechToText,
+    voiceCopy.unavailable
   ])
 
   const end = useCallback(async () => {
-    isPendingStartRef.current = false
-    clearTurnTimer()
+    pendingStartRef.current = false
+    clearTurnTimeout()
     stopVoicePlayback()
     handle.cancel()
-    isClosingTurnRef.current = false
-    isAwaitingSpokenTurnRef.current = false
-    terminateSpeechSession()
+    turnClosingRef.current = false
+    awaitingSpokenResponseRef.current = false
+    dropSpeechSession()
     consumePendingResponse()
-    setIsMicrophoneMuted(false)
-    setConversationStatus('idle')
+    setMuted(false)
+    setStatus('idle')
   }, [consumePendingResponse, handle])
 
   const stopTurn = useCallback(() => {
-    if (conversationStatusRef.current === 'listening') {
-      void executeTurnProcessing(true)
+    if (statusRef.current === 'listening') {
+      void handleTurn(true)
     }
-  }, [executeTurnProcessing])
+  }, [handleTurn])
 
   const toggleMute = useCallback(() => {
-    setIsMicrophoneMuted(currentValue => {
-      const nextValue = !currentValue
+    setMuted(value => {
+      const next = !value
 
-      if (nextValue) {
-        clearTurnTimer()
+      if (next) {
+        clearTurnTimeout()
         handle.cancel()
-        setConversationStatus('idle')
-      } else if (enabledStateRef.current && !busyStateRef.current && conversationStatusRef.current === 'idle') {
-        isPendingStartRef.current = true
+        setStatus('idle')
+      } else if (enabledRef.current && !busyRef.current && statusRef.current === 'idle') {
+        pendingStartRef.current = true
       }
 
-      return nextValue
+      return next
     })
   }, [handle])
 
@@ -554,12 +639,12 @@ export function useVoiceConversation({
       return
     }
 
-    const handleSpacebarKey = (event: KeyboardEvent) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== 'Space' || event.repeat || event.metaKey || event.ctrlKey || event.altKey) {
         return
       }
 
-      if (conversationStatusRef.current !== 'listening') {
+      if (statusRef.current !== 'listening') {
         return
       }
 
@@ -567,82 +652,85 @@ export function useVoiceConversation({
       stopTurn()
     }
 
-    window.addEventListener('keydown', handleSpacebarKey, { capture: true })
-    return () => window.removeEventListener('keydown', handleSpacebarKey, { capture: true })
+    window.addEventListener('keydown', onKeyDown, { capture: true })
+
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
   }, [enabled, stopTurn])
 
+  // Ambient "thinking" sound: while the agent works (status 'thinking') no
+  // audio flows, which reads as dead air mid-conversation. Calm bubble blips
+  // fill the gap; they stop the INSTANT speech starts, the mic re-arms, or the
+  // conversation ends. Gated by voice.thinking_sound + the shared sound mute.
   useEffect(() => {
-    if (enabled && !isMicrophoneMuted && conversationStatus === 'thinking') {
+    if (enabled && !muted && status === 'thinking') {
       startThinkingSound()
+
       return stopThinkingSound
     }
 
     stopThinkingSound()
+
     return undefined
-  }, [enabled, isMicrophoneMuted, conversationStatus])
+  }, [enabled, muted, status])
 
+  // Drive the loop: when a voice-submitted reply appears, open a live speech
+  // session (which feeds itself from then on). Otherwise start listening when
+  // idle between turns.
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    if (!enabled || isMicrophoneMuted) {
+    if (!enabled || muted) {
       return
     }
 
-    if (isAwaitingSpokenTurnRef.current && conversationStatus !== 'speaking') {
-      if (conversationStatus === 'thinking' && (busy || isBargeCaptureInProgressRef.current)) {
-        ensureFullDuplexBargeMonitor()
+    if (awaitingSpokenResponseRef.current && status !== 'speaking') {
+      // Generation phase: the turn is in flight but no reply audio exists
+      // yet. Keep the mic live so speech can interrupt the model mid-
+      // generation (full-duplex) instead of going deaf until playback.
+      if (status === 'thinking' && (busy || bargeCapturePendingRef.current)) {
+        ensureBargeMonitor()
       }
 
-      const activeResponse = pendingResponse()
-      if (activeResponse) {
-        streamLiveSpeechResponse(activeResponse.id)
+      const response = pendingResponse()
+
+      if (response) {
+        openLiveSpeech(response.id)
+
         return
       }
 
-      if (!busy && conversationStatus === 'thinking' && !isBargeCaptureInProgressRef.current) {
-        isAwaitingSpokenTurnRef.current = false
-        terminateSpeechSession()
-        isPendingStartRef.current = true
-        setConversationStatus('idle')
+      if (!busy && status === 'thinking' && !bargeCapturePendingRef.current) {
+        // Turn finished without any speakable reply (tool-only, error). A
+        // live barge capture owns the loop instead — it submits or resumes.
+        awaitingSpokenResponseRef.current = false
+        dropSpeechSession()
+        pendingStartRef.current = true
+        setStatus('idle')
+
         return
       }
     }
 
-    if (busy || conversationStatus !== 'idle') {
+    if (busy || status !== 'idle') {
       return
     }
 
-    if (isPendingStartRef.current) {
-      void initiateListening()
+    if (pendingStartRef.current) {
+      void startListening()
     }
-  }, [
-    busy,
-    conversationStatus,
-    enabled,
-    ensureFullDuplexBargeMonitor,
-    initiateListening,
-    isMicrophoneMuted,
-    pendingResponse,
-    streamLiveSpeechResponse
-  ])
+  }, [busy, enabled, muted, ensureBargeMonitor, openLiveSpeech, pendingResponse, startListening, status])
 
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    if (enabled && !previousEnabledRef.current) {
+    if (enabled && !wasEnabledRef.current) {
       void start()
     }
 
-    if (!enabled && previousEnabledRef.current) {
+    if (!enabled && wasEnabledRef.current) {
       void end()
     }
 
-    previousEnabledRef.current = enabled
+    wasEnabledRef.current = enabled
   }, [enabled, end, start])
 
-  return {
-    end,
-    level,
-    muted: isMicrophoneMuted,
-    start,
-    status: conversationStatus,
-    stopTurn,
-    toggleMute
-  }
+  return { end, level, muted, start, status, stopTurn, toggleMute }
 }

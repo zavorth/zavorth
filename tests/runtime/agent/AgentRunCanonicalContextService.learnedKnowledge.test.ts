@@ -1,6 +1,8 @@
 import { jest } from '@jest/globals';
-import type { AgentRunCanonicalContextCorrelation } from '../../../src/domain/execution/infrastructure/agent/AgentRunCanonicalContextService';
-import { AgentRunCanonicalContextService } from '../../../src/domain/execution/infrastructure/agent/AgentRunCanonicalContextService';;
+import {
+  AgentRunCanonicalContextService,
+  type AgentRunCanonicalContextCorrelation,
+} from '../../../src/runtime/agent/AgentRunCanonicalContextService.js';
 import type { UniversalAgentRequest } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
 import type {
   LearnedKnowledgePack,

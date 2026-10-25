@@ -419,8 +419,7 @@ function limitImages(msgs: ModelMessage[]): ModelMessage[] {
 
   const total = msgs.reduce(
     (sum, msg) =>
-      msg.role === "user" && Array.isArray(msg.content)
-        ? sum + msg.content.filter((part) => part.type === "image").length
+      msg.role === "user" && Array.isArray(msg.content) ? sum + msg.content.filter((part) => part.type === "image").length
         : sum,
     0,
   )
@@ -1126,12 +1125,11 @@ const SLUG_OVERRIDES: Record<string, string> = {
 export function providerOptions(model: Provider.Model, options: { [x: string]: any }) {
   if (model.api.npm === "@ai-sdk/gateway") {
     // Gateway providerOptions are split across two namespaces:
-    // - `gateway`: gateway-native routing/caching controls (order, only, byok, etc.)
-    // - `<upstream slug>`: provider-specific model options (anthropic/openai/...)
+    // ? `gateway`: gateway-native routing/caching controls (order, only, byok, etc.)
+    // ? `<upstream slug>`: provider-specific model options (anthropic/openai/...)
     // We keep `gateway` as-is and route every other top-level option under the
     // model-derived upstream slug.
     const i = model.api.id.indexOf("/")
-
     const rawSlug = i > 0 ? model.api.id.slice(0, i) : undefined
     const slug = rawSlug ? (SLUG_OVERRIDES[rawSlug] ?? rawSlug) : undefined
     const gateway = options.gateway

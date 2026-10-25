@@ -35,7 +35,7 @@ if (failed.length > 0) process.exitCode = 1;
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthScheduledTaskRuntimeContract.ts',
-    'src/services/ZavorthScheduledTaskExecutionGatewayRuntimeService.ts',
+    'src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskExecutionGatewayRuntimeService.ts',
     'scripts/zavorth-scheduled-task-runtime.ts',
     'scripts/zavorth-scheduled-task-runtime-check.mjs',
     'tests/domain/agent/ScheduledTaskExecutionGatewayRuntimeService.test.ts',
@@ -48,10 +48,10 @@ function ruleFilesExist() {
 function ruleMarkers() {
   const checks = [
     ['src/contracts/scheduler/ZavorthScheduledTaskRuntimeContract.ts', ['ZAVORTH_SCHEDULED_TASK_RUNTIME_CONTRACT_VERSION', 'dry_run_submitted', 'gateway_unavailable', 'usesExecutionGatewaySubmit']],
-    ['src/services/ZavorthScheduledTaskExecutionGatewayRuntimeService.ts', ['checkpoint-2-scheduled-task-execution-gateway', 'gateway.submit', 'ZavorthGovernedScheduledTaskRegistryService', 'ScheduledTaskDryRunGateway']],
+    ['src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskExecutionGatewayRuntimeService.ts', ['checkpoint-2-scheduled-task-execution-gateway', 'gateway.submit', 'ZavorthGovernedScheduledTaskRegistryService', 'ScheduledTaskDryRunGateway']],
     ['scripts/zavorth-scheduled-task-runtime.ts', ['--submit', '--live', '--override-command', '--kill-switch']],
     ['src/sdk/contracts.ts', ['ZavorthScheduledTaskRuntimeContract']],
-    ['src/sdk/index.ts', ['ZavorthScheduledTaskExecutionGatewayRuntimeService']],
+    ['src/sdk/public.ts', ['ZavorthScheduledTaskExecutionGatewayRuntimeService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

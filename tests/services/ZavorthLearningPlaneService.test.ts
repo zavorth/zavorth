@@ -153,7 +153,7 @@ function createNativeAutonomyRun(overrides: Partial<UniversalAgentRun> = {}): Un
             },
           ],
           postTurnReview: {
-            redactedObservation: 'user: prefiro bullets com [REDACTED_SECRET]',
+            redactedObservation: 'user: prefiro bullets com [redacted-secret]',
           },
         },
         skillForge: {
@@ -491,7 +491,7 @@ describe('ZavorthLearningPlaneService', () => {
         lifecycle: 'learned_draft',
       }),
     ]));
-    expect(serialized).toContain('[REDACTED_SECRET]');
+    expect(serialized).toContain('[redacted-secret]');
     expect(serialized).not.toContain('sk-test-secret');
   });
 });

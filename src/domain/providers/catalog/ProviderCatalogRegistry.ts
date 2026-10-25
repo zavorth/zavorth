@@ -8,8 +8,6 @@ import { asErrorLike } from '../../../utils/errorLike.js';
 export type RegisteredProvider = ProviderCatalogEntry & {
   baseUrl?: string | null;
   apiKeyEnv?: string | null;
-  /** Vault reference of the provider credential (the durable pointer). */
-  secretRef?: string | null;
   models?: string[];
   custom: boolean;
 };
@@ -19,7 +17,6 @@ export type ProviderCatalogRegistration = {
   name: string;
   baseUrl?: string | null;
   apiKeyEnv?: string | null;
-  secretRef?: string | null;
   defaultModel?: string | null;
   models?: string[];
   category?: ProviderCatalogEntry['category'];
@@ -113,7 +110,6 @@ export class ProviderCatalogRegistry {
       runtimeSupported: input.runtimeSupported ?? true,
       baseUrl: input.baseUrl?.trim() || null,
       apiKeyEnv,
-      secretRef: input.secretRef?.trim() || null,
       custom: true,
     };
     this.entries.set(id, entry);
@@ -164,7 +160,6 @@ export class ProviderCatalogRegistry {
       name: patch.name?.trim() || existing.name,
       baseUrl: patch.baseUrl !== undefined ? patch.baseUrl?.trim() || null : existing.baseUrl,
       apiKeyEnv: patch.apiKeyEnv !== undefined ? (patch.apiKeyEnv ? normalizeEnvKey(patch.apiKeyEnv) : null) : existing.apiKeyEnv,
-      secretRef: patch.secretRef !== undefined ? (patch.secretRef?.trim() || null) : existing.secretRef,
       defaultModel: patch.defaultModel !== undefined ? patch.defaultModel || null : existing.defaultModel || null,
       models: patch.models !== undefined ? patch.models : existing.models,
       category: patch.category || existing.category,
@@ -198,7 +193,6 @@ export class ProviderCatalogRegistry {
       runtimeSupported: input.runtimeSupported ?? true,
       baseUrl: input.baseUrl?.trim() || null,
       apiKeyEnv,
-      secretRef: input.secretRef?.trim() || null,
       custom: true,
     };
     this.entries.set(id, entry);
@@ -264,12 +258,6 @@ export class ProviderCatalogRegistry {
         kind: 'missing_configuration',
         reasons: ['No base URL is configured for this provider.'],
       };
-    }
-    if (entry.secretRef) {
-      // A vault reference is the durable credential pointer: the catalog holds
-      // references, it does not resolve secrets. Resolution belongs to the
-      // runtime, which fails closed when the reference cannot be resolved.
-      return { providerId: entry.id, kind: 'ready', reasons: [] };
     }
     if (entry.apiKeyEnv && !process.env[entry.apiKeyEnv]) {
       return {

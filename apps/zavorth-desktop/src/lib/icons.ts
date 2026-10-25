@@ -109,7 +109,6 @@ import {
   IconShieldLock as ShieldLock,
   IconAdjustmentsHorizontal as SlidersHorizontal,
   IconMoodPlus as SmilePlusIcon,
-  IconSparkles as Sparkles,
   IconSquare as Square,
   IconChartDots3 as Starmap,
   IconSteeringWheel as SteeringWheel,
@@ -243,7 +242,6 @@ export {
   ShieldLock,
   SlidersHorizontal,
   SmilePlusIcon,
-  Sparkles,
   Square,
   Starmap,
   SteeringWheel,
@@ -268,12 +266,18 @@ export {
 
 export type { Icon as IconComponent } from '@tabler/icons-react'
 
+/**
+ * Named icon-size scale — the single source of truth for SVG icon dimensions,
+ * replacing ad-hoc `h-N w-N` / `size={N}`. Use `<Icon className={iconSize.sm} />`
+ * (Tailwind `size-*` sets w+h and beats the icon's default 24px); compose with
+ * `cn()` for colour/animation classes.
+ */
 export const iconSize = {
-  lg: 'size-5',
-  md: 'size-4',
-  sm: 'size-3.5',
-  xl: 'size-6',
-  xs: 'size-3'
+  xs: 'size-3', // 12px
+  sm: 'size-3.5', // 14px
+  md: 'size-4', // 16px
+  lg: 'size-5', // 20px
+  xl: 'size-6' // 24px
 } as const
 
 export type IconSize = keyof typeof iconSize

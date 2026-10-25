@@ -92,7 +92,7 @@ function cached(key, fn) {
   return v;
 }
 
-/** Map mission → real probe. status: pass|fail|blocked */
+/** Map mission â†’ real probe. status: pass|fail|blocked */
 async function evaluate(id) {
   switch (id) {
     case 'dogfood.install.01': {
@@ -362,7 +362,7 @@ async function evaluate(id) {
       return r.ok ? ['pass', 'hostauth/host status'] : ['fail', 'host'];
     }
     case 'dogfood.security.03': {
-      const r = cached('abac', () => jest('tests/security/AbacEngine.test.ts'));
+      const r = cached('abac', () => jest('tests/domain/security/AbacEngine.test.ts'));
       return r.ok ? ['pass', 'ABAC'] : ['fail', 'ABAC'];
     }
     case 'dogfood.security.04':

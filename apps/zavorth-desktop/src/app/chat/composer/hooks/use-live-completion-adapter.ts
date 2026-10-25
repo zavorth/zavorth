@@ -2,12 +2,19 @@ import type { Unstable_TriggerAdapter, Unstable_TriggerItem } from '@assistant-u
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 export interface CompletionEntry {
-  action?: string
-  display?: unknown
-  group?: string
-  kind?: string
-  meta?: unknown
   text: string
+  display?: unknown
+  meta?: unknown
+  /** From `complete.slash`: registry command vs skill. The popover groups on
+   *  this instead of re-deriving kind from the desktop command table. */
+  kind?: string
+  /** Optional section label (e.g. "Commands", "Skills"). The popover renders a
+   *  header whenever this changes between consecutive items, so the fetcher must
+   *  emit entries already grouped contiguously. */
+  group?: string
+  /** Optional completion-action id. When set, picking the item runs that action
+   *  (e.g. opening an overlay) instead of inserting a chip + waiting for submit. */
+  action?: string
 }
 
 export interface CompletionPayload {
@@ -18,118 +25,133 @@ export interface CompletionPayload {
 const EMPTY_QUERY = '\u0000'
 
 export function useLiveCompletionAdapter(options: {
-  debounceMs?: number
   enabled: boolean
-  epoch?: number
+  debounceMs?: number
   fetcher: (query: string) => Promise<CompletionPayload>
+  /** True when `fetcher` will answer this query from cache. Such a query skips
+   *  both the debounce and the loading state — the debounce exists to avoid a
+   *  request per keystroke, and a spinner over an answer we already hold reads
+   *  as latency the user isn't actually paying. */
   isCached?: (query: string) => boolean
+  /** Bump to declare the held answer stale. Without it a popover left open on
+   *  an unchanged query would keep serving what it fetched before the source
+   *  changed, because the adapter de-dupes on the query alone. */
+  epoch?: number
   toItem: (entry: CompletionEntry, index: number) => Unstable_TriggerItem
 }): { adapter: Unstable_TriggerAdapter; loading: boolean } {
-  const { debounceMs = 60, enabled, epoch = 0, fetcher, isCached, toItem } = options
+  const { enabled, debounceMs = 60, epoch = 0, fetcher, isCached, toItem } = options
 
-  const [state, setState] = useState<{ items: Unstable_TriggerItem[]; query: string }>({
-    items: [],
-    query: EMPTY_QUERY
+  const [state, setState] = useState<{ query: string; items: Unstable_TriggerItem[] }>({
+    query: EMPTY_QUERY,
+    items: []
   })
 
-  const [isLoading, setIsLoading] = useState(false)
+  const [loading, setLoading] = useState(false)
 
-  const activeTokenRef = useRef(0)
-  const timerHandleRef = useRef<number | null>(null)
-  const pendingQueryStringRef = useRef<string | null>(null)
+  const tokenRef = useRef(0)
+  const timerRef = useRef<number | null>(null)
+  const pendingQueryRef = useRef<string | null>(null)
 
-  const cancelActiveTimer = useCallback(() => {
-    if (timerHandleRef.current !== null) {
-      window.clearTimeout(timerHandleRef.current)
-      timerHandleRef.current = null
+  const cancelTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
     }
   }, [])
 
-  useEffect(() => () => cancelActiveTimer(), [cancelActiveTimer])
+  useEffect(() => () => cancelTimer(), [cancelTimer])
 
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     if (enabled) {
       return
     }
 
-    cancelActiveTimer()
-    pendingQueryStringRef.current = null
-    activeTokenRef.current += 1
-    setIsLoading(false)
-    setState({ items: [], query: EMPTY_QUERY })
-  }, [cancelActiveTimer, enabled])
+    cancelTimer()
+    pendingQueryRef.current = null
+    tokenRef.current += 1
+    setLoading(false)
+    setState({ query: EMPTY_QUERY, items: [] })
+  }, [cancelTimer, enabled])
 
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    pendingQueryStringRef.current = null
+    // Invalidate by forgetting which query the held items answer, so the next
+    // search() re-fetches. The items themselves stay until the new answer
+    // lands — an open popover must not blink empty on a background refresh.
+    // On mount this is already the state, so the first run is a no-op.
+    pendingQueryRef.current = null
     setState(current => (current.query === EMPTY_QUERY ? current : { ...current, query: EMPTY_QUERY }))
   }, [epoch])
 
-  const scheduleQueryFetch = useCallback(
+  const scheduleFetch = useCallback(
     (query: string) => {
       if (!enabled) {
         return
       }
 
-      if (pendingQueryStringRef.current === query) {
+      if (pendingQueryRef.current === query) {
         return
       }
 
-      pendingQueryStringRef.current = query
-      cancelActiveTimer()
-      const requestToken = ++activeTokenRef.current
-      const hasCachedResult = isCached?.(query) ?? false
+      pendingQueryRef.current = query
+      cancelTimer()
+      const token = ++tokenRef.current
+      const cached = isCached?.(query) ?? false
 
-      if (!hasCachedResult) {
-        setIsLoading(true)
+      if (!cached) {
+        setLoading(true)
       }
 
-      const executeFetch = () => {
-        timerHandleRef.current = null
+      const run = () => {
+        timerRef.current = null
 
         fetcher(query)
           .then(payload => {
-            if (requestToken !== activeTokenRef.current) {
+            if (token !== tokenRef.current) {
               return
             }
 
             setState({
-              items: payload.items.map((entry, index) => toItem(entry, index)),
-              query: payload.query
+              query: payload.query,
+              items: payload.items.map((entry, index) => toItem(entry, index))
             })
           })
           .catch(() => {
-            if (requestToken !== activeTokenRef.current) {
+            if (token !== tokenRef.current) {
               return
             }
 
-            setState({ items: [], query })
+            setState({ query, items: [] })
           })
           .finally(() => {
-            if (requestToken === activeTokenRef.current) {
-              setIsLoading(false)
+            if (token === tokenRef.current) {
+              setLoading(false)
             }
           })
       }
 
-      hasCachedResult ? executeFetch() : (timerHandleRef.current = window.setTimeout(executeFetch, debounceMs))
+      // A cached answer resolves in a microtask, so debouncing it would only
+      // add a frame of empty popover on every keystroke.
+      cached ? run() : (timerRef.current = window.setTimeout(run, debounceMs))
     },
-    [cancelActiveTimer, debounceMs, enabled, fetcher, isCached, toItem]
+    [cancelTimer, debounceMs, enabled, fetcher, isCached, toItem]
   )
 
-  const triggerAdapter = useMemo<Unstable_TriggerAdapter>(
+  const adapter = useMemo<Unstable_TriggerAdapter>(
     () => ({
       categories: () => [],
       categoryItems: () => [],
       search: (query: string) => {
         if (query !== state.query) {
-          scheduleQueryFetch(query)
+          scheduleFetch(query)
         }
 
         return state.items
       }
     }),
-    [scheduleQueryFetch, state]
+    [scheduleFetch, state]
   )
 
-  return { adapter: triggerAdapter, loading: isLoading }
+  return { adapter, loading }
 }

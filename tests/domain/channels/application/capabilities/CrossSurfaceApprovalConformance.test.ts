@@ -7,7 +7,7 @@ import {
 import {
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
-} from '../../../../../src/domain/channels/application/capabilities/SurfaceCapabilityGate.js';
+} from '../../../../../src/channels/capabilities/SurfaceCapabilityGate.js';
 import {
   registerSurfaceProfile,
   resetSurfaceProfileRegistryForTests,

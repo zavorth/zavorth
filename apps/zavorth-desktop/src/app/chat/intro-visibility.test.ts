@@ -1,7 +1,3 @@
-/**
- * Test suite: IntroVisibility
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { shouldShowIntro } from './intro-visibility'
@@ -18,15 +14,16 @@ const showing = {
 } as const
 
 describe('shouldShowIntro', () => {
-  it('displays on a fresh draft in the primary window', () => {
+  it('shows on a fresh draft in the primary window', () => {
     expect(shouldShowIntro(showing)).toBe(true)
   })
 
-  it('suppresses when the Appearance toggle is off', () => {
+  it('hides when the Appearance toggle is off', () => {
     expect(shouldShowIntro({ ...showing, enabled: false })).toBe(false)
   })
 
   it('keeps the toggle authoritative over every other clause', () => {
+    // Off means off: no window, session, or draft state re-enables the splash.
     const inputs = [
       { ...showing, auxiliaryWindow: true, enabled: false },
       { ...showing, enabled: false, freshDraftReady: false },
@@ -39,7 +36,7 @@ describe('shouldShowIntro', () => {
     }
   })
 
-  it('suppresses on surfaces that are not an empty primary draft', () => {
+  it('hides on surfaces that are not an empty primary draft', () => {
     expect(shouldShowIntro({ ...showing, primary: false })).toBe(false)
     expect(shouldShowIntro({ ...showing, auxiliaryWindow: true })).toBe(false)
     expect(shouldShowIntro({ ...showing, freshDraftReady: false })).toBe(false)

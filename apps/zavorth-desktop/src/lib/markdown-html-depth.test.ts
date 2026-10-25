@@ -1,13 +1,12 @@
-/**
- * Test suite: MarkdownHtmlDepth
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { clampHtmlNestingDepth } from './markdown-html-depth'
 
+// The clamp exists to keep parse5 / hast-util-from-parse5 recursion off the
+// call stack. Its contract is about DEPTH of unclosed elements, so the tests
+// assert that relationship rather than any particular output string.
 describe('clampHtmlNestingDepth', () => {
-  it('resolves text without tags unchanged, by identity', () => {
+  it('returns text without tags unchanged, by identity', () => {
     const text = 'C:\\Windows\\System32 is 12 GB, and 5 < 7 is true'
 
     expect(clampHtmlNestingDepth(text)).toBe(text)
@@ -40,6 +39,8 @@ describe('clampHtmlNestingDepth', () => {
   it('escapes an unbounded run of unclosed unknown tags', () => {
     const clamped = clampHtmlNestingDepth('Let' + '<unk>'.repeat(16_383))
 
+    // Nothing is dropped: the text is still all there, just literal. Only the
+    // opening `<` needs escaping — that alone stops parse5 opening an element.
     expect(clamped).toContain('&lt;unk>')
     expect(clamped.startsWith('Let<unk>')).toBe(true)
   })
@@ -54,7 +55,9 @@ describe('clampHtmlNestingDepth', () => {
     const clamped = clampHtmlNestingDepth('<unk>'.repeat(5_000))
     const parseable = clamped.slice(0, clamped.indexOf('&lt;'))
 
+    // Everything before the overflow point is untouched real markup...
     expect(parseable).toBe('<unk>'.repeat(parseable.length / '<unk>'.length))
+    // ...and it is bounded, which is the entire point.
     expect(parseable.length).toBeLessThan('<unk>'.repeat(5_000).length)
   })
 

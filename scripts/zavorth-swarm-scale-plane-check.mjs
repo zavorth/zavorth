@@ -50,7 +50,7 @@ for (const scriptName of ['zavorth:swarm-scale-plane', 'zavorth:swarm-scale-plan
   }
 }
 
-const agentRunSwarm = read('src/runtime/agent/AgentRunSwarmFlows.ts');
+const agentRunSwarm = read('src/domain/execution/infrastructure/agent/AgentRunSwarmFlows.ts');
 for (const marker of [
   'Swarm Scale Plane',
   'resolveSwarmScalePlan',
@@ -63,7 +63,7 @@ for (const marker of [
     issues.push(`AgentRunSwarmFlows.ts missing marker ${marker}`);
   }
 }
-const planning = read('src/runtime/agent/AgentRunPlanningFlows.ts');
+const planning = read('src/domain/execution/infrastructure/agent/flows/AgentRunPlanningFlows.ts');
 if (!planning.includes('assessSwarmWorkload')) {
   issues.push('AgentRunPlanningFlows.ts must use workload assessment for scale decisions');
 }

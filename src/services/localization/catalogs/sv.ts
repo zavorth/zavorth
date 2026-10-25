@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const sv: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Zavorth-kanaler",
+    "envReadiness": "Miljöberedskap (tokens närvarande, värden dolda):",
+    "nextSteps": "Nästa:",
+    "tokenEnvSet": "token-miljö satt",
+    "notSet": "ej satt",
+    "channelManifests": "Kapabilitetsmanifest (kanaltagg):",
+    "noChannelManifests": "Inga kanaltagg kapabilitetsmanifest funna.",
+    "tagline": "Lokalt först styrd AI-agent-runtime",
+    "usage": "Användning:",
+    "usageHome": "produktsida (offline)",
+    "usageCapability": "kör en kapabilitet",
+    "usageCode": "öppna Code TUI",
+    "usageHelp": "denna skärm",
+    "usageVersion": "skriv ut version",
+    "quickStart": "Snabbstart:",
+    "qsDoctor": "diagnostisera terminalberedskap",
+    "qsSetup": "konfigurera leverantörer och förtroende",
+    "qsStart": "starta den styrda runtimen",
+    "qsProviders": "leverantörsstatus",
+    "qsHome": "kort status och nästa steg",
+    "qsCapabilities": "fullständig kommandolista",
+    "codeTui": "Code TUI:",
+    "codeShell": "kodningskäll (interaktiv)",
+    "codeVersion": "Code TUI-version",
+    "commands": "Kommandon:",
+    "moreCount": "+{count} fler",
+    "more": "Mer: zavorth capabilities",
+    "panelHelp": "Zavorth-hjälp"
+  },
   "common": {
     "save": "Spara",
     "saving": "Sparar...",
@@ -329,8 +359,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Godkänn permanent"
         },
         "reject": "✗ Avvisa"
-      },
-      "queueTitle": "Väntande godkännanden ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -351,205 +380,8 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Djup validering blockerade ändringen för {path}.",
         "inform_goal": "Beskriv målet du vill att selfmod ska uppnå.",
         "no_safe_files": "Inga säkra filer att ändra hittades för det här målet.",
-        "no_registry": "Granskning sparad. Denna runtime har inget centralt godkännanderegister, så det finns inget att besluta här."
+        "no_registry": "Förhandsvisning registrerad. Denna runtime har inget centralt godkännanderegister, så det finns inget att besluta här."
       }
-    }
-  },
-  "native": {
-    "tagline": "Lokalt först styrning av AI-agentruntime",
-    "usage": "Användning:",
-    "usageHome": "produktens startsida (offline)",
-    "usageCapability": "kör en kapabilitet",
-    "usageCode": "öppna Code TUI",
-    "usageHelp": "denna skärm",
-    "usageVersion": "skriv ut version",
-    "quickStart": "Snabbstart:",
-    "qsDoctor": "diagnostisera terminalberedskap",
-    "qsSetup": "konfigurera leverantörer & förtroende",
-    "qsStart": "starta den styrda runtimen",
-    "qsProviders": "leverantörsstatus",
-    "qsHome": "kort status & nästa steg",
-    "qsCapabilities": "fullständig kommandolista",
-    "codeShell": "kodskal (interaktivt)",
-    "codeVersion": "Kod TUI version",
-    "commands": "Kommandon:",
-    "moreCount": "+{count} mer",
-    "more": "Mer: zavorth funktioner",
-    "panelHelp": "Zavorth hjälp",
-    "panelChannels": "Zavorth kanaler",
-    "envReadiness": "Miljöberedskap (token närvarande, värden dolda):",
-    "nextSteps": "Nästa:",
-    "tokenEnvSet": "token-miljö satt",
-    "notSet": "inte inställd",
-    "channelManifests": "Funktionsmanifest (channel-tagged):",
-    "noChannelManifests": "Inga channel-tagged funktionsmanifest hittades.",
-    "codeTui": "Kod TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "Kort status och nästa steg"
-    },
-    "chat": {
-      "description": "Chatta med agenten"
-    },
-    "channels": {
-      "description": "Anslutna kanaler",
-      "pair": "Parkoppla kanal",
-      "status": "Kanalstatus",
-      "doctor": "Kanaldiagnostik",
-      "message": "Skicka kanalmeddelande",
-      "webhooks": "Kanalwebbhooks",
-      "gateway": "Kanalgateway"
-    },
-    "memory": {
-      "description": "Minnesskikt",
-      "search": "Sök i minnet"
-    },
-    "install": {
-      "description": "Installera tillägg",
-      "plugins": "Hantera plugins",
-      "skills": "Hantera färdigheter",
-      "packages": "Hantera paket",
-      "browse": "Bläddra bland tillägg"
-    },
-    "daemon": {
-      "description": "Daemon-livscykel",
-      "start": "Starta daemon",
-      "stop": "Stoppa daemon",
-      "status": "Daemonstatus",
-      "deploy": "Distribuera daemon"
-    },
-    "doctor": {
-      "description": "Systemdiagnostik",
-      "explain": "Förklara en kontroll",
-      "dns": "DNS-kontroll",
-      "proxy": "Proxykontroll"
-    },
-    "tasks": {
-      "description": "Uppgifter och automatisering",
-      "board": "Uppgiftstavla",
-      "workflows": "Arbetsflöden",
-      "goals": "Mål",
-      "cron": "Schemalagda uppgifter",
-      "swarm": "Parallellt arbete"
-    },
-    "config": {
-      "description": "Konfiguration",
-      "setup": "Guidad installation",
-      "locale": "Språkinställningar",
-      "skin": "Utseende",
-      "rules": "Regler"
-    },
-    "security": {
-      "description": "Säkerhet",
-      "secrets": "Hemligheter",
-      "sandbox": "Sandlåda",
-      "pairing": "Parkoppling",
-      "qr": "QR-koder"
-    },
-    "network": {
-      "description": "Nätverk",
-      "nodes": "Mesh-noder",
-      "satellite": "Satellit"
-    },
-    "docs": {
-      "description": "Dokumentation"
-    },
-    "backup": {
-      "description": "Säkerhetskopia",
-      "reset": "Återställ tillstånd"
-    },
-    "help": {
-      "description": "Kommandohelp"
-    },
-    "version": {
-      "description": "Produktversion"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "Allmänt",
-        "channels": "Kanaler",
-        "runtime": "Körning",
-        "operations": "Drift",
-        "config": "Konfiguration",
-        "security": "Säkerhet"
-      }
-    },
-    "shell": {
-      "placeholder": "Fråga Zavorth",
-      "multilineHint": "Shift+Enter för ny rad",
-      "dailyHint": "Enter skickar. Shift+Enter lägger till rad. / öppnar kommandon. v växlar röst.",
-      "opsHint": "Tab växlar sektioner. a godkänner. r avvisar. d skjuter upp. Ctrl+C avbryter säkert.",
-      "section": {
-        "chat": "Chatt",
-        "approvals": "Godkännanden",
-        "diffs": "Diffar",
-        "tasks": "Uppgifter",
-        "memory": "Minne",
-        "providers": "Leverantörer",
-        "channels": "Kanaler",
-        "voice": "Röst",
-        "sandbox": "Sandlåda",
-        "logs": "Loggar"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "Hitta åtgärd",
-          "preview": "Förhandsgranska åtgärd"
-        },
-        "approvals": {
-          "open": "Granska godkännanden"
-        },
-        "diff": {
-          "open": "Öppna diffar"
-        },
-        "ide": {
-          "open": "Öppna i editor"
-        },
-        "providers": {
-          "pick": "Välj modell"
-        },
-        "sandbox": {
-          "status": "Sandlådestatus"
-        },
-        "satellite": {
-          "foundation": "Kontrollera enhetsgrund"
-        },
-        "swarm": {
-          "cloud-pool": "Kontrollera swarm-molnpool",
-          "configure": "Konfigurera swarm-körning",
-          "plan": "Planera parallellt arbete"
-        },
-        "voice": {
-          "toggle": "Växla röstuppvakning"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "Den interaktiva chattsessionen startas av agentkörningen.",
-      "chatHint": "Kör `zavorth chat` för att starta terminalchatten.",
-      "channelsStatus": "Kanalöversikten levereras via den inbyggda `zavorth channels`-vägen.",
-      "channelsHint": "Kör `zavorth channels <name> pair` för att parkoppla en kanal.",
-      "memoryHint": "Minnessökning och -inspektion hanteras av mnemos-tjänsten.",
-      "installHint": "Kör `zavorth install plugins` eller `zavorth install skills` för att hantera tillägg.",
-      "daemonStatus": "Daemon-livscykeln levereras via den inbyggda `zavorth daemon`-vägen.",
-      "daemonHint": "Kör `zavorth daemon start` för att starta dygnet-runt-körningen.",
-      "doctorStatus": "Fullständig systemdiagnostik levereras via den inbyggda `zavorth doctor`-vägen.",
-      "doctorHint": "Kör `zavorth doctor` för hälsa-, nätverks- och databaskontroller.",
-      "tasksHint": "Uppgiftstavlor, arbetsflöden, mål och cron hanteras här.",
-      "configHint": "Kör `zavorth config setup` för den guidade guiden.",
-      "securityStatus": "Status för valv och sandlåda levereras via de inbyggda säkerhetsvägarna.",
-      "securityHint": "Kör `zavorth secrets` eller `zavorth sandbox` för live-status.",
-      "networkHint": "Mesh-noder, satelliter och DNS inspekteras här.",
-      "docsHint": "Dokumentationsgenerering hanteras av docs-tjänsten.",
-      "backupHint": "Kör `zavorth backup create` för att skapa en säkerhetskopia.",
-      "helpHint": "Kör `zavorth <command>` eller tryck på / i chatten.",
-      "versionStatus": "Produktversionen rapporteras via den inbyggda `zavorth --version`-vägen.",
-      "versionHint": "Kör `zavorth doctor` för fullständig systemdiagnostik."
     }
   }
 });

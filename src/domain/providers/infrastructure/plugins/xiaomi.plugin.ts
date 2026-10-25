@@ -1,21 +1,13 @@
-import { GatewayProvider } from '../adapters/GatewayProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const xiaomiPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'xiaomi',
-    aliases: ['xiaomi-mimo', 'xiaomi_mimo', 'mimo'],
-    description: 'Xiaomi MiMo',
-    authType: 'api_key',
-    envVars: ['XIAOMI_API_KEY'],
-    baseUrl: 'https://api.xiaomimimo.com/v1',
-  },
-  create: (target) => new GatewayProvider({
-    name: 'xiaomi',
-    baseURL: target.baseUrl || 'https://api.xiaomimimo.com/v1',
-    apiKey: target.apiKey || 'xiaomi-api-key',
-    modelName: target.modelName,
-  }),
-};
+const xiaomiPlugin = createDeclarativeProviderPlugin({
+  id: 'xiaomi',
+  label: 'Xiaomi MiMo',
+  aliases: ['xiaomi-mimo', 'xiaomi_mimo', 'mimo'],
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.xiaomimimo.com/v1',
+  credentialEnv: 'XIAOMI_API_KEY',
+  defaultModel: '',
+});
 
 export default xiaomiPlugin;

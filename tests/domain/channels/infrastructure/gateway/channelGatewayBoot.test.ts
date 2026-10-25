@@ -4,14 +4,14 @@ import {
   startRegisteredChannelGateways,
   type ChannelGatewayBootContext,
   type ChannelGatewayWiring,
-} from '../../../../../src/domain/channels/infrastructure/gateway/channelGatewayBoot.js';
+} from '../../../../../src/gateways/channels/channelGatewayBoot.js';
 import {
   BUILTIN_SURFACE_DESCRIPTORS,
   telegramDescriptor,
   discordDescriptor,
   whatsappDescriptor,
-} from '../../../../../src/domain/channels/infrastructure/gateway/channelDescriptorCatalog.js';
-import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../../../../../src/domain/channels/infrastructure/gateway/managedShutdown.js';
+} from '../../../../../src/gateways/channels/registerBuiltinChannels.js';
+import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../../../../../src/gateways/channels/managedShutdown.js';
 import type { SurfacePlatformDescriptor, ChannelGatewayRegistry } from '../../../../../src/gateways/ChannelGatewayRegistry.js';
 import type { RuntimeCapabilityStatePublication } from '../../../../../src/contracts/runtime/RuntimeCapabilityDescriptor.js';
 

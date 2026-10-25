@@ -2,31 +2,39 @@ import { useEffect, useRef, useState } from 'react'
 
 import { PawPrint } from '@/lib/icons'
 
-const DEFAULT_THUMB_WIDTH = 40
+// petdex frames are a fixed 192×208 grid; the box matches that aspect.
+const THUMB_W = 40
+const THUMB_H = Math.round((THUMB_W * 208) / 192)
 
 export type PetThumbLoader = (slug: string, url?: string) => Promise<string | null>
 
+/**
+ * Idle-frame preview for one pet. The backend crops + caches the frame and
+ * returns it as a same-origin data URI (`pet.thumb`), which dodges the renderer
+ * CSP / R2 hotlink rules that break a direct `<img src=cdn>`.
+ */
 export function PetThumb({
   slug,
   url,
   alt,
   load,
-  size = DEFAULT_THUMB_WIDTH
+  size = THUMB_W
 }: {
   slug: string
   url?: string
   alt: string
   load: PetThumbLoader
+  /** Width in px; height follows the petdex frame aspect. */
   size?: number
 }) {
-  const [dataUri, setDataUri] = useState<string | null>(null)
-  const containerRef = useRef<HTMLSpanElement | null>(null)
-  const computedHeight = Math.round((size * 208) / 192)
+  const [src, setSrc] = useState<string | null>(null)
+  const boxRef = useRef<HTMLSpanElement | null>(null)
+  const height = Math.round((size * 208) / 192)
 
   useEffect(() => {
-    const el = containerRef.current
+    const el = boxRef.current
 
-    if (!el || dataUri) {
+    if (!el || src) {
       return
     }
 
@@ -36,7 +44,7 @@ export function PetThumb({
           observer.disconnect()
           void load(slug, url).then(uri => {
             if (uri) {
-              setDataUri(uri)
+              setSrc(uri)
             }
           })
         }
@@ -47,24 +55,24 @@ export function PetThumb({
     observer.observe(el)
 
     return () => observer.disconnect()
-  }, [slug, url, dataUri, load])
+  }, [slug, url, src, load])
 
   return (
     <span
-      className="relative inline-flex items-center justify-center overflow-hidden rounded bg-muted/40"
-      ref={containerRef}
-      style={{ height: computedHeight, width: size }}
+      className="grid shrink-0 place-items-center overflow-hidden rounded-md bg-(--ui-bg-tertiary) text-(--ui-text-tertiary)"
+      ref={boxRef}
+      style={{ height, width: size }}
     >
-      {dataUri ? (
+      {src ? (
         <img
           alt={alt}
-          className="h-full w-full object-contain"
-          draggable={false}
-          src={dataUri}
+          aria-hidden
+          className="pointer-events-none size-full object-contain"
+          src={src}
           style={{ imageRendering: 'pixelated' }}
         />
       ) : (
-        <PawPrint className="size-4 text-muted-foreground/40" />
+        <PawPrint className="size-4" />
       )}
     </span>
   )

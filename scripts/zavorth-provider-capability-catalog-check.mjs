@@ -7,11 +7,11 @@ const root = process.cwd();
 const asJson = process.argv.includes('--json');
 const rules = [];
 const requiredFiles = [
-  'src/services/providers/catalog/zavorthProviderCapabilityInventory.ts',
-  'src/services/providers/catalog/manifests/zavorthProviderCapabilityProviders.ts',
+  'src/domain/providers/catalog/zavorthProviderCapabilityInventory.ts',
+  'src/domain/providers/catalog/manifests/zavorthProviderCapabilityProviders.ts',
   'src/services/ZavorthProviderCapabilityCatalogService.ts',
   'scripts/zavorth-provider-capability-catalog.ts',
-  'tests/services/ZavorthProviderCapabilityCatalogService.test.ts',
+  'tests/domain/providers/application/services/ZavorthProviderCapabilityCatalogService.test.ts',
 ];
 
 for (const file of requiredFiles) {

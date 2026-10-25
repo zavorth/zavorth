@@ -9,10 +9,9 @@ import type { DeclarativeCapabilityManifest } from './ICapabilitySearchPort.js';
  * computed is at capability REGISTRATION: when a capability enters the
  * catalog, this port may derive semantic tags (synonyms, task verbs,
  * locale aliases) that ride the manifest and get indexed once — the query
- * path stays purely textual (lexical index over declarative text) at P6
- * latencies. The default implementation is a no-op: wiring a port is
- * optional, and LLM-backed implementations call the model once per
- * capability, far from the hot path.
+ * path stays purely hybrid (lexical + vectors) at P6 latencies. The default
+ * implementation is a no-op: wiring a port is optional, and LLM-backed
+ * implementations call the model once per capability, far from the hot path.
  */
 
 /** Keys that indicate a prototype-pollution attempt; presence fails the parse. */

@@ -1,7 +1,3 @@
-/**
- * Test suite: FloatingPetPoll
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { petInfoPollIntervalMs } from './pet-info-poll'

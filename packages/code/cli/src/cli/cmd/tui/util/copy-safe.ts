@@ -49,7 +49,7 @@ export function isProtectedToken(s: string): boolean {
 
   // Path-like multi-segment tokens without spaces
   if (s.includes("/") && s.length > 8 && /^[\w.~@$%+/=[\]()#?&:.-]+$/.test(s)) return true
-  if (s.includes("\\") && s.length > 8 && /^[\w.~@$%+/=[\]()#?&:\\.-]+$/.test(s)) return true
+  if (s.includes("\\") && s.length > 8 && /^[\w.~@$%+/=[\]()#...&:\\.-]+$/.test(s)) return true
 
   return false
 }
@@ -66,7 +66,7 @@ export function protectTokens(text: string): string {
   return text.replace(/\S+/g, (token) => {
     if (!isProtectedToken(token)) return token
     // Optional break after path/URL separators (not inside alphanumerics)
-    return token.replace(/(?<=[\\/])(?=.)/g, ZWSP)
+    return token.replace(/(...<=[\\/])(...=.)/g, ZWSP)
   })
 }
 

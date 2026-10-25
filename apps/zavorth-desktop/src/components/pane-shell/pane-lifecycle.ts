@@ -21,8 +21,16 @@ interface ReconcilePaneLifecycleOptions {
   paneIds: readonly string[]
 }
 
+/**
+ * Reconcile one zone's mounted pane cache.
+ *
+ * The foreground pane is visible, the most recently visible inactive panes stay
+ * hot up to a small cap, and the rest park (unmount). Explicit keep-alive panes
+ * such as the terminal remain hot outside that cap so hiding UI never kills the
+ * stateful resource they host.
+ */
 export function reconcilePaneLifecycle(
-  previousState: PaneLifecycleState,
+  previous: PaneLifecycleState,
   {
     activeId,
     hotHiddenCap = DEFAULT_HOT_HIDDEN_PANE_CAP,
@@ -30,52 +38,39 @@ export function reconcilePaneLifecycle(
     paneIds
   }: ReconcilePaneLifecycleOptions
 ): PaneLifecycleState {
-  const activePanesSet = new Set(paneIds)
-  const reconciledEntries: Record<string, PaneLifecycleEntry> = {}
-  let logicClock = previousState.clock
+  const present = new Set(paneIds)
+  const entries: Record<string, PaneLifecycleEntry> = {}
+  let clock = previous.clock
 
-  for (let i = 0; i < paneIds.length; i += 1) {
-    const pId = paneIds[i]
-    const prior = previousState.entries[pId]
+  for (const id of paneIds) {
+    const prior = previous.entries[id]
 
     if (prior) {
-      reconciledEntries[pId] = { ...prior, lifecycle: 'parked' }
+      entries[id] = { ...prior, lifecycle: 'parked' }
     }
   }
 
-  if (activePanesSet.has(activeId)) {
-    const prior = previousState.entries[activeId]
+  if (present.has(activeId)) {
+    const prior = previous.entries[activeId]
 
     if (!prior || prior.lifecycle !== 'visible') {
-      logicClock += 1
+      clock += 1
     }
 
-    reconciledEntries[activeId] = { lastVisible: logicClock, lifecycle: 'visible' }
+    entries[activeId] = { lifecycle: 'visible', lastVisible: clock }
   }
 
-  const hotHiddenCandidates = paneIds
-    .filter(id => id !== activeId)
-    .map(id => ({ id, lastVisible: reconciledEntries[id]?.lastVisible ?? 0 }))
-    .sort((a, b) => b.lastVisible - a.lastVisible)
+  const inactive = paneIds
+    .filter(id => id !== activeId && entries[id])
+    .sort((a, b) => entries[b].lastVisible - entries[a].lastVisible)
 
-  let retainedHotCount = 0
-
-  for (let c = 0; c < hotHiddenCandidates.length; c += 1) {
-    const { id } = hotHiddenCandidates[c]
-    const shouldKeepAlive = keepAlive(id)
-
-    if (shouldKeepAlive || retainedHotCount < hotHiddenCap) {
-      const existingEntry = reconciledEntries[id]
-      reconciledEntries[id] = {
-        lastVisible: existingEntry?.lastVisible ?? 0,
-        lifecycle: 'hot-hidden'
-      }
-
-      if (!shouldKeepAlive) {
-        retainedHotCount += 1
-      }
-    }
+  for (const id of inactive.filter(keepAlive)) {
+    entries[id] = { ...entries[id], lifecycle: 'hot-hidden' }
   }
 
-  return { clock: logicClock, entries: reconciledEntries }
+  for (const id of inactive.filter(id => !keepAlive(id)).slice(0, Math.max(0, hotHiddenCap))) {
+    entries[id] = { ...entries[id], lifecycle: 'hot-hidden' }
+  }
+
+  return { clock, entries }
 }

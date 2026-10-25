@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const fa: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "کانال‌های Zavorth",
+    "envReadiness": "آمادگی محیط (توکن‌ها موجود، مقادیر پنهان):",
+    "nextSteps": "بعدی:",
+    "tokenEnvSet": "توکن محیط تنظیم شده",
+    "notSet": "تنظیم نشده",
+    "channelManifests": "مانیفست‌های قابلیت (برچسب کانال):",
+    "noChannelManifests": "هیچ مانیفست قابلیت برچسب‌دار کانال پیدا نشد.",
+    "tagline": "زمان اجرای عامل هوش مصنوعی مدیریت‌شده با اولویت محلی",
+    "usage": "کاربرد:",
+    "usageHome": "خانه محصول (آفلاین)",
+    "usageCapability": "اجرای یک قابلیت",
+    "usageCode": "باز کردن Code TUI",
+    "usageHelp": "این صفحه",
+    "usageVersion": "چاپ نسخه",
+    "quickStart": "شروع سریع:",
+    "qsDoctor": "تشخیص آمادگی ترمینال",
+    "qsSetup": "پیکربندی ارائه‌دهنده‌ها و اعتماد",
+    "qsStart": "راه‌اندازی زمان اجرای مدیریت‌شده",
+    "qsProviders": "وضعیت ارائه‌دهنده",
+    "qsHome": "خلاصه وضعیت و گام بعدی",
+    "qsCapabilities": "فهرست کامل فرمان‌ها",
+    "codeTui": "Code TUI:",
+    "codeShell": "پوسته کدنویسی (تعاملی)",
+    "codeVersion": "نسخه Code TUI",
+    "commands": "فرمان‌ها:",
+    "moreCount": "+{count} بیشتر",
+    "more": "بیشتر: zavorth capabilities",
+    "panelHelp": "راهنمای Zavorth"
+  },
   "common": {
     "save": "ذخیره",
     "saving": "در حال ذخیره...",
@@ -337,8 +367,7 @@ export const fa: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ تأیید دائمی"
         },
         "reject": "✗ رد"
-      },
-      "queueTitle": "تأییدیه‌های در انتظار ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -359,207 +388,8 @@ export const fa: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "اعتبارسنجی عمیق، تغییر را برای {path} مسدود کرد.",
         "inform_goal": "هدفی که می‌خواهید selfmod به آن دست یابد را شرح دهید.",
         "no_safe_files": "هیچ فایل امنی برای تغییر با توجه به این هدف یافت نشد.",
-        "no_registry": "پیش‌نمایش ضبط شد. این زمان اجرا فاقد پایگاه داده تأیید مرکزی است، بنابراین تصمیمی برای انجام وجود ندارد."
+        "no_registry": "پیش‌نمایش ثبت شد. این زمان اجرا فهرست تأیید مرکزی ندارد، بنابراین چیزی برای تصمیم‌گیری در اینجا وجود ندارد."
       }
-    }
-  },
-  "native": {
-    "tagline": "زمان‌بندی عامل هوش مصنوعی با اولویت محلی",
-    "usage": "نحوه استفاده:",
-    "usageHome": "صفحه اصلی محصول (آفلاین)",
-    "usageCapability": "اجرای یک قابلیت",
-    "usageCode": "باز کردن Code TUI",
-    "usageHelp": "این صفحه نمایش",
-    "usageVersion": "نمایش نسخه",
-    "quickStart": "شروع سریع:",
-    "qsDoctor": "تشخیص آمادگی ترمینال",
-    "qsSetup": "پیکربندی ارائه‌دهندگان و اعتماد",
-    "qsStart": "راه‌اندازی زمان اجرای مدیریت‌شده",
-    "qsProviders": "وضعیت ارائه‌دهنده",
-    "qsHome": "وضعیت کوتاه و قدم بعدی",
-    "qsCapabilities": "فهرست کامل فرمان‌ها",
-    "codeShell": "پوسته کدنویسی (تعاملی)",
-    "codeVersion": "نسخه کد TUI",
-    "commands": "دستورات:",
-    "moreCount": "+{count} بیشتر",
-    "more": "بیشتر: قابلیت‌های zavorth",
-    "panelHelp": "راهنمای Zavorth",
-    "panelChannels": "کانال‌های Zavorth",
-    "envReadiness": "آمادگی محیط (توکن‌ها موجود، مقادیر مخفی):",
-    "nextSteps": "بعدی:",
-    "tokenEnvSet": "توکن محیط تنظیم شده",
-    "notSet": "تنظیم نشده",
-    "channelManifests": "فایل‌های توضیح قابلیت (channel-tagged):",
-    "noChannelManifests": "هیچ فایل توضیح قابلیت channel-tagged یافت نشد.",
-    "codeTui": "کد TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "وضعیت کوتاه و گام بعدی"
-    },
-    "chat": {
-      "description": "گفتگو با عامل"
-    },
-    "channels": {
-      "description": "کانال‌های متصل",
-      "pair": "تطبیق کانال",
-      "status": "وضعیت کانال‌ها",
-      "doctor": "عیب‌یابی کانال‌ها",
-      "message": "ارسال پیام کانال",
-      "webhooks": "وبهوک‌های کانال",
-      "gateway": "دروازه کانال"
-    },
-    "memory": {
-      "description": "لایه حافظه",
-      "search": "جستجو در حافظه"
-    },
-    "install": {
-      "description": "نصب افزودنی‌ها",
-      "plugins": "مدیریت افزونه‌ها",
-      "skills": "مدیریت مهارت‌ها",
-      "packages": "مدیریت بسته‌ها",
-      "browse": "مرور افزودنی‌ها"
-    },
-    "daemon": {
-      "description": "چرخه حیات دیمن",
-      "start": "راه‌اندازی دیمن",
-      "stop": "توقف دیمن",
-      "status": "وضعیت دیمن",
-      "deploy": "استقرار دیمن"
-    },
-    "doctor": {
-      "description": "عیب‌یابی سیستم",
-      "explain": "توضیح بررسی",
-      "dns": "بررسی DNS",
-      "proxy": "بررسی پروکسی"
-    },
-    "tasks": {
-      "description": "وظایف و خودکارسازی",
-      "board": "تخته وظایف",
-      "workflows": "گردش‌های کاری",
-      "goals": "اهداف",
-      "cron": "وظایف زمان‌بندی‌شده",
-      "swarm": "کار موازی"
-    },
-    "config": {
-      "description": "پیکربندی",
-      "setup": "راه‌اندازی راهنما",
-      "locale": "تنظیمات زبان",
-      "skin": "ظاهر",
-      "rules": "قواعد"
-    },
-    "security": {
-      "description": "امنیت",
-      "secrets": "اسرار",
-      "sandbox": "سندباکس",
-      "pairing": "تطبیق",
-      "qr": "کدهای QR"
-    },
-    "network": {
-      "description": "شبکه",
-      "nodes": "گره‌های مش",
-      "satellite": "ماهواره"
-    },
-    "docs": {
-      "description": "مستندسازی"
-    },
-    "backup": {
-      "description": "پشتیبان",
-      "reset": "بازنشانی وضعیت"
-    },
-    "help": {
-      "description": "راهنمای دستورات"
-    },
-    "version": {
-      "description": "نسخه محصول"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "اصلی",
-        "channels": "کانال‌ها",
-        "runtime": "اجرا",
-        "plugins": "افزونه‌ها",
-        "system": "سیستم",
-        "operations": "عملیات",
-        "config": "پیکربندی",
-        "security": "امنیت"
-      }
-    },
-    "shell": {
-      "placeholder": "از Zavorth بپرسید",
-      "multilineHint": "Shift+Enter برای خط جدید",
-      "dailyHint": "Enter می‌فرستد. Shift+Enter خط اضافه می‌کند. / دستورها را باز می‌کند. v صدا را عوض می‌کند.",
-      "opsHint": "Tab بخش‌ها را عوض می‌کند. a تأیید. r رد. d تعویق. Ctrl+C با امنیت قطع می‌کند.",
-      "section": {
-        "chat": "گفتگو",
-        "approvals": "تأییدها",
-        "diffs": "تفاوت‌ها",
-        "tasks": "وظایف",
-        "memory": "حافظه",
-        "providers": "ارائه‌دهندگان",
-        "channels": "کانال‌ها",
-        "voice": "صدا",
-        "sandbox": "سندباکس",
-        "logs": "گزارش‌ها"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "جستجوی کنش",
-          "preview": "پیش‌نمایش کنش"
-        },
-        "approvals": {
-          "open": "بررسی تأییدها"
-        },
-        "diff": {
-          "open": "باز کردن تفاوت‌ها"
-        },
-        "ide": {
-          "open": "باز کردن در ویرایشگر"
-        },
-        "providers": {
-          "pick": "انتخاب مدل"
-        },
-        "sandbox": {
-          "status": "وضعیت سندباکس"
-        },
-        "satellite": {
-          "foundation": "بررسی زیرساخت دستگاه"
-        },
-        "swarm": {
-          "cloud-pool": "بررسی استخر ابری گروه",
-          "configure": "پیکربندی اجرای گروه",
-          "plan": "برنامه‌ریزی کار موازی"
-        },
-        "voice": {
-          "toggle": "تغییر بیدار شدن صوتی"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "نشست گفتگوی تعاملی توسط محیط اجرای عامل آغاز می‌شود.",
-      "chatHint": "برای شروع بخش گفتگو ترمینال، `zavorth chat` را اجرا کنید.",
-      "channelsStatus": "فهرست کانال‌ها از مسیر بومی `zavorth channels` ارائه می‌شود.",
-      "channelsHint": "برای تطبیق کانال `zavorth channels <name> pair` را اجرا کنید.",
-      "memoryHint": "جستجو و بازرسی حافظه توسط سرویس mnemos انجام می‌شود.",
-      "installHint": "برای مدیریت افزودنی‌ها `zavorth install plugins` یا `zavorth install skills` را اجرا کنید.",
-      "daemonStatus": "چرخه حیات دیمن از مسیر بومی `zavorth daemon` ارائه می‌شود.",
-      "daemonHint": "برای آغاز محیط ۲۴/۷ `zavorth daemon start` را اجرا کنید.",
-      "doctorStatus": "عیب‌یابی کامل سیستم از مسیر بومی `zavorth doctor` ارائه می‌شود.",
-      "doctorHint": "برای بررسی‌های سلامت، شبکه و پایگاه داده `zavorth doctor` را اجرا کنید.",
-      "tasksHint": "تخته‌های وظایف، گردش‌ها، اهداف و cron اینجا مدیریت می‌شوند.",
-      "configHint": "برای جادوارگر راهنما `zavorth config setup` را اجرا کنید.",
-      "securityStatus": "وضعیت گاوصندوق و سندباکس از مسیرهای بومی امنیت ارائه می‌شود.",
-      "securityHint": "برای وضعیت زنده `zavorth secrets` یا `zavorth sandbox` را اجرا کنید.",
-      "networkHint": "گره‌های مش، ماهواره‌ها و DNS اینجا بررسی می‌شوند.",
-      "docsHint": "تولید مستندات توسط سرویس docs انجام می‌شود.",
-      "backupHint": "برای ایجاد تصویر لحظه‌ای `zavorth backup create` را اجرا کنید.",
-      "helpHint": "`zavorth <command>` را اجرا کنید یا در گفتگو / را بزنید.",
-      "versionStatus": "نسخه محصول از مسیر بومی `zavorth --version` اعلام می‌شود.",
-      "versionHint": "برای عیب‌یابی کامل سیستم `zavorth doctor` را اجرا کنید."
     }
   }
 });

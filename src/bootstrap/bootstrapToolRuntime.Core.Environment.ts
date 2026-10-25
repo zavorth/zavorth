@@ -12,7 +12,6 @@ import { ToolRuntimeHandsTool as EchoHandsTool } from '../tools/ToolRuntimeHands
 import { ConfigureLlmProfileTool } from '../tools/ConfigureLlmProfileTool.js';
 import { ZavorthActionTool } from '../tools/ZavorthActionTool.js';
 import { ShowWidgetTool } from '../domain/ecosystem/tools/ShowWidgetTool.js';
-import { CompanionBoardTool } from '../tools/CompanionBoardTool.js';
 import { ChatWidgetStreamingService } from '../domain/surface/application/services/ChatWidgetStreamingService.js';
 import type { AgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
@@ -57,7 +56,6 @@ export function registerCoreEnvironmentTools(
       ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
       : null);
   toolRegistry.register(new ShowWidgetTool(streamingService, eventBus));
-  toolRegistry.register(new CompanionBoardTool());
 
   wireSelfConfigToolRuntime(toolRegistry, {
     projectRoot: runtimeConfig.projectRoot || process.cwd(),

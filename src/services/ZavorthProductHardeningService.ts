@@ -84,9 +84,9 @@ export class ZavorthProductHardeningService {
         inspect: 'npm run zavorth:product-hardening -- --json',
         doctor: 'zavorth doctor product-hardening',
         qa: 'npm run qa:zavorth-product-hardening --silent',
-        zavorthControl: 'npm run zavorth-control-vite:check --silent',
-        convergence: 'npm run zavorth:native-convergence:check --silent',
-        refinement: 'npm run zavorth:operational-refinement:check --silent',
+        zavorthControl: 'npm run zavorth:zavorthControl-visual-qa:check --silent',
+        convergence: 'npm run maturity:production-readiness:strict --silent',
+        refinement: 'npm run security:continuous --silent',
       },
     };
   }
@@ -114,11 +114,11 @@ export class ZavorthProductHardeningService {
     const scripts = this.packageScripts();
     const gates = [
       this.scriptGate('runtime-check', 'TypeScript/runtime check', 'runtime:check', scripts),
-      this.scriptGate('zavorthControl-check', 'ZavorthControl build and design-system check', 'zavorth-control-vite:check', scripts),
-      this.scriptGate('native-convergence-check', 'Native convergence check', 'zavorth:native-convergence:check', scripts),
-      this.scriptGate('operational-refinement-check', 'Operational refinement check', 'zavorth:operational-refinement:check', scripts),
-      this.scriptGate('product-readiness-gate', 'Large product readiness gate', 'zavorth:product-readiness:check', scripts),
-      this.scriptGate('release-check', 'Release gate', 'release:check', scripts),
+      this.scriptGate('typecheck-gate', 'Typecheck gate', 'typecheck', scripts),
+      this.scriptGate('zavorthControl-check', 'ZavorthControl visual QA', 'zavorth:zavorthControl-visual-qa:check', scripts),
+      this.scriptGate('maturity-check', 'Maturity check', 'zavorth:maturity:check', scripts),
+      this.scriptGate('security-check', 'Continuous security checks', 'security:continuous', scripts),
+      this.scriptGate('release-check', 'Release certification', 'release-certify', scripts),
     ];
     return this.area(
       'quality-gates',
@@ -133,8 +133,8 @@ export class ZavorthProductHardeningService {
       now: this.now().toISOString(),
     });
     const retired = legacy.retiredSurfaces.length === 2 && legacy.policy.legacyRoutesRetired === true;
-    const viteSource = this.exists('apps/zavorth-control-vite-shell/src/app.ts');
-    const staticShell = this.exists('src/ai-gateway/app/(zavorthControl)/control/ControlPageAssets.tsx');
+    const controlPage = this.exists('src/ai-gateway/app/(zavorthControl)/control/page.tsx');
+    const controlShell = this.exists('src/ai-gateway/app/(zavorthControl)/control/ZavorthControlShell.tsx');
     const docs = legacy.consolidation.canonicalDocs.every((doc) => this.exists(doc));
     const gates = [
       this.gate('legacy-routes-retired', 'Legacy routes retired', retired ? 'ready' : 'blocked', retired ? 'Legacy surfaces were removed by policy.'
@@ -142,13 +142,13 @@ export class ZavorthProductHardeningService {
         evidence: [`retired=${legacy.retiredSurfaces.join(',')}`, `canonical=${legacy.canonicalEntry}`],
         nextActions: retired ? [] : ['remove /app and /classic from the public surface'],
       }),
-      this.gate('canonical-shell', 'Canonical shell', viteSource && staticShell ? 'ready' : 'blocked', viteSource && staticShell ? 'ZavorthControl has Vite source and controlled host.'
-        : 'ZavorthControl source or host missing.', {
+      this.gate('canonical-shell', 'Canonical shell', controlPage && controlShell ? 'ready' : 'blocked', controlPage && controlShell ? 'ZavorthControl renders the native cockpit host.'
+        : 'ZavorthControl cockpit host missing.', {
         evidence: [
-          `vite source: ${viteSource ? 'ok' : 'missing'}`,
-          `control assets: ${staticShell ? 'ok' : 'missing'}`,
+          `control page: ${controlPage ? 'ok' : 'missing'}`,
+          `control shell: ${controlShell ? 'ok' : 'missing'}`,
         ],
-        nextActions: viteSource && staticShell ? [] : ['reconnect the main zavorthControl shell'],
+        nextActions: controlPage && controlShell ? [] : ['reconnect the canonical zavorthControl cockpit host'],
       }),
       this.gate('surface-docs', 'Surface docs', docs ? 'ready' : 'attention', docs ? 'Surface direction documents exist.'
         : 'Some surface document is missing.', {
@@ -165,7 +165,9 @@ export class ZavorthProductHardeningService {
   }
 
   private installUx(): ZavorthProductHardeningArea {
-    const setupScript = this.exists('scripts/setup-v3.ts') && Boolean(this.packageScripts().setup);
+    const setupScript = this.exists('scripts/setup-v3.ts')
+      && this.exists('src/presentation/cli/setup-studio/ZavorthSetupStudioCommand.ts')
+      && this.exists('src/presentation/cli/ZavorthSetupStudioService.ts');
     const setupStudio = this.hasMarker('src/presentation/cli//ZavorthSetupStudioService.ts', 'skillsGovernanceMode')
       && this.hasMarker('src/presentation/cli//ZavorthProviderChannelWizardService.ts', 'wakeDetector');
     const homeCommands = this.exists('src/services/ZavorthHomePathService.ts')
@@ -173,11 +175,11 @@ export class ZavorthProductHardeningService {
       && this.hasMarker('src/services/ZavorthHomePathService.ts', 'migratePreviewCommand');
     const wakeCommands = this.exists('src/services/VoiceWakeRuntimeService.ts')
       && this.exists('src/services/VoiceWakeDetectorSetupService.ts')
-      && this.hasMarker('src/zavorth-cli.ts', 'runZavorthEchoWakeCommand');
+      && this.hasMarker('src/cli/launcher/ZavorthCliLauncherOpsCommands.ts', 'runZavorthEchoWakeCommand');
     const gates = [
-      this.gate('setup-entrypoint', 'Setup entrypoint', setupScript ? 'ready' : 'blocked', setupScript ? 'Main setup is exposed via npm run setup.'
+      this.gate('setup-entrypoint', 'Setup entrypoint', setupScript ? 'ready' : 'blocked', setupScript ? 'Main setup is exposed through the setup studio.'
         : 'Main setup is not exposed.', {
-        evidence: ['scripts/setup-v3.ts', 'package script: setup'],
+        evidence: ['scripts/setup-v3.ts', 'ZavorthSetupStudioCommand', 'ZavorthSetupStudioService'],
         nextActions: setupScript ? [] : ['reconnect main setup'],
       }),
       this.gate('setup-choices', 'Setup choices', setupStudio ? 'ready' : 'attention', setupStudio ? 'Setup Studio covers skills governance and wake detector.'
@@ -206,29 +208,28 @@ export class ZavorthProductHardeningService {
 
   private zavorthControlUx(): ZavorthProductHardeningArea {
     const files = [
-      'apps/zavorth-control-vite-shell/src/app.ts',
-      'apps/zavorth-control-vite-shell/src/pages.ts',
-      'apps/zavorth-control-vite-shell/src/shell-navigation.ts',
-      'apps/zavorth-control-vite-shell/public/styles/chat.css',
-      'apps/zavorth-control-vite-shell/public/styles/pages.css',
+      'src/ai-gateway/app/(zavorthControl)/control/page.tsx',
+      'src/ai-gateway/app/(zavorthControl)/control/ZavorthControlShell.tsx',
+      'src/ai-gateway/app/(zavorthControl)/control/ZavorthControlSurfaces.tsx',
+      'src/ai-gateway/public/zavorth-control-ui/styles/chat.css',
+      'src/ai-gateway/public/zavorth-control-ui/styles/layout.css',
     ];
     const allFiles = files.every((file) => this.exists(file));
-    const chatHome = this.hasMarker('apps/zavorth-control-vite-shell/public/styles/chat.css', 'terminal-hero')
-      && this.hasMarker('apps/zavorth-control-vite-shell/index.html', 'id="terminal-hero"')
-      && this.hasMarker('apps/zavorth-control-vite-shell/index.html', 'id="trust-rail"');
+    const chatHome = this.hasMarker('src/ai-gateway/public/zavorth-control-ui/styles/chat.css', 'terminal-hero')
+      && this.hasMarker('src/ai-gateway/app/(zavorthControl)/control/TerminalInboxSector.tsx', 'terminal-hero');
     const scripts = this.packageScripts();
     const gates = [
-      this.gate('zavorthControl-files', 'ZavorthControl files', allFiles ? 'ready' : 'blocked', allFiles ? 'Main zavorthControl files exist.'
-        : 'Some main zavorthControl file is missing.', {
+      this.gate('zavorthControl-files', 'ZavorthControl files', allFiles ? 'ready' : 'blocked', allFiles ? 'Native cockpit files exist.'
+        : 'Some native cockpit file is missing.', {
         evidence: files,
-        nextActions: allFiles ? [] : ['restore main ZavorthControl files'],
+        nextActions: allFiles ? [] : ['restore the native cockpit files'],
       }),
       this.gate('chat-surface-polish', 'Chat surface polish', chatHome ? 'ready' : 'attention', chatHome ? 'Chat entry follows the current simple surface.'
         : 'Main chat may have lost the minimalist experience.', {
         evidence: ['chat composer style', 'home prompt text'],
         nextActions: chatHome ? [] : ['review the chat home screen'],
       }),
-      this.scriptGate('zavorthControl-build-script', 'ZavorthControl check script', 'zavorth-control-vite:check', scripts),
+      this.scriptGate('zavorthControl-build-script', 'ZavorthControl check script', 'zavorth:zavorthControl-visual-qa:check', scripts),
     ];
     return this.area(
       'zavorthControl-ux',
@@ -239,13 +240,12 @@ export class ZavorthProductHardeningService {
   }
 
   private async certification(): Promise<ZavorthProductHardeningArea> {
-    const scripts = this.packageScripts();
-    const convergenceReady = Boolean(scripts['zavorth:native-convergence:check'])
-      && this.exists('src/services/ZavorthNativeConvergenceService.ts')
-      && this.exists('tests/services/ZavorthNativeConvergenceService.test.ts');
-    const refinementReady = Boolean(scripts['zavorth:operational-refinement:check'])
-      && this.exists('src/services/ZavorthOperationalRefinementService.ts')
-      && this.exists('tests/services/ZavorthOperationalRefinementService.test.ts');
+    const convergenceReady = this.exists('src/services/ZavorthNativeConvergenceService.ts')
+      && this.exists('tests/services/ZavorthNativeConvergenceService.test.ts')
+      && this.exists('scripts/ai-gateway-native-convergence-check.mjs');
+    const refinementReady = this.exists('src/services/ZavorthOperationalRefinementService.ts')
+      && this.exists('tests/services/ZavorthOperationalRefinementService.test.ts')
+      && this.exists('scripts/operational-maturity-check.mjs');
     const gates = [
       this.gate('native-convergence', 'Native convergence', convergenceReady ? 'ready' : 'blocked',
         convergenceReady ? 'Native convergence certification is wired as a repeatable check.'
@@ -253,7 +253,7 @@ export class ZavorthProductHardeningService {
           evidence: [
             'src/services/ZavorthNativeConvergenceService.ts',
             'tests/services/ZavorthNativeConvergenceService.test.ts',
-            scripts['zavorth:native-convergence:check'] || 'missing script',
+            'scripts/ai-gateway-native-convergence-check.mjs',
           ],
           nextActions: convergenceReady ? [] : ['wire native convergence service, tests and package script'],
         }),
@@ -263,7 +263,7 @@ export class ZavorthProductHardeningService {
           evidence: [
             'src/services/ZavorthOperationalRefinementService.ts',
             'tests/services/ZavorthOperationalRefinementService.test.ts',
-            scripts['zavorth:operational-refinement:check'] || 'missing script',
+            'scripts/operational-maturity-check.mjs',
           ],
           nextActions: refinementReady ? [] : ['wire operational refinement service, tests and package script'],
         }),

@@ -18,28 +18,19 @@ const CANONICAL_PLUGINS_DIR = path.resolve(
 );
 
 /**
- * The 11 legacy root barrels were deleted after their implementations moved
- * into the domain adapters layer. Assertions that describe provider behaviour
- * read the canonical implementation directly instead of following the barrel.
+ * Horizontal vendor adapters were deleted in the seam consolidation: every
+ * OpenAI-compatible vendor is now just canonical plugin metadata plus the
+ * universal adapter. Assertions that describe vendor behaviour read the
+ * shipped plugin file (or the canonical protocol implementation) directly.
  */
 const CANONICAL_PROVIDER_PATHS: Record<string, string> = {
-  'AI21Provider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/AI21Provider.ts'),
-  'DeepSeekProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/DeepSeekProvider.ts'),
-  'GatewayProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/GatewayProvider.ts'),
-  'GenericOpenAiCompatibleProvider.ts': path.resolve(
-    __dirname,
-    '../../src/domain/providers/infrastructure/adapters/GenericOpenAiCompatibleProvider.ts',
-  ),
-  'InflectionProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/InflectionProvider.ts'),
-  'MiniMaxProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/MiniMaxProvider.ts'),
   'OpenAICompatibleStreaming.ts': path.resolve(
     __dirname,
     '../../src/domain/providers/infrastructure/adapters/OpenAICompatibleStreaming.ts',
   ),
-  'OpenCodeProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/OpenCodeProvider.ts'),
-  'OpenRouterProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/OpenRouterProvider.ts'),
   'ProviderAbort.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/ProviderAbort.ts'),
-  'QwenProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/QwenProvider.ts'),
+  'XaiProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/plugins/xai.plugin.ts'),
+  'MistralProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/plugins/mistral.plugin.ts'),
 };
 
 /**
@@ -91,24 +82,18 @@ function readConfigFile(filename: string): string {
 }
 
 const PROVIDER_FILES = [
-  'CerebrasProvider.ts',
   'EmulatedToolCallingProviderDecorator.ts',
   'EnhancedProviderFactory.ts',
   'GeminiInteractionsProviderAdapter.ts',
   'GeminiProvider.ts',
   'GeminiVideoService.ts',
   'GeminiVoiceService.ts',
-  'GroqProvider.ts',
   'ILlmProvider.ts',
   'LocalLlamaProvider.ts',
-  'MistralProvider.ts',
-  'OpenAIProvider.ts',
   'ProviderBootstrap.ts',
   'ProviderFactory.ts',
   'ProviderNativeToolPayload.ts',
   'ProviderRegistry.ts',
-  'TogetherProvider.ts',
-  'XaiProvider.ts',
   'ZavorthUniversalAdapter.ts',
   'ids.ts',
   'openaiMessageConversion.ts',
@@ -118,17 +103,7 @@ const PROVIDER_FILES = [
 
 const BESPOKE_PROVIDERS = [
   'GeminiProvider.ts',
-  'DeepSeekProvider.ts',
-  'OpenAIProvider.ts',
-  'MiniMaxProvider.ts',
-  'GroqProvider.ts',
-  'XaiProvider.ts',
-  'MistralProvider.ts',
-  'CerebrasProvider.ts',
-  'TogetherProvider.ts',
-  'OpenRouterProvider.ts',
-  'OpenCodeProvider.ts',
-  'QwenProvider.ts',
+  'GeminiInteractionsProviderAdapter.ts',
   'LocalLlamaProvider.ts',
 ];
 
@@ -431,8 +406,8 @@ describe('ProviderFactory structure', () => {
     expect(content).toMatch(/ZavorthProviderFuzzyResolver/);
   });
 
-  it('imports wrapLlmProviderWithEgressGuard', () => {
-    expect(content).toMatch(/wrapLlmProviderWithEgressGuard/);
+  it('delegates decorator wiring to decorateLlmProvider', () => {
+    expect(content).toMatch(/decorateLlmProvider/);
   });
 
   it('uses a cache Map for provider instances', () => {
@@ -491,27 +466,51 @@ describe('Bespoke provider files structure', () => {
   });
 });
 
-describe('GatewayProvider structure', () => {
-  const content = readProviderFile('GatewayProvider.ts');
+describe('Gateway provider plugins', () => {
+  const GATEWAY_PLUGIN_IDS = [
+    'cerebras',
+    'deepseek',
+    'groq',
+    'minimax',
+    'mistral',
+    'opencode',
+    'openrouter',
+    'qwen',
+    'together',
+    'xai',
+  ];
 
-  it('exports GatewayProvider class', () => {
-    expect(content).toMatch(/export\s+class\s+GatewayProvider/);
+  GATEWAY_PLUGIN_IDS.forEach((id) => {
+    it(`${id}.plugin.ts declares an openai-compatible gateway`, () => {
+      const content = fs.readFileSync(path.join(CANONICAL_PLUGINS_DIR, `${id}.plugin.ts`), 'utf-8');
+      expect(content).toMatch(/protocol:\s*'openai_compatible'/);
+      expect(content).toMatch(/createDeclarativeProviderPlugin/);
+    });
+  });
+});
+
+describe('Migrated vendor plugin metadata', () => {
+  it('xai.plugin.ts declares the xAI credential env and protocol', () => {
+    const content = fs.readFileSync(path.join(CANONICAL_PLUGINS_DIR, 'xai.plugin.ts'), 'utf-8');
+    expect(content).toMatch(/credentialEnv:\s*'XAI_API_KEY'/);
+    expect(content).toMatch(/protocol:\s*'openai_compatible'/);
   });
 
-  it('implements ILlmProvider', () => {
-    expect(content).toMatch(/implements\s+ILlmProvider/);
+  it('anthropic-direct.plugin.ts declares the Anthropic credential env', () => {
+    const content = fs.readFileSync(path.join(CANONICAL_PLUGINS_DIR, 'anthropic-direct.plugin.ts'), 'utf-8');
+    expect(content).toMatch(/credentialEnv:\s*'ANTHROPIC_API_KEY'/);
   });
 
-  it('exports GatewayProviderOptions type', () => {
-    expect(content).toMatch(/export\s+type\s+GatewayProviderOptions/);
+  it('bedrock-claude.plugin.ts declares the AWS region as credential env', () => {
+    const content = fs.readFileSync(path.join(CANONICAL_PLUGINS_DIR, 'bedrock-claude.plugin.ts'), 'utf-8');
+    expect(content).toMatch(/credentialEnv:\s*'AWS_REGION'/);
   });
 
-  it('imports OpenAI client', () => {
-    expect(content).toMatch(/import\s+OpenAI\s+from/);
-  });
-
-  it('has constructor with options', () => {
-    expect(content).toMatch(/constructor\s*\(/);
+  it('placeholder plugins fail closed until their SDK wiring lands', () => {
+    for (const id of ['replicate', 'watsonx']) {
+      const content = fs.readFileSync(path.join(CANONICAL_PLUGINS_DIR, `${id}.plugin.ts`), 'utf-8');
+      expect(content).toMatch(/throw new Error\(/);
+    }
   });
 });
 
@@ -938,13 +937,13 @@ describe('ProviderFactory dedicated OpenAI-compatible providers', () => {
     expect(bootstrapContent).toMatch(/cerebras:\s*'https:\/\/api\.cerebras\.ai\/v1'/);
   });
 
-  it('xai has a dedicated adapter and catalog entry', () => {
-    expect(readProviderFile('XaiProvider.ts')).toMatch(/baseURL:\s*'https:\/\/api\.x\.ai\/v1'/);
+  it('xai plugin targets the api.x.ai base URL and has a catalog entry', () => {
+    expect(readProviderFile('XaiProvider.ts')).toMatch(/baseUrl:\s*'https:\/\/api\.x\.ai\/v1'/);
     expect(universalCatalogContent).toMatch(/id:\s*'xai'/);
   });
 
-  it('mistral has a dedicated adapter and catalog entry', () => {
-    expect(readProviderFile('MistralProvider.ts')).toMatch(/baseURL:\s*'https:\/\/api\.mistral\.ai\/v1'/);
+  it('mistral plugin targets the api.mistral.ai base URL and has a catalog entry', () => {
+    expect(readProviderFile('MistralProvider.ts')).toMatch(/baseUrl:\s*'https:\/\/api\.mistral\.ai\/v1'/);
     expect(universalCatalogContent).toMatch(/id:\s*'mistral'/);
   });
 

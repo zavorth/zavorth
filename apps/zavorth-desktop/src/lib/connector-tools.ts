@@ -5,17 +5,17 @@ import type { ChatMessage } from '@/lib/chat-messages'
 
 export function latestConnectorPart(messages: ChatMessage[]) {
   return messages
-    .flatMap(msg => msg.parts)
+    .flatMap(message => message.parts)
     .filter(part => {
       if (part.type !== 'tool-call') {
         return false
       }
 
       if (part.toolName === 'manage_connections') {
-        const payload = recordOf(part.args)
+        const input = recordOf(part.args)
+
         return (
-          (payload.action ?? 'status') !== 'status' ||
-          (Array.isArray(payload.connectors) && payload.connectors.length > 0)
+          (input.action ?? 'status') !== 'status' || (Array.isArray(input.connectors) && input.connectors.length > 0)
         )
       }
 
@@ -29,36 +29,31 @@ export interface McpTarget {
   action: 'authorize' | 'enable' | 'install'
 }
 
-const SUPPORTED_MCP_ACTIONS: readonly McpTarget['action'][] = ['install', 'enable', 'authorize']
+const MCP_ACTIONS: readonly McpTarget['action'][] = ['install', 'enable', 'authorize']
 
+/** Reads args so live and settled rows classify alike. */
 export function mcpTargets(toolName: string, args: ToolCallMessagePart['result']): McpTarget[] {
   if (toolName !== 'manage_connections') {
     return []
   }
 
-  const payload = recordOf(args)
-  const resolvedAction = SUPPORTED_MCP_ACTIONS.find(a => a === payload.action) ?? 'install'
+  const input = recordOf(args)
+  const action = MCP_ACTIONS.find(a => a === input.action) ?? 'install'
 
-  if (!Array.isArray(payload.connectors)) {
+  if (!Array.isArray(input.connectors)) {
     return []
   }
 
-  return payload.connectors.flatMap(entry => {
-    const candidateName = isRecord(entry) && entry.mcp === true ? connectorText(entry.name)?.trim() : undefined
-    return candidateName ? [{ action: resolvedAction, name: candidateName.toLowerCase() }] : []
+  return input.connectors.flatMap(entry => {
+    const name = isRecord(entry) && entry.mcp === true ? connectorText(entry.name)?.trim() : undefined
+
+    return name ? [{ action, name: name.toLowerCase() }] : []
   })
 }
 
-export type ConnectionStatus =
-  | 'active'
-  | 'initiated'
-  | 'failed'
-  | 'expired'
-  | 'revoked'
-  | 'inactive'
-  | 'initializing'
+export type ConnectionStatus = 'active' | 'initiated' | 'failed' | 'expired' | 'revoked' | 'inactive' | 'initializing'
 
-const VALID_STATUSES: readonly ConnectionStatus[] = [
+const CONNECTION_STATUSES: readonly ConnectionStatus[] = [
   'active',
   'initiated',
   'failed',
@@ -68,9 +63,10 @@ const VALID_STATUSES: readonly ConnectionStatus[] = [
   'initializing'
 ]
 
-const isConnectionStatus = (val: string): val is ConnectionStatus =>
-  VALID_STATUSES.some(status => status === val)
+const isConnectionStatus = (value: string): value is ConnectionStatus =>
+  CONNECTION_STATUSES.some(status => status === value)
 
+/** Display-only; these fields never grant access. */
 export interface ConnectorRow {
   connector: string
   connected?: boolean
@@ -85,43 +81,49 @@ export function connectorText(value: ToolCallMessagePart['result']): string | un
 }
 
 export const recordOf = (value: ToolCallMessagePart['result']): ToolCallMessagePart['args'] => {
-  const textVal = connectorText(value)
+  const text = connectorText(value)
 
-  if (textVal !== undefined) {
+  if (text !== undefined) {
     try {
-      return recordOf(JSON.parse(textVal))
+      return recordOf(JSON.parse(text))
     } catch {
       return {}
     }
   }
 
+  // SAFETY: isRecord excludes arrays and primitives from the JSON payload.
   return isRecord(value) ? (value as ToolCallMessagePart['args']) : {}
 }
 
-const COMMON_CONNECTOR_NAMES: Record<string, string> = {
-  discord: 'Discord',
-  figma: 'Figma',
-  github: 'GitHub',
+interface ConnectorTitles {
+  [slug: string]: string
+}
+
+const TITLES: ConnectorTitles = {
   gmail: 'Gmail',
   googlecalendar: 'Google Calendar',
-  googledocs: 'Google Docs',
   googledrive: 'Google Drive',
-  jira: 'Jira',
-  linear: 'Linear',
-  notion: 'Notion',
-  outlook: 'Outlook',
+  googledocs: 'Google Docs',
   slack: 'Slack',
+  github: 'GitHub',
+  notion: 'Notion',
+  linear: 'Linear',
+  jira: 'Jira',
+  todoist: 'Todoist',
+  figma: 'Figma',
+  discord: 'Discord',
   stripe_mcp: 'Stripe',
-  todoist: 'Todoist'
+  outlook: 'Outlook'
 }
 
 export function connectorTitle(slug: string): string {
-  return COMMON_CONNECTOR_NAMES[slug] ?? slug.replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+  return TITLES[slug] ?? slug.replace(/[_-]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase())
 }
 
 export function connectorToolName(name: string): { connector: string; action: string } | null {
-  const matched = /^connectors__([a-z0-9_-]+)__(.+)$/i.exec(name)
-  return matched ? { action: matched[2].replace(/_/g, ' ').toLowerCase(), connector: matched[1] } : null
+  const match = /^connectors__([a-z0-9_-]+)__(.+)$/i.exec(name)
+
+  return match ? { connector: match[1], action: match[2].replace(/_/g, ' ').toLowerCase() } : null
 }
 
 interface ConnectorCall {
@@ -131,23 +133,22 @@ interface ConnectorCall {
 
 export function connectorCalls(name: string, args: ToolCallMessagePart['result']): ConnectorCall[] {
   if (connectorToolName(name)) {
-    return [{ arguments: args, name }]
+    return [{ name, arguments: args }]
   }
 
   if (name !== 'tool_call') {
     return []
   }
 
-  const payload = recordOf(args)
-  const callsArray = Array.isArray(payload.calls) ? payload.calls : [payload]
+  const source = recordOf(args)
+  const calls = Array.isArray(source.calls) ? source.calls : [source]
 
-  return callsArray.flatMap(item => {
-    const callRecord = recordOf(item)
-    const targetName = connectorText(callRecord.name)
+  return calls.flatMap(item => {
+    const call = recordOf(item)
 
-    return targetName !== undefined && connectorToolName(targetName)
-      ? [{ arguments: callRecord.arguments, name: targetName }]
-      : []
+    const callName = connectorText(call.name)
+
+    return callName !== undefined && connectorToolName(callName) ? [{ name: callName, arguments: call.arguments }] : []
   })
 }
 
@@ -155,76 +156,82 @@ export function connectionRows(
   args: ToolCallMessagePart['result'],
   result: ToolCallMessagePart['result']
 ): ConnectorRow[] {
-  const inputPayload = recordOf(args)
-  const resultPayload = recordOf(result)
-  const rowMap = new Map<string, ConnectorRow>()
+  const input = recordOf(args)
+  const output = recordOf(result)
+  const rows = new Map<string, ConnectorRow>()
 
-  const ingestConnectorItem = (item: ToolCallMessagePart['result']) => {
-    const textSlug = connectorText(item)
+  const add = (item: ToolCallMessagePart['result']) => {
+    const slug = connectorText(item)
 
-    if (textSlug !== undefined) {
-      if (/^[a-z0-9_-]+$/i.test(textSlug)) {
-        rowMap.set(textSlug, rowMap.get(textSlug) ?? { connector: textSlug })
+    if (slug !== undefined) {
+      if (/^[a-z0-9_-]+$/i.test(slug)) {
+        rows.set(slug, rows.get(slug) ?? { connector: slug })
       }
+
       return
     }
 
-    const itemRecord = recordOf(item)
-    const slug = connectorText(itemRecord.connector)
+    const row = recordOf(item)
+    const connector = connectorText(row.connector)
 
-    if (slug === undefined || !/^[a-z0-9_-]+$/i.test(slug)) {
+    if (connector === undefined || !/^[a-z0-9_-]+$/i.test(connector)) {
       return
     }
 
-    const currentEntry: ConnectorRow = { ...rowMap.get(slug), connector: slug }
+    const merged: ConnectorRow = { ...rows.get(connector), connector }
 
-    if (typeof itemRecord.connected === 'boolean') {
-      currentEntry.connected = itemRecord.connected
+    if (row.connected === true || row.connected === false) {
+      merged.connected = row.connected
     }
 
-    if (typeof itemRecord.enabled === 'boolean') {
-      currentEntry.enabled = itemRecord.enabled
+    if (row.enabled === true || row.enabled === false) {
+      merged.enabled = row.enabled
     }
 
-    const statusVal = connectorText(itemRecord.connectionStatus)
-    if (statusVal && isConnectionStatus(statusVal)) {
-      currentEntry.connectionStatus = statusVal
+    const connectionStatus = connectorText(row.connectionStatus)
+
+    if (connectionStatus && isConnectionStatus(connectionStatus)) {
+      merged.connectionStatus = connectionStatus
     }
 
     for (const key of ['name', 'description'] as const) {
-      const text = connectorText(itemRecord[key])
+      const text = connectorText(row[key])
+
       if (text !== undefined) {
-        currentEntry[key] = text
+        merged[key] = text
       }
     }
 
-    rowMap.set(slug, currentEntry)
+    rows.set(connector, merged)
   }
 
-  if (Array.isArray(inputPayload.connectors)) {
-    inputPayload.connectors.forEach(ingestConnectorItem)
-  } else if (connectorText(inputPayload.connectors) !== undefined) {
-    ingestConnectorItem(inputPayload.connectors)
+  if (Array.isArray(input.connectors)) {
+    input.connectors.forEach(add)
+  } else if (connectorText(input.connectors) !== undefined) {
+    add(input.connectors)
   }
 
-  for (const bucketKey of ['connectors', 'results', 'pending']) {
-    if (Array.isArray(resultPayload[bucketKey])) {
-      resultPayload[bucketKey].forEach(ingestConnectorItem)
+  for (const key of ['connectors', 'results', 'pending']) {
+    if (Array.isArray(output[key])) {
+      output[key].forEach(add)
     }
   }
 
-  return [...rowMap.values()]
+  return [...rows.values()]
 }
 
+/** Authorization URLs may carry tokens; reject non-HTTPS or embedded credentials. */
 export function connectorAuthorizationUrl(value: ToolCallMessagePart['result']): string | null {
-  const textValue = connectorText(value)
-  if (textValue === undefined) {
+  const text = connectorText(value)
+
+  if (text === undefined) {
     return null
   }
 
   try {
-    const parsedUrl = new URL(textValue)
-    return parsedUrl.protocol === 'https:' && !parsedUrl.username && !parsedUrl.password ? textValue : null
+    const url = new URL(text)
+
+    return url.protocol === 'https:' && !url.username && !url.password ? text : null
   } catch {
     return null
   }

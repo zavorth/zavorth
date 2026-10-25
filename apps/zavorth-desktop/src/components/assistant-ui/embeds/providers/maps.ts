@@ -1,18 +1,22 @@
 import { bareHost, type EmbedMatcher, type FrameEmbed } from './types'
 
+// `@lat,lng` (optionally `,<zoom>z`) as it appears in Google Maps URLs.
 const LATLNG_RE = /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:,(\d+(?:\.\d+)?)z)?/
 
 function googleMapsEmbed(url: URL): FrameEmbed | null {
   const host = bareHost(url.hostname)
+
   if (host !== 'google.com' && host !== 'maps.google.com' && !host.startsWith('google.')) {
     return null
   }
 
   const isMapsPath = host.startsWith('maps.') || url.pathname.startsWith('/maps')
+
   if (!isMapsPath) {
     return null
   }
 
+  // Prefer explicit coordinates; then a `q=` query; then a `/place/<name>`.
   const coords = url.pathname.match(LATLNG_RE)
   const placeName = url.pathname.match(/\/place\/([^/@]+)/)
   const query = url.searchParams.get('q') || url.searchParams.get('query')
@@ -32,7 +36,9 @@ function googleMapsEmbed(url: URL): FrameEmbed | null {
     return null
   }
 
+  // `output=embed` is the long-standing keyless Maps embed surface.
   const params = new URLSearchParams({ output: 'embed', q })
+
   if (zoom) {
     params.set('z', zoom)
   }
@@ -54,7 +60,9 @@ function openStreetMapEmbed(url: URL): FrameEmbed | null {
     return null
   }
 
+  // State lives in the fragment: `#map=<zoom>/<lat>/<lng>`.
   const match = url.hash.match(/map=(\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/)
+
   if (!match) {
     return null
   }
@@ -62,6 +70,7 @@ function openStreetMapEmbed(url: URL): FrameEmbed | null {
   const zoom = Number(match[1])
   const lat = Number(match[2])
   const lng = Number(match[3])
+  // Degrees spanned at this zoom; halved for the bbox half-extent.
   const lonDelta = 360 / 2 ** zoom
   const latDelta = lonDelta / 2
 

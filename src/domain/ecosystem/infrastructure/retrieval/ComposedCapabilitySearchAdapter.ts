@@ -20,8 +20,8 @@ export interface ComposedCapabilitySearchAdapterRuntime {
  * adapter fixes the seam: every writer gets an isolated per-source corpus
  * (via forSource), and only THIS adapter ever writes to the real index —
  * always with the UNION of all live corpora. Skills, tool-repair manifests
- * and delegated external capabilities finally live in one shared textual
- * search index without any writer clobbering another.
+ * and delegated external capabilities finally live in one hybrid search
+ * without any writer clobbering another.
  */
 export class ComposedCapabilitySearchAdapter implements ICapabilitySearchPort {
   private readonly inner: ICapabilitySearchPort;

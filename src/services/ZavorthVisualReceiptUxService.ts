@@ -9,6 +9,7 @@ import {
 import type { ZavorthVisualReceiptContract } from '../contracts/ZavorthVisualReceiptContract.js';
 import { ZavorthProductizationProtectedRuntimeService } from './ZavorthProductizationProtectedRuntimeService.js';
 import { attachReceiptIntegrity, verifyReceiptIntegrity } from '../../src/domain/governance/infrastructure/attestation/ReceiptIntegrityService.js';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 
 export type ZavorthVisualReceiptUxInput = {
   receipts?: ZavorthVisualReceiptContract[];
@@ -216,8 +217,11 @@ function resolveTone(receipt: ZavorthVisualReceiptContract): ZavorthVisualReceip
 }
 
 function sanitizeReceiptText(value: string): string {
-  return String(value || '')
-    .replace(/\b(sk|pk|ghp|gho|xox[baprs])[-_A-Za-z0-9]{12,}\b/g, '[REDACTED_SECRET]')
-    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]')
-    .slice(0, 1200);
+  return redactSecretText(
+    String(value || ''),
+    '[redacted-secret]',
+    { minTokenBodyLength: 12 }
+  )
+  .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]')
+  .slice(0, 1200);
 }

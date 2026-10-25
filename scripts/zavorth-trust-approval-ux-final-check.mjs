@@ -47,7 +47,7 @@ if (snapshot.safety?.rawSecretsSerialized !== false) {
   failures.push('raw secret serialization safety mismatch');
 }
 
-run(process.execPath, [JEST_CLI, 'tests/services/ZavorthTrustApprovalUxFinalService.test.ts', '--runInBand']);
+run(process.execPath, [JEST_CLI, 'tests/domain/governance/infrastructure/attestation/ZavorthTrustApprovalUxFinalService.test.ts', '--runInBand']);
 
 if (failures.length > 0) {
   console.error(`zavorth-trust-approval-ux-final check failed:\n- ${failures.join('\n- ')}`);

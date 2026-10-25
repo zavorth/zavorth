@@ -57,7 +57,7 @@ const rules = [
     id: 'provider-mesh-runtime-closure-tests',
     label: 'Provider Mesh tests prove generated provider runtime closure',
     target: 'Tests cover OpenAI-compatible, Anthropic-compatible and local compatible examples',
-    files: ['tests/services/ProviderMeshReadinessService.test.ts'],
+    files: ['tests/domain/providers/application/services/ProviderMeshReadinessService.test.ts'],
     needles: [
       'generic-compatible',
       'amazon-bedrock',
@@ -69,7 +69,7 @@ const rules = [
     id: 'channel-mesh-runtime-closure-service',
     label: 'Channel Mesh promotes generated transport runtimes out of templates',
     target: 'Webhook, bot API and local bridge routes are adapter-backed when dry envelopes normalize',
-    files: ['src/services/ChannelMeshConsistencyService.ts'],
+    files: ['src/domain/channels/application/mesh/ChannelMeshConsistencyService.ts'],
     needles: [
       'adapter-backed',
       'bot-api-template',

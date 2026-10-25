@@ -18,6 +18,7 @@ import { createMiddlewareBudget } from '../../../../../contracts/middleware/Zavo
 import { runPluginOsHook } from '../../../../../services/PluginOsHookPipelineAccess.js';
 import { uniqueProvidersFromHops } from '../UserStackProviderChain.js';
 import { ProviderHotPathCircuitBreaker } from '../ProviderHotPathCircuitBreaker.js';
+import { getFabricResilienceRuntime } from '../../fabric/FabricResilienceRuntime.js';
 import { createClaudeAgentSdkRuntimeFromEnv } from '../../../../../adapters/claude/ClaudeAgentSdkRuntimeAdapter.js';
 import {
   abortableDelay,
@@ -36,6 +37,7 @@ import type {
   LlmRunOptions,
   ToolDefinition,
 } from './LlmRuntimeContracts.js';
+import type { FabricResilienceRuntime } from '../../fabric/FabricResilienceRuntime.js';
 import {
   getLlmPreferredProviderName,
   isLlmClaudeAgentSdkProvider,
@@ -52,6 +54,53 @@ import {
   recordLlmRuntimeAttempt,
   redactLlmErrorMessage,
 } from './LlmRuntimeAttemptTelemetry.js';
+
+/**
+ * Documented Fabric adapter id for the canonical LLM hot path when the
+ * route resolver yields no usable protocol: the loop has no adapter id of
+ * its own, so unknown routes degrade to the shared `'llm'` identity.
+ */
+const FABRIC_LLM_DEFAULT_ADAPTER_ID = 'llm';
+
+/**
+ * Fabric adapter id for a provider hop. The canonical route has no adapter
+ * id field, so the resolved wire protocol — the resolver's answer for the
+ * adapter kind — stands in for it; routes that cannot be described fall
+ * back to the documented `'llm'` default. Purely an identity for the fabric
+ * breaker key: the loop never dispatches through the Fabric.
+ */
+function fabricAdapterIdFor(ctx: LlmRuntimeExecutionContext, providerName: string): string {
+  try {
+    const protocol = ctx.routeResolver.protocolFor(providerName);
+    return protocol && protocol !== 'custom' ? protocol : FABRIC_LLM_DEFAULT_ADAPTER_ID;
+  } catch {
+    return FABRIC_LLM_DEFAULT_ADAPTER_ID;
+  }
+}
+
+/**
+ * Advisory failover proposal for a classified failure. Telemetry only: the
+ * result is discarded on purpose (the resolver records its own events) and
+ * `ctx.failurePolicy` stays the sole retry/fallback authority. `aborted`
+ * failures are the caller's cancellation, not a provider defect, so they
+ * never propose.
+ */
+function proposeFabricFailover(
+  fabric: FabricResilienceRuntime,
+  input: {
+    providerName: string;
+    fabricAdapterId: string;
+    failureClass: string;
+    retryAfterMs?: number;
+  },
+): void {
+  fabric.resolver.propose({
+    modality: 'chat',
+    reason: input.failureClass,
+    excludeKey: fabric.breaker.key(input.providerName, input.fabricAdapterId),
+    ...(input.retryAfterMs !== undefined ? { retryAfterMs: input.retryAfterMs } : {}),
+  });
+}
 
 export async function executeLlmRuntimeDetailed(
   ctx: LlmRuntimeExecutionContext,
@@ -113,6 +162,10 @@ export async function executeLlmRuntimeDetailed(
   }
   const secondaryModelId = resolveLlmSecondaryModelId(options);
   const circuit = ProviderHotPathCircuitBreaker.getInstance();
+  // Fabric resilience trio. Default resolved here (hot-path singleton
+  // pattern) so tests and composition can reset/rewire it; everything the
+  // loop does with it is advisory/telemetry only.
+  const fabric = ctx.fabricResilience ?? getFabricResilienceRuntime();
   const attempts: LlmRuntimeProviderAttempt[] = [];
   let lastError: unknown = null;
 
@@ -145,6 +198,31 @@ export async function executeLlmRuntimeDetailed(
         status: 'skipped_unavailable',
         fallback: providerName !== primaryProviderName,
         durationMs: Date.now() - attemptStartedAt,
+      }, {
+        options,
+        requestedProviderName,
+        primaryProviderName,
+        fallbackAllowed,
+      });
+      continue;
+    }
+
+    // Fabric gate: per provider::adapter circuit over the Fabric breaker.
+    // Checked after availability so an unavailable provider cannot burn the
+    // HALF_OPEN probe token without a real attempt. `acquire` (not
+    // `canAttempt`) is the execution-path check — a HALF_OPEN probe consumes
+    // its trial token exactly once here, and CLOSED passes without consuming
+    // anything, so there is no double counting.
+    const fabricAdapterId = fabricAdapterIdFor(ctx, providerName);
+    if (!fabric.breaker.acquire(providerName, fabricAdapterId)) {
+      // Same skip semantics as the hot-path branch above.
+      recordLlmRuntimeAttempt(attempts, {
+        providerName,
+        modelName: providerOptions?.modelName || null,
+        status: 'skipped_unavailable',
+        fallback: providerName !== primaryProviderName,
+        durationMs: Date.now() - attemptStartedAt,
+        error: 'circuit_breaker_open',
       }, {
         options,
         requestedProviderName,
@@ -193,6 +271,7 @@ export async function executeLlmRuntimeDetailed(
             ...(options?.stream ? { stream: options.stream } : {}),
           });
           void circuit.recordSuccess(providerName);
+          fabric.breaker.recordSuccess(providerName, fabricAdapterId);
           recordLlmRuntimeAttempt(attempts, {
             providerName,
             modelName,
@@ -222,6 +301,7 @@ export async function executeLlmRuntimeDetailed(
                 userStackFallback: true,
                 fallbackAllowed,
                 circuitBreakers: circuit.snapshot(),
+                fabricCircuits: fabric.breaker.snapshots(),
               },
             ),
             route: buildLlmRuntimeRouteReceipt({
@@ -264,6 +344,7 @@ export async function executeLlmRuntimeDetailed(
           options,
         });
         void circuit.recordSuccess(providerName);
+        fabric.breaker.recordSuccess(providerName, fabricAdapterId);
         recordLlmRuntimeAttempt(attempts, {
           providerName,
           modelName,
@@ -295,6 +376,7 @@ export async function executeLlmRuntimeDetailed(
               userStackFallback: true,
               fallbackAllowed,
               circuitBreakers: circuit.snapshot(),
+              fabricCircuits: fabric.breaker.snapshots(),
             },
           ),
           route: buildLlmRuntimeRouteReceipt({
@@ -339,6 +421,7 @@ export async function executeLlmRuntimeDetailed(
           throw toAbortError(error);
         }
         void circuit.recordFailure(providerName, error);
+        fabric.breaker.recordFailure(providerName, fabricAdapterId, error);
         recordLlmRuntimeAttempt(attempts, {
           providerName,
           modelName,
@@ -359,6 +442,17 @@ export async function executeLlmRuntimeDetailed(
           protocol: ctx.routeResolver.protocolFor(providerName),
         });
         const decision = ctx.failurePolicy.decideAttemptRetry(failure, fallbackAllowed);
+        if (failure.failureClass !== 'aborted') {
+          // Advisory Fabric failover proposal — telemetry only. The result
+          // is discarded; `decideAttemptRetry` above already decided what the
+          // hot path does next, and nothing else may override it.
+          proposeFabricFailover(fabric, {
+            providerName,
+            fabricAdapterId,
+            failureClass: failure.failureClass,
+            ...(failure.retryAfterMs !== undefined ? { retryAfterMs: failure.retryAfterMs } : {}),
+          });
+        }
         // Secondary model only for model-scoped / transient failure classes.
         if (hasMoreModels && decision.retryNextModel) {
           await abortableDelay(

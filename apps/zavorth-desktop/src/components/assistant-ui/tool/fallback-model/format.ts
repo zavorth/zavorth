@@ -75,11 +75,9 @@ export function clampForDisplay(value: string, max = MAX_TOOL_RENDER_CHARS): str
   }
 
   const omitted = value.length - max
-  // Locale-pinned grouping: pt renders 5.000 while en renders 5,000, and the
-  // test pins the en shape, so the format must not follow the host OS. The
-  // registry declares en as the tier-1 locale; the regional en-US form is a
-  // resolution alias, not a tag code may hardcode.
-  const omittedLabel = omitted.toLocaleString('en')
+  // Locale-pinned grouping: pt-BR renders 5.000 while en-US renders 5,000, and
+  // the test pins the en-US shape, so the format must not follow the host OS.
+  const omittedLabel = omitted.toLocaleString('en-US')
 
   return `${value.slice(0, max)}\n\n… ${omittedLabel} more characters truncated — use Copy for the full output.`
 }

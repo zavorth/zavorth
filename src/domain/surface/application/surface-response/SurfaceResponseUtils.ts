@@ -12,6 +12,11 @@ import type {
 } from './SurfaceResponseContract.js';
 import { tSurface } from '../../../../i18n/surface.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+import {
+  composeFailurePresentation,
+  composeResetsAtLine,
+  failurePresentationLabel,
+} from '../failure-presentation/FailurePresentationService.js';
 
   // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
@@ -171,6 +176,22 @@ export function renderSurfaceBlock(block: SurfaceBlock): string[] {
     }
     case 'sensitive-input': {
       return [`[sensitive-input] ${compactSurfaceLine(block.label)}: [VAULT_PROTECTED]`];
+    }
+    case 'failure': {
+      // Unified failure block (phase U1): copy always composes through the
+      // deterministic failure-presentation service, never by hand. Labels
+      // resolve through the i18n facade with the ambient locale (phase U2,
+      // gate finding L4), keeping the same `Label: value` line format.
+      const composed = composeFailurePresentation(block.presentation);
+      const resetsAtLine = composeResetsAtLine(block.presentation);
+      return [
+        `${failurePresentationLabel('whatHappened')}: ${composed.whatHappened}`,
+        `${failurePresentationLabel('likelyCause')}: ${composed.likelyCause}`,
+        `${failurePresentationLabel('nextStep')}: ${composed.nextStep}`,
+        composed.tryCommands.length > 0 ? `${failurePresentationLabel('try')}: ${composed.tryCommands.join(' | ')}` : null,
+        resetsAtLine,
+        composed.details ? `${failurePresentationLabel('details')}: ${composed.details}` : null,
+      ].filter(Boolean) as string[];
     }
     default:
       return [];

@@ -1,7 +1,3 @@
-/**
- * Test suite: MiddleClick
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,6 +5,9 @@ import { middleClickHandlers } from './middle-click'
 
 afterEach(cleanup)
 
+/** A middle click as a real three-button mouse delivers it. Chromium on
+ *  Windows/Linux swallows the trailing `auxclick` when the press starts
+ *  autoscroll, so the gesture may NOT depend on that event. */
 function middleClick(element: Element, upOn: Element = element) {
   fireEvent.mouseDown(element, { button: 1 })
   fireEvent.pointerDown(element, { button: 1 })
@@ -45,7 +44,7 @@ describe('middleClickHandlers', () => {
     expect(fireEvent.mouseDown(screen.getByText('target'), { button: 1 })).toBe(false)
   })
 
-  it('disregards left and right buttons', () => {
+  it('ignores left and right buttons', () => {
     const action = vi.fn()
     render(<Target action={action} />)
 

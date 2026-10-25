@@ -8,23 +8,26 @@ import { CornerDownLeft, iconSize, Pencil, SteeringWheel } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { isSteerableEntry, type QueuedPromptEntry } from '@/store/composer-queue'
 
-export interface QueuePanelProps {
+interface QueuePanelProps {
   busy: boolean
-  editingId: string | null
+  editingId: null | string
   entries: QueuedPromptEntry[]
   onDelete: (id: string) => void
   onEdit: (entry: QueuedPromptEntry) => void
+  /** Lift a park (explicit Stop/Esc halt) and let the queue flow again. */
   onResume: () => void
   onSendNow: (id: string) => void
+  /** Deliver an entry as a mid-turn redirect (no interrupt). Absent when the
+   *  host has no steer path — the affordance hides rather than dead-clicks. */
   onSteerNow?: (id: string) => void
+  /** True after an explicit halt: entries wait until resumed / sent / edited. */
   parked: boolean
 }
 
-const renderEntryPreviewText = (entry: QueuedPromptEntry, composerLocale: Translations['composer']) =>
+const entryPreview = (entry: QueuedPromptEntry, c: Translations['composer']) =>
   entry.displayKind === 'hidden'
-    ? composerLocale.hiddenQueued
-    : (entry.displayText ?? entry.text).trim() ||
-      (entry.attachments.length > 0 ? composerLocale.attachmentOnly : composerLocale.emptyTurn)
+    ? c.hiddenQueued
+    : (entry.displayText ?? entry.text).trim() || (entry.attachments.length > 0 ? c.attachmentOnly : c.emptyTurn)
 
 export function QueuePanel({
   busy,
@@ -38,7 +41,7 @@ export function QueuePanel({
   parked
 }: QueuePanelProps) {
   const { t } = useI18n()
-  const composerLocale = t.composer
+  const c = t.composer
 
   if (entries.length === 0) {
     return null
@@ -48,7 +51,7 @@ export function QueuePanel({
     <StatusSection
       accessory={
         parked ? (
-          <Tip label={composerLocale.queueResumeTip}>
+          <Tip label={c.queueResumeTip}>
             <Button
               className="text-muted-foreground/75 hover:text-foreground/90"
               onClick={onResume}
@@ -56,35 +59,36 @@ export function QueuePanel({
               type="button"
               variant="text"
             >
-              {composerLocale.queueResume}
+              {c.queueResume}
             </Button>
           </Tip>
         ) : undefined
       }
       icon={<Codicon className="text-muted-foreground/70" name={parked ? 'debug-pause' : 'layers'} size="0.8rem" />}
-      label={parked ? composerLocale.queuedPaused(entries.length) : composerLocale.queued(entries.length)}
+      label={parked ? c.queuedPaused(entries.length) : c.queued(entries.length)}
     >
       {entries.map(entry => {
-        const isEditingCurrent = editingId === entry.id
-        const attachmentCount = entry.attachments.length
-        const canExecuteSteer = busy && Boolean(onSteerNow) && isSteerableEntry(entry)
+        const isEditing = editingId === entry.id
+        const attachmentsCount = entry.attachments.length
+        // Steer only surfaces where it can actually deliver: a live turn to
+        // redirect and an entry the redirect can carry (text-only, no slash).
+        const canSteer = busy && Boolean(onSteerNow) && isSteerableEntry(entry)
 
         return (
           <StatusRow
             className={cn(
-              isEditingCurrent &&
-                'ring-1 ring-inset ring-[color-mix(in_srgb,var(--dt-composer-ring)_40%,transparent)] bg-accent/25'
+              isEditing && 'ring-1 ring-inset ring-[color-mix(in_srgb,var(--dt-composer-ring)_40%,transparent)] bg-accent/25'
             )}
-            dismiss={{ label: composerLocale.queueDelete, onDismiss: () => onDelete(entry.id) }}
+            dismiss={{ label: c.queueDelete, onDismiss: () => onDelete(entry.id) }}
             key={entry.id}
             leading={<Codicon className="text-muted-foreground/70" name="comment" size="0.8rem" />}
             trailing={
               <>
-                <Tip label={composerLocale.queueEdit}>
+                <Tip label={c.queueEdit}>
                   <Button
-                    aria-label={composerLocale.queueEdit}
+                    aria-label={c.queueEdit}
                     className="size-5 rounded-md"
-                    disabled={Boolean(editingId) && !isEditingCurrent}
+                    disabled={Boolean(editingId) && !isEditing}
                     onClick={() => onEdit(entry)}
                     size="icon-xs"
                     type="button"
@@ -93,12 +97,12 @@ export function QueuePanel({
                     <Pencil className={iconSize.xs} />
                   </Button>
                 </Tip>
-                {canExecuteSteer && (
-                  <Tip label={composerLocale.queueSteer}>
+                {canSteer && (
+                  <Tip label={c.queueSteer}>
                     <Button
-                      aria-label={composerLocale.queueSteer}
+                      aria-label={c.queueSteer}
                       className="size-5 rounded-md"
-                      disabled={isEditingCurrent}
+                      disabled={isEditing}
                       onClick={() => onSteerNow?.(entry.id)}
                       size="icon-xs"
                       type="button"
@@ -108,11 +112,11 @@ export function QueuePanel({
                     </Button>
                   </Tip>
                 )}
-                <Tip label={busy ? composerLocale.queueSendNext : composerLocale.queueSend}>
+                <Tip label={busy ? c.queueSendNext : c.queueSend}>
                   <Button
-                    aria-label={busy ? composerLocale.queueSendNext : composerLocale.queueSend}
+                    aria-label={busy ? c.queueSendNext : c.queueSend}
                     className="size-5 rounded-md"
-                    disabled={isEditingCurrent}
+                    disabled={isEditing}
                     onClick={() => onSendNow(entry.id)}
                     size="icon-xs"
                     type="button"
@@ -123,18 +127,16 @@ export function QueuePanel({
                 </Tip>
               </>
             }
-            trailingVisible={isEditingCurrent}
+            trailingVisible={isEditing}
           >
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[0.73rem] leading-4 text-foreground/92">
-                {renderEntryPreviewText(entry, composerLocale)}
-              </p>
-              {(attachmentCount > 0 || isEditingCurrent) && (
+              <p className="truncate text-[0.73rem] leading-4 text-foreground/92">{entryPreview(entry, c)}</p>
+              {(attachmentsCount > 0 || isEditing) && (
                 <div className="mt-0.5 flex items-center gap-1.5 text-[0.64rem] text-muted-foreground/75">
-                  {attachmentCount > 0 && <span>{composerLocale.attachments(attachmentCount)}</span>}
-                  {isEditingCurrent && (
+                  {attachmentsCount > 0 && <span>{c.attachments(attachmentsCount)}</span>}
+                  {isEditing && (
                     <span className="text-[color-mix(in_srgb,var(--dt-composer-ring)_78%,var(--muted-foreground))]">
-                      {composerLocale.editingInComposer}
+                      {c.editingInComposer}
                     </span>
                   )}
                 </div>

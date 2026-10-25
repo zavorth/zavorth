@@ -1,7 +1,3 @@
-/**
- * Test suite: UseComposerUndo
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { render } from '@testing-library/react'
 import { createRef, type RefObject } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -10,10 +6,13 @@ import { placeCaretAtEnd } from '../test-utils'
 
 import { useComposerUndo } from './use-composer-undo'
 
+/** Mount the hook against a real contentEditable, exposing its API. */
 function mountUndo(editorRef: RefObject<HTMLDivElement | null>, onSync: () => string) {
   const api: { current: ReturnType<typeof useComposerUndo> | null } = { current: null }
 
   const Harness = () => {
+    // Assigned during render on purpose: the tests drive the API imperatively
+    // right after mount, and this is a harness, not app state.
     api.current = useComposerUndo({ editorRef, syncDraftFromEditor: onSync })
 
     return null
@@ -27,6 +26,8 @@ function mountUndo(editorRef: RefObject<HTMLDivElement | null>, onSync: () => st
 function makeEditor(text: string) {
   const editor = document.createElement('div')
   editor.contentEditable = 'true'
+  // jsdom only focuses a contentEditable div when it's explicitly focusable;
+  // the real editor is reachable via the composer's focus bus.
   editor.tabIndex = 0
   editor.append(document.createTextNode(text))
   document.body.append(editor)
@@ -44,6 +45,7 @@ describe('useComposerUndo', () => {
 
     const { api, view } = mountUndo(ref, () => editor.textContent || '')
 
+    // Bank, then simulate the Range-based paste that Chromium never records.
     api.current!.recordUndoPoint()
     editor.append(document.createTextNode(' PASTED'))
     expect(editor.textContent).toBe('before PASTED')
@@ -64,6 +66,7 @@ describe('useComposerUndo', () => {
 
     const { api, view } = mountUndo(ref, () => editor.textContent || '')
 
+    // A guard that declines must not consume an undo slot.
     expect(api.current!.withUndoPoint(() => false)).toBe(false)
     expect(api.current!.undo()).toBe(false)
 
@@ -92,6 +95,7 @@ describe('useComposerUndo', () => {
     api.current!.recordUndoPoint()
     editor.append(document.createTextNode(' extra'))
 
+    // What Electron's Edit menu `{ role: 'undo' }` produces.
     const event = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'historyUndo' })
     editor.dispatchEvent(event)
 
@@ -102,7 +106,7 @@ describe('useComposerUndo', () => {
     editor.remove()
   })
 
-  it('disregards a historyUndo while another editor holds focus', () => {
+  it('ignores a historyUndo while another editor holds focus', () => {
     const { editor, ref } = makeEditor('mine')
     const { editor: other } = makeEditor('theirs')
 
@@ -116,6 +120,7 @@ describe('useComposerUndo', () => {
     const event = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'historyUndo' })
     other.dispatchEvent(event)
 
+    // Not ours to claim — the other surface keeps its native behavior.
     expect(event.defaultPrevented).toBe(false)
     expect(editor.textContent).toBe('mine changed')
 
@@ -134,6 +139,7 @@ describe('useComposerUndo', () => {
     mainUndo.api.current!.recordUndoPoint()
     main.append(document.createTextNode(' typed'))
 
+    // Undoing in the edit composer must not touch the main composer's text.
     editUndo.api.current!.undo()
     expect(main.textContent).toBe('main typed')
 
@@ -147,7 +153,7 @@ describe('useComposerUndo', () => {
     edit.remove()
   })
 
-  it('reset discards history so undo cannot cross a draft swap', () => {
+  it('reset drops history so undo cannot cross a draft swap', () => {
     const { editor, ref } = makeEditor('session A')
     placeCaretAtEnd(editor)
 

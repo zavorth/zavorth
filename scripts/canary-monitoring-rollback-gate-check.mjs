@@ -13,8 +13,8 @@ const rules = [
     target: 'Contract, service, tests, runner, docs and package scripts are present',
     files: [
       'src/contracts/CanaryMonitoringRollbackGateContract.ts',
-      'src/services/CanaryMonitoringRollbackGateService.ts',
-      'tests/services/CanaryMonitoringRollbackGateService.test.ts',
+      'src/domain/governance/infrastructure/release/CanaryMonitoringRollbackGateService.ts',
+      'tests/domain/governance/infrastructure/release/CanaryMonitoringRollbackGateService.test.ts',
       'scripts/canary-monitoring-rollback-gate.ts',
       'scripts/canary-monitoring-rollback-gate-check.mjs',
       'docs/README.md',
@@ -43,7 +43,7 @@ const rules = [
     id: 'canary-monitoring-rollback-gate-service',
     label: 'Service builds monitoring and rollback gate from launch rehearsal',
     target: 'Service consumes Preview engine1, prepares monitoring/rollback controls, and keeps launch/publish/promotion locked',
-    files: ['src/services/CanaryMonitoringRollbackGateService.ts'],
+    files: ['src/domain/governance/infrastructure/release/CanaryMonitoringRollbackGateService.ts'],
     needles: [
       'CanaryMonitoringRollbackGateService',
       'CanaryLaunchRehearsalService',
@@ -75,7 +75,7 @@ const rules = [
     id: 'canary-monitoring-rollback-gate-tests',
     label: 'Tests prove canary monitoring rollback gate',
     target: 'Tests cover RC identity, monitoring state, control counts, no-live-traffic policy, commands and formatted output',
-    files: ['tests/services/CanaryMonitoringRollbackGateService.test.ts'],
+    files: ['tests/domain/governance/infrastructure/release/CanaryMonitoringRollbackGateService.test.ts'],
     needles: [
       'builds a monitoring and rollback gate from the canary launch rehearsal',
       'controls: 17',

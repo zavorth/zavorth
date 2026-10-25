@@ -6,7 +6,7 @@ import {
   buildNormalizedInboundMessageFromChannelMessage,
   buildOutboundChannelEnvelope,
   persistChannelOutboxEnvelope,
-} from '../../../../src/domain/channels/domain/contracts/ChannelMessageContract.js';
+} from '../../../../src/channels/contracts/ChannelMessageContract.js';
 import { ZavorthAgentGateway } from '../../../../src/runtime/agent/index.js';
 
 describe('ChannelMessageContract', () => {

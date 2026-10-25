@@ -158,18 +158,4 @@ export const dict = {
   "ui.toolErrorCard.copyError": "คัดลอกข้อผิดพลาด",
   "ui.message.duration.seconds": "{{count}}วิ",
   "ui.message.duration.minutesSeconds": "{{minutes}}นาที {{seconds}}วิ",
-  "ui.inlineSandbox.initializing": "กำลังเตรียมสภาพแวดล้อมของวิดเจ็ต...",
-  "ui.inlineSandbox.loadingComponents": "กำลังโหลดส่วนประกอบภาพ...",
-  "ui.inlineSandbox.preparingView": "กำลังเตรียมมุมมองแบบโต้ตอบแบบไดนามิก...",
-  "ui.inlineSandbox.defaultTitle": "วิดเจ็ตแบบไดนามิก",
-  "ui.inlineSandbox.copied": "คัดลอกแล้ว",
-  "ui.inlineSandbox.copyCode": "คัดลอกโค้ด",
-  "ui.inlineSandbox.pinned": "ปักหมุดแล้ว",
-  "ui.inlineSandbox.pin": "ปักหมุดไปที่แดชบอร์ด",
-  "ui.dashboard.title": "แดชบอร์ด",
-  "ui.dashboard.pinnedCount": "ปักหมุดแล้ว {{count}} วิดเจ็ต",
-  "ui.dashboard.refresh": "รีเฟรช",
-  "ui.dashboard.emptyTitle": "ยังไม่มีวิดเจ็ตที่ปักหมุด",
-  "ui.dashboard.emptyDescription": "ปักหมุดวิดเจ็ตจากแชทเพื่อดูที่นี่",
-  "ui.dashboard.unpin": "เลิกปักหมุด"
 }

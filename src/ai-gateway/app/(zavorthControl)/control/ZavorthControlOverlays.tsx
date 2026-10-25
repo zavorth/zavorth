@@ -1,84 +1,21 @@
 import type { ReactNode } from "react";
 import {
+  IconX,
+  IconPaperclip,
+  IconVideo,
+  IconDeviceHeartMonitor as IconDeviceTablet,
+  IconTerminal,
+  IconMicrophone as IconMicrophone,
+  IconLayersOff as IconLayersOff,
+  IconActivity,
+} from "@tabler/icons-react";
+import {
   IconBook,
   IconSearch,
   IconSettings,
   IconStar,
+  IconClose,
 } from "./ZavorthControlIcons";
-
-function IconClose({ width = 24, height = 24 }: { width?: number; height?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={width} height={height} stroke="currentColor" fill="none" strokeWidth="2">
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  );
-}
-
-function IconAttach() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
-    </svg>
-  );
-}
-
-function IconMedia() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <rect x="3" y="3" width="18" height="18" rx="3" />
-      <circle cx="8.5" cy="8.5" r="1.5" />
-      <path d="M21 15l-5-5L5 21" />
-    </svg>
-  );
-}
-
-function IconMonitor() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <rect x="2" y="4" width="20" height="14" rx="2" />
-      <path d="M8 20h8" />
-      <path d="M12 18v2" />
-    </svg>
-  );
-}
-
-function IconTerminal() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <polyline points="4 17 10 11 4 5" />
-      <line x1="12" y1="19" x2="20" y2="19" />
-    </svg>
-  );
-}
-
-function IconMic() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
-      <path d="M19 10v2a7 7 0 01-14 0v-2" />
-      <line x1="12" y1="19" x2="12" y2="23" />
-    </svg>
-  );
-}
-
-function IconLayers() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M12 2L2 7l10 5 10-5-10-5z" />
-      <path d="M2 17l10 5 10-5" />
-      <path d="M2 12l10 5 10-5" />
-    </svg>
-  );
-}
-
-function IconPulse() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-    </svg>
-  );
-}
 
 function ToolSheetItem({
   action,
@@ -126,15 +63,15 @@ export function ZavorthControlToolSheet() {
         </button>
       </div>
       <div className="tool-sheet__grid" aria-label="Request tools">
-        <ToolSheetItem action="attach" icon={<IconAttach />}>
+        <ToolSheetItem action="attach" icon={<IconPaperclip />}>
           <strong>Files</strong>
           <small>Attach context to this request</small>
         </ToolSheetItem>
-        <ToolSheetItem action="media" icon={<IconMedia />}>
+        <ToolSheetItem action="media" icon={<IconVideo />}>
           <strong>Media</strong>
           <small>Add image, video, or audio</small>
         </ToolSheetItem>
-        <ToolSheetItem action="mcp" icon={<IconMonitor />}>
+        <ToolSheetItem action="mcp" icon={<IconDeviceTablet />}>
           <strong>Remote action</strong>
           <small>Prepare preview and approval</small>
         </ToolSheetItem>
@@ -147,10 +84,10 @@ export function ZavorthControlToolSheet() {
           <small>Explain command before running</small>
         </ToolSheetItem>
         <ToolSheetItem action="skills" icon={<IconStar />}>
-          <strong>Tools</strong>
+          <strong>IconTools</strong>
           <small>Select a capability</small>
         </ToolSheetItem>
-        <ToolSheetItem action="voice" icon={<IconMic />} wide>
+        <ToolSheetItem action="voice" icon={<IconMicrophone />} wide>
           <strong>Voice</strong>
           <small>Speak a task to Zavorth</small>
         </ToolSheetItem>
@@ -164,18 +101,18 @@ export function ZavorthControlCommandPalette() {
     <div id="cmd-palette">
       <div className="cmd-palette__input-frame">
         <IconSearch width={20} height={20} />
-        <input type="text" className="cmd-palette__input" placeholder="Search commands, agents, files..." id="cmd-input" />
+        <input type="text" className="cmd-palette__input" placeholder="IconSearch commands, agents, files..." id="cmd-input" />
       </div>
       <div className="cmd-palette__results">
         <div className="cmd-palette__group-label">Suggested Actions</div>
         <div className="cmd-palette__item selected">
-          <IconLayers /> Add New Agent
+          <IconLayersOff /> Add New Agent
         </div>
         <div className="cmd-palette__item">
-          <IconPulse /> Start Health Check
+          <IconActivity /> Start Health IconCheck
         </div>
         <div className="cmd-palette__item">
-          <IconSettings /> Open Settings
+          <IconSettings /> Open IconSettings
         </div>
       </div>
     </div>
@@ -323,13 +260,13 @@ export function ZavorthControlMobileDrawer() {
         <DrawerItem sector="nodes">Memory</DrawerItem>
         <DrawerItem sector="dreams">Learning</DrawerItem>
         <DrawerItem sector="canvas">Canvas</DrawerItem>
-        <DrawerItem sector="skills">Tools</DrawerItem>
+        <DrawerItem sector="skills">IconTools</DrawerItem>
         <DrawerItem sector="usage">Models</DrawerItem>
-        <DrawerItem sector="config">Settings</DrawerItem>
+        <DrawerItem sector="config">IconSettings</DrawerItem>
       </nav>
       <div className="mobile-drawer__footer">
         <button className="mobile-drawer__action" type="button" id="mobile-drawer-search">
-          Search
+          IconSearch
         </button>
         <span className="mobile-drawer__status">Ready</span>
       </div>

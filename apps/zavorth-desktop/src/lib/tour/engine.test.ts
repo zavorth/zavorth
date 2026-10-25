@@ -1,12 +1,9 @@
-/**
- * Test suite: Engine
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { collectTourTargets } from './collect-targets'
 import { runTourEngine, type TourDriver, type TourHolder } from './engine'
 
+/** A recording fake of the driver.js surface the engine touches. */
 function makeFactory(calls: string[]) {
   return (config?: object) => {
     const cfg = (config ?? {}) as {
@@ -26,6 +23,9 @@ function makeFactory(calls: string[]) {
     }
 
     const instance: TourDriver & { clickNext: () => void; clickPrev: () => void } = {
+      // Stands in for the popover's own Next/Prev buttons. driver.js runs a
+      // configured handler if one exists, otherwise its built-in advance —
+      // both end up entering the step, which is what must trigger the move.
       clickNext: () => (cfg.onNextClick ? cfg.onNextClick() : instance.moveNext()),
       clickPrev: () => (cfg.onPrevClick ? cfg.onPrevClick() : instance.movePrevious()),
       destroy() {
@@ -60,6 +60,7 @@ function makeFactory(calls: string[]) {
   }
 }
 
+/** A fake app: records where a tour sent it, and what it revealed. */
 function makeHost(startRoute = '/session-1') {
   let route = startRoute
   const panes: string[] = []
@@ -82,12 +83,14 @@ function seedDom() {
     <nav aria-label="Primary"><button id="send-btn" aria-label="Send message">Send</button></nav>
     <main><h1>Inbox</h1><div data-tour="composer">Composer</div><section><p>Positional only</p></section></main>
   `
+  // happy-dom lays nothing out — every rect is 0×0, which the collector's
+  // visibility filter (rightly) drops. Give elements a real-looking box.
   Element.prototype.getBoundingClientRect = () =>
     ({ bottom: 40, height: 32, left: 8, right: 128, top: 8, width: 120, x: 8, y: 8 }) as DOMRect
 }
 
 describe('collectTourTargets', () => {
-  it('reports resolving selectors, durable processes first', () => {
+  it('reports resolving selectors, durable handles first', () => {
     seedDom()
     const targets = collectTourTargets(document, 150)
 
@@ -99,6 +102,8 @@ describe('collectTourTargets', () => {
       expect(target.label).toBeTruthy()
     }
 
+    // Stable targets sort ahead of positional ones, so a caller taking the
+    // first N gets selectors that survive a re-render.
     const firstPositional = targets.findIndex(t => !t.stable)
 
     if (firstPositional !== -1) {
@@ -140,6 +145,7 @@ describe('runTourEngine', () => {
 
     expect(bad.success).toBe(false)
     expect(bad.error).toContain('#nope')
+    // The recovery hint points at the re-scan, not a dead end.
     expect(bad.hint).toContain('targets')
     expect(calls).toEqual([])
 
@@ -156,7 +162,7 @@ describe('runTourEngine', () => {
     expect(holder.driver).toBeDefined()
   })
 
-  it('start → next pages through and resets state after the last step', () => {
+  it('start → next pages through and cleans up after the last step', () => {
     seedDom()
     const calls: string[] = []
     const holder: TourHolder = {}
@@ -182,6 +188,7 @@ describe('runTourEngine', () => {
       success: true
     })
 
+    // Advancing past the last step ends the tour.
     expect(runTourEngine(factory, holder, { kind: 'next' }, collectTourTargets, document)).toMatchObject({
       done: true,
       success: true
@@ -217,7 +224,7 @@ describe('runTourEngine', () => {
     expect(result.error).not.toContain('#send-btn')
   })
 
-  it('interprets a malformed selector as unmatched instead of throwing', () => {
+  it('treats a malformed selector as unmatched instead of throwing', () => {
     seedDom()
     const result = runTourEngine(makeFactory([]), {}, { kind: 'show', selector: '<<<' }, collectTourTargets, document)
 
@@ -235,6 +242,9 @@ describe('runTourEngine', () => {
   })
 
   it('is self-contained source (injectable into a guest page)', () => {
+    // The preview surface stringifies these functions into a webview. Any
+    // captured import/closure reference would throw there — the source must
+    // reference nothing but its own parameters and page globals.
     for (const source of [runTourEngine.toString(), collectTourTargets.toString()]) {
       expect(source).not.toContain('__vite')
       expect(source).not.toContain('import(')
@@ -265,6 +275,8 @@ describe('tours that move the app', () => {
       app.host
     )
 
+    // The engine moves the app itself, before driver.js sees the step — and
+    // exactly once per step, not once here and once from a driver hook.
     expect(app.panes).toEqual(['sessions'])
     expect(app.route()).toBe('/session-1')
 
@@ -273,6 +285,12 @@ describe('tours that move the app', () => {
   })
 
   it('moves the app however the step is reached', () => {
+    // The class of bug this pins: the move used to live on the paths (the API,
+    // then the buttons), so whichever path wasn't wired advanced the text while
+    // the app stayed put — and the step waited forever for an element on a page
+    // it never opened. It now hangs off the step's own onHighlightStarted, the
+    // one hook driver fires for every path, so a custom or agent-authored tour
+    // behaves the same whether the user clicks Next, presses →, or code calls it.
     seedDom()
 
     for (const advance of ['api', 'button', 'driver'] as const) {
@@ -295,8 +313,10 @@ describe('tours that move the app', () => {
       if (advance === 'api') {
         runTourEngine(factory, holder, { kind: 'next' }, collectTourTargets, document, undefined, app.host)
       } else if (advance === 'button') {
+        // The popover's own Next button — driver's handler, not ours.
         ;(holder.driver as unknown as { clickNext: () => void }).clickNext()
       } else {
+        // Arrow keys and any other internal advance land here.
         holder.driver?.moveNext()
       }
 
@@ -304,7 +324,7 @@ describe('tours that move the app', () => {
     }
   })
 
-  it('resolves to where it started, however the tour ends', () => {
+  it('returns to where it started, however the tour ends', () => {
     seedDom()
 
     for (const end of ['lastStep', 'dismissed'] as const) {
@@ -323,6 +343,7 @@ describe('tours that move the app', () => {
 
       expect(app.route()).toBe('/artifacts')
 
+      // 'next' past the last step vs. an Esc/✕ dismissal both destroy the tour.
       if (end === 'lastStep') {
         runTourEngine(makeFactory([]), holder, { kind: 'next' }, collectTourTargets, document, undefined, app.host)
       } else {
@@ -330,6 +351,7 @@ describe('tours that move the app', () => {
       }
 
       expect(app.route(), end).toBe('/session-1')
+      // Nothing lingers: the slot is empty and the tour owns no other state.
       expect(holder.driver, end).toBeUndefined()
     }
   })
@@ -357,6 +379,9 @@ describe('tours that move the app', () => {
     seedDom()
     const app = makeHost()
 
+    // #not-mounted-yet does not exist at start time — it appears after the
+    // navigation. Neither the navigating step NOR the steps after it may fail
+    // selector pre-validation, and each must carry a wait.
     const result = runTourEngine(
       makeFactory([]),
       {},
@@ -394,6 +419,12 @@ describe('tours that move the app', () => {
   })
 
   it('survives the surface re-rendering underneath it', async () => {
+    // The bug this pins: sitting idle on a page whose data polls/refetches used
+    // to kill the tour. driver.js holds the highlighted node by REFERENCE, so
+    // when React swapped it for an equivalent one, driver kept measuring a
+    // detached node (rect all zeros) and the spotlight vanished — looking like
+    // the tour closed itself while the user did nothing. Any list that refetches
+    // hits this, so it matters for curated and agent-authored tours alike.
     seedDom()
     const calls: string[] = []
     const holder: TourHolder = {}
@@ -410,6 +441,7 @@ describe('tours that move the app', () => {
 
     const drivesBefore = calls.filter(c => c.startsWith('drive:')).length
 
+    // Simulate a refetch: the old node is replaced by an equivalent new one.
     const old = document.querySelector('#send-btn')!
 
     old.classList.add('driver-active-element')
@@ -419,6 +451,7 @@ describe('tours that move the app', () => {
     old.replaceWith(fresh)
     fresh.classList.remove('driver-active-element')
 
+    // MutationObserver callbacks are microtask-scheduled, then rAF-coalesced.
     await new Promise(resolve => setTimeout(resolve, 50))
 
     expect(calls.filter(c => c.startsWith('drive:')).length).toBeGreaterThan(drivesBefore)
@@ -448,6 +481,7 @@ describe('tours that move the app', () => {
     node.replaceWith(node.cloneNode(true))
     await new Promise(resolve => setTimeout(resolve, 50))
 
+    // No re-drive attempts once it's over.
     expect(calls.length).toBe(after)
   })
 })

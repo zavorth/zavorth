@@ -161,18 +161,4 @@ export const dict = {
   "ui.toolErrorCard.copyError": "複製錯誤",
   "ui.message.duration.seconds": "{{count}}秒",
   "ui.message.duration.minutesSeconds": "{{minutes}}分 {{seconds}}秒",
-  "ui.inlineSandbox.initializing": "正在初始化元件環境...",
-  "ui.inlineSandbox.loadingComponents": "正在載入視覺元件...",
-  "ui.inlineSandbox.preparingView": "正在準備動態互動檢視...",
-  "ui.inlineSandbox.defaultTitle": "動態元件",
-  "ui.inlineSandbox.copied": "已複製",
-  "ui.inlineSandbox.copyCode": "複製程式碼",
-  "ui.inlineSandbox.pinned": "已固定",
-  "ui.inlineSandbox.pin": "固定到儀表板",
-  "ui.dashboard.title": "儀表板",
-  "ui.dashboard.pinnedCount": "已固定 {{count}} 個元件",
-  "ui.dashboard.refresh": "重新整理",
-  "ui.dashboard.emptyTitle": "尚無固定的元件",
-  "ui.dashboard.emptyDescription": "從聊天中固定元件即可在此檢視。",
-  "ui.dashboard.unpin": "取消固定"
 } satisfies Partial<Record<Keys, string>>

@@ -12,7 +12,7 @@ const rules = [
     label: 'Public Adoption Pilot files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/PublicAdoptionPilotLoopService.ts',
+      'src/domain/execution/infrastructure/agent/PublicAdoptionPilotLoopService.ts',
       'src/presentation/cli//ZavorthCliPublicAdoptionPilotLoopRenderer.ts',
       'tests/runtime/agent/PublicAdoptionPilotLoopService.test.ts',
       'tests/runtime/agent/AgentRunServicePublicAdoptionPilotLoop.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'public-adoption-pilot-loop-contract',
     label: 'Public Adoption Pilot Loop contract exists',
     target: 'PublicAdoptionPilotLoopService links feedback product loop and PilotLoopService without implicit collection',
-    files: ['src/runtime/agent/PublicAdoptionPilotLoopService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/PublicAdoptionPilotLoopService.ts'],
     needles: [
       'PUBLIC_ADOPTION_PILOT_LOOP_CONTRACT_VERSION',
       '2026-05-04.adoption-pilot',

@@ -110,26 +110,6 @@ function previewTitle(tabId: string): string {
     return target.label || 'Preview'
   }
 
-  if (target.kind === 'widget') {
-    return target.label || 'Widget'
-  }
-
-  if (target.kind === 'studio') {
-    return 'Zavorth Studio'
-  }
-
-  if (target.kind === 'bot') {
-    return target.label || 'Bot Persona'
-  }
-
-  if (target.kind === 'capability') {
-    return target.label || 'Capability'
-  }
-
-  if (target.kind === 'tokenomics') {
-    return target.label || 'Tokenomics'
-  }
-
   const value = target.label || target.path || target.source || target.url
   const tail = value.split(/[\\/]/).filter(Boolean).at(-1)
 
@@ -181,26 +161,6 @@ function PreviewTabLead({ tabId }: { tabId: string }) {
 
   if (target.kind === 'artifact') {
     return <ToolIcon className="opacity-70" name="sparkle" size="0.6875rem" />
-  }
-
-  if (target.kind === 'widget') {
-    return <ToolIcon className="opacity-70" name="symbol-misc" size="0.6875rem" />
-  }
-
-  if (target.kind === 'studio') {
-    return <ToolIcon className="opacity-70" name="layout" size="0.6875rem" />
-  }
-
-  if (target.kind === 'bot') {
-    return <ToolIcon className="opacity-70" name="robot" size="0.6875rem" />
-  }
-
-  if (target.kind === 'capability') {
-    return <ToolIcon className="opacity-70" name="tools" size="0.6875rem" />
-  }
-
-  if (target.kind === 'tokenomics') {
-    return <ToolIcon className="opacity-70" name="graph" size="0.6875rem" />
   }
 
   if (target.kind === 'url') {

@@ -1,70 +1,88 @@
+// Clipboard keybindings for the GUI terminal.
+//
+// xterm renders to a canvas, so its selection is not a DOM selection and the
+// platform's own copy command has nothing to grab. Two mechanisms fix that:
+// this key map (explicit chords) and `mirrorSelection` below (which hands the
+// selection to the OS through xterm's hidden helper textarea, so the Edit menu,
+// ⌘C on macOS — swallowed by the menu before the renderer sees it — and the
+// right-click menu all work).
+//
+// The chords follow VS Code (terminal.clipboard.contribution.ts): ⌘C/⌘V on
+// macOS, Ctrl+Shift+C/V elsewhere, plus plain Ctrl+C as copy ONLY when text is
+// selected — the "intelligent Ctrl-C" of Windows Terminal and Tabby. With no
+// selection Ctrl+C stays SIGINT, so interrupting a process never breaks.
+
 export type TerminalClipboardIntent = 'copy' | 'paste' | null
 
 export function terminalClipboardIntent(
-  keyboardEvent: KeyboardEvent,
+  event: KeyboardEvent,
   { hasSelection, isMac }: { hasSelection: boolean; isMac: boolean }
 ): TerminalClipboardIntent {
-  if (keyboardEvent.type !== 'keydown' || keyboardEvent.altKey) {
+  if (event.type !== 'keydown' || event.altKey) {
     return null
   }
 
-  const normalizedKey = keyboardEvent.key.toLowerCase()
+  const key = event.key.toLowerCase()
 
   if (isMac) {
-    if (!keyboardEvent.metaKey || keyboardEvent.ctrlKey || keyboardEvent.shiftKey) {
+    if (!event.metaKey || event.ctrlKey || event.shiftKey) {
       return null
     }
 
-    return normalizedKey === 'c'
-      ? (hasSelection ? 'copy' : null)
-      : normalizedKey === 'v'
-        ? 'paste'
-        : null
+    // ⌘C with nothing selected falls through to the shell (⌘ isn't a terminal
+    // modifier, so it's a no-op there rather than a lost keystroke).
+    return key === 'c' ? (hasSelection ? 'copy' : null) : key === 'v' ? 'paste' : null
   }
 
-  if (!keyboardEvent.ctrlKey || keyboardEvent.metaKey) {
+  if (!event.ctrlKey || event.metaKey) {
     return null
   }
 
-  if (keyboardEvent.shiftKey) {
-    return normalizedKey === 'c'
-      ? (hasSelection ? 'copy' : null)
-      : normalizedKey === 'v'
-        ? 'paste'
-        : null
+  if (event.shiftKey) {
+    return key === 'c' ? (hasSelection ? 'copy' : null) : key === 'v' ? 'paste' : null
   }
 
-  return normalizedKey === 'c' && hasSelection ? 'copy' : null
+  // Bare Ctrl+C: copy only when there's a selection to copy, else SIGINT.
+  return key === 'c' && hasSelection ? 'copy' : null
 }
 
-export function mirrorSelection(hostElement: HTMLElement, selectedText: string): void {
-  const hiddenTextarea = hostElement.querySelector<HTMLTextAreaElement>('.xterm-helper-textarea')
+// Hand the terminal's selection to the OS by mirroring it into xterm's hidden
+// helper textarea (the same trick xterm uses for Linux middle-click paste,
+// CoreBrowserTerminal.ts:531). Without it `webContents.copy()` — what the Edit
+// menu, ⌘C, and the right-click Copy item all call — finds no DOM selection and
+// copies nothing.
+//
+// `textarea.select()` replaces the document's live range. Only claim it while
+// the terminal owns focus AND nothing outside the terminal is highlighted —
+// otherwise a leftover terminal scrap wins ⌘C over text the user just
+// selected in chat. The terminal's own ⌘C key handler still copies via
+// writeClipboardText when focus is on the canvas path.
+export function mirrorSelection(host: HTMLElement, text: string) {
+  const textarea = host.querySelector<HTMLTextAreaElement>('.xterm-helper-textarea')
 
-  if (!hiddenTextarea) {
+  if (!textarea) {
     return
   }
 
-  if (!selectedText) {
-    hiddenTextarea.value = ''
+  if (!text) {
+    textarea.value = ''
+
     return
   }
 
-  hiddenTextarea.value = selectedText
+  textarea.value = text
 
-  if (!hostElement.contains(document.activeElement)) {
+  if (!host.contains(document.activeElement)) {
     return
   }
 
-  const activeWindowSelection = window.getSelection()
-  const hasExternalSelection =
-    activeWindowSelection &&
-    !activeWindowSelection.isCollapsed &&
-    activeWindowSelection.anchorNode != null &&
-    !hostElement.contains(activeWindowSelection.anchorNode)
+  const live = window.getSelection()
 
-  if (hasExternalSelection) {
+  const foreign = live && !live.isCollapsed && live.anchorNode != null && !host.contains(live.anchorNode)
+
+  if (foreign) {
     return
   }
 
-  hiddenTextarea.select()
+  textarea.select()
 }

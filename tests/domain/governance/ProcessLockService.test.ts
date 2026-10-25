@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ProcessLockService } from '../../../src/domain/governance/application/services/ProcessLockService';
+import { ProcessLockService } from '../../src/services/ProcessLockService';
 
 describe('ProcessLockService', () => {
   it('recreates a missing lock file while the owner is still active', () => {

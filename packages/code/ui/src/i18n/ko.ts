@@ -157,18 +157,4 @@ export const dict = {
   "ui.toolErrorCard.copyError": "오류 복사",
   "ui.message.duration.seconds": "{{count}}초",
   "ui.message.duration.minutesSeconds": "{{minutes}}분 {{seconds}}초",
-  "ui.inlineSandbox.initializing": "위젯 환경을 초기화하는 중...",
-  "ui.inlineSandbox.loadingComponents": "시각적 구성 요소를 불러오는 중...",
-  "ui.inlineSandbox.preparingView": "동적 인터랙티브 보기를 준비하는 중...",
-  "ui.inlineSandbox.defaultTitle": "동적 위젯",
-  "ui.inlineSandbox.copied": "복사됨",
-  "ui.inlineSandbox.copyCode": "코드 복사",
-  "ui.inlineSandbox.pinned": "고정됨",
-  "ui.inlineSandbox.pin": "대시보드에 고정",
-  "ui.dashboard.title": "대시보드",
-  "ui.dashboard.pinnedCount": "고정된 위젯 {{count}}개",
-  "ui.dashboard.refresh": "새로고침",
-  "ui.dashboard.emptyTitle": "아직 고정된 위젯이 없습니다",
-  "ui.dashboard.emptyDescription": "채팅에서 위젯을 고정하면 여기에 표시됩니다.",
-  "ui.dashboard.unpin": "고정 해제"
 }

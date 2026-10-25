@@ -38,7 +38,6 @@ import {
   globalContainedSessionRegistry,
 } from '../../../security/sentinel/ContainedSessionRegistry.js';
 import { maskContainedText } from '../../../security/sentinel/ContainedReadFilter.js';
-import { defaultTierGuard, type TierGuardLike } from '../../../security/SecurityTierGuard.js';
 
 export {
   isSelfHealableErrorText,
@@ -60,7 +59,6 @@ type ToolExecutorRuntime = {
   planResourceBoundsGate?: ToolPlanResourceBoundsGate | null;
   riskSignalCombiner?: DeterministicRiskSignalCombiner | null;
   containment?: ContainedSessionRegistry | null;
-  tierGuard?: TierGuardLike;
 };
 
 /**
@@ -83,7 +81,6 @@ export class ToolExecutor {
   private readonly planResourceBoundsGate: ToolPlanResourceBoundsGate;
   private readonly riskSignalCombiner: DeterministicRiskSignalCombiner;
   private readonly containment: ContainedSessionRegistry;
-  private tierGuard: TierGuardLike;
   private lastContinuityEnvelope: OperatorContinuityEnvelope | null = null;
 
   constructor(
@@ -113,13 +110,6 @@ export class ToolExecutor {
     this.planResourceBoundsGate = runtime.planResourceBoundsGate || new ToolPlanResourceBoundsGate();
     this.riskSignalCombiner = runtime.riskSignalCombiner || new DeterministicRiskSignalCombiner();
     this.containment = runtime.containment || globalContainedSessionRegistry;
-    // Fail closed by default. Bootstrap replaces this with the gateway-owned
-    // guard so tool execution and terminal execution share one tier authority.
-    this.tierGuard = runtime.tierGuard || defaultTierGuard;
-  }
-
-  public setTierGuard(tierGuard: TierGuardLike): void {
-    this.tierGuard = tierGuard;
   }
 
   public getToolCircuitBreaker(): ToolExecutionCircuitBreaker {
@@ -251,25 +241,6 @@ export class ToolExecutor {
         },
       });
       throw new Error(`Tool "${toolName}" not found in the registry.`);
-    }
-
-    const modeBlockReason = this.tierGuard.getToolBlockReason(toolName, input);
-    if (modeBlockReason) {
-      continuity = this.finalizeBlockedContinuity(continuity, {
-        action: 'deny',
-        allowed: false,
-        rule: 'MODE_INSUFFICIENT',
-        reasons: [modeBlockReason],
-        summary: modeBlockReason,
-      });
-      this.lastContinuityEnvelope = continuity;
-      this.logRepo.log('warn', 'ToolExecutor', `Operational mode blocked "${toolName}": ${modeBlockReason}`);
-      await this.recordTelemetry(traceId, 'tool.failed', 'mode_insufficient', {
-        toolName,
-        argKeys,
-        operatorContinuity: this.continuityKernel.toPublicView(continuity),
-      });
-      throw new Error(modeBlockReason);
     }
 
     // Tool-loop governance (H1/H2): evaluateCall runs on the hot pre-flight

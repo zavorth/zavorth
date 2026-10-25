@@ -71,11 +71,11 @@ export class SwarmTreeRenderer {
 
   private static getRoleIcon(role: string): string {
     const r = role.toLowerCase();
-    if (r.includes('architect') || r.includes('planner')) return '🧑‍✈️';
-    if (r.includes('coder') || r.includes('implementation') || r.includes('engineer')) return '🔨';
-    if (r.includes('quality') || r.includes('auditor') || r.includes('qa') || r.includes('test')) return '🧪';
-    if (r.includes('security') || r.includes('guardian') || r.includes('guard')) return '🛡️';
-    if (r.includes('doc') || r.includes('writer')) return '📄';
-    return '🐝';
+    if (r.includes('architect') || r.includes('planner')) return 'pilot';
+    if (r.includes('coder') || r.includes('implementation') || r.includes('engineer')) return 'build';
+    if (r.includes('quality') || r.includes('auditor') || r.includes('qa') || r.includes('test')) return 'test';
+    if (r.includes('security') || r.includes('guardian') || r.includes('guard')) return 'shield';
+    if (r.includes('doc') || r.includes('writer')) return 'file';
+    return 'bee';
   }
 }

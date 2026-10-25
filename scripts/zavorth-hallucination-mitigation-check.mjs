@@ -6,7 +6,7 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 const checks = [
   {
-    file: 'src/contracts/ZavorthHallucinationMitigationContract.ts',
+    file: 'src/contracts/native/ZavorthHallucinationMitigationContract.ts',
     markers: [
       'zavorth-hallucination-mitigation.v1',
       'ZavorthHallucinationMitigationReview',

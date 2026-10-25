@@ -59,7 +59,7 @@ export const dict = {
   "ui.sessionTurn.status.makingEdits": "Pravljenje izmjena",
   "ui.sessionTurn.status.runningCommands": "Pokretanje komandi",
   "ui.sessionTurn.status.thinking": "Razmišljanje",
-  "ui.sessionTurn.status.thinkingWithTopic": "Razmišljanje - {{topic}}",
+  "ui.sessionTurn.status.thinkingWithTopic": "Razmišljanje ? {{topic}}",
   "ui.sessionTurn.status.gatheringThoughts": "Sređivanje misli",
   "ui.sessionTurn.status.consideringNextSteps": "Razmatranje sljedećih koraka",
 
@@ -161,18 +161,4 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Kopiraj grešku",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
-  "ui.inlineSandbox.initializing": "Inicijalizacija okruženja widgeta...",
-  "ui.inlineSandbox.loadingComponents": "Učitavanje vizuelnih komponenti...",
-  "ui.inlineSandbox.preparingView": "Priprema dinamičkog interaktivnog prikaza...",
-  "ui.inlineSandbox.defaultTitle": "Dinamički widget",
-  "ui.inlineSandbox.copied": "Kopirano",
-  "ui.inlineSandbox.copyCode": "Kopiraj kod",
-  "ui.inlineSandbox.pinned": "Prikvačeno",
-  "ui.inlineSandbox.pin": "Prikvači na kontrolnu ploču",
-  "ui.dashboard.title": "Kontrolna ploča",
-  "ui.dashboard.pinnedCount": "{{count}} prikvačenih widgeta",
-  "ui.dashboard.refresh": "Osvježi",
-  "ui.dashboard.emptyTitle": "Još nema prikvačenih widgeta",
-  "ui.dashboard.emptyDescription": "Prikvačite widgete iz chata da biste ih vidjeli ovdje.",
-  "ui.dashboard.unpin": "Otkači"
 } satisfies Partial<Record<Keys, string>>

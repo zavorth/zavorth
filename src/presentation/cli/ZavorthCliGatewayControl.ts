@@ -266,7 +266,7 @@ export function formatGatewayControlProviders(payload: Record<string, unknown>):
     ].join(' | ');
   });
   if (payload.showAll !== true) {
-    lines.push('\n💡 Showing live ready and configured routes. Use --all to list all available providers.');
+    lines.push('\nShowing live ready and configured routes. Use --all to list all available providers.');
   }
   return lines;
 }

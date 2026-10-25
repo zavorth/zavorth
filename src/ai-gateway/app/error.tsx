@@ -1,11 +1,13 @@
 "use client";
 
 /**
- * Server Error Page — P-1
+ * IconServer Error Page — P-1
  *
  * Per-page error boundary for unrecoverable errors within the
  * zavorthControl layout. Falls back to global-error.tsx if this fails.
  */
+
+import { IconSettings } from "@tabler/icons-react";
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -20,10 +22,10 @@ export default function Error({ error, reset }: ErrorProps) {
       aria-live="assertive"
     >
       <div className="text-[64px] mb-4" aria-hidden="true">
-        🔧
+        <IconSettings className="error-icon" />
       </div>
       <h1 className="text-[28px] font-bold mb-2 text-[var(--color-text-main)]">
-        Internal Server Error
+        Internal IconServer Error
       </h1>
       <p className="text-[15px] text-[var(--color-text-muted)] max-w-[400px] leading-relaxed mb-2">
         Something went wrong while processing your request. Our team has been notified and is

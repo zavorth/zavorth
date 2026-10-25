@@ -4,7 +4,7 @@ import {
   readNumberArg,
   readOptionalNumberArg,
 } from './lib/capability-autopilot-script-utils.js';
-import { CapabilityAutopilotReleaseCandidateGateService } from '../src/services/CapabilityAutopilotReleaseCandidateGateService.js';
+import { CapabilityAutopilotReleaseCandidateGateService } from '../src/domain/governance/infrastructure/release/CapabilityAutopilotReleaseCandidateGateService.js';
 import type { CapabilityAutopilotBetaFieldTrialSnapshot } from '../src/services/CapabilityAutopilotBetaFieldTrialLoopService.js';
 
 const argv = process.argv.slice(2);

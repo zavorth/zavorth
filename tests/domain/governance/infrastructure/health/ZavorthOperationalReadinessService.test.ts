@@ -7,10 +7,7 @@ import { ZavorthOperationalReadinessService } from '../../../../../src/domain/go
 
 describe('ZavorthOperationalReadinessService', () => {
   it('certifies the native control-plane domains without secrets or network calls', () => {
-    // The service certifies the REAL project tree (src/presentation/cli,
-    // src/gateways, src/domain/...); the suite's home moved deep into the
-    // tests tree, so the project root is five levels up.
-    const projectRoot = resolve(__dirname, '..', '..', '..', '..', '..');
+    const projectRoot = resolve(__dirname, '..', '..');
     const snapshot = new ZavorthOperationalReadinessService({
       now: () => new Date('2026-05-23T12:00:00.000Z'),
     }).buildSnapshot(projectRoot);

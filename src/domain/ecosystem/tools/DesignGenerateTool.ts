@@ -5,7 +5,6 @@ import {
   type DesignGenerateInput,
   type DesignGenerationResult,
 } from '../../../services/design/DesignGenerationService.js';
-import { loadDesignReference } from '../../../services/design/DesignReferenceLoader.js';
 
 export class DesignGenerateTool extends BaseTool {
   public readonly name = 'zavorth_design_generate';
@@ -38,11 +37,6 @@ export class DesignGenerateTool extends BaseTool {
         enum: ['html-tailwind', 'react', 'svg'],
         description: 'Target rendering framework for the generated artifact.',
       },
-      reference_path: {
-        type: 'string',
-        description:
-          'Optional local path to a reference image (.png, .jpg, .jpeg, .webp) the generated prototype must reproduce. Use when the user provides a mock, screenshot or wireframe.',
-      },
     },
     required: ['prompt'],
   };
@@ -65,9 +59,6 @@ export class DesignGenerateTool extends BaseTool {
     const title = typeof args.title === 'string' && args.title.trim() ? args.title.trim() : undefined;
     const designMode = args.design_mode === 'review' || args.design_mode === 'publish' ? args.design_mode : 'draft';
     const framework = args.framework === 'react' || args.framework === 'svg' ? args.framework : 'html-tailwind';
-    const reference = await loadDesignReference({
-      referencePath: typeof args.reference_path === 'string' ? args.reference_path : null,
-    });
 
     const input: DesignGenerateInput = {
       prompt,
@@ -75,7 +66,6 @@ export class DesignGenerateTool extends BaseTool {
       title,
       designMode,
       framework,
-      reference,
     };
 
     const result = await this.service.generate(input);
@@ -91,7 +81,6 @@ export class DesignGenerateTool extends BaseTool {
       `- **Attempt Round**: \`${result.round}\``,
       `- **Attempt ID**: \`${result.attemptId}\``,
       `- **Preview URL**: ${result.previewUrl ? `[Open Preview](${result.previewUrl})` : '*(Preview server offline or pending registration)*'}`,
-      `- **Reference**: ${input.reference ? `\`${input.reference.mimeType}\`${input.reference.label ? ` — ${input.reference.label}` : ''}` : '*(text brief only)*'}`,
       `- **Tokens**: ${result.usage.totalTokens ?? 'N/A'} (Prompt: ${result.usage.promptTokens ?? 'N/A'}, Completion: ${result.usage.completionTokens ?? 'N/A'})`,
       `- **Estimated Cost**: ${costDisplay}`,
       `- **Files Generated**: ${result.files.map((file) => `\`${file.path}\``).join(', ')}`,

@@ -19,41 +19,40 @@ import { PanelEmpty } from '../overlays/panel'
 
 import { type ForeignImportResult, type ForeignPage, type ForeignPreview, foreignRequest } from './api'
 
-export interface SessionImportViewProps {
-  readonly owner: SessionOwnerRoute
-  readonly onClose: () => void
-  readonly onOpenSession: (id: string) => void
+interface SessionImportViewProps {
+  owner: SessionOwnerRoute
+  onClose: () => void
+  onOpenSession: (id: string) => void
 }
 
 export function SessionImportView({ owner, onClose, onOpenSession }: SessionImportViewProps) {
   const { t, locale } = useI18n()
   const copy = t.sessionImport
   const queryClient = useQueryClient()
-  const [sourceType, setSourceType] = useState<'all' | 'claude' | 'codex'>('all')
-  const [searchFilter, setSearchFilter] = useState('')
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
-  const [isImportPending, setIsImportPending] = useState(false)
-  const [errorMessage, setErrorMessage] = useState('')
-  const lifetimeController = useRef<AbortController | null>(null)
-
-  // eslint-disable-next-line no-restricted-syntax -- lifecycle abort handle
+  const [source, setSource] = useState<'all' | 'claude' | 'codex'>('all')
+  const [search, setSearch] = useState('')
+  const [selected, setSelected] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const lifetime = useRef<AbortController | null>(null)
+  // eslint-disable-next-line no-restricted-syntax -- lifetime cancellation, not a mirrored reactive value
   useEffect(() => {
     const controller = new AbortController()
-    lifetimeController.current = controller
+    lifetime.current = controller
+
     return () => controller.abort()
   }, [])
+  const scope = [owner.connectionId, owner.profile]
 
-  const routeScope = [owner.connectionId, owner.profile]
-
-  const foreignSessionsQuery = useInfiniteQuery({
-    queryKey: ['foreign-sessions', ...routeScope, sourceType],
+  const sessions = useInfiniteQuery({
+    queryKey: ['foreign-sessions', ...scope, source],
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) =>
       foreignRequest<ForeignPage>(
         owner,
         'list',
         {
-          source: sourceType === 'all' ? null : sourceType,
+          source: source === 'all' ? null : source,
           offset: pageParam
         },
         signal
@@ -62,59 +61,51 @@ export function SessionImportView({ owner, onClose, onOpenSession }: SessionImpo
     retry: false
   })
 
-  const aggregatedRows = [
-    ...new Map(
-      (foreignSessionsQuery.data?.pages.flatMap(page => page.sessions) ?? []).map(row => [row.id, row])
-    ).values()
+  const rows = [
+    ...new Map((sessions.data?.pages.flatMap(page => page.sessions) ?? []).map(row => [row.id, row])).values()
   ]
 
-  const filteredVisibleRows = aggregatedRows.filter(row =>
-    `${row.title} ${row.cwd ?? ''} ${row.excerpt}`.toLocaleLowerCase().includes(searchFilter.toLocaleLowerCase())
+  const visible = rows.filter(row =>
+    `${row.title} ${row.cwd ?? ''} ${row.excerpt}`.toLocaleLowerCase().includes(search.toLocaleLowerCase())
   )
 
-  const currentlySelectedRow = aggregatedRows.find(row => row.id === activeSessionId)
+  const current = rows.find(row => row.id === selected)
 
-  const previewQuery = useQuery({
-    queryKey: ['foreign-preview', ...routeScope, activeSessionId],
-    queryFn: ({ signal }) => foreignRequest<ForeignPreview>(owner, 'preview', { id: activeSessionId }, signal),
-    enabled: Boolean(currentlySelectedRow),
+  const preview = useQuery({
+    queryKey: ['foreign-preview', ...scope, selected],
+    queryFn: ({ signal }) => foreignRequest<ForeignPreview>(owner, 'preview', { id: selected }, signal),
+    enabled: Boolean(current),
     retry: false
   })
 
-  const targetHostName = foreignSessionsQuery.data?.pages[0]?.host
-  const totalUnreadableCount =
-    foreignSessionsQuery.data?.pages.reduce((sum, page) => sum + page.unreadable, 0) ?? 0
+  const host = sessions.data?.pages[0]?.host
+  const unreadable = sessions.data?.pages.reduce((sum, page) => sum + page.unreadable, 0) ?? 0
 
-  async function executeSessionImport() {
-    if (!currentlySelectedRow || isImportPending) {
+  async function continueSession() {
+    if (!current || pending) {
       return
     }
 
-    const abortSignal = lifetimeController.current?.signal
-    setIsImportPending(true)
-    setErrorMessage('')
+    const signal = lifetime.current?.signal
+    setPending(true)
+    setError('')
 
     try {
-      const result = await foreignRequest<ForeignImportResult>(
-        owner,
-        'import',
-        { id: currentlySelectedRow.id },
-        abortSignal
-      )
+      const result = await foreignRequest<ForeignImportResult>(owner, 'import', { id: current.id }, signal)
       setSessionOwnerHint(result.session_id, owner)
-      void queryClient.invalidateQueries({ queryKey: ['foreign-preview', ...routeScope] })
+      void queryClient.invalidateQueries({ queryKey: ['foreign-preview', ...scope] })
       void queryClient.invalidateQueries({ queryKey: ['sessions'] })
 
-      if (!abortSignal?.aborted) {
+      if (!signal?.aborted) {
         onOpenSession(result.session_id)
       }
     } catch (cause) {
-      if (!abortSignal?.aborted) {
-        setErrorMessage(cause instanceof Error ? cause.message : copy.importError)
+      if (!signal?.aborted) {
+        setError(cause instanceof Error ? cause.message : copy.importError)
       }
     } finally {
-      if (!abortSignal?.aborted) {
-        setIsImportPending(false)
+      if (!signal?.aborted) {
+        setPending(false)
       }
     }
   }
@@ -126,11 +117,12 @@ export function SessionImportView({ owner, onClose, onOpenSession }: SessionImpo
       titlebarActions={
         <Button
           aria-label={t.common.refresh}
-          disabled={foreignSessionsQuery.isFetching}
+          disabled={sessions.isFetching}
           onClick={() => {
-            void foreignSessionsQuery.refetch()
-            if (currentlySelectedRow) {
-              void previewQuery.refetch()
+            void sessions.refetch()
+
+            if (current) {
+              void preview.refetch()
             }
           }}
           size="icon-titlebar"
@@ -147,7 +139,7 @@ export function SessionImportView({ owner, onClose, onOpenSession }: SessionImpo
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-(--ui-text-secondary)">
             <span className="inline-flex items-center gap-2">
               <Codicon name="device-desktop" />
-              {copy.readingFrom} {targetHostName ?? copy.connectedComputer}
+              {copy.readingFrom} {host ?? copy.connectedComputer}
             </span>
             <span className="inline-flex items-center gap-2">
               <Codicon name="account" />
@@ -159,79 +151,74 @@ export function SessionImportView({ owner, onClose, onOpenSession }: SessionImpo
           <aside
             className={cn(
               'flex min-h-0 flex-col bg-(--ui-sidebar-surface-background)',
-              activeSessionId && 'max-[760px]:hidden'
+              selected && 'max-[760px]:hidden'
             )}
           >
             <div className="flex flex-col gap-5 px-6 pb-4 pt-6">
               <SegmentedControl
-                onChange={val => {
-                  setSourceType(val)
-                  setActiveSessionId(null)
-                  setErrorMessage('')
+                onChange={value => {
+                  setSource(value)
+                  setSelected(null)
+                  setError('')
                 }}
                 options={[
                   { id: 'all', label: copy.all },
                   { id: 'claude', label: 'Claude Code' },
                   { id: 'codex', label: 'Codex' }
                 ]}
-                value={sourceType}
+                value={source}
               />
-              {aggregatedRows.length > 0 && (
+              {rows.length > 0 && (
                 <SearchField
                   aria-label={copy.search}
                   containerClassName="opacity-100"
-                  onChange={setSearchFilter}
+                  onChange={setSearch}
                   placeholder={copy.search}
-                  value={searchFilter}
+                  value={search}
                 />
               )}
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-5">
-              {foreignSessionsQuery.isPending && <Loader className="mx-auto my-12" label={copy.scanning} />}
-              {foreignSessionsQuery.isError && (
+              {sessions.isPending && <Loader className="mx-auto my-12" label={copy.scanning} />}
+              {sessions.isError && (
                 <ErrorState className="p-5" description={copy.scanHelp} title={copy.scanError}>
-                  <Button onClick={() => void foreignSessionsQuery.refetch()} variant="secondary">
+                  <Button onClick={() => void sessions.refetch()} variant="secondary">
                     {t.common.retry}
                   </Button>
                 </ErrorState>
               )}
-              {!foreignSessionsQuery.isPending &&
-                !foreignSessionsQuery.isError &&
-                filteredVisibleRows.length === 0 && (
-                  <div className="p-5">
-                    <EmptyState
-                      description={searchFilter ? copy.searchHelp : copy.emptyHelp}
-                      title={searchFilter ? copy.noMatches : copy.empty}
-                    />
-                  </div>
-                )}
-              {filteredVisibleRows.map((row, index) => {
-                const formattedDate = new Date(row.mtime * 1000).toLocaleDateString(locale, {
+              {!sessions.isPending && !sessions.isError && visible.length === 0 && (
+                <div className="p-5">
+                  <EmptyState
+                    description={search ? copy.searchHelp : copy.emptyHelp}
+                    title={search ? copy.noMatches : copy.empty}
+                  />
+                </div>
+              )}
+              {visible.map((row, index) => {
+                const date = new Date(row.mtime * 1000).toLocaleDateString(locale, {
                   month: 'short',
                   day: 'numeric'
                 })
 
-                const prevRow = filteredVisibleRows[index - 1]
-                const isNewDateHeaderNeeded =
-                  !prevRow ||
-                  new Date(prevRow.mtime * 1000).toDateString() !== new Date(row.mtime * 1000).toDateString()
+                const previous = visible[index - 1]
+
+                const newDate =
+                  !previous ||
+                  new Date(previous.mtime * 1000).toDateString() !== new Date(row.mtime * 1000).toDateString()
 
                 return (
                   <div key={row.id}>
-                    {isNewDateHeaderNeeded && (
-                      <p className="px-3 pb-2 pt-5 text-xs font-medium text-(--ui-text-secondary)">
-                        {formattedDate}
-                      </p>
-                    )}
+                    {newDate && <p className="px-3 pb-2 pt-5 text-xs font-medium text-(--ui-text-secondary)">{date}</p>}
                     <button
-                      aria-pressed={activeSessionId === row.id}
+                      aria-pressed={selected === row.id}
                       className={cn(
                         'w-full cursor-pointer rounded-md px-3 py-4 text-start transition-colors hover:bg-(--chrome-action-hover) focus-visible:outline-2 focus-visible:outline-(--ui-accent)',
-                        activeSessionId === row.id && 'bg-(--chrome-action-hover)'
+                        selected === row.id && 'bg-(--chrome-action-hover)'
                       )}
                       onClick={() => {
-                        setActiveSessionId(row.id)
-                        setErrorMessage('')
+                        setSelected(row.id)
+                        setError('')
                       }}
                       type="button"
                     >
@@ -252,14 +239,12 @@ export function SessionImportView({ owner, onClose, onOpenSession }: SessionImpo
                   </div>
                 )
               })}
-              {totalUnreadableCount > 0 && (
-                <p className="px-3 py-4 text-xs text-(--ui-text-secondary)">{copy.skipped}</p>
-              )}
-              {foreignSessionsQuery.hasNextPage && (
+              {unreadable > 0 && <p className="px-3 py-4 text-xs text-(--ui-text-secondary)">{copy.skipped}</p>}
+              {sessions.hasNextPage && (
                 <div className="flex justify-center pt-4">
                   <Button
-                    disabled={foreignSessionsQuery.isFetchingNextPage}
-                    onClick={() => void foreignSessionsQuery.fetchNextPage()}
+                    disabled={sessions.isFetchingNextPage}
+                    onClick={() => void sessions.fetchNextPage()}
                     variant="text"
                   >
                     {copy.more}
@@ -268,46 +253,40 @@ export function SessionImportView({ owner, onClose, onOpenSession }: SessionImpo
               )}
             </div>
           </aside>
-          <main className={cn('flex min-h-0 min-w-0 flex-col', !activeSessionId && 'max-[760px]:hidden')}>
-            {!currentlySelectedRow ? (
+          <main className={cn('flex min-h-0 min-w-0 flex-col', !selected && 'max-[760px]:hidden')}>
+            {!current ? (
               <PanelEmpty description={copy.chooseHelp} icon="comment-discussion" title={copy.choose} />
             ) : (
               <>
                 <div className="px-8 pb-5 pt-6">
                   <div className="mb-4 hidden max-[760px]:block">
-                    <Button onClick={() => setActiveSessionId(null)} variant="text">
+                    <Button onClick={() => setSelected(null)} variant="text">
                       {t.common.back}
                     </Button>
                   </div>
-                  <h2 className="text-xl font-medium leading-7 tracking-tight">{currentlySelectedRow.title}</h2>
+                  <h2 className="text-xl font-medium leading-7 tracking-tight">{current.title}</h2>
                   <p className="mt-2 text-xs text-(--ui-text-secondary)">
-                    {currentlySelectedRow.label} · {currentlySelectedRow.turn_count} {copy.messages}
+                    {current.label} · {current.turn_count} {copy.messages}
                   </p>
                 </div>
-                <div
-                  aria-live="polite"
-                  className="min-h-0 flex-1 overflow-y-auto px-8 pb-8"
-                  key={currentlySelectedRow.id}
-                >
-                  {previewQuery.isPending && (
-                    <Loader className="mx-auto my-12" label={copy.previewLoading} />
-                  )}
-                  {previewQuery.isError && (
+                <div aria-live="polite" className="min-h-0 flex-1 overflow-y-auto px-8 pb-8" key={current.id}>
+                  {preview.isPending && <Loader className="mx-auto my-12" label={copy.previewLoading} />}
+                  {preview.isError && (
                     <ErrorState description={copy.previewHelp} title={copy.previewError}>
-                      <Button onClick={() => void previewQuery.refetch()} variant="secondary">
+                      <Button onClick={() => void preview.refetch()} variant="secondary">
                         {t.common.retry}
                       </Button>
                     </ErrorState>
                   )}
-                  {previewQuery.data && (
+                  {preview.data && (
                     <div className="max-w-prose space-y-7">
-                      {previewQuery.data.truncated && (
+                      {preview.data.truncated && (
                         <p className="text-xs text-(--ui-text-secondary)">{copy.previewLimit}</p>
                       )}
-                      {previewQuery.data.messages.map((message, index) => (
+                      {preview.data.messages.map((message, index) => (
                         <article className="min-w-0" key={index}>
                           <p className="mb-2 text-xs font-semibold text-(--ui-text-secondary)">
-                            {message.role === 'user' ? copy.you : currentlySelectedRow.label}
+                            {message.role === 'user' ? copy.you : current.label}
                           </p>
                           <div className="text-sm leading-6 wrap-anywhere">
                             <MarkdownTextContent isRunning={false} previewOnly text={message.content} />
@@ -319,22 +298,15 @@ export function SessionImportView({ owner, onClose, onOpenSession }: SessionImpo
                 </div>
                 <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-(--ui-stroke-tertiary) px-8 py-5">
                   <p className="max-w-xs text-xs leading-5 text-(--ui-text-secondary)">
-                    {previewQuery.data?.already_imported ? copy.snapshot : copy.copyNotice}
+                    {preview.data?.already_imported ? copy.snapshot : copy.copyNotice}
                   </p>
-                  <Button
-                    disabled={isImportPending || !previewQuery.data || previewQuery.isError}
-                    onClick={() => void executeSessionImport()}
-                  >
-                    {isImportPending
-                      ? copy.importing
-                      : previewQuery.data?.already_imported
-                        ? copy.open
-                        : copy.continue}
+                  <Button disabled={pending || !preview.data || preview.isError} onClick={() => void continueSession()}>
+                    {pending ? copy.importing : preview.data?.already_imported ? copy.open : copy.continue}
                     <Codicon name="arrow-right" />
                   </Button>
-                  {errorMessage && (
+                  {error && (
                     <div className="w-full text-sm text-destructive" role="alert">
-                      {copy.importError} {errorMessage}
+                      {copy.importError} {error}
                     </div>
                   )}
                 </footer>

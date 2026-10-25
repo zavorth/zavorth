@@ -93,7 +93,7 @@ describe('WorkspaceRuntimeReadinessCard UX Smoke', () => {
     const { container } = render(<WorkspaceRuntimeReadinessCard readiness={readiness} />);
     // Component's own redaction regex should have stripped the sk-... pattern
     expect(container.textContent).not.toContain(SMOKE_MARKER);
-    expect(container.textContent).toContain('[REDACTED_SECRET]');
+    expect(container.textContent).toContain('[redacted-secret]');
   });
 
   it('renders readiness flags Provider / Model / Autonomy / Policy', () => {
@@ -211,7 +211,7 @@ describe('WorkspacePolicyPreview UX Smoke', () => {
     };
     const { container } = render(<WorkspacePolicyPreview preview={preview} />);
     // The smoke marker must not appear — component strips sk-... pattern first,
-    // producing [REDACTED_SECRET]; the full token is sanitized regardless of order.
+    // producing [redacted-secret]; the full token is sanitized regardless of order.
     expect(container.textContent).not.toContain(SMOKE_MARKER);
     expect(container.textContent).not.toContain('sk-');
   });

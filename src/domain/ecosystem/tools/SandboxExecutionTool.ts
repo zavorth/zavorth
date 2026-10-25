@@ -84,13 +84,6 @@ export class SandboxExecutionTool extends BaseTool {
           'local-jail prioritizes a lightweight runtime, container requires Docker+gVisor, microvm requires Firecracker MicroVM.',
         enum: ['auto', 'wasm', 'local-jail', 'container', 'microvm'],
       },
-      mold: {
-        type: 'string',
-        description:
-          'P8/S8: a sandbox mold chosen through sandbox_select (e.g. "sandbox.docker"). When present, the '
-          + 'selection is re-validated through the SelectionPlane/GrantKernel gates and the run executes '
-          + 'on the chosen mold; a not-ready mold fails closed with the governed provisioning fix.',
-      },
       export_name: {
         type: 'string',
         description: 'Wasm module export name to call when language=wasm.',
@@ -124,35 +117,8 @@ export class SandboxExecutionTool extends BaseTool {
   public async execute(args: Record<string, unknown>): Promise<string> {
     const language = String(args.language || '').trim().toLowerCase() as SandboxToolLanguage;
     const code = String(args.code || '');
-    let preferredLevel = String(args.security_level || 'auto') as SandboxToolSecurityLevel;
+    const preferredLevel = String(args.security_level || 'auto') as SandboxToolSecurityLevel;
     const timeoutMs = Number(args.timeout_ms || 15_000);
-
-    // P8/S8 — LLM-decide-o-sandbox: a mold chosen through sandbox_select
-    // re-validates through the gates and overrides the security level; a
-    // not-ready mold fails closed with the governed fix (S7 provisioning).
-    const moldId = typeof args.mold === 'string' ? args.mold.trim() : '';
-    if (moldId) {
-      try {
-        const { getSandboxMoldSelectionService } = await import('../selection/SandboxMoldSelectionService.js');
-        const prepared = getSandboxMoldSelectionService().select({
-          moldId,
-          language: language === 'wasm' ? 'wasm' : (language as 'javascript' | 'python' | 'shell'),
-          sessionTrustLevel: 'workspace_write',
-        });
-        if (!prepared.ready) {
-          return JSON.stringify({
-            ok: false,
-            blocked: true,
-            reason: `mold "${prepared.moldId}" is not ready: ${prepared.detail}`,
-            governedFix: prepared.governedFix ?? null,
-          });
-        }
-        preferredLevel = prepared.securityLevel as SandboxToolSecurityLevel;
-      } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        return JSON.stringify({ ok: false, blocked: true, blockedBy: message });
-      }
-    }
 
     if (language === 'wasm') {
       return this.executeWasmModule(code, args, preferredLevel, timeoutMs);
@@ -229,12 +195,10 @@ export class SandboxExecutionTool extends BaseTool {
     throw new Error(
       policy.allowFallback === true
         ? 'Execution blocked: policy requires MicroVM (Firecracker) isolation with container fallback authorized, ' +
-          'but Docker+gVisor is unavailable on this host as well. Governed fix: propose the container box through ' +
-          'system_config (subsystem "sandbox", operation "provision") and install Firecracker for the MicroVM tier.'
+          'but Docker+gVisor is unavailable on this host as well. Install Firecracker or configure Docker with gVisor.'
         : 'Execution blocked: policy requires MicroVM (Firecracker) isolation and the container downgrade is blocked ' +
           'by default (allowFallback not declared). Install Firecracker, or authorize the fallback explicitly via ' +
-          'ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK. The container box itself can be provisioned at runtime through ' +
-          'system_config (subsystem "sandbox").',
+          'ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK.',
     );
   }
 
@@ -243,10 +207,7 @@ export class SandboxExecutionTool extends BaseTool {
     if (!dockerStatus.daemonReachable && !dockerStatus.canRun) {
       throw new Error(
         `Sandbox blocked: policy required a Docker container (gVisor), ` +
-        `but the strong runtime is not ready on this host. Detail: ${dockerStatus.detail} ` +
-        `Governed fix: ask the operator to approve provisioning via system_config ` +
-        `(subsystem "sandbox", operation "provision", language "${language}") — the box is pulled, ` +
-        `probed and receipted at runtime, no manual installation.`,
+        `but the strong runtime is not ready on this host. Detail: ${dockerStatus.detail}`,
       );
     }
     return this.dockerSandbox;

@@ -24,7 +24,7 @@ if (failed.length > 0) process.exitCode = 1;
 
 function ruleFilesExist() {
   const files = [
-    'src/services/ZavorthAgentSkillCapabilityCertificationService.ts',
+    'devtools/services/ZavorthAgentSkillCapabilityCertificationService.ts',
     'src/contracts/ZavorthAgentPracticalityCompletionContract.ts',
     'src/services/ZavorthAgentPracticalityCompletionService.ts',
     'scripts/zavorth-agent-skill-capability-certification.ts',

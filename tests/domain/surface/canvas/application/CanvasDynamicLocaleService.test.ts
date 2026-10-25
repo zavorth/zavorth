@@ -19,8 +19,8 @@ import type {
   CanvasLocaleTranslationResult,
   ICanvasLocaleTranslationPort,
 } from '../../../../../src/domain/surface/canvas/application/services/CanvasDynamicLocaleService.js';
-import { resolveCanvasLocaleFromCatalog } from '../../../../../src/presentation/surface/canvas/canvasLocaleCatalog.js';
-import type { CanvasLocaleStrings } from '../../../../../src/presentation/surface/canvas/localeStrings.js';
+import { resolveCanvasLocaleFromCatalog } from '../../../../../src/domain/surface/canvas/presentation/canvasLocaleCatalog.js';
+import type { CanvasLocaleStrings } from '../../../../../src/domain/surface/canvas/presentation/localeStrings.js';
 
 const EN = resolveCanvasLocaleFromCatalog('en');
 

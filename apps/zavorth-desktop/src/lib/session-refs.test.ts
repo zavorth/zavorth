@@ -1,7 +1,3 @@
-/**
- * Test suite: SessionRefs
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { preprocessMarkdown } from './markdown-preprocess'
@@ -23,7 +19,7 @@ describe('parseSessionRefValue', () => {
     })
   })
 
-  it('interprets bare values as session ids', () => {
+  it('treats bare values as session ids', () => {
     expect(parseSessionRefValue('20260101_abc123')).toEqual({ sessionId: '20260101_abc123' })
   })
 })
@@ -66,7 +62,7 @@ describe('session markdown hrefs', () => {
     expect(sessionRefFromMarkdownHref(href)).toBe('work/20260101_abc123')
   })
 
-  it('disregards hrefs that are not session fragments', () => {
+  it('ignores hrefs that are not session fragments', () => {
     expect(sessionRefFromMarkdownHref('#preview/foo')).toBeNull()
     expect(sessionRefFromMarkdownHref('https://example.com')).toBeNull()
     expect(sessionRefFromMarkdownHref(undefined)).toBeNull()
@@ -102,6 +98,9 @@ describe('linkifySessionRefs', () => {
   })
 })
 
+// The agent-authored path: assistant markdown runs through preprocessMarkdown
+// before Streamdown, so a bare ref must survive as a link — and must NOT be
+// rewritten inside code, where it is being discussed rather than referenced.
 describe('preprocessMarkdown session refs', () => {
   it('linkifies a ref in prose', () => {
     expect(preprocessMarkdown('Context is in @session:work/20260101_abc123 there.')).toContain(

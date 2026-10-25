@@ -8,25 +8,25 @@ const asJson = process.argv.includes('--json');
 
 const rules = [
   ruleFilesExist({
-    id: 'satellite-device-live-plane-files',
+    id: 'web-remote-device-live-plane-files',
     label: 'Satellite/device live plane files exist',
     target: 'Contract, services, host capability execution, tests, docs, scripts, SDK barrels and package scripts are present',
     files: [
       'src/contracts/SatelliteDeviceLivePlaneContract.ts',
       'src/contracts/NodeMeshContract.ts',
-      'src/services/SatelliteDeviceLivePlaneService.ts',
+      'src/services/WebRemoteDeviceLivePlaneService.ts',
       'src/services/SatelliteDeviceLiveService.ts',
       'src/services/NodePairingService.ts',
       'src/services/NodeHeartbeatService.ts',
       'src/services/NodeInvokeService.ts',
       'src/services/NodeHostCapabilityService.ts',
       'src/domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityHostSurfaceService.ts',
-      'tests/services/SatelliteDeviceLivePlaneService.test.ts',
-      'scripts/satellite-device-live-plane.ts',
-      'scripts/satellite-device-live-plane-check.mjs',
+      'tests/services/WebRemoteDeviceLivePlaneService.test.ts',
+      'scripts/web-remote-device-live-plane.ts',
+      'scripts/web-remote-device-live-plane-check.mjs',
       'docs/README.md',
       'src/sdk/contracts.ts',
-      'src/sdk/index.ts',
+      'src/sdk/public.ts',
       'package.json',
     ],
   }),
@@ -37,7 +37,7 @@ const rules = [
     files: ['src/contracts/SatelliteDeviceLivePlaneContract.ts'],
     needles: [
       'ZAVORTH_SATELLITE_DEVICE_LIVE_PLANE_CONTRACT_VERSION',
-      '2026-05-05.live-gate-11',
+      '2026-05-05.live-checkpoint-11',
       'device-pair',
       'phone-control',
       'bonjour',
@@ -132,7 +132,7 @@ const rules = [
     id: 'satellite-device-readiness',
     label: 'Live readiness promotes device.invoke',
     target: 'device.invoke is partial-live with Intent model1 gates',
-    files: ['src/services/LiveReadinessService.ts'],
+    files: ['src/domain/governance/infrastructure/health/LiveReadinessService.ts'],
     needles: [
       'device.invoke',
       'Intent model1 - Satellite and Device Live Activation',
@@ -143,7 +143,7 @@ const rules = [
     id: 'satellite-device-normalization',
     label: 'Capability normalization points at Satellite service',
     target: 'device.invoke maps to Satellite live contracts and receipts',
-    files: ['src/services/CapabilityNormalizationService.ts'],
+    files: ['src/services/CapabilityNormalizationCatalog.ts'],
     needles: [
       'device.invoke',
       'src/services/SatelliteDeviceLiveService.ts',
@@ -154,7 +154,7 @@ const rules = [
     id: 'satellite-device-tests',
     label: 'Tests prove Intent model1 behavior',
     target: 'Tests cover snapshot, live paired phone proof, sensitive approval, offline queue and explicit native decisions',
-    files: ['tests/services/SatelliteDeviceLivePlaneService.test.ts'],
+    files: ['tests/services/WebRemoteDeviceLivePlaneService.test.ts'],
     needles: [
       'closes Intent model1 Satellite and device gates',
       'pairs a browser phone and invokes camera, location and confirmation',
@@ -169,9 +169,9 @@ const rules = [
     target: 'Intent model1 can be run through package scripts',
     files: ['package.json'],
     needles: [
-      'satellite-device-live-plane',
-      'satellite-device-live-plane:check',
-      'qa:satellite-device-live-plane',
+      'web-remote-device-live-plane',
+      'web-remote-device-live-plane:check',
+      'qa:web-remote-device-live-plane',
     ],
   }),
   ruleContainsAll({
@@ -180,16 +180,16 @@ const rules = [
     target: 'Intent model1 contracts can be imported from SDK contract barrel',
     files: ['src/sdk/contracts.ts'],
     needles: [
-      'SatelliteDeviceLivePlane',
+      'SatelliteDeviceLivePlaneContract',
     ],
   }),
   ruleContainsAll({
     id: 'satellite-device-sdk-services',
     label: 'SDK exposes Intent model1 services',
     target: 'Intent model1 services can be imported from SDK index',
-    files: ['src/sdk/index.ts'],
+    files: ['src/sdk/public.ts'],
     needles: [
-      'SatelliteDeviceLivePlaneService',
+      'WebRemoteDeviceLivePlaneService',
       'SatelliteDeviceLiveService',
     ],
   }),
@@ -228,10 +228,10 @@ const snapshot = {
 if (asJson) {
   console.log(JSON.stringify(snapshot, null, 2));
 } else {
-  console.log('[satellite-device-live-plane] checking Intent model1');
+  console.log('[web-remote-device-live-plane] checking Intent model1');
   for (const rule of rules) {
     const marker = rule.status === 'passed' ? 'ok' : 'fail';
-    console.log(`[satellite-device-live-plane] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
+    console.log(`[web-remote-device-live-plane] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
     for (const detail of rule.details.slice(0, 8)) {
       console.log(`  - ${detail}`);
     }

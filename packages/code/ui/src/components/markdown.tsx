@@ -3,9 +3,9 @@ import { useI18n } from "../context/i18n"
 import DOMPurify from "dompurify"
 import morphdom from "morphdom"
 import { checksum } from "@zavorth/shared/util/encode"
-import { isServer, render } from "solid-js/web"
+import { ComponentProps, createEffect, createResource, createSignal, onCleanup, splitProps } from "solid-js"
+import { isServer } from "solid-js/web"
 import { stream } from "./markdown-stream"
-import { MermaidRenderer } from "./mermaid-renderer"
 
 type Entry = {
   hash: string
@@ -55,7 +55,7 @@ function escape(text: string) {
 }
 
 function fallback(markdown: string) {
-  return escape(markdown).replace(/\r\n?/g, "\n").replace(/\n/g, "<br>")
+  return escape(markdown).replace(/\r\n.../g, "\n").replace(/\n/g, "<br>")
 }
 
 type CopyLabels = {
@@ -66,7 +66,7 @@ type CopyLabels = {
 const urlPattern = /^https?:\/\/[^\s<>()`"']+$/
 
 function codeUrl(text: string) {
-  const href = text.trim().replace(/[),.;!?]+$/, "")
+  const href = text.trim().replace(/[),.;!...]+$/, "")
   if (!urlPattern.test(href)) return
   try {
     const url = new URL(href)
@@ -173,161 +173,16 @@ function markCodeLinks(root: HTMLDivElement) {
   }
 }
 
-function tableToCsv(table: HTMLTableElement): string {
-  const rows = Array.from(table.querySelectorAll("tr"))
-  return rows
-    .map((row) => {
-      const cells = Array.from(row.querySelectorAll("th, td"))
-      return cells
-        .map((cell) => {
-          const text = (cell.textContent ?? "").trim().replace(/"/g, '""')
-          return text.includes(",") || text.includes("\n") || text.includes('"') ? `"${text}"` : text
-        })
-        .join(",")
-    })
-    .join("\n")
-}
-
-function tableToMarkdown(table: HTMLTableElement): string {
-  const rows = Array.from(table.querySelectorAll("tr"))
-  if (rows.length === 0) return ""
-  const matrix: string[][] = rows.map((row) =>
-    Array.from(row.querySelectorAll("th, td")).map((c) => (c.textContent ?? "").trim().replace(/\|/g, "\\|"))
-  )
-  const colCount = Math.max(...matrix.map((r) => r.length))
-  const lines: string[] = []
-
-  if (matrix.length > 0) {
-    const header = matrix[0]
-    while (header.length < colCount) header.push("")
-    lines.push(`| ${header.join(" | ")} |`)
-    lines.push(`| ${header.map(() => "---").join(" | ")} |`)
-
-    for (let i = 1; i < matrix.length; i++) {
-      const r = matrix[i]
-      while (r.length < colCount) r.push("")
-      lines.push(`| ${r.join(" | ")} |`)
-    }
-  }
-  return lines.join("\n")
-}
-
-function sortTableByColumn(table: HTMLTableElement, colIndex: number, asc: boolean) {
-  const tbody = table.querySelector("tbody") ?? table
-  const rows = Array.from(tbody.querySelectorAll("tr"))
-  const dataRows = rows.filter((r) => r.querySelector("td") !== null)
-
-  dataRows.sort((rowA, rowB) => {
-    const cellA = (rowA.children[colIndex]?.textContent ?? "").trim()
-    const cellB = (rowB.children[colIndex]?.textContent ?? "").trim()
-    const numA = Number(cellA)
-    const numB = Number(cellB)
-
-    if (!isNaN(numA) && !isNaN(numB) && cellA !== "" && cellB !== "") {
-      return asc ? numA - numB : numB - numA
-    }
-    return asc ? cellA.localeCompare(cellB) : cellB.localeCompare(cellA)
-  })
-
-  for (const r of dataRows) {
-    tbody.appendChild(r)
-  }
-}
-
-function decorateTables(root: HTMLDivElement) {
-  const tables = Array.from(root.querySelectorAll("table"))
-  for (const table of tables) {
-    if (table.parentElement?.classList.contains("zv-glass-table-wrapper")) continue
-
-    const wrapper = document.createElement("div")
-    wrapper.className = "zv-glass-table-wrapper"
-    wrapper.setAttribute("data-component", "markdown-table-wrapper")
-
-    const actions = document.createElement("div")
-    actions.className = "zv-glass-table-actions"
-
-    const copyCsvBtn = document.createElement("button")
-    copyCsvBtn.type = "button"
-    copyCsvBtn.className = "zv-glass-table-pill"
-    copyCsvBtn.setAttribute("data-action", "copy-table-csv")
-    copyCsvBtn.textContent = "Copy CSV"
-
-    const copyMdBtn = document.createElement("button")
-    copyMdBtn.type = "button"
-    copyMdBtn.className = "zv-glass-table-pill"
-    copyMdBtn.setAttribute("data-action", "copy-table-md")
-    copyMdBtn.textContent = "Copy Markdown"
-
-    actions.appendChild(copyCsvBtn)
-    actions.appendChild(copyMdBtn)
-
-    table.parentElement?.replaceChild(wrapper, table)
-    wrapper.appendChild(actions)
-    wrapper.appendChild(table)
-
-    const thElements = Array.from(table.querySelectorAll("th"))
-    for (const th of thElements) {
-      if (!th.querySelector(".zv-sort-indicator")) {
-        const indicator = document.createElement("span")
-        indicator.className = "zv-sort-indicator"
-        indicator.textContent = "⇅"
-        th.appendChild(indicator)
-      }
-    }
-  }
-}
-
-function decorateMermaid(root: HTMLDivElement) {
-  const blocks = Array.from(root.querySelectorAll("pre"))
-  for (const block of blocks) {
-    const code = block.querySelector("code")
-    const text = code?.textContent?.trim() || ""
-    const isMermaid =
-      code?.classList.contains("language-mermaid") ||
-      code?.getAttribute("data-language") === "mermaid" ||
-      text.startsWith("graph ") ||
-      text.startsWith("flowchart ") ||
-      text.startsWith("sequenceDiagram") ||
-      text.startsWith("classDiagram") ||
-      text.startsWith("stateDiagram") ||
-      text.startsWith("erDiagram") ||
-      text.startsWith("xychart-beta")
-
-    if (isMermaid && text) {
-      const container = document.createElement("div")
-      container.setAttribute("data-component", "mermaid-wrapper")
-      container.setAttribute("data-code", text)
-      block.replaceWith(container)
-    }
-  }
-}
-
 function decorate(root: HTMLDivElement, labels: CopyLabels) {
-  decorateMermaid(root)
   const blocks = Array.from(root.querySelectorAll("pre"))
   for (const block of blocks) {
     ensureCodeWrapper(block, labels)
   }
   markCodeLinks(root)
-  decorateTables(root)
-}
-
-function mountMermaidContainers(root: HTMLDivElement, cleanups: Array<() => void>) {
-  const containers = Array.from(
-    root.querySelectorAll<HTMLDivElement>('[data-component="mermaid-wrapper"]:not([data-mounted="true"])'),
-  )
-  for (const container of containers) {
-    const code = container.getAttribute("data-code") || ""
-    if (code) {
-      container.setAttribute("data-mounted", "true")
-      const dispose = render(() => <MermaidRenderer code={code} />, container)
-      cleanups.push(dispose)
-    }
-  }
 }
 
 function setupCodeCopy(root: HTMLDivElement, getLabels: () => CopyLabels) {
-  const timeouts = new Map<HTMLElement, ReturnType<typeof setTimeout>>()
+  const timeouts = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>()
 
   const updateLabel = (button: HTMLButtonElement) => {
     const labels = getLabels()
@@ -339,61 +194,6 @@ function setupCodeCopy(root: HTMLDivElement, getLabels: () => CopyLabels) {
     const target = event.target
     if (!(target instanceof Element)) return
 
-    // Table column header sort click
-    const th = target.closest("th")
-    if (th) {
-      const table = th.closest("table")
-      const headerRow = th.parentElement
-      if (table && headerRow) {
-        const colIdx = Array.from(headerRow.children).indexOf(th)
-        if (colIdx >= 0) {
-          const currentSort = th.getAttribute("data-sort") || "none"
-          const nextSort = currentSort === "asc" ? "desc" : "asc"
-          sortTableByColumn(table, colIdx, nextSort === "asc")
-          headerRow.querySelectorAll("th").forEach((otherTh) => {
-            otherTh.removeAttribute("data-sort")
-            const ind = otherTh.querySelector(".zv-sort-indicator")
-            if (ind) ind.textContent = "⇅"
-          })
-          th.setAttribute("data-sort", nextSort)
-          const indicator = th.querySelector(".zv-sort-indicator")
-          if (indicator) indicator.textContent = nextSort === "asc" ? "▲" : "▼"
-        }
-      }
-      return
-    }
-
-    // Table Copy CSV click
-    const copyCsvBtn = target.closest('[data-action="copy-table-csv"]')
-    if (copyCsvBtn instanceof HTMLButtonElement) {
-      const table = copyCsvBtn.closest(".zv-glass-table-wrapper")?.querySelector("table")
-      if (table && navigator?.clipboard) {
-        await navigator.clipboard.writeText(tableToCsv(table))
-        const orig = copyCsvBtn.textContent
-        copyCsvBtn.textContent = "Copied CSV!"
-        const existing = timeouts.get(copyCsvBtn)
-        if (existing) clearTimeout(existing)
-        timeouts.set(copyCsvBtn, setTimeout(() => { copyCsvBtn.textContent = orig }, 2000))
-      }
-      return
-    }
-
-    // Table Copy Markdown click
-    const copyMdBtn = target.closest('[data-action="copy-table-md"]')
-    if (copyMdBtn instanceof HTMLButtonElement) {
-      const table = copyMdBtn.closest(".zv-glass-table-wrapper")?.querySelector("table")
-      if (table && navigator?.clipboard) {
-        await navigator.clipboard.writeText(tableToMarkdown(table))
-        const orig = copyMdBtn.textContent
-        copyMdBtn.textContent = "Copied Markdown!"
-        const existing = timeouts.get(copyMdBtn)
-        if (existing) clearTimeout(existing)
-        timeouts.set(copyMdBtn, setTimeout(() => { copyMdBtn.textContent = orig }, 2000))
-      }
-      return
-    }
-
-    // Code block copy button click
     const button = target.closest('[data-slot="markdown-copy-button"]')
     if (!(button instanceof HTMLButtonElement)) return
     const code = button.closest('[data-component="markdown-code"]')?.querySelector("code")
@@ -486,7 +286,6 @@ export function Markdown(
   )
 
   let copyCleanup: (() => void) | undefined
-  const mermaidCleanups: Array<() => void> = []
 
   createEffect(() => {
     const container = root()
@@ -524,8 +323,6 @@ export function Markdown(
       },
     })
 
-    mountMermaidContainers(container, mermaidCleanups)
-
     if (!copyCleanup)
       copyCleanup = setupCodeCopy(container, () => ({
         copy: i18n.t("ui.message.copy"),
@@ -535,13 +332,9 @@ export function Markdown(
 
   onCleanup(() => {
     if (copyCleanup) copyCleanup()
-    for (const dispose of mermaidCleanups) {
-      dispose()
-    }
   })
 
   return (
-
     <div
       data-component="markdown"
       classList={{

@@ -19,10 +19,9 @@ describe("extractTitlesFromLearning", () => {
 
 ### Discovered
 
-- title one
-  Why: ...
-
-- title two
+? title one
+  Why: ?
+? title two
 
 ### Dead ends
 `
@@ -35,7 +34,7 @@ describe("extractTitlesFromLearning", () => {
 
 ### Discovered
 
-- only title
+? only title
 `
     expect(extractTitlesFromLearning(body)).toEqual(["only title"])
   })
@@ -44,11 +43,10 @@ describe("extractTitlesFromLearning", () => {
     const body = `Topic: foo
 
 ### Dead ends
-- failed approach
+? failed approach
 `
     expect(extractTitlesFromLearning(body)).toEqual([])
   })
-
 
   test("returns [] for empty body", () => {
     expect(extractTitlesFromLearning("")).toEqual([])

@@ -1,7 +1,3 @@
-/**
- * Test suite: OnboardingRecommendationsRunbook
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, expect, it } from 'vitest'
 
 import { buildFirstTaskRunbook } from '@/components/onboarding-chat/setup-profile'

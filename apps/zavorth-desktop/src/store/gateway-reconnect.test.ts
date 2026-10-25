@@ -1,7 +1,3 @@
-/**
- * Test suite: GatewayReconnect
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { reconnectGateway, registerGatewayReconnect } from './gateway-reconnect'

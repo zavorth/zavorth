@@ -1,7 +1,3 @@
-/**
- * Test suite: McpSetupTool
- * Sovereign Zavorth Desktop Verification Contract
- */
 import type { ToolCallMessagePartProps } from '@assistant-ui/react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { atom } from 'nanostores'
@@ -70,6 +66,7 @@ function view(sessionId: string): SessionView {
   }
 }
 
+// The live gate (message still running) is assistant-ui state; the pending card renders below it.
 function renderTool(result?: ToolCallMessagePartProps['result']) {
   const Card = result === undefined ? McpSetupPending : McpSetupTool
 
@@ -89,7 +86,7 @@ afterEach(() => {
 })
 
 describe('the MCP setup card', () => {
-  it('displays one row per target with its verb, and Continue below', () => {
+  it('shows one row per target with its verb, and Continue below', () => {
     setConnectionRequest(REQUEST)
 
     renderTool()

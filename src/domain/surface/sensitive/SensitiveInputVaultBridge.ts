@@ -51,6 +51,6 @@ export class SensitiveInputVaultBridge {
 
   public static redactString(input: string, secretValue: string): string {
     if (!input || !secretValue) return input;
-    return input.replaceAll(secretValue, '[REDACTED_SECRET]');
+    return input.replaceAll(secretValue, '[redacted-secret]');
   }
 }

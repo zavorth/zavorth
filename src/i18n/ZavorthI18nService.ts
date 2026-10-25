@@ -15,6 +15,7 @@ import {
   createLegacyAwareLocalizationService,
   getLegacyEnglishNamespaces,
 } from '../services/localization/legacySupport.js';
+import { applyPersistedSectionOverlay } from '../services/localization/persistedSectionOverlay.js';
 
 const BASE: SupportedLocale = DEFAULT_LOCALE;
 
@@ -31,16 +32,33 @@ const BASE: SupportedLocale = DEFAULT_LOCALE;
 export class ZavorthI18nService {
   private locale: SupportedLocale = BASE;
   private readonly localization: ZavorthLocalizationService;
+  private readonly overlayOptions: { storageDir?: string };
 
   constructor(runtime: I18nRuntime = {}) {
     this.localization = createLegacyAwareLocalizationService();
     this.locale = normalizeLocale(
       runtime.config?.zavorthLocale || runtime.locale,
     );
+    this.overlayOptions = {};
+    this.applyPersistedTranslations(this.locale);
   }
 
   setLocale(locale: string): void {
     this.locale = normalizeLocale(locale);
+    this.applyPersistedTranslations(this.locale);
+  }
+
+  /**
+   * Layers the sections the translation pipeline persisted for this locale
+   * over the curated catalog. Curated copy always wins; the persisted
+   * translation only fills the paths the locale does not carry yet.
+   */
+  private applyPersistedTranslations(locale: string): void {
+    try {
+      applyPersistedSectionOverlay(this.localization, locale, this.overlayOptions);
+    } catch {
+      // A missing or unreadable overlay degrades to the curated catalog.
+    }
   }
 
   getLocale(): SupportedLocale {
@@ -77,18 +95,6 @@ export class ZavorthI18nService {
       result[s] = this.t(`${namespace}.${s}`, locale ? { locale } : {});
     }
     return result as T;
-  }
-
-  /**
-   * Raw namespace section for map-style consumers (e.g. the command intent
-   * vocabulary carried by the `native` section). No locale is privileged:
-   * the caller decides how to layer locales.
-   */
-  public getNamespaceSection(namespace: string, locale?: string): Record<string, string> | null {
-    const tag = this.toResolutionTag(locale ? normalizeLocale(locale) : this.locale);
-    const catalog = this.localization.getCatalog(tag) as unknown as Record<string, unknown>;
-    const section = catalog[namespace];
-    return section && typeof section === 'object' ? (section as Record<string, string>) : null;
   }
 
   has(key: string): boolean {

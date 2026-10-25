@@ -1,15 +1,15 @@
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import type { ProviderPlugin } from '../plugin/ProviderPluginSeam.js';
 
 const watsonxPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'watsonx',
-    description: 'IBM watsonx',
-    authType: 'api_key',
-    envVars: ['WATSONX_API_KEY', 'WATSONX_PROJECT_ID'],
+  metadata: {
+    id: 'watsonx',
+    label: 'IBM watsonx',
+    protocol: 'openai_compatible',
     baseUrl: 'https://us-south.ml.cloud.ibm.com/ml/v1',
+    credentialEnv: 'WATSONX_API_KEY',
     defaultModel: 'meta-llama/llama-3-70b-instruct',
   },
-  create: () => {
+  createProvider: () => {
     throw new Error(
       'IBM watsonx provider not yet implemented.'
     );

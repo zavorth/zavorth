@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react'
 
+// Measure the EXACT width of the native window-controls overlay (min/max/close)
+// straight from the browser, instead of a hardcoded reservation.
+//
+// When Electron's Window Controls Overlay is active (native Windows AND WSLg),
+// Chromium exposes `navigator.windowControlsOverlay`. Its getTitlebarAreaRect()
+// returns the draggable title-bar rect that EXCLUDES the controls, so the
+// controls' width on the right is `innerWidth - rect.right`. This is precise and
+// self-correcting across DPI / host themes / window states — no magic numbers,
+// and it sidesteps the WSLg-vs-Windows footprint guesswork.
+//
+// Returns null when WCO is unavailable (macOS, plain Linux, or before first
+// layout), so callers fall back to the static reservation from the main process.
+
 interface WindowControlsOverlayLike {
   visible: boolean
   getTitlebarAreaRect: () => DOMRect
@@ -7,43 +20,49 @@ interface WindowControlsOverlayLike {
   removeEventListener: (type: 'geometrychange', cb: () => void) => void
 }
 
-const resolveControlsOverlay = (): WindowControlsOverlayLike | null =>
+const overlay = () =>
   (navigator as Navigator & { windowControlsOverlay?: WindowControlsOverlayLike }).windowControlsOverlay ?? null
 
-function measureControlsOverlayWidth(wcoInstance: WindowControlsOverlayLike | null): number | null {
-  const boundingRectangle = wcoInstance?.visible ? wcoInstance.getTitlebarAreaRect() : null
+function measure(wco: WindowControlsOverlayLike | null): number | null {
+  const rect = wco?.visible ? wco.getTitlebarAreaRect() : null
 
-  if (!boundingRectangle?.width) {
+  // No overlay, or it isn't laid out yet.
+  if (!rect?.width) {
     return null
   }
 
-  const computedWidth = Math.round(window.innerWidth - boundingRectangle.right)
-  return computedWidth > 0 ? computedWidth : null
+  const width = Math.round(window.innerWidth - rect.right)
+
+  return width > 0 ? width : null
 }
 
+/**
+ * Live width (px) of the right-side native window-controls overlay, or null when
+ * the platform/build exposes no overlay (caller should use the static fallback).
+ */
 export function useWindowControlsOverlayWidth(): number | null {
-  const [controlsWidth, setControlsWidth] = useState<number | null>(() =>
-    measureControlsOverlayWidth(resolveControlsOverlay())
-  )
+  const [width, setWidth] = useState<number | null>(() => measure(overlay()))
 
   useEffect(() => {
-    const overlayInstance = resolveControlsOverlay()
+    const wco = overlay()
 
-    if (!overlayInstance) {
+    if (!wco) {
       return
     }
 
-    const handleGeometryUpdate = () => setControlsWidth(measureControlsOverlayWidth(overlayInstance))
+    const update = () => setWidth(measure(wco))
 
-    overlayInstance.addEventListener('geometrychange', handleGeometryUpdate)
-    window.addEventListener('resize', handleGeometryUpdate)
-    handleGeometryUpdate()
+    // Re-measure on overlay geometry changes (maximize/restore, DPI) and on
+    // window resize (innerWidth feeds the calc).
+    wco.addEventListener('geometrychange', update)
+    window.addEventListener('resize', update)
+    update()
 
     return () => {
-      overlayInstance.removeEventListener('geometrychange', handleGeometryUpdate)
-      window.removeEventListener('resize', handleGeometryUpdate)
+      wco.removeEventListener('geometrychange', update)
+      window.removeEventListener('resize', update)
     }
   }, [])
 
-  return controlsWidth
+  return width
 }

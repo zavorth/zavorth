@@ -1,98 +1,113 @@
-function hasPercentageUnit(value: string | null): boolean {
-  return Boolean(value?.trim().endsWith('%'))
+// Rasterise an SVG string to PNG and copy it to the clipboard. Self-contained
+// SVGs only (inline styles) — mermaid output qualifies. Falls back to copying
+// the SVG markup as text where image clipboard writes aren't permitted.
+
+// Mermaid emits width="100%" plus a viewBox. That percentage is not an
+// intrinsic size: the zoom overlay's shrink-to-fit grid can collapse it, and
+// parseFloat("100%") makes a 100px PNG. Replace percentage attrs with the
+// viewBox pixels; leave explicit pixel attrs alone. No-op when nothing to do.
+function isPercentLength(raw: string | null): boolean {
+  return Boolean(raw?.trim().endsWith('%'))
 }
 
-function extractViewBoxDimensions(rootElement: Element): { height: number; width: number } | null {
-  const [, , vbWidth, vbHeight] = (rootElement.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number)
-  return vbWidth > 0 && vbHeight > 0 ? { height: vbHeight, width: vbWidth } : null
+function viewBoxSize(el: Element): { height: number; width: number } | null {
+  const [, , vbW, vbH] = (el.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number)
+
+  return vbW > 0 && vbH > 0 ? { height: vbH, width: vbW } : null
 }
 
-export function normalizeSvgSize(svgSource: string): string {
-  const doc = new DOMParser().parseFromString(svgSource, 'image/svg+xml')
-  const root = doc.documentElement
+export function normalizeSvgSize(svg: string): string {
+  const el = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement
 
-  if (root.tagName !== 'svg') {
-    return svgSource
+  if (el.tagName !== 'svg') {
+    return svg
   }
 
-  const widthAttr = root.getAttribute('width')
-  const heightAttr = root.getAttribute('height')
-  const isWidthPercent = hasPercentageUnit(widthAttr)
-  const isHeightPercent = hasPercentageUnit(heightAttr)
+  const width = el.getAttribute('width')
+  const height = el.getAttribute('height')
+  const widthPct = isPercentLength(width)
+  const heightPct = isPercentLength(height)
 
-  if (!isWidthPercent && !isHeightPercent) {
-    return svgSource
+  if (!widthPct && !heightPct) {
+    return svg
   }
 
-  const dimensions = extractViewBoxDimensions(root)
-  if (!dimensions) {
-    return svgSource
+  const box = viewBoxSize(el)
+
+  if (!box) {
+    return svg
   }
 
-  if (isWidthPercent) {
-    root.setAttribute('width', String(dimensions.width))
+  if (widthPct) {
+    el.setAttribute('width', String(box.width))
   }
 
-  if (isHeightPercent || (isWidthPercent && !heightAttr)) {
-    root.setAttribute('height', String(dimensions.height))
+  // Mermaid usually omits height. Fill it from the viewBox so the overlay has
+  // both intrinsic dimensions; don't overwrite an explicit pixel height.
+  if (heightPct || (widthPct && !height)) {
+    el.setAttribute('height', String(box.height))
   }
 
-  return new XMLSerializer().serializeToString(root)
+  return new XMLSerializer().serializeToString(el)
 }
 
-function parseExplicitSvgLength(rawVal: string | null): number | null {
-  if (!rawVal || hasPercentageUnit(rawVal)) {
+function parseSvgLength(raw: string | null): number | null {
+  if (!raw || isPercentLength(raw)) {
     return null
   }
 
-  const num = Number.parseFloat(rawVal)
-  return Number.isFinite(num) ? num : null
+  const value = Number.parseFloat(raw)
+
+  return Number.isFinite(value) ? value : null
 }
 
-export function svgSize(svgSource: string): { height: number; width: number } {
-  const root = new DOMParser().parseFromString(svgSource, 'image/svg+xml').documentElement
-  const width = parseExplicitSvgLength(root.getAttribute('width'))
-  const height = parseExplicitSvgLength(root.getAttribute('height'))
+export function svgSize(svg: string): { height: number; width: number } {
+  const el = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement
+  const width = parseSvgLength(el.getAttribute('width'))
+  const height = parseSvgLength(el.getAttribute('height'))
 
   if (width && height) {
     return { height, width }
   }
 
-  return extractViewBoxDimensions(root) ?? { height: 600, width: 800 }
+  return viewBoxSize(el) ?? { height: 600, width: 800 }
 }
 
-export function svgToPngBlob(svgSource: string, scaleFactor = 2): Promise<Blob> {
-  const { height, width } = svgSize(svgSource)
+export function svgToPngBlob(svg: string, scale = 2): Promise<Blob> {
+  const { height, width } = svgSize(svg)
 
   return new Promise((resolve, reject) => {
-    const img = new Image()
+    const image = new Image()
 
-    img.onload = () => {
+    image.onload = () => {
       const canvas = document.createElement('canvas')
-      canvas.width = Math.max(1, Math.round(width * scaleFactor))
-      canvas.height = Math.max(1, Math.round(height * scaleFactor))
+      canvas.width = Math.max(1, Math.round(width * scale))
+      canvas.height = Math.max(1, Math.round(height * scale))
 
-      const context = canvas.getContext('2d')
-      if (!context) {
-        reject(new Error('failed to acquire 2d rendering context'))
+      const ctx = canvas.getContext('2d')
+
+      if (!ctx) {
+        reject(new Error('no 2d context'))
+
         return
       }
 
-      context.scale(scaleFactor, scaleFactor)
-      context.drawImage(img, 0, 0, width, height)
-      canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('canvas.toBlob returned null'))), 'image/png')
+      ctx.scale(scale, scale)
+      ctx.drawImage(image, 0, 0, width, height)
+      canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('toBlob failed'))), 'image/png')
     }
 
-    img.onerror = () => reject(new Error('svg rasterization failed'))
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgSource)}`
+    image.onerror = () => reject(new Error('svg load failed'))
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
   })
 }
 
-export async function copySvgAsPng(svgSource: string): Promise<void> {
+export async function copySvgAsPng(svg: string): Promise<void> {
   try {
-    const pngBlob = await svgToPngBlob(svgSource)
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })])
+    const blob = await svgToPngBlob(svg)
+
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
   } catch {
-    await navigator.clipboard.writeText(svgSource)
+    await navigator.clipboard.writeText(svg)
   }
 }

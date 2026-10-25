@@ -73,9 +73,6 @@ import { isRouteSessionMismatch } from './route-session-state'
 import { useRuntimeMessageRepository } from './runtime-repository'
 import { ScrollToBottomButton } from './scroll-to-bottom-button'
 import { useSessionView } from './session-view'
-import { SessionLifecycleBar } from './SessionLifecycleBar'
-import { ReasoningPill } from './ReasoningPill'
-import { ModeDraftCard } from './ModeDraftCard'
 import { SessionActionsMenu } from './sidebar/session-actions-menu'
 import { routedSessionIsLoading, threadLoadingState } from './thread-loading'
 import {
@@ -735,21 +732,13 @@ const ChatViewContent = memo(function ChatViewContent({
       {/* Tiles get their chrome from the layout zone (chip strip); the modal
           prompt overlays stay active-session-scoped in the primary surface. */}
       {isPrimary && (
-        <>
-          <ChatHeader
-            activeSessionId={activeSessionId}
-            isRoutedSessionView={isRoutedSessionView}
-            onDeleteSelectedSession={onDeleteSelectedSession}
-            onToggleSelectedPin={onToggleSelectedPin}
-            selectedSessionId={selectedSessionId}
-          />
-          <SessionLifecycleBar
-            currentSessionId={activeSessionId || selectedSessionId || undefined}
-            currentTitle={sessions.find(s => s.id === (activeSessionId || selectedSessionId))?.title ?? undefined}
-            currentModel={currentModel}
-            workspaceCwd={currentCwd}
-          />
-        </>
+        <ChatHeader
+          activeSessionId={activeSessionId}
+          isRoutedSessionView={isRoutedSessionView}
+          onDeleteSelectedSession={onDeleteSelectedSession}
+          onToggleSelectedPin={onToggleSelectedPin}
+          selectedSessionId={selectedSessionId}
+        />
       )}
 
       {/* Mounted for the primary AND every tile, each scoped to its own session
@@ -770,10 +759,6 @@ const ChatViewContent = memo(function ChatViewContent({
           data-slot="composer-bounds"
           {...dropHandlers}
         >
-          <div className="px-4">
-            <ReasoningPill sessionId={activeSessionId || selectedSessionId || undefined} />
-            <ModeDraftCard />
-          </div>
           <Thread
             clampToComposer={showChatBar}
             cwd={currentCwd}

@@ -2,7 +2,6 @@ import { atom } from 'nanostores'
 import { persistentAtom, Codecs } from '@/lib/persisted'
 import { PANE_TOGGLE_REVEAL_EVENT } from '@/components/pane-shell'
 import { revealTreePane } from '@/components/pane-shell/tree/store'
-import { openPreview } from './preview'
 
 export const STUDIO_PANE_ID = 'studio'
 
@@ -13,7 +12,6 @@ const STUDIO_DESIGN_MODE_KEY = 'zavorth.studio.design_mode'
 export type StudioViewportDevice = 'iphone-17-pro' | 'ipad-air' | 'desktop'
 export type StudioDesignMode = 'draft' | 'review' | 'publish'
 export type StudioTab = 'preview' | 'variants' | 'inspector' | 'review'
-export type StudioView = 'home' | 'canvas'
 
 export const $studioOpen = persistentAtom(STUDIO_OPEN_KEY, false, Codecs.bool)
 
@@ -36,10 +34,8 @@ export const $studioDesignMode = persistentAtom<StudioDesignMode>(
 )
 
 export const $studioActiveTab = atom<StudioTab>('preview')
-// View choice is presentation state, scoped to this renderer window.
-export const $studioView = atom<StudioView>('home')
 export const $studioActiveSessionId = atom<string | null>(null)
-export const $studioLoadedDocument = atom<{ itemId: string; spaceId: string; revisionId: string; html: string } | null>(null)
+export const $studioActiveAttemptId = atom<string | null>(null)
 export const $studioScale = atom<number>(100)
 
 export function openStudio(sessionId?: string | null): void {
@@ -47,14 +43,7 @@ export function openStudio(sessionId?: string | null): void {
     $studioActiveSessionId.set(sessionId)
   }
   $studioOpen.set(true)
-  $studioView.set('home')
-  openPreview({
-    kind: 'studio',
-    label: 'Zavorth Studio',
-    source: 'studio',
-    url: 'studio:main'
-  })
-  revealTreePane('preview')
+  revealTreePane(STUDIO_PANE_ID)
 }
 
 export function closeStudio(): void {
@@ -67,10 +56,6 @@ export function toggleStudio(sessionId?: string | null): void {
   }
   const nextOpen = !$studioOpen.get()
   $studioOpen.set(nextOpen)
-
-  if (nextOpen) {
-    openStudio(sessionId)
-  }
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(

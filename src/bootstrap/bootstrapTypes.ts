@@ -7,7 +7,7 @@ import type { AIGatewayProxyService } from '../services/AIGatewayProxyService.js
 import type { AIGatewaySidecarService } from '../services/AIGatewaySidecarService.js';
 import type { CapabilityLifecycleService } from '../services/CapabilityLifecycleService.js';
 import type { ConfigVersioningService } from '../services/ConfigVersioningService.js';
-import type { DiscordBootPolicyService } from '../domain/channels/infrastructure/plugins/discord/DiscordBootPolicyService.js';
+import type { DiscordBootPolicyService } from '../domain/channels/infrastructure/transports/DiscordBootPolicyService.js';
 import type { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import type { MaintenanceAutomationService } from '../domain/execution/infrastructure/action/MaintenanceAutomationService.js';
 import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
@@ -69,10 +69,18 @@ export interface BootstrapRuntimeServices {
  * Agnostic surface gateway map: keyed by channel id, typed by structural
  * contracts. Concrete channel classes are never imported here, which keeps
  * deleting any transport folder compile-safe across the repository.
- * P8/S0: the key type is a plain string — the bootstrap layer does not
- * enumerate channel names.
  */
-export type SurfaceGatewayKey = string;
+export type SurfaceGatewayKey =
+  | 'telegram'
+  | 'discord'
+  | 'whatsapp'
+  | 'instagram'
+  | 'slack'
+  | 'signal'
+  | 'imessage'
+  | 'teams'
+  | 'email'
+  | (string & {});
 
 export type SurfaceGatewayMap = { [gatewayKey: string]: IBotGateway | ISurfaceGateway };
 

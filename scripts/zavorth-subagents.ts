@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { ZavorthSubagentRuntimeService } from '@zavorth/agents/ZavorthSubagentRuntimeService.js';
-import type { ZavorthSubagentRuntimeAction, ZavorthSubagentRuntimeMode } from '../src/contracts/ZavorthSubagentRuntimeContract.js';
+import type { ZavorthSubagentRuntimeAction, ZavorthSubagentRuntimeMode } from '../src/contracts/runtime/ZavorthSubagentRuntimeContract.js';
 
 type Args = {
   json: boolean;

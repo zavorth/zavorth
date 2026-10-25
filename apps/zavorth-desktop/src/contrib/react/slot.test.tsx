@@ -3,39 +3,35 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { registry } from '../registry'
+
 import { Slot } from './slot'
 
 const disposers: Array<() => void> = []
 
 afterEach(() => {
   cleanup()
-  while (disposers.length > 0) {
-    const dispose = disposers.pop()
-    dispose?.()
-  }
+  disposers.splice(0).forEach(dispose => dispose())
   vi.restoreAllMocks()
 })
 
 describe('Slot contribution render boundary', () => {
-  it('supports hot-mounting dynamic plugin renders without mutating host state', () => {
-    const area = 'workspace.test.dynamic-slot'
-    const id = 'stateful-widget'
+  it('hot-mounts and replaces hook-using plugin renders without changing the host hook order', () => {
+    const area = 'test.plugin-hook-boundary'
+    const id = 'stateful-plugin'
 
-    function InitialWidget() {
-      const [ticks, setTicks] = useState(0)
-      return (
-        <button onClick={() => setTicks(val => val + 1)}>
-          initial:{ticks}
-        </button>
-      )
+    function FirstPluginRender() {
+      const [count, setCount] = useState(0)
+
+      return <button onClick={() => setCount(value => value + 1)}>first:{count}</button>
     }
 
-    function UpdatedWidget() {
-      const [ticks, setTicks] = useState(10)
-      const [badge] = useState('active')
+    function ReloadedPluginRender() {
+      const [count, setCount] = useState(10)
+      const [suffix] = useState('ready')
+
       return (
-        <button onClick={() => setTicks(val => val + 1)}>
-          updated:{ticks}:{badge}
+        <button onClick={() => setCount(value => value + 1)}>
+          reloaded:{count}:{suffix}
         </button>
       )
     }
@@ -43,25 +39,23 @@ describe('Slot contribution render boundary', () => {
     render(<Slot area={area} />)
 
     act(() => {
-      disposers.push(registry.register({ area, id, render: InitialWidget, source: 'disk' }))
+      disposers.push(registry.register({ area, id, render: FirstPluginRender, source: 'disk' }))
     })
 
-    const initialBtn = screen.getByRole('button', { name: 'initial:0' })
-    fireEvent.click(initialBtn)
-    expect(screen.getByRole('button', { name: 'initial:1' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'first:0' }))
+    expect(screen.getByRole('button', { name: 'first:1' })).toBeTruthy()
 
     act(() => {
-      disposers.push(registry.register({ area, id, render: UpdatedWidget, source: 'disk' }))
+      disposers.push(registry.register({ area, id, render: ReloadedPluginRender, source: 'disk' }))
     })
 
-    const updatedBtn = screen.getByRole('button', { name: 'updated:10:active' })
-    fireEvent.click(updatedBtn)
-    expect(screen.getByRole('button', { name: 'updated:11:active' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'reloaded:10:ready' }))
+    expect(screen.getByRole('button', { name: 'reloaded:11:ready' })).toBeTruthy()
   })
 
-  it('isolates component runtime exceptions safely inside the boundary', () => {
-    const area = 'workspace.test.error-slot'
-    const id = 'failing-widget'
+  it('lets the contribution boundary contain a render-time plugin failure', () => {
+    const area = 'test.plugin-error-boundary'
+    const id = 'broken-plugin'
 
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     render(<Slot area={area} />)
@@ -72,7 +66,7 @@ describe('Slot contribution render boundary', () => {
           area,
           id,
           render: () => {
-            throw new Error('Component crashed during mount')
+            throw new Error('plugin render failed')
           },
           source: 'disk'
         })

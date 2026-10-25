@@ -1,7 +1,3 @@
-/**
- * Test suite: AvatarChip
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -18,11 +14,12 @@ describe('the identity ladder', () => {
     const background = screen.getByTestId('chip').style.backgroundColor
 
     expect(screen.getByTestId('glyph')).toBeTruthy()
+    // jsdom normalises the hex, so assert the tint rather than the literal.
     expect(background).toContain('rgb(94, 106, 210)')
     expect(background).toContain('16%')
   })
 
-  it('defaults to a letter when we have no mark for the name', () => {
+  it('falls back to a letter when we have no mark for the name', () => {
     render(<AvatarChip name="Zulip" />)
 
     expect(screen.getByText('Z')).toBeTruthy()

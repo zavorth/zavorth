@@ -1,7 +1,3 @@
-/**
- * Test suite: UserMessageEditGesture
- * Sovereign Zavorth Desktop Verification Contract
- */
 import {
   type AppendMessage,
   AssistantRuntimeProvider,
@@ -44,6 +40,21 @@ function Harness({ onEdit }: { onEdit: (message: AppendMessage) => Promise<void>
   )
 }
 
+// Regression for the desktop "editing a message, clicking the arrow does
+// nothing — I have to click revert" report.
+//
+// On macOS a <button> does NOT take DOM focus on mousedown, so clicking the
+// send arrow blurs the contenteditable (relatedTarget = null). The blur
+// schedules an 80ms timer that cancels the edit, tearing down the assistant-ui
+// edit-composer core. When the click's send() then runs, and again when the
+// blur timer fires, cancel()/send() on a torn-down core throw "Composer is not
+// available". The throw wedged the arrow (submitting stuck true) so only revert
+// worked.
+//
+// The blur throw fires from a real setTimeout, which jsdom routes to Node as an
+// `uncaughtException` (not a DOM error event), so a window 'error' probe misses
+// it. Capture process-level uncaught exceptions for the duration of the gesture
+// instead — an unguarded throw registers here and fails the test.
 describe('edit send arrow — macOS click gesture (blur races cancel)', () => {
   it('sends without an uncaught "Composer is not available" when the arrow-click blurs the editor', async () => {
     const uncaught: unknown[] = []
@@ -69,6 +80,10 @@ describe('edit send arrow — macOS click gesture (blur races cancel)', () => {
 
       const send = await screen.findByRole('button', { name: 'Send edited message' })
 
+      // The real gesture: mousedown on the arrow (no focus on macOS) blurs the
+      // editor to <body>, then the click fires the send, then the blur's 80ms
+      // cancel timer runs on the now-torn-down core. Wait past 80ms so the timer
+      // completes within the captured window.
       await act(async () => {
         fireEvent.pointerDown(send)
         editor.blur()

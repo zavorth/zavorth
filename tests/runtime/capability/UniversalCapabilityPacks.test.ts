@@ -1,9 +1,11 @@
-import { EmailThreadHydratorService } from '../../../src/shared/runtime/capability/packs/office/EmailThreadHydratorService';
-import { ImapSmtpMailboxAdapter } from '../../../src/shared/runtime/capability/packs/office/adapters/ImapSmtpMailboxAdapter';
-import { CaldavCalendarAdapter } from '../../../src/shared/runtime/capability/packs/office/adapters/CaldavCalendarAdapter';
-import type { EmailCategory } from '../../../src/shared/runtime/capability/packs/office/InboxZeroIntelligenceEngine';
-import { InboxZeroIntelligenceEngine } from '../../../src/shared/runtime/capability/packs/office/InboxZeroIntelligenceEngine';;
-import { CapabilityEventWatcher } from '../../../src/shared/runtime/capability/packs/office/CapabilityEventWatcher';
+import { EmailThreadHydratorService } from '../../../src/runtime/capability/packs/office/EmailThreadHydratorService.js';
+import { ImapSmtpMailboxAdapter } from '../../../src/runtime/capability/packs/office/adapters/ImapSmtpMailboxAdapter.js';
+import { CaldavCalendarAdapter } from '../../../src/runtime/capability/packs/office/adapters/CaldavCalendarAdapter.js';
+import {
+  InboxZeroIntelligenceEngine,
+  type EmailCategory,
+} from '../../../src/runtime/capability/packs/office/InboxZeroIntelligenceEngine.js';
+import { CapabilityEventWatcher } from '../../../src/runtime/capability/packs/office/CapabilityEventWatcher.js';
 import type { UnifiedEmailMessage } from '../../../src/runtime/capability/packs/office/UniversalMailboxContract.js';
 
 describe('Universal Personal Ops 2.0 (F13.5, F13.6, F13.7)', () => {

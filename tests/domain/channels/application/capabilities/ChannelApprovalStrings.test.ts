@@ -6,7 +6,7 @@ import {
   renderApprovalDecisionReceiptForSurface,
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
-} from '../../../../../src/domain/channels/application/capabilities/SurfaceCapabilityGate.js';
+} from '../../../../../src/channels/capabilities/SurfaceCapabilityGate.js';
 
 describe('ChannelApprovalStrings (facade-backed rendering)', () => {
   describe('locale resolution cascade', () => {
@@ -98,8 +98,15 @@ describe('ChannelApprovalStrings (facade-backed rendering)', () => {
       );
     });
 
-    it('serves English copy for catalogs without approval coverage', () => {
+    it('serves the catalog copy for locales with approval coverage', () => {
       expect(formatChannelApprovalString('receipt.approved', { ref: 'a1', choice: 'once' }, 'fr-FR')).toBe(
+        'a1 approuvé (once).',
+      );
+    });
+
+    it('falls back to English copy for locales without approval coverage', () => {
+      // An undeclared tag has no approval section, so the cascade ends in English.
+      expect(formatChannelApprovalString('receipt.approved', { ref: 'a1', choice: 'once' }, 'eo')).toBe(
         'Approved a1 (once).',
       );
     });

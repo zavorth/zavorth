@@ -7,6 +7,7 @@ export * from './DynamicModelCatalogService.js';
 export * from './DynamicCostEstimator.js';
 export * from './ExternalProviderConfigLoader.js';
 export * from './ModelCatalogAggregationService.js';
+export * from './ModelCatalogSource.js';
 export * from './ModelIdSanitizer.js';
 export * from './ModelPickerExplainabilityService.js';
 export * from './ModelPickerService.js';

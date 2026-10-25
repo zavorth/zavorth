@@ -10,7 +10,7 @@ import { SkillRemoteCatalogService, type SkillCatalogEntry } from '../SkillRemot
 import {
   ProviderCatalogRegistry,
   type RegisteredProvider,
-} from '../../domain/providers/catalog/ProviderCatalogRegistry.js';
+} from '../providers/catalog/ProviderCatalogRegistry.js';
 
 export type PackageSearchKind = 'capability' | 'skill' | 'provider' | 'channel';
 

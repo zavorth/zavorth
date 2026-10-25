@@ -55,9 +55,6 @@ export class LazyCommandRegistry {
       category: desc.category,
       jsonCapable: desc.jsonCapable,
       flags: desc.flags ? [...desc.flags] : [],
-      subcommands: desc.subcommands ? [...desc.subcommands] : [],
-      riskLevel: desc.riskLevel || 'safe_mutation',
-      requiresApproval: desc.requiresApproval === true,
     }));
   }
 

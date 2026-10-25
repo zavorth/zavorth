@@ -9,8 +9,7 @@ const rules = [];
 const requiredFiles = [
   'src/contracts/ZavorthControlProviderCockpitContract.ts',
   'src/services/ZavorthControlProviderCockpitService.ts',
-  'scripts/zavorth-control-provider-cockpit.ts',
-  'tests/services/ZavorthControlProviderCockpitService.test.ts',
+  'scripts/zavorth-control-provider.ts',
 ];
 
 for (const file of requiredFiles) {
@@ -64,8 +63,8 @@ function runCockpit(args) {
   try {
     const command = process.platform === 'win32' ? 'cmd.exe' : 'npx';
     const fullArgs = process.platform === 'win32'
-      ? ['/d', '/s', '/c', 'npx', 'tsx', 'scripts/zavorth-control-provider-cockpit.ts', ...args]
-      : ['tsx', 'scripts/zavorth-control-provider-cockpit.ts', ...args];
+      ? ['/d', '/s', '/c', 'npx', 'tsx', 'scripts/zavorth-control-provider.ts', ...args]
+      : ['tsx', 'scripts/zavorth-control-provider.ts', ...args];
     const output = execFileSync(command, fullArgs, {
       cwd: root,
       encoding: 'utf8',

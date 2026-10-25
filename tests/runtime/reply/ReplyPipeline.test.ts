@@ -1,7 +1,9 @@
-import { ChannelCapabilityMatrix } from '../../../src/domain/execution/infrastructure/reply/ChannelCapabilityMatrix.js';
-import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort.js';
-import { ReplyChunker } from '../../../src/shared/runtime/reply/ReplyChunker.js';
-import { ReplyPipeline } from '../../../src/domain/execution/infrastructure/reply/ReplyPipeline.js';
+import {
+  ChannelCapabilityMatrix,
+  MemoryReplyPort,
+  ReplyChunker,
+  ReplyPipeline,
+} from '../../../src/runtime/reply/index.js';
 import type { UniversalAgentRun } from '../../../src/runtime/agent/index.js';
 
 function createRun(input: Partial<UniversalAgentRun> = {}): UniversalAgentRun {

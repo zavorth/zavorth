@@ -7,46 +7,44 @@ interface UseComposerUrlDialogOptions {
   onAddUrl?: (url: string) => void
 }
 
+/**
+ * "Add URL" dialog engine: open/value state, autofocus-on-open, and submit. On
+ * submit it prefers the host's `onAddUrl` (which may fetch/title the link) and
+ * otherwise drops an `@url:` directive into the draft.
+ */
 export function useComposerUrlDialog({ insertText, onAddUrl }: UseComposerUrlDialogOptions) {
-  const inputRef = useRef<HTMLInputElement | null>(null)
-  const [isUrlModalOpen, setIsUrlModalOpen] = useState(false)
-  const [inputUrlValue, setInputUrlValue] = useState('')
+  const urlInputRef = useRef<HTMLInputElement | null>(null)
+  const [urlOpen, setUrlOpen] = useState(false)
+  const [urlValue, setUrlValue] = useState('')
 
   useEffect(() => {
-    if (isUrlModalOpen) {
-      window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
+    if (urlOpen) {
+      window.requestAnimationFrame(() => urlInputRef.current?.focus({ preventScroll: true }))
     }
-  }, [isUrlModalOpen])
+  }, [urlOpen])
 
   const openUrlDialog = () => {
     triggerHaptic('open')
-    setIsUrlModalOpen(true)
+    setUrlOpen(true)
   }
 
   const submitUrl = () => {
-    const sanitizedUrl = inputUrlValue.trim()
-    if (!sanitizedUrl) {
+    const url = urlValue.trim()
+
+    if (!url) {
       return
     }
 
     if (onAddUrl) {
-      onAddUrl(sanitizedUrl)
+      onAddUrl(url)
     } else {
-      insertText(`@url:${sanitizedUrl}`)
+      insertText(`@url:${url}`)
     }
 
     triggerHaptic('success')
-    setInputUrlValue('')
-    setIsUrlModalOpen(false)
+    setUrlValue('')
+    setUrlOpen(false)
   }
 
-  return {
-    openUrlDialog,
-    setUrlOpen: setIsUrlModalOpen,
-    setUrlValue: setInputUrlValue,
-    submitUrl,
-    urlInputRef: inputRef,
-    urlOpen: isUrlModalOpen,
-    urlValue: inputUrlValue
-  }
+  return { openUrlDialog, setUrlOpen, setUrlValue, submitUrl, urlInputRef, urlOpen, urlValue }
 }

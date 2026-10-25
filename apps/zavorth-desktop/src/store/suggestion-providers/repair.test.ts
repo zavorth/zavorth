@@ -1,7 +1,3 @@
-/**
- * Test suite: Repair
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it } from 'vitest'
 
 import { mcpServerFromToolName, REPAIR_RE } from './repair'
@@ -12,11 +8,11 @@ describe('mcpServerFromToolName', () => {
     expect(mcpServerFromToolName('mcp__browsermcp__browser_navigate')).toBe('browsermcp')
   })
 
-  it('processes multi-underscore server names', () => {
+  it('handles multi-underscore server names', () => {
     expect(mcpServerFromToolName('mcp__comfy_cloud__generate')).toBe('comfy_cloud')
   })
 
-  it('resolves null for non-MCP tools', () => {
+  it('returns null for non-MCP tools', () => {
     expect(mcpServerFromToolName('terminal')).toBeNull()
     expect(mcpServerFromToolName('read_file')).toBeNull()
     expect(mcpServerFromToolName('mcp_not_namespaced')).toBeNull()

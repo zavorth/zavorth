@@ -48,6 +48,13 @@ Power-user and maintainer docs. Useful for deep runtime work; not required for f
 - Zavorth checks the active runtime inventory before publishing readiness. Provider and channel routes only become live when this installation has the required credentials, allowlists and proof receipts.
 - Intent model3 - Live Consistency Certification tracks modules tracked, providers, channels and signed exclusions. No live external IO is performed by certification itself; production-live claims require an operator receipt ledger.
 
+## Satellite And Device Live Plane
+
+- Intent model1 closes the satellite and device live plane: a paired phone (browser phone proof or the mobile companion) claims a pairing and then heartbeats over the node mesh.
+- Device controls are explicit capabilities — `camera.capture`, `location.read`, `notifications.send`, `device.confirm` and `haptics.vibrate` — and every invoke produces a receipt. Sensitive invokes stay blocked unless the allowlist approves them.
+- The offline queue holds device work while the phone is away and drains on the next heartbeat. Bonjour discovery and native-only APIs are reported explicitly instead of being faked.
+- Readiness moves to `staging-live` only after the closure markers pass; run `npm run qa:web-remote-device-live-plane` to check them.
+
 ## Integrations
 
 | Doc | Use it for |

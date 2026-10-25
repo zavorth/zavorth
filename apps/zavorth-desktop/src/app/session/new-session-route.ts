@@ -13,54 +13,52 @@ import {
 import { $projectScope, ALL_PROJECTS } from '@/store/projects'
 import { windowProfileOverride } from '@/store/windows'
 
+/** Only generic New Session actions consult this preference. Explicit profile,
+ * agent, project and existing-session actions keep their captured owner. */
 export function defaultNewSessionTarget(): { profile: string; route: AgentProfileRoute | null } | null {
-  const activeProjectId = $projectScope.get()
+  const project = $projectScope.get()
 
-  if (activeProjectId !== ALL_PROJECTS && activeProjectId !== NO_PROJECT_ID) {
+  if (project !== ALL_PROJECTS && project !== NO_PROJECT_ID) {
     return null
   }
 
-  const explicitWindowProfile = windowProfileOverride()
-  const savedProfileRoute = explicitWindowProfile
-    ? {
-        connectionId: new URLSearchParams(window.location.search).get('connectionId') || null,
-        profile: explicitWindowProfile
-      }
+  const profile = windowProfileOverride()
+  const saved = profile
+    ? { connectionId: new URLSearchParams(window.location.search).get('connectionId') || null, profile }
     : $defaultProfileRoute.get()
 
-  if (!savedProfileRoute) {
+  if (!saved) {
     return null
   }
 
+  // A captured target can explicitly choose the legacy profile door (null
+  // route), distinct from no default and from the override-bypassing `local`.
   return {
-    profile: savedProfileRoute.profile,
-    route:
-      savedProfileRoute.connectionId === null
-        ? null
-        : { connectionId: savedProfileRoute.connectionId, profile: savedProfileRoute.profile }
+    profile: saved.profile,
+    route: saved.connectionId === null ? null : { connectionId: saved.connectionId, profile: saved.profile }
   }
 }
 
 export function prepareDefaultNewSession(): void {
-  const resolvedTarget = defaultNewSessionTarget()
+  const target = defaultNewSessionTarget()
 
-  if (!resolvedTarget) {
+  if (!target) {
     return
   }
 
-  if (resolvedTarget.route) {
-    $newChatProfile.set(resolvedTarget.profile)
-    $newChatRoute.set(resolvedTarget.route)
-    captureNewChatSource(resolvedTarget.route.connectionId)
+  if (target.route) {
+    $newChatProfile.set(target.profile)
+    $newChatRoute.set(target.route)
+    captureNewChatSource(target.route.connectionId)
   } else {
-    pinLegacyNewChatProfile(resolvedTarget.profile)
+    pinLegacyNewChatProfile(target.profile)
   }
 
-  const profileActivationPromise = resolvedTarget.route
-    ? ensureGatewayAgent(resolvedTarget.route.connectionId, resolvedTarget.profile)
-    : ensureGatewayProfile(resolvedTarget.profile, { forceLegacyRoute: true })
+  const activation = target.route
+    ? ensureGatewayAgent(target.route.connectionId, target.profile)
+    : ensureGatewayProfile(target.profile, { forceLegacyRoute: true })
 
-  void profileActivationPromise.catch((activationError: unknown) => {
-    notifyError(activationError, `Failed to open profile "${resolvedTarget.profile}"`)
+  void activation.catch(error => {
+    notifyError(error, `Failed to open profile "${target.profile}"`)
   })
 }

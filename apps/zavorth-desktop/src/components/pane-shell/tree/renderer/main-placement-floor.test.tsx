@@ -1,7 +1,3 @@
-/**
- * Test suite: MainPlacementFloor
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -14,9 +10,14 @@ import { $hiddenTreePanes, $layoutTree } from '../store'
 import { subtreeGone, type TrackContext } from './track-model'
 import { TreeSplit } from './tree-split'
 
+// Ground truth for "the main pane always shows, no matter what". Emptying the
+// main strip must never let a sibling absorb the center — the failure Bot Mode
+// shipped, where closing the last bot chat left the roster sidebar stretched
+// across the whole window. Chrome toggles over a tool panel must still collapse.
 
 beforeAll(() => {
   stubResizeObserver()
+  // jsdom lacks CSS.escape, which tab-strip-scroll uses in a layout effect.
   vi.stubGlobal('CSS', { ...globalThis.CSS, escape: (value: string) => value })
 })
 
@@ -43,6 +44,8 @@ afterEach(() => {
   disposers.splice(0).forEach(dispose => dispose())
 })
 
+/** The split-child WRAPPER the renderer sizes — `display:none` on it is what
+ *  hands a zone's space to its siblings. */
 const zoneWrapper = (groupId: string) =>
   document.querySelector<HTMLElement>(`[data-tree-group="${groupId}"]`)?.closest<HTMLElement>('[style]')
 
@@ -64,12 +67,14 @@ describe('subtreeGone', () => {
   })
 
   it('still collapses a main pane whose plugin has not registered yet', () => {
+    // No contribution means no placement to read — the zone stays folded until
+    // the plugin loads rather than flashing an empty placeholder.
     expect(subtreeGone(group(['plugin-workspace:late'], { id: 'grp-late' }), ctx(['plugin-workspace:late']))).toBe(true)
   })
 })
 
 describe('the main placement floor in the renderer', () => {
-  it('mounts and displays the main zone with every main tab hidden, and leaves tool zones absorbable', () => {
+  it('renders the main zone with every main tab hidden, and leaves tool zones absorbable', () => {
     const tree = split('row', [
       group(['sessions'], { id: 'grp-sessions' }),
       split('column', [

@@ -6,6 +6,36 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const fi: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "panelChannels": "Zavorth-kanavat",
+    "envReadiness": "Ympäristön valmius (tokenit läsnä, arvot piilotettu):",
+    "nextSteps": "Seuraavat:",
+    "tokenEnvSet": "token-ympäristö asetettu",
+    "notSet": "ei asetettu",
+    "channelManifests": "Kykymanifestit (kanavatagillä):",
+    "noChannelManifests": "Kanavatagitettyjä kykymanifesteja ei löytynyt.",
+    "tagline": "Paikallisesti ensisijainen hallittu tekoälyagentin ajonaika",
+    "usage": "Käyttö:",
+    "usageHome": "tuotteen etusivu (offline)",
+    "usageCapability": "suorita ominaisuus",
+    "usageCode": "avaa Code TUI",
+    "usageHelp": "tämä näyttö",
+    "usageVersion": "tulosta versio",
+    "quickStart": "Pika-aloitus:",
+    "qsDoctor": "diagnostoi terminaalin valmius",
+    "qsSetup": "märitä tarjoajat ja luottamus",
+    "qsStart": "käynnistä hallittu ajonaika",
+    "qsProviders": "tarjoajan tila",
+    "qsHome": "lyhyt tila ja seuraava askel",
+    "qsCapabilities": "komentoluettelo kokonaisuudessaan",
+    "codeTui": "Code TUI:",
+    "codeShell": "koodauskuori (interaktiivinen)",
+    "codeVersion": "Code TUI -versio",
+    "commands": "Komennot:",
+    "moreCount": "+{count} lisää",
+    "more": "Lisää: zavorth capabilities",
+    "panelHelp": "Zavorthin ohje"
+  },
   "common": {
     "save": "Tallenna",
     "saving": "Tallennetaan...",
@@ -335,8 +365,7 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Hyväksy pysyvästi"
         },
         "reject": "✗ Hylkää"
-      },
-      "queueTitle": "Odottavat hyväksymiset ({count})"
+      }
     },
     "selfmod": {
       "apply": {
@@ -357,207 +386,8 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Syvä validointi esti muutoksen kohteessa {path}.",
         "inform_goal": "Kuvaile tavoite, jonka haluat selfmodin saavuttavan.",
         "no_safe_files": "Tälle tavoitteelle ei löytynyt turvallisia muokattavia tiedostoja.",
-        "no_registry": "Esikatselu tallennettu. Tällä ajoajalla ei ole keskustä hyväksymisrekisteriä, joten tässä ei ole mitään päätettävää."
+        "no_registry": "Esikatselu tallennettu. Tämä suoritusympäristö ei sisällä keskitettyä hyväksyntärekisteriä, joten täällä ei ole päätettävää."
       }
-    }
-  },
-  "native": {
-    "tagline": "Paikallis-ensi hallittu tekoälyagenttiajoaika",
-    "usage": "Käyttö:",
-    "usageHome": "tuotteen koti (offline)",
-    "usageCapability": "suorita ominaisuus",
-    "usageCode": "avaa Code TUI",
-    "usageHelp": "tämä näyttö",
-    "usageVersion": "tulosta versio",
-    "quickStart": "Pika-aloitus:",
-    "qsDoctor": "diagnostoi terminaalin valmius",
-    "qsSetup": "määritä tarjoajat & luottamus",
-    "qsStart": "käynnistä hallittu ajonaika",
-    "qsProviders": "tarjoajan tila",
-    "qsHome": "lyhyt tila & seuraava askel",
-    "qsCapabilities": "komentoluettelo kokonaisuudessaan",
-    "codeShell": "koodauskuori (interaktiivinen)",
-    "codeVersion": "Koodi TUI-versio",
-    "commands": "Komennot:",
-    "moreCount": "+{count} lisää",
-    "more": "Lisää: zavorth-ominaisuudet",
-    "panelHelp": "Zavorth-ohje",
-    "panelChannels": "Zavorth-kanavat",
-    "envReadiness": "Ympäristön valmius ( tunnukset olemassa, arvot piilossa):",
-    "nextSteps": "Seuraavat:",
-    "tokenEnvSet": "token-ympäristö asetettu",
-    "notSet": "ei asetettu",
-    "channelManifests": "Ominaisuuksien manifestit (channel-tagged):",
-    "noChannelManifests": "channel-tagged-ominaisuksien manifestteja ei löytynyt.",
-    "codeTui": "Koodaa TUI:"
-  },
-  "command": {
-    "home": {
-      "description": "Lyhyt tila ja seuraava vaihe"
-    },
-    "chat": {
-      "description": "Keskustele agentin kanssa"
-    },
-    "channels": {
-      "description": "Yhdistetyt kanavat",
-      "pair": "Parita kanava",
-      "status": "Kanavan tila",
-      "doctor": "Kanavadiagnostiikka",
-      "message": "Lähetä kanavaviesti",
-      "webhooks": "Kanavan webhookit",
-      "gateway": "Kanavayhdyskäytävä"
-    },
-    "memory": {
-      "description": "Muistikerros",
-      "search": "Etsi muistista"
-    },
-    "install": {
-      "description": "Asenna lisäosia",
-      "plugins": "Hallitse liitännäisiä",
-      "skills": "Hallitse taitoja",
-      "packages": "Hallitse paketteja",
-      "browse": "Selaa lisäosia"
-    },
-    "daemon": {
-      "description": "Daemonin elinkaari",
-      "start": "Käynnistä daemon",
-      "stop": "Pysäytä daemon",
-      "status": "Daemonin tila",
-      "deploy": "Ota daemon käyttöön"
-    },
-    "doctor": {
-      "description": "Järjestelmädiagnostiikka",
-      "explain": "Selitä tarkistus",
-      "dns": "DNS-tarkistus",
-      "proxy": "Välityspalvelintarkistus"
-    },
-    "tasks": {
-      "description": "Tehtävät ja automatisointi",
-      "board": "Tehtävätaulu",
-      "workflows": "Työnkulut",
-      "goals": "Tavoitteet",
-      "cron": "Ajastetut tehtävät",
-      "swarm": "Rinnakkaistyö"
-    },
-    "config": {
-      "description": "Kokoonpano",
-      "setup": "Ohjattu asennus",
-      "locale": "Kieliasetukset",
-      "skin": "Ulkoasu",
-      "rules": "Säännöt"
-    },
-    "security": {
-      "description": "Turvallisuus",
-      "secrets": "Salaisuudet",
-      "sandbox": "Hiekkalaatikko",
-      "pairing": "Paritus",
-      "qr": "QR-koodit"
-    },
-    "network": {
-      "description": "Verkko",
-      "nodes": "Verkon solmut",
-      "satellite": "Satelliitti"
-    },
-    "docs": {
-      "description": "Dokumentaatio"
-    },
-    "backup": {
-      "description": "Varmuuskopio",
-      "reset": "Nollaa tila"
-    },
-    "help": {
-      "description": "Komentojen ohje"
-    },
-    "version": {
-      "description": "Tuoteversio"
-    }
-  },
-  "cli": {
-    "help": {
-      "group": {
-        "core": "Yleiset",
-        "channels": "Kanavat",
-        "runtime": "Ajoaika",
-        "plugins": "Liitännäiset",
-        "system": "Järjestelmä",
-        "operations": "Käyttö",
-        "config": "Kokoonpano",
-        "security": "Turvallisuus"
-      }
-    },
-    "shell": {
-      "placeholder": "Kysy Zavorthilta",
-      "multilineHint": "Shift+Enter uudelle riville",
-      "dailyHint": "Enter lähettää. Shift+Enter lisää rivin. / avaa komennot. v vaihtaa äänen.",
-      "opsHint": "Tab vaihtaa osioita. a hyväksyy. r hylkää. d lykkää. Ctrl+C keskeyttää turvallisesti.",
-      "section": {
-        "chat": "Keskustelu",
-        "approvals": "Hyväksynnät",
-        "diffs": "Diffit",
-        "tasks": "Tehtävät",
-        "memory": "Muisti",
-        "providers": "Palveluntarjoajat",
-        "channels": "Kanavat",
-        "voice": "Ääni",
-        "sandbox": "Hiekkalaatikko",
-        "logs": "Lokit"
-      }
-    },
-    "command": {
-      "zavorth": {
-        "action": {
-          "lookup": "Etsi toiminto",
-          "preview": "Esikatsele toimintoa"
-        },
-        "approvals": {
-          "open": "Tarkista hyväksynnät"
-        },
-        "diff": {
-          "open": "Avaa diffit"
-        },
-        "ide": {
-          "open": "Avaa editorissa"
-        },
-        "providers": {
-          "pick": "Valitse malli"
-        },
-        "sandbox": {
-          "status": "Hiekkalaatikon tila"
-        },
-        "satellite": {
-          "foundation": "Tarkista laiteperusta"
-        },
-        "swarm": {
-          "cloud-pool": "Tarkista parven pilvipooli",
-          "configure": "Määritä parven ajo",
-          "plan": "Suunnittele rinnakkaistyö"
-        },
-        "voice": {
-          "toggle": "Vaihda äänenherätys"
-        }
-      }
-    },
-    "panel": {
-      "chatStatus": "Istunnon käynnistää agentin ajoaika.",
-      "chatHint": "Suorita `zavorth chat` käynnistääksesi päätteen keskustelun.",
-      "channelsStatus": "Kanavaluettelo tarjoaa natiivi `zavorth channels` -polku.",
-      "channelsHint": "Suorita `zavorth channels <name> pair` parittaaksesi kanavan.",
-      "memoryHint": "Muistin haun ja tarkastelun hoitaa mnemos-palvelu.",
-      "installHint": "Suorita `zavorth install plugins` tai `zavorth install skills` hallitaksesi lisäosia.",
-      "daemonStatus": "Daemonin elinkaaren tarjoaa natiivi `zavorth daemon` -polku.",
-      "daemonHint": "Suorita `zavorth daemon start` käynnistääksesi 24/7-ajon.",
-      "doctorStatus": "Täyden järjestelmädiagnostiikan tarjoaa natiivi `zavorth doctor` -polku.",
-      "doctorHint": "Suorita `zavorth doctor` terveys-, verkko- ja tietokantatarkistuksiin.",
-      "tasksHint": "Tehtätauluja, työnkulkuja, tavoitteita ja cron hallitaan täällä.",
-      "configHint": "Suorita `zavorth config setup` avataksesi ohjatun asennuksen.",
-      "securityStatus": "Holvin ja hiekkalaatikon tilan tarjoavat natiivit turvallisuuspolut.",
-      "securityHint": "Suorita `zavorth secrets` tai `zavorth sandbox` nähdäksesi tilan.",
-      "networkHint": "Verkon solmuja, satelliitteja ja DNS:ää tarkastellaan täällä.",
-      "docsHint": "Dokumentaation luonnista vastaa docs-palvelu.",
-      "backupHint": "Suorita `zavorth backup create` luodaksesi varmuuskopion.",
-      "helpHint": "Suorita `zavorth <command>` tai paina / keskustelussa.",
-      "versionStatus": "Tuoteversion ilmoittaa natiivi `zavorth --version` -polku.",
-      "versionHint": "Suorita `zavorth doctor` saadaksesi täyden diagnostiikan."
     }
   }
 });

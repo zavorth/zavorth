@@ -1,7 +1,3 @@
-/**
- * Test suite: UseComposerPopout
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

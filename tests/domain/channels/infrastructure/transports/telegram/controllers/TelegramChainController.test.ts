@@ -1,0 +1,85 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { config } from '../../../../../../../src/config/index';
+import { Database } from '../../../../../../../src/storage/Database';
+import { MemoryService } from '../../../../../../../src/domain/memory/infrastructure/persistence/MemoryService';
+import { SnippetService } from '../../../../../../../src/services/SnippetService';
+import { ChannelCommandParser } from '../../../../../../../src/channels/commands/ChannelCommandParser';
+import { TelegramChainController } from '../../../../../../../src/telegram/controllers/TelegramChainController';
+
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+// resolveChainTemplates constructs its own SQLite-backed MemoryService and
+// SnippetService internally, so the real database must be exercised here
+// (no seam exists to inject fixtures). First-use database creation plus
+// migrations on Windows CI regularly approach the 5s default under parallel
+// load; this suite only needs a bounded wait, never coverage removal.
+jest.setTimeout(30000);
+
+describe('TelegramChainController', () => {
+  const originalDbPath = config.dbPath;
+  let tempDir = '';
+
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-chain-'));
+    (asPartial(config)).dbPath = path.join(tempDir, 'chain.db');
+  });
+
+  afterEach(() => {
+    ((asPartial(Database)).instance as Database | null)?.close?.();
+    (asPartial(config)).dbPath = originalDbPath;
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  function createController() {
+    return new TelegramChainController({
+      parser: new ChannelCommandParser(),
+      processTextMessage: jest.fn().mockResolvedValue(undefined),
+      truncateForTelegram: (content: string) => content,
+    });
+  }
+
+  it('supports aliases, memory and snippet placeholders across chain steps', async () => {
+    const memory = new MemoryService();
+    const snippets = new SnippetService();
+    await memory.remember('42', 'workspace_preferido', 'C:/workspace/zavorth', 'workspace');
+    await snippets.save('42', 'saudacao', 'ola mundo');
+
+    const controller = createController();
+    const artifacts = [
+      {
+        index: 1,
+        alias: 'search',
+        command: '/research zavorth',
+        output: 'Detailed summary of Zavorth',
+        summary: 'Short summary of Zavorth',
+      },
+    ];
+
+    const resolved = await controller.resolveChainTemplates(
+      '/snippet save contexto {{var:pesquisa}} | {{memory:workspace_preferido}} | {{snippet:saudacao}} | {{step1.summary}}',
+      artifacts,
+      '42',
+    );
+
+    expect(resolved).toContain('Short summary of Zavorth');
+    expect(resolved).toContain('C:/workspace/zavorth');
+    expect(resolved).toContain('ola mundo');
+    expect(resolved).toContain('Short summary of Zavorth');
+  });
+
+  it('parses aliases declared with =>', () => {
+    const controller = createController();
+
+    expect(controller.parseChainSegment('/research zavorth => pesquisa')).toEqual({
+      command: '/research zavorth',
+      alias: 'pesquisa',
+    });
+  });
+});

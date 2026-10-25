@@ -4,7 +4,7 @@ import {
   buildAgentPermissionCallbackData,
   parseAgentPermissionTaskCallback,
   renderAgentPermissionApprovalForSurface,
-} from '../../../../../src/services/permission/AgentPermissionApprovalPresentation.js';
+} from '../../../src/services/permission/AgentPermissionApprovalPresentation.js';
 
 describe('AgentPermissionApprovalPresentation', () => {
   const taskId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';

@@ -39,10 +39,10 @@ if (failed.length > 0) {
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthTransactionPlaneContract.ts',
-    'src/services/ZavorthTransactionPlanePolicyService.ts',
+    'src/domain/governance/application/services/ZavorthTransactionPlanePolicyService.ts',
     'scripts/zavorth-transaction-plane.ts',
     'tests/contracts/ZavorthTransactionPlaneContract.test.ts',
-    'tests/services/ZavorthTransactionPlanePolicyService.test.ts',
+    'tests/domain/governance/application/services/ZavorthTransactionPlanePolicyService.test.ts',
     'docs/README.md',
   ];
   const missing = files.filter((file) => !fs.existsSync(path.join(root, file)));
@@ -58,14 +58,14 @@ function ruleMarkers() {
       'explicit_human_approval_required',
       'raw_secret_exposure_blocked',
     ]],
-    ['src/services/ZavorthTransactionPlanePolicyService.ts', [
+    ['src/domain/governance/application/services/ZavorthTransactionPlanePolicyService.ts', [
       'liveExecutionAuthorizedByDefault: false',
       'llmDirectExecutionAllowed: false',
       'realMoneyRequiresExplicitApproval: true',
       'criticalValueMovementBlockedByDefault: true',
     ]],
     ['src/sdk/contracts.ts', ['ZavorthTransactionPlaneContract']],
-    ['src/sdk/index.ts', ['ZavorthTransactionPlanePolicyService']],
+    ['src/sdk/public.ts', ['ZavorthTransactionPlanePolicyService']],
     ['package.json', [
       'zavorth:transaction-plane',
       'zavorth:transaction-plane:json',
@@ -135,7 +135,7 @@ function ruleTests() {
   const result = spawnSync(process.execPath, [
     path.join(root, 'node_modules', 'jest', 'bin', 'jest.js'),
     'tests/contracts/ZavorthTransactionPlaneContract.test.ts',
-    'tests/services/ZavorthTransactionPlanePolicyService.test.ts',
+    'tests/domain/governance/application/services/ZavorthTransactionPlanePolicyService.test.ts',
     '--runInBand',
   ], {
     cwd: root,

@@ -900,7 +900,7 @@ export const $messages = atom<ChatMessage[]>([])
 export const $messagesEmpty = computed($messages, messages => messages.length === 0)
 export const $lastVisibleMessageIsUser = computed($messages, lastVisibleMessageIsUser)
 
-export const $freshDraftReady = atom(true)
+export const $freshDraftReady = atom(false)
 export const $busy = atom(false)
 export const $awaitingResponse = atom(false)
 // Stored-session id whose most recent resume FAILED terminally (the gateway RPC

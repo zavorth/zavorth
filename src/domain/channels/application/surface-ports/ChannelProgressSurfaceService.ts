@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'node:crypto';
 
-import type { CanonicalChannelPlatform } from '../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
+import type { CanonicalChannelPlatform } from '../../../../channels/contracts/ChannelMessageContract.js';
 import { defaultChannelGatewayRegistry } from '../../../../gateways/ChannelGatewayRegistry.js';
 import { logger } from '../../../..//logger.js';
 import type {

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const requiredFiles = [
   'src/contracts/ZavorthSemanticChannelMeshCertificationContract.ts',
-  'src/services/ZavorthSemanticChannelMeshCertificationService.ts',
+  'src/domain/channels/application/mesh/ZavorthSemanticChannelMeshCertificationService.ts',
   'scripts/semantic-channel-mesh-certification.ts',
   'scripts/semantic-channel-mesh-certification-check.mjs',
   'src/sdk/semantic-channel-mesh-certification.ts',
@@ -53,7 +53,7 @@ addCheck(
   'contract includes package, pack, secret, allowlist, simulator, webhook, patch risk and release-blocking vocabulary',
 );
 
-const service = read('src/services/ZavorthSemanticChannelMeshCertificationService.ts');
+const service = read('src/domain/channels/application/mesh/ZavorthSemanticChannelMeshCertificationService.ts');
 addCheck(
   'Service certifies Channel Mesh runtime and safety semantics',
   [

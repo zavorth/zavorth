@@ -1,0 +1,33 @@
+/**
+ * Single decoration path for every provider client the runtime hands out:
+ * egress guard first, then the emulated-tool-calling decorator. Both
+ * ProviderFactory and EnhancedProviderFactory route through this helper so
+ * no creation path can skip either guarantee.
+ */
+
+import { wrapLlmProviderWithEgressGuard } from '../../../../security/LlmEgressGuard.js';
+import { EmulatedToolCallingProviderDecorator } from './EmulatedToolCallingProviderDecorator.js';
+import { DynamicModelCatalogService } from '../../catalog/DynamicModelCatalogService.js';
+import { providerCatalogRegistry } from '../../catalog/ProviderCatalogRegistry.js';
+import type { ILlmProvider } from '../../domain/ports/ILanguageModelProvider.js';
+
+export type LlmProviderDecorationOptions = {
+  providerType: string;
+  /** Overrides the catalog lookup when the caller knows the protocol family. */
+  protocolFamily?: string | null;
+  compressContext?: boolean;
+};
+
+export function decorateLlmProvider(
+  provider: ILlmProvider,
+  options: LlmProviderDecorationOptions,
+): ILlmProvider {
+  const guarded = wrapLlmProviderWithEgressGuard(provider);
+  return new EmulatedToolCallingProviderDecorator(guarded, {
+    providerType: options.providerType,
+    protocolFamily: options.protocolFamily ?? providerCatalogRegistry.get(options.providerType)?.protocol,
+    compressContext: options.compressContext ?? process.env.ZAVORTH_COMPRESS_CONTEXT === '1',
+    modelResolver: (modelName?: string) =>
+      DynamicModelCatalogService.getModel(modelName || '', options.providerType),
+  });
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { RuntimeAccessManifestService } from '../src/services/RuntimeAccessManifestService.js';
+import { RuntimeAccessManifestService } from '../src/domain/channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

@@ -1,7 +1,3 @@
-/**
- * Test suite: ListSessionScroll
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { AssistantRuntimeProvider, type ThreadMessage, useExternalStoreRuntime } from '@assistant-ui/react'
 import { act, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -138,6 +134,7 @@ describe('list session-scroll restore', () => {
 
     expect(vpA.scrollTop).toBe(SCROLL_H - 800 - CLIENT_H)
 
+    // Globals switch before React commits the outgoing cleanup.
     for (const remote of [null, 'https://other.invalid']) {
       setActiveProfile('other')
       rescopeConnectionScopedStores(remote ? { mode: 'remote', baseUrl: remote, profile: 'other' } : null)
@@ -166,6 +163,8 @@ describe('list session-scroll restore', () => {
     const vp = viewportEl(container)
     expect(vp.scrollTop).toBe(SCROLL_H - CLIENT_H - offset)
     rerender(pane(false))
+    // A hidden pane's smaller render budget / background refresh changes its
+    // layout. These browser scroll events are not a new reading position.
     act(() => {
       vp.scrollTop = 300
       vp.dispatchEvent(new Event('scroll'))
@@ -225,6 +224,8 @@ describe('list session-scroll restore', () => {
           await settleScroll(3)
         }
 
+        // Deferred markdown finishes after the initial restore handed off.
+        // Switch away in the same frame, before the library's queued follow.
         act(() => {
           scrollHeightValue += 1000
 
@@ -250,6 +251,7 @@ describe('list session-scroll restore', () => {
         expect(vp.scrollTop).toBeLessThanOrEqual(scrollHeightValue - CLIENT_H - offset)
       }
 
+      // User input ends resize protection; a real reading position still wins.
       act(() => {
         vp.dispatchEvent(new Event('pointerdown'))
         vp.scrollTop -= 800
@@ -262,6 +264,8 @@ describe('list session-scroll restore', () => {
       rerender(pane(true))
       await settleScroll(10)
       expect(vp.scrollTop).toBe(readingTop)
+      // Returning to the latest message must replace the old reading target,
+      // including late resizes after the jump cancelled offset restoration.
       act(() => requestScrollToBottom(runtimeId))
       await settleScroll(10)
       expect(vp.scrollTop).toBeGreaterThanOrEqual(scrollHeightValue - CLIENT_H - 1)
@@ -324,6 +328,8 @@ describe('list session-scroll restore', () => {
     }
     const otherKey = threadScrollStorageKey()
     await settleScroll(10)
+    // The selected global profile can still belong to the other Bot when the
+    // default Bot's kept-alive pane reveals. Its transcript owner did not change.
     rerender(pane(true))
     await settleScroll(10)
     expect(vp.scrollTop).toBe(SCROLL_H - CLIENT_H - 800)
@@ -397,6 +403,8 @@ describe('list session-scroll restore', () => {
     await settleScroll(20)
     const vp = viewportEl(container)
     expect(vp.scrollTop).toBeGreaterThanOrEqual(SCROLL_H - CLIENT_H - 1)
+    // Layout grew before the library's next-frame bottom follow, matching a
+    // delayed budget commit. A prepend must anchor the intended bottom.
     scrollHeightValue += 3700
     act(() => getByText('Show earlier messages').click())
     rerender(<ScrollHarness messages={messages} sessionId="runtime-a" sessionKey="a" />)
@@ -439,6 +447,8 @@ describe('list session-scroll restore', () => {
     scrollHeightValue = 2000
     rerender(<ScrollHarness messages={sessionMessages('c', 3)} sessionKey="c" window={pendingHistory} />)
     await settleScroll()
+    // jsdom has no native scroll anchoring; the browser probe checks the
+    // resulting reader position. Here the abandoned target must not return.
     expect(vp.scrollTop).not.toBe(2000 - CLIENT_H - 800)
   })
 
@@ -451,6 +461,7 @@ describe('list session-scroll restore', () => {
       expect(vp.scrollTop).toBe(SCROLL_H - CLIENT_H)
       scrollHeightValue += 2000
       rerender(<ScrollHarness messages={sessionMessages('commit', 2)} sessionKey="commit" />)
+      // Runtime publication is timer-batched; animation frames remain frozen.
       await waitFor(() => expect(container.querySelectorAll('[data-slot="aui_message-group"]').length).toBe(2))
       expect(vp.scrollTop).toBe(scrollHeightValue - CLIENT_H)
     } finally {
@@ -467,6 +478,7 @@ describe('list session-scroll restore', () => {
       <ScrollHarness messages={sessionMessages('lost')} sessionKey="lost" window={history} />
     )
 
+    // Separate acts let the stepped budget and parked-target effects commit.
     for (let step = 0; step < 5; step++) {
       await settleScroll(20)
     }
@@ -499,7 +511,7 @@ describe('list session-scroll restore', () => {
     expect(vp.scrollTop).not.toBe(12000 - CLIENT_H - 9000)
   })
 
-  it('captures the current reader at async page arrival and disregards an outgoing page after switching', async () => {
+  it('captures the current reader at async page arrival and ignores an outgoing page after switching', async () => {
     let finish!: (applied: boolean) => void
     let capture: (() => void) | undefined
 
@@ -576,6 +588,7 @@ describe('list session-scroll restore', () => {
       beforePrepend?.()
       finish(true)
     })
+    // RPC completion can precede the runtime's batched publication.
     await settleScroll(20)
     expect(expandWindow).toHaveBeenCalledTimes(1)
     act(() => {
@@ -589,6 +602,9 @@ describe('list session-scroll restore', () => {
   })
 
   it('spends pages to regrow toward a saved offset the mounted window cannot cover', async () => {
+    // Heavy turns so the transcript is windowed by the render budget; a saved
+    // offset far below the mounted window must auto-spend pages (the same
+    // Show-earlier path) instead of stranding at the clamped top.
     const heavy = 'x'.repeat(5000)
 
     const messages = Array.from({ length: 60 }, (_, i) => [
@@ -610,6 +626,7 @@ describe('list session-scroll restore', () => {
       } as ThreadMessage
     ]).flat()
 
+    // Control: no saved offset — the default window stays capped.
     const ctl = render(<ScrollHarness messages={messages} sessionKey="ctl" />)
 
     const stableGroups = async (container: HTMLElement) => {
@@ -632,6 +649,7 @@ describe('list session-scroll restore', () => {
     const ctlGroups = await stableGroups(ctl.container)
     ctl.unmount()
 
+    // Deep saved offset — the regrow effect spends pages toward it.
     saveThreadScrollPosition('regrow', { fromBottom: 999999, kind: 'offset' })
     const deep = render(<ScrollHarness messages={messages} sessionKey="regrow" />)
     const deepGroups = await stableGroups(deep.container)

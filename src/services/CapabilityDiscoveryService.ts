@@ -516,7 +516,7 @@ export class CapabilityDiscoveryService {
         category: 'hardware',
         description: 'Mobile companion app for remote approval and monitoring',
         status: 'available',
-        source: 'src/presentation/web-remote/',
+        source: 'src/satellite/',
         surfaces: ['mobile'],
         tags: ['mobile', 'companion', 'remote'],
         configRequired: [],
@@ -601,6 +601,19 @@ export class CapabilityDiscoveryService {
         surfaces: ['cli', 'zavorthControl'],
         tags: ['resident', 'daemon', '24-7', 'automation'],
         configRequired: [],
+      },
+      {
+        id: 'intelligent-model-routing',
+        name: 'Intelligent Model Routing (Fabric Failover)',
+        category: 'automation',
+        description:
+          'Circuit-breaker aware failover across the adapter Fabric with auditable telemetry. Disabled by default; enable with the configure_llm_profile tool (routing_enable) or ZAVORTH_FABRIC_ROUTING=enabled.',
+        status: 'available',
+        readinessBadge: 'configured',
+        source: 'src/domain/providers/infrastructure/fabric/FabricRoutingActivation.ts',
+        surfaces: ['cli', 'zavorthControl', 'channel'],
+        tags: ['routing', 'resilience', 'failover', 'opt-in'],
+        configRequired: ['ZAVORTH_FABRIC_ROUTING'],
       },
     ];
 

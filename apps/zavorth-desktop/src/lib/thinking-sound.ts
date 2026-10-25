@@ -1,83 +1,81 @@
+// Ambient "thinking" sound for the desktop voice conversation. While the agent
+// works (status === 'thinking') no audio flows, which reads as "it died" during
+// long thinking/tool stretches. A calm, quiet, repeating pair of soft bubble
+// blips fills the gap — same WebAudio oscillator synthesis approach as
+// wake-sound.ts / completion-sound.ts (no asset to ship), mirroring the
+// backend's numpy-synthesized blips in tools/voice_mode.py so CLI and desktop
+// sound alike.
+//
+// Honours the shared sound-mute toggle ($hapticsMuted) and the
+// voice.thinking_sound config gate ($thinkingSoundEnabled). Stops instantly on
+// stopThinkingSound() — callers fire it the moment TTS starts, the mic re-arms,
+// or the conversation ends.
+
 import { getAudioContext } from '@/lib/audio-context'
 import { $hapticsMuted } from '@/store/haptics'
 import { $thinkingSoundEnabled } from '@/store/voice-prefs'
 
-class ThinkingSoundSynthesizer {
-  private activeTimerId: number | null = null
-  private cycleStep = 0
+let timer: number | null = null
+let blipIndex = 0
 
-  private readonly PITCH_A_HZ = 392.0
-  private readonly PITCH_B_HZ = 329.63
+// One soft "blub": short sine with a gentle downward pitch glide and a smooth
+// attack into an exponential decay — no clicks, deliberately quiet.
+function blub(ac: AudioContext, freq: number) {
+  const t0 = ac.currentTime + 0.01
+  const dur = 0.16
+  const osc = ac.createOscillator()
+  const env = ac.createGain()
 
-  private synthesizeBubbleImpulse(audioContext: AudioContext, baseFrequency: number): void {
-    const startTime = audioContext.currentTime + 0.01
-    const pulseDurationSeconds = 0.16
-    const oscillatorNode = audioContext.createOscillator()
-    const gainEnvelopeNode = audioContext.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(freq, t0)
+  osc.frequency.exponentialRampToValueAtTime(freq * 0.72, t0 + dur)
 
-    oscillatorNode.type = 'sine'
-    oscillatorNode.frequency.setValueAtTime(baseFrequency, startTime)
-    oscillatorNode.frequency.exponentialRampToValueAtTime(baseFrequency * 0.72, startTime + pulseDurationSeconds)
+  env.gain.setValueAtTime(0.0001, t0)
+  env.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02)
+  env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
 
-    gainEnvelopeNode.gain.setValueAtTime(0.0001, startTime)
-    gainEnvelopeNode.gain.exponentialRampToValueAtTime(0.08, startTime + 0.02)
-    gainEnvelopeNode.gain.exponentialRampToValueAtTime(0.0001, startTime + pulseDurationSeconds)
-
-    oscillatorNode.connect(gainEnvelopeNode)
-    gainEnvelopeNode.connect(audioContext.destination)
-
-    oscillatorNode.start(startTime)
-    oscillatorNode.stop(startTime + pulseDurationSeconds + 0.02)
-  }
-
-  public isActive(): boolean {
-    return this.activeTimerId !== null
-  }
-
-  public start(): void {
-    if (this.activeTimerId !== null || !$thinkingSoundEnabled.get()) {
-      return
-    }
-
-    const scheduleNextIteration = (): void => {
-      if (!$hapticsMuted.get()) {
-        const audioContext = getAudioContext()
-        if (audioContext) {
-          try {
-            const frequency = this.cycleStep % 2 === 0 ? this.PITCH_A_HZ : this.PITCH_B_HZ
-            this.synthesizeBubbleImpulse(audioContext, frequency)
-          } catch {
-            // Audio context failure gracefully degraded
-          }
-        }
-      }
-
-      this.cycleStep += 1
-      const jitteredIntervalMs = 800 + Math.random() * 400
-      this.activeTimerId = window.setTimeout(scheduleNextIteration, jitteredIntervalMs)
-    }
-
-    this.activeTimerId = window.setTimeout(scheduleNextIteration, 400)
-  }
-
-  public stop(): void {
-    if (this.activeTimerId !== null) {
-      window.clearTimeout(this.activeTimerId)
-      this.activeTimerId = null
-    }
-  }
+  osc.connect(env)
+  env.connect(ac.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.02)
 }
-
-const synthesizer = new ThinkingSoundSynthesizer()
 
 export function isThinkingSoundActive(): boolean {
-  return synthesizer.isActive()
+  return timer !== null
 }
 
+/** Start the repeating thinking blips (idempotent). Best-effort, never throws. */
 export function startThinkingSound(): void {
-  synthesizer.start()
+  if (timer !== null || !$thinkingSoundEnabled.get()) {
+    return
+  }
+
+  const tick = () => {
+    if ($hapticsMuted.get() === false) {
+      const ac = getAudioContext()
+
+      if (ac) {
+        try {
+          // Alternate two calm pitches (G4 / E4), matching the backend blips.
+          blub(ac, blipIndex % 2 === 0 ? 392 : 329.6)
+        } catch {
+          // Audio backend unavailable — stay silent, keep the loop harmless.
+        }
+      }
+    }
+
+    blipIndex += 1
+    // ~0.8-1.2s spacing with slight randomization so it reads organic.
+    timer = window.setTimeout(tick, 800 + Math.random() * 400)
+  }
+
+  timer = window.setTimeout(tick, 400)
 }
 
+/** Stop the thinking blips instantly (idempotent). */
 export function stopThinkingSound(): void {
-  synthesizer.stop()
+  if (timer !== null) {
+    window.clearTimeout(timer)
+    timer = null
+  }
 }

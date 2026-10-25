@@ -7,7 +7,7 @@
  * and optional loading/empty states. Extracts the shared
  * table rendering pattern from RequestLogger and ProxyLogger.
  *
- * Usage:
+ * IconActivity:
  *   <DataTable
  *     columns={visibleColumns}
  *     data={filteredLogs}
@@ -15,10 +15,15 @@
  *     onRowClick={(row) => openDetail(row)}
  *     selectedId={selectedLog?.id}
  *     loading={isLoading}
- *     emptyIcon="📋"
+ *     emptyIcon={IconFileText}
  *     emptyMessage="No logs found"
  *   />
  */
+
+import {
+  IconLoader2,
+  IconFileText as FileTextIcon,
+} from "@tabler/icons-react";
 
 interface DataTableColumn {
   key: string;
@@ -40,7 +45,7 @@ interface DataTableProps {
   selectedId?: string | number;
   loading?: boolean;
   maxHeight?: string;
-  emptyIcon?: string;
+  emptyIcon?: React.ComponentType<{ className?: string }>;
   emptyMessage?: string;
 }
 
@@ -52,78 +57,38 @@ export default function DataTable({
   onRowClick,
   selectedId,
   loading = false,
-  maxHeight = "calc(100vh ? 320px)",
-  emptyIcon = "📭",
+  maxHeight = "calc(100vh - 320px)",
+  emptyIcon = FileTextIcon,
   emptyMessage = "No data found",
 }: DataTableProps) {
   if (loading) {
     return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "48px 24px",
-          color: "var(--text-secondary, #888)",
-          fontSize: "14px",
-        }}
-      >
-        <span style={{ animation: "spin 1s linear infinite", marginRight: "8px" }}>⏳</span>
+      <div className="flex items-center justify-center p-12 text-secondary font-small">
+        <IconLoader2 className="animate-spin mr-2" size="20" strokeWidth="2" />
         Loading...
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     );
   }
 
   if (data.length === 0) {
+    const EmptyIcon = emptyIcon;
     return (
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "48px 24px",
-          color: "var(--text-secondary, #888)",
-          fontSize: "14px",
-        }}
-      >
-        <span style={{ fontSize: "32px", marginBottom: "8px", opacity: 0.6 }}>{emptyIcon}</span>
+      <div className="flex flex-col items-center justify-center p-12 text-secondary font-small">
+        <EmptyIcon className="w-8 h-8 mb-2 opacity-60" />
         {emptyMessage}
       </div>
     );
   }
 
   return (
-    <div style={{ overflow: "auto", maxHeight, borderRadius: "8px" }}>
-      <table
-        style={{
-          width: "100%",
-          borderCollapse: "collapse",
-          fontSize: "12px",
-          tableLayout: "auto",
-        }}
-      >
+    <div className="overflow-auto rounded-md border border-surface-border bg-surface-elevated">
+      <table className="w-full text-sm border-collapse">
         <thead>
           <tr>
             {columns.map((col) => (
               <th
                 key={col.key}
-                style={{
-                  padding: "8px 10px",
-                  textAlign: "left",
-                  fontWeight: 600,
-                  color: "var(--text-secondary, #888)",
-                  borderBottom: "1px solid rgba(255,255,255,0.08)",
-                  position: "sticky",
-                  top: 0,
-                  background: "var(--bg-table-header, rgba(15,15,25,0.95))",
-                  zIndex: 1,
-                  whiteSpace: "nowrap",
-                  fontSize: "11px",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.5px",
-                }}
+                className="px-4 py-2 text-left font-semibold text-secondary border-b border-surface-border sticky top-0 z-1 bg-surface-header z-10 whitespace-nowrap uppercase text-[11px] tracking-[0.5px]"
               >
                 {renderHeader ? renderHeader(col) : col.label}
               </th>
@@ -131,48 +96,43 @@ export default function DataTable({
           </tr>
         </thead>
         <tbody>
-          {data.map((row, idx) => (
-            <tr
-              key={row.id || idx}
-              onClick={() => onRowClick?.(row)}
-              style={{
-                cursor: onRowClick ? "pointer" : "default",
-                background:
-                  row.id === selectedId ? "rgba(99,102,241,0.1)"
-                    : idx % 2 === 0
-                      ? "transparent"
-                      : "rgba(255,255,255,0.02)",
-                transition: "background 0.15s",
-              }}
-              onMouseEnter={(e) => {
-                if (row.id !== selectedId) {
-                  e.currentTarget.style.background = "rgba(255,255,255,0.04)";
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (row.id !== selectedId) {
-                  e.currentTarget.style.background =
-                    idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)";
-                }
-              }}
-            >
-              {columns.map((col) => (
-                <td
-                  key={col.key}
-                  style={{
-                    padding: "6px 10px",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                    whiteSpace: "nowrap",
-                    maxWidth: col.maxWidth || "200px",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                >
-                  {renderCell(row, col)}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {data.map((row, idx) => {
+            const isSelected = row.id === selectedId;
+            const isEven = idx % 2 === 0;
+            return (
+              <tr
+                key={row.id || idx}
+                onClick={() => onRowClick?.(row)}
+                className={`cursor-pointer transition-colors duration-150 ${
+                  isSelected
+                    ? "bg-surface-selected"
+                    : isEven
+                      ? "bg-transparent"
+                      : "bg-surface-row-alt"
+                }`}
+                onMouseEnter={(e) => {
+                  if (!isSelected) {
+                    e.currentTarget.classList.add("bg-surface-row-hover");
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isSelected) {
+                    e.currentTarget.classList.remove("bg-surface-row-hover");
+                  }
+                }}
+              >
+                {columns.map((col) => (
+                  <td
+                    key={col.key}
+                    className="px-4 py-2 whitespace-nowrap overflow-hidden text-ellipsis border-b border-surface-row"
+                    style={{ maxWidth: col.maxWidth || "200px" }}
+                  >
+                    {renderCell(row, col)}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

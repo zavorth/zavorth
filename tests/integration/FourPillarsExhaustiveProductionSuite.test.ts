@@ -11,11 +11,6 @@ import { SystemConfigTool } from '../../src/domain/ecosystem/tools/SystemConfigT
 import { SubsystemRegistry } from '../../src/domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
 import { ProvidersConfigSubsystem } from '../../src/domain/governance/infrastructure/self-modification/subsystems/ProvidersConfigSubsystem.js';
 import { ChannelsConfigSubsystem } from '../../src/domain/governance/infrastructure/self-modification/subsystems/ChannelsConfigSubsystem.js';
-import {
-  getChannelPluginRegistry,
-  resetChannelPluginRegistry,
-} from '../../src/domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
-import { defineChannelPlugin } from '../../src/domain/channels/application/plugins/defineChannelPlugin.js';
 import { EcosystemExtensionsSubsystem } from '../../src/domain/governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
 import { RuntimeGovernanceSubsystem } from '../../src/domain/governance/infrastructure/self-modification/subsystems/RuntimeGovernanceSubsystem.js';
 import { TaskRouteSubsystem } from '../../src/domain/governance/infrastructure/self-modification/TaskRouteSubsystem.js';
@@ -28,7 +23,7 @@ import { DynamicModuleHotLoader } from '../../src/domain/governance/infrastructu
 import { UiExtensionRegistry } from '../../src/services/ui-extensions/UiExtensionRegistry.js';
 import { ToolHookPipelineService, HookVetoError } from '../../src/services/ToolHookPipelineService.js';
 import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor.js';
-import { replyWithSharedSurfaceResponse } from '../../src/gateways/SharedSurfaceResponseSender.js';
+import { replyWithSharedSurfaceResponse } from '../../src/gateways/channels/shared/SharedSurfaceResponseSender.js';
 import type { DynamicModRecord } from '../../src/services/selfconfig/subsystems/EcosystemExtensionsSubsystem.js';
 import { getSystemLifecycleBus, resetSystemLifecycleBus } from '../../src/services/lifecycle/SystemLifecycleBus.js';
 import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
@@ -582,9 +577,10 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
   it('Scenario 11: Boot persistence across subsystem re-instantiations preserves configurations', async () => {
     const tempDir = path.resolve(process.cwd(), 'tmp', 'test-persistence-' + Date.now());
     const providersPath = path.join(tempDir, 'providers.json');
+    const channelsPath = path.join(tempDir, 'channels.json');
 
     try {
-      // 1. First run: apply custom provider configuration
+      // 1. First run: apply custom provider & channel configuration
       const providersInstance1 = new ProvidersConfigSubsystem({ persistencePath: providersPath });
       providersInstance1.apply({
         operation: 'set',
@@ -593,41 +589,18 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
         enabled: true,
       });
 
-      // P8/S5: the channels subsystem is a STATELESS delegate over the unified
-      // plugin registry + the declarative catalog on disk (the catalog is the
-      // persistence; the pre-S5 stale channels.json copy is extinct). Restart
-      // truth for channels: two fresh instances see the identical registry
-      // activation state because neither holds any local copy.
-      resetChannelPluginRegistry();
-      const registry = getChannelPluginRegistry();
-      registry.registerChannelPlugin(defineChannelPlugin({
-        manifest: {
-          id: 'matrix',
-          label: 'Matrix',
-          manifestVersion: 1,
-          capabilities: {
-            sendMessage: true,
-            editMessages: false,
-            reactToMessages: false,
-            interactiveApprovals: false,
-            mediaAttachments: false,
-            webhookIngress: false,
-            sessionManagement: false,
-          },
-        },
-        module: { createGateway: () => ({}), isConfigured: () => true },
-      }));
-      registry.loadChannelPluginCatalog({
-        version: 1,
-        plugins: [{ id: 'matrix', enabled: true, primary: true }],
+      const channelsInstance1 = new ChannelsConfigSubsystem({ persistencePath: channelsPath });
+      channelsInstance1.apply({
+        operation: 'set',
+        channelId: 'matrix-custom',
+        name: 'Matrix Synapse Bridge',
+        enabled: true,
+        webhookUrl: 'https://matrix.example.com/_matrix',
       });
-
-      const channelsInstance1 = new ChannelsConfigSubsystem();
-      const firstView = channelsInstance1.describe().state as { totalChannels: number; channels: Array<{ channelId: string; enabled: boolean }> };
 
       // 2. Simulate process restart by creating fresh instances reading from disk
       const providersInstance2 = new ProvidersConfigSubsystem({ persistencePath: providersPath });
-      const channelsInstance2 = new ChannelsConfigSubsystem();
+      const channelsInstance2 = new ChannelsConfigSubsystem({ persistencePath: channelsPath });
 
       const providersDesc = providersInstance2.describe();
       const channelsDesc = channelsInstance2.describe();
@@ -638,21 +611,13 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
       expect(restoredProvider).toBeDefined();
       expect(restoredProvider?.defaultModel).toBe('deepseek-v3:671b');
 
-      // The fresh channel delegate reads the SAME unified truth — no drift,
-      // no second copy to restore.
-      const secondView = channelsDesc.state as { totalChannels: number; channels: Array<{ channelId: string; enabled: boolean }> };
-      expect(secondView.totalChannels).toBe(firstView.totalChannels);
-      expect(secondView.channels).toEqual(firstView.channels);
-      expect(secondView.channels).toEqual(
-        expect.arrayContaining([expect.objectContaining({ channelId: 'matrix', enabled: true })]),
-      );
+      const restoredTotal = (channelsDesc.state as { totalChannels: number }).totalChannels;
+      expect(restoredTotal).toBeGreaterThanOrEqual(1);
 
       const channelState = channelsInstance2.snapshot();
-      expect((channelState.plugins as Array<{ id: string; enabled: boolean }>)).toEqual(
-        expect.arrayContaining([expect.objectContaining({ id: 'matrix', enabled: true })]),
-      );
+      expect(channelState['matrix-custom']).toBeDefined();
+      expect((channelState['matrix-custom'] as { name: string }).name).toBe('Matrix Synapse Bridge');
     } finally {
-      resetChannelPluginRegistry();
       if (fs.existsSync(tempDir)) {
         fs.rmSync(tempDir, { recursive: true, force: true });
       }

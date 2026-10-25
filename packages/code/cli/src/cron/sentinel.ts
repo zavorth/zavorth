@@ -64,12 +64,10 @@ const fenceContent = (path: string, content: string): string => {
 }
 
 const formatLoopFileFire = (path: string, content: string, dynamic: boolean): string =>
-  dynamic
-    ? `${fenceContent(path, content)}\n\n(dynamic-pacing tick — schedule the next fire via \`cron loop\` if work remains)`
+  dynamic ? `${fenceContent(path, content)}\n\n(dynamic-pacing tick — schedule the next fire via \`cron loop\` if work remains)`
     : fenceContent(path, content)
 
 /**
-
  * Pure function called by the scheduler at fire time (not at task-create time).
  * Non-sentinel strings pass through unchanged. Sentinels expand to full content
  * on first fire and short reminders on subsequent fires, preserving the prefix

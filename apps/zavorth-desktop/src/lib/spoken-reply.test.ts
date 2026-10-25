@@ -1,7 +1,3 @@
-/**
- * Test suite: SpokenReply
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
@@ -24,7 +20,7 @@ afterEach(() => {
 })
 
 describe('isLiveTailReplyId', () => {
-  it('conforms to renderer stream and inflight ids only', () => {
+  it('matches renderer stream and inflight ids only', () => {
     expect(isLiveTailReplyId('assistant-stream-s1')).toBe(true)
     expect(isLiveTailReplyId('inflight-assistant-9')).toBe(true)
     expect(isLiveTailReplyId('42')).toBe(false)
@@ -33,7 +29,7 @@ describe('isLiveTailReplyId', () => {
 })
 
 describe('assistantReplyOrdinal', () => {
-  it('counts visible assistant bubbles and bypasses hidden ones', () => {
+  it('counts visible assistant bubbles and skips hidden ones', () => {
     const messages = [user('u1'), assistant('a1'), hidden('skip'), assistant('a2')]
 
     expect(assistantReplyOrdinal(messages, 'a1')).toBe(0)
@@ -102,6 +98,7 @@ describe('adoptSpokenReplySession', () => {
     adoptSpokenReplySession(null, 'session-created')
 
     expect(spokenReplyOf('session-created')?.id).toBe('a1')
+    // Moved, not copied: the next new chat (null session again) starts clean.
     expect(spokenReplyOf(null)).toBeNull()
   })
 

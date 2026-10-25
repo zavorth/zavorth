@@ -1,3 +1,4 @@
+import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
 import type {
   RuntimeAdapterHealthSnapshot,
 } from './contracts.js';
@@ -108,10 +109,7 @@ export type ExternalExecutorReadOnlyProbeNormalizationOptions<TRuntimeId extends
 const MAX_EVIDENCE_PREVIEW_LENGTH = 400;
 
 function redactProbeEvidence(value: string): string {
-  return value
-    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, '[redacted-secret]')
-    .replace(/\b([A-Z0-9_]*(?:API|ACCESS|AUTH|SECRET|TOKEN|KEY)[A-Z0-9_]*)=([^\s]+)/gi, '$1=[redacted-secret]')
-    .replace(/\b(api[_-]?key|authorization|secret|token)\s*[:=]\s*([^\s]+)/gi, '$1=[redacted-secret]');
+    return redactSecretText(value, '[redacted-secret]');
 }
 
 function evidencePreview(value: string): string {

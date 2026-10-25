@@ -315,7 +315,7 @@ describe('Zavorth native autonomy spine', () => {
       status: 'preview',
       command: {
         raw: 'npm test -- --token sk-test-secret',
-        redacted: 'npm test -- --token [REDACTED_SECRET]',
+        redacted: 'npm test -- --token [redacted-secret]',
         risk: 'workspace-mutation',
         approvalRequired: true,
         timeoutMs: 30000,

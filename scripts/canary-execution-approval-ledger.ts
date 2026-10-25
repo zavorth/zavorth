@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { CanaryExecutionApprovalLedgerService } from '../src/services/CanaryExecutionApprovalLedgerService.js';
+import { CanaryExecutionApprovalLedgerService } from '../src/domain/governance/infrastructure/release/CanaryExecutionApprovalLedgerService.js';
 
 const asJson = process.argv.includes('--json');
 const requireLedgerReady = process.argv.includes('--require-ledger-ready');

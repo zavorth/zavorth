@@ -2,17 +2,25 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { prewarmProfileBackend } from '@/store/profile'
 
-const PROFILE_PREWARM_DWELL_TIME_MS = 120
+// Dwell before firing: long enough that sweeping the pointer across the rail
+// or a mixed-profile session list doesn't spawn a backend for every element
+// passed through, short enough to beat the click by hundreds of ms.
+const PREWARM_DWELL_MS = 120
 
-export function useProfilePrewarm(profileName: string | null | undefined) {
-  const dwellTimerRef = useRef<number | null>(null)
-  const profileNameRef = useRef(profileName)
-  profileNameRef.current = profileName
+/**
+ * pointerenter/pointerleave handlers that pre-warm `profile`'s pool backend
+ * after a short hover dwell (see prewarmProfileBackend in store/profile).
+ * Consumers merge these with their own pointer handlers.
+ */
+export function useProfilePrewarm(profile: string | null | undefined) {
+  const timer = useRef<null | number>(null)
+  const profileRef = useRef(profile)
+  profileRef.current = profile
 
   const cancelPrewarm = useCallback(() => {
-    if (dwellTimerRef.current !== null) {
-      clearTimeout(dwellTimerRef.current)
-      dwellTimerRef.current = null
+    if (timer.current != null) {
+      clearTimeout(timer.current)
+      timer.current = null
     }
   }, [])
 
@@ -20,10 +28,10 @@ export function useProfilePrewarm(profileName: string | null | undefined) {
 
   const startPrewarm = useCallback(() => {
     cancelPrewarm()
-    dwellTimerRef.current = window.setTimeout(() => {
-      dwellTimerRef.current = null
-      prewarmProfileBackend(profileNameRef.current || 'default')
-    }, PROFILE_PREWARM_DWELL_TIME_MS)
+    timer.current = window.setTimeout(() => {
+      timer.current = null
+      prewarmProfileBackend(profileRef.current || 'default')
+    }, PREWARM_DWELL_MS)
   }, [cancelPrewarm])
 
   return { cancelPrewarm, startPrewarm }

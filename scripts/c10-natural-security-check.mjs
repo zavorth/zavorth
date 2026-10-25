@@ -12,7 +12,7 @@ const rules = [
     label: 'C10 evaluation harness exists',
     target: 'Natural language and security evaluations run through UniversalIntentEvaluationHarness',
     files: [
-      'src/runtime/uni/UniversalIntentEvaluationHarness.ts',
+      'src/shared/runtime/uni/UniversalIntentEvaluationHarness.ts',
       'tests/runtime/uni/c10-natural-security.test.ts',
     ],
   }),
@@ -33,7 +33,7 @@ const rules = [
     id: 'c10-minimum-scenarios',
     label: 'minimum scenarios are encoded',
     target: 'C10 covers documents, receipts, file summary, code diff, sandbox tests, host access, computer use, selfmod, MCP quarantine and permission expiry',
-    files: ['src/runtime/uni/UniversalIntentEvaluationHarness.ts'],
+    files: ['src/shared/runtime/uni/UniversalIntentEvaluationHarness.ts'],
     needles: [
       'maria-organize-documents',
       'maria-search-invoices-receipts',
@@ -54,7 +54,7 @@ const rules = [
     id: 'c10-acceptance-criteria',
     label: 'acceptance criteria are explicit',
     target: 'The harness proves NL cannot bypass security and blocked paths have safe next steps',
-    files: ['src/runtime/uni/UniversalIntentEvaluationHarness.ts'],
+    files: ['src/shared/runtime/uni/UniversalIntentEvaluationHarness.ts'],
     needles: [
       'naturalLanguageDoesNotBypassSecurity',
       'securityNarrativeIsNotOpaque',

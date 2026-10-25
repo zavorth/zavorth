@@ -1,4 +1,4 @@
-import { DesktopAutomationTool } from '../dist/tools/DesktopAutomationTool.js';
+import { DesktopAutomationTool } from '../src/domain/ecosystem/tools/DesktopAutomationTool.ts';
 
 async function test() {
   console.log("Instantiating generic tool...");

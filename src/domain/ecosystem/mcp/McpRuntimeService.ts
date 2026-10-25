@@ -12,7 +12,6 @@ import {
   McpManifestLoader,
   type ResolvedMcpServerManifestEntry,
 } from './McpManifest.js';
-import { McpCostCapService } from './McpCostCapService.js';
 import { McpToolPolicyFileService } from '../../../services/McpToolPolicyFileService.js';
 
 import { SecurityAuditLogger } from '../../../domain/security/application/services/SecurityAuditLogger.js';
@@ -199,7 +198,6 @@ export class McpRuntimeService {
       }),
     stateFile: string = config.mcpRuntimeStateFile,
     private readonly policyFileService: McpToolPolicyFileService = new McpToolPolicyFileService(),
-    private readonly costCap: McpCostCapService = new McpCostCapService(),
   ) {
     this.stateFile = path.resolve(stateFile);
     this.auditLogger = new SecurityAuditLogger(this.logRepo);
@@ -627,17 +625,7 @@ ${getErrorMessage(error)}`,
     status?: string | null;
     setup?: string[];
   }> {
-    const reserve = this.costCap.tryReserve('default', serverId, tool, 0);
-    if (!reserve.ok) {
-      logger.warn('[McpRuntimeService] MCP tool call blocked by the cost cap.', { serverId, tool, code: reserve.code });
-      return { ok: false, serverId, tool, reason: reserve.reason, message: reserve.reason };
-    }
     return this.invoke({ serverId, tool, args });
-  }
-
-  /** Cost cap ledger (audit trail + operator resets). */
-  public getCostCap(): McpCostCapService {
-    return this.costCap;
   }
 
   private normalizeToolDescription(description: unknown): string {

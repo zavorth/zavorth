@@ -1,7 +1,3 @@
-/**
- * Test suite: SlashRefs
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { rememberDesktopCommandsCatalog } from '@/lib/desktop-slash-commands'
@@ -47,6 +43,9 @@ describe('slashCommandMatches', () => {
   })
 
   it('offers a built-in only as an invocation, never mid-message', () => {
+    // Mirrors what the popover offers: `/new` acts on the app, so it means
+    // nothing dropped into a sentence, while a skill reads as "handle this
+    // part with X".
     expect(commands('/new ')).toEqual(['command:/new'])
     expect(commands('start over with /new ')).toEqual([])
     expect(commands('start over with /some-skill ')).toEqual(['skill:/some-skill'])

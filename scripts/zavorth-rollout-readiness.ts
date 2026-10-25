@@ -1,4 +1,4 @@
-import { ZavorthRolloutReadinessControlPlaneService } from '../src/services/ZavorthRolloutReadinessControlPlaneService.js';
+import { ZavorthRolloutReadinessControlPlaneService } from '../src/domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const normalizedName = name.replace(/^--/, '');

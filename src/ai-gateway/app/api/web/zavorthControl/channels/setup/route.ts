@@ -1,3 +1,4 @@
+import { redactSecretText } from '../../../../../../../domain/security/SecretRedactionService.js';
 import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
@@ -188,8 +189,7 @@ function redactPathLikeString(value: string): string {
 }
 
 function redactSecretLikeString(value: string): string {
-  return value
-    .replace(/AIzaSy[A-Za-z0-9_-]{20,}/g, "[redacted-api-key]")
-    .replace(/\b(sk|xox[baprs]|gh[pousr])_[A-Za-z0-9_=-]{20,}\b/g, "[redacted-token]")
-    .replace(/\b[A-Fa-f0-9]{32,}\b/g, "[redacted-token]");
+  return redactSecretText(value, (matched) => (
+    /^AIza/i.test(matched) ? '[redacted-api-key]' : '[redacted-token]'
+  ));
 }

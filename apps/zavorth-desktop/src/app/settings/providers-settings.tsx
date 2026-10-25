@@ -33,8 +33,6 @@ import { CustomEndpointsSettings } from './custom-endpoints-settings'
 import { SettingsCategoryHeading, useEnvCredentials } from './env-credentials'
 import { providerGroup, providerMeta, providerPriority } from './helpers'
 import { LocalModelsSettings } from './local-models-settings'
-import { ProviderLatencyRadarView } from './radar/ProviderLatencyRadarView'
-import { ModelFoldersView } from './folders/ModelFoldersView'
 import { SettingsContent, SettingsSkeleton } from './primitives'
 import { SettingsProfileScope } from './profile-scope'
 
@@ -53,7 +51,7 @@ function GroupLabel({ children }: { children: ReactNode }) {
 }
 
 // Sub-views surfaced as a sidebar subnav: account sign-in vs raw API keys.
-export const PROVIDER_VIEWS = ['accounts', 'keys', 'custom-endpoints', 'local', 'radar', 'folders'] as const
+export const PROVIDER_VIEWS = ['accounts', 'keys', 'custom-endpoints', 'local'] as const
 
 export type ProviderView = (typeof PROVIDER_VIEWS)[number]
 
@@ -530,14 +528,6 @@ export function ProvidersSettings({
     // even when local models are configured — a stale ?pview=local deep link
     // (or an old shortcut) lands on the accounts view instead.
     return $localModelsEnabled.get() ? <LocalModelsSettings /> : null
-  }
-
-  if (view === 'radar') {
-    return <ProviderLatencyRadarView />
-  }
-
-  if (view === 'folders') {
-    return <ModelFoldersView />
   }
 
   return (

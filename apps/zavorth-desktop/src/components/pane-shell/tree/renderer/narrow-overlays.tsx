@@ -1,3 +1,11 @@
+/**
+ * Narrow-viewport edge overlays — the tree's take on the app's hover-reveal
+ * collapse. Collapsible panes leave the grid below the sidebar-collapse
+ * breakpoint; an edge strip (hover) or PANE_TOGGLE_REVEAL_EVENT (⌘B / ⌘G /
+ * titlebar toggles route here on narrow) slides the pane OVER the layout
+ * instead of squeezing it. Event reveals pin; hover reveals follow the mouse.
+ */
+
 import { useStore } from '@nanostores/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -16,170 +24,159 @@ import { $hiddenTreePanes, $layoutTree, $narrowViewport } from '../store'
 import { paneChrome } from './track-model'
 
 export function NarrowOverlays() {
-  const isNarrow = useStore($narrowViewport)
-  const isOnboardingSolo = useStore($chatOnboardingSolo)
-  const currentTree = useStore($layoutTree)
-  const allPanes = useContributions('panes')
-  const hiddenPanesSet = useStore($hiddenTreePanes)
-  const [activeReveal, setActiveReveal] = useState<{ id: string; pinned: boolean } | null>(null)
+  const narrow = useStore($narrowViewport)
+  const solo = useStore($chatOnboardingSolo)
+  const tree = useStore($layoutTree)
+  const panes = useContributions('panes')
+  const hiddenPanes = useStore($hiddenTreePanes)
+  const [reveal, setReveal] = useState<{ id: string; pinned: boolean } | null>(null)
 
-  const isOverlayOpen = activeReveal !== null
-  useEffect(
-    () => (isOverlayOpen ? pushEscapeLayer(ESCAPE_PRIORITY.narrowOverlay) : undefined),
-    [isOverlayOpen]
+  // Own an Escape layer only while something is revealed, so Escape closes the
+  // overlay only when it's the top layer (never under a dialog / edit mode).
+  const revealActive = reveal !== null
+  useEffect(() => (revealActive ? pushEscapeLayer(ESCAPE_PRIORITY.narrowOverlay) : undefined), [revealActive])
+
+  const inTree = useMemo(() => new Set(tree ? allPaneIds(tree) : []), [tree])
+
+  const collapsibles = useMemo(
+    // Solo adopts sidebar panes without their surrounding sidebar chrome.
+    // Suppress every reveal path while those panes are intentionally hidden.
+    () => (solo ? [] : panes.filter(p => paneChrome(p).collapsible && inTree.has(p.id) && !hiddenPanes.has(p.id))),
+    [solo, panes, inTree, hiddenPanes]
   )
 
-  const panesInActiveTree = useMemo(
-    () => new Set(currentTree ? allPaneIds(currentTree) : []),
-    [currentTree]
-  )
+  const collapsiblesRef = useRef(collapsibles)
+  collapsiblesRef.current = collapsibles
 
-  const collapsiblePanes = useMemo(
-    () =>
-      isOnboardingSolo
-        ? []
-        : allPanes.filter(
-            p =>
-              paneChrome(p).collapsible &&
-              panesInActiveTree.has(p.id) &&
-              !hiddenPanesSet.has(p.id)
-          ),
-    [isOnboardingSolo, allPanes, panesInActiveTree, hiddenPanesSet]
-  )
-
-  const collapsiblesReference = useRef(collapsiblePanes)
-  collapsiblesReference.current = collapsiblePanes
-
+  // ⌘B / ⌘G's narrow branch dispatches the app's toggle-reveal event with the
+  // REAL pane id — accept those via each contribution's revealAliases.
   useEffect(() => {
-    if (!isNarrow || isOnboardingSolo) {
-      setActiveReveal(null)
+    if (!narrow || solo) {
+      setReveal(null)
+
       return
     }
 
-    const handleToggleEvent = (event: Event) => {
-      const customEvent = event as CustomEvent<{
-        id?: string
-        mode?: 'close' | 'open' | 'toggle'
-      }>
-      const targetPaneId = customEvent.detail?.id
+    const onToggle = (event: Event) => {
+      const detail = (event as CustomEvent<{ id?: string; mode?: 'close' | 'open' | 'toggle' }>).detail
+      const id = detail?.id
 
-      if (!targetPaneId) {
+      if (!id) {
         return
       }
 
-      const matchedPane = collapsiblesReference.current.find(
-        p => p.id === targetPaneId || paneChrome(p).revealAliases?.includes(targetPaneId)
-      )
+      const match = collapsiblesRef.current.find(p => p.id === id || paneChrome(p).revealAliases?.includes(id))
 
-      if (!matchedPane) {
+      if (!match) {
         return
       }
 
-      const operationMode = customEvent.detail?.mode ?? 'toggle'
-      setActiveReveal(current => {
-        if (operationMode === 'open') {
-          return { id: matchedPane.id, pinned: true }
+      // `open`/`close` are explicit intents (programmatic reveal, titlebar show);
+      // `toggle` (default) is the ⌘B/⌘G flip.
+      const mode = detail?.mode ?? 'toggle'
+      setReveal(current => {
+        if (mode === 'open') {
+          return { id: match.id, pinned: true }
         }
 
-        if (operationMode === 'close') {
-          return current?.id === matchedPane.id ? null : current
+        if (mode === 'close') {
+          return current?.id === match.id ? null : current
         }
 
-        return current?.id === matchedPane.id && current.pinned
-          ? null
-          : { id: matchedPane.id, pinned: true }
+        return current?.id === match.id && current.pinned ? null : { id: match.id, pinned: true }
       })
     }
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key !== 'Escape' ||
-        event.defaultPrevented ||
-        !isTopEscapeLayer(ESCAPE_PRIORITY.narrowOverlay)
-      ) {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !isTopEscapeLayer(ESCAPE_PRIORITY.narrowOverlay)) {
         return
       }
 
       event.preventDefault()
-      setActiveReveal(null)
+      setReveal(null)
     }
 
-    window.addEventListener(PANE_TOGGLE_REVEAL_EVENT, handleToggleEvent)
-    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener(PANE_TOGGLE_REVEAL_EVENT, onToggle)
+    window.addEventListener('keydown', onKeyDown)
 
     return () => {
-      window.removeEventListener(PANE_TOGGLE_REVEAL_EVENT, handleToggleEvent)
-      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener(PANE_TOGGLE_REVEAL_EVENT, onToggle)
+      window.removeEventListener('keydown', onKeyDown)
     }
-  }, [isNarrow, isOnboardingSolo])
+  }, [narrow, solo])
 
-  if (!isNarrow || isOnboardingSolo || collapsiblePanes.length === 0) {
+  if (!narrow || solo || collapsibles.length === 0) {
     return null
   }
 
-  const resolveSideOfPane = (c: Contribution): 'left' | 'right' =>
-    paneChrome(c).placement === 'left' ? 'left' : 'right'
+  const sideOf = (c: Contribution) => (paneChrome(c).placement === 'left' ? 'left' : 'right')
+  const revealed = reveal ? collapsibles.find(p => p.id === reveal.id) : undefined
+  const sides = [...new Set(collapsibles.map(sideOf))]
 
-  const revealedPane = activeReveal
-    ? collapsiblePanes.find(p => p.id === activeReveal.id)
-    : undefined
-  const distinctSides = Array.from(new Set(collapsiblePanes.map(resolveSideOfPane)))
-
-  const groupedZonePanes = (() => {
-    if (!revealedPane || !currentTree) {
-      return [revealedPane].filter((p): p is Contribution => Boolean(p))
+  // The revealed pane's ZONE-mates that also left the grid (the sessions zone
+  // stacks SESSIONS | BOTS): the overlay mirrors the zone's tab strip so a
+  // pane docked into a collapsed zone stays reachable on narrow viewports —
+  // without this, only the zone's first pane ever surfaces again.
+  const zonePanes = (() => {
+    if (!revealed || !tree) {
+      return [revealed].filter((p): p is Contribution => Boolean(p))
     }
 
-    const containingGroup = findGroupOfPane(currentTree, revealedPane.id)
-    const siblingPanes = containingGroup
-      ? containingGroup.panes.map(id => collapsiblePanes.find(p => p.id === id))
-      : []
-    const visibleSiblings = siblingPanes.filter((p): p is Contribution => Boolean(p))
+    const zone = findGroupOfPane(tree, revealed.id)
+    const mates = zone ? zone.panes.map(id => collapsibles.find(p => p.id === id)) : []
+    const shown = mates.filter((p): p is Contribution => Boolean(p))
 
-    return visibleSiblings.length > 0 ? visibleSiblings : [revealedPane]
+    return shown.length > 0 ? shown : [revealed]
   })()
 
   return (
     <>
-      {distinctSides.map(side => (
+      {/* Hover-intent strips on each edge that has a collapsed pane. */}
+      {sides.map(side => (
         <div
           className={cn('absolute inset-y-0 z-30 w-1.5', side === 'left' ? 'left-0' : 'right-0')}
           key={side}
           onMouseEnter={() => {
-            const firstPaneOnSide = collapsiblePanes.find(p => resolveSideOfPane(p) === side)
-            if (firstPaneOnSide) {
-              setActiveReveal(curr => (curr?.pinned ? curr : { id: firstPaneOnSide.id, pinned: false }))
+            const first = collapsibles.find(p => sideOf(p) === side)
+
+            if (first) {
+              setReveal(current => (current?.pinned ? current : { id: first.id, pinned: false }))
             }
           }}
         />
       ))}
 
-      {revealedPane && (
+      {revealed && (
         <div
           className={cn(
             'absolute inset-y-0 z-40 flex flex-col overflow-hidden bg-(--ui-sidebar-surface-background) shadow-2xl',
-            resolveSideOfPane(revealedPane) === 'left'
+            sideOf(revealed) === 'left'
               ? 'left-0 border-r border-(--ui-stroke-secondary)'
               : 'right-0 border-l border-(--ui-stroke-secondary)'
           )}
+          // Floats OVER the layout, so under glass its surface must mask the
+          // panes beneath it — a see-through overlay reads as text bleeding
+          // through text. Contract: `[data-glass-opaque]` in styles.css.
           data-glass-opaque=""
-          onMouseLeave={() => setActiveReveal(curr => (curr?.pinned ? curr : null))}
-          style={{
-            width: `min(${(revealedPane.data as { width?: string } | undefined)?.width ?? '18rem'}, 85vw)`
-          }}
+          onMouseLeave={() => setReveal(current => (current?.pinned ? current : null))}
+          // Match the pane's docked width (sessions ~237px, files its rail
+          // width) instead of a fat fixed 20rem — capped for tiny screens.
+          style={{ width: `min(${(revealed.data as { width?: string } | undefined)?.width ?? '18rem'}, 85vw)` }}
         >
-          {groupedZonePanes.length > 1 && (
+          {/* Zone-mates share the overlay through the zone's own tab strip
+              (SESSIONS | BOTS) — a lone pane keeps the stripless form. */}
+          {zonePanes.length > 1 && (
             <PaneTabStrip>
-              {groupedZonePanes.map(pane => (
+              {zonePanes.map(pane => (
                 <PaneTab
-                  active={pane.id === revealedPane.id}
-                  aria-selected={pane.id === revealedPane.id}
+                  active={pane.id === revealed.id}
+                  aria-selected={pane.id === revealed.id}
                   data-narrow-overlay-tab={pane.id}
                   key={pane.id}
                   onPointerDown={event => {
                     if (event.button === 0) {
                       event.preventDefault()
-                      setActiveReveal(curr => ({ id: pane.id, pinned: curr?.pinned ?? false }))
+                      setReveal(current => ({ id: pane.id, pinned: current?.pinned ?? false }))
                     }
                   }}
                 >
@@ -188,8 +185,8 @@ export function NarrowOverlays() {
               ))}
             </PaneTabStrip>
           )}
-          <ContribBoundary id={revealedPane.id}>
-            {revealedPane.render && <ContribRender render={revealedPane.render} />}
+          <ContribBoundary id={revealed.id}>
+            {revealed.render && <ContribRender render={revealed.render} />}
           </ContribBoundary>
         </div>
       )}

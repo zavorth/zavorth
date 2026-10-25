@@ -1,7 +1,3 @@
-/**
- * Test suite: ApprovalModeMenu
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -56,7 +52,7 @@ describe('approval mode statusbar item', () => {
     expect(screen.getByRole('menuitemradio', { name: /off/i })).toBeTruthy()
   })
 
-  it('writes the selected mode through the gateway and synchronizes its shared trigger label', async () => {
+  it('writes the selected mode through the gateway and updates its shared trigger label', async () => {
     const requestGateway = vi.fn(async (_method, params) => ({ value: params?.value ?? 'smart' }))
     render(<Harness profile="work" requestGateway={requestGateway} />)
 
@@ -69,7 +65,7 @@ describe('approval mode statusbar item', () => {
     })
   })
 
-  it('mounts and displays the shared trigger and menu in the active locale', async () => {
+  it('renders the shared trigger and menu in the active locale', async () => {
     const response = new Promise<never>(() => undefined)
     render(
       <I18nProvider configClient={null} initialLocale="ja">

@@ -1,7 +1,3 @@
-/**
- * Test suite: TreeSizing
- * Sovereign Zavorth Desktop Verification Contract
- */
 import { describe, expect, it, vi } from 'vitest'
 
 import { projectTreeViewportSize } from './tree'
@@ -21,7 +17,7 @@ describe('projectTreeViewportSize', () => {
     expect(getBoundingClientRect).not.toHaveBeenCalled()
   })
 
-  it('defaults to a rect when ResizeObserver is unavailable', () => {
+  it('falls back to a rect when ResizeObserver is unavailable', () => {
     const element = document.createElement('div')
     vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
       height: 240,
