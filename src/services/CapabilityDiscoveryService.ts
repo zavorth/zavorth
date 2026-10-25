@@ -516,7 +516,7 @@ export class CapabilityDiscoveryService {
         category: 'hardware',
         description: 'Mobile companion app for remote approval and monitoring',
         status: 'available',
-        source: 'src/satellite/',
+        source: 'src/presentation/web-remote/',
         surfaces: ['mobile'],
         tags: ['mobile', 'companion', 'remote'],
         configRequired: [],
