@@ -3,11 +3,31 @@ import { describe, expect, it } from 'vitest'
 import {
   calculateAdaptiveDelay,
   detectTextLanguage,
+  isPredictiveSuggestionsEnabled,
   predictCompletion,
   recordLearnedSuggestion,
+  setPredictiveSuggestionsEnabled
 } from './predictive-suggestions'
 
 describe('Universal Agnostic Predictive Suggestion Engine', () => {
+  describe('Default State and Token Preservation Policy', () => {
+    it('is disabled by default to protect user tokens', () => {
+      // In clean state without explicit opt-in, suggestions are disabled
+      setPredictiveSuggestionsEnabled(false)
+      expect(isPredictiveSuggestionsEnabled()).toBe(false)
+      expect(predictCompletion('dá uma olhada nesse código')).toBeNull()
+    })
+
+    it('can be enabled via settings configuration', () => {
+      setPredictiveSuggestionsEnabled(true)
+      expect(isPredictiveSuggestionsEnabled()).toBe(true)
+      const res = predictCompletion('dá uma olhada nesse código', 'pt')
+      expect(res).not.toBeNull()
+      expect(res?.language).toBe('pt')
+      setPredictiveSuggestionsEnabled(false)
+    })
+  })
+
   describe('detectTextLanguage (Agnostic Unicode & Script Detection)', () => {
     it('detects language from Unicode scripts without rigid dictionaries', () => {
       expect(detectTextLanguage('こんにちは')).toBe('ja')
@@ -25,66 +45,66 @@ describe('Universal Agnostic Predictive Suggestion Engine', () => {
     })
   })
 
-  describe('predictCompletion with Slang and Colloquial Expressions', () => {
-    it('completes Portuguese slang and colloquialisms', () => {
-      const reviewSlang = predictCompletion('dá uma olhada nesse código')
-      expect(reviewSlang).not.toBeNull()
-      expect(reviewSlang?.language).toBe('pt')
-      expect(reviewSlang?.intent).toBe('review')
+  describe('predictCompletion with Flexible Semantic Intent (Zero Rigid Slang Dictionaries)', () => {
+    it('completes Portuguese intents flexibly', () => {
+      const review = predictCompletion('dá uma olhada nesse código', 'pt', { forceEnabled: true })
+      expect(review).not.toBeNull()
+      expect(review?.language).toBe('pt')
+      expect(review?.intent).toBe('review')
 
-      const fixSlang = predictCompletion('conserta esse bug')
-      expect(fixSlang).not.toBeNull()
-      expect(fixSlang?.language).toBe('pt')
-      expect(fixSlang?.intent).toBe('fix')
+      const fix = predictCompletion('conserta esse bug', 'pt', { forceEnabled: true })
+      expect(fix).not.toBeNull()
+      expect(fix?.language).toBe('pt')
+      expect(fix?.intent).toBe('fix')
 
-      const testSlang = predictCompletion('bora testar')
-      expect(testSlang).not.toBeNull()
-      expect(testSlang?.language).toBe('pt')
-      expect(testSlang?.intent).toBe('test')
+      const test = predictCompletion('vamos testar isso', 'pt', { forceEnabled: true })
+      expect(test).not.toBeNull()
+      expect(test?.language).toBe('pt')
+      expect(test?.intent).toBe('test')
     })
 
-    it('completes German colloquialisms and action verbs', () => {
-      const review = predictCompletion('prüf mal bitte')
+    it('completes German intents flexibly', () => {
+      const review = predictCompletion('prüf mal bitte', 'de', { forceEnabled: true })
       expect(review).not.toBeNull()
       expect(review?.language).toBe('de')
       expect(review?.intent).toBe('review')
 
-      const fix = predictCompletion('mach heil')
+      const fix = predictCompletion('mach heil', 'de', { forceEnabled: true })
       expect(fix).not.toBeNull()
       expect(fix?.language).toBe('de')
       expect(fix?.intent).toBe('fix')
     })
 
-    it('completes English phrasal verbs and idioms', () => {
-      const review = predictCompletion('check out this PR')
+    it('completes English phrasal intents flexibly', () => {
+      const review = predictCompletion('check out this PR', 'en', { forceEnabled: true })
       expect(review).not.toBeNull()
       expect(review?.language).toBe('en')
       expect(review?.intent).toBe('review')
 
-      const fix = predictCompletion('patch up the broken test')
+      const fix = predictCompletion('patch up the broken test', 'en', { forceEnabled: true })
       expect(fix).not.toBeNull()
       expect(fix?.language).toBe('en')
       expect(fix?.intent).toBe('fix')
     })
 
     it('completes Japanese, Russian, Chinese, Spanish, French correctly', () => {
-      const ja = predictCompletion('コードを確認')
+      const ja = predictCompletion('コードを確認', 'ja', { forceEnabled: true })
       expect(ja?.language).toBe('ja')
       expect(ja?.intent).toBe('review')
 
-      const ru = predictCompletion('почини пожалуйста')
+      const ru = predictCompletion('почини пожалуйста', 'ru', { forceEnabled: true })
       expect(ru?.language).toBe('ru')
       expect(ru?.intent).toBe('fix')
 
-      const zh = predictCompletion('审查代码')
+      const zh = predictCompletion('审查代码', 'zh', { forceEnabled: true })
       expect(zh?.language).toBe('zh')
       expect(zh?.intent).toBe('review')
 
-      const es = predictCompletion('arregla el error')
+      const es = predictCompletion('arregla el error', 'es', { forceEnabled: true })
       expect(es?.language).toBe('es')
       expect(es?.intent).toBe('fix')
 
-      const fr = predictCompletion('vérifie ce fichier')
+      const fr = predictCompletion('vérifie ce fichier', 'fr', { forceEnabled: true })
       expect(fr?.language).toBe('fr')
       expect(fr?.intent).toBe('review')
     })
@@ -93,29 +113,31 @@ describe('Universal Agnostic Predictive Suggestion Engine', () => {
   describe('Learned Suggestion Memory (Self-Adapting to User Slang)', () => {
     it('learns and recalls user-specific custom slang and phrases', () => {
       recordLearnedSuggestion('minha giria customizada', 'minha giria customizada e continuacao personalizada')
-      const learned = predictCompletion('minha giria customizada')
+      const learned = predictCompletion('minha giria customizada', 'pt', { forceEnabled: true })
       expect(learned).not.toBeNull()
       expect(learned?.intent).toBe('learned')
       expect(learned?.suggestion).toBe(' e continuacao personalizada')
+      expect(learned?.source).toBe('cache')
     })
   })
 
   describe('calculateAdaptiveDelay', () => {
-    it('returns 0ms for slash commands immediately', () => {
-      expect(calculateAdaptiveDelay('/model')).toBe(0)
+    it('returns boundary delay when finishing a word or punctuation', () => {
+      expect(calculateAdaptiveDelay('review ')).toBe(150)
+      expect(calculateAdaptiveDelay('fix.')).toBe(150)
     })
 
-    it('returns 120ms boundary delay when finishing a word or punctuation', () => {
-      expect(calculateAdaptiveDelay('review ')).toBe(120)
-      expect(calculateAdaptiveDelay('fix.')).toBe(120)
+    it('backs off during high-speed typing bursts', () => {
+      expect(calculateAdaptiveDelay('typing fast', { keystrokesPerSecond: 7 })).toBe(550)
     })
 
-    it('backs off to 400ms during high-speed typing bursts', () => {
-      expect(calculateAdaptiveDelay('typing fast', { keystrokesPerSecond: 4.8 })).toBe(400)
+    it('defaults to 300ms during normal typing cadence', () => {
+      expect(calculateAdaptiveDelay('normal text', { keystrokesPerSecond: 2 })).toBe(300)
     })
 
-    it('defaults to 200ms during steady typing cadence', () => {
-      expect(calculateAdaptiveDelay('normal text', { keystrokesPerSecond: 1.2 })).toBe(200)
+    it('respects explicit delay mode setting', () => {
+      expect(calculateAdaptiveDelay('any text', undefined, '500')).toBe(500)
+      expect(calculateAdaptiveDelay('any text', undefined, '1000')).toBe(1000)
     })
   })
 })

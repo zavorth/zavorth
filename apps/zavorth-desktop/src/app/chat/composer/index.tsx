@@ -11,7 +11,7 @@ import { OnboardingStart } from '@/components/onboarding-chat/start'
 import { Button } from '@/components/ui/button'
 import { Slot as ContribSlot } from '@/contrib/react/slot'
 import { useI18n } from '@/i18n'
-import { predictCompletion } from '@/lib/predictive-suggestions'
+import { isPredictiveSuggestionsEnabled, predictCompletion, recordLearnedSuggestion } from '@/lib/predictive-suggestions'
 import { chatMessageText } from '@/lib/chat-messages'
 import { PR_COMMENT_URL_RE } from '@/lib/chat-runtime'
 import { sanitizeComposerInput } from '@/lib/composer-input-sanitize'
@@ -850,15 +850,16 @@ export function ChatBar({
       }
     }
 
-    // Tab-to-complete predictive ghost suggestion or active starter placeholder
+    // Tab-to-complete predictive ghost suggestion (if enabled in settings) or active starter placeholder
     if (event.key === 'Tab' && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey && !trigger) {
       const currentText = (editorRef.current?.textContent ?? '').trim()
-      if (currentText) {
+      if (currentText && isPredictiveSuggestionsEnabled()) {
         const pred = predictCompletion(currentText, locale)
         if (pred?.suggestion) {
           event.preventDefault()
           const suffix = currentText.endsWith(' ') ? pred.suggestion.trimStart() : pred.suggestion
           insertText(suffix)
+          recordLearnedSuggestion(currentText, currentText + suffix)
           triggerHaptic('selection')
 
           return

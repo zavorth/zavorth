@@ -240,12 +240,12 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
   const [restartingBackend, setRestartingBackend] = useState(false)
   const [mainModel, setMainModel] = useState<{ model: string; provider: string } | null>(null)
 
-  // Predictive suggestions preferences
+  // Predictive suggestions preferences - strictly disabled by default to protect user tokens
   const [suggestionsEnabled, setSuggestionsEnabled] = useState(() => {
     try {
-      return localStorage.getItem('zavorth.suggestions.enabled') !== 'false'
+      return localStorage.getItem('zavorth.suggestions.enabled') === 'true'
     } catch {
-      return true
+      return false
     }
   })
   const [suggestionsDelay, setSuggestionsDelay] = useState(() => {
@@ -253,6 +253,20 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
       return localStorage.getItem('zavorth.suggestions.trigger_delay_ms') || 'auto'
     } catch {
       return 'auto'
+    }
+  })
+  const [suggestionsProvider, setSuggestionsProvider] = useState(() => {
+    try {
+      return localStorage.getItem('zavorth.suggestions.provider') || ''
+    } catch {
+      return ''
+    }
+  })
+  const [suggestionsModel, setSuggestionsModel] = useState(() => {
+    try {
+      return localStorage.getItem('zavorth.suggestions.model') || ''
+    } catch {
+      return ''
     }
   })
 
@@ -270,6 +284,33 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
       localStorage.setItem('zavorth.suggestions.trigger_delay_ms', delay)
       window.dispatchEvent(new Event('zavorth:suggestions-config-updated'))
     } catch {}
+  }
+
+  const handleSuggestionsProviderChange = (provider: string) => {
+    setSuggestionsProvider(provider)
+    setSuggestionsModel('')
+    try {
+      localStorage.setItem('zavorth.suggestions.provider', provider)
+      localStorage.removeItem('zavorth.suggestions.model')
+      window.dispatchEvent(new Event('zavorth:suggestions-config-updated'))
+    } catch {}
+  }
+
+  const handleSuggestionsModelChange = (model: string) => {
+    setSuggestionsModel(model)
+    try {
+      localStorage.setItem('zavorth.suggestions.model', model)
+      window.dispatchEvent(new Event('zavorth:suggestions-config-updated'))
+    } catch {}
+    if (suggestionsProvider && model) {
+      void setModelAssignment({
+        profile: scopeProfile,
+        provider: suggestionsProvider,
+        model,
+        reasoningEffort: 'default',
+        task: 'suggestions'
+      }).catch(err => notifyError(err, 'Failed to assign suggestions auxiliary model'))
+    }
   }
   const [providers, setProviders] = useState<ModelOptionProvider[]>([])
   const [selectedProvider, setSelectedProvider] = useState('')
@@ -430,6 +471,11 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
   const auxDraftProviderModels = useMemo(
     () => providers.find(provider => provider.slug === auxDraft.provider)?.models ?? [],
     [auxDraft.provider, providers]
+  )
+
+  const suggestionsAvailableModels = useMemo(
+    () => providers.find(provider => provider.slug === suggestionsProvider)?.models ?? [],
+    [providers, suggestionsProvider]
   )
 
   const modelsForProvider = useCallback(
@@ -1232,26 +1278,56 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
               </Select>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
               <div>
-                <label className="text-xs font-semibold text-foreground">Suggestion Provider & Model</label>
+                <label className="text-xs font-semibold text-foreground">Suggestion Engine (LLM Provider & Model)</label>
                 <p className="text-[11px] text-muted-foreground">
-                  Dynamically bound to your connected model providers (Cloud, Local/Ollama, OpenRouter).
+                  Agnostic completion engine. Select a local Ollama model for zero token cost, or any active provider.
                 </p>
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  const element = document.getElementById('aux-task-suggestions')
-                  if (element) {
-                    element.scrollIntoView({ behavior: 'smooth' })
-                    beginAuxiliaryEdit('suggestions')
-                  }
-                }}
-              >
-                Edit Provider / Model
-              </Button>
+              <div className="flex items-center gap-2">
+                <Select
+                  value={suggestionsProvider}
+                  onValueChange={handleSuggestionsProviderChange}
+                >
+                  <SelectTrigger className="w-36 text-xs">
+                    <SelectValue placeholder="Provider" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {providers.map(p => (
+                      <SelectItem key={p.slug} value={p.slug}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={suggestionsModel}
+                  onValueChange={handleSuggestionsModelChange}
+                  disabled={!suggestionsProvider}
+                >
+                  <SelectTrigger className="w-44 text-xs font-mono">
+                    <SelectValue placeholder="Model" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {suggestionsAvailableModels.map(m => (
+                      <SelectItem key={m} value={m}>
+                        {m}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <AlertTriangle className="size-4 shrink-0 mt-0.5 text-amber-400" />
+              <div className="space-y-1">
+                <p className="font-semibold text-amber-300">Token Consumption Advisory</p>
+                <p className="text-[11px] leading-relaxed text-amber-200/90">
+                  Predictive suggestions are <strong>disabled by default</strong> to protect your token balance. When enabled, pauses while typing send lightweight prompt completion requests. We recommend local models (Ollama / vLLM) for free offline execution, or fast lightweight models (Flash, Haiku, Mini).
+                </p>
+              </div>
             </div>
 
             <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground pt-1">
