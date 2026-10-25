@@ -1,12 +1,35 @@
 import { TelegramPermissionController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController';
 import { ZavorthBridgeWindowAutomator } from '../../../../../../../src/agents/ZavorthBridgeWindowAutomator';
 import { config } from '../../../../../../../src/config/index';
+import type { Context } from 'grammy';
+import type { Task } from '../../../../../../../src/contracts/TaskContract';
+import type { PermissionRequest } from '../../../../../../../src/contracts/PermissionRequest';
+import type { TaskManager } from '../../../../../../../src/orchestrator/TaskManager';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
   <T>(input: unknown): T;
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+/**
+ * White-box seam: the suites drive grammy-typed handlers with narrow ctx
+ * doubles and assert on jest mocks, so this widens exactly the members the
+ * tests read while keeping the handlers' parameter types intact.
+ */
+type TelegramTestContext = Context & {
+  reply: jest.Mock;
+  answerCallbackQuery?: jest.Mock;
+  editMessageReplyMarkup?: jest.Mock;
+};
+
+function telegramCtx(overrides: { from?: { id: number } } = {}): TelegramTestContext {
+  return asPartial<TelegramTestContext>({
+    from: { id: 42 },
+    reply: jest.fn().mockResolvedValue(undefined),
+    ...overrides,
+  });
+}
 
 
 interface MockPermissionService {
@@ -41,13 +64,16 @@ interface MockAuditLogger {
 }
 
 interface MockControllerDeps {
-  permissionService?: MockPermissionService;
+  permissionService?: Partial<MockPermissionService>;
   taskManager?: MockTaskManager;
   botApi?: MockBotApi;
   persistTask?: jest.Mock;
   getZavorthBridgeController?: jest.Mock;
   resumeTaskExecution?: jest.Mock;
   resumeWorkflowExecution?: jest.Mock;
+  resumeFileDeliveryPermission?: jest.Mock;
+  resumeFileInspectionPermission?: jest.Mock;
+  handleUndo?: jest.Mock;
   workflowRunService?: {
     applyStageApprovalDecision: jest.Mock;
   };
@@ -55,28 +81,28 @@ interface MockControllerDeps {
   hostIdentityService?: {
     getStatus: jest.Mock;
   };
-  auditLogger?: MockAuditLogger;
+  auditLogger?: Partial<MockAuditLogger>;
 }
 
 describe('TelegramPermissionController', () => {
   const originalHighRiskPin = config.highRiskApprovalPin;
   const originalHighRiskTotpSecret = config.highRiskApprovalTotpSecret;
-  const originalHighRiskTotpSecretRef = (asPartial(config)).highRiskApprovalTotpSecretRef;
-  const originalHighRiskTotpEnvFallback = (asPartial(config)).highRiskApprovalAllowEnvFallback;
+  const originalHighRiskTotpSecretRef = config.highRiskApprovalTotpSecretRef;
+  const originalHighRiskTotpEnvFallback = config.highRiskApprovalAllowEnvFallback;
   const originalTelegramUserRoles = { ...(config.telegramUserRoles || {}) };
 
   beforeEach(() => {
-    (asPartial(config)).telegramUserRoles = {
+    config.telegramUserRoles = {
       ...originalTelegramUserRoles,
       '42': ['admin']};
   });
 
   afterEach(() => {
-    (asPartial(config)).highRiskApprovalPin = originalHighRiskPin;
-    (asPartial(config)).highRiskApprovalTotpSecret = originalHighRiskTotpSecret;
-    (asPartial(config)).highRiskApprovalTotpSecretRef = originalHighRiskTotpSecretRef;
-    (asPartial(config)).highRiskApprovalAllowEnvFallback = originalHighRiskTotpEnvFallback;
-    (asPartial(config)).telegramUserRoles = { ...originalTelegramUserRoles };
+    config.highRiskApprovalPin = originalHighRiskPin;
+    config.highRiskApprovalTotpSecret = originalHighRiskTotpSecret;
+    config.highRiskApprovalTotpSecretRef = originalHighRiskTotpSecretRef;
+    config.highRiskApprovalAllowEnvFallback = originalHighRiskTotpEnvFallback;
+    config.telegramUserRoles = { ...originalTelegramUserRoles };
     jest.restoreAllMocks();
   });
 
@@ -118,11 +144,11 @@ describe('TelegramPermissionController', () => {
       runPostApprovalEffects: jest.fn().mockResolvedValue([]),
     };
     return new TelegramPermissionController({
-      taskManager: {
+      taskManager: asPartial<TaskManager>({
         getTask: jest.fn(),
         advanceState: jest.fn(),
         ...overrides.taskManager,
-      },
+      }),
       botApi: { sendMessage: jest.fn() },
       persistTask: jest.fn(),
       getZavorthBridgeController: jest.fn(),
@@ -158,10 +184,7 @@ describe('TelegramPermissionController', () => {
         grantPolicy,
       },
     });
-    const ctx = {
-      from: { id: 42 },
-      reply: jest.fn().mockResolvedValue(undefined),
-    } as { from: { id: number }; reply: jest.Mock };
+    const ctx = telegramCtx();
 
     await controller.handlePermissionAllowCommand(
       ctx,
@@ -178,7 +201,7 @@ describe('TelegramPermissionController', () => {
         metadata: expect.objectContaining({
           match_type: 'exact'})}),
     );
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Aprovado|Permission approved|approved/i);
+    expect(String(ctx.reply.mock.calls.map((c: unknown[]) => c?.[0]).join('\n'))).toMatch(/Aprovado|Permission approved|approved/i);
   });
 
   it('accepts fine-grained policy hints in /permallow for path and command permissions', async () => {
@@ -195,10 +218,7 @@ describe('TelegramPermissionController', () => {
         grantPolicy,
       },
     });
-    const ctx = {
-      from: { id: 42 },
-      reply: jest.fn().mockResolvedValue(undefined),
-    } as { from: { id: number }; reply: jest.Mock };
+    const ctx = telegramCtx();
 
     await controller.handlePermissionAllowCommand(
       ctx,
@@ -242,10 +262,7 @@ describe('TelegramPermissionController', () => {
         rejectRequest,
       },
     });
-    const ctx = {
-      from: { id: 42 },
-      reply: jest.fn().mockResolvedValue(undefined),
-    } as { from: { id: number }; reply: jest.Mock };
+    const ctx = telegramCtx();
 
     await controller.handlePermissionRevokeCommand(ctx, 'perm-123 revogada pelo operador');
 
@@ -254,13 +271,13 @@ describe('TelegramPermissionController', () => {
       '42',
       'revogada pelo operador',
     );
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Rejeitado|Permission rejected|rejected/i);
+    expect(String(ctx.reply.mock.calls.map((c: unknown[]) => c?.[0]).join('\n'))).toMatch(/Rejeitado|Permission rejected|rejected/i);
   });
 
   it('formats created permission prompts with quick actions', () => {
     const controller = createController();
 
-    const text = controller.formatPermissionCreatedMessage({
+    const text = controller.formatPermissionCreatedMessage(asPartial<PermissionRequest>({
       permission_id: 'perm-12345678',
       executor: 'external_executor',
       kind: 'agent_binding',
@@ -289,7 +306,7 @@ describe('TelegramPermissionController', () => {
     const controller = createController();
 
     const text = controller.formatPermissionList(
-      [
+      asPartial<PermissionRequest>([
         {
           permission_id: 'perm-file-12345678',
           executor: 'file_delivery',
@@ -303,7 +320,7 @@ describe('TelegramPermissionController', () => {
             access_level: 'read_only',
           },
         },
-      ],
+      ]),
       'pending',
     );
 
@@ -346,10 +363,7 @@ describe('TelegramPermissionController', () => {
         listRequests,
       },
     });
-    const ctx = {
-      from: { id: 42 },
-      reply: jest.fn().mockResolvedValue(undefined),
-    } as { from: { id: number }; reply: jest.Mock };
+    const ctx = telegramCtx();
 
     await controller.handlePermissionCommand(ctx, 'show perm-external_executor');
 
@@ -367,7 +381,7 @@ describe('TelegramPermissionController', () => {
   it('includes the detected ZavorthBridge prompt summary in the Telegram permission message', () => {
     const controller = createController();
 
-    const text = controller.formatPermissionCreatedMessage({
+    const text = controller.formatPermissionCreatedMessage(asPartial<PermissionRequest>({
       permission_id: 'perm-ag-12345678',
       executor: 'zavorthBridge',
       kind: 'ui_permission',
@@ -506,7 +520,7 @@ describe('TelegramPermissionController', () => {
     const controller = createController({
       permissionService: asPartial({
         grantPolicy})});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       reply: jest.fn().mockResolvedValue(undefined)});
 
@@ -525,7 +539,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('preserves task-local extra allowed paths while loading persisted ExternalExecutor policies', async () => {
-    const task = {
+    const task = asPartial<Task>({
       workspace: 'C:/repo',
       metadata: {
         extra_allowed_paths: ['C:/workspace'],
@@ -558,7 +572,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('loads persisted command policies with match type metadata', async () => {
-    const task = {
+    const task = asPartial<Task>({
       workspace: 'C:/repo',
       metadata: {
         extra_allowed_commands: ['npm test']}};
@@ -589,7 +603,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('loads persisted Google AI Studio permissions into the task metadata', async () => {
-    const task = {
+    const task = asPartial<Task>({
       workspace: 'C:/repo',
       metadata: {
         aistudio_allowed_tools: ['google_search']}};
@@ -625,7 +639,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('approves Google AI Studio tool access for the current task and resumes execution', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-aistudio-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -660,11 +674,11 @@ describe('TelegramPermissionController', () => {
             suggested_model: 'gemini-2.5-pro'}})}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -706,7 +720,7 @@ describe('TelegramPermissionController', () => {
         listRequests: jest.fn().mockResolvedValue([permission]),
         approveRequest: jest.fn().mockResolvedValue(approved),
         runPostApprovalEffects})});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -739,7 +753,7 @@ describe('TelegramPermissionController', () => {
         listRequests: jest.fn().mockResolvedValue([permission]),
         approveRequest: jest.fn().mockResolvedValue(approved),
         runPostApprovalEffects})});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -777,7 +791,7 @@ describe('TelegramPermissionController', () => {
           resolved_value: 'C:/fora',
           metadata: {}})}),
       resumeFileDeliveryPermission});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -790,7 +804,7 @@ describe('TelegramPermissionController', () => {
       expect.objectContaining({
         permission_id: 'perm-file-delivery-1'}),
     );
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Permission approved');
+    expect(String(ctx.reply.mock.calls.map((c: unknown[]) => c?.[0]).join('\n'))).toContain('Permission approved');
   });
 
   it('keeps ZavorthBridge handoff approvals on the watcher path when start state is absent', async () => {
@@ -815,7 +829,7 @@ describe('TelegramPermissionController', () => {
         errorMessage: null,
         taskId: 'task-123'}));
     const finishPrompt = jest.fn();
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-123',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -842,12 +856,12 @@ describe('TelegramPermissionController', () => {
           status: 'approved'})}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       getZavorthBridgeController: jest.fn().mockReturnValue({
         finishPrompt})});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -885,7 +899,7 @@ describe('TelegramPermissionController', () => {
         errorCode: null,
         errorMessage: null,
         taskId: 'task-456'}));
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-456',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -906,7 +920,7 @@ describe('TelegramPermissionController', () => {
             metadata: {
               companion_instance_id: 'bridge-9',
               companion_process_id: 778}}]),
-        approveRequest: jest.fn().mockImplementation(async (_permissionId: string, _userId: string, patch: unknown) => ({
+        approveRequest: jest.fn().mockImplementation(async (_permissionId: string, _userId: string, patch: Partial<PermissionRequest>) => ({
           permission_id: 'perm-abcdef12',
           task_id: 'task-456',
           executor: 'zavorthBridge',
@@ -918,12 +932,12 @@ describe('TelegramPermissionController', () => {
           metadata: patch.metadata}))}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       getZavorthBridgeController: jest.fn().mockReturnValue({
         finishPrompt: jest.fn()})});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -957,7 +971,7 @@ describe('TelegramPermissionController', () => {
         errorCode: null,
         errorMessage: null,
         taskId: 'task-live-bridge'}));
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-live-bridge',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -997,12 +1011,12 @@ describe('TelegramPermissionController', () => {
           metadata: {}})}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       getZavorthBridgeController: jest.fn().mockReturnValue({
         finishPrompt: jest.fn()})});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1063,7 +1077,7 @@ describe('TelegramPermissionController', () => {
       kind: 'ui_permission',
       scope: 'once',
       status: 'rejected'});
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-777',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1088,12 +1102,12 @@ describe('TelegramPermissionController', () => {
           metadata: {}})}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       getZavorthBridgeController: jest.fn().mockReturnValue({
         finishPrompt: jest.fn()})});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1134,7 +1148,7 @@ describe('TelegramPermissionController', () => {
         errorMessage: null,
         taskId: 'task-789'}));
     const approveRequest = jest.fn();
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-789',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1158,7 +1172,7 @@ describe('TelegramPermissionController', () => {
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
         advanceState: jest.fn()})});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1193,7 +1207,7 @@ describe('TelegramPermissionController', () => {
         errorCode: null,
         errorMessage: null,
         taskId: 'task-reject-live'}));
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-reject-live',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1236,10 +1250,10 @@ describe('TelegramPermissionController', () => {
         rejectRequest}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })})});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1276,7 +1290,7 @@ describe('TelegramPermissionController', () => {
         errorMessage: null,
         taskId: 'task-running-reject'}));
 
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-running-reject',
       status: 'running',
       approval_status: 'pending',
@@ -1310,10 +1324,10 @@ describe('TelegramPermissionController', () => {
           metadata: {}})}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })})});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1328,7 +1342,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('rejects non-ZavorthBridge workflow permissions and clears pending metadata', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-external_executor-reject-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1365,12 +1379,12 @@ describe('TelegramPermissionController', () => {
           metadata: {}})}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       workflowRunService: {
         applyStageApprovalDecision}});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1395,7 +1409,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('applies ExternalExecutor approvals to the role-specific binding map before resuming', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-external_executor-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1428,11 +1442,11 @@ describe('TelegramPermissionController', () => {
             suggested_agent_id: 'reviewer-agent'}})}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1452,7 +1466,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('loads persisted ExternalExecutor bindings into the task metadata by role', async () => {
-    const task = {
+    const task = asPartial<Task>({
       workspace: 'C:/repo',
       metadata: {
         external_executor_agent_role: 'reviewer'}};
@@ -1486,7 +1500,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('approves ExternalExecutor path access for the current task only and resumes execution', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-external_executor-path-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1517,11 +1531,11 @@ describe('TelegramPermissionController', () => {
           metadata: {}})}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1543,7 +1557,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('continues approval flow when permission decision audit logging fails', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-external_executor-audit-approve-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1579,13 +1593,13 @@ describe('TelegramPermissionController', () => {
           metadata: {}})}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       auditLogger: {
         logPermissionDecision},
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1610,7 +1624,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('approves high-risk waiting tasks with a simple slash /approve (no TOTP)', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-high-risk-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1621,11 +1635,11 @@ describe('TelegramPermissionController', () => {
     const controller = createController({
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       reply: jest.fn().mockResolvedValue(undefined)});
 
@@ -1636,7 +1650,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('resolves bare /approve when only one pending task exists for the user', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-bare-only-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1652,11 +1666,11 @@ describe('TelegramPermissionController', () => {
         getTask,
         getRecentTasks: jest.fn().mockReturnValue([task]),
         getRecentTasksByChat: jest.fn().mockReturnValue([task]),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       chat: { id: 9001 },
       reply: jest.fn().mockResolvedValue(undefined)});
@@ -1695,11 +1709,11 @@ describe('TelegramPermissionController', () => {
         getTask: jest.fn((id: string) => tasksById[id]),
         getRecentTasks: jest.fn().mockReturnValue([newer, older]),
         getRecentTasksByChat: jest.fn().mockReturnValue([newer, older]),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       chat: { id: 9001 },
       reply: jest.fn().mockResolvedValue(undefined)});
@@ -1738,7 +1752,7 @@ describe('TelegramPermissionController', () => {
         getRecentTasksByChat: jest.fn().mockReturnValue([b, a]),
         advanceState: jest.fn()}),
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       chat: { id: 9001 },
       reply: jest.fn().mockResolvedValue(undefined)});
@@ -1766,7 +1780,7 @@ describe('TelegramPermissionController', () => {
           metadata: {}}),
         advanceState: jest.fn()}),
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 99 },
       reply: jest.fn().mockResolvedValue(undefined)});
 
@@ -1781,7 +1795,7 @@ describe('TelegramPermissionController', () => {
   it('handles inline task:undo via handleUndo dependency', async () => {
     const handleUndo = jest.fn().mockResolvedValue(undefined);
     const controller = createController({ handleUndo });
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1796,7 +1810,7 @@ describe('TelegramPermissionController', () => {
 
   it('reports undo unavailable when handleUndo is not wired', async () => {
     const controller = createController();
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1809,7 +1823,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('approves high-risk tasks from once/session callbacks (agent permission choices)', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-high-risk-inline-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1820,11 +1834,11 @@ describe('TelegramPermissionController', () => {
     const controller = createController({
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       chat: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
@@ -1839,7 +1853,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('accepts legacy task:approve callback as once', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-legacy-approve-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1849,11 +1863,11 @@ describe('TelegramPermissionController', () => {
     const controller = createController({
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       chat: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
@@ -1866,7 +1880,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('blocks inline task callbacks while the host is read-only', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-readonly-inline-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1878,11 +1892,11 @@ describe('TelegramPermissionController', () => {
         getStatus: jest.fn().mockReturnValue({ authorized: false })},
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1900,7 +1914,7 @@ describe('TelegramPermissionController', () => {
     (asPartial(config)).telegramUserRoles = {
       ...config.telegramUserRoles,
       '42': ['vice-owner']};
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-non-admin-inline-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1910,11 +1924,11 @@ describe('TelegramPermissionController', () => {
     const controller = createController({
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       resumeTaskExecution});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1945,7 +1959,7 @@ describe('TelegramPermissionController', () => {
       permissionService: asPartial({
         listRequests,
         approveRequest})});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -1960,7 +1974,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('resumes the workflow run instead of the plain task after approving a workflow stage', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-workflow-approval-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -1974,14 +1988,14 @@ describe('TelegramPermissionController', () => {
     const controller = createController({
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       resumeTaskExecution,
       resumeWorkflowExecution,
       workflowRunService: {
         applyStageApprovalDecision}});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       reply: jest.fn().mockResolvedValue(undefined)});
 
@@ -2000,7 +2014,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('resumes the workflow run after approving a workflow permission gate', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-external_executor-workflow-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -2036,14 +2050,14 @@ describe('TelegramPermissionController', () => {
           metadata: {}})}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       resumeTaskExecution,
       resumeWorkflowExecution,
       workflowRunService: {
         applyStageApprovalDecision}});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
@@ -2064,7 +2078,7 @@ describe('TelegramPermissionController', () => {
   });
 
   it('continues rejection flow when permission decision audit logging fails', async () => {
-    const task = {
+    const task = asPartial<Task>({
       task_id: 'task-external_executor-audit-reject-1',
       status: 'waiting_approval',
       approval_status: 'pending',
@@ -2104,14 +2118,14 @@ describe('TelegramPermissionController', () => {
           metadata: {}})}),
       taskManager: asPartial({
         getTask: jest.fn().mockReturnValue(task),
-        advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
+        advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
           targetTask.status = nextStatus;
         })}),
       workflowRunService: {
         applyStageApprovalDecision},
       auditLogger: {
         logPermissionDecision}});
-    const ctx = asPartial({
+    const ctx = asPartial<TelegramTestContext>({
       from: { id: 42 },
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       editMessageReplyMarkup: jest.fn().mockResolvedValue(undefined),
