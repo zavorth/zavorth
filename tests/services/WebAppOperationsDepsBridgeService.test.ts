@@ -1,4 +1,5 @@
 import { WebAppOperationsDepsBridgeService } from '../../src/services/WebAppOperationsDepsBridgeService.js';
+import type { WebAppOperationsDepsBridgeSource } from '../../src/services/WebAppOperationsDepsBridgeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -11,7 +12,7 @@ describe('WebAppOperationsDepsBridgeService', () => {
   it('builds the WebApp operations deps from the dashboard composition source', () => {
     const bridge = new WebAppOperationsDepsBridgeService();
     const adapters = asPartial([{ id: 'web' }, { id: 'telegram' }]);
-    const source = asPartial({
+    const source = asPartial<WebAppOperationsDepsBridgeSource>({
       channelActions: { id: 'channelActions' },
       channelMesh: { id: 'channelMesh' },
       gateway: { id: 'gateway' },
