@@ -29,7 +29,7 @@ import {
   urlSlugTitleLabel,
   useLinkTitle
 } from '@/lib/external-link'
-import { FileImage, FileText, FolderOpen, Link2 } from '@/lib/icons'
+import { FileImage, FileText, FolderOpen, Layers3, Link2 } from '@/lib/icons'
 import { downloadGatewayMediaFile, isArtifactFilePath, isRemoteGateway } from '@/lib/media'
 import { normalize } from '@/lib/text'
 import { fmtDayTime } from '@/lib/time'
@@ -349,11 +349,12 @@ export function ArtifactsView({ setStatusbarItemGroup: _setStatusbarItemGroup, .
       {!artifacts ? (
         <PageLoader label={a.indexing} />
       ) : visibleArtifacts.length === 0 ? (
-        <div className="grid h-full place-items-center px-6 text-center">
-          <div>
-            <div className="text-sm font-medium">{a.noArtifactsTitle}</div>
-            <div className="mt-1 text-xs text-muted-foreground">{a.noArtifactsDesc}</div>
+        <div className="flex flex-1 flex-col items-center justify-center p-8 text-center min-h-[300px]">
+          <div className="flex size-12 items-center justify-center rounded-2xl border border-white/10 bg-(--ui-bg-card)/60 shadow-xs mb-3 text-muted-foreground">
+            <Layers3 className="size-6 text-(--ui-green)" />
           </div>
+          <div className="text-sm font-semibold text-foreground">{a.noArtifactsTitle}</div>
+          <div className="mt-1 max-w-sm text-xs text-muted-foreground leading-relaxed">{a.noArtifactsDesc}</div>
         </div>
       ) : (
         <div className="h-full overflow-y-auto [scrollbar-gutter:stable]">
@@ -418,6 +419,9 @@ interface ArtifactsPaginationProps {
 }
 
 function ArtifactsPagination({ className, itemLabel, onPageChange, page, pageSize, total }: ArtifactsPaginationProps) {
+  if (total <= 0) {
+    return null
+  }
   const { t } = useI18n()
   const a = t.artifacts
   const pageCount = Math.max(1, Math.ceil(total / pageSize))

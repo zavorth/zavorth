@@ -1,8 +1,9 @@
 import { useStore } from '@nanostores/react'
 import { useCallback, useEffect, useState, type MouseEvent } from 'react'
 
+import { PanelLeft, PanelRight, Terminal as TerminalIcon } from 'lucide-react'
 import { notify, notifyError } from '@/store/notifications'
-import { setPaneOpen } from '@/store/panes'
+import { setPaneOpen, togglePane } from '@/store/panes'
 import { $currentCwd } from '@/store/session'
 
 import type { WorkbenchTab } from './types'
@@ -168,13 +169,24 @@ export function WorkbenchView() {
     }
   }, [])
 
-  // Keyboard shortcut Ctrl+S / Cmd+S to save
+  // Keyboard shortcuts: Ctrl+S (save), Ctrl+B (toggle explorer), Ctrl+` (toggle terminal), Ctrl+Shift+B (toggle right drawer)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        if (activeTab && activeTab.isDirty) {
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key.toLowerCase() === 's') {
+          if (activeTab && activeTab.isDirty) {
+            e.preventDefault()
+            void handleSave(activeTab)
+          }
+        } else if (e.key.toLowerCase() === 'b' && !e.shiftKey) {
           e.preventDefault()
-          void handleSave(activeTab)
+          setIsExplorerOpen(prev => !prev)
+        } else if (e.key.toLowerCase() === 'b' && e.shiftKey) {
+          e.preventDefault()
+          togglePane('studio')
+        } else if (e.key === '`') {
+          e.preventDefault()
+          setIsTerminalOpen(prev => !prev)
         }
       }
     }
@@ -201,12 +213,13 @@ export function WorkbenchView() {
             role="separator"
             aria-orientation="vertical"
             tabIndex={0}
+            onDoubleClick={() => setIsExplorerOpen(prev => !prev)}
             onMouseDown={e => {
               e.preventDefault()
               const startX = e.clientX
               const startWidth = explorerWidth
               const onMouseMove = (moveEvent: globalThis.MouseEvent) => {
-                const nextWidth = Math.max(160, Math.min(500, startWidth + (moveEvent.clientX - startX)))
+                const nextWidth = Math.max(180, Math.min(480, startWidth + (moveEvent.clientX - startX)))
                 setExplorerWidth(nextWidth)
               }
               const onMouseUp = () => {
@@ -217,18 +230,58 @@ export function WorkbenchView() {
               window.addEventListener('mouseup', onMouseUp)
             }}
             className="w-1 hover:w-1.5 shrink-0 bg-transparent hover:bg-(--ui-primary)/50 active:bg-(--ui-primary) cursor-col-resize transition-all z-10"
-            title="Drag to resize explorer"
+            title="Drag to resize explorer (or double click to collapse)"
           />
         </>
       )}
 
       <main className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-(--ui-bg-surface)">
-        <WorkbenchTabs
-          activeTabId={activeTabId}
-          onCloseTab={handleCloseTab}
-          onSelectTab={setActiveTabId}
-          tabs={tabs}
-        />
+        <div className="flex h-9 items-center justify-between border-b border-(--ui-border-subtle) bg-(--ui-bg-chrome) pr-2">
+          <div className="flex flex-1 min-w-0 items-center">
+            {!isExplorerOpen && (
+              <button
+                type="button"
+                onClick={() => setIsExplorerOpen(true)}
+                className="flex items-center justify-center px-2 py-1 ml-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                title="Show Explorer (Ctrl+B)"
+              >
+                <PanelLeft className="size-4" />
+              </button>
+            )}
+            <WorkbenchTabs
+              activeTabId={activeTabId}
+              onCloseTab={handleCloseTab}
+              onSelectTab={setActiveTabId}
+              tabs={tabs}
+            />
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0 pl-2">
+            <button
+              type="button"
+              onClick={() => setIsTerminalOpen(prev => !prev)}
+              className={cn(
+                'flex items-center gap-1.5 px-2 py-1 text-xs rounded transition-colors cursor-pointer',
+                isTerminalOpen
+                  ? 'bg-(--ui-green)/15 text-(--ui-green)'
+                  : 'text-muted-foreground hover:bg-(--ui-bg-elevado) hover:text-foreground'
+              )}
+              title="Toggle Terminal (Ctrl+`)"
+            >
+              <TerminalIcon className="size-3.5" />
+              <span className="font-mono text-[10px]">Terminal</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => togglePane('studio')}
+              className="flex items-center gap-1.5 px-2 py-1 text-xs rounded text-muted-foreground hover:bg-(--ui-bg-elevado) hover:text-foreground transition-colors cursor-pointer"
+              title="Toggle Studio (Ctrl+Shift+B)"
+            >
+              <PanelRight className="size-3.5" />
+            </button>
+          </div>
+        </div>
 
         <div className="relative flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden">
           <WorkbenchEditor

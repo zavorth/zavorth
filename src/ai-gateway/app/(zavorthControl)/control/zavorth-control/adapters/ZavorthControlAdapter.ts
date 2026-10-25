@@ -125,16 +125,16 @@ function profileLanguageFrom(profile: string): AnyRecord {
     business: {
       profile: 'business',
       tone: 'evidence-first',
-      approvalLabel: 'Review com evidence',
-      emptyGreeting: 'Me tell o expected result. Eu registro evidence e request review so when a action exigir.',
-      memoryLabel: 'Historico com evidence e prazo',
+      approvalLabel: 'Evidence-based review',
+      emptyGreeting: 'State your target objective. I will log evidence and request review before running sensitive operations.',
+      memoryLabel: 'History with evidence and deadlines',
     },
     power: {
       profile: 'power',
       tone: 'dense',
       approvalLabel: 'Review sensitive execution',
       emptyGreeting: 'Tell me the mission. I will show route, runtime, cost, limit, and receipt when there is execution.',
-      memoryLabel: 'Sinais operacionais reversiveis',
+      memoryLabel: 'Reversible operational signals',
     },
   };
   return catalog[profile] || catalog.personal;

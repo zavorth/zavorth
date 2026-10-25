@@ -24,7 +24,7 @@ export function WorkbenchTabs({ activeTabId, onCloseTab, onSelectTab, tabs }: Wo
   return (
     <div
       aria-label={w.editor}
-      className="flex h-9 w-full items-center gap-1 overflow-x-auto border-b border-(--ui-border-subtle) bg-(--ui-bg-chrome) px-2"
+      className="flex h-9 w-full items-center gap-1 overflow-x-auto bg-transparent px-2"
       role="tablist"
     >
       {tabs.map(tab => {
