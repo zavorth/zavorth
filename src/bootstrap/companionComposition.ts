@@ -302,22 +302,5 @@ function ensureSubscribeCapableBus(): void {
   }
   ServiceRegistry.registerOrReplace(ServiceTokens.AgentRunRuntimeEventBus, upgraded);
   logger.warn('[Companion] Runtime bus upgraded to a subscribable composite - the previous bus is preserved as a child.');
-  const listeners = new Set<(type: string, payload?: Record<string, unknown>) => void | Promise<void>>();
-  bus.addBus({
-    emit: async (type: string, payload?: Record<string, unknown>) => {
-      for (const listener of listeners) {
-        try {
-          await listener(type, payload);
-        } catch {
-          // one listener failing must never affect others or the bus
-        }
-      }
-    },
-    subscribe: (listener: (type: string, payload?: Record<string, unknown>) => void | Promise<void>) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    snapshot: () => ({ listenerCount: listeners.size }),
-  });
-  logger.info('[Companion] Pub/sub child bus joined the runtime bus - subscriptions are live for the companion.');
+  return;
 }

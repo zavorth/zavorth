@@ -6,12 +6,20 @@ import type { AgentRunRuntimeEventBus, AgentRunRuntimeEventType } from './AgentR
  */
 export class CompositeAgentRunRuntimeEventBus implements AgentRunRuntimeEventBus {
   private readonly buses: AgentRunRuntimeEventBus[];
+  private readonly ownListeners = new Set<(type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>>();
 
   public constructor(buses: AgentRunRuntimeEventBus[] = []) {
     this.buses = buses;
   }
 
   public async emit(type: AgentRunRuntimeEventType, payload?: Record<string, unknown>): Promise<void> {
+    for (const listener of this.ownListeners) {
+      try {
+        await listener(type, payload);
+      } catch {
+        // one listener failing must never affect others or the children
+      }
+    }
     await Promise.allSettled(this.buses.map((bus) => Promise.resolve(bus.emit(type, payload))));
   }
 
@@ -20,12 +28,15 @@ export class CompositeAgentRunRuntimeEventBus implements AgentRunRuntimeEventBus
   }
 
   /**
-   * Subscribes a listener on every child bus that supports subscriptions.
-   * Emit-only children are skipped - listeners hear everything emitted
-   * through the composite as long as one capable child is attached.
+   * Subscribes a listener that hears EVERYTHING emitted through this
+   * composite - own listeners plus every child bus that also supports
+   * subscriptions. Emit-only children are skipped for forwarding, but the
+   * own registry guarantees listeners hear events even with zero capable
+   * children attached.
    */
   public subscribe(listener: (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>): () => void {
-    const unsubscribers: Array<() => void> = [];
+    this.ownListeners.add(listener);
+    const unsubscribers: Array<() => void> = [() => this.ownListeners.delete(listener)];
     for (const bus of this.buses) {
       const subscribe = (bus as AgentRunRuntimeEventBus & { subscribe?: unknown }).subscribe;
       if (typeof subscribe === 'function') {
