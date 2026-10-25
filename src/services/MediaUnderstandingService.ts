@@ -43,9 +43,12 @@ import type {
 } from '../contracts/MediaUnderstandingContract.js';
 
 import {
-GeminiVisionAnalysisAdapter,
   VisionAdapterError,
 } from '../adapters/media/GeminiVisionAnalysisAdapter.js';
+import { ProviderVisionAnalysisAdapter } from '../adapters/media/ProviderVisionAnalysisAdapter.js';
+
+import { ProviderFactory } from '../providers/ProviderFactory.js';
+import { resolveOperationSelection } from '../domain/providers/application/services/ProviderOperationSelection.js';
 
 /** Maximum analysis file size (20 MB). */
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;
@@ -86,6 +89,22 @@ export type MediaArtifactResolverResult = {
 
 export type MediaArtifactResolver = (artifactId: string) => Promise<MediaArtifactResolverResult | null>;
 
+/**
+ * Creates the default vision adapter through the central provider system.
+ * Resolves whichever provider is configured for the 'image' operation —
+ * never hardcodes a vendor.
+ */
+function createDefaultVisionAdapter(): IMediaUnderstandingAdapter {
+  try {
+    const selection = resolveOperationSelection('image');
+    const provider = ProviderFactory.create(selection.providerId);
+    return new ProviderVisionAnalysisAdapter({ provider });
+  } catch {
+    const provider = ProviderFactory.create();
+    return new ProviderVisionAnalysisAdapter({ provider });
+  }
+}
+
 export class MediaUnderstandingService {
   private readonly adapters: Map<string, IMediaUnderstandingAdapter>;
   private readonly artifactResolver: MediaArtifactResolver;
@@ -100,7 +119,7 @@ export class MediaUnderstandingService {
     this.artifactResolver = options?.artifactResolver || ((artifactId) =>
       this.resolveArtifactFromMediaDir(artifactDir, artifactId));
 
-    const adapterList = options?.adapters || [new GeminiVisionAnalysisAdapter()];
+    const adapterList = options?.adapters || [createDefaultVisionAdapter()];
     for (const adapter of adapterList) {
       this.adapters.set(adapter.adapterId, adapter);
     }

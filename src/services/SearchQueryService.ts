@@ -5,9 +5,11 @@ import {
   SearchAdapterError,
 } from '../adapters/search/DuckDuckGoSearchAdapter.js';
 import {
-  GeminiGroundingSearchAdapter,
   GroundingAdapterError,
 } from '../adapters/search/GeminiGroundingSearchAdapter.js';
+import { ProviderGroundingSearchAdapter } from '../adapters/search/ProviderGroundingSearchAdapter.js';
+import { ProviderFactory } from '../providers/ProviderFactory.js';
+import { resolveOperationSelection } from '../domain/providers/application/services/ProviderOperationSelection.js';
 import {
   SearchProviderLiveAdapter,
 } from '../adapters/web/WebResearchLiveAdapters.js';
@@ -294,9 +296,7 @@ export class SearchQueryService {
     const requestedProvider = this.requestedProviderId(request);
     if (requestedProvider && mode !== 'grounded' && !this.findAdapterForMode(mode, requestedProvider)) {
       const groundingAdapter = this.findAdapterForMode('grounded', requestedProvider)
-        || (requestedProvider === 'google' || requestedProvider === 'gemini'
-          ? this.findAdapterForMode('grounded')
-          : null);
+        || this.findAdapterForMode('grounded');
       if (groundingAdapter) {
         return this.invokeAdapter(groundingAdapter, request, intent);
       }
@@ -445,8 +445,7 @@ export class SearchQueryService {
         const aid = adapter.adapterId.toLowerCase();
         const matches = aid === normalized
           || aid.startsWith(normalized)
-          || aid.includes(normalized)
-          || (normalized === 'google' && aid.includes('gemini'));
+          || aid.includes(normalized);
         if (matches && adapter.supportedModes.includes(mode)) {
           return adapter;
         }
@@ -775,10 +774,26 @@ export class SearchQueryService {
   }
 }
 
+/**
+ * Creates the default grounding search adapter through the central provider
+ * system. Resolves whichever provider is configured for the 'search'
+ * operation — never hardcodes a vendor.
+ */
+function createDefaultGroundingSearchAdapter(): ISearchAdapter {
+  try {
+    const selection = resolveOperationSelection('search');
+    const provider = ProviderFactory.create(selection.providerId);
+    return new ProviderGroundingSearchAdapter({ provider });
+  } catch {
+    const provider = ProviderFactory.create();
+    return new ProviderGroundingSearchAdapter({ provider });
+  }
+}
+
 function createDefaultSearchAdapters(): Array<ISearchQueryAdapter | ISearchAdapter> {
   const adapters: Array<ISearchQueryAdapter | ISearchAdapter> = [
     new DuckDuckGoSearchAdapter(),
-    new GeminiGroundingSearchAdapter(),
+    createDefaultGroundingSearchAdapter(),
     new NewsRssAdapter(),
   ];
 
