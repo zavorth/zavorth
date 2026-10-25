@@ -1,5 +1,8 @@
 import { config } from '../../../src/config/index.js';
 import { GraphRuntimeService } from '../../../src/services/graph/GraphRuntimeService';
+import type { ToolRuntimeLike } from '../../../src/services/graph/GraphRuntimeService';
+import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import type { TelemetryRuntimeService } from '../../../src/domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -10,10 +13,10 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('GraphRuntimeService', () => {
   it('completes a simple autonomous task when the critic approves on the first pass', async () => {
-    const telemetryRuntime = asPartial({
+    const telemetryRuntime = asPartial<TelemetryRuntimeService>({
       record: jest.fn().mockResolvedValue(undefined),
     });
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn().mockReturnValue(true),
       chat: jest
@@ -49,7 +52,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('executes registered tools before asking the critic to review the final answer', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn().mockReturnValue(true),
       chat: jest
@@ -76,7 +79,7 @@ describe('GraphRuntimeService', () => {
           finishReason: 'stop',
         }),
     });
-    const toolRuntime = asPartial({
+    const toolRuntime = asPartial<ToolRuntimeLike>({
       getToolDefinitions: jest.fn().mockReturnValue([
         {
           name: 'read_file',
@@ -121,7 +124,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('stops after the configured max iterations when the critic keeps rejecting the work', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn().mockReturnValue(true),
       chat: jest
@@ -164,7 +167,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('builds strategy hints from workspace profile and operational memory before invoking the graph', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn().mockReturnValue(true),
       chat: jest
@@ -287,7 +290,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('adds comparison-specific quality guidance for research tasks', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['openrouter', 'AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -350,7 +353,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('adds summarization-specific quality guidance for research synthesis tasks', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'AIGateway', 'openrouter', 'openai'].includes(name)),
       chat: jest
@@ -410,7 +413,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('prefers learned provider and model from workspace memory when the workspace has enough successful history', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['deepseek', 'openrouter', 'AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -470,7 +473,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('expands tool rounds automatically for deep comparison tasks', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['openrouter', 'AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -500,7 +503,7 @@ describe('GraphRuntimeService', () => {
           finishReason: 'stop',
         }),
     });
-    const toolRuntime = asPartial({
+    const toolRuntime = asPartial<ToolRuntimeLike>({
       getToolDefinitions: jest.fn().mockReturnValue([
         {
           name: 'search_web',
@@ -539,7 +542,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('expands iteration depth automatically for deep comparison tasks', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['openrouter', 'AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -585,7 +588,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('curates research tools for comparison tasks and hides mutating tools', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['openrouter', 'AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -601,7 +604,7 @@ describe('GraphRuntimeService', () => {
           finishReason: 'stop',
         }),
     });
-    const toolRuntime = asPartial({
+    const toolRuntime = asPartial<ToolRuntimeLike>({
       getToolDefinitions: jest.fn().mockReturnValue([
         declaredTool('web_search', { category: 'web', tags: ['web', 'search'] }),
         declaredTool('query_external_ai', { category: 'web', tags: ['query', 'web', 'research'] }),
@@ -638,7 +641,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('blocks mutating or shell tools during readonly review tasks even if the model hallucinates them', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['AIGateway', 'openai', 'openrouter', 'gemini'].includes(name)),
       chat: jest
@@ -665,7 +668,7 @@ describe('GraphRuntimeService', () => {
           finishReason: 'stop',
         }),
     });
-    const toolRuntime = asPartial({
+    const toolRuntime = asPartial<ToolRuntimeLike>({
       getToolDefinitions: jest.fn().mockReturnValue([
         declaredTool('read_file', { category: 'workspace', tags: ['file', 'read'] }),
         declaredTool('create_file', { category: 'workspace', tags: ['file', 'write', 'create'] }),
@@ -693,7 +696,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('prioritizes control tools for automation tasks', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -709,7 +712,7 @@ describe('GraphRuntimeService', () => {
           finishReason: 'stop',
         }),
     });
-    const toolRuntime = asPartial({
+    const toolRuntime = asPartial<ToolRuntimeLike>({
       getToolDefinitions: jest.fn().mockReturnValue([
         declaredTool('web_search', { category: 'web', tags: ['web', 'search'] }),
         declaredTool('remote_shell', { category: 'shell', tags: ['shell', 'exec', 'automation', 'remote'] }),
@@ -744,7 +747,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('enforces findings-first delivery and strict review verification for code review tasks', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['AIGateway', 'openai', 'openrouter', 'gemini'].includes(name)),
       chat: jest
@@ -800,7 +803,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('enforces checkpointed delivery and stepwise verification for automation tasks', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -856,7 +859,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('records a traceable decision with provider and skill routing hints', async () => {
-    const llmRuntime = asPartial({
+    const llmRuntime = asPartial<LlmRuntimeService>({
       getPreferredProviderName: jest.fn().mockReturnValue('gemini'),
       isProviderAvailable: jest.fn().mockReturnValue(true),
       chat: jest
