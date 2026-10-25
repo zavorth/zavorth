@@ -133,6 +133,7 @@ export class ReviewActionExecutor {
     const approvalId = normalizeText(actions.approvalId) || 'approved-governed-review';
     try {
       const mode = normalizeLiveAgentMode(actions.liveAgentMode);
+      const primaryModel = review.agentPlan.find((role) => role.model)?.model;
       const snapshot = await this.subagentGateway.invoke({
         source: 'internal',
         text: buildLiveAgentTask(review),
@@ -140,6 +141,9 @@ export class ReviewActionExecutor {
         actorId: normalizeText(review.context.metadata.userId) || 'governed-review',
         mode: 'oneshot',
         roleIds: mapReviewRolesToSubagentProfiles(review),
+        providerName: primaryModel?.providerId ?? null,
+        modelName: primaryModel?.modelId ?? null,
+        workerModels: buildReviewWorkerModels(review),
         approvalId,
         live: mode === 'live-llm',
         dryLive: mode === 'dry-live',
@@ -385,29 +389,62 @@ function normalizeLiveAgentMode(value: unknown): GovernedReviewLiveAgentMode {
 }
 
 function mapReviewRolesToSubagentProfiles(review: GovernedReviewResult): string[] {
-  const ids = review.agentPlan.map((role) => {
-    switch (role.kind) {
-      case 'context':
-        return 'researcher';
-      case 'bug-review':
-      case 'regression-review':
-        return 'qa';
-      case 'security-review':
-      case 'policy-review':
-      case 'verifier':
-      default:
-        return 'auditor';
+  return [...new Set(review.agentPlan.map((role) => profileForReviewRole(role)))];
+}
+
+function profileForReviewRole(role: GovernedReviewAgentRole): string {
+  switch (role.kind) {
+    case 'context':
+      return 'researcher';
+    case 'bug-review':
+    case 'regression-review':
+      return 'qa';
+    case 'security-review':
+    case 'policy-review':
+    case 'verifier':
+    default:
+      return 'auditor';
+  }
+}
+
+/**
+ * Per-worker model overrides for the live review team: each reviewer role
+ * contributes its resolved model to the subagent profile it maps to, and the
+ * first role per profile wins deterministically. Workers then run with their
+ * own model through the central LLM runtime instead of one shared model.
+ */
+function buildReviewWorkerModels(
+  review: GovernedReviewResult,
+): Array<{ profileId: string; providerName: string; modelName: string }> {
+  const byProfile = new Map<string, { profileId: string; providerName: string; modelName: string }>();
+  for (const role of review.agentPlan) {
+    if (!role.model) {
+      continue;
     }
-  });
-  return Array.from(new Set(ids));
+    const profileId = profileForReviewRole(role);
+    if (byProfile.has(profileId)) {
+      continue;
+    }
+    byProfile.set(profileId, {
+      profileId,
+      providerName: role.model.providerId,
+      modelName: role.model.modelId,
+    });
+  }
+  return [...byProfile.values()];
 }
 
 function buildLiveAgentTask(review: GovernedReviewResult): string {
   const files = review.context.files.map((file) => file.path).slice(0, 12).join(', ') || 'no explicit files';
+  const modelTable = review.agentPlan
+    .filter((role) => role.model)
+    .map((role) => `${role.label}: ${role.model?.providerId}/${role.model?.modelId}`)
+    .slice(0, 8);
   return [
     `Use governed delegated review in parallel for: ${review.objective}`,
     `Mode: ${review.mode}`,
     `Files: ${files}`,
+    ...(modelTable.length > 0 ? [`Reviewer models:\n${modelTable.join('\n')}`] : []),
     'Boundary: read-only analysis, no workspace mutation, no PR comment, no shell commands.',
     'Return concrete findings with evidence, confidence and recommendation.',
   ].join('\n');

@@ -508,7 +508,7 @@ export class RuntimeBootstrapService {
     }
 
     return Boolean(
-      config.geminiApiKey
+      String(process.env.GEMINI_API_KEY || '')
       || config.aiStudioApiKey
       || config.deepseekApiKey
       || config.openaiApiKey

@@ -1,159 +1,101 @@
+/**
+ * Council model assignment without engine-side matching.
+ *
+ * The running assistant (or the operator, through config) resolves each
+ * reviewer's free-text model preference into a concrete { providerId, modelId }
+ * reference — the assistant has the provider catalog and the conversation, so
+ * it is the right component to interpret "usa o modelo X do provider Y". The
+ * engine never matches ids, names, or patterns itself: it accepts resolved
+ * references, applies a deterministic default for headless runs, and reports
+ * exactly what it used.
+ */
+
 import type {
-  ReviewCouncilConfig,
-  ReviewCouncilLens,
+  ReviewCouncilCatalogProvider,
   ReviewCouncilModelAssignment,
-  ReviewCouncilModelCatalog,
-  ReviewCouncilModelPreference,
-  ReviewCouncilModelPreferenceInput,
-  ReviewCouncilUnavailablePin,
 } from './ReviewCouncilTypes.js';
+import type { ReviewCouncilReviewerDefinition } from './ReviewCouncilRegistry.js';
 
-export const REVIEW_COUNCIL_LENSES: ReviewCouncilLens[] = [
-  'correctness',
-  'security',
-  'regression',
-  'policy',
-  'robustness',
-];
+export type ReviewCouncilModelResolutionSource =
+  | 'llm-resolved'
+  | 'operator-pinned'
+  | 'default'
+  | 'unresolved';
 
-const AUTO_KEYWORDS = new Set(['auto', 'automatic', 'automatico', 'automático', 'default', 'padrao', 'padrão']);
-
-export type ReviewCouncilModelResolutionResult = {
-  assignments: Record<ReviewCouncilLens, ReviewCouncilModelAssignment>;
-  unavailablePins: ReviewCouncilUnavailablePin[];
-};
-
-type CatalogEntry = {
+export type ReviewCouncilResolvedModel = {
   providerId: string;
   modelId: string;
-  modelName: string;
-  reasoning: boolean;
 };
 
-function flattenCatalog(catalog: ReviewCouncilModelCatalog): CatalogEntry[] {
-  const entries: CatalogEntry[] = [];
-  for (const provider of catalog.listProviders()) {
+export type ReviewCouncilModelResolutionInput = {
+  definitions: ReviewCouncilReviewerDefinition[];
+  /** References resolved by the assistant or pinned by the operator, keyed by reviewer id. */
+  resolvedModels?: Record<string, ReviewCouncilResolvedModel | null> | null;
+  /** Pins that came from explicit operator configuration rather than the assistant. */
+  pinnedModelIds?: string[] | null;
+  catalog?: ReviewCouncilCatalogProvider[] | null;
+  authorModel?: string | null;
+};
+
+function firstReasoningModel(catalog: ReviewCouncilCatalogProvider[]): ReviewCouncilResolvedModel | null {
+  for (const provider of catalog) {
     for (const model of provider.models) {
-      entries.push({
-        providerId: provider.id,
-        modelId: model.id,
-        modelName: model.name ?? model.id,
-        reasoning: model.reasoning,
-      });
+      if (model.reasoning) {
+        return { providerId: provider.id, modelId: model.id };
+      }
     }
   }
-  return entries;
-}
-
-/**
- * Reads a preference the way a person writes it: "auto" (any language we
- * ship), a bare model ("opus"), a qualified model ("openai/gpt"), or an
- * object form. Anything unrecognized is treated as a model hint, never as an
- * error: resolution decides what it means.
- */
-export function parseModelPreference(input: ReviewCouncilModelPreferenceInput): ReviewCouncilModelPreference {
-  if (input && typeof input === 'object') {
-    return input.kind === 'auto' ? { kind: 'auto' } : { kind: 'model', model: input.model };
-  }
-  const text = String(input ?? '').trim();
-  if (!text || AUTO_KEYWORDS.has(text.toLowerCase())) {
-    return { kind: 'auto' };
-  }
-  return { kind: 'model', model: text };
-}
-
-function matchesHint(entry: CatalogEntry, hint: string): boolean {
-  const needle = hint.trim().toLowerCase();
-  if (!needle) {
-    return false;
-  }
-  const separator = needle.indexOf('/');
-  if (separator > 0 && separator < needle.length - 1) {
-    return entry.providerId.toLowerCase() === needle.slice(0, separator)
-      && entry.modelId.toLowerCase() === needle.slice(separator + 1);
-  }
-  return entry.modelId.toLowerCase() === needle
-    || entry.modelName.toLowerCase() === needle
-    || entry.modelId.toLowerCase().includes(needle)
-    || entry.modelName.toLowerCase().includes(needle);
-}
-
-function findHintEntry(entries: CatalogEntry[], hint: string): CatalogEntry | null {
-  const exact = entries.find((entry) => matchesHint(entry, hint));
-  return exact ?? null;
+  return null;
 }
 
 function assignmentFrom(
-  entry: CatalogEntry | null,
-  resolution: ReviewCouncilModelAssignment['resolution'],
+  model: ReviewCouncilResolvedModel | null,
+  resolution: ReviewCouncilModelResolutionSource,
   authorModel: string | null,
 ): ReviewCouncilModelAssignment {
+  const modelName = model?.modelId ?? '';
   return {
-    providerId: entry?.providerId ?? '',
-    modelId: entry?.modelId ?? '',
-    modelName: entry?.modelName ?? '',
+    providerId: model?.providerId ?? '',
+    modelId: model?.modelId ?? '',
+    modelName,
     resolution,
-    reasoningCapable: entry?.reasoning ?? false,
-    reducedIndependence: Boolean(authorModel && entry && `${entry.providerId}/${entry.modelId}` === authorModel),
+    reducedIndependence: Boolean(
+      authorModel && model && `${model.providerId}/${model.modelId}` === authorModel,
+    ),
   };
 }
 
 /**
- * Automatic selection is intelligent about the catalog it has: reasoning-capable
- * models win, and lenses spread across distinct models when the catalog offers
- * more than one (independent reviewers see more), collapsing to whatever single
- * model exists otherwise. It never demands a second provider.
+ * Builds one model assignment per reviewer. Resolved references win, the
+ * deterministic catalog default covers headless runs, and a reviewer without
+ * any model stays explicitly unresolved instead of throwing.
  */
-function pickAutomatic(entries: CatalogEntry[], used: Set<string>): CatalogEntry | null {
-  if (entries.length === 0) {
-    return null;
-  }
-  const unused = entries.filter((entry) => !used.has(`${entry.providerId}/${entry.modelId}`));
-  const pool = unused.length > 0 ? unused : entries;
-  return pool.find((entry) => entry.reasoning) ?? pool[0];
-}
+export function resolveCouncilAssignments(
+  input: ReviewCouncilModelResolutionInput,
+): Record<string, ReviewCouncilModelAssignment> {
+  const catalog = input.catalog ?? [];
+  const authorModel = input.authorModel?.trim() || null;
+  const pinned = new Set(input.pinnedModelIds ?? []);
+  const fallback = firstReasoningModel(catalog);
+  const assignments: Record<string, ReviewCouncilModelAssignment> = {};
 
-/**
- * Resolves one model per council lens. Resolution order per lens: explicit lens
- * preference, then council preference, then automatic selection. A hint the
- * catalog cannot satisfy degrades to automatic selection and is reported.
- */
-export function resolveCouncilModels(input: {
-  catalog: ReviewCouncilModelCatalog;
-  config: ReviewCouncilConfig;
-}): ReviewCouncilModelResolutionResult {
-  const entries = flattenCatalog(input.catalog);
-  const authorModel = (input.config.author ?? input.config.authorModel ?? '').trim() || null;
-  const councilPreference = parseModelPreference(input.config.council);
-  const unavailablePins: ReviewCouncilUnavailablePin[] = [];
-  const assignments = {} as Record<ReviewCouncilLens, ReviewCouncilModelAssignment>;
-  const used = new Set<string>();
-
-  for (const lens of REVIEW_COUNCIL_LENSES) {
-    const lensPreference = parseModelPreference(input.config.roles?.[lens]);
-    const preference = lensPreference.kind === 'model' ? lensPreference : councilPreference;
-    const resolutionKind = lensPreference.kind === 'model' ? 'role-pin' : 'council-pin';
-
-    if (preference.kind === 'model') {
-      const pinned = findHintEntry(entries, preference.model);
-      if (pinned) {
-        used.add(`${pinned.providerId}/${pinned.modelId}`);
-        assignments[lens] = assignmentFrom(pinned, resolutionKind, authorModel);
-        continue;
-      }
-      unavailablePins.push({
-        scope: lens,
-        pin: preference.model,
-        reason: 'model hint is not present in the provider catalog; using automatic selection',
-      });
+  for (const definition of input.definitions) {
+    const resolved = input.resolvedModels?.[definition.id] ?? null;
+    if (resolved?.providerId && resolved?.modelId) {
+      const reference = `${resolved.providerId}/${resolved.modelId}`;
+      assignments[definition.id] = assignmentFrom(
+        resolved,
+        pinned.has(reference) ? 'operator-pinned' : 'llm-resolved',
+        authorModel,
+      );
+      continue;
     }
-
-    const automatic = pickAutomatic(entries, used);
-    if (automatic) {
-      used.add(`${automatic.providerId}/${automatic.modelId}`);
-    }
-    assignments[lens] = assignmentFrom(automatic, 'automatic', authorModel);
+    assignments[definition.id] = assignmentFrom(
+      fallback,
+      fallback ? 'default' : 'unresolved',
+      authorModel,
+    );
   }
 
-  return { assignments, unavailablePins };
+  return assignments;
 }

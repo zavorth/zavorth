@@ -1,6 +1,5 @@
 import { logger } from '../../../../logger.js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { config } from '../../../../config/index.js';
 import { LocalEmbeddingService } from './LocalEmbeddingService.js';
 import { MemoryModeRouter } from '../../../../services/MemoryModeRouter.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
@@ -55,7 +54,7 @@ export class VectorEmbeddingService {
   private readonly defaultMaxDelayMs: number;
 
   public static isConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
-    return Boolean(config.geminiApiKey || env.EMBEDDING_API_KEY);
+    return Boolean(resolveGeminiCredential() || env.EMBEDDING_API_KEY);
   }
 
   /**
@@ -73,7 +72,7 @@ export class VectorEmbeddingService {
 
   constructor(options?: VectorEmbeddingServiceOptions) {
     this.adapter = options?.adapter || null;
-    const apiKey = options?.apiKey || config.geminiApiKey;
+    const apiKey = options?.apiKey || resolveGeminiCredential();
     this.genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
     this.modelName = options?.model || process.env.GEMINI_EMBEDDING_MODEL || DEFAULT_GEMINI_EMBEDDING_MODEL;
 
@@ -243,3 +242,9 @@ export class VectorEmbeddingService {
     return vector;
   }
 }
+
+
+function resolveGeminiCredential(): string {
+  return String(process.env.GEMINI_API_KEY || '').trim();
+}
+

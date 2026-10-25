@@ -1,5 +1,6 @@
 import type {
   GovernedReviewAgentRole,
+  GovernedReviewResult,
   GovernedReviewSeverity,
   GovernedReviewVerifiedFinding,
 } from './GovernedReviewTypes.js';
@@ -80,6 +81,7 @@ export type ReviewCouncilPlan = {
   agentPlan: GovernedReviewAgentRole[];
   blindReviewerIds: string[];
   unavailablePins: ReviewCouncilUnavailablePin[];
+  resolutionNotes: string[];
   independenceNotes: string[];
   degraded: boolean;
 };
@@ -126,13 +128,28 @@ export type ReviewCouncilReconciliation = {
   summary: string;
 };
 
+export type ReviewCouncilFixRound = {
+  round: number;
+  previousSurvivingSeverities: GovernedReviewSeverity[] | null;
+  approvalAvailable: boolean;
+  maxRounds?: number | null;
+};
+
+export type ReviewCouncilFixOutcome =
+  | { action: 'request-fixes'; reason: string; blockingCount: number }
+  | { action: 'stop'; reason: string; blockingCount: number }
+  | { action: 'complete'; reason: string; blockingCount: number };
+
 export type ReviewCouncilResult = {
   reviewId: string;
+  review: GovernedReviewResult;
   plan: ReviewCouncilPlan;
   reconciliation: ReviewCouncilReconciliation;
   agentPlan: GovernedReviewAgentRole[];
   receipts: ReviewCouncilReviewerReceipt[];
   verdict: 'approved' | 'revise';
+  round: number;
+  fix: ReviewCouncilFixOutcome;
   summary: string;
 };
 

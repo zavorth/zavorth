@@ -571,7 +571,7 @@ export class SharedSurfaceSlashEnhancementCommandPack {
       isProviderUsable: (name: string) => this.llmRuntime.isProviderAvailable(name),
       defaultModelForProvider: (provider: string) => {
         const p = String(provider || '').toLowerCase();
-        if (p === 'gemini') return config.geminiModel;
+        if (p === 'gemini') return String(process.env.GEMINI_MODEL || '');
         if (p === 'openai') return config.openaiModel;
         if (p === 'deepseek') return config.deepseekModel;
         if (p === 'openrouter') return config.openRouterModel;

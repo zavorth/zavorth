@@ -173,7 +173,7 @@ export class WebAppRuntimePersistenceSupport {
       case 'aigateway':
         return config.AIGatewayModel;
       case 'gemini':
-        return config.geminiModel;
+        return String(process.env.GEMINI_MODEL || '');
       case 'deepseek':
         return config.deepseekModel;
       case 'openai':

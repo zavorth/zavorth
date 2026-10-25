@@ -63,7 +63,7 @@ export class LocalCloudflareRolloutService {
     this.geminiCredentialReady =
       typeof options.geminiCredentialReady === 'boolean'
         ? options.geminiCredentialReady
-        : Boolean(config.geminiApiKey || config.aiStudioApiKey);
+        : Boolean(String(process.env.GEMINI_API_KEY || '') || config.aiStudioApiKey);
     this.cloudflareAiGatewayEnabled =
       typeof options.cloudflareAiGatewayEnabled === 'boolean'
         ? options.cloudflareAiGatewayEnabled

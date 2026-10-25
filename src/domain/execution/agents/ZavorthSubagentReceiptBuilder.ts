@@ -131,6 +131,7 @@ export async function maybeExecuteLiveWorkers(
     profiles: input.profiles,
     providerName: normalizeNullable(input.input.providerName),
     modelName: normalizeNullable(input.input.modelName),
+    workerModels: input.input.workerModels ?? null,
     maxWorkers: Math.min(
       positiveInteger(input.input.maxLiveWorkers, input.profiles.length || 1),
       input.limits.maxChildren,

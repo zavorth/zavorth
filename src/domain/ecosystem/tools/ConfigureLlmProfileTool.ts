@@ -333,7 +333,7 @@ Use "set" to save the change.`,
       active_config: {
         currentProvider: config.llmProvider,
         openCodeModel: config.openCodeModel,
-        geminiModel: config.geminiModel,
+        geminiModel: resolveGeminiModel(),
         openaiModel: config.openaiModel,
         deepseekModel: config.deepseekModel,
         openRouterModel: config.openRouterModel,
@@ -346,7 +346,7 @@ Use "set" to save the change.`,
           note: 'Accepts any API-compatible model ID.'
         },
         gemini: {
-          enabled: isAvailable(config.geminiApiKey),
+          enabled: isAvailable(resolveGeminiCredential()),
           suggested_models: [getModelForProvider('gemini')]
         },
         openai: {
@@ -648,7 +648,7 @@ Use "set" to save the change.`,
           provider,
           modelEnvKey: 'GEMINI_MODEL',
           configModelKey: 'geminiModel',
-          enabled: Boolean(config.geminiApiKey || config.geminiApiKeys.length > 0),
+          enabled: Boolean(resolveGeminiCredential() || resolveGeminiCredential()s.length > 0),
           requirement: 'GEMINI_API_KEY',
         };
       case 'openai':
@@ -755,4 +755,13 @@ Use "set" to save the change.`,
     }
     return `${provider}: not connected; missing ${requirement}.`;
   }
+}
+
+
+function resolveGeminiCredential(): string {
+  return String(process.env.GEMINI_API_KEY || '').trim();
+}
+
+function resolveGeminiModel(): string {
+  return String(process.env.GEMINI_MODEL || '').trim();
 }

@@ -360,9 +360,9 @@ function resolveTelegramUniversalModelLabel(): string {
   const provider = String(config.llmProvider || 'runtime').trim();
   const normalizedProvider = provider.toLowerCase().replace(/[\s_-]+/g, '');
   const modelCandidatesByProvider: Record<string, Array<string | null | undefined>> = {
-    gemini: [config.geminiModel, config.geminiDefaultModel],
-    google: [config.geminiModel, config.geminiDefaultModel],
-    aistudio: [config.aiStudioModel, config.geminiModel, config.geminiDefaultModel],
+    gemini: [String(process.env.GEMINI_MODEL || ''), String(process.env.GEMINI_MODEL || '')],
+    google: [String(process.env.GEMINI_MODEL || ''), String(process.env.GEMINI_MODEL || '')],
+    aistudio: [config.aiStudioModel, String(process.env.GEMINI_MODEL || ''), String(process.env.GEMINI_MODEL || '')],
     gemma: [config.gemmaModel],
     openai: [config.openaiModel],
     deepseek: [config.deepseekModel],

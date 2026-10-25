@@ -50,7 +50,9 @@ export class GovernedReviewService {
     const mode = normalizeMode(request.mode, objective);
     const reviewId = normalizeText(request.reviewId) || this.createReviewId(mode, objective);
     const context = this.contextCollector.collect(request);
-    const agentPlan = this.buildAgentPlan(mode, objective);
+    const agentPlan = request.agentPlan && request.agentPlan.length > 0
+      ? request.agentPlan
+      : this.buildAgentPlan(mode, objective);
     const agentRuntimePlan = this.agentOrchestrator.compile({
       reviewId,
       mode,

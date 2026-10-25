@@ -1,6 +1,7 @@
 import { GovernedReviewService } from './GovernedReviewService.js';
 import { planReviewCouncil } from './ReviewCouncilPlanner.js';
 import { reconcileCouncilFindings } from './ReviewCouncilReconciler.js';
+import { decideCouncilFixRound } from './ReviewCouncilFixLoop.js';
 import { parseReviewCouncilDirective } from './ReviewCouncilDirective.js';
 import type {
   GovernedReviewAgentRole,
@@ -8,6 +9,7 @@ import type {
 } from './GovernedReviewTypes.js';
 import type {
   ReviewCouncilConfig,
+  ReviewCouncilFixRound,
   ReviewCouncilLens,
   ReviewCouncilModelCatalog,
   ReviewCouncilResult,
@@ -17,6 +19,7 @@ export type ReviewCouncilRunRequest = GovernedReviewRequest & {
   councilConfig?: ReviewCouncilConfig | null;
   councilCatalog: ReviewCouncilModelCatalog;
   maxDebateRounds?: number | null;
+  fixRound?: ReviewCouncilFixRound | null;
 };
 
 /**
@@ -88,8 +91,16 @@ export class ReviewCouncilService {
     });
 
     const generatedAt = new Date().toISOString();
+    const fix = decideCouncilFixRound({
+      round: request.fixRound?.round ?? 1,
+      reconciliation,
+      previousSurvivingSeverities: request.fixRound?.previousSurvivingSeverities ?? null,
+      approvalAvailable: request.fixRound?.approvalAvailable ?? false,
+      maxRounds: request.fixRound?.maxRounds ?? null,
+    });
     return {
       reviewId: review.reviewId,
+      review,
       plan,
       reconciliation,
       agentPlan: review.agentPlan as GovernedReviewAgentRole[],
@@ -110,7 +121,9 @@ export class ReviewCouncilService {
         },
       ],
       verdict: reconciliation.verdict,
-      summary: `${review.summary} Council: ${reconciliation.summary}`,
+      round: request.fixRound?.round ?? 1,
+      fix,
+      summary: `${review.summary} Council: ${reconciliation.summary} Fix: ${fix.action} (${fix.reason})`,
     };
   }
 }

@@ -128,7 +128,7 @@ export class ExternalAiRelayService {
   private getModelName(providerName: NormalizedRelayProvider): string {
     switch (providerName) {
       case 'gemini':
-        return config.geminiModel || getModelForProvider('gemini');
+        return String(process.env.GEMINI_MODEL || '') || getModelForProvider('gemini');
       case 'openai':
         return config.openaiModel || getModelForProvider('openai');
       case 'deepseek':

@@ -58,12 +58,18 @@ export class ReviewFindingNormalizer {
     };
   }
 
+  /**
+   * Dedupe key per reviewer: the same reviewer reporting the same defect twice
+   * collapses, while two reviewers flagging the same defect stay distinct so
+   * council reconciliation can count the agreement instead of losing it.
+   */
   private fingerprint(finding: GovernedReviewFinding): string {
     return hashStable({
       title: finding.title.toLowerCase(),
       file: finding.file || '',
       line: finding.line || 0,
       recommendation: finding.recommendation.toLowerCase(),
+      sourceAgentId: finding.sourceAgentId,
     });
   }
 }

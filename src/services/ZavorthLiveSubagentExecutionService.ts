@@ -92,6 +92,8 @@ export type ZavorthLiveSubagentExecutionInput = {
   profiles: ZavorthGovernedSubagentProfile[];
   providerName?: string | null;
   modelName?: string | null;
+  /** Per-profile model overrides; a worker without an entry uses the run-level model. */
+  workerModels?: Array<{ profileId: string; providerName?: string | null; modelName?: string | null }> | null;
   maxWorkers: number;
   maxOutputChars: number;
   maxToolCalls: number;
@@ -138,8 +140,14 @@ export class ZavorthLiveSubagentExecutionService {
     const startedAt = this.now().toISOString();
     const backend = this.resolveBackend(input.executionMode);
     const profiles = input.profiles.slice(0, Math.max(1, input.maxWorkers));
+    const workerModels = input.workerModels ?? null;
+    const modelFor = (profileId: string) =>
+      workerModels?.find((entry) => entry.profileId === profileId) ?? null;
     const workerResults = await Promise.all(profiles.map(async (profile) => {
       const workerId = `subagent-worker:${stableId(input.runId, profile.id)}`;
+      const override = modelFor(profile.id);
+      const providerName = override?.providerName || input.providerName || null;
+      const modelName = override?.modelName || input.modelName || null;
       try {
         return await backend.runWorker({
           workerId,
@@ -151,8 +159,8 @@ export class ZavorthLiveSubagentExecutionService {
           channel: input.channel,
           actorId: input.actorId,
           profile,
-          providerName: input.providerName,
-          modelName: input.modelName,
+          providerName,
+          modelName,
           maxOutputChars: input.maxOutputChars,
           maxToolCalls: input.maxToolCalls,
           maxWallClockMs: input.maxWallClockMs ?? profile.budget?.maxWallClockMs ?? null,
@@ -168,8 +176,8 @@ export class ZavorthLiveSubagentExecutionService {
           backend: backend.id,
           startedAt,
           completedAt,
-          providerName: input.providerName || null,
-          modelName: input.modelName || null,
+          providerName,
+          modelName,
           summary: `Worker ${profile.id} failed before producing a governed answer.`,
           output: '',
           error: error instanceof Error ? err.message : String(error),

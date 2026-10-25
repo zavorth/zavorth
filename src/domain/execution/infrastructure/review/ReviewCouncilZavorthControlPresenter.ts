@@ -5,6 +5,9 @@ export type ReviewCouncilZavorthControlSnapshot = {
   route: '/control/reviews';
   reviewId: string;
   verdict: ReviewCouncilResult['verdict'];
+  round: number;
+  fixAction: ReviewCouncilResult['fix']['action'];
+  fixReason: string;
   headline: string;
   summary: string;
   counters: {
@@ -56,6 +59,9 @@ export function buildReviewCouncilZavorthControlSnapshot(
     route: '/control/reviews',
     reviewId: result.reviewId,
     verdict: result.verdict,
+    round: result.round,
+    fixAction: result.fix.action,
+    fixReason: result.fix.reason,
     headline: result.verdict === 'approved'
       ? 'Council approved the change'
       : `Council requests revisions: ${blockingGroups} critical or high group(s)`,
@@ -97,7 +103,9 @@ export function buildReviewCouncilZavorthControlSnapshot(
     })),
     notes: [
       ...result.plan.unavailablePins.map((pin) => `${pin.scope}: ${pin.reason}`),
+      ...result.plan.resolutionNotes,
       ...result.plan.independenceNotes,
+      `fix: ${result.fix.action} — ${result.fix.reason}`,
     ],
   };
 }

@@ -239,14 +239,14 @@ export class VideoTranscriptionPipeline {
       if (transcripts.length === 0) {
         return {
           transcript: '',
-          source: `plain transcription through fallback (${config.geminiTranscriptionModel || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription')})`,
+          source: `plain transcription through fallback (${String(process.env.GEMINI_MODEL || '') || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription')})`,
           warnings,
         };
       }
 
       return {
         transcript: transcripts.join('\n\n'),
-        source: `plain transcription through fallback (${config.geminiTranscriptionModel || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription')})`,
+        source: `plain transcription through fallback (${String(process.env.GEMINI_MODEL || '') || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription')})`,
         warnings,
       };
     } catch (error: unknown) {
@@ -254,7 +254,7 @@ export class VideoTranscriptionPipeline {
       const errorMessage = error instanceof Error ? err.message : String(error);
       return {
         transcript: '',
-        source: `plain transcription through fallback (${config.geminiTranscriptionModel || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription')})`,
+        source: `plain transcription through fallback (${String(process.env.GEMINI_MODEL || '') || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription')})`,
         warnings: [`The final plain transcription fallback via Gemini failed: ${errorMessage}`],
       };
     } finally {

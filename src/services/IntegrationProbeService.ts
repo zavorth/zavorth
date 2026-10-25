@@ -229,7 +229,7 @@ export class IntegrationProbeService {
 
   private async runGeminiProbe(manifest: IntegrationManifest): Promise<IntegrationProbeSnapshot> {
     const apiKey = String(
-      config.aiStudioApiKey || config.geminiApiKey || process.env.AISTUDIO_API_KEY || process.env.GEMINI_API_KEY || '',
+      config.aiStudioApiKey || String(process.env.GEMINI_API_KEY || '') || process.env.AISTUDIO_API_KEY || process.env.GEMINI_API_KEY || '',
     ).trim();
     if (!apiKey) {
       return this.createSnapshot(manifest, {
@@ -262,7 +262,7 @@ export class IntegrationProbeService {
       config.cloudflareTunnelPublicHostname || config.zavorthPublicBaseUrl || '',
     ).trim();
     const gatewayReady = Boolean(config.cloudflareAiGatewayEnabled);
-    const geminiReady = Boolean(config.geminiApiKey || config.aiStudioApiKey);
+    const geminiReady = Boolean(String(process.env.GEMINI_API_KEY || '') || config.aiStudioApiKey);
 
     if (!tunnelHostname || !gatewayReady || !geminiReady) {
       return this.createSnapshot(manifest, {

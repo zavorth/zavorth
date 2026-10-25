@@ -142,7 +142,7 @@ export function resolveWorkspaceModelStrategy(
 ): string | undefined {
   if (taskKind === 'research' && taskSubtype === 'summarization') {
     if (providerName === 'gemini') {
-      return pickModel(config.graphResearchSummaryModel, config.aiStudioModel, config.geminiModel);
+      return pickModel(config.graphResearchSummaryModel, config.aiStudioModel, String(process.env.GEMINI_MODEL || ''));
     }
 
     return pickModel(config.graphResearchSummaryModel, getDefaultProviderModel(providerName));

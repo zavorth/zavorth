@@ -31,13 +31,15 @@ export interface GeneratedSkill {
 
 export class AutoSkillGeneratorService {
   private readonly storageDir: string;
+  private readonly installRoot: string;
   private patterns: Map<string, WorkflowPattern> = new Map();
   private generatedSkills: Map<string, GeneratedSkill> = new Map();
   private readonly minFrequency = 3;
   private readonly minSuccessRate = 0.7;
 
-  constructor(options?: { storageDir?: string }) {
+  constructor(options?: { storageDir?: string; installRoot?: string }) {
     this.storageDir = options?.storageDir || path.join(process.cwd(), 'data', 'runtime', 'auto-skill');
+    this.installRoot = options?.installRoot || path.join(process.cwd(), 'skill-library', 'imported');
     if (!fs.existsSync(this.storageDir)) fs.mkdirSync(this.storageDir, { recursive: true });
     this.loadData();
   }
@@ -147,7 +149,7 @@ export class AutoSkillGeneratorService {
     skill.status = 'approved';
     this.saveData();
 
-    const skillDir = path.join(process.cwd(), 'skill-library', 'native', skillId);
+    const skillDir = path.join(this.installRoot, skillId);
     if (!fs.existsSync(skillDir)) fs.mkdirSync(skillDir, { recursive: true });
 
     fs.writeFileSync(path.join(skillDir, 'SKILL.md'), skill.skill_content, 'utf-8');
@@ -164,11 +166,11 @@ export class AutoSkillGeneratorService {
       inputContract: ['workflow'],
       outputContract: ['result'],
       noExecutionByDefault: true,
-      requiresPolicyBroker: false,
-      receiptsRequired: false,
+      requiresPolicyBroker: true,
+      receiptsRequired: true,
     }, null, 2), 'utf-8');
 
-    return `Skill "${skill.name}" approved and installed to skill-library/native/${skillId}/`;
+    return `Skill "${skill.name}" approved and staged in ${path.relative(process.cwd(), skillDir) || skillDir} for curation review`;
   }
 
   public rejectSkill(skillId: string): string {

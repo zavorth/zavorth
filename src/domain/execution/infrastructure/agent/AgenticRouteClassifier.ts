@@ -46,7 +46,7 @@ function metadataMode(request: UniversalAgentRequest): AgenticRouteDecision['mod
 }
 
 function hasGeminiInteractionsCredential(): boolean {
-  return Boolean((config as unknown as Record<string, unknown>).geminiInteractionsApiKey || config.geminiApiKey || process.env.GEMINI_API_KEY);
+  return Boolean((config as unknown as Record<string, unknown>).geminiInteractionsApiKey || resolveGeminiCredential() || process.env.GEMINI_API_KEY);
 }
 
 function interactionsEnabled(): boolean {
@@ -205,3 +205,9 @@ export class AgenticRouteClassifier {
     return preferRemote;
   }
 }
+
+
+function resolveGeminiCredential(): string {
+  return String(process.env.GEMINI_API_KEY || '').trim();
+}
+

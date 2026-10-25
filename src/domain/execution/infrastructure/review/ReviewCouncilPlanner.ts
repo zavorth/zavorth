@@ -92,7 +92,7 @@ export function planReviewCouncil(input: {
   config?: ReviewCouncilConfig | null;
 }): ReviewCouncilPlan {
   const config = input.config ?? {};
-  const { assignments, unavailablePins } = resolveCouncilModels({ catalog: input.catalog, config });
+  const { assignments, unavailablePins, resolutionNotes } = resolveCouncilModels({ catalog: input.catalog, config });
 
   const reviewers: ReviewCouncilReviewer[] = LENS_SPECS.map((spec) => ({
     role: roleFor(spec, assignments[spec.lens]),
@@ -113,6 +113,7 @@ export function planReviewCouncil(input: {
       .filter((reviewer) => !reviewer.receivesIntentBriefing)
       .map((reviewer) => reviewer.role.id),
     unavailablePins,
+    resolutionNotes,
     independenceNotes,
     degraded: reviewers.some((reviewer) => reviewer.model.modelId === ''),
   };

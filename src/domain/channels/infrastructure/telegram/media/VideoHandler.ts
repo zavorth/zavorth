@@ -63,8 +63,8 @@ export class VideoHandler {
     this.videoContextDir = path.join(config.dataDir, 'video-contexts');
     this.geminiVideoService = new GeminiVideoService();
     this.geminiTranscriptionFallbackService = new GeminiVideoService({
-      apiKey: config.geminiTranscriptionApiKey,
-      model: config.geminiTranscriptionModel || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription'),
+      apiKey: String(process.env.GEMINI_API_KEY || ''),
+      model: String(process.env.GEMINI_MODEL || '') || getModelForProvider(GEMINI_PROVIDER_ID, 'transcription'),
     });
     this.storageMaintenance = new StorageMaintenance();
     this.ytDlpFallback = new YtDlpFallback();

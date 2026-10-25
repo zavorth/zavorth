@@ -436,7 +436,7 @@ export class AIGatewayProxyService {
     const data = upstreamModels.map((model) => {
       const rawName = String(model.name || '').replace(/^models\//, '');
       return {
-        id: `google-ai-studio/${rawName || config.geminiModel}`,
+        id: `google-ai-studio/${rawName || resolveGeminiModel()}`,
         object: 'model',
         created: 0,
         owned_by: 'google-ai-studio',
@@ -605,7 +605,7 @@ export class AIGatewayProxyService {
     if (configured && configured.startsWith('gemini-')) {
       return `google-ai-studio/${configured}`;
     }
-    return `google-ai-studio/${config.geminiModel || getModelForProvider(GEMINI_PROVIDER_ID)}`;
+    return `google-ai-studio/${resolveGeminiModel() || getModelForProvider(GEMINI_PROVIDER_ID)}`;
   }
 
   private resolveUpstreamHealthUrl(): string {
@@ -622,17 +622,19 @@ export class AIGatewayProxyService {
         headers.set(key, value);
       }
     }
-    const apiKey = String(googleAiStudioApiKey || config.geminiApiKey || '').trim();
+    const apiKey = String(googleAiStudioApiKey || resolveGeminiCredential() || '').trim();
     if (this.isGoogleAiStudioUpstream() && apiKey) {
       headers.set('x-goog-api-key', apiKey);
     }
   }
 
   private resolveGoogleAiStudioApiKeys(): string[] {
-    const keys = Array.isArray(config.geminiApiKeys) && config.geminiApiKeys.length > 0
-      ? config.geminiApiKeys
-      : [config.geminiApiKey].filter(Boolean);
-    return Array.from(new Set(keys.map((key) => String(key || '').trim()).filter(Boolean)));
+    const rawPool = process.env.GEMINI_API_KEYS
+      ? process.env.GEMINI_API_KEYS.split(',').map((k) => k.trim()).filter(Boolean)
+      : [];
+    const single = String(process.env.GEMINI_API_KEY || '').trim();
+    const keys = rawPool.length > 0 ? rawPool : (single ? [single] : []);
+    return Array.from(new Set(keys));
   }
 
   private isGoogleAiStudioUpstream(): boolean {
@@ -707,4 +709,13 @@ function isLoopbackHost(address: string | undefined): boolean {
 
 function isRetryableGoogleAiStudioStatus(status: number): boolean {
   return status === 408 || status === 409 || status === 425 || status === 429 || status >= 500;
+}
+
+
+function resolveGeminiCredential(): string {
+  return String(process.env.GEMINI_API_KEY || '').trim();
+}
+
+function resolveGeminiModel(): string {
+  return String(process.env.GEMINI_MODEL || '').trim();
 }

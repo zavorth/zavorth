@@ -1127,7 +1127,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
       case 'aigateway':
         return config.AIGatewayModel || 'current model not provided';
       case 'gemini':
-        return config.geminiModel || 'current model not provided';
+        return String(process.env.GEMINI_MODEL || '') || 'current model not provided';
       case 'deepseek':
         return config.deepseekModel || 'current model not provided';
       case 'openai':

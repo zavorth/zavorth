@@ -23,6 +23,7 @@ export class SkillCatalogService {
     return this.skillLoader.loadAll({ quiet: true }).map((skill) => ({
       id: `skill:${skill.name}`,
       name: skill.name,
+      displayName: skill.displayName,
       description: skill.description,
       sourceId: skill.sourceId || null,
       sourceLabel: skill.sourceLabel || null,
@@ -35,6 +36,7 @@ export class SkillCatalogService {
       skillFilePath: skill.skillFilePath,
       searchText: this.normalizeSearchText([
         skill.name,
+        skill.displayName ?? '',
         skill.description,
         skill.sourceId || '',
         skill.sourceLabel || '',

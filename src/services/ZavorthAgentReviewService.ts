@@ -184,6 +184,7 @@ export class ZavorthAgentReviewService {
       localDiffBytes: 0,
       heuristicFindingsGenerated: 0,
       summary: councilResult.summary,
+      nextSafeAction: councilFixNextAction(councilResult),
     });
   }
 
@@ -212,7 +213,8 @@ export class ZavorthAgentReviewService {
       const council = snapshot.councilControl;
       lines.push(
         'Council:',
-        `- Verdict: ${council.verdict}`,
+        `- Verdict: ${council.verdict} (round ${council.round})`,
+        `- Next: ${council.fixAction} — ${council.fixReason}`,
         `- Reviewers: ${council.counters.reviewers} (${council.counters.blindReviewers} blind)`,
         ...council.reviewers.map((reviewer) =>
           `- ${reviewer.label}: ${reviewer.model} [${reviewer.resolution}]${reviewer.blind ? ' blind' : ''}${reviewer.reducedIndependence ? ' reduced-independence' : ''}`),
@@ -404,6 +406,7 @@ export class ZavorthAgentReviewService {
     localDiffBytes: number;
     heuristicFindingsGenerated: number;
     summary: string;
+    nextSafeAction?: string;
     council?: ReviewCouncilResult | null;
     councilControl?: ReturnType<typeof buildReviewCouncilZavorthControlSnapshot> | null;
   }): ZavorthAgentReviewSnapshot {
@@ -434,7 +437,7 @@ export class ZavorthAgentReviewService {
         noExternalCommentWithoutApproval: input.review.policy.externalEgressNotPerformed,
       },
       summary: input.summary,
-      nextSafeAction: input.review.nextSafeAction,
+      nextSafeAction: input.nextSafeAction ?? input.review.nextSafeAction,
     };
   }
 }
@@ -602,6 +605,16 @@ async function runCommandWithInput(
     });
     child.stdin.end(options?.input || '');
   });
+}
+
+function councilFixNextAction(result: ReviewCouncilResult): string {
+  if (result.fix.action === 'complete') {
+    return 'Council approved the change; no fix round is required.';
+  }
+  if (result.fix.action === 'stop') {
+    return `Council loop stopped: ${result.fix.reason}.`;
+  }
+  return `Council requests fixes for round ${result.round + 1}: ${result.fix.reason}. Apply through the approval gate and re-run the council.`;
 }
 
 function resolveCouncilRequest(input: ZavorthAgentReviewRequest): {

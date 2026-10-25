@@ -447,10 +447,10 @@ export class IntegrationHealthService {
         return Boolean(
           (config.cloudflareTunnelPublicHostname || config.zavorthPublicBaseUrl) &&
           config.cloudflareAiGatewayEnabled &&
-          (config.geminiApiKey || config.aiStudioApiKey),
+          (resolveGeminiCredential() || config.aiStudioApiKey),
         );
       case 'gemini':
-        return Boolean(config.geminiApiKey || config.aiStudioApiKey);
+        return Boolean(resolveGeminiCredential() || config.aiStudioApiKey);
       case 'openai':
         return Boolean(config.openaiApiKey || config.openaiApiKeys?.length > 0);
       case 'minimax':
@@ -544,3 +544,9 @@ export class IntegrationHealthService {
     });
   }
 }
+
+
+function resolveGeminiCredential(): string {
+  return String(process.env.GEMINI_API_KEY || '').trim();
+}
+

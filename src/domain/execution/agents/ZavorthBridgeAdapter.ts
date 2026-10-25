@@ -17,7 +17,7 @@ export class ZavorthBridgeAdapter {
   }
 
   public async generatePlan(task: Task): Promise<Plan> {
-    const modelName = config.geminiModel || getModelForProvider(GEMINI_PROVIDER_ID);
+    const modelName = String(process.env.GEMINI_MODEL || '') || getModelForProvider(GEMINI_PROVIDER_ID);
     const prompt = this.buildPrompt(task);
 
     try {

@@ -61,7 +61,7 @@ export class OracleCloudflareRolloutService {
     this.llmProvider = String(options.llmProvider || (config.llmProvider || '')).trim().toLowerCase();
     this.geminiCredentialReady = typeof options.geminiCredentialReady === 'boolean'
       ? options.geminiCredentialReady
-      : Boolean(config.geminiApiKey || config.aiStudioApiKey);
+      : Boolean(String(process.env.GEMINI_API_KEY || '') || config.aiStudioApiKey);
     this.cloudflareAiGatewayEnabled = typeof options.cloudflareAiGatewayEnabled === 'boolean'
       ? options.cloudflareAiGatewayEnabled
       : Boolean(config.cloudflareAiGatewayEnabled);
