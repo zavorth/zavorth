@@ -2,8 +2,28 @@ import { ProductDayPathCatalogService } from '../../src/services/ProductDayPathC
 import { DayPathDiscoveryService } from '../../src/services/DayPathDiscoveryService.js';
 import type { ILlmProvider, LlmResponse } from '../../src/providers/ILlmProvider.js';
 
+/** Catalog entry contract this suite's doubles exchange. */
+type MockCatalogEntry = {
+  id: string;
+  command: string;
+  group: string;
+  whenToUse: string;
+  tag: string;
+  summary: string;
+};
+
+/** Discovery options contract the mock implementation reads. */
+type MockDiscoveryOptions = {
+  mode?: string;
+  group?: string;
+  budget?: string;
+  context?: { pendingApprovals?: unknown };
+  allowLlm?: boolean;
+  provider?: { chat(): Promise<{ content?: string | null }> };
+};
+
 jest.mock('../../src/services/ProductDayPathCatalogService.js', () => {
-  const entries = [
+  const entries: MockCatalogEntry[] = [
     { id: 'import-home', command: 'zavorth import home', group: 'import-link', whenToUse: 'migrate agent home', tag: 'import', summary: 'Import home folder' },
     { id: 'import-pack', command: 'zavorth import pack', group: 'import-link', whenToUse: 'import packages', tag: 'import', summary: 'Import pack' },
     { id: 'link-find', command: 'zavorth link find', group: 'import-link', whenToUse: 'couple external sources', tag: 'link', summary: 'Find external links' },
@@ -27,8 +47,8 @@ jest.mock('../../src/services/ProductDayPathCatalogService.js', () => {
 jest.mock('../../src/services/DayPathDiscoveryService.js', () => {
   return {
     DayPathDiscoveryService: class {
-      constructor(private catalog: unknown) {}
-      async discover(options: unknown) {
+      constructor(private catalog: { list(): MockCatalogEntry[] }) {}
+      async discover(options: MockDiscoveryOptions) {
         const entries = this.catalog.list();
         const mode = options.mode || 'auto';
 
@@ -41,7 +61,7 @@ jest.mock('../../src/services/DayPathDiscoveryService.js', () => {
         }
 
         if (mode === 'group') {
-          const filtered = entries.filter((e: unknown) => e.group === options.group);
+          const filtered = entries.filter((e: MockCatalogEntry) => e.group === options.group);
           return { mode: 'group', count: filtered.length, commands: filtered };
         }
 
@@ -52,9 +72,9 @@ jest.mock('../../src/services/DayPathDiscoveryService.js', () => {
 
         if (mode === 'match') {
           if (options.context?.pendingApprovals) {
-            const approveEntry = entries.find((e: unknown) => e.id === 'approve');
+            const approveEntry = entries.find((e: MockCatalogEntry) => e.id === 'approve');
             if (approveEntry) {
-              const otherEntries = entries.filter((e: unknown) => e.id !== 'approve');
+              const otherEntries = entries.filter((e: MockCatalogEntry) => e.id !== 'approve');
               const commands = [approveEntry, ...otherEntries].slice(0, 10);
               return { mode: 'match', count: commands.length, commands, source: 'structured' };
             }
@@ -69,7 +89,7 @@ jest.mock('../../src/services/DayPathDiscoveryService.js', () => {
             const data = JSON.parse(response.content || '{}');
             const ranked = data.ranked || [];
             const validCommands = ranked
-              .map((r: unknown) => entries.find((e: unknown) => e.id === r.id))
+              .map((r: { id: string }) => entries.find((e: MockCatalogEntry) => e.id === r.id))
               .filter(Boolean);
             return { mode: 'match', source: 'semantic', count: validCommands.length, commands: validCommands };
           }
