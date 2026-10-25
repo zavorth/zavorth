@@ -1,6 +1,6 @@
 import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
 import type { SchedulerGovernedScheduledTaskMetadata } from '../../../src/domain/execution/application/services/SchedulerService.js';
-import { ZavorthScheduledTaskDailyOpsReadinessService } from '../../../src/services/ZavorthScheduledTaskDailyOpsReadinessService.js';
+import { ZavorthScheduledTaskDailyOpsReadinessService } from '../../../src/domain/governance/infrastructure/health/ZavorthScheduledTaskDailyOpsReadinessService';;
 
 
 describe('ZavorthScheduledTaskDailyOpsReadinessService', () => {

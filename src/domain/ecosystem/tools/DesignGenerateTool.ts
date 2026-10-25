@@ -5,6 +5,7 @@ import {
   type DesignGenerateInput,
   type DesignGenerationResult,
 } from '../../../services/design/DesignGenerationService.js';
+import { loadDesignReference } from '../../../services/design/DesignReferenceLoader.js';
 
 export class DesignGenerateTool extends BaseTool {
   public readonly name = 'zavorth_design_generate';
@@ -37,6 +38,16 @@ export class DesignGenerateTool extends BaseTool {
         enum: ['html-tailwind', 'react', 'svg'],
         description: 'Target rendering framework for the generated artifact.',
       },
+      reference_path: {
+        type: 'string',
+        description:
+          'Optional local path to a reference image (.png, .jpg, .jpeg, .webp) the generated prototype must reproduce. Use when the user provides a mock, screenshot or wireframe.',
+      },
+      live: {
+        type: 'boolean',
+        description:
+          'When true, the generated HTML includes a live-data bridge script so the host can push real-time updates into data-zv-id elements.',
+      },
     },
     required: ['prompt'],
   };
@@ -59,6 +70,10 @@ export class DesignGenerateTool extends BaseTool {
     const title = typeof args.title === 'string' && args.title.trim() ? args.title.trim() : undefined;
     const designMode = args.design_mode === 'review' || args.design_mode === 'publish' ? args.design_mode : 'draft';
     const framework = args.framework === 'react' || args.framework === 'svg' ? args.framework : 'html-tailwind';
+    const reference = await loadDesignReference({
+      referencePath: typeof args.reference_path === 'string' ? args.reference_path : null,
+    });
+    const live = args.live === true;
 
     const input: DesignGenerateInput = {
       prompt,
@@ -66,6 +81,8 @@ export class DesignGenerateTool extends BaseTool {
       title,
       designMode,
       framework,
+      reference,
+      live,
     };
 
     const result = await this.service.generate(input);

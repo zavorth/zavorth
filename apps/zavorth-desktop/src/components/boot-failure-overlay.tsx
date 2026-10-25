@@ -387,7 +387,7 @@ export function BootFailureOverlay() {
           {/* Subtle back affordance (projects/overlay idiom): muted → foreground
               on hover, no divider. */}
           <button
-            className="flex w-full items-center gap-1.5 px-6 pt-5 text-left text-xs text-zinc-400 transition-colors hover:text-zinc-100"
+            className="flex w-full items-center gap-1.5 px-6 pt-5 text-left text-xs text-(--ui-text-secondary) transition-colors hover:text-(--ui-text-primary)"
             onClick={() => setView('recovery')}
             type="button"
           >
@@ -411,17 +411,17 @@ export function BootFailureOverlay() {
           <BrandMark className="size-11 shrink-0 select-none" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/25 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-300">
-                <span className="size-1.5 rounded-full bg-rose-400 animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-(--ui-red)/30 bg-(--ui-red)/10 px-2 py-0.5 text-[11px] font-medium text-(--ui-red)">
+                <span className="size-1.5 rounded-full bg-(--ui-red) animate-pulse" />
                 Service Offline
               </span>
             </div>
             <DialogPrimitive.Title asChild>
-              <h2 className="mt-1 text-base font-semibold tracking-tight text-zinc-100">
+              <h2 className="mt-1 text-base font-semibold tracking-tight text-(--ui-text-primary)">
                 {remoteReauth ? copy.remoteTitle : cloudDown ? copy.cloudDownTitle : copy.title}
               </h2>
             </DialogPrimitive.Title>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+            <p className="mt-1 text-xs leading-relaxed text-(--ui-text-secondary)">
               {remoteReauth ? copy.remoteDescription : cloudDown ? copy.cloudDownDescription : copy.description}
             </p>
           </div>
@@ -429,14 +429,14 @@ export function BootFailureOverlay() {
 
         <div className="grid gap-4 px-7 pb-7">
           <div className="rounded-xl border border-white/[0.08] bg-black/40 p-4">
-            <div className="flex items-center gap-2 text-xs font-medium text-rose-200">
-              <AlertCircle className="size-3.5 text-rose-400 shrink-0" />
+            <div className="flex items-center gap-2 text-xs font-medium text-(--ui-red)">
+              <AlertCircle className="size-3.5 text-(--ui-red) shrink-0" />
               <span>{failureCopy.headline}</span>
             </div>
             {failureCopy.rawDetail ? (
               <div className="mt-2.5">
                 <pre
-                  className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-white/[0.06] bg-black/60 p-3 font-mono text-[11px] leading-relaxed text-rose-300/90 select-all"
+                  className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-white/[0.06] bg-black/60 p-3 font-mono text-[11px] leading-relaxed text-(--ui-red) select-all"
                   data-selectable-text="true"
                 >
                   {failureCopy.rawDetail}
@@ -458,10 +458,10 @@ export function BootFailureOverlay() {
                     className={cn(
                       'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition-all duration-150 active:scale-95 focus:outline-none focus:ring-1 disabled:pointer-events-none disabled:opacity-50',
                       isPrimary
-                        ? 'bg-zinc-100 text-zinc-950 hover:bg-white focus:ring-zinc-400 shadow-[0_2px_10px_rgba(255,255,255,0.08)]'
+                        ? 'bg-(--ui-text-primary) text-(--ui-bg-chrome) hover:opacity-90 focus:ring-(--ui-border-subtle) shadow-[0_2px_10px_rgba(255,255,255,0.08)]'
                         : action.variant === 'ghost'
-                          ? 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] focus:ring-zinc-600'
-                          : 'border border-white/[0.08] bg-white/[0.04] text-zinc-200 hover:border-white/18 hover:bg-white/[0.08] hover:text-white focus:ring-zinc-500'
+                          ? 'text-(--ui-text-secondary) hover:text-(--ui-text-primary) hover:opacity-90/[0.05] focus:ring-(--ui-border-subtle)'
+                          : 'border border-white/[0.08] bg-white/[0.04] text-(--ui-text-secondary) hover:border-white/18 hover:opacity-90/[0.08] hover:text-white focus:ring-(--ui-border-subtle)'
                     )}
                   >
                     {action.busy && busy === action.busy ? (
@@ -476,25 +476,25 @@ export function BootFailureOverlay() {
               <button
                 onClick={openLogs}
                 type="button"
-                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3.5 py-2 text-xs font-medium text-zinc-400 hover:border-white/18 hover:bg-white/[0.06] hover:text-zinc-100 transition-all duration-150 active:scale-95 focus:outline-none focus:ring-1 focus:ring-zinc-600"
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3.5 py-2 text-xs font-medium text-(--ui-text-secondary) hover:border-white/18 hover:opacity-90/[0.06] hover:text-(--ui-text-primary) transition-all duration-150 active:scale-95 focus:outline-none focus:ring-1 focus:ring-(--ui-border-subtle)"
               >
                 <FileText className="size-3.5" />
                 <span>{copy.openLogs}</span>
               </button>
             </div>
-            {hint ? <p className="text-[11px] text-zinc-400 leading-relaxed mt-0.5">{hint}</p> : null}
+            {hint ? <p className="text-[11px] text-(--ui-text-secondary) leading-relaxed mt-0.5">{hint}</p> : null}
           </div>
 
           {logs.length > 0 ? (
             <div className="grid gap-2 pt-2 border-t border-white/[0.06]">
               <button
-                className="-ml-1 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors"
+                className="-ml-1 inline-flex items-center gap-1.5 text-xs font-medium text-(--ui-text-secondary) hover:text-(--ui-text-secondary) transition-colors"
                 onClick={() => setShowLogs(v => !v)}
                 type="button"
               >
-                {showLogs ? <ChevronDown className="size-3.5 text-zinc-400" /> : <ChevronRight className="size-3.5 text-zinc-400" />}
+                {showLogs ? <ChevronDown className="size-3.5 text-(--ui-text-secondary)" /> : <ChevronRight className="size-3.5 text-(--ui-text-secondary)" />}
                 <span>{showLogs ? copy.hideRecentLogs : copy.showRecentLogs}</span>
-                <span className="text-[10px] rounded px-1.5 py-0.5 bg-white/[0.06] text-zinc-400 tabular-nums">
+                <span className="text-[10px] rounded px-1.5 py-0.5 bg-white/[0.06] text-(--ui-text-secondary) tabular-nums">
                   {logs.length}
                 </span>
               </button>

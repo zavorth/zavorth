@@ -1,11 +1,5 @@
-import {
-  capabilityTokenAllows,
-  createCapabilityToken,
-  verifyCapabilityTokenTime,
-} from '../../../src/runtime/capabilities/index.js';
-import {
-  createResourceRef,
-} from '../../../src/runtime/effects/index.js';
+import { capabilityTokenAllows, createCapabilityToken, verifyCapabilityTokenTime } from '../../../src/shared/runtime/capabilities/CapabilityToken';;
+import { createResourceRef } from '../../../src/shared/runtime/effects/EffectScope';;
 
 import type { CapabilityScope } from '../../../src/runtime/capabilities/index.js';
 

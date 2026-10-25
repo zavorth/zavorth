@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { TerminalTimeline } from '../../../src/cli/presentation/TerminalTimeline.js';
+import { TerminalTimeline } from '../../../src/presentation/cli/presentation/TerminalTimeline';;
 
 describe('TerminalTimeline & Live Event Presentation', () => {
   it('should render timeline items correctly with markers', () => {

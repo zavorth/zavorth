@@ -1,12 +1,8 @@
-import {
-  actionIntentToDraftEffect,
-  createActionIntent,
-  createResourceRef,
-  hasRealSideEffect,
-  inferEffectRisk,
-  isReadOnlyEffect,
-  mergeEffects,
-} from '../../../src/runtime/effects/index.js';
+import { actionIntentToDraftEffect, mergeEffects } from '../../../src/shared/runtime/effects/EffectAlgebra';
+import { createActionIntent } from '../../../src/shared/runtime/effects/ActionIntent';
+import { createResourceRef } from '../../../src/shared/runtime/effects/EffectScope';
+import { hasRealSideEffect, isReadOnlyEffect } from '../../../src/shared/runtime/effects/Effect';
+import { inferEffectRisk } from '../../../src/shared/runtime/effects/EffectRisk';;
 
 describe('EffectAlgebra', () => {
   it('keeps datetime questions as safe read-only observations', () => {

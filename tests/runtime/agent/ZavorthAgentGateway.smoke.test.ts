@@ -1,5 +1,5 @@
 import { ZavorthAgentGateway } from '../../../src/runtime/agent/index.js';
-import { MemoryReplyPort } from '../../../src/runtime/reply/index.js';
+import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort';;
 
 function createIdFactory() {
   let index = 0;

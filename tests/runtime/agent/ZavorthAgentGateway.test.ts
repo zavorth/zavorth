@@ -9,7 +9,7 @@ import {
   JsonAgentRunStore,
   JsonAgentWorkflowQueueStore,
 } from '../../../src/runtime/agent/index.js';
-import { MemoryReplyPort } from '../../../src/runtime/reply/index.js';
+import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort';;
 
 import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
 

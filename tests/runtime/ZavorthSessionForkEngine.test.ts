@@ -1,8 +1,5 @@
-import {
-  ZavorthSessionForkEngine,
-  ZavorthInMemorySessionStore,
-  type ZavorthSessionRecord,
-} from '../../src/runtime/sessions/ZavorthSessionForkEngine.js';
+import type { ZavorthSessionRecord } from '../../src/domain/execution/infrastructure/sessions/ZavorthSessionForkEngine';
+import { ZavorthSessionForkEngine, ZavorthInMemorySessionStore } from '../../src/domain/execution/infrastructure/sessions/ZavorthSessionForkEngine';;
 
 describe('ZavorthSessionForkEngine', () => {
   let store: ZavorthInMemorySessionStore;

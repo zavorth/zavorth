@@ -209,6 +209,10 @@ export async function runZavorthCliLauncherCapabilityCommands(
     return runAgentReview(restArgs);
   }
 
+  if (command === 'review-council' || command === 'conselho') {
+    return runAgentReview(['--council', ...restArgs]);
+  }
+
   if (
     command === 'skill-curator'
     || command === 'skills-curator'

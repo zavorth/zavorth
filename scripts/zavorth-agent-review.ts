@@ -20,6 +20,8 @@ type CliOptions = {
   applyPatch: boolean;
   launchLiveAgents: boolean;
   approvalId: string | null;
+  council: boolean;
+  councilModel: string | null;
 };
 
 function parseArgs(argv: string[]): CliOptions {
@@ -43,6 +45,8 @@ function parseArgs(argv: string[]): CliOptions {
     applyPatch: argv.includes('--apply-patch'),
     launchLiveAgents: argv.includes('--launch-live-agents'),
     approvalId: readFlexibleStringFlag(argv, 'approval') || readFlexibleStringFlag(argv, 'approval-id'),
+    council: argv.includes('--council') || argv.includes('--conselho'),
+    councilModel: readFlexibleStringFlag(argv, 'model'),
   };
 }
 
@@ -57,11 +61,17 @@ async function main(): Promise<void> {
       '  zavorth agent-review --objective "review current auth changes" --json',
       '  zavorth agent-review --pr 42 --repo owner/repo',
       '  zavorth agent-review --diff-file review.patch --mode security-review',
+      '  zavorth agent-review --council',
+      '  zavorth agent-review --council --model opus',
       '',
       'Safety:',
       '  Read-only by default.',
       '  PR comments, patches and live review agents require --approval=<id>.',
       '  Without approval, the command only surfaces findings, zavorthControl lanes and receipts.',
+      '',
+      'Council:',
+      '  --council runs five independent reviewers (one blind) and reconciles their findings.',
+      '  --model <name> picks a model by the name you know; omit it for automatic selection.',
       '',
     ].join('\n'));
     return;
@@ -84,6 +94,8 @@ async function main(): Promise<void> {
     applyPatch: options.applyPatch,
     launchLiveAgents: options.launchLiveAgents,
     approvalId: options.approvalId,
+    council: options.council,
+    councilModel: options.councilModel,
     userId: readFlexibleStringFlag(argv, 'user-id') || 'operator',
     sessionId: readFlexibleStringFlag(argv, 'session-id') || 'agent-review',
   });

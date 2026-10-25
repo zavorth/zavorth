@@ -21,8 +21,8 @@ function request(rawFindings: Parameters<typeof ReviewCouncilService.prototype.r
     instructions: ['All public endpoints require an authorization guard.'],
     rawFindings,
     councilCatalog: catalog,
-    councilConfig: { roleModels: { security: 'beta/beta-reasoner' } },
-  };
+    councilConfig: { roles: { security: 'beta/beta-reasoner' } },
+  });
 }
 
 describe('ReviewCouncilService', () => {

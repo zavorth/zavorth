@@ -1,4 +1,4 @@
-import { IntentSafetyClassifier } from '../../../src/runtime/uni/IntentSafetyClassifier.js';
+import { IntentSafetyClassifier } from '../../../src/shared/runtime/uni/IntentSafetyClassifier';;
 import { INTENT_TEXT_POLICY } from '../../../src/shared/runtime/uni/IntentPolicyCatalog.js';
 
 describe('IntentSafetyClassifier Portuguese false-positive hardening', () => {

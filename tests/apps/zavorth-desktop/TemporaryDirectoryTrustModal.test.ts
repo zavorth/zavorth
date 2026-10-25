@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import * as http from 'http';
 import { Database } from '../../../src/storage/Database.js';
-import { TemporaryDirectoryTrustService } from '../../../src/services/TemporaryDirectoryTrustService.js';
+import { TemporaryDirectoryTrustService } from '../../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService';;
 import { ZavorthControlCoreRouteService } from '../../../src/services/ZavorthControlCoreRouteService.js';
 import { WorkspaceResolver } from '../../../src/security/WorkspaceResolver.js';
 import { TrustedWorkspaceService } from '../../../src/services/TrustedWorkspaceService.js';

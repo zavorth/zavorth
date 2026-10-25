@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { AgentRunLlmRequestBuilder } from '../../src/runtime/agent/AgentRunLlmRequestBuilder';
-import { AgentRunNativeToolLoopService } from '../../src/runtime/agent/AgentRunNativeToolLoopService';
+import { AgentRunLlmRequestBuilder } from '../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder';;
+import { AgentRunNativeToolLoopService } from '../../src/domain/execution/infrastructure/agent/flows/AgentRunNativeToolLoopService';;
 import type { UniversalAgentRequest, UniversalAgentRun } from '../../src/runtime/agent/UniversalAgentRuntimeTypes';
 import type { UniversalAgentToolRuntime } from '../../src/runtime/agent/AgentRunEchoHandsExecutor';
 import type { ToolDefinition } from '../../src/providers/ILlmProvider';

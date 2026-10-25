@@ -43,6 +43,78 @@ export async function handleZavorthConnectCliCommand(params: {
   const { args, flags, writer } = params;
   const target = (args[0] || '').trim().toLowerCase();
 
+  // 0. LLM Provider Connection (unified cascade)
+  if (target === 'provider' || target === 'llm') {
+    const providerId = (getArgValue(args, 'id') || getArgValue(args, 'provider-id') || '').trim();
+    const baseUrl = (getArgValue(args, 'url') || getArgValue(args, 'base-url') || '').trim();
+    const apiKey = (getArgValue(args, 'key') || getArgValue(args, 'api-key') || '').trim();
+
+    if (!providerId || !baseUrl) {
+      const guidance = [
+        'Zavorth LLM Provider Connector (Unified Cascade)',
+        '-----------------------------------------------',
+        'Connects any LLM provider through the unified cascade:',
+        '  probe → smoke test → wire schema → interview → agent-authored',
+        '',
+        'Usage:',
+        '  zavorth connect provider --id my-provider --url https://api.example.com/v1 --key sk-...',
+        '',
+        'The API key is sealed in the encrypted vault before any network probe.',
+      ].join('\n');
+      writer.line(guidance);
+      return { ok: true, handled: true, output: [guidance], error: null };
+    }
+
+    writer.line(`Connecting provider "${providerId}" at ${baseUrl}...`);
+    const { ProviderConnect } = await import(
+      '../../../domain/providers/application/services/ProviderConnect.js'
+    );
+    const { createProviderConnectPorts } = await import(
+      '../../../domain/providers/infrastructure/adapters/ProviderConnectAdapters.js'
+    );
+    const ports = createProviderConnectPorts();
+    const service = new ProviderConnect(ports);
+
+    const outcome = await service.connect({
+      providerId,
+      baseUrl,
+      ...(apiKey ? { apiKey } : {}),
+    });
+
+    if (outcome.status === 'connected') {
+      const lines = [
+        'Provider Connection Results:',
+        `  Strategy: ${outcome.strategy.toUpperCase()}`,
+        `  Operations: ${outcome.operations.join(', ')}`,
+        `  Models: ${outcome.models.map((m) => m.id).join(', ') || '(default)'}`,
+        '  Credential: sealed in encrypted vault',
+        `  Secret Reference: ${outcome.secretRef}`,
+      ];
+      const output = lines.join('\n');
+      writer.line(output);
+      return { ok: true, handled: true, output: lines, error: null };
+    }
+    if (outcome.status === 'needs-input') {
+      const lines = [
+        `Provider connection needs input: ${outcome.questionTitle}`,
+        `  ${outcome.questionDescription}`,
+        outcome.inputPrompt ? `  Prompt: ${outcome.inputPrompt}` : '',
+        `  Resume token: ${outcome.resumeToken}`,
+      ].filter(Boolean);
+      const output = lines.join('\n');
+      writer.line(output);
+      return { ok: true, handled: true, output: lines, error: null };
+    }
+    const errorLines = [
+      'Provider Connection Failed:',
+      `  Reason: ${outcome.reason}`,
+      `  Probe Observation: ${outcome.probeObservation}`,
+    ];
+    const errorOutput = errorLines.join('\n');
+    writer.line(errorOutput);
+    return { ok: false, handled: true, output: errorLines, error: outcome.reason };
+  }
+
   // 1. Email Connection Wizard / Probe
   if (target === 'email' || target === 'imap' || target === 'smtp') {
     const imapHost = (getArgValue(args, 'imap-host') || getArgValue(args, 'host') || process.env.EMAIL_IMAP_HOST || '').trim();
@@ -416,6 +488,7 @@ export async function handleZavorthConnectCliCommand(params: {
     ...targets.map((t) => `  • ${t.target.padEnd(14)} [${t.status.toUpperCase().padEnd(10)}] ${t.description}`),
     '',
     'Usage:',
+    '  zavorth connect provider         Connect any LLM provider (unified cascade)',
     '  zavorth connect email            Connect IMAP / SMTP email',
     '  zavorth connect calendar         Connect CalDAV calendar',
     '  zavorth connect whatsapp         Pair native WhatsApp client via QR code',

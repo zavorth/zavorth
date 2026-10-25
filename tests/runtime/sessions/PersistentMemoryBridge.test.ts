@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { PersistentMemoryBridge } from '../../../src/runtime/sessions/PersistentMemoryBridge.js';
+import { PersistentMemoryBridge } from '../../../src/domain/execution/infrastructure/sessions/PersistentMemoryBridge';;
 import { SessionPersistenceStore } from '../../../src/runtime/sessions/SessionPersistenceStore.js';
 
 describe('PersistentMemoryBridge', () => {

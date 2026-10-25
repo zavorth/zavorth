@@ -1,8 +1,6 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  DurableProgressCard,
-} from '../../../apps/zavorth-desktop/src/thread/DurableProgressCard';
+import { DurableProgressCard } from '../../../src/domain/execution/domain/DurableProgressCard';;
 import {
   saveDurableProgressState,
   loadDurableProgressState,

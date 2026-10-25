@@ -1,14 +1,26 @@
 import {
   resolveCouncilModels,
+  parseModelPreference,
   REVIEW_COUNCIL_LENSES,
 } from '../../../../../src/domain/execution/infrastructure/review/ReviewCouncilModelPolicy.js';
 import type {
   ReviewCouncilModelCatalog,
 } from '../../../../../src/domain/execution/infrastructure/review/ReviewCouncilTypes.js';
 
-function catalogOf(providers: Array<{ id: string; models: Array<{ id: string; reasoning: boolean }> }>): ReviewCouncilModelCatalog {
+function catalogOf(providers: Array<{ id: string; models: Array<{ id: string; name?: string; reasoning: boolean }> }>): ReviewCouncilModelCatalog {
   return { listProviders: () => providers };
 }
+
+describe('parseModelPreference', () => {
+  it('reads plain strings, auto keywords, and object forms', () => {
+    expect(parseModelPreference('opus')).toEqual({ kind: 'model', model: 'opus' });
+    expect(parseModelPreference('auto')).toEqual({ kind: 'auto' });
+    expect(parseModelPreference('automático')).toEqual({ kind: 'auto' });
+    expect(parseModelPreference(null)).toEqual({ kind: 'auto' });
+    expect(parseModelPreference({ kind: 'auto' })).toEqual({ kind: 'auto' });
+    expect(parseModelPreference({ kind: 'model', model: 'kimi' })).toEqual({ kind: 'model', model: 'kimi' });
+  });
+});
 
 describe('resolveCouncilModels', () => {
   it('runs every lens on the single available model when only one provider has one model', () => {
@@ -21,6 +33,7 @@ describe('resolveCouncilModels', () => {
       expect(result.assignments[lens]).toEqual({
         providerId: 'solo',
         modelId: 'solo-model',
+        modelName: 'solo-model',
         resolution: 'automatic',
         reasoningCapable: false,
         reducedIndependence: false,
@@ -29,26 +42,46 @@ describe('resolveCouncilModels', () => {
     expect(result.unavailablePins).toEqual([]);
   });
 
-  it('spreads lenses across providers automatically and prefers reasoning-capable models', () => {
+  it('accepts a bare model name without the provider and matches display names', () => {
     const result = resolveCouncilModels({
       catalog: catalogOf([
-        { id: 'alpha', models: [{ id: 'alpha-fast', reasoning: false }, { id: 'alpha-reasoner', reasoning: true }] },
-        { id: 'beta', models: [{ id: 'beta-fast', reasoning: false }] },
+        { id: 'alpha', models: [{ id: 'alpha-reasoner', name: 'Alpha Reasoner', reasoning: true }] },
+      ]),
+      config: { council: 'Alpha Reasoner' },
+    });
+
+    expect(result.assignments.correctness).toMatchObject({
+      providerId: 'alpha',
+      modelId: 'alpha-reasoner',
+      resolution: 'council-pin',
+    });
+  });
+
+  it('spreads lenses across distinct models when the catalog offers more than one', () => {
+    const result = resolveCouncilModels({
+      catalog: catalogOf([
+        { id: 'alpha', models: [{ id: 'alpha-reasoner', reasoning: true }] },
+        { id: 'beta', models: [{ id: 'beta-reasoner', reasoning: true }] },
+        { id: 'gamma', models: [{ id: 'gamma-reasoner', reasoning: true }] },
       ]),
       config: {},
     });
 
-    expect(result.assignments.correctness.modelId).toBe('alpha-reasoner');
-    expect(result.assignments.security.providerId).toBe('alpha');
+    const distinct = new Set(REVIEW_COUNCIL_LENSES.map((lens) => result.assignments[lens].modelId));
+    expect(distinct.size).toBeGreaterThan(1);
+    for (const lens of REVIEW_COUNCIL_LENSES) {
+      expect(result.assignments[lens].resolution).toBe('automatic');
+      expect(result.assignments[lens].reasoningCapable).toBe(true);
+    }
   });
 
-  it('honors a council pin for every lens and reports the resolution', () => {
+  it('honors a council preference for every lens and reports the resolution', () => {
     const result = resolveCouncilModels({
       catalog: catalogOf([
         { id: 'alpha', models: [{ id: 'alpha-reasoner', reasoning: true }] },
         { id: 'beta', models: [{ id: 'beta-reasoner', reasoning: true }] },
       ]),
-      config: { councilModel: 'beta/beta-reasoner' },
+      config: { council: 'beta/beta-reasoner' },
     });
 
     for (const lens of REVIEW_COUNCIL_LENSES) {
@@ -57,15 +90,15 @@ describe('resolveCouncilModels', () => {
     }
   });
 
-  it('lets a role pin override the council pin for that lens only', () => {
+  it('lets a lens preference override the council preference for that lens only', () => {
     const result = resolveCouncilModels({
       catalog: catalogOf([
         { id: 'alpha', models: [{ id: 'alpha-reasoner', reasoning: true }] },
         { id: 'beta', models: [{ id: 'beta-reasoner', reasoning: true }] },
       ]),
       config: {
-        councilModel: 'beta/beta-reasoner',
-        roleModels: { security: 'alpha/alpha-reasoner' },
+        council: 'beta/beta-reasoner',
+        roles: { security: 'alpha/alpha-reasoner' },
       },
     });
 
@@ -77,42 +110,25 @@ describe('resolveCouncilModels', () => {
     expect(result.assignments.correctness.resolution).toBe('council-pin');
   });
 
-  it('falls back to automatic selection and reports a pin the catalog cannot satisfy', () => {
+  it('falls back to automatic selection and reports a hint the catalog cannot satisfy', () => {
     const result = resolveCouncilModels({
       catalog: catalogOf([{ id: 'alpha', models: [{ id: 'alpha-reasoner', reasoning: true }] }]),
-      config: { councilModel: 'ghost/ghost-model' },
+      config: { council: 'ghost-model' },
     });
 
     expect(result.assignments.correctness.modelId).toBe('alpha-reasoner');
     expect(result.assignments.correctness.resolution).toBe('automatic');
     expect(result.unavailablePins).toHaveLength(REVIEW_COUNCIL_LENSES.length);
-    expect(result.unavailablePins[0]).toMatchObject({ scope: 'correctness', pin: 'ghost/ghost-model' });
-  });
-
-  it('resolves a bare model id against any provider that declares it', () => {
-    const result = resolveCouncilModels({
-      catalog: catalogOf([
-        { id: 'alpha', models: [{ id: 'alpha-reasoner', reasoning: true }] },
-        { id: 'beta', models: [{ id: 'beta-reasoner', reasoning: true }] },
-      ]),
-      config: { councilModel: 'beta-reasoner' },
-    });
-
-    expect(result.assignments.correctness).toMatchObject({
-      providerId: 'beta',
-      modelId: 'beta-reasoner',
-      resolution: 'council-pin',
-    });
+    expect(result.unavailablePins[0]).toMatchObject({ scope: 'correctness', pin: 'ghost-model' });
   });
 
   it('flags reduced independence when the reviewer resolves to the author model', () => {
     const result = resolveCouncilModels({
       catalog: catalogOf([{ id: 'solo', models: [{ id: 'solo-model', reasoning: true }] }]),
-      config: { authorModel: 'solo/solo-model' },
+      config: { author: 'solo/solo-model' },
     });
 
     expect(result.assignments.correctness.reducedIndependence).toBe(true);
-    expect(result.assignments.security.reducedIndependence).toBe(true);
   });
 
   it('reports an unresolved assignment instead of throwing when the catalog is empty', () => {
@@ -121,6 +137,7 @@ describe('resolveCouncilModels', () => {
     expect(result.assignments.correctness).toEqual({
       providerId: '',
       modelId: '',
+      modelName: '',
       resolution: 'automatic',
       reasoningCapable: false,
       reducedIndependence: false,

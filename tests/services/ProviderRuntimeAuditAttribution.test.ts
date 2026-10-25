@@ -2,7 +2,7 @@ import { logger } from '../../src/logger.js';
 import { ProviderInvocationService } from '../../src/services/ProviderInvocationService';
 import { ProviderRuntimeRouter } from '../../src/services/ProviderRuntimeRouter';
 import { ProviderRuntimeClientFactory } from '../../src/services/ProviderRuntimeClientFactory';
-import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger';
+import { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger';;
 
 jest.mock('../../src/services/ProviderRuntimeRouter');
 jest.mock('../../src/services/ProviderRuntimeClientFactory');

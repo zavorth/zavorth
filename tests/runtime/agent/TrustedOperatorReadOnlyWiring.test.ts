@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ZavorthAgentGateway } from '../../../src/runtime/agent/ZavorthAgentGateway.js';
-import { TrustedOperatorModeService } from '../../../src/services/power/TrustedOperatorModeService.js';
+import { TrustedOperatorModeService } from '../../../src/domain/governance/infrastructure/telemetry/TrustedOperatorModeService';;
 import type { TrustedOperatorDecision } from '../../../src/services/power/TrustedOperatorModeService.js';
 
 function createIdFactory() {

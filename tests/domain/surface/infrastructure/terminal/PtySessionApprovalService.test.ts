@@ -1,6 +1,6 @@
 import { PtySessionApprovalService } from '../../../../../src/domain/surface/infrastructure/terminal/PtySessionApprovalService';
 import { Database } from '../../../../../src/storage/Database';
-import { SecurityAuditLogger } from '../../../../../src/services/SecurityAuditLogger';
+import { SecurityAuditLogger } from '../../../../../src/domain/security/application/services/SecurityAuditLogger';;
 import { LogRepository } from '../../../../../src/storage/LogRepository';
 
 describe('PtySessionApprovalService', () => {

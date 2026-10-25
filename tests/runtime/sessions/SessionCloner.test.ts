@@ -1,8 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import {
-  SessionMergeStrategies,
-  FieldMergeConfig,
-} from '../../../src/runtime/sessions/SessionMergeStrategies.js';
+import { SessionMergeStrategies, FieldMergeConfig } from '../../../src/domain/execution/infrastructure/sessions/SessionMergeStrategies';;
 
 describe('SessionCloner', () => {
   let merger: SessionMergeStrategies;

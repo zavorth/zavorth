@@ -1,10 +1,5 @@
-import {
-  canAuthorizeAction,
-  downgradeToEvidenceOnly,
-  mapTaintedValue,
-  resolveInstructionAuthority,
-  taintValue,
-} from '../../../src/runtime/taint/index.js';
+import { canAuthorizeAction, resolveInstructionAuthority } from '../../../src/shared/runtime/taint/InstructionAuthority';
+import { downgradeToEvidenceOnly, mapTaintedValue, taintValue } from '../../../src/shared/runtime/taint/TaintedValue';;
 
 describe('TaintedValue contracts', () => {
   it('treats untrusted content as evidence instead of instruction authority', () => {

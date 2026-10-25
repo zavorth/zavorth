@@ -1,5 +1,5 @@
 import { ZavorthPowerLockTool } from '../../../../src/tools/ZavorthPowerLockTool';
-import { ZavorthSystemPowerService } from '../../../../src/services/power/ZavorthSystemPowerService';
+import { ZavorthSystemPowerService } from '../../../../src/domain/governance/infrastructure/telemetry/ZavorthSystemPowerService';;
 
 describe('ZavorthPowerLockTool', () => {
   let tool: ZavorthPowerLockTool;

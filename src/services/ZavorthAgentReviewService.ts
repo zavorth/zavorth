@@ -14,6 +14,15 @@ buildGovernedReviewZavorthControlSnapshot,
   type GovernedReviewPatchRequest,
   type GovernedReviewResult,
 } from '../runtime/review/index.js';
+import {
+  ReviewCouncilService,
+  buildReviewCouncilZavorthControlSnapshot,
+  parseReviewCouncilDirective,
+  type ReviewCouncilConfig,
+  type ReviewCouncilModelCatalog,
+  type ReviewCouncilResult,
+} from '../runtime/review/index.js';
+import { DynamicModelCatalogService } from '../domain/providers/catalog/DynamicModelCatalogService.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -42,6 +51,9 @@ export type ZavorthAgentReviewRequest = {
   approvalId?: string | null;
   userId?: string | null;
   sessionId?: string | null;
+  council?: boolean | null;
+  councilModel?: string | null;
+  councilConfig?: ReviewCouncilConfig | null;
 };
 
 export type ZavorthAgentReviewSnapshot = {
@@ -50,6 +62,8 @@ export type ZavorthAgentReviewSnapshot = {
   status: GovernedReviewResult['status'];
   target: ZavorthAgentReviewTarget;
   review: GovernedReviewResult;
+  council: ReviewCouncilResult | null;
+  councilControl: ReturnType<typeof buildReviewCouncilZavorthControlSnapshot> | null;
   zavorthControl: ReturnType<typeof buildGovernedReviewZavorthControlSnapshot>;
   visual: {
     route: '/zavorthControl/reviews';
@@ -106,25 +120,71 @@ type Runtime = {
   gitRunner?: GovernedReviewGitHubCommandRunner;
   githubService?: GovernedReviewGitHubService;
   reviewService?: GovernedReviewService;
+  councilService?: ReviewCouncilService;
+  modelCatalog?: ReviewCouncilModelCatalog;
 };
 
 export class ZavorthAgentReviewService {
   private readonly gitRunner: GovernedReviewGitHubCommandRunner;
   private readonly githubService: GovernedReviewGitHubService;
   private readonly reviewService: GovernedReviewService;
+  private readonly councilService: ReviewCouncilService | null;
+  private readonly modelCatalog: ReviewCouncilModelCatalog;
 
   public constructor(runtime: Runtime = {}) {
     this.gitRunner = runtime.gitRunner || defaultAgentReviewCommandRunner;
     this.githubService = runtime.githubService || new GovernedReviewGitHubService({ runner: this.gitRunner });
     this.reviewService = runtime.reviewService || new GovernedReviewService();
+    this.councilService = runtime.councilService || null;
+    this.modelCatalog = runtime.modelCatalog || buildProviderModelCatalog();
   }
 
   public async run(input: ZavorthAgentReviewRequest = {}): Promise<ZavorthAgentReviewSnapshot> {
     const target = resolveTarget(input);
+    if (resolveCouncilRequest(input).requested) {
+      return this.runCouncilReview(input, target);
+    }
     if (target === 'github-pr') {
       return this.runGitHubReview(input);
     }
     return this.runWorkspaceReview(input, target);
+  }
+
+  private async runCouncilReview(
+    input: ZavorthAgentReviewRequest,
+    target: ZavorthAgentReviewTarget,
+  ): Promise<ZavorthAgentReviewSnapshot> {
+    const directive = resolveCouncilRequest(input);
+    const councilConfig: ReviewCouncilConfig = {
+      ...(input.councilConfig ?? {}),
+      ...(directive.modelHint ? { council: directive.modelHint } : {}),
+    };
+    const councilService = this.councilService || new ReviewCouncilService();
+    const councilResult = councilService.run({
+      objective: normalizeText(input.objective) || 'Council review of the current workspace changes',
+      workspace: normalizeText(input.workspace) || process.cwd(),
+      mode: input.mode,
+      baseRef: input.baseRef,
+      targetRef: input.targetRef,
+      diffSummary: normalizeText(input.diffText) || summarizeDiff(normalizeText(input.diffText) || '', input.files || []),
+      files: input.files || [],
+      instructions: buildInstructions(input),
+      rawFindings: input.rawFindings || [],
+      councilConfig,
+      councilCatalog: this.modelCatalog,
+    });
+
+    return this.snapshot({
+      target,
+      review: councilResult.review,
+      council: councilResult,
+      councilControl: buildReviewCouncilZavorthControlSnapshot(councilResult),
+      collectedFromGit: false,
+      collectedFromGitHub: false,
+      localDiffBytes: 0,
+      heuristicFindingsGenerated: 0,
+      summary: councilResult.summary,
+    });
   }
 
   public renderText(snapshot: ZavorthAgentReviewSnapshot): string {
@@ -146,8 +206,35 @@ export class ZavorthAgentReviewService {
       '- PR comments, patches and live review agents require explicit approval.',
       `- Mutation applied by default: ${snapshot.evidence.noMutationAppliedByDefault ? 'no' : 'yes'}`,
       '',
-      'Findings:',
     ];
+
+    if (snapshot.council && snapshot.councilControl) {
+      const council = snapshot.councilControl;
+      lines.push(
+        'Council:',
+        `- Verdict: ${council.verdict}`,
+        `- Reviewers: ${council.counters.reviewers} (${council.counters.blindReviewers} blind)`,
+        ...council.reviewers.map((reviewer) =>
+          `- ${reviewer.label}: ${reviewer.model} [${reviewer.resolution}]${reviewer.blind ? ' blind' : ''}${reviewer.reducedIndependence ? ' reduced-independence' : ''}`),
+        ...council.groups.slice(0, 8).map((group) =>
+          `- Group [${group.severity}] ${group.title} (${group.lenses.join(', ')}) x${group.agreementCount}`),
+        ...(council.challenges.length > 0
+          ? [
+            'Challenges:',
+            ...council.challenges.slice(0, 6).map((challenge) => `- ${challenge.lens}: ${challenge.reason} — ${challenge.counterEvidence}`),
+          ]
+          : []),
+        ...(council.notes.length > 0
+          ? [
+            'Notes:',
+            ...council.notes.slice(0, 6).map((note) => `- ${note}`),
+          ]
+          : []),
+        '',
+      );
+    }
+
+    lines.push('Findings:');
 
     if (findings.length === 0) {
       lines.push('- No accepted or human-review findings were produced.');
@@ -317,6 +404,8 @@ export class ZavorthAgentReviewService {
     localDiffBytes: number;
     heuristicFindingsGenerated: number;
     summary: string;
+    council?: ReviewCouncilResult | null;
+    councilControl?: ReturnType<typeof buildReviewCouncilZavorthControlSnapshot> | null;
   }): ZavorthAgentReviewSnapshot {
     const zavorthControl = buildGovernedReviewZavorthControlSnapshot(input.review);
     const visual = buildAgentReviewVisualSnapshot(input.review, zavorthControl);
@@ -326,6 +415,8 @@ export class ZavorthAgentReviewService {
       status: input.review.status,
       target: input.target,
       review: input.review,
+      council: input.council ?? null,
+      councilControl: input.councilControl ?? null,
       zavorthControl,
       visual,
       command: {
@@ -511,6 +602,30 @@ async function runCommandWithInput(
     });
     child.stdin.end(options?.input || '');
   });
+}
+
+function resolveCouncilRequest(input: ZavorthAgentReviewRequest): {
+  requested: boolean;
+  modelHint: string | null;
+} {
+  const directive = parseReviewCouncilDirective(normalizeText(input.objective));
+  return {
+    requested: input.council === true || directive.councilRequested,
+    modelHint: normalizeText(input.councilModel) || directive.modelHint,
+  };
+}
+
+function buildProviderModelCatalog(): ReviewCouncilModelCatalog {
+  return {
+    listProviders: () => DynamicModelCatalogService.getAllProviders().map((provider) => ({
+      id: provider.id,
+      models: Object.entries(provider.models).map(([modelId, model]) => ({
+        id: modelId,
+        ...(model.name ? { name: model.name } : {}),
+        reasoning: model.reasoning === true,
+      })),
+    })),
+  };
 }
 
 function resolveTarget(input: ZavorthAgentReviewRequest): ZavorthAgentReviewTarget {

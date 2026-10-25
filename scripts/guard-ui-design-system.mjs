@@ -38,10 +38,10 @@ const EMOJI_RE = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{27BF}\u{1F000}-\u{1FAFF}]/u;
 const MAGIC_TW_RE = /(?:bg|text|border|ring|divide|fill|stroke|shadow)-(?:red|amber|yellow|green|emerald|cyan|blue|indigo|violet|fuchsia|pink|rose)-\d+(?:\/\d+)?/g;
 
 // Inline SVG opening tag (hand-rolled icon)
-const INLINE_SVG_RE = /<svg\b[^>]*>/u;
+const INLINE_SVG_RE = /<svg\b[^>]*>/gu;
 
 // Literal color in style object
-const INLINE_STYLE_COLOR_RE = /(?:color|backgroundColor|background|borderColor|stroke|fill)\s*:\s*['"]#[0-9a-fA-F]{3,8}/u;
+const INLINE_STYLE_COLOR_RE = /(?:color|backgroundColor|background|borderColor|stroke|fill)\s*:\s*['"]#[0-9a-fA-F]{3,8}/gu;
 
 // --- helpers ---
 
