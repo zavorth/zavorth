@@ -377,6 +377,14 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.JitIntentExtractor'),
     description: 'Model-driven intent extractor for the JIT transaction circuit',
   } as ServiceToken<ZavorthTransactionModelIntentExtractor>,
+  ExternalAgentTransportAdapterRegistry: {
+    id: Symbol.for('zavorth.ExternalAgentTransportAdapterRegistry'),
+    description: 'ExternalAgentTransportAdapterRegistry',
+  } as ServiceToken<import('../application/external-agents/ExternalAgentTransportAdapterRegistry.js').ExternalAgentTransportAdapterRegistry>,
+  ExternalAgentGateway: {
+    id: Symbol.for('zavorth.ExternalAgentGateway'),
+    description: 'ZavorthExternalAgentGatewayService',
+  } as ServiceToken<import('../services/ZavorthExternalAgentGatewayService.js').ZavorthExternalAgentGatewayService>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();

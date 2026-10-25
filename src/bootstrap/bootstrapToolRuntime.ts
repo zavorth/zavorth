@@ -40,6 +40,8 @@ import { registerGovernanceTools } from './toolRuntime/governanceToolRegistry.js
 import { registerChannelMediaTools } from './toolRuntime/channelMediaToolRegistry.js';
 import { registerHarnessReflectionTools } from './bootstrapToolRuntime.HarnessReflection.js';
 import { registerProviderConnectTools } from './bootstrapToolRuntime.ProviderConnect.js';
+import { bootstrapExternalAgentGateway } from './bootstrapExternalAgentGateway.js';
+import { registerExternalAgentTools } from './bootstrapToolRuntime.ExternalAgent.js';
 
 export {
   registerCoreToolCategory,
@@ -57,6 +59,8 @@ export {
 export function createBootstrapToolRuntime(logRepo: LogRepository) {
   const toolRegistry = new ToolRegistry();
 
+  bootstrapExternalAgentGateway();
+
   registerCoreToolCategory(toolRegistry);
   registerCoreBoardTools(toolRegistry);
   registerDeveloperTools(toolRegistry);
@@ -65,6 +69,7 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   registerGovernanceTools(toolRegistry);
   registerHarnessReflectionTools(toolRegistry);
   registerProviderConnectTools(toolRegistry);
+  registerExternalAgentTools(toolRegistry);
 
   bindCoreMemoryConsolidator();
 
