@@ -4254,6 +4254,15 @@ export interface Translations {
     marginaliaStatusProposed?: string
     marginaliaStatusApplied?: string
     marginaliaStatusResolved?: string
+    exportTitle?: string
+    exportHint?: string
+    exportFormatPdf?: string
+    exportFormatPptx?: string
+    exportFormatGoogleSlides?: string
+    exportFormatCanva?: string
+    exportFormatZip?: string
+    exportRunning?: string
+    exportFailed?: string
     [key: string]: string | undefined
   }
 

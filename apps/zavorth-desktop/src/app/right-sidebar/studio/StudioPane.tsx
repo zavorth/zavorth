@@ -4,6 +4,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import { useGatewayRequest } from '@/app/gateway/hooks/use-gateway-request'
+import { useI18n } from '@/i18n'
+import {
+  decodeDesignExportPayload,
+  downloadDesignExportBlob,
+  htmlToExportText,
+  STUDIO_DESIGN_EXPORT_FORMATS,
+  type StudioDesignExportPayload
+} from './studioDesignExport'
 import { cn } from '@/lib/utils'
 import {
   $studioActiveAttemptId,
@@ -205,6 +220,44 @@ export function StudioPane() {
     }, 600)
   }, [])
 
+  const { requestGateway } = useGatewayRequest()
+  const { t } = useI18n()
+  const [isExporting, setIsExporting] = useState(false)
+
+  // The design export chain over the control socket: the same registry the
+  // studio panel and the agent tool consume renders the item, and the
+  // artifact lands in the operator's downloads. A failure is named on the
+  // notice line, never swallowed into a bogus download.
+  const handleExportDesign = useCallback(
+    async (format: string) => {
+      if (isExporting) return
+      setIsExporting(true)
+      setLastEditNotice(t('studio.exportRunning'))
+      try {
+        const payload = await requestGateway<StudioDesignExportPayload>('design.export', {
+          format,
+          title: 'Zavorth Studio',
+          markdownText: htmlToExportText(codeContent)
+        })
+        const decoded = decodeDesignExportPayload(payload)
+        if (!decoded.ok) {
+          setLastEditNotice(`${t('studio.exportFailed')}: ${decoded.error}`)
+          setTimeout(() => setLastEditNotice(null), 5000)
+          return
+        }
+        downloadDesignExportBlob(decoded)
+        setLastEditNotice(`${decoded.fileName} (${Math.max(1, Math.round(decoded.blob.size / 1024))} KB)`)
+        setTimeout(() => setLastEditNotice(null), 3500)
+      } catch (error: unknown) {
+        setLastEditNotice(`${t('studio.exportFailed')}: ${error instanceof Error ? error.message : String(error)}`)
+        setTimeout(() => setLastEditNotice(null), 5000)
+      } finally {
+        setIsExporting(false)
+      }
+    },
+    [codeContent, isExporting, requestGateway, t]
+  )
+
   return (
     <aside className="flex h-full w-full flex-col bg-(--ui-bg-surface) text-(--ui-text-primary) select-none">
       {/* Top Header */}
@@ -254,6 +307,34 @@ export function StudioPane() {
           </Tip>
 
           <div className="mx-1 h-3 w-px bg-(--ui-border-subtle)" />
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-6"
+                disabled={isExporting}
+                aria-label={t('studio.exportHint')}
+                title={t('studio.exportHint')}
+              >
+                <Codicon name="export" className="size-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {STUDIO_DESIGN_EXPORT_FORMATS.map(entry => (
+                <DropdownMenuItem
+                  key={entry.format}
+                  disabled={isExporting}
+                  onSelect={() => {
+                    void handleExportDesign(entry.format)
+                  }}
+                >
+                  {t(entry.labelKey)}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           <Tip content="Close Studio">
             <Button variant="ghost" size="icon" className="size-6" onClick={closeStudio}>

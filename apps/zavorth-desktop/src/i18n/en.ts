@@ -4673,6 +4673,18 @@ export const en: Translations = {
     pinned: 'HUD stays on top'
   },
 
+  studio: {
+    exportTitle: 'Export',
+    exportHint: 'Export this studio item',
+    exportFormatPdf: 'PDF document',
+    exportFormatPptx: 'PowerPoint deck',
+    exportFormatGoogleSlides: 'Google Slides (import-ready)',
+    exportFormatCanva: 'Canva (import-ready)',
+    exportFormatZip: 'Bundle (ZIP)',
+    exportRunning: 'Exporting…',
+    exportFailed: 'Export failed'
+  },
+
   ui: {
     search: {
       clear: 'Clear search'

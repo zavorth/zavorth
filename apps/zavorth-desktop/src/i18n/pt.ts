@@ -212,7 +212,16 @@ export const pt = defineLocale({
     marginaliaNotePlaceholder: 'Escreva uma anotação ou instrução de coautoria...',
     marginaliaStatusProposed: 'Proposta',
     marginaliaStatusApplied: 'Aplicada',
-    marginaliaStatusResolved: 'Resolvida'
+    marginaliaStatusResolved: 'Resolvida',
+    exportTitle: 'Exportar',
+    exportHint: 'Exportar este item do studio',
+    exportFormatPdf: 'Documento PDF',
+    exportFormatPptx: 'Apresentação PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (pronto para importar)',
+    exportFormatCanva: 'Canva (pronto para importar)',
+    exportFormatZip: 'Pacote (ZIP)',
+    exportRunning: 'Exportando…',
+    exportFailed: 'A exportação falhou'
   },
   modes: {
     title: 'Modos',
