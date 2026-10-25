@@ -96,3 +96,25 @@ export function downloadDesignExportBlob(decoded: { blob: Blob; fileName: string
   anchor.click()
   URL.revokeObjectURL(url)
 }
+
+/**
+ * Captures the pane's live preview so the export can carry the item's look,
+ * not only its text. Absence is silent and honest: no preview mounted, no
+ * snapshot - the export stays content-based.
+ */
+export async function captureIframePreview(
+  frame: HTMLIFrameElement | null,
+  capture: (element: HTMLElement) => Promise<HTMLCanvasElement>
+): Promise<string | null> {
+  const body = frame?.contentDocument?.body
+  if (!body) {
+    return null
+  }
+  try {
+    const canvas = await capture(body)
+    const dataUrl = canvas.toDataURL('image/png')
+    return dataUrl.startsWith('data:image/png;base64,') ? dataUrl : null
+  } catch {
+    return null
+  }
+}

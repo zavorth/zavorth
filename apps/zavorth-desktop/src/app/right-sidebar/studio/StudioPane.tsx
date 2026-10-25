@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import html2canvas from 'html2canvas'
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -13,6 +14,7 @@ import {
 import { useGatewayRequest } from '@/app/gateway/hooks/use-gateway-request'
 import { useI18n } from '@/i18n'
 import {
+  captureIframePreview,
   decodeDesignExportPayload,
   downloadDesignExportBlob,
   htmlToExportText,
@@ -234,10 +236,17 @@ export function StudioPane() {
       setIsExporting(true)
       setLastEditNotice(t('studio.exportRunning'))
       try {
+        // The live preview photographed when one is mounted: the deck gains
+        // its visual slide, the bundle gains snapshot.png. Absent preview,
+        // absent snapshot - the export stays honestly content-based.
+        const snapshotDataUrl = await captureIframePreview(iframeRef.current, element =>
+          html2canvas(element, { backgroundColor: null, logging: false })
+        )
         const payload = await requestGateway<StudioDesignExportPayload>('design.export', {
           format,
           title: 'Zavorth Studio',
-          markdownText: htmlToExportText(codeContent)
+          markdownText: htmlToExportText(codeContent),
+          snapshotDataUrl: snapshotDataUrl ?? undefined
         })
         const decoded = decodeDesignExportPayload(payload)
         if (!decoded.ok) {
