@@ -171,6 +171,7 @@ AUDIT_FIX_LOG.md
 *.pyc
 *.egg-info/
 sdk/python/build/
+scratch/
 
 # === Coverage & reports (extra) ===
 htmlcov/
