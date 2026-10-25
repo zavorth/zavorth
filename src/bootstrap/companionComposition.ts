@@ -1,6 +1,8 @@
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens, registerDynamicToken } from './ServiceTokens.js';
+import type { AgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { ExecutionApprovalTokens } from './executionApprovalTokens.js';
+import { CompositeAgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/CompositeAgentRunRuntimeEventBus.js';
 import { CompanionVigilanceService } from '../domain/companion/application/services/CompanionVigilanceService.js';
 import { DailyBriefService } from '../domain/companion/application/services/DailyBriefService.js';
 import { ConversationCoordinatorService } from '../domain/companion/application/services/ConversationCoordinatorService.js';
@@ -231,7 +233,18 @@ export function attachCompanionAskNotifier(): void {
     logger.warn('[Companion] Runtime event bus unavailable; ask notifications are disabled.');
     return;
   }
-  const bus = ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus);
+  // The bus contract only promises emit/snapshot; subscription is an extra
+  // capability the composite provides. Declaring it structurally (optional,
+  // checked at runtime below) keeps the contract intact and the call typed.
+  type SubscribableRuntimeEventBus = {
+    emit: AgentRunRuntimeEventBus['emit'];
+    snapshot?: AgentRunRuntimeEventBus['snapshot'];
+    subscribe?: (
+      listener: (type: string, payload?: Record<string, unknown>) => void | Promise<void>,
+    ) => unknown;
+  };
+
+  const bus: SubscribableRuntimeEventBus = ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus);
   if (typeof bus.subscribe !== 'function') {
     logger.warn('[Companion] Runtime event bus does not support subscriptions; ask notifications are disabled.');
     return;
@@ -278,10 +291,17 @@ function ensureSubscribeCapableBus(): void {
   if (typeof bus.subscribe === 'function') {
     return;
   }
-  if (typeof bus.addBus !== 'function') {
-    logger.warn('[Companion] Runtime bus supports neither subscribe nor addBus; event accumulation and ask notifications stay disabled.');
-    return;
+  // The definitive fix: whatever emit-only bus sits under the token, the
+  // companion swaps it for a real composite - the old bus is preserved as a
+  // child (its consumers keep receiving everything), and the composite adds
+  // subscription support for every consumer that resolves the token from
+  // now on. Shape-proof, order-proof, origin-proof.
+  const upgraded = new CompositeAgentRunRuntimeEventBus();
+  if (typeof bus.emit === 'function') {
+    upgraded.addBus(bus);
   }
+  ServiceRegistry.registerOrReplace(ServiceTokens.AgentRunRuntimeEventBus, upgraded);
+  logger.warn('[Companion] Runtime bus upgraded to a subscribable composite - the previous bus is preserved as a child.');
   const listeners = new Set<(type: string, payload?: Record<string, unknown>) => void | Promise<void>>();
   bus.addBus({
     emit: async (type: string, payload?: Record<string, unknown>) => {
