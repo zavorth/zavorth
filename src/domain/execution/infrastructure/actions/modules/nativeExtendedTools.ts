@@ -10,6 +10,7 @@ import { BatchTrajectoryTool } from '../../../../../tools/BatchTrajectoryTool.js
 import { CalendarTool } from '../../../../../tools/CalendarTool.js';
 import { CodeReviewTool } from '../../../../../tools/CodeReviewTool.js';
 import { DatabaseQueryTool } from '../../../../../tools/DatabaseQueryTool.js';
+import { DesignExportUploadTool } from '../../../../../tools/DesignExportUploadTool.js';
 import { EmailTool } from '../../../../../tools/EmailTool.js';
 import { KanbanTool } from '../../../../../tools/KanbanTool.js';
 import { MultiBackendTerminalTool } from '../../../../../tools/MultiBackendTerminalTool.js';
@@ -301,6 +302,24 @@ export function createNativeExtendedToolsActionModule(): ZavorthActionModule {
         inputSchema: schema({ action: stringProp, title: stringProp, start_time: stringProp, end_time: stringProp, event_id: stringProp, description: stringProp, location: stringProp, attendees: stringProp, reminder_minutes: { type: 'number' } }, ['action']),
         outputSchema,
         handler: (input) => runTool(input, new CalendarTool(), 'local calendar operation preview.'),
+      }),
+      base({
+        id: 'design.export_upload',
+        title: 'Design export upload',
+        description: 'Render the studio item as a branded deck and upload it to a connected cloud service (google-slides or canva).',
+        aliases: ['export to slides', 'upload deck', 'export to canva'],
+        domains: ['design', 'export', 'cloud'],
+        risk: 'networked',
+        mutationDomain: 'external',
+        mutationRisk: 'high',
+        effects: ['network', 'external_send'],
+        scope: 'design',
+        receiptPolicy: 'required',
+        requiresPreview: true,
+        requiresApproval: true,
+        inputSchema: schema({ service: stringProp, title: stringProp, markdown_text: stringProp, snapshot_data_url: stringProp, public_url: stringProp }, ['service', 'title']),
+        outputSchema,
+        handler: (input) => runTool(input, new DesignExportUploadTool(), 'Design export upload preview - nothing leaves the machine before approval.'),
       }),
       base({
         id: 'code.review',
