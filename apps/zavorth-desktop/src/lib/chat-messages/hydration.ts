@@ -231,6 +231,10 @@ function timelineDisplayContent(message: SessionMessage, content: string): strin
 }
 
 export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
+  if (!Array.isArray(messages)) {
+    return []
+  }
+
   const result: ChatMessage[] = []
   let pendingToolParts: ChatMessagePart[] = []
   let pendingToolTimestamp: number | undefined

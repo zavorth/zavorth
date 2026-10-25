@@ -161,6 +161,10 @@ const normalizeWs = (value: string) => value.replace(/\s+/g, ' ').trim()
  * authoritative one; keep it.
  */
 export function dedupeRepeatedTextInParts(parts: ChatMessagePart[]): ChatMessagePart[] {
+  if (!Array.isArray(parts)) {
+    return []
+  }
+
   const lastByText = new Map<string, number>()
 
   parts.forEach((part, index) => {

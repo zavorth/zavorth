@@ -1,6 +1,6 @@
 import { ComposerPrimitive } from '@assistant-ui/react'
 import { useStore } from '@nanostores/react'
-import { type ClipboardEvent, type FormEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useRef } from 'react'
+import { type ClipboardEvent, type FormEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useTourMarker } from '@/app/chat/tour-marker'
 import { useHudComposerDrag } from '@/app/hud/composer-drag'
@@ -145,6 +145,7 @@ export function ChatBar({
   // exact pass-through, so surfaces without contributions are byte-identical.
   const onSubmit = useCallback<ChatBarProps['onSubmit']>(
     async (value, options) => {
+      setGhostSuggestion(null)
       // Bare stop phrase typed while the voice conversation is live: end the
       // conversation (mic off, pill dismissed) instead of sending "stop" to
       // the agent. Spoken transcripts are already stop-checked inside
@@ -250,6 +251,51 @@ export function ChatBar({
   const gatewayState = useStore($gatewayState)
   const reconnecting = gatewayState !== 'open'
   const inputDisabled = shouldDisableComposerInput(disabled, gatewayState)
+
+  const [ghostSuggestion, setGhostSuggestion] = useState<{
+    prefix: string
+    suggestion: string
+  } | null>(null)
+  const ghostDebounceRef = useRef<number | undefined>(undefined)
+
+  const updateGhostSuggestion = useCallback(
+    (editor: HTMLElement | null) => {
+      if (ghostDebounceRef.current !== undefined) {
+        window.clearTimeout(ghostDebounceRef.current)
+      }
+
+      if (!editor || !isPredictiveSuggestionsEnabled() || inputDisabled) {
+        setGhostSuggestion(null)
+        return
+      }
+
+      ghostDebounceRef.current = window.setTimeout(() => {
+        const text = editor.textContent ?? ''
+        if (!text || text.trim().length < 3 || text.trim().startsWith('/')) {
+          setGhostSuggestion(null)
+          return
+        }
+
+        const pred = predictCompletion(text, locale)
+        if (pred?.suggestion) {
+          const continuation = text.endsWith(' ') ? pred.suggestion.trimStart() : pred.suggestion
+          setGhostSuggestion({ prefix: text, suggestion: continuation })
+        } else {
+          setGhostSuggestion(null)
+        }
+      }, 150)
+    },
+    [inputDisabled, locale]
+  )
+
+  useEffect(
+    () => () => {
+      if (ghostDebounceRef.current !== undefined) {
+        window.clearTimeout(ghostDebounceRef.current)
+      }
+    },
+    []
+  )
 
   // The draft engine — detached source of truth (DOM + draftRef + edge
   // selectors); typing never re-renders the chrome. ChatBar owns `queueEditRef`
@@ -503,6 +549,7 @@ export function ChatBar({
     }
 
     scheduleFlushEditorToDraft(event.currentTarget)
+    updateGhostSuggestion(event.currentTarget)
   }
 
   // Native typing/deleting mutates the DOM through Chromium's editing pipeline,
@@ -850,8 +897,25 @@ export function ChatBar({
       }
     }
 
+    if (event.key === 'Escape' && ghostSuggestion) {
+      event.preventDefault()
+      setGhostSuggestion(null)
+
+      return
+    }
+
     // Tab-to-complete predictive ghost suggestion (if enabled in settings) or active starter placeholder
     if (event.key === 'Tab' && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey && !trigger) {
+      if (ghostSuggestion?.suggestion) {
+        event.preventDefault()
+        const suffix = ghostSuggestion.suggestion
+        insertText(suffix)
+        recordLearnedSuggestion(ghostSuggestion.prefix, ghostSuggestion.prefix + suffix)
+        setGhostSuggestion(null)
+        triggerHaptic('selection')
+
+        return
+      }
       const currentText = (editorRef.current?.textContent ?? '').trim()
       if (currentText && isPredictiveSuggestionsEnabled()) {
         const pred = predictCompletion(currentText, locale)
@@ -860,6 +924,7 @@ export function ChatBar({
           const suffix = currentText.endsWith(' ') ? pred.suggestion.trimStart() : pred.suggestion
           insertText(suffix)
           recordLearnedSuggestion(currentText, currentText + suffix)
+          setGhostSuggestion(null)
           triggerHaptic('selection')
 
           return
@@ -1133,6 +1198,20 @@ export function ChatBar({
 
   const input = (
     <div className={cn('relative', stacked ? 'w-full' : 'min-w-(--composer-input-inline-min-width) flex-1')}>
+      {ghostSuggestion && (
+        <div
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute inset-0 select-none whitespace-pre-wrap break-words [overflow-wrap:anywhere] pb-1 pr-1 pt-1 leading-normal text-[length:inherit]',
+            stacked && 'pl-3'
+          )}
+        >
+          <span className="invisible">{ghostSuggestion.prefix}</span>
+          <span className="text-zinc-500/80 dark:text-zinc-400/60 font-normal">
+            {ghostSuggestion.suggestion}
+          </span>
+        </div>
+      )}
       <div
         aria-disabled={inputDisabled ? true : undefined}
         aria-label={t.composer.message}
@@ -1159,6 +1238,7 @@ export function ChatBar({
           // guard forever. Clear unconditionally: by the time blur
           // runs there is nothing left composing in this editor.
           composingRef.current = false
+          setGhostSuggestion(null)
           window.setTimeout(closeTrigger, 80)
         }}
         onCompositionEnd={event => {

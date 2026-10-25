@@ -163,9 +163,9 @@ export function detectTextLanguage(text: string, fallbackLocale = 'en'): string 
   // Specific Latin linguistic phonotactics and characteristic markers
   if (/[ơưđ]/i.test(lower) || /\b(xin chào|chào bạn|cảm ơn)\b/i.test(lower)) return 'vi'
   if (/[œèêàù]/i.test(lower) || /\b(ce|cette|un|une|le|la|les|pour|avec|dans|fichier)\b/i.test(lower)) return 'fr'
-  if (/[ãõç]/i.test(lower) || /\b(o|a|os|as|do|da|no|na|em|pra|pro|esse|essa|código|voce|você)\b/i.test(lower)) return 'pt'
-  if (/[äöüß]/i.test(lower) || /\b(und|der|die|das|nicht|bitte)\b/i.test(lower)) return 'de'
-  if (/[ñ¿¡]/i.test(lower) || /\b(el|la|los|las|por|para|como|error)\b/i.test(lower)) return 'es'
+  if (/[ãõçáéíóúâêîôû]/i.test(lower) || /\b(o|a|os|as|do|da|no|na|em|pra|pro|esse|essa|isso|aquele|aquela|código|voce|você|dá|olhada|olha|veja|vê|ajeita|arruma|conserta|bora|faz|fazendo|tá|ta|não|nao)\b/i.test(lower)) return 'pt'
+  if (/[äöüß]/i.test(lower) || /\b(und|der|die|das|nicht|bitte|prüf|pruf|guck|schau|mach|bau|eine|einen|einer|ein|wie)\b/i.test(lower)) return 'de'
+  if (/[ñ¿¡]/i.test(lower) || /\b(el|la|los|las|por|para|como|error|mira|revisa|arregla|haz|prueba|este|esta|esto)\b/i.test(lower)) return 'es'
   if (/[łąęćźżń]/i.test(lower)) return 'pl'
   if (/[ığş]/i.test(lower)) return 'tr'
 
@@ -461,11 +461,11 @@ export async function fetchLlmPredictiveCompletionAsync(
           messages: [
             {
               role: 'system',
-              content: 'You are a lightning-fast ghost text autocomplete engine. Complete only the next few words or line continuing the prompt directly. Never repeat the prompt. Zero conversational filler.'
+              content: 'You are an ultra-fast inline predictive autocomplete engine. Output ONLY the immediate trailing continuation (3 to 8 words maximum) continuing the text naturally. Match the EXACT SAME LANGUAGE and informal tone of the user input. If the user writes in Portuguese, complete in Portuguese. Never repeat what the user typed. Never include quotes, markdown or conversational filler.'
             },
             {
               role: 'user',
-              content: `Continue this: ${trimmed}`
+              content: `Complete this directly in the same language: "${trimmed}"`
             }
           ],
           max_tokens: 25,

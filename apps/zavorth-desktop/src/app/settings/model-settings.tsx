@@ -27,7 +27,7 @@ import type {
 } from '@/zavorth'
 import { useI18n, type Translations } from '@/i18n'
 import { isCodeSkewRestartRequired } from '@/lib/code-skew-error'
-import { AlertTriangle, Brain, Cpu, Loader2 } from '@/lib/icons'
+import { AlertTriangle, Cpu, Loader2 } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
 import { cn } from '@/lib/utils'
 import { setMainModelAssignment } from '@/store/cron-model-impact'
@@ -47,7 +47,7 @@ function effortLevelCopy(modelOptions: Translations['shell']['modelOptions'], ef
   return typeof entry === 'string' ? entry : effort
 }
 import { getNested, setNested } from './helpers'
-import { ListRow, Pill, SectionHeading } from './primitives'
+import { ListRow, Pill, SectionHeading, ToggleRow } from './primitives'
 import { useDeepLinkHighlight } from './use-deep-link-highlight'
 
 // Skeleton mirror of the Model settings DOM so the page keeps its shape while
@@ -248,27 +248,6 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
       return false
     }
   })
-  const [suggestionsDelay, setSuggestionsDelay] = useState(() => {
-    try {
-      return localStorage.getItem('zavorth.suggestions.trigger_delay_ms') || 'auto'
-    } catch {
-      return 'auto'
-    }
-  })
-  const [suggestionsProvider, setSuggestionsProvider] = useState(() => {
-    try {
-      return localStorage.getItem('zavorth.suggestions.provider') || ''
-    } catch {
-      return ''
-    }
-  })
-  const [suggestionsModel, setSuggestionsModel] = useState(() => {
-    try {
-      return localStorage.getItem('zavorth.suggestions.model') || ''
-    } catch {
-      return ''
-    }
-  })
 
   const handleToggleSuggestions = (enabled: boolean) => {
     setSuggestionsEnabled(enabled)
@@ -276,41 +255,6 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
       localStorage.setItem('zavorth.suggestions.enabled', String(enabled))
       window.dispatchEvent(new Event('zavorth:suggestions-config-updated'))
     } catch {}
-  }
-
-  const handleSuggestionsDelayChange = (delay: string) => {
-    setSuggestionsDelay(delay)
-    try {
-      localStorage.setItem('zavorth.suggestions.trigger_delay_ms', delay)
-      window.dispatchEvent(new Event('zavorth:suggestions-config-updated'))
-    } catch {}
-  }
-
-  const handleSuggestionsProviderChange = (provider: string) => {
-    setSuggestionsProvider(provider)
-    setSuggestionsModel('')
-    try {
-      localStorage.setItem('zavorth.suggestions.provider', provider)
-      localStorage.removeItem('zavorth.suggestions.model')
-      window.dispatchEvent(new Event('zavorth:suggestions-config-updated'))
-    } catch {}
-  }
-
-  const handleSuggestionsModelChange = (model: string) => {
-    setSuggestionsModel(model)
-    try {
-      localStorage.setItem('zavorth.suggestions.model', model)
-      window.dispatchEvent(new Event('zavorth:suggestions-config-updated'))
-    } catch {}
-    if (suggestionsProvider && model) {
-      void setModelAssignment({
-        profile: scopeProfile,
-        provider: suggestionsProvider,
-        model,
-        reasoningEffort: 'default',
-        task: 'suggestions'
-      }).catch(err => notifyError(err, 'Failed to assign suggestions auxiliary model'))
-    }
   }
   const [providers, setProviders] = useState<ModelOptionProvider[]>([])
   const [selectedProvider, setSelectedProvider] = useState('')
@@ -471,11 +415,6 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
   const auxDraftProviderModels = useMemo(
     () => providers.find(provider => provider.slug === auxDraft.provider)?.models ?? [],
     [auxDraft.provider, providers]
-  )
-
-  const suggestionsAvailableModels = useMemo(
-    () => providers.find(provider => provider.slug === suggestionsProvider)?.models ?? [],
-    [providers, suggestionsProvider]
   )
 
   const modelsForProvider = useCallback(
@@ -1239,98 +1178,14 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
             )
           })}
         </div>
-      </section>
-
-      {/* Composer & Editor Predictive Suggestions Configuration */}
-      <section className="mt-6 border-t border-(--ui-border-subtle) pt-6">
-        <div className="mb-2.5 flex items-center justify-between">
-          <SectionHeading icon={Brain} title="Composer & Editor Predictive Suggestions" />
-          <Switch
+        <div className="mt-3 border-t border-(--ui-border-subtle) pt-2">
+          <ToggleRow
             checked={suggestionsEnabled}
-            onCheckedChange={handleToggleSuggestions}
-            aria-label="Toggle predictive suggestions"
+            description="Real-time inline ghost completions in composer and editor while typing. Tab to accept."
+            label="Predictive ghost suggestions"
+            onChange={handleToggleSuggestions}
           />
         </div>
-        <p className="mb-4 text-xs text-muted-foreground">
-          Real-time ghost text predictions and Tab-to-complete in the desktop and dashboard composers.
-        </p>
-
-        {suggestionsEnabled && (
-          <div className="grid gap-3 rounded-xl border border-(--ui-border-subtle) bg-(--ui-bg-card)/50 p-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
-              <div>
-                <label className="text-xs font-semibold text-foreground">Trigger Delay (Debounce / Atraso de Disparo)</label>
-                <p className="text-[11px] text-muted-foreground">
-                  Pause duration required before computing ghost suggestions, preventing keystroke spam.
-                </p>
-              </div>
-              <Select value={suggestionsDelay} onValueChange={handleSuggestionsDelayChange}>
-                <SelectTrigger className="w-48 text-xs font-mono">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="auto">Adaptive · Dynamic Cadence (Recommended)</SelectItem>
-                  <SelectItem value="150">150ms · Rapid (Fast typists)</SelectItem>
-                  <SelectItem value="300">300ms · Balanced</SelectItem>
-                  <SelectItem value="500">500ms · Relaxed (Patient)</SelectItem>
-                  <SelectItem value="1000">1000ms · Deliberate</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
-              <div>
-                <label className="text-xs font-semibold text-foreground">Suggestion Engine (LLM Provider & Model)</label>
-                <p className="text-[11px] text-muted-foreground">
-                  Agnostic completion engine. Select a local Ollama model for zero token cost, or any active provider.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Select
-                  value={suggestionsProvider}
-                  onValueChange={handleSuggestionsProviderChange}
-                >
-                  <SelectTrigger className="w-36 text-xs">
-                    <SelectValue placeholder="Provider" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {providers.map(p => (
-                      <SelectItem key={p.slug} value={p.slug}>
-                        {p.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={suggestionsModel}
-                  onValueChange={handleSuggestionsModelChange}
-                  disabled={!suggestionsProvider}
-                >
-                  <SelectTrigger className="w-44 text-xs font-mono">
-                    <SelectValue placeholder="Model" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {suggestionsAvailableModels.map(m => (
-                      <SelectItem key={m} value={m}>
-                        {m}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/80 pt-0.5">
-              <span className="inline-block size-1.5 rounded-full bg-emerald-500/70 shrink-0" />
-              <span>Token-safe: pauses trigger lightweight completions via your selected provider. Local models run free.</span>
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground/60">
-              <span>Shortcut: <kbd className="px-1.5 py-0.5 rounded bg-(--ui-bg-elevado) text-foreground border border-white/10 text-[10px]">Tab</kbd> to accept</span>
-              <span>Dismiss: <kbd className="px-1.5 py-0.5 rounded bg-(--ui-bg-elevado) text-foreground border border-white/10 text-[10px]">Esc</kbd></span>
-            </div>
-          </div>
-        )}
       </section>
       {moa && currentMoaPreset && (
         <section>

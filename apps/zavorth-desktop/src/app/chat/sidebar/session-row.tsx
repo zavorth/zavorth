@@ -114,6 +114,9 @@ const TAIL_HIDES = 'session-row-tail min-w-5 transition-opacity group-hover:opac
 const KEBAB_YIELDS = 'session-row-kebab'
 
 function formatAge(seconds: number, r: Translations['sidebar']['row']): string {
+  if (!seconds || Number.isNaN(seconds) || !Number.isFinite(seconds)) {
+    return r.ageNow
+  }
   const { unit, value } = coarseElapsed(Date.now() - seconds * 1000)
 
   // Under a minute reads as "now" — the sidebar never shows a seconds tick.
@@ -154,10 +157,16 @@ function SidebarSessionRowImpl({
     toolCallCount: fmt.toolCallCount
   })
 
-  const timestamp = session.last_active || session.started_at
+  const timestamp = typeof session.last_active === 'number' && Number.isFinite(session.last_active)
+    ? session.last_active
+    : typeof session.started_at === 'number' && Number.isFinite(session.started_at)
+      ? session.started_at
+      : Date.now() / 1000
   const age = formatAge(timestamp, r)
   const timestampDate = new Date(timestamp * 1000)
-  const absoluteAge = formatMessageTimestamp(timestampDate, t.assistant.thread)
+  const isDateValid = !Number.isNaN(timestampDate.getTime())
+  const validDate = isDateValid ? timestampDate : new Date()
+  const absoluteAge = formatMessageTimestamp(validDate, t.assistant.thread)
   const handleLabel = `Reorder ${title}`
   // Opt-in row metadata from the sidebar's filter menu. Read from the store
   // rather than threaded as props: the subscription re-renders past the memo
@@ -230,7 +239,7 @@ function SidebarSessionRowImpl({
                 <time
                   aria-label={`${age}, ${absoluteAge}`}
                   className="pointer-events-auto focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sidebar-ring"
-                  dateTime={timestampDate.toISOString()}
+                  dateTime={validDate.toISOString()}
                   tabIndex={0}
                 >
                   {age}
