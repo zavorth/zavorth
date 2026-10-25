@@ -80,6 +80,18 @@ export class PptxDesignExportRenderer implements DesignExportRenderer {
       pptx.author = request.author;
     }
 
+    if (request.snapshotDataUrl) {
+      const snapshotSlide = pptx.addSlide();
+      snapshotSlide.background = { color: brand.background };
+      snapshotSlide.addImage({
+        data: request.snapshotDataUrl,
+        x: 0.5,
+        y: 0.5,
+        w: 9,
+        h: 4.6,
+      });
+    }
+
     pages.forEach((pageLines, pageIndex) => {
       const slide = pptx.addSlide();
       slide.background = { color: brand.background };

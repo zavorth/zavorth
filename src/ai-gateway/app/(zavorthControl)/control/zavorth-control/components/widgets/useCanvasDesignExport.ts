@@ -7,9 +7,16 @@
  * registered on the server appears in the menu with no client change. A
  * failed export surfaces its explanation verbatim - the panel never turns a
  * failure into silence or a bogus download.
+ *
+ * When a preview surface is visible, the client captures it (html2canvas,
+ * the battle-tested capture library) and the renderers embed the snapshot:
+ * the deck gains a full-bleed visual slide, the bundle gains snapshot.png.
+ * No preview visible, no capture dependency on the user - the snapshot is
+ * absent and every export stays content-based, honestly.
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import html2canvas from 'html2canvas';
 
 export interface CanvasDesignExportFormat {
   format: string;
@@ -22,6 +29,7 @@ export interface CanvasDesignExportPayload {
   title: string;
   author?: string;
   markdownText?: string;
+  snapshotDataUrl?: string;
 }
 
 export interface UseCanvasDesignExportResult {
@@ -29,6 +37,39 @@ export interface UseCanvasDesignExportResult {
   isExporting: boolean;
   exportError: string | null;
   exportAs: (payload: CanvasDesignExportPayload) => Promise<boolean>;
+}
+
+const PREVIEW_IFRAME_SELECTORS = [
+  'iframe.zv-canvas-code-preview',
+  'iframe.zv-canvas-variant-iframe',
+];
+
+/**
+ * Captures the preview surface the operator is looking at, when there is
+ * one on screen. Absence is silent and honest: no visible preview, no
+ * snapshot - the export stays content-based.
+ */
+async function captureVisiblePreview(): Promise<string | null> {
+  if (typeof document === 'undefined') {
+    return null;
+  }
+  for (const selector of PREVIEW_IFRAME_SELECTORS) {
+    const frame = document.querySelector<HTMLIFrameElement>(selector);
+    if (!frame?.contentDocument?.body) {
+      continue;
+    }
+    try {
+      const canvas = await html2canvas(frame.contentDocument.body, {
+        backgroundColor: null,
+        logging: false,
+      });
+      const dataUrl = canvas.toDataURL('image/png');
+      return dataUrl.startsWith('data:image/png;base64,') ? dataUrl : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 export function useCanvasDesignExport(): UseCanvasDesignExportResult {
@@ -66,10 +107,11 @@ export function useCanvasDesignExport(): UseCanvasDesignExportResult {
     setIsExporting(true);
     setExportError(null);
     try {
+      const snapshotDataUrl = await captureVisiblePreview();
       const response = await fetch('/api/web/canvas/export', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(snapshotDataUrl ? { ...payload, snapshotDataUrl } : payload),
       });
       if (!response.ok) {
         const detail = (await response.json().catch(() => null)) as { error?: string } | null;

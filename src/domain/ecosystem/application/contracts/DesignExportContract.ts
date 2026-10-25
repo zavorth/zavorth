@@ -38,6 +38,14 @@ export const designExportFormatIdSchema = z
   .regex(/^[a-z][a-z0-9-]*$/, 'A format id is a lowercase slug (letters, digits, dashes).');
 
 /**
+ * A snapshot must be a PNG data URL. The prefix is checked at the boundary
+ * so a malformed capture is refused by name, not rendered into an artifact.
+ */
+export const designExportSnapshotDataUrlSchema = z
+  .string()
+  .regex(/^data:image\/png;base64,/, 'A snapshot must be a PNG data URL (data:image/png;base64,…).');
+
+/**
  * What gets exported: the studio item's content in the same shape the PDF
  * port already consumes — the chain composes that request, it does not
  * invent a parallel document model.
@@ -49,6 +57,15 @@ export interface DesignExportRequest {
   readonly document?: CanvasDocument;
   readonly nodes?: readonly CanvasNode[];
   readonly markdownText?: string;
+  /**
+   * A visual capture of the canvas surface the operator is looking at, as a
+   * PNG data URL. Optional and format-agnostic: renderers that can embed an
+   * image do (the deck gains a full-bleed snapshot slide, the bundle gains
+   * snapshot.png); renderers that cannot simply ignore it, and an export
+   * without it stays content-based. The surface captures it client-side
+   * only while a preview is visible.
+   */
+  readonly snapshotDataUrl?: string;
 }
 
 /** One rendered artifact, ready to hand to the operator's filesystem. */

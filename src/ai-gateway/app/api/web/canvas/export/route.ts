@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import {
   designExportFormatIdSchema,
+  designExportSnapshotDataUrlSchema,
   type DesignExportRequest,
 } from '../../../../../../../domain/ecosystem/application/contracts/DesignExportContract.js';
 import type { CanvasDocument, CanvasNode } from '../../../../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
@@ -32,6 +33,7 @@ interface ParsedExportBody {
   document?: CanvasDocument;
   nodes?: readonly CanvasNode[];
   markdownText?: string;
+  snapshotDataUrl?: string;
 }
 
 function parseExportBody(value: unknown): { ok: true; body: ParsedExportBody } | { ok: false; issues: string[] } {
@@ -55,6 +57,13 @@ function parseExportBody(value: unknown): { ok: true; body: ParsedExportBody } |
   if (candidate.markdownText !== undefined && typeof candidate.markdownText !== 'string') {
     issues.push('The export "markdownText", when present, must be a string.');
   }
+  if (candidate.snapshotDataUrl !== undefined) {
+    if (typeof candidate.snapshotDataUrl !== 'string') {
+      issues.push('The export "snapshotDataUrl", when present, must be a string.');
+    } else if (!designExportSnapshotDataUrlSchema.safeParse(candidate.snapshotDataUrl).success) {
+      issues.push('The export "snapshotDataUrl" is not a valid PNG data URL.');
+    }
+  }
   if (candidate.document !== undefined && (typeof candidate.document !== 'object' || candidate.document === null)) {
     issues.push('The export "document", when present, must be an object.');
   }
@@ -74,6 +83,7 @@ function parseExportBody(value: unknown): { ok: true; body: ParsedExportBody } |
       document: candidate.document as CanvasDocument | undefined,
       nodes: candidate.nodes as readonly CanvasNode[] | undefined,
       markdownText: candidate.markdownText as string | undefined,
+      snapshotDataUrl: candidate.snapshotDataUrl as string | undefined,
     },
   };
 }
@@ -103,6 +113,7 @@ export async function POST(request: Request) {
     document: parsed.body.document,
     nodes: parsed.body.nodes,
     markdownText: parsed.body.markdownText,
+    snapshotDataUrl: parsed.body.snapshotDataUrl,
   };
 
   try {

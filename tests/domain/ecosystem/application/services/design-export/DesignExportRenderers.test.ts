@@ -29,6 +29,14 @@ const EMPTY_REQUEST: DesignExportRequest = {
   title: '',
 };
 
+const ONE_PIXEL_PNG_DATA_URL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+const SNAPSHOT_REQUEST: DesignExportRequest = {
+  ...REQUEST,
+  snapshotDataUrl: ONE_PIXEL_PNG_DATA_URL,
+};
+
 async function unzip(bytes: Buffer): Promise<Record<string, Buffer>> {
   const zip = await JSZip.loadAsync(bytes);
   const files: Record<string, Buffer> = {};
@@ -130,7 +138,39 @@ describe('the default design export registry', () => {
       'launch_plan.pdf',
       'launch_plan.pptx',
       'brand-tokens.css',
+      'FONTS.txt',
     ]);
+    expect(files['FONTS.txt'].toString('utf8')).toContain('rsms.me/inter');
+  });
+
+  it('embeds the canvas snapshot as the deck visual when one is provided', async () => {
+    const registry = createDefaultDesignExportRendererRegistry();
+    const deckResolution = registry.resolve('pptx');
+    expect(deckResolution.ok).toBe(true);
+    if (!deckResolution.ok) return;
+
+    const artifact = await deckResolution.renderer.render(SNAPSHOT_REQUEST);
+    expect(artifact.bytes.subarray(0, 2).toString('latin1')).toBe('PK');
+
+    const files = await unzip(artifact.bytes);
+    const mediaNames = Object.keys(files).filter((name) => name.startsWith('ppt/media/'));
+    expect(mediaNames.length).toBeGreaterThan(0);
+    const contentSlide = files['ppt/slides/slide2.xml'].toString('utf8');
+    expect(contentSlide).toContain('LAUNCH PLAN');
+  });
+
+  it('carries the snapshot in the bundle with its manifest entry', async () => {
+    const registry = createDefaultDesignExportRendererRegistry();
+    const bundleResolution = registry.resolve('zip');
+    expect(bundleResolution.ok).toBe(true);
+    if (!bundleResolution.ok) return;
+
+    const artifact = await bundleResolution.renderer.render(SNAPSHOT_REQUEST);
+    const files = await unzip(artifact.bytes);
+    expect(files['snapshot.png'].subarray(0, 4).toString('latin1')).toBe(Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString('latin1'));
+
+    const manifest = JSON.parse(files['manifest.json'].toString('utf8'));
+    expect(manifest.files.map((file: { name: string }) => file.name)).toContain('snapshot.png');
   });
 
   it('refuses a contentless request in every renderer instead of shipping emptiness', async () => {

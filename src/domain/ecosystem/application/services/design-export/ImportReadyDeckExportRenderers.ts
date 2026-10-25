@@ -56,6 +56,10 @@ async function renderImportReadyDeck(
       identity.instructions,
       '',
       'The deck is a standard PowerPoint file; the target service keeps the text editable.',
+      '',
+      'Fonts: the deck uses the Inter typeface (free, from https://rsms.me/inter/).',
+      'If the text shows up in a different font on your machine, installing Inter',
+      'makes it identical - the deck works either way.',
     ].join('\n'),
   );
   const bytes = await zip.generateAsync({ type: 'nodebuffer' });

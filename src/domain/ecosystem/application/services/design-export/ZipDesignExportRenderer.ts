@@ -70,6 +70,22 @@ export class ZipDesignExportRenderer implements DesignExportRenderer {
     zip.file(pdf.fileName, pdf.bytes);
     zip.file(deck.fileName, deck.bytes);
     zip.file('brand-tokens.css', tokensCss);
+    const manifestFiles: Array<{ name: string; format: string; byteLength: number }> = [
+      { name: pdf.fileName, format: pdf.format, byteLength: pdf.byteLength },
+      { name: deck.fileName, format: deck.format, byteLength: deck.byteLength },
+      { name: 'brand-tokens.css', format: 'css', byteLength: Buffer.byteLength(tokensCss) },
+    ];
+    if (request.snapshotDataUrl) {
+      const snapshotBytes = Buffer.from(request.snapshotDataUrl.split(',')[1] ?? '', 'base64');
+      zip.file('snapshot.png', snapshotBytes);
+      manifestFiles.push({ name: 'snapshot.png', format: 'png', byteLength: snapshotBytes.length });
+    }
+    const fontsNote =
+      'Fonts: the deck (deck files in this bundle) uses the Inter typeface - free, from https://rsms.me/inter/.\n' +
+      'If the text shows up in a different font on your machine, installing Inter makes it identical.\n' +
+      'Everything works either way; this note is only about looking exactly like the studio.\n';
+    zip.file('FONTS.txt', fontsNote);
+    manifestFiles.push({ name: 'FONTS.txt', format: 'txt', byteLength: Buffer.byteLength(fontsNote) });
     zip.file(
       'manifest.json',
       JSON.stringify(
@@ -77,11 +93,7 @@ export class ZipDesignExportRenderer implements DesignExportRenderer {
           title: request.title,
           exportedAt,
           brand: ZAVORTH_BRAND_DESIGN_SYSTEM.id,
-          files: [
-            { name: pdf.fileName, format: pdf.format, byteLength: pdf.byteLength },
-            { name: deck.fileName, format: deck.format, byteLength: deck.byteLength },
-            { name: 'brand-tokens.css', format: 'css', byteLength: Buffer.byteLength(tokensCss) },
-          ],
+          files: manifestFiles,
         },
         null,
         2,
