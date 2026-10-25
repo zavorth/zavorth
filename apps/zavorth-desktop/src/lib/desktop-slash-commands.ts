@@ -318,7 +318,7 @@ const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
   },
   {
     name: '/mods',
-    description: 'Inspect and configure input pipeline mods [list|toggle <mod-id>]',
+    description: 'Inspect, toggle, or create custom input pipeline mods [list|toggle|add|remove]',
     surface: action('mods'),
     argumentMode: 'options'
   },

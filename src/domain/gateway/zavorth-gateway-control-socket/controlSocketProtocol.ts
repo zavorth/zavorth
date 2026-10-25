@@ -1,9 +1,9 @@
-import type { GatewayControlEventKind } from '../../contracts/GatewayContract.js';
+import type { GatewayControlEventKind } from '../../../contracts/GatewayContract.js';
 import {
   GATEWAY_CONTRACT_VERSION,
   GATEWAY_WS_PROTOCOL_VERSION,
-} from '../../contracts/GatewayContract.js';
-import type { ZavorthGatewayRuntimeSnapshot } from '../ZavorthGatewayRuntimeService.js';
+} from '../../../contracts/GatewayContract.js';
+import type { ZavorthGatewayRuntimeSnapshot } from '../../../services/ZavorthGatewayRuntimeService.js';
 import type { WebRealtimeEvent } from '../../surface/infrastructure/session/WebRealtimeService.js';
 import type {
   GatewayControlReplayMode,

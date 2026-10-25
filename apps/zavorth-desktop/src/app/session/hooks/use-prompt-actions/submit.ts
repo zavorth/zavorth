@@ -127,7 +127,8 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
   return useCallback(
     async (rawText: string, options?: SubmitTextOptions) => {
       const sanitizedRaw = sanitizeComposerInput(rawText).trim()
-      const { text: visibleText } = applyInputModsPipeline(sanitizedRaw)
+      const modsResult = applyInputModsPipeline(sanitizedRaw)
+      const visibleText = modsResult.text
       const usingComposerAttachments = !options?.attachments
 
       // Drop undefined/null holes a session switch or draft restore can leave in
@@ -166,7 +167,8 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         const styleDirective = getOutputStylePromptAddendum(guardSessionId)
         const advisorDirective = isAdvisorActive(guardSessionId) ? ADVISOR_ESCALATION_DIRECTIVE : null
         const targetNodeDirective = getExecutionTargetDirective(getActiveExecutionTarget())
-        const directives = [styleDirective, advisorDirective, targetNodeDirective].filter(Boolean).join('\n\n')
+        const modsDirective = modsResult.directives.length > 0 ? modsResult.directives.join('\n\n') : null
+        const directives = [styleDirective, advisorDirective, targetNodeDirective, modsDirective].filter(Boolean).join('\n\n')
 
         if (directives && baseText) {
           return `${directives}\n\n${baseText}`

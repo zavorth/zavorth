@@ -14,7 +14,7 @@ import {
   isOffloadingActive,
   setExecutionTarget
 } from '@/store/hardware-offloading'
-import { $activeInputMods, BUILTIN_INPUT_MODS, toggleModEnabled } from '@/store/input-mods'
+import { $activeInputMods, $customInputMods, BUILTIN_INPUT_MODS, toggleModEnabled } from '@/store/input-mods'
 import { $sovereignMeshState, openMeshModal } from '@/store/sovereign-mesh'
 
 export const TargetNodePill: FC = () => {
@@ -23,6 +23,7 @@ export const TargetNodePill: FC = () => {
   const battery = useStore($batteryTelemetry)
   const autoOffload = useStore($autoOffloadEnabled)
   const activeMods = useStore($activeInputMods)
+  const customMods = useStore($customInputMods)
 
   const [isOpen, setIsOpen] = useState(false)
 
@@ -165,12 +166,12 @@ export const TargetNodePill: FC = () => {
                 </div>
               </div>
               <div className="flex flex-col gap-1">
-                {BUILTIN_INPUT_MODS.map(mod => (
+                {[...BUILTIN_INPUT_MODS, ...customMods].map(mod => (
                   <label
                     className="flex items-center justify-between text-[0.6875rem] text-muted-foreground hover:text-foreground cursor-pointer py-0.5"
                     key={mod.id}
                   >
-                    <span>{mod.label}</span>
+                    <span className="truncate max-w-[12rem]">{mod.label || mod.name}</span>
                     <input
                       checked={Boolean(activeMods[mod.id])}
                       className="rounded border-white/10 bg-white/5 text-emerald-500 focus:ring-0"

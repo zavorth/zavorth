@@ -36,7 +36,7 @@ import { setAdvisorActive, toggleAdvisorActive } from '@/store/advisor-escalatio
 import { getEffectiveOutputStyle, isValidOutputStyle, setOutputStyle } from '@/store/output-style'
 import { $sovereignMeshState, getActivePairingCode, openMeshModal } from '@/store/sovereign-mesh'
 import { getActiveExecutionTarget, getExecutionTargetLabel, setExecutionTarget } from '@/store/hardware-offloading'
-import { BUILTIN_INPUT_MODS, isModEnabled, toggleModEnabled } from '@/store/input-mods'
+import { addCustomMod, getAllMods, isModEnabled, removeCustomMod, toggleModEnabled } from '@/store/input-mods'
 import {
   $connection,
   $currentModel,
@@ -940,24 +940,56 @@ export function useSlashCommand(deps: SlashCommandDeps) {
           }
         },
         mods: async ctx => {
-          const arg = ctx.arg.trim().toLowerCase()
-          if (!arg || arg === 'list') {
-            const mods = BUILTIN_INPUT_MODS.map(m => `${m.label}: ${isModEnabled(m.id) ? 'ON' : 'OFF'}`).join(' | ')
-            notify({ kind: 'info', message: `Input Pipeline Mods: ${mods}` })
+          const rawArg = ctx.arg.trim()
+          if (!rawArg || rawArg.toLowerCase() === 'list') {
+            const all = getAllMods()
+            const summary = all.map(m => `${m.label || m.name} (${m.id}): ${isModEnabled(m.id) ? 'ON' : 'OFF'}`).join('\n')
+            notify({
+              kind: 'info',
+              message: `Input Pipeline Mods:\n${summary}\n\nUsage: /mods toggle <id> | /mods add <name> | <directive> | /mods remove <id>`
+            })
             return
           }
 
-          const targetMod = BUILTIN_INPUT_MODS.find(m => m.id.toLowerCase() === arg || m.label.toLowerCase().includes(arg))
+          if (rawArg.toLowerCase().startsWith('add ')) {
+            const payload = rawArg.slice(4).trim()
+            const parts = payload.split('|')
+            const name = parts[0]?.trim()
+            const directive = parts.slice(1).join('|').trim() || name
+            if (!name) {
+              notify({ kind: 'error', message: 'Usage: /mods add <name> | <system directive or prompt instructions>' })
+              return
+            }
+            const created = addCustomMod(name, directive)
+            notify({ kind: 'success', message: `Custom mod "${created.name}" created and enabled.` })
+            return
+          }
+
+          if (rawArg.toLowerCase().startsWith('remove ')) {
+            const idToRemove = rawArg.slice(7).trim()
+            const removed = removeCustomMod(idToRemove)
+            if (removed) {
+              notify({ kind: 'success', message: `Custom mod "${idToRemove}" removed.` })
+            } else {
+              notify({ kind: 'error', message: `Mod "${idToRemove}" not found or cannot be removed.` })
+            }
+            return
+          }
+
+          const targetModId = rawArg.toLowerCase().startsWith('toggle ') ? rawArg.slice(7).trim() : rawArg
+          const allMods = getAllMods()
+          const targetMod = allMods.find(m => m.id.toLowerCase() === targetModId.toLowerCase() || (m.label && m.label.toLowerCase().includes(targetModId.toLowerCase())) || m.name.toLowerCase().includes(targetModId.toLowerCase()))
+
           if (targetMod) {
             const state = toggleModEnabled(targetMod.id)
             notify({
               kind: 'success',
-              message: `Input Mod "${targetMod.label}" ${state ? 'ENABLED' : 'DISABLED'}.`
+              message: `Input Mod "${targetMod.name || targetMod.label}" ${state ? 'ENABLED' : 'DISABLED'}.`
             })
           } else {
             notify({
               kind: 'error',
-              message: `Unknown mod "${arg}". Available: ${BUILTIN_INPUT_MODS.map(m => m.id).join(', ')}`
+              message: `Unknown mod "${targetModId}". Available: ${allMods.map(m => m.id).join(', ')}`
             })
           }
         },
