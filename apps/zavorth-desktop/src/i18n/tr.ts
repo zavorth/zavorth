@@ -1,0 +1,29 @@
+import { defineLocale } from './define-locale'
+
+export const tr = defineLocale({
+  sidebar: {
+    nav: {
+          "new-session": "Yeni Sohbet",
+          "workbench": "Çalışma Tezgahı",
+          "skills": "Yetenekler",
+          "messaging": "Mesajlaşma",
+          "artifacts": "Yapay Nesneler",
+          "capabilities": "Kapasiteler",
+          "cron": "Zamanlanmış Görevler",
+          "bots": "Egemen Botlar",
+          "sessions": "Oturum Döngüsü"
+    }
+  },
+  workbench: {
+      "title": "Çalışma Tezgahı",
+      "subtitle": "Entegre Geliştirme Ortamı",
+      "openFolder": "Klasör Aç",
+      "selectFolder": "Çalışma Klasörü Seç",
+      "files": "Dosyalar",
+      "editor": "Düzenleyici",
+      "terminal": "Terminal",
+      "save": "Kaydet",
+      "saving": "Kaydediliyor…",
+      "saved": "Kaydedildi"
+  }
+})

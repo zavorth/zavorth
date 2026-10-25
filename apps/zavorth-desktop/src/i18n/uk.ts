@@ -1,0 +1,29 @@
+import { defineLocale } from './define-locale'
+
+export const uk = defineLocale({
+  sidebar: {
+    nav: {
+          "new-session": "Новий чат",
+          "workbench": "Верстат IDE",
+          "skills": "Навички",
+          "messaging": "Повідомлення",
+          "artifacts": "Артефакти",
+          "capabilities": "Можливості",
+          "cron": "Заплановані завдання",
+          "bots": "Суверенні боти",
+          "sessions": "Життєвий цикл сесій"
+    }
+  },
+  workbench: {
+      "title": "Верстат",
+      "subtitle": "Інтегроване середовище розробки",
+      "openFolder": "Відкрити папку",
+      "selectFolder": "Обрати робочу папку",
+      "files": "Файли",
+      "editor": "Редактор",
+      "terminal": "Термінал",
+      "save": "Зберегти",
+      "saving": "Збереження…",
+      "saved": "Збережено"
+  }
+})

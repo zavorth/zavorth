@@ -8,7 +8,44 @@
 import type { ErrorCodeKey } from '@/lib/error-surface'
 import type { TipId } from '@/lib/tips/catalog'
 
-export type BundledLocale = 'en' | 'zh' | 'zh-hant' | 'ja' | 'ar' | 'ru' | 'de' | 'pt' | 'es' | 'fr' | 'it' | 'ko'
+export type BundledLocale =
+  | 'en'
+  | 'pt'
+  | 'es'
+  | 'zh'
+  | 'zh-hant'
+  | 'ja'
+  | 'de'
+  | 'fr'
+  | 'ru'
+  | 'ko'
+  | 'it'
+  | 'ar'
+  | 'tr'
+  | 'uk'
+  | 'af'
+  | 'ga'
+  | 'hu'
+  | 'bg'
+  | 'cs'
+  | 'da'
+  | 'fi'
+  | 'he'
+  | 'hi'
+  | 'id'
+  | 'ms'
+  | 'nl'
+  | 'no'
+  | 'phi'
+  | 'pl'
+  | 'ro'
+  | 'sk'
+  | 'sv'
+  | 'th'
+  | 'vi'
+  | 'bn'
+  | 'el'
+  | 'fa'
 
 // Dynamic locales resolved on demand through the Zavorth localization backend
 // (AI synthesis with disk persistence). Bundled locales ship in the app;
@@ -2434,6 +2471,7 @@ export interface Translations {
     chat: string
     copyUrl: string
     copyPath: string
+    [key: string]: string | ((...args: any[]) => string) | undefined
   }
 
   artifactCard: {
@@ -4018,5 +4056,227 @@ export interface Translations {
       description: string
       toggle: (open: boolean) => string
     }
+  }
+
+  workbench?: {
+    title: string
+    subtitle: string
+    openFolder: string
+    selectFolder: string
+    noFolderSelected: string
+    noFolderDescription: string
+    noFileOpen: string
+    noFileDescription: string
+    files: string
+    editor: string
+    terminal: string
+    inspector: string
+    save: string
+    saving: string
+    saved: string
+    unsavedChanges: string
+    closeTab: string
+    newFile: string
+    refresh: string
+    toggleTerminal: string
+    toggleExplorer: string
+    toggleInspector: string
+    fileSize: string
+    lines: string
+    chatMode: string
+    workbenchMode: string
+    agentsMode: string
+    switchModeTip: string
+    runCommand: string
+    terminalHelp: string
+    projectDetails: string
+    activeFile: string
+    gitStatus: string
+    cleanWorkingTree: string
+    [key: string]: string | undefined
+  }
+
+  capabilities?: {
+    title: string
+    subtitle: string
+    ready: string
+    mcp: string
+    skills: string
+    governed: string
+    synthesizeSkill: string
+    sandboxConsole: string
+    runTest: string
+    emptyTitle: string
+    emptyDescription: string
+    [key: string]: string | undefined
+  }
+
+  bots?: {
+    title: string
+    subtitle: string
+    export: string
+    import: string
+    exportSuccess: string
+    importSuccess: string
+    exportError: string
+    importError: string
+    templateSelect: string
+    capabilitiesCount: (count: number) => string
+    [key: string]: string | ((count: number) => string) | undefined
+  }
+
+  sessions?: {
+    exportBundle?: string
+    importBundle?: string
+    exporting?: string
+    importing?: string
+    bundleExportSuccess?: string
+    bundleImportSuccess?: string
+    bundleError?: string
+    offlineQueueTitle?: string
+    offlineQueuePending?: (count: number) => string
+    offlineQueueSyncing?: string
+    offlineQueueSynced?: string
+    retryFailedJobs?: string
+    clearQueue?: string
+    [key: string]: string | ((count: number) => string) | undefined
+  }
+
+  predictive?: {
+    badge: string
+    tabToAccept: string
+    dismiss: string
+    configuredProvider: string
+    [key: string]: string | undefined
+  }
+
+  governance?: {
+    toolApproval?: {
+      authorizationRequired?: string
+      allowOnce?: string
+      allowSession?: string
+      alwaysAllow?: string
+      deny?: string
+      commandPreview?: string
+      stateModifyingWarning?: string
+      permanentNotice?: string
+      [key: string]: string | undefined
+    }
+    checkpoint?: {
+      restoreCheckpoint?: string
+      restoreConfirm?: string
+      checkpointSaved?: string
+      rollbackSuccess?: string
+      turnLabel?: string
+      viewDiff?: string
+      [key: string]: string | undefined
+    }
+    [key: string]: any
+  }
+
+  tokenomics?: {
+    title?: string
+    reasoning?: string
+    thinkingActive?: string
+    thinkingComplete?: string
+    phaseAnalyzing?: string
+    phasePlanning?: string
+    phaseExecuting?: string
+    phaseReflecting?: string
+    phaseSynthesizing?: string
+    phaseIdle?: string
+    tokens?: string
+    inputTokens?: string
+    outputTokens?: string
+    cacheTokens?: string
+    estimatedCost?: string
+    tokensPerSecond?: string
+    contextWindow?: string
+    remainingCapacity?: string
+    savingsCompaction?: string
+    turnHistory?: string
+    inspectDetails?: string
+    collapseReasoning?: string
+    expandReasoning?: string
+    burnRate?: string
+    riskLow?: string
+    riskModerate?: string
+    riskCritical?: string
+    unmetered?: string
+    setRates?: string
+    inputRatePrompt?: string
+    outputRatePrompt?: string
+    [key: string]: string | ((...args: any[]) => string) | undefined
+  }
+
+  radar?: {
+    title?: string
+    description?: string
+    probing?: string
+    probeAll?: string
+    activeEndpoints?: string
+    averageLatency?: string
+    optimalHealth?: string
+    noResults?: string
+    probeSingle?: string
+    [key: string]: string | undefined
+  }
+
+  folders?: {
+    title?: string
+    description?: string
+    createFolder?: string
+    delete?: string
+    assignedModels?: string
+    noModelsAssigned?: string
+    modelPlaceholder?: string
+    addModel?: string
+    selectFolder?: string
+    folderName?: string
+    folderDescription?: string
+    accentColor?: string
+    cancel?: string
+    saveFolder?: string
+    [key: string]: string | undefined
+  }
+
+  studio?: {
+    marginaliaTitle?: string
+    marginaliaAddNote?: string
+    marginaliaAnchor?: string
+    marginaliaBefore?: string
+    marginaliaAfter?: string
+    marginaliaAccept?: string
+    marginaliaReject?: string
+    marginaliaResolve?: string
+    marginaliaAskZavorth?: string
+    marginaliaNotePlaceholder?: string
+    marginaliaStatusProposed?: string
+    marginaliaStatusApplied?: string
+    marginaliaStatusResolved?: string
+    [key: string]: string | undefined
+  }
+
+  modes?: {
+    title?: string
+    createCustomMode?: string
+    modeDraft?: string
+    modeDraftSummary?: string
+    allowedCapabilities?: string
+    prohibitedCapabilities?: string
+    securityTier?: string
+    tools?: string
+    approveAndActivate?: string
+    adjustPrompt?: string
+    discardDraft?: string
+    activating?: string
+    activated?: string
+    authoringPromptPlaceholder?: string
+    createWithPrompt?: string
+    coreBuild?: string
+    corePlan?: string
+    coreCompose?: string
+    coreMax?: string
+    [key: string]: string | undefined
   }
 }

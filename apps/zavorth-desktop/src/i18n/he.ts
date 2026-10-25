@@ -1,0 +1,29 @@
+import { defineLocale } from './define-locale'
+
+export const he = defineLocale({
+  sidebar: {
+    nav: {
+          "new-session": "שיחה חדשה",
+          "workbench": "שולחן עבודה IDE",
+          "skills": "מיומנויות",
+          "messaging": "הודעות",
+          "artifacts": "תוצרים",
+          "capabilities": "יכולות",
+          "cron": "משימות מתוזמנות",
+          "bots": "בוטים ריבוניים",
+          "sessions": "מחזור חיי הפעלה"
+    }
+  },
+  workbench: {
+      "title": "שולחן עבודה",
+      "subtitle": "סביבת פיתוח משולבת",
+      "openFolder": "פתח תיקייה",
+      "selectFolder": "בחר תיקיית עבודה",
+      "files": "קבצים",
+      "editor": "עורך",
+      "terminal": "מסוף",
+      "save": "שמור",
+      "saving": "שומר…",
+      "saved": "נשמר"
+  }
+})
