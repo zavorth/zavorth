@@ -55,17 +55,21 @@ export interface DesktopThemeCommandOption {
  * keyed by the id.
  */
 export type DesktopActionId =
+  | 'advisor'
   | 'branch'
   | 'browser'
   | 'btw'
   | 'compress'
+  | 'doctor'
   | 'handoff'
   | 'hatch'
   | 'help'
   | 'journey'
   | 'new'
+  | 'outputstyle'
   | 'pet'
   | 'profile'
+  | 'skilldoctor'
   | 'skin'
   | 'stop'
   | 'title'
@@ -274,6 +278,28 @@ const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
     name: '/save',
     description: 'Save the current transcript to JSON',
     surface: rpc('session.save', ctx => ({ session_id: ctx.sessionId }))
+  },
+  {
+    name: '/doctor',
+    description: 'Diagnose rules, token drain, and unused tools across context',
+    surface: action('doctor')
+  },
+  {
+    name: '/skilldoctor',
+    description: 'Diagnose active skill library overhead, idle tools, and token footprint',
+    surface: action('skilldoctor')
+  },
+  {
+    name: '/advisor',
+    description: 'Escalate critical decision or query to flagship advisor model',
+    surface: action('advisor'),
+    argumentMode: 'text'
+  },
+  {
+    name: '/outputstyle',
+    description: 'Configure agent persona and response style [concise|senior|code_only|formal|explanatory|default]',
+    surface: action('outputstyle'),
+    argumentMode: 'options'
   },
   {
     name: '/status',
@@ -578,6 +604,26 @@ export function desktopSlashDescription(command: string, fallback = ''): string 
 
 export function desktopSlashCommandArgumentMode(command: string): DesktopSlashArgumentMode | null {
   return resolveDesktopCommand(command)?.argumentMode ?? asArgumentMode(catalogMeta(command)?.argument_mode) ?? null
+}
+
+
+export function desktopOutputStyleSlashCompletions(argPrefix: string): DesktopSlashCompletion[] {
+  const prefix = argPrefix.trim().toLowerCase()
+
+  const commands: DesktopSlashCompletion[] = [
+    { text: '/outputstyle concise', display: '/outputstyle concise', meta: 'Terse, direct answers with zero fluff' },
+    { text: '/outputstyle senior', display: '/outputstyle senior', meta: 'Principal architect focus on reliability and edge cases' },
+    { text: '/outputstyle code_only', display: '/outputstyle code_only', meta: 'Strictly code blocks and commands with zero chat' },
+    { text: '/outputstyle formal', display: '/outputstyle formal', meta: 'Executive analytical report with structured findings' },
+    { text: '/outputstyle explanatory', display: '/outputstyle explanatory', meta: 'Educational step-by-step breakdown with intuitive depth' },
+    { text: '/outputstyle default', display: '/outputstyle default', meta: 'Standard balanced assistant style' }
+  ]
+
+  if (!prefix) {
+    return commands
+  }
+
+  return commands.filter(item => item.text.slice('/outputstyle '.length).toLowerCase().startsWith(prefix))
 }
 
 export function desktopSkinSlashCompletions(

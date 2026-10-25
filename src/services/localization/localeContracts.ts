@@ -5,9 +5,9 @@
  * engine, and administrative surfaces across the Zavorth runtime.
  */
 
-export * from './contracts/localeSurfaceContracts.js';
-export * from './contracts/localeServicesContracts.js';
-export * from './contracts/localeCoreContracts.js';
+export * from '../../i18n/contracts/localeSurfaceContracts.js';
+export * from '../../i18n/contracts/localeServicesContracts.js';
+export * from '../../i18n/contracts/localeCoreContracts.js';
 
 import type {
   CommonTranslations,
@@ -25,14 +25,14 @@ import type {
   ConnectionTranslations,
   BotTranslations,
   CommandsTranslations,
-} from './contracts/localeSurfaceContracts.js';
+} from '../../i18n/contracts/localeSurfaceContracts.js';
 import type {
   LegacyCatalogSection,
   PluginTipsSection,
   GatewayCatalogSection,
   ChannelApprovalSection,
-} from './contracts/localeCoreContracts.js';
-import type { ServicesTranslations } from './contracts/localeServicesContracts.js';
+} from '../../i18n/contracts/localeCoreContracts.js';
+import type { ServicesTranslations } from '../../i18n/contracts/localeServicesContracts.js';
 
 /**
  * The single locale registry for every surface (CLI, channels, desktop,

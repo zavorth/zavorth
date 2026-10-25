@@ -31,8 +31,12 @@ import {
   ensureGatewayProfile,
   normalizeProfileKey
 } from '@/store/profile'
+import { diagnoseSessionContext, openDoctorReport } from '@/store/context-doctor'
+import { setAdvisorActive, toggleAdvisorActive } from '@/store/advisor-escalation'
+import { getEffectiveOutputStyle, isValidOutputStyle, setOutputStyle } from '@/store/output-style'
 import {
   $connection,
+  $currentModel,
   $sessions,
   $yoloActive,
   setActiveSessionId,
@@ -855,6 +859,69 @@ export function useSlashCommand(deps: SlashCommandDeps) {
             renderSlashOutput(renderWakeStatus(await status()))
           } catch (err) {
             renderSlashOutput(`error: ${err instanceof Error ? err.message : String(err)}`)
+          }
+        },
+        doctor: async () => {
+          const sid = activeSessionIdRef.current || 'default'
+          const report = diagnoseSessionContext(sid, { checkSkillsOnly: false })
+          openDoctorReport(report, false)
+          notify({
+            kind: 'success',
+            message: `Context Doctor: Health score ${report.healthScore}% with ${report.issues.length} diagnostic findings.`
+          })
+        },
+        skilldoctor: async () => {
+          const sid = activeSessionIdRef.current || 'default'
+          const report = diagnoseSessionContext(sid, { checkSkillsOnly: true })
+          openDoctorReport(report, true)
+          notify({
+            kind: 'success',
+            message: `Skill Doctor: Found ${report.unusedSkillsCount} idle capabilities out of ${report.activeSkillsCount} active skills.`
+          })
+        },
+        advisor: async ctx => {
+          const sid = activeSessionIdRef.current || 'default'
+          const query = ctx.arg.trim()
+          if (query) {
+            setAdvisorActive(sid, true)
+            notify({
+              kind: 'success',
+              message: 'Advisor Escalation active for query. Delegating to flagship reasoning engine.'
+            })
+            await submitPromptText(query, { sessionId: sid })
+          } else {
+            const next = toggleAdvisorActive(sid, $currentModel.get())
+            notify({
+              kind: 'success',
+              message: next
+                ? 'Advisor mode activated. Critical queries will escalate to flagship reasoning.'
+                : 'Advisor mode deactivated. Standard model routing restored.'
+            })
+          }
+        },
+        outputstyle: async ctx => {
+          const sid = activeSessionIdRef.current || 'default'
+          const styleArg = ctx.arg.trim().toLowerCase()
+          if (!styleArg) {
+            const currentStyle = getEffectiveOutputStyle(sid)
+            notify({
+              kind: 'info',
+              message: `Current output style: ${currentStyle}. Available styles: concise, senior, code_only, formal, explanatory, default.`
+            })
+            return
+          }
+
+          if (isValidOutputStyle(styleArg)) {
+            setOutputStyle(sid, styleArg)
+            notify({
+              kind: 'success',
+              message: `Output style set to: ${styleArg}. Responses will now adhere to this style persona.`
+            })
+          } else {
+            notify({
+              kind: 'error',
+              message: `Invalid output style "${styleArg}". Choose from: concise, senior, code_only, formal, explanatory, default.`
+            })
           }
         },
         // /handoff hands this session to a messaging platform. The platform is

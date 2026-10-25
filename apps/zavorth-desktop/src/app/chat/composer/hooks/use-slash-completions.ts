@@ -6,6 +6,7 @@ import type { ZavorthGateway } from '@/zavorth'
 import { sessionTitle } from '@/lib/chat-runtime'
 import {
   type CommandsCatalogLike,
+  desktopOutputStyleSlashCompletions,
   desktopSkinSlashCompletions,
   desktopSlashDescription,
   type DesktopThemeCommandOption,
@@ -96,6 +97,19 @@ export function useSlashCompletions(options: {
       // theme list inside this single popover instead of a bespoke one, and skip
       // the backend skin completions (which describe CLI/TUI skins that don't
       // apply here). Matches once we're past `/skin ` into the arg stage.
+      const outputStyleArg = /^\/outputstyle\s+(.*)$/is.exec(text)
+
+      if (outputStyleArg) {
+        const items = desktopOutputStyleSlashCompletions(outputStyleArg[1] ?? '').map(entry => ({
+          text: entry.text,
+          display: entry.display,
+          meta: entry.meta,
+          group: 'Output Styles'
+        }))
+
+        return { items, query }
+      }
+
       const skinArg = /^\/skin\s+(.*)$/is.exec(text)
 
       if (skinArg && skinThemes) {

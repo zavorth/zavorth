@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   type CommandCatalogMeta,
   type CommandsCatalogLike,
+  desktopOutputStyleSlashCompletions,
   desktopSkinSlashCompletions,
   type DesktopSlashArgumentMode,
   desktopSlashCommandArgumentMode,
@@ -264,6 +265,26 @@ describe('desktop slash command curation', () => {
     for (const name of execNames) {
       expect(resolveDesktopCommand(name)?.surface).toEqual({ kind: 'exec' })
     }
+  })
+
+  it('routes Phase 3 advanced commands (/doctor, /skilldoctor, /advisor, /outputstyle)', () => {
+    expect(resolveDesktopCommand('/doctor')?.surface).toEqual({ kind: 'action', action: 'doctor' })
+    expect(isDesktopSlashCommand('/doctor')).toBe(true)
+    expect(isDesktopSlashSuggestion('/doctor')).toBe(true)
+
+    expect(resolveDesktopCommand('/skilldoctor')?.surface).toEqual({ kind: 'action', action: 'skilldoctor' })
+    expect(isDesktopSlashCommand('/skilldoctor')).toBe(true)
+    expect(isDesktopSlashSuggestion('/skilldoctor')).toBe(true)
+
+    expect(resolveDesktopCommand('/advisor')?.surface).toEqual({ kind: 'action', action: 'advisor' })
+    expect(desktopSlashCommandArgumentMode('/advisor')).toBe('text')
+
+    expect(resolveDesktopCommand('/outputstyle')?.surface).toEqual({ kind: 'action', action: 'outputstyle' })
+    expect(desktopSlashCommandArgumentMode('/outputstyle')).toBe('options')
+
+    const completions = desktopOutputStyleSlashCompletions('con')
+    expect(completions).toHaveLength(1)
+    expect(completions[0].text).toBe('/outputstyle concise')
   })
 
   it('routes /btw to the prompt.btw side-question action', () => {

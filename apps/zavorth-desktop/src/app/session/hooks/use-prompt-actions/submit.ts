@@ -18,6 +18,8 @@ import {
   mainComposerScope,
   terminalContextBlocksFromDraft
 } from '@/store/composer'
+import { getOutputStylePromptAddendum } from '@/store/output-style'
+import { ADVISOR_ESCALATION_DIRECTIVE, isAdvisorActive } from '@/store/advisor-escalation'
 import { clearAnnotateEvidenceForSubmit, peekAnnotateEvidenceForSubmit } from '@/store/annotate-evidence-submit'
 import { $hudMode } from '@/store/hud'
 import { clearNotifications, notify, notifyError } from '@/store/notifications'
@@ -154,10 +156,19 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
           .filter(Boolean)
           .join('\n')
 
-        return (
+        const baseText =
           [contextRefs, terminalContextBlocks, visibleText].filter(Boolean).join('\n\n') ||
           (present.some(a => a.kind === 'image') ? 'What do you see in this image?' : '')
-        )
+
+        const styleDirective = getOutputStylePromptAddendum(guardSessionId)
+        const advisorDirective = isAdvisorActive(guardSessionId) ? ADVISOR_ESCALATION_DIRECTIVE : null
+        const directives = [styleDirective, advisorDirective].filter(Boolean).join('\n\n')
+
+        if (directives && baseText) {
+          return `${directives}\n\n${baseText}`
+        }
+
+        return baseText
       }
 
       // Queue drains fire on the busy→false settle edge, where busyRef (synced

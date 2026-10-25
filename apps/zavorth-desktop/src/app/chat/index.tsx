@@ -74,6 +74,7 @@ import { isRouteSessionMismatch } from './route-session-state'
 import { useRuntimeMessageRepository } from './runtime-repository'
 import { ScrollToBottomButton } from './scroll-to-bottom-button'
 import { useSessionView } from './session-view'
+import { DoctorReportModal } from './doctor/DoctorReportModal'
 import { SideChatDrawer } from './side-chat/SideChatDrawer'
 import { SessionActionsMenu } from './sidebar/session-actions-menu'
 import { routedSessionIsLoading, threadLoadingState } from './thread-loading'
@@ -851,6 +852,7 @@ const ChatViewContent = memo(function ChatViewContent({
         )}
       </ChatRuntimeBoundary>
       <SideChatDrawer />
+      <DoctorReportModal />
     </div>
   )
 })
