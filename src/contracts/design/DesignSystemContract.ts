@@ -4,6 +4,7 @@ export {
   designSystemContrastRuleSchema,
   auditDesignSystemContrast,
 } from '../../domain/ecosystem/application/contracts/DesignSystemContract.js';
+export { ZAVORTH_BRAND_DESIGN_SYSTEM } from '../../domain/ecosystem/application/contracts/ZavorthBrandDesignSystem.js';
 export type {
   DesignSystem,
   DesignSystemContrastRule,
