@@ -8,6 +8,14 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
+/**
+ * White-box seam: the suites assert on the private preflight pipeline order,
+ * so this widens exactly that member and keeps the rest type-checked.
+ */
+type OrchestratorTestSurface = CoreOrchestrator & {
+  buildPreflightPipeline(): Array<{ id: string; priority: number }>;
+};
+
 
 describe('CoreOrchestrator role-aware broadcasts', () => {
   afterEach(() => {
@@ -18,14 +26,14 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     const logRepo = createTestLogRepo();
     const orchestrator = new CoreOrchestrator(logRepo);
 
-    const pipeline = (asPartial(orchestrator)).buildPreflightPipeline();
+    const pipeline = asPartial<OrchestratorTestSurface>(orchestrator).buildPreflightPipeline();
 
-    expect(pipeline.map((handler: unknown) => handler.id)).toEqual([
+    expect(pipeline.map((handler) => handler.id)).toEqual([
       'shared-surface-command-api',
       'discord-public-server-gate',
       'unsupported-slash-command-gate',
     ]);
-    expect(pipeline.map((handler: unknown) => handler.priority)).toEqual([10, 20, 30]);
+    expect(pipeline.map((handler) => handler.priority)).toEqual([10, 20, 30]);
   });
 
   it('skips gateways that do not declare support for role-aware broadcast', async () => {
@@ -34,8 +42,8 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     const roleAwareGateway = { supportsRoleAwareBroadcast: true, broadcast: jest.fn().mockResolvedValue(undefined) };
     const legacyGateway = { broadcast: jest.fn().mockResolvedValue(undefined) };
 
-    orchestrator.registerGateway('telegram', roleAwareGateway);
-    orchestrator.registerGateway('legacy', legacyGateway);
+    orchestrator.registerGateway('telegram', asPartial(roleAwareGateway));
+    orchestrator.registerGateway('nostr', asPartial(legacyGateway));
 
     await orchestrator.broadcast('ola', ['operator']);
 
@@ -148,12 +156,12 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     };
     const legacyUnifiedGateway = {
       recordEvent: jest.fn(),
-      handleEvent: jest.fn(async (event: unknown) => {
+      handleEvent: jest.fn(async (event: { reply: (message: string) => Promise<void>; text: string }) => {
         await event.reply(`Legacy: ${event.text}`);
       }),
     };
     const agentGateway = {
-      handle: jest.fn(async (request: unknown) => ({
+      handle: jest.fn(async (request: { text: string }) => ({
         ok: true,
         run: {
           summary: `Agent summary: ${request.text}`,
@@ -251,7 +259,9 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       }),
     };
     const agentGateway = {
-      handle: jest.fn(async (_request: unknown, options: unknown) => {
+      handle: jest.fn(async (_request: { text: string }, options: {
+        executor: (dispatch: unknown) => Promise<{ summary: string; metadata: unknown }>;
+      }) => {
         order.push('agent');
         expect(options.executor).toEqual(expect.any(Function));
         const executorResult = await options.executor({
@@ -328,7 +338,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     };
     const legacyUnifiedGateway = {
       recordEvent: jest.fn(),
-      handleEvent: jest.fn(async (event: unknown) => {
+      handleEvent: jest.fn(async (event: { reply: (message: string) => Promise<void>; text: string; surface: string }) => {
         await event.reply(`Gateway: ${event.text}`);
         return {
           responseText: `Gateway: ${event.text}`,
@@ -382,14 +392,17 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     );
     const reply = jest.fn().mockResolvedValue(undefined);
     const outputStage = {
-      deliver: jest.fn(async (request: unknown) => {
+      deliver: jest.fn(async (request: {
+        sink: { sendText: (text: string) => Promise<void> };
+        text: string;
+      }) => {
         await request.sink.sendText(`stage:${request.text}`);
         return { delivered: 'text' };
       }),
     };
     const legacyUnifiedGateway = {
       recordEvent: jest.fn(),
-      handleEvent: jest.fn(async (event: unknown) => {
+      handleEvent: jest.fn(async (event: { reply: (message: string) => Promise<void>; text: string; surface: string }) => {
         await event.reply(`Gateway: ${event.text}`);
         return {
           responseText: `Gateway: ${event.text}`,
@@ -529,7 +542,10 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       handle: jest.fn(),
     };
     const surfaceApi = {
-      handleCommand: jest.fn(async (input: unknown) => {
+      handleCommand: jest.fn(async (input: {
+        context: { reply: (message: string) => Promise<void>; rawText: string };
+        request: { surface: string; chatId: string | null };
+      }) => {
         await input.context.reply(`Boundary ${input.request.surface}: ${input.context.rawText}`);
         return {
           ok: true,
