@@ -39,7 +39,7 @@ export const DEFAULT_TREE = split(
   'spl-root'
 )
 
-const FOCUS_TREE = split('row', [group(['sessions']), group(['workspace', 'files', 'review', 'terminal'])], [1, 4.6])
+export const FOCUS_TREE = split('row', [group(['sessions']), group(['workspace', 'files', 'review', 'terminal'])], [1, 4.6])
 
 // Basic starts with sessions and chat so first-run users need not learn
 // terminal, files or review panes before using Zavorth.
@@ -54,7 +54,7 @@ const TERMINAL_TREE = split(
   [3, 1]
 )
 
-const QUAD_TREE = split(
+export const QUAD_TREE = split(
   'column',
   [
     split('row', [group(['sessions', 'files']), group(['workspace'])], [1, 3]),
