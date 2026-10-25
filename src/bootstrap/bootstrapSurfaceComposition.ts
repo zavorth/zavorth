@@ -15,7 +15,7 @@ import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { registerSurfaceRuntimeFactories } from './surfaceRuntimeFactories.js';
 import { resolveCanonicalActorUserId } from '../identity/CanonicalActorResolver.js';
-import { listChannelGatewayModules } from '../domain/channels/infrastructure/gateway/ChannelGatewayModuleRegistry.js';
+import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
 import type { IBotGateway, ISurfaceGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import { logger } from '../logger.js';
 import type {
@@ -203,14 +203,15 @@ function buildSurfaceGateways(
   foundation: BootstrapFoundation,
 ): SurfaceGatewayMap {
   const gateways: SurfaceGatewayMap = {};
-  for (const module of listChannelGatewayModules()) {
+  for (const registration of getChannelPluginRegistry().listChannelPlugins()) {
+    const module = registration.module;
     if (!module.createSurfaceGateway) {
       continue;
     }
     try {
-      gateways[module.id] = module.createSurfaceGateway({ coreOrchestrator, foundation }) as IBotGateway | ISurfaceGateway;
+      gateways[registration.id] = module.createSurfaceGateway({ coreOrchestrator, foundation }) as IBotGateway | ISurfaceGateway;
     } catch (error: unknown) {
-      logger.warn(`[Bootstrap] surface gateway construction failed for "${module.id}"; continuing without it.`, error);
+      logger.warn(`[Bootstrap] surface gateway construction failed for "${registration.id}"; continuing without it.`, error);
     }
   }
   return gateways;

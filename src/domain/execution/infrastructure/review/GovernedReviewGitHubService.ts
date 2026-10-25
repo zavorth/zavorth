@@ -89,6 +89,8 @@ export type GovernedReviewGitHubRunInput = {
   instructions?: string[] | null;
   metadata?: Record<string, unknown> | null;
   rawFindings?: GovernedReviewRequest['rawFindings'];
+  /** Explicit reviewer plan (the council) used instead of the single-reviewer default. */
+  agentPlan?: GovernedReviewAgentRole[] | null;
 };
 
 export class GovernedReviewGitHubService {
@@ -368,6 +370,9 @@ function buildGovernedReviewRequestFromGitHub(input: {
       ...(input.input.instructions || []),
     ],
     rawFindings: input.input.rawFindings,
+    ...(input.input.agentPlan && input.input.agentPlan.length > 0
+      ? { agentPlan: input.input.agentPlan }
+      : {}),
     actions: input.actions,
     metadata: {
       source: 'github-pr',

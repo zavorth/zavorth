@@ -2,74 +2,61 @@ import { GovernedReviewService } from './GovernedReviewService.js';
 import { planReviewCouncil } from './ReviewCouncilPlanner.js';
 import { reconcileCouncilFindings } from './ReviewCouncilReconciler.js';
 import { decideCouncilFixRound } from './ReviewCouncilFixLoop.js';
-import { parseReviewCouncilDirective } from './ReviewCouncilDirective.js';
+import { ReviewActionExecutor, type SwarmScalePlanePort } from './ReviewActionExecutor.js';
 import type {
   GovernedReviewAgentRole,
   GovernedReviewRequest,
 } from './GovernedReviewTypes.js';
 import type {
   ReviewCouncilConfig,
+  ReviewCouncilFixItem,
   ReviewCouncilFixRound,
-  ReviewCouncilLens,
   ReviewCouncilModelCatalog,
   ReviewCouncilResult,
 } from './ReviewCouncilTypes.js';
+import type { ReviewCouncilReviewerDefinition } from './ReviewCouncilRegistry.js';
 
 export type ReviewCouncilRunRequest = GovernedReviewRequest & {
+  /** Reviewer registry (product default merged with workspace override). */
+  reviewers: ReviewCouncilReviewerDefinition[];
   councilConfig?: ReviewCouncilConfig | null;
-  councilCatalog: ReviewCouncilModelCatalog;
+  councilCatalog?: ReviewCouncilModelCatalog | null;
   maxDebateRounds?: number | null;
   fixRound?: ReviewCouncilFixRound | null;
 };
 
 /**
- * Builds a council request from a free-text ask. The person writes
- * "revise isso com o conselho usando opus"; the directive parser splits the
- * council request from the model hint and the engine resolves the rest.
- */
-export function councilRequestFromText(input: {
-  text: string;
-  catalog: ReviewCouncilModelCatalog;
-  baseRequest?: Omit<GovernedReviewRequest, 'objective'>;
-  maxDebateRounds?: number | null;
-}): ReviewCouncilRunRequest | null {
-  const directive = parseReviewCouncilDirective(input.text);
-  if (!directive.councilRequested) {
-    return null;
-  }
-  return {
-    ...(input.baseRequest ?? {}),
-    objective: input.text,
-    councilCatalog: input.catalog,
-    councilConfig: directive.modelHint ? { council: directive.modelHint } : null,
-    ...(input.maxDebateRounds === null || input.maxDebateRounds === undefined ? {} : { maxDebateRounds: input.maxDebateRounds }),
-  };
-}
-
-/**
  * Runs the multi-reviewer council on top of the governed review pipeline.
  *
- * The planner resolves the reviewer roster (lenses, blind reviewer, models),
- * the governed review service compiles the team and verifies findings, and
- * the reconciler merges independent flags, queues refutation challenges, and
- * produces the verdict. Read-only throughout: fixes stay approval-gated.
+ * The planner turns the reviewer registry into the agent plan, the governed
+ * review service compiles the team and verifies findings, and the reconciler
+ * merges independent flags, queues refutation challenges, and produces the
+ * verdict. Read-only throughout: fixes stay approval-gated.
  */
 export class ReviewCouncilService {
   private readonly reviewService: GovernedReviewService;
 
-  constructor(runtime: { reviewService?: GovernedReviewService } = {}) {
-    this.reviewService = runtime.reviewService || new GovernedReviewService();
+  constructor(runtime: {
+    reviewService?: GovernedReviewService;
+    swarmPlane?: SwarmScalePlanePort | null;
+  } = {}) {
+    this.reviewService = runtime.reviewService || new GovernedReviewService({
+      actionExecutor: new ReviewActionExecutor({ swarmPlane: runtime.swarmPlane ?? null }),
+    });
   }
 
   public run(request: ReviewCouncilRunRequest): ReviewCouncilResult {
     const plan = planReviewCouncil({
-      catalog: request.councilCatalog,
-      config: request.councilConfig ?? null,
+      definitions: request.reviewers,
+      resolvedModels: request.councilConfig?.resolvedModels ?? null,
+      pinnedModelIds: request.councilConfig?.pinnedModelIds ?? null,
+      catalog: request.councilCatalog ?? null,
+      authorModel: request.councilConfig?.author ?? null,
     });
 
-    const lensByRoleId = plan.reviewers.reduce<Record<string, ReviewCouncilLens>>(
+    const reviewerIdByRoleId = plan.reviewers.reduce<Record<string, string>>(
       (accumulator, reviewer) => {
-        accumulator[reviewer.role.id] = reviewer.lens;
+        accumulator[reviewer.role.id] = reviewer.reviewerId;
         return accumulator;
       },
       {},
@@ -86,7 +73,7 @@ export class ReviewCouncilService {
         ...review.verification.needsHumanReviewFindings,
         ...review.verification.discardedFindings,
       ],
-      lensByRoleId,
+      reviewerIdByRoleId,
       maxDebateRounds: request.maxDebateRounds ?? 1,
     });
 
@@ -98,6 +85,21 @@ export class ReviewCouncilService {
       approvalAvailable: request.fixRound?.approvalAvailable ?? false,
       maxRounds: request.fixRound?.maxRounds ?? null,
     });
+
+    const fixBrief: ReviewCouncilFixItem[] = fix.action === 'request-fixes'
+      ? reconciliation.groups
+        .filter((group) => group.severity === 'critical' || group.severity === 'high')
+        .map((group) => ({
+          reviewerId: group.reviewerIds[0] ?? '',
+          findingId: group.findings[0]?.id ?? group.id,
+          file: group.file,
+          line: group.line,
+          severity: group.severity,
+          title: group.title,
+          recommendation: group.findings[0]?.recommendation ?? '',
+        }))
+      : [];
+
     return {
       reviewId: review.reviewId,
       review,
@@ -109,7 +111,7 @@ export class ReviewCouncilService {
           id: `council-planned:${review.reviewId}`,
           kind: 'council-planned' as const,
           generatedAt,
-          detail: `Council planned ${plan.reviewers.length} reviewers; ${plan.blindReviewerIds.length} blind; ${plan.unavailablePins.length} unavailable pin(s)`,
+          detail: `Council planned ${plan.reviewers.length} reviewers; ${plan.blindReviewerIds.length} blind; ${plan.degraded ? 'model resolution degraded' : 'models resolved'}`,
           reviewerCount: plan.reviewers.length,
         },
         {
@@ -123,6 +125,7 @@ export class ReviewCouncilService {
       verdict: reconciliation.verdict,
       round: request.fixRound?.round ?? 1,
       fix,
+      fixBrief,
       summary: `${review.summary} Council: ${reconciliation.summary} Fix: ${fix.action} (${fix.reason})`,
     };
   }

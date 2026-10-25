@@ -5,47 +5,27 @@ import type {
   GovernedReviewVerifiedFinding,
 } from './GovernedReviewTypes.js';
 
-export type ReviewCouncilLens =
-  | 'correctness'
-  | 'security'
-  | 'regression'
-  | 'policy'
-  | 'robustness';
+export type ReviewCouncilLens = string;
 
 export type ReviewCouncilModelResolution =
-  | 'role-pin'
-  | 'council-pin'
-  | 'automatic';
+  | 'llm-resolved'
+  | 'operator-pinned'
+  | 'default'
+  | 'unresolved';
 
 export type ReviewCouncilModelAssignment = {
   providerId: string;
   modelId: string;
   modelName: string;
   resolution: ReviewCouncilModelResolution;
-  reasoningCapable: boolean;
   reducedIndependence: boolean;
 };
 
-/**
- * A model preference is what a person actually types: a model hint, with or
- * without the provider, matched against catalog ids and display names, or an
- * explicit automatic request. Plain strings are shorthand for a model hint.
- */
-export type ReviewCouncilModelPreference =
-  | { kind: 'auto' }
-  | { kind: 'model'; model: string };
-
-export type ReviewCouncilModelPreferenceInput =
-  | ReviewCouncilModelPreference
-  | string
-  | null
-  | undefined;
-
 export type ReviewCouncilConfig = {
-  council?: ReviewCouncilModelPreferenceInput;
-  roles?: Partial<Record<ReviewCouncilLens, ReviewCouncilModelPreferenceInput>> | null;
+  /** Model references resolved by the assistant or pinned by the operator, keyed by reviewer id. */
+  resolvedModels?: Record<string, { providerId: string; modelId: string } | null> | null;
+  pinnedModelIds?: string[] | null;
   author?: string | null;
-  authorModel?: string | null;
 };
 
 export type ReviewCouncilCatalogModel = {
@@ -65,35 +45,28 @@ export type ReviewCouncilModelCatalog = {
 
 export type ReviewCouncilReviewer = {
   role: GovernedReviewAgentRole;
-  lens: ReviewCouncilLens;
+  reviewerId: string;
   receivesIntentBriefing: boolean;
   model: ReviewCouncilModelAssignment;
-};
-
-export type ReviewCouncilUnavailablePin = {
-  scope: ReviewCouncilLens | 'council';
-  pin: string;
-  reason: string;
 };
 
 export type ReviewCouncilPlan = {
   reviewers: ReviewCouncilReviewer[];
   agentPlan: GovernedReviewAgentRole[];
   blindReviewerIds: string[];
-  unavailablePins: ReviewCouncilUnavailablePin[];
-  resolutionNotes: string[];
-  independenceNotes: string[];
+  assignments: Record<string, ReviewCouncilModelAssignment>;
+  reducedIndependenceNotes: string[];
   degraded: boolean;
 };
 
 export type ReviewCouncilChallengeReason =
   | 'verifier-doubt'
-  | 'cross-lens-conflict';
+  | 'cross-reviewer-conflict';
 
 export type ReviewCouncilChallenge = {
   findingId: string;
   challengedRoleId: string;
-  lens: ReviewCouncilLens;
+  reviewerId: string;
   reason: ReviewCouncilChallengeReason;
   counterEvidence: string;
   challenge: string;
@@ -106,7 +79,7 @@ export type ReviewCouncilFindingGroup = {
   title: string;
   severity: GovernedReviewSeverity;
   confidence: number;
-  lenses: ReviewCouncilLens[];
+  reviewerIds: string[];
   agreementCount: number;
   findings: GovernedReviewVerifiedFinding[];
 };
@@ -114,7 +87,7 @@ export type ReviewCouncilFindingGroup = {
 export type ReviewCouncilDismissedFinding = {
   findingId: string;
   title: string;
-  lens: ReviewCouncilLens | null;
+  reviewerId: string | null;
   reason: string;
 };
 
@@ -135,6 +108,16 @@ export type ReviewCouncilFixRound = {
   maxRounds?: number | null;
 };
 
+export type ReviewCouncilFixItem = {
+  reviewerId: string;
+  findingId: string;
+  file: string | null;
+  line: number | null;
+  severity: GovernedReviewSeverity;
+  title: string;
+  recommendation: string;
+};
+
 export type ReviewCouncilFixOutcome =
   | { action: 'request-fixes'; reason: string; blockingCount: number }
   | { action: 'stop'; reason: string; blockingCount: number }
@@ -150,6 +133,8 @@ export type ReviewCouncilResult = {
   verdict: 'approved' | 'revise';
   round: number;
   fix: ReviewCouncilFixOutcome;
+  /** Structured fix instructions handed to whoever applies fixes; empty when nothing survives. */
+  fixBrief: ReviewCouncilFixItem[];
   summary: string;
 };
 

@@ -186,6 +186,15 @@ export interface RenderDesignExportParams {
   snapshotDataUrl?: string | null;
 }
 
+export interface ConnectDesignExportParams {
+  service: string;
+  token: string;
+}
+
+export interface DisconnectDesignExportParams {
+  service: string;
+}
+
 export interface AbortChatParams {
   sessionId: string;
   requestedBy?: string | null;
@@ -238,6 +247,19 @@ export type GatewayControlSocketDeps = {
    * a typed error, never crashes.
    */
   renderDesignExport?: (input: RenderDesignExportParams) => Promise<Record<string, unknown>>;
+  /**
+   * Lists every cataloged design connection with its live connected state,
+   * for the connection cards. Optional per composition.
+   */
+  listDesignConnections?: () => Promise<Record<string, unknown>>;
+  /**
+   * Connects a design service by writing the operator's token through the
+   * connectors service - the token goes straight to the runtime, never
+   * through a model conversation. Optional per composition.
+   */
+  connectDesignExport?: (input: ConnectDesignExportParams) => Promise<Record<string, unknown>>;
+  /** Removes a design connection's token. Optional per composition. */
+  disconnectDesignExport?: (input: DisconnectDesignExportParams) => Promise<Record<string, unknown>>;
   abortChat: (input: AbortChatParams) => Promise<Record<string, unknown>>;
   readDesktopResources?: (input: {
     sessionId: string;

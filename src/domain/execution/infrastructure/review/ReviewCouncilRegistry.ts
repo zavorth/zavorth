@@ -7,6 +7,12 @@
  * editing the registry files. The engine never hardcodes a reviewer.
  */
 
+import fs from 'fs';
+import path from 'path';
+
+export const REVIEW_COUNCIL_PRODUCT_REGISTRY_PATH = 'config/review-council.json';
+export const REVIEW_COUNCIL_WORKSPACE_REGISTRY_PATH = '.agents/review-council.json';
+
 export type ReviewCouncilReviewerDefinition = {
   id: string;
   name: string;
@@ -34,21 +40,25 @@ export const REVIEW_COUNCIL_DEFAULT_REGISTRY: ReviewCouncilRegistryFile = {
       id: 'correctness',
       name: 'Correctness Reviewer',
       objective: 'Hunt logic errors, broken conditions, nullability gaps, and unhandled paths in the change.',
+      kind: 'bug-review',
     },
     {
       id: 'security',
       name: 'Security Reviewer',
       objective: 'Hunt authorization bypass, injection, data exposure, and unsafe operations in the change.',
+      kind: 'security-review',
     },
     {
       id: 'regression',
       name: 'Regression Reviewer',
       objective: 'Trace callers of changed functions, contract breaks, and missing migration or test paths.',
+      kind: 'regression-review',
     },
     {
       id: 'policy',
       name: 'Policy Reviewer',
       objective: 'Compare the change against repository rules, approval boundaries, and declared contracts.',
+      kind: 'policy-review',
     },
     {
       id: 'robustness',
@@ -125,4 +135,26 @@ export function parseReviewerRegistry(raw: unknown): ReviewCouncilRegistryFile |
     .map((entry) => normalizeDefinition(entry as ReviewCouncilReviewerDefinition))
     .filter(isDefinition);
   return { version: 1, reviewers };
+}
+
+function readRegistryFile(filePath: string): ReviewCouncilRegistryFile | null {
+  try {
+    if (!fs.existsSync(filePath)) {
+      return null;
+    }
+    return parseReviewerRegistry(JSON.parse(fs.readFileSync(filePath, 'utf8')));
+  } catch (error: unknown) {
+    return null;
+  }
+}
+
+/**
+ * Loads the effective roster: product registry merged with the workspace
+ * override. A missing or malformed workspace file is skipped, never fatal.
+ */
+export function loadReviewerRegistry(projectRoot: string): ReviewCouncilReviewerDefinition[] {
+  const product = readRegistryFile(path.join(projectRoot, REVIEW_COUNCIL_PRODUCT_REGISTRY_PATH))
+    ?? REVIEW_COUNCIL_DEFAULT_REGISTRY;
+  const workspace = readRegistryFile(path.join(projectRoot, REVIEW_COUNCIL_WORKSPACE_REGISTRY_PATH));
+  return mergeReviewerRegistry(product, workspace);
 }

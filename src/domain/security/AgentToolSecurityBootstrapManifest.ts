@@ -46,6 +46,7 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'EmailTool', toolName: 'send_email' },
   { className: 'CalendarTool', toolName: 'calendar_event' },
   { className: 'CodeReviewTool', toolName: 'code_review' },
+  { className: 'ReviewCouncilTool', toolName: 'review_council' },
   { className: 'DatabaseQueryTool', toolName: 'database_query' },
   { className: 'ZavorthDelegateTool', toolName: 'zavorth_delegate' },
   { className: 'ZavorthComputerUseTool', toolName: 'zavorth_computer_use' },

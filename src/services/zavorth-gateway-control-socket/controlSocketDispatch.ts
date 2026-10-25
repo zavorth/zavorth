@@ -354,6 +354,47 @@ export async function handleGatewayControlSocketMessage(input: {
       return;
     }
 
+    if (method === 'design.connections') {
+      if (typeof input.deps.listDesignConnections !== 'function') {
+        input.sendError(requestId, 'design_connections_unavailable', 'design.connections is not available on this control socket.');
+        return;
+      }
+      const payload = await input.deps.listDesignConnections();
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (method === 'design.connect') {
+      const service = String(params.service || '').trim();
+      const token = typeof params.token === 'string' ? params.token : '';
+      if (!service || !token) {
+        input.sendError(requestId, 'invalid_params', 'design.connect requires a service and a token.');
+        return;
+      }
+      if (typeof input.deps.connectDesignExport !== 'function') {
+        input.sendError(requestId, 'design_connect_unavailable', 'design.connect is not available on this control socket.');
+        return;
+      }
+      const payload = await input.deps.connectDesignExport({ service, token });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (method === 'design.disconnect') {
+      const service = String(params.service || '').trim();
+      if (!service) {
+        input.sendError(requestId, 'invalid_params', 'design.disconnect requires a service.');
+        return;
+      }
+      if (typeof input.deps.disconnectDesignExport !== 'function') {
+        input.sendError(requestId, 'design_connect_unavailable', 'design.disconnect is not available on this control socket.');
+        return;
+      }
+      const payload = await input.deps.disconnectDesignExport({ service });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
     if (method === 'selfmod.preview') {
       const mode = String(params.mode || '').trim().toLowerCase() === 'goal' ? 'goal' : 'file';
       const payload = await input.deps.previewSelfmod({

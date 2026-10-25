@@ -1,6 +1,6 @@
 import { ZavorthHookPlaneService } from './ZavorthHookPlaneService.js';
 import { DomainRegistry, type DomainRegistrySnapshot, type DomainRegistrySummarySnapshot } from '../domain/DomainRegistry.js';
-import { ArtifactsFacade } from '../domain/artifacts/ArtifactsFacade.js';
+import { ArtifactsFacade } from '../domain/workspace/artifacts/ArtifactsFacade.js';
 import { ChannelsFacade } from '../domain/channels/ChannelsFacade.js';
 import { ExecutionFacade } from '../domain/execution/ExecutionFacade.js';
 import { GatewayFacade } from '../domain/gateway/GatewayFacade.js';
@@ -15,7 +15,7 @@ import { PlatformFacade } from '../domain/platform/PlatformFacade.js';
 import { ProvidersFacade } from '../domain/providers/ProvidersFacade.js';
 import { SecurityFacade } from '../domain/security/SecurityFacade.js';
 import { SessionsFacade } from '../domain/sessions/SessionsFacade.js';
-import { TransportsFacade } from '../domain/transports/TransportsFacade.js';
+import { TransportsFacade } from '../domain/channels/transports/TransportsFacade.js';
 import { ArtifactPipelineService } from './ArtifactPipelineService.js';
 import { PlatformCapabilityService } from './PlatformCapabilityService.js';
 import { ZavorthCapabilityCatalogService } from './ZavorthCapabilityCatalogService.js';

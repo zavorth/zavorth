@@ -1,110 +1,68 @@
-import type { GovernedReviewAgentRole, GovernedReviewAgentRoleKind } from './GovernedReviewTypes.js';
-import { resolveCouncilModels } from './ReviewCouncilModelPolicy.js';
 import type {
-  ReviewCouncilConfig,
-  ReviewCouncilLens,
+  GovernedReviewAgentRole,
+  GovernedReviewAgentRoleKind,
+} from './GovernedReviewTypes.js';
+import { resolveCouncilAssignments } from './ReviewCouncilModelPolicy.js';
+import type { ReviewCouncilReviewerDefinition } from './ReviewCouncilRegistry.js';
+import type {
   ReviewCouncilModelAssignment,
   ReviewCouncilModelCatalog,
   ReviewCouncilPlan,
   ReviewCouncilReviewer,
 } from './ReviewCouncilTypes.js';
 
-type LensSpec = {
-  lens: ReviewCouncilLens;
-  roleId: string;
-  label: string;
-  kind: GovernedReviewAgentRoleKind;
-  objective: string;
-  receivesIntentBriefing: boolean;
+export type ReviewCouncilPlanInput = {
+  definitions: ReviewCouncilReviewerDefinition[];
+  resolvedModels?: Record<string, { providerId: string; modelId: string } | null> | null;
+  pinnedModelIds?: string[] | null;
+  catalog?: ReviewCouncilModelCatalog | null;
+  authorModel?: string | null;
 };
 
-const LENS_SPECS: LensSpec[] = [
-  {
-    lens: 'correctness',
-    roleId: 'council-correctness',
-    label: 'Correctness Reviewer',
-    kind: 'bug-review',
-    objective: 'Hunt logic errors, broken conditions, nullability gaps, and unhandled paths in the change.',
-    receivesIntentBriefing: true,
-  },
-  {
-    lens: 'security',
-    roleId: 'council-security',
-    label: 'Security Reviewer',
-    kind: 'security-review',
-    objective: 'Hunt authorization bypass, injection, data exposure, and unsafe operations in the change.',
-    receivesIntentBriefing: true,
-  },
-  {
-    lens: 'regression',
-    roleId: 'council-regression',
-    label: 'Regression Reviewer',
-    kind: 'regression-review',
-    objective: 'Trace callers of changed functions, contract breaks, and missing migration or test paths.',
-    receivesIntentBriefing: true,
-  },
-  {
-    lens: 'policy',
-    roleId: 'council-policy',
-    label: 'Policy Reviewer',
-    kind: 'policy-review',
-    objective: 'Compare the change against repository rules, approval boundaries, and declared contracts.',
-    receivesIntentBriefing: true,
-  },
-  {
-    lens: 'robustness',
-    roleId: 'council-robustness',
-    label: 'Blind Robustness Reviewer',
-    kind: 'bug-review',
-    objective: 'Hunt edge cases, silent drops, unbounded growth, and failure modes from the diff alone. Intent briefings suppress scrutiny of paths the author declared intentional; this reviewer receives none.',
-    receivesIntentBriefing: false,
-  },
-];
-
 function roleFor(
-  spec: LensSpec,
+  definition: ReviewCouncilReviewerDefinition,
   model: ReviewCouncilModelAssignment,
 ): GovernedReviewAgentRole {
+  const blind = definition.blind === true;
   return {
-    id: spec.roleId,
-    kind: spec.kind,
-    label: spec.label,
-    objective: spec.objective,
+    id: `council-${definition.id}`,
+    kind: (definition.kind ?? 'bug-review') as GovernedReviewAgentRoleKind,
+    label: definition.name,
+    objective: definition.objective,
     readOnly: true,
     requiresApprovalBeforeMutation: true,
     model: model.providerId && model.modelId
       ? { providerId: model.providerId, modelId: model.modelId, modelName: model.modelName }
       : undefined,
-    policyTags: spec.receivesIntentBriefing
-      ? ['review-council', spec.lens]
-      : ['review-council', spec.lens, 'blind-review'],
+    policyTags: blind
+      ? ['review-council', definition.id, 'blind-review']
+      : ['review-council', definition.id],
   };
 }
 
 /**
- * Builds the council roster: one read-only reviewer per lens, the blind
- * robustness reviewer flagged as intent-free, and one resolved model per
- * reviewer. Roles flow through the governed review agent orchestrator
- * unchanged; the council adds lenses, isolation flags, and model resolution.
+ * Plans the council from the reviewer registry: one read-only reviewer per
+ * enabled definition, each with its resolved model and its blind flag. The
+ * roster is data — new, edited, or retired reviewers flow through here without
+ * engine changes.
  */
-export function planReviewCouncil(input: {
-  catalog: ReviewCouncilModelCatalog;
-  config?: ReviewCouncilConfig | null;
-}): ReviewCouncilPlan {
-  const config = input.config ?? {};
-  const { assignments, unavailablePins, resolutionNotes } = resolveCouncilModels({ catalog: input.catalog, config });
+export function planReviewCouncil(input: ReviewCouncilPlanInput): ReviewCouncilPlan {
+  const definitions = input.definitions.filter((definition) => definition.enabled !== false);
+  const catalog = input.catalog?.listProviders() ?? [];
+  const assignments = resolveCouncilAssignments({
+    definitions,
+    resolvedModels: input.resolvedModels ?? null,
+    pinnedModelIds: input.pinnedModelIds ?? null,
+    catalog,
+    authorModel: input.authorModel ?? null,
+  });
 
-  const reviewers: ReviewCouncilReviewer[] = LENS_SPECS.map((spec) => ({
-    role: roleFor(spec, assignments[spec.lens]),
-    lens: spec.lens,
-    receivesIntentBriefing: spec.receivesIntentBriefing,
-    model: assignments[spec.lens],
+  const reviewers: ReviewCouncilReviewer[] = definitions.map((definition) => ({
+    role: roleFor(definition, assignments[definition.id]),
+    reviewerId: definition.id,
+    receivesIntentBriefing: definition.blind !== true,
+    model: assignments[definition.id],
   }));
-
-  const independenceNotes = reviewers
-    .filter((reviewer) => reviewer.model.reducedIndependence)
-    .map((reviewer) =>
-      `${reviewer.role.id} resolves to the author model (${reviewer.model.providerId}/${reviewer.model.modelId}); independence is reduced`);
 
   return {
     reviewers,
@@ -112,9 +70,11 @@ export function planReviewCouncil(input: {
     blindReviewerIds: reviewers
       .filter((reviewer) => !reviewer.receivesIntentBriefing)
       .map((reviewer) => reviewer.role.id),
-    unavailablePins,
-    resolutionNotes,
-    independenceNotes,
+    assignments,
+    reducedIndependenceNotes: reviewers
+      .filter((reviewer) => reviewer.model.reducedIndependence)
+      .map((reviewer) =>
+        `${reviewer.role.id} resolves to the author model (${reviewer.model.providerId}/${reviewer.model.modelId}); independence is reduced`),
     degraded: reviewers.some((reviewer) => reviewer.model.modelId === ''),
   };
 }

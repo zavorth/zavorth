@@ -21,8 +21,8 @@ export type ReviewCouncilZavorthControlSnapshot = {
   };
   reviewers: Array<{
     id: string;
+    reviewerId: string;
     label: string;
-    lens: string;
     blind: boolean;
     model: string;
     resolution: string;
@@ -34,12 +34,12 @@ export type ReviewCouncilZavorthControlSnapshot = {
     severity: string;
     confidence: number;
     location: string;
-    lenses: string[];
+    reviewerIds: string[];
     agreementCount: number;
   }>;
   challenges: Array<{
     findingId: string;
-    lens: string;
+    reviewerId: string;
     reason: string;
     counterEvidence: string;
   }>;
@@ -77,8 +77,8 @@ export function buildReviewCouncilZavorthControlSnapshot(
     },
     reviewers: result.plan.reviewers.map((reviewer) => ({
       id: reviewer.role.id,
+      reviewerId: reviewer.reviewerId,
       label: reviewer.role.label,
-      lens: reviewer.lens,
       blind: !reviewer.receivesIntentBriefing,
       model: reviewer.model.modelId
         ? `${reviewer.model.providerId}/${reviewer.model.modelId}`
@@ -92,19 +92,17 @@ export function buildReviewCouncilZavorthControlSnapshot(
       severity: group.severity,
       confidence: group.confidence,
       location: group.file ? `${group.file}:${group.line ?? 'any'}` : 'no location',
-      lenses: group.lenses,
+      reviewerIds: group.reviewerIds,
       agreementCount: group.agreementCount,
     })),
     challenges: result.reconciliation.challenges.map((challenge) => ({
       findingId: challenge.findingId,
-      lens: challenge.lens,
+      reviewerId: challenge.reviewerId,
       reason: challenge.reason,
       counterEvidence: challenge.counterEvidence,
     })),
     notes: [
-      ...result.plan.unavailablePins.map((pin) => `${pin.scope}: ${pin.reason}`),
-      ...result.plan.resolutionNotes,
-      ...result.plan.independenceNotes,
+      ...result.plan.reducedIndependenceNotes,
       `fix: ${result.fix.action} — ${result.fix.reason}`,
     ],
   };

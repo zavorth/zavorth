@@ -18,9 +18,14 @@ import {
   ReviewCouncilService,
   buildReviewCouncilZavorthControlSnapshot,
   parseReviewCouncilDirective,
+  loadReviewerRegistry,
+  planReviewCouncil,
+  reconcileCouncilFindings,
+  type GovernedReviewAgentRole,
   type ReviewCouncilConfig,
   type ReviewCouncilModelCatalog,
   type ReviewCouncilResult,
+  type ReviewCouncilSwarmPlanePort,
 } from '../runtime/review/index.js';
 import { DynamicModelCatalogService } from '../domain/providers/catalog/DynamicModelCatalogService.js';
 
@@ -52,7 +57,6 @@ export type ZavorthAgentReviewRequest = {
   userId?: string | null;
   sessionId?: string | null;
   council?: boolean | null;
-  councilModel?: string | null;
   councilConfig?: ReviewCouncilConfig | null;
 };
 
@@ -121,6 +125,8 @@ type Runtime = {
   githubService?: GovernedReviewGitHubService;
   reviewService?: GovernedReviewService;
   councilService?: ReviewCouncilService;
+  /** Central swarm scale plane the council escalates through. */
+  swarmPlane?: ReviewCouncilSwarmPlanePort | null;
   modelCatalog?: ReviewCouncilModelCatalog;
 };
 
@@ -130,6 +136,7 @@ export class ZavorthAgentReviewService {
   private readonly reviewService: GovernedReviewService;
   private readonly councilService: ReviewCouncilService | null;
   private readonly modelCatalog: ReviewCouncilModelCatalog;
+  private readonly swarmPlane: ReviewCouncilSwarmPlanePort | null;
 
   public constructor(runtime: Runtime = {}) {
     this.gitRunner = runtime.gitRunner || defaultAgentReviewCommandRunner;
@@ -137,11 +144,16 @@ export class ZavorthAgentReviewService {
     this.reviewService = runtime.reviewService || new GovernedReviewService();
     this.councilService = runtime.councilService || null;
     this.modelCatalog = runtime.modelCatalog || buildProviderModelCatalog();
+    this.swarmPlane = runtime.swarmPlane ?? null;
   }
 
   public async run(input: ZavorthAgentReviewRequest = {}): Promise<ZavorthAgentReviewSnapshot> {
     const target = resolveTarget(input);
-    if (resolveCouncilRequest(input).requested) {
+    const councilRequested = resolveCouncilRequest(input).requested;
+    if (councilRequested && target === 'github-pr') {
+      return this.runCouncilPullRequestReview(input);
+    }
+    if (councilRequested) {
       return this.runCouncilReview(input, target);
     }
     if (target === 'github-pr') {
@@ -150,16 +162,93 @@ export class ZavorthAgentReviewService {
     return this.runWorkspaceReview(input, target);
   }
 
+  private async runCouncilPullRequestReview(
+    input: ZavorthAgentReviewRequest,
+  ): Promise<ZavorthAgentReviewSnapshot> {
+    const plan = planReviewCouncil({
+      definitions: loadReviewerRegistry(process.cwd()),
+      resolvedModels: input.councilConfig?.resolvedModels ?? null,
+      pinnedModelIds: input.councilConfig?.pinnedModelIds ?? null,
+      catalog: this.modelCatalog,
+      authorModel: input.councilConfig?.author ?? null,
+    });
+    const result = await this.githubService.run({
+      prTarget: normalizeText(input.prTarget) || normalizeText(input.targetRef) || 'current',
+      repo: input.repo,
+      workspace: input.workspace,
+      mode: input.mode,
+      objective: normalizeText(input.objective) || 'Council review of the pull request',
+      reviewId: null,
+      userId: input.userId,
+      sessionId: input.sessionId,
+      postComment: input.postComment === true,
+      approvalId: input.approvalId,
+      launchLiveAgents: input.launchLiveAgents === true,
+      liveAgentMode: input.liveAgentMode,
+      instructions: [
+        ...buildInstructions(input),
+        'Council reviewers are compiled into the governed review team.',
+      ],
+      rawFindings: input.rawFindings,
+      agentPlan: plan.agentPlan,
+    });
+
+    const reviewerIdByRoleId = plan.reviewers.reduce<Record<string, string>>(
+      (accumulator, reviewer) => {
+        accumulator[reviewer.role.id] = reviewer.reviewerId;
+        return accumulator;
+      },
+      {},
+    );
+    const reconciliation = reconcileCouncilFindings({
+      findings: [
+        ...result.review.findings,
+        ...result.review.verification.needsHumanReviewFindings,
+        ...result.review.verification.discardedFindings,
+      ],
+      reviewerIdByRoleId,
+    });
+    const councilResult: ReviewCouncilResult = {
+      reviewId: result.review.reviewId,
+      review: result.review,
+      plan,
+      reconciliation,
+      agentPlan: result.review.agentPlan as GovernedReviewAgentRole[],
+      receipts: [],
+      verdict: reconciliation.verdict,
+      round: 1,
+      fix: {
+        action: reconciliation.verdict === 'approved' ? 'complete' : 'stop',
+        reason: reconciliation.verdict === 'approved'
+          ? 'no critical or high findings survive'
+          : 'pull request council review reports findings for the operator',
+        blockingCount: reconciliation.groups.filter((group) =>
+          group.severity === 'critical' || group.severity === 'high').length,
+      },
+      fixBrief: [],
+      summary: `${result.summary} Council: ${reconciliation.summary}`,
+    };
+
+    return this.snapshot({
+      target: 'github-pr',
+      review: result.review,
+      council: councilResult,
+      councilControl: buildReviewCouncilZavorthControlSnapshot(councilResult),
+      collectedFromGit: false,
+      collectedFromGitHub: true,
+      localDiffBytes: 0,
+      heuristicFindingsGenerated: 0,
+      summary: councilResult.summary,
+    });
+  }
+
   private async runCouncilReview(
     input: ZavorthAgentReviewRequest,
     target: ZavorthAgentReviewTarget,
   ): Promise<ZavorthAgentReviewSnapshot> {
-    const directive = resolveCouncilRequest(input);
-    const councilConfig: ReviewCouncilConfig = {
-      ...(input.councilConfig ?? {}),
-      ...(directive.modelHint ? { council: directive.modelHint } : {}),
-    };
-    const councilService = this.councilService || new ReviewCouncilService();
+    const catalog = this.modelCatalog;
+    const councilConfig: ReviewCouncilConfig = input.councilConfig ?? {};
+    const councilService = this.councilService || new ReviewCouncilService({ swarmPlane: this.swarmPlane });
     const councilResult = councilService.run({
       objective: normalizeText(input.objective) || 'Council review of the current workspace changes',
       workspace: normalizeText(input.workspace) || process.cwd(),
@@ -170,8 +259,9 @@ export class ZavorthAgentReviewService {
       files: input.files || [],
       instructions: buildInstructions(input),
       rawFindings: input.rawFindings || [],
+      reviewers: loadReviewerRegistry(process.cwd()),
       councilConfig,
-      councilCatalog: this.modelCatalog,
+      councilCatalog: catalog,
     });
 
     return this.snapshot({
@@ -219,11 +309,11 @@ export class ZavorthAgentReviewService {
         ...council.reviewers.map((reviewer) =>
           `- ${reviewer.label}: ${reviewer.model} [${reviewer.resolution}]${reviewer.blind ? ' blind' : ''}${reviewer.reducedIndependence ? ' reduced-independence' : ''}`),
         ...council.groups.slice(0, 8).map((group) =>
-          `- Group [${group.severity}] ${group.title} (${group.lenses.join(', ')}) x${group.agreementCount}`),
+          `- Group [${group.severity}] ${group.title} (${group.reviewerIds.join(', ')}) x${group.agreementCount}`),
         ...(council.challenges.length > 0
           ? [
             'Challenges:',
-            ...council.challenges.slice(0, 6).map((challenge) => `- ${challenge.lens}: ${challenge.reason} — ${challenge.counterEvidence}`),
+            ...council.challenges.slice(0, 6).map((challenge) => `- ${challenge.reviewerId}: ${challenge.reason} — ${challenge.counterEvidence}`),
           ]
           : []),
         ...(council.notes.length > 0
@@ -617,15 +707,9 @@ function councilFixNextAction(result: ReviewCouncilResult): string {
   return `Council requests fixes for round ${result.round + 1}: ${result.fix.reason}. Apply through the approval gate and re-run the council.`;
 }
 
-function resolveCouncilRequest(input: ZavorthAgentReviewRequest): {
-  requested: boolean;
-  modelHint: string | null;
-} {
+function resolveCouncilRequest(input: ZavorthAgentReviewRequest): { requested: boolean } {
   const directive = parseReviewCouncilDirective(normalizeText(input.objective));
-  return {
-    requested: input.council === true || directive.councilRequested,
-    modelHint: normalizeText(input.councilModel) || directive.modelHint,
-  };
+  return { requested: input.council === true || directive.councilRequested };
 }
 
 function buildProviderModelCatalog(): ReviewCouncilModelCatalog {

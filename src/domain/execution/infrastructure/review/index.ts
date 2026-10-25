@@ -35,11 +35,16 @@ export {
 } from './GovernedReviewZavorthControlPresenter.js';
 export {
   ReviewCouncilService,
-  councilRequestFromText,
 } from './ReviewCouncilService.js';
 export type {
   ReviewCouncilRunRequest,
 } from './ReviewCouncilService.js';
+export type {
+  SwarmScalePlanePort,
+} from './ReviewActionExecutor.js';
+export type {
+  SwarmScalePlanePort as ReviewCouncilSwarmPlanePort,
+} from './ReviewActionExecutor.js';
 export {
   planReviewCouncil,
 } from './ReviewCouncilPlanner.js';
@@ -51,10 +56,28 @@ export {
   REVIEW_COUNCIL_MAX_FIX_ROUNDS,
 } from './ReviewCouncilFixLoop.js';
 export {
-  resolveCouncilModels,
-  parseModelPreference,
-  REVIEW_COUNCIL_LENSES,
+  runCouncilFixLoop,
+} from './ReviewCouncilFixDriver.js';
+export type {
+  ReviewCouncilFixApplier,
+  ReviewCouncilFixDriverResult,
+  ReviewCouncilPatchExecutor,
+} from './ReviewCouncilFixDriver.js';
+export {
+  resolveCouncilAssignments,
 } from './ReviewCouncilModelPolicy.js';
+export {
+  mergeReviewerRegistry,
+  parseReviewerRegistry,
+  loadReviewerRegistry,
+  REVIEW_COUNCIL_DEFAULT_REGISTRY,
+  REVIEW_COUNCIL_PRODUCT_REGISTRY_PATH,
+  REVIEW_COUNCIL_WORKSPACE_REGISTRY_PATH,
+} from './ReviewCouncilRegistry.js';
+export type {
+  ReviewCouncilRegistryFile,
+  ReviewCouncilReviewerDefinition,
+} from './ReviewCouncilRegistry.js';
 export {
   parseReviewCouncilDirective,
 } from './ReviewCouncilDirective.js';
@@ -122,19 +145,16 @@ export type {
   ReviewCouncilFindingGroup,
   ReviewCouncilFixOutcome,
   ReviewCouncilFixRound,
+  ReviewCouncilFixItem,
   ReviewCouncilLens,
   ReviewCouncilModelAssignment,
   ReviewCouncilModelCatalog,
   ReviewCouncilCatalogModel,
   ReviewCouncilCatalogProvider,
-  ReviewCouncilModelPin,
-  ReviewCouncilModelPreference,
-  ReviewCouncilModelPreferenceInput,
   ReviewCouncilModelResolution,
   ReviewCouncilPlan,
   ReviewCouncilReconciliation,
   ReviewCouncilResult,
   ReviewCouncilReviewer,
   ReviewCouncilReviewerReceipt,
-  ReviewCouncilUnavailablePin,
 } from './ReviewCouncilTypes.js';

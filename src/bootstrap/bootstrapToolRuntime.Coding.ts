@@ -1,5 +1,6 @@
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { CodeReviewTool } from '../tools/CodeReviewTool.js';
+import { ReviewCouncilTool } from '../tools/ReviewCouncilTool.js';
 import { ZavorthCodeIntelligenceTool } from '../tools/ZavorthCodeIntelligenceTool.js';
 import { ZavorthLspDiagnosticsTool } from '../tools/ZavorthLspDiagnosticsTool.js';
 import { ZavorthCodebaseGraphTool } from '../tools/ZavorthCodebaseGraphTool.js';
@@ -23,6 +24,7 @@ import { ZavorthBm25SearchTool } from '../tools/ZavorthBm25SearchTool.js';
 
 export function registerCodingTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new CodeReviewTool());
+  toolRegistry.register(new ReviewCouncilTool());
   toolRegistry.register(new ZavorthBm25SearchTool());
   toolRegistry.register(new ZavorthCheckpointTool());
   toolRegistry.register(new ZavorthLspDiagnosticsTool());

@@ -56,6 +56,12 @@ const SUBAGENT_READ_ONLY_TOOL_NAMES: readonly string[] = [
   'get_datetime',
 ];
 
+export type ZavorthLiveSubagentWorkerIdentity = {
+  id: string;
+  label: string;
+  objective: string;
+};
+
 export type ZavorthLiveSubagentWorkerInput = {
   workerId: string;
   runId: string;
@@ -66,6 +72,8 @@ export type ZavorthLiveSubagentWorkerInput = {
   channel: string;
   actorId: string | null;
   profile: ZavorthGovernedSubagentProfile;
+  /** Worker identity declared by the caller; overrides the preset profile in the prompt. */
+  identity?: ZavorthLiveSubagentWorkerIdentity | null;
   providerName?: string | null;
   modelName?: string | null;
   maxOutputChars: number;
@@ -80,6 +88,14 @@ export type ZavorthLiveSubagentBackend = {
   runWorker(input: ZavorthLiveSubagentWorkerInput): Promise<ZavorthSubagentRuntimeWorkerResult>;
 };
 
+export type ZavorthLiveSubagentDynamicRole = {
+  id: string;
+  label: string;
+  objective: string;
+  /** Preset profile that still governs this worker (budget, tools, scope). */
+  profileId?: string | null;
+};
+
 export type ZavorthLiveSubagentExecutionInput = {
   executionMode: ZavorthSubagentRuntimeExecutionMode;
   runId: string;
@@ -90,9 +106,11 @@ export type ZavorthLiveSubagentExecutionInput = {
   channel: string;
   actorId: string | null;
   profiles: ZavorthGovernedSubagentProfile[];
+  /** Worker identities declared by the caller; one worker per role when provided. */
+  dynamicRoles?: ZavorthLiveSubagentDynamicRole[] | null;
   providerName?: string | null;
   modelName?: string | null;
-  /** Per-profile model overrides; a worker without an entry uses the run-level model. */
+  /** Per-worker model overrides keyed by worker id; a worker without an entry uses the run-level model. */
   workerModels?: Array<{ profileId: string; providerName?: string | null; modelName?: string | null }> | null;
   maxWorkers: number;
   maxOutputChars: number;
@@ -139,13 +157,23 @@ export class ZavorthLiveSubagentExecutionService {
   public async executeTeam(input: ZavorthLiveSubagentExecutionInput): Promise<ZavorthLiveSubagentExecutionResult> {
     const startedAt = this.now().toISOString();
     const backend = this.resolveBackend(input.executionMode);
-    const profiles = input.profiles.slice(0, Math.max(1, input.maxWorkers));
     const workerModels = input.workerModels ?? null;
-    const modelFor = (profileId: string) =>
-      workerModels?.find((entry) => entry.profileId === profileId) ?? null;
-    const workerResults = await Promise.all(profiles.map(async (profile) => {
-      const workerId = `subagent-worker:${stableId(input.runId, profile.id)}`;
-      const override = modelFor(profile.id);
+    const modelFor = (workerId: string) =>
+      workerModels?.find((entry) => entry.profileId === workerId) ?? null;
+    const spawn = input.dynamicRoles && input.dynamicRoles.length > 0
+      ? input.dynamicRoles.slice(0, Math.max(1, input.maxWorkers)).map((role) => ({
+        workerId: `subagent-worker:${stableId(input.runId, role.id)}`,
+        profile: input.profiles.find((profile) => profile.id === role.profileId) ?? input.profiles[0],
+        identity: { id: role.id, label: role.label, objective: role.objective },
+      }))
+      : input.profiles.slice(0, Math.max(1, input.maxWorkers)).map((profile) => ({
+        workerId: `subagent-worker:${stableId(input.runId, profile.id)}`,
+        profile,
+        identity: null,
+      }));
+    const workerResults = await Promise.all(spawn.map(async (entry) => {
+      const { workerId, profile, identity } = entry;
+      const override = modelFor(identity?.id ?? profile.id);
       const providerName = override?.providerName || input.providerName || null;
       const modelName = override?.modelName || input.modelName || null;
       try {
@@ -159,6 +187,7 @@ export class ZavorthLiveSubagentExecutionService {
           channel: input.channel,
           actorId: input.actorId,
           profile,
+          identity,
           providerName,
           modelName,
           maxOutputChars: input.maxOutputChars,
@@ -171,14 +200,14 @@ export class ZavorthLiveSubagentExecutionService {
         const completedAt = this.now().toISOString();
         return {
           workerId,
-          roleId: profile.id,
+          roleId: identity?.id ?? profile.id,
           status: 'failed' as const,
           backend: backend.id,
           startedAt,
           completedAt,
           providerName,
           modelName,
-          summary: `Worker ${profile.id} failed before producing a governed answer.`,
+          summary: `Worker ${identity?.id ?? profile.id} failed before producing a governed answer.`,
           output: '',
           error: error instanceof Error ? err.message : String(error),
           receiptId: null,
@@ -233,7 +262,7 @@ export function createDeterministicLiveSubagentBackend(runtime: { now?: () => Da
       ].join('\n');
       return {
         workerId: input.workerId,
-        roleId: input.profile.id,
+        roleId: input.identity?.id ?? input.profile.id,
         status: 'completed',
         backend: 'dry-live-subagent-backend',
         startedAt,
@@ -305,7 +334,7 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
       const summary = `Worker stopped: subagent budget exceeded (${reason}).`;
       return {
         workerId: input.workerId,
-        roleId: input.profile.id,
+        roleId: input.identity?.id ?? input.profile.id,
         status: 'failed',
         backend: this.id,
         startedAt,
@@ -533,7 +562,7 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
     );
     return {
       workerId: input.workerId,
-      roleId: input.profile.id,
+      roleId: input.identity?.id ?? input.profile.id,
       status: 'completed',
       backend: this.id,
       startedAt,
@@ -563,9 +592,11 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
   }
 
   private buildMessages(input: ZavorthLiveSubagentWorkerInput): ChatMessage[] {
+    const label = input.identity?.label ?? input.profile.label;
+    const objective = input.identity?.objective ?? input.profile.objective;
     const system = [
       'You e um subagente vivo do Zavorth, executado pelo runtime LLM governado.',
-      `Papel: ${input.profile.label}. Objetivo: ${input.profile.objective}.`,
+      `Papel: ${label}. Objetivo: ${objective}.`,
       'Respond only within read-only scope: analyze, research, read allowed files, list allowed directories, synthesize, and recommend.',
       'Read-only tools may be available. Use them when helpful, but never request writes, shell, desktop automation, external sending, or secrets.',
       'If the task requires writing, sensitive network, external sending, or a tool outside the read-only allowlist, state which approval/policy is required.',
@@ -660,7 +691,7 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
         runId: input.runId,
         sessionId: input.sessionId,
         workerId: input.workerId,
-        roleId: input.profile.id,
+        roleId: input.identity?.id ?? input.profile.id,
         toolName,
       },
     }, { now: this.now });
@@ -813,7 +844,7 @@ function createLiveWorkerBudget(input: ZavorthLiveSubagentWorkerInput): Subagent
     metadata: {
       source: 'ZavorthLiveSubagentExecutionService',
       workerId: input.workerId,
-      roleId: input.profile.id,
+      roleId: input.identity?.id ?? input.profile.id,
       runId: input.runId,
     },
   });

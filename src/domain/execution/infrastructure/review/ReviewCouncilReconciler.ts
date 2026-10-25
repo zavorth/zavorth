@@ -6,7 +6,6 @@ import type {
   ReviewCouncilChallenge,
   ReviewCouncilDismissedFinding,
   ReviewCouncilFindingGroup,
-  ReviewCouncilLens,
   ReviewCouncilReconciliation,
 } from './ReviewCouncilTypes.js';
 
@@ -20,8 +19,6 @@ const SEVERITY_RANK: Record<GovernedReviewSeverity, number> = {
 
 const AGREEMENT_CONFIDENCE_BOOST = 8;
 const MAX_AGREEMENT_CONFIDENCE_BOOST = 16;
-
-const UNKNOWN_LENS: ReviewCouncilLens | null = null;
 
 function groupKey(finding: GovernedReviewVerifiedFinding): string {
   if (finding.file) {
@@ -50,32 +47,29 @@ function majoritySeverity(severities: GovernedReviewSeverity[]): GovernedReviewS
   return winner;
 }
 
-function lensOf(finding: GovernedReviewVerifiedFinding, lensByRoleId: Record<string, ReviewCouncilLens>): ReviewCouncilLens | null {
-  return lensByRoleId[finding.sourceAgentId] ?? UNKNOWN_LENS;
-}
-
 /**
  * Reconciles verified council findings into one verdict-ready report.
  *
- * Independent lenses flagging the same location merge into one group with
- * raised confidence. A lens that disagrees with the group majority, or a
+ * Independent reviewers flagging the same location merge into one group with
+ * raised confidence. A reviewer that disagrees with the group majority, or a
  * finding the verifier could not confirm, produces a refutation challenge
  * instead of a silent acceptance or dismissal. Findings discarded by
- * verification stay in the report with their reason.
+ * verification stay in the report with their reason. Reviewer ids are data, so
+ * the registry decides how many reviewers exist.
  */
 export function reconcileCouncilFindings(input: {
   findings: GovernedReviewVerifiedFinding[];
-  lensByRoleId: Record<string, ReviewCouncilLens>;
+  reviewerIdByRoleId: Record<string, string>;
   maxDebateRounds?: number;
 }): ReviewCouncilReconciliation {
-  const dismissed: ReviewCouncilDismissedFinding[] = [];
   const maxDebateRounds = input.maxDebateRounds ?? 1;
+  const dismissed: ReviewCouncilDismissedFinding[] = [];
   const considered = input.findings.filter((finding) => {
     if (finding.verification.status === 'discarded') {
       dismissed.push({
         findingId: finding.id,
         title: finding.title,
-        lens: lensOf(finding, input.lensByRoleId),
+        reviewerId: input.reviewerIdByRoleId[finding.sourceAgentId] ?? null,
         reason: finding.verification.reasons.join('; ') || 'verification discarded the finding',
       });
       return false;
@@ -93,36 +87,36 @@ export function reconcileCouncilFindings(input: {
   const challenges: ReviewCouncilChallenge[] = [];
 
   for (const members of grouped.values()) {
-    const lenses = [...new Set(members.map((finding) => lensOf(finding, input.lensByRoleId)).filter((lens): lens is ReviewCouncilLens => lens !== null))];
-    const agreementCount = lenses.length;
+    const reviewerIds = [...new Set(members
+      .map((finding) => input.reviewerIdByRoleId[finding.sourceAgentId] ?? finding.sourceAgentId))];
+    const agreementCount = reviewerIds.length;
     const severity = members.reduce<GovernedReviewSeverity>(
       (worst, finding) => (SEVERITY_RANK[finding.severity] > SEVERITY_RANK[worst] ? finding.severity : worst),
       'info',
     );
     const baseConfidence = Math.max(...members.map((finding) => finding.verification.adjustedConfidence));
     const boost = Math.min(MAX_AGREEMENT_CONFIDENCE_BOOST, (agreementCount - 1) * AGREEMENT_CONFIDENCE_BOOST);
-    const title = members[0].title;
 
     groups.push({
       id: `council-group:${groupKey(members[0])}`,
       file: members[0].file ?? null,
       line: members[0].line ?? null,
-      title,
+      title: members[0].title,
       severity,
       confidence: baseConfidence + boost,
-      lenses,
+      reviewerIds,
       agreementCount,
       findings: members,
     });
 
     const groupSeverity = majoritySeverity(members.map((finding) => finding.severity));
     for (const finding of members) {
-      const lens = lensOf(finding, input.lensByRoleId);
+      const reviewerId = input.reviewerIdByRoleId[finding.sourceAgentId] ?? finding.sourceAgentId;
       if (finding.verification.status === 'needs-human-review') {
         challenges.push({
           findingId: finding.id,
           challengedRoleId: finding.sourceAgentId,
-          lens: lens ?? 'correctness',
+          reviewerId,
           reason: 'verifier-doubt',
           counterEvidence: finding.verification.reasons.join('; ') || 'verification could not confirm the claim',
           challenge: `Verification could not confirm this finding against the real code. Defend with code evidence or retract: ${finding.title}`,
@@ -133,10 +127,10 @@ export function reconcileCouncilFindings(input: {
         challenges.push({
           findingId: finding.id,
           challengedRoleId: finding.sourceAgentId,
-          lens: lens ?? 'correctness',
-          reason: 'cross-lens-conflict',
-          counterEvidence: `Other lenses on ${finding.file ?? 'this change'} rate this ${groupSeverity}; this lens rated it ${finding.severity}`,
-          challenge: `Independent lenses disagree on this location (${groupSeverity} versus ${finding.severity}). Defend your severity with evidence or align: ${finding.title}`,
+          reviewerId,
+          reason: 'cross-reviewer-conflict',
+          counterEvidence: `Other reviewers on ${finding.file ?? 'this change'} rate this ${groupSeverity}; this reviewer rated it ${finding.severity}`,
+          challenge: `Independent reviewers disagree on this location (${groupSeverity} versus ${finding.severity}). Defend your severity with evidence or align: ${finding.title}`,
         });
       }
     }
@@ -165,7 +159,7 @@ export function reconcileCouncilFindings(input: {
     dismissed,
     survivingSeverities,
     verdict,
-    summary,
     maxDebateRounds,
+    summary,
   };
 }

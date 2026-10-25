@@ -17,6 +17,11 @@ import {
   createDefaultDesignExportRendererRegistry,
 } from '../application/services/design-export/DefaultDesignExportRendererRegistry.js';
 import type { DesignExportArtifact } from '../application/contracts/DesignExportContract.js';
+import {
+  buildConnectionCardPayload,
+  findDesignConnection,
+  formatConnectionCardBlock,
+} from '../application/contracts/DesignConnectionCatalog.js';
 
 export const DESIGN_EXPORT_UPLOAD_SERVICES = ['google-slides', 'canva'] as const;
 export type DesignExportUploadService = (typeof DESIGN_EXPORT_UPLOAD_SERVICES)[number];
@@ -195,20 +200,34 @@ export class DesignExportUploadTool extends BaseTool {
   }
 
   private googleSlidesConnectMessage(): string {
+    const definition = findDesignConnection('google-slides');
+    if (!definition) {
+      return 'Google Slides is not available as a connection.';
+    }
+    const card = formatConnectionCardBlock(buildConnectionCardPayload(definition, false));
     return [
       'Google Slides is not connected yet. To connect:',
-      '1. Create a Google Cloud OAuth client (or use an existing one) with the Drive scope and generate an access token for yourself.',
-      `2. Write it to data/runtime/design-export-connectors.json as {"googleSlides": {"accessToken": "YOUR_TOKEN"}}.`,
+      `1. ${definition.tokenHint}`,
+      `2. Write it to data/runtime/design-export-connectors.json as {"googleSlides": {"accessToken": "YOUR_TOKEN"}} - or ask the surface to open the connection card.`,
       '3. Call this tool again; every upload asks for your approval before anything leaves the machine.',
+      '',
+      card,
     ].join('\n');
   }
 
   private canvaConnectMessage(): string {
+    const definition = findDesignConnection('canva');
+    if (!definition) {
+      return 'Canva is not available as a connection.';
+    }
+    const card = formatConnectionCardBlock(buildConnectionCardPayload(definition, false));
     return [
       'Canva is not connected yet. To connect:',
-      '1. Create an app in the Canva developer console (https://www.canva.dev/) and generate an access token.',
-      `2. Write it to data/runtime/design-export-connectors.json as {"canva": {"accessToken": "YOUR_TOKEN"}}.`,
+      `1. ${definition.tokenHint}`,
+      `2. Write it to data/runtime/design-export-connectors.json as {"canva": {"accessToken": "YOUR_TOKEN"}} - or ask the surface to open the connection card.`,
       '3. Call this tool again with the item share link as public_url; Canva imports from a hosted URL.',
+      '',
+      card,
     ].join('\n');
   }
 }

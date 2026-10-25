@@ -74,7 +74,9 @@ export type ZavorthSubagentRuntimeCommandInput = {
   sourceSurface?: 'task' | 'channel' | 'cron' | 'skill' | 'plugin' | 'internal' | string | null;
   providerName?: string | null;
   modelName?: string | null;
-  /** Per-profile model overrides for live workers; a worker without an entry uses the run-level model. */
+  /** Worker identities declared by the caller; one worker per role when provided. */
+  dynamicRoles?: Array<{ id: string; label: string; objective: string; profileId?: string | null }> | null;
+  /** Per-worker model overrides keyed by worker id; a worker without an entry uses the run-level model. */
   workerModels?: Array<{ profileId: string; providerName?: string | null; modelName?: string | null }> | null;
   maxLiveWorkers?: number | null;
   maxToolCalls?: number | null;

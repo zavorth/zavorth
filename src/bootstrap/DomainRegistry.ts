@@ -1,4 +1,4 @@
-import { ArtifactsFacade, type ArtifactsDomainSnapshot } from '../domain/artifacts';
+import { ArtifactsFacade, type ArtifactsDomainSnapshot } from '../domain/workspace/artifacts';
 import { ChannelsFacade, type ChannelsDomainSnapshot } from '../domain/channels';
 import { ExecutionFacade, type ExecutionDomainSnapshot } from '../domain/execution';
 import { GatewayFacade, type GatewayDomainSnapshot } from '../domain/gateway';
@@ -9,7 +9,7 @@ import { PlatformFacade, type PlatformDomainSnapshot } from '../domain/platform'
 import { ProvidersFacade, type ProvidersDomainSnapshot } from '../domain/providers';
 import { SecurityFacade, type SecurityDomainSnapshot } from '../domain/security';
 import { SessionsFacade, type SessionsDomainSnapshot } from '../domain/sessions';
-import { TransportsFacade, type TransportsDomainSnapshot } from '../domain/transports';
+import { TransportsFacade, type TransportsDomainSnapshot } from '../domain/channels/transports';
 
 type DomainRegistryRuntime = {
   now?: () => Date;

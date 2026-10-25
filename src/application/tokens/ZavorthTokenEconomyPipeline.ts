@@ -5,7 +5,7 @@ import type {
   TokenEconomyTurnCompactionOptions,
   TokenEconomyCompactionResult,
   TokenEconomyCumulativeMetrics,
-} from '../../domain/tokens/TokenEconomyContracts.js';
+} from '../../domain/security/TokenEconomyContracts.js';
 import { TokenEfficientOutputFilterService } from '../../services/terminal/TokenEfficientOutputFilterService.js';
 import { ZavorthTokenEconomyCompressor } from '../../domain/providers/infrastructure/llm/ZavorthTokenEconomyCompressor.js';
 import { IntraTurnCompactor } from '../../runtime/agent/IntraTurnCompactor.js';

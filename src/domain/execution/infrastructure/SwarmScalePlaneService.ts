@@ -75,6 +75,9 @@ export type SwarmScaleAgentTask = {
   lane: 'planner' | 'researcher' | 'builder' | 'critic' | 'verifier' | 'synthesizer' | 'operator';
   title: string;
   instruction: string;
+  /** Resolved model for this agent; the runtime default applies when absent. */
+  providerName: string | null;
+  modelName: string | null;
   dependencies: string[];
   status: SwarmScaleAgentStatus;
   attempts: number;
@@ -172,9 +175,20 @@ export type SwarmScaleSnapshot = {
   dynamicConfig: SwarmScaleDynamicConfig;
 };
 
+export type SwarmScaleAgentSpec = {
+  agentId?: string | null;
+  lane?: SwarmScaleAgentTask['lane'];
+  title: string;
+  instruction: string;
+  providerName?: string | null;
+  modelName?: string | null;
+};
+
 export type SwarmScaleLaunchInput = {
   runId?: string | null;
   objective: string;
+  /** Explicit agent roster (for example a review council); overrides planner and heuristic shards. */
+  agents?: SwarmScaleAgentSpec[] | null;
   desiredAgents?: number | null;
   maxAgents?: number | null;
   maxSteps?: number | null;
@@ -454,6 +468,7 @@ export class SwarmScalePlaneService {
       desiredAgents: plannedAgents,
       maxAgents,
       plannerMode,
+      specs: input.agents ?? null,
     });
     const maxSteps = clampInt(input.maxSteps, 1, DEFAULT_MAX_STEPS, Math.max(agents.length, DEFAULT_MAX_STEPS));
     const maxConcurrency = clampInt(input.maxConcurrency, 1, Math.min(MAX_SCALE_AGENTS, maxSteps), Math.min(DEFAULT_MAX_CONCURRENCY, agents.length || 1));
@@ -536,7 +551,20 @@ export class SwarmScalePlaneService {
     desiredAgents: number;
     maxAgents: number;
     plannerMode: SwarmScalePlannerMode;
+    specs?: SwarmScaleAgentSpec[] | null;
   }): Promise<SwarmScaleAgentTask[]> {
+    if (input.specs && input.specs.length > 0) {
+      return input.specs.slice(0, input.maxAgents).map((spec, index) => this.createAgentTask({
+        index,
+        objective: input.objective,
+        lane: spec.lane || 'verifier',
+        title: spec.title,
+        instruction: spec.instruction,
+        agentId: spec.agentId || undefined,
+        providerName: spec.providerName,
+        modelName: spec.modelName,
+      }));
+    }
     if (this.planner) {
       const custom = await this.planner(input);
       return this.normalizePlannerTasks(custom, input);
@@ -644,14 +672,19 @@ export class SwarmScalePlaneService {
     instruction: string;
     dependencies?: string[];
     metadata?: Record<string, unknown>;
+    agentId?: string;
+    providerName?: string | null;
+    modelName?: string | null;
   }): SwarmScaleAgentTask {
-    const agentId = `agent-${String(input.index + 1).padStart(4, '0')}`;
+    const agentId = input.agentId || `agent-${String(input.index + 1).padStart(4, '0')}`;
     return {
       agentId,
       index: input.index,
       lane: input.lane,
       title: input.title,
       instruction: input.instruction,
+      providerName: input.providerName ?? null,
+      modelName: input.modelName ?? null,
       dependencies: input.dependencies || [],
       status: 'queued',
       attempts: 0,
@@ -878,6 +911,8 @@ export class SwarmScalePlaneService {
       },
     ];
     let result = await this.llmRuntime!.chatDetailed(messages, tools, {
+      providerName: task.providerName || undefined,
+      modelName: task.modelName || undefined,
       telemetry: {
         surface: 'swarm-scale-plane',
         runId: snapshot.runId,
@@ -950,6 +985,8 @@ export class SwarmScalePlaneService {
       });
       if (!nextStep) break;
       result = await this.llmRuntime!.chatDetailed(messages, tools, {
+        providerName: task.providerName || undefined,
+        modelName: task.modelName || undefined,
         telemetry: {
           surface: 'swarm-scale-plane',
           runId: snapshot.runId,
@@ -1127,6 +1164,9 @@ export class SwarmScalePlaneService {
   private resolveDesiredAgents(input: SwarmScaleLaunchInput): number {
     if (input.desiredAgents !== undefined && input.desiredAgents !== null) {
       return clampInt(input.desiredAgents, 1, MAX_SCALE_AGENTS, 1);
+    }
+    if (input.agents && input.agents.length > 0) {
+      return input.agents.length;
     }
     return 4;
   }

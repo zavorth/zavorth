@@ -1,5 +1,6 @@
 import * as http from 'http';
 import { createDefaultDesignExportRendererRegistry } from '../../../../domain/ecosystem/application/services/design-export/DefaultDesignExportRendererRegistry.js';
+import { DesignConnectorsService } from '../../../../domain/ecosystem/application/services/design-export/DesignConnectorsService.js';
 import { ZavorthEvalControlPlaneService } from '../../../../observability/ZavorthEvalControlPlaneService.js';
 import { ZavorthEvalHistoryFileService } from '../../../../services/ZavorthEvalHistoryFileService.js';
 import { ZavorthTelemetryLedgerService } from '../../../../services/ZavorthTelemetryLedgerService.js';
@@ -546,6 +547,15 @@ export class WebAppRouteDepsFactoryService {
         markdownText?: string | null;
         snapshotDataUrl?: string | null;
       }) => this.renderDesignExport(input),
+      listDesignConnections: async () => ({ connections: this.designConnectors().list() }),
+      connectDesignExport: async (input: { service: string; token: string }) => {
+        const result = this.designConnectors().connect(input.service, input.token);
+        return result.ok ? { ok: true, connected: true } : { ok: false, issues: result.issues };
+      },
+      disconnectDesignExport: async (input: { service: string }) => {
+        const result = this.designConnectors().disconnect(input.service);
+        return result.ok ? { ok: true, connected: false } : { ok: false, issues: result.issues };
+      },
       abortChat: async (input: {
         sessionId: string;
         requestedBy?: string | null;
@@ -571,6 +581,17 @@ export class WebAppRouteDepsFactoryService {
       heartbeatIntervalMs: 15_000,
     };
   }
+
+  /**
+   * The connectors service is shared per factory so the connect, disconnect
+   * and status methods read and write the same file the upload tool reads.
+   */
+  private designConnectors(): DesignConnectorsService {
+    this.designConnectorsInstance ??= new DesignConnectorsService();
+    return this.designConnectorsInstance;
+  }
+
+  private designConnectorsInstance: DesignConnectorsService | null = null;
 
   /**
    * Bridge for the `design.export` socket method: renders the studio item

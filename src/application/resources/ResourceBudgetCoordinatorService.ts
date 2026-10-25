@@ -17,7 +17,7 @@ import type {
 import {
   ResourceDimensionRegistry,
   globalResourceDimensionRegistry,
-} from '../../domain/resources/ResourceDimensionDescriptor.js';
+} from '../../domain/workspace/ResourceDimensionDescriptor.js';
 import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
 
 export interface ResourceAccessEvaluationInput {

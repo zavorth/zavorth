@@ -45,18 +45,40 @@ export type ReviewAdapterActionResult = {
 
 type Runtime = {
   subagentGateway?: Pick<ZavorthSubagentInvocationGatewayService, 'invoke'> | null;
+  /** Central swarm scale plane; the council escalates through it when available. */
+  swarmPlane?: SwarmScalePlanePort | null;
   actionAdapter?: GovernedReviewExternalActionAdapter | null;
   now?: () => Date;
 };
 
+export type SwarmScalePlanePort = {
+  launch(input: {
+    objective: string;
+    agents: Array<{
+      agentId: string;
+      lane: string;
+      title: string;
+      instruction: string;
+      providerName: string;
+      modelName: string;
+    }>;
+    executionMode?: string | null;
+    allowMutatingTools?: boolean | null;
+    approvalId?: string | null;
+    maxConcurrency?: number | null;
+  }): Promise<unknown>;
+};
+
 export class ReviewActionExecutor {
   private readonly subagentGateway: Pick<ZavorthSubagentInvocationGatewayService, 'invoke'>;
+  private readonly swarmPlane: SwarmScalePlanePort | null;
   private readonly actionAdapter: GovernedReviewExternalActionAdapter;
   private readonly now: () => Date;
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
     this.subagentGateway = runtime.subagentGateway || new ZavorthSubagentInvocationGatewayService();
+    this.swarmPlane = runtime.swarmPlane ?? null;
     this.actionAdapter = runtime.actionAdapter || new DefaultGovernedReviewActionAdapter();
   }
 
@@ -134,6 +156,37 @@ export class ReviewActionExecutor {
     try {
       const mode = normalizeLiveAgentMode(actions.liveAgentMode);
       const primaryModel = review.agentPlan.find((role) => role.model)?.model;
+      if (this.swarmPlane && mode === 'live-llm' && review.agentPlan.length > 0) {
+        const planeResult = await this.swarmPlane.launch({
+          objective: review.objective,
+          agents: review.agentPlan.map((role) => ({
+            agentId: role.id,
+            lane: profileForReviewRole(role),
+            title: role.label,
+            instruction: role.objective,
+            providerName: role.model?.providerId ?? '',
+            modelName: role.model?.modelId ?? '',
+          })),
+          executionMode: 'llm-live',
+          allowMutatingTools: false,
+          approvalId,
+          maxConcurrency: positiveInteger(actions.maxLiveWorkers, Math.min(4, review.agentPlan.length)),
+        });
+        const liveAgentSnapshot = summarizeSwarmPlaneResult(planeResult);
+        return {
+          liveAgentSnapshot,
+          outcome: this.outcome('launch-live-agents', liveAgentSnapshot.status === 'completed' ? 'completed' : 'blocked', true, approvalId, {
+            summary: `Council executed through the swarm scale plane: status=${liveAgentSnapshot.status}.`,
+            metadata: {
+              selectedRunId: liveAgentSnapshot.selectedRunId,
+              workerResults: liveAgentSnapshot.workerResults,
+              failedWorkerResults: liveAgentSnapshot.failedWorkerResults,
+              mode,
+              surface: 'swarm-scale-plane',
+            },
+          }),
+        };
+      }
       const snapshot = await this.subagentGateway.invoke({
         source: 'internal',
         text: buildLiveAgentTask(review),
@@ -143,6 +196,7 @@ export class ReviewActionExecutor {
         roleIds: mapReviewRolesToSubagentProfiles(review),
         providerName: primaryModel?.providerId ?? null,
         modelName: primaryModel?.modelId ?? null,
+        dynamicRoles: buildReviewDynamicRoles(review),
         workerModels: buildReviewWorkerModels(review),
         approvalId,
         live: mode === 'live-llm',
@@ -409,29 +463,37 @@ function profileForReviewRole(role: GovernedReviewAgentRole): string {
 
 /**
  * Per-worker model overrides for the live review team: each reviewer role
- * contributes its resolved model to the subagent profile it maps to, and the
- * first role per profile wins deterministically. Workers then run with their
- * own model through the central LLM runtime instead of one shared model.
+ * contributes its resolved model, keyed by the worker id that role becomes.
+ * Workers then run with their own model through the central LLM runtime
+ * instead of one shared model.
  */
 function buildReviewWorkerModels(
   review: GovernedReviewResult,
 ): Array<{ profileId: string; providerName: string; modelName: string }> {
-  const byProfile = new Map<string, { profileId: string; providerName: string; modelName: string }>();
-  for (const role of review.agentPlan) {
-    if (!role.model) {
-      continue;
-    }
-    const profileId = profileForReviewRole(role);
-    if (byProfile.has(profileId)) {
-      continue;
-    }
-    byProfile.set(profileId, {
-      profileId,
-      providerName: role.model.providerId,
-      modelName: role.model.modelId,
-    });
-  }
-  return [...byProfile.values()];
+  return review.agentPlan
+    .filter((role) => role.model)
+    .map((role) => ({
+      profileId: role.id,
+      providerName: role.model?.providerId ?? '',
+      modelName: role.model?.modelId ?? '',
+    }));
+}
+
+/**
+ * One dynamic worker identity per reviewer role: the worker id, its label,
+ * and its own objective as the prompt. The preset profile is still carried for
+ * governance (budget, read-only tools, scope), but the worker is the reviewer,
+ * not a generic profile.
+ */
+function buildReviewDynamicRoles(
+  review: GovernedReviewResult,
+): Array<{ id: string; label: string; objective: string; profileId: string }> {
+  return review.agentPlan.map((role) => ({
+    id: role.id,
+    label: role.label,
+    objective: role.objective,
+    profileId: profileForReviewRole(role),
+  }));
 }
 
 function buildLiveAgentTask(review: GovernedReviewResult): string {
@@ -448,6 +510,33 @@ function buildLiveAgentTask(review: GovernedReviewResult): string {
     'Boundary: read-only analysis, no workspace mutation, no PR comment, no shell commands.',
     'Return concrete findings with evidence, confidence and recommendation.',
   ].join('\n');
+}
+
+function summarizeSwarmPlaneResult(
+  result: unknown,
+): NonNullable<GovernedReviewExecutionSummary['liveAgentSnapshot']> {
+  const plane = (result ?? {}) as {
+    runId?: unknown;
+    status?: unknown;
+    agents?: unknown;
+  };
+  const agents = Array.isArray(plane.agents) ? plane.agents : [];
+  const completed = agents.filter((agent) => (agent as { status?: unknown }).status === 'completed').length;
+  const failed = agents.filter((agent) => (agent as { status?: unknown }).status === 'failed').length;
+  const status = String(plane.status || (failed > 0 ? 'failed' : 'completed'));
+  return {
+    status,
+    selectedRunId: typeof plane.runId === 'string' ? plane.runId : null,
+    workerResults: completed,
+    failedWorkerResults: failed,
+    liveRuns: agents.length,
+    externalIoPerformed: false,
+    outputPreview: agents
+      .map((agent) => String((agent as { summary?: unknown }).summary ?? ''))
+      .filter(Boolean)
+      .slice(0, 4)
+      .join(' | '),
+  };
 }
 
 function summarizeLiveSnapshot(snapshot: ZavorthSubagentRuntimeSnapshot): NonNullable<GovernedReviewExecutionSummary['liveAgentSnapshot']> {
