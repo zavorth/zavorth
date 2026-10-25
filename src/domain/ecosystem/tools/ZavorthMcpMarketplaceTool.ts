@@ -17,6 +17,7 @@ import { McpManifestWriterService } from '../mcp/McpManifestWriterService.js';
 import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
 import { EnvFileService } from '../../../services/EnvFileService.js';
 import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+import { CompanionServiceTokens } from '../../../bootstrap/companionComposition.js';
 
 /** Structural control surface - satisfied by McpRuntimeService. */
 type McpRuntimeControl = {
@@ -423,6 +424,11 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
 
     const probe = await runtime.healthProbe(serverId);
     lines.push(`  Health: ${JSON.stringify(probe).slice(0, 200)}`);
+
+    // Born-connected vigilance: the companion learns this server just went
+    // live and starts monitoring it automatically - the user never configures
+    // a "vigilance source" in their life.
+    this.notifyConnectorConnected(serverId);
     return lines.join('\n');
   }
 
@@ -498,6 +504,16 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     this.saveInstalled();
 
     return `MCP server "${serverId}" install record refreshed.`;
+  }
+
+  private notifyConnectorConnected(serverId: string): void {
+    try {
+      const token = CompanionServiceTokens.ConnectorVigilanceOnConnect;
+      if (!ServiceRegistry.has(token)) return;
+      (ServiceRegistry.get(token) as (id: string) => void)(serverId);
+    } catch {
+      // vigilance auto-activation is a bonus, never a failure of the install
+    }
   }
 }
 
