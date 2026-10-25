@@ -14,7 +14,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 jest.mock('../../src/services/ProviderConfigService');
 jest.mock('../../src/services/ProviderSecretStore');
 jest.mock('../../src/domain/security/WorkspaceResolver');
-jest.mock('../../src/services/SecurityAuditLogger');
+jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
 
 describe('ZavorthControlCoreRouteService Security Tests (provider secrets)', () => {
   let service: ZavorthControlCoreRouteService;

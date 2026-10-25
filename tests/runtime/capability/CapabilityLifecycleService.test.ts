@@ -1,4 +1,4 @@
-import { CapabilityLifecycleService } from '../../../src/runtime/capability/CapabilityLifecycleService.js';
+import { CapabilityLifecycleService } from '../../../src/shared/runtime/capability/CapabilityLifecycleService.js';
 
 describe('CapabilityLifecycleService (F26.6)', () => {
   const fixedNow = () => new Date('2026-09-21T12:00:00Z');

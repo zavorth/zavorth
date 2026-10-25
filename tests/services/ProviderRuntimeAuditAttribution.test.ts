@@ -6,7 +6,7 @@ import { SecurityAuditLogger } from '../../src/domain/security/application/servi
 
 jest.mock('../../src/services/ProviderRuntimeRouter');
 jest.mock('../../src/services/ProviderRuntimeClientFactory');
-jest.mock('../../src/services/SecurityAuditLogger');
+jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
 
 describe('ProviderRuntimeAuditAttribution', () => {
   let service: ProviderInvocationService;

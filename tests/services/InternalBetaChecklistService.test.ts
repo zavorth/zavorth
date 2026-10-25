@@ -8,7 +8,7 @@ jest.mock('../../src/storage/Database');
 jest.mock('../../src/services/TrustedWorkspaceService');
 jest.mock('../../src/services/AgentWorkspaceConfigService');
 jest.mock('../../src/services/ProviderConfigService');
-jest.mock('../../src/services/SecurityAuditLogger');
+jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
 
 describe('InternalBetaChecklistService Tests', () => {
   let service: InternalBetaChecklistService;
