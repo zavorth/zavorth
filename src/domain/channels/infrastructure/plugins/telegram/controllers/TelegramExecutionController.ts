@@ -8,6 +8,7 @@ import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.j
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
+import { RollbackManager } from '../../../../../../domain/execution/infrastructure/executors/RollbackManager.js';
 import { TelegramExecutionDirectService } from './TelegramExecutionDirectService.js';
 import type { ToolRuntimeService } from '../../../../../../services/tools/ToolRuntimeService.js';
 import { TelegramExecutionArtifactDeliveryService } from './TelegramExecutionArtifactDeliveryService.js';
@@ -147,8 +148,6 @@ export class TelegramExecutionController {
       return;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const RollbackManager = require('../../../../../../gateways/channels/execution/RollbackManager.js').RollbackManager;
     const rollbackManager = new RollbackManager(this.deps.taskManager);
 
     try {

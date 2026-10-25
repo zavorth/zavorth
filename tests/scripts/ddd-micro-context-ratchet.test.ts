@@ -20,6 +20,12 @@ const MERGED_MICRO_CONTEXTS: Record<string, string> = {
   'src/domain/artifacts/': 'src/domain/workspace/artifacts/',
   'src/domain/ai-routing/': 'src/domain/providers/ai-routing/',
   'src/domain/transports/': 'src/domain/channels/transports/',
+  'src/domain/validation/': 'src/contracts/',
+  'src/domain/skills/': 'src/domain/ecosystem/skills/',
+  'src/domain/interaction/': 'src/domain/surface/interaction/',
+  'src/domain/companion/': 'src/domain/channels/companion/',
+  'src/domain/discovery/': 'src/domain/external-agents/discovery/',
+  'src/domain/platform/': 'src/domain/platform-ecosystem/platform/',
 };
 
 describe('DDD consolidation: no orphaned micro-contexts', () => {
@@ -44,7 +50,13 @@ describe('DDD consolidation: no orphaned micro-contexts', () => {
       'src/domain/security/TokenEconomyContracts.ts',
       'src/domain/sessions/DurableProgressCard.ts',
       'src/domain/providers/ai-routing/PromptCachePrefixOptimizerService.ts',
-      'src/domain/channels/transports/TransportsFacade.ts',
+      'src/domain/channels/TransportsFacade.ts',
+      'src/contracts/controlSchemas.ts',
+      'src/domain/ecosystem/skills/application/PromoteSkillUseCase.ts',
+      'src/domain/surface/interaction/InquirySurfaceDecisionPort.ts',
+      'src/domain/channels/companion/contracts/CompanionBoardContracts.ts',
+      'src/domain/external-agents/discovery/CandidateDiscoveryBatch.ts',
+      'src/domain/platform-ecosystem/platform/PlatformFacade.ts',
     ];
     const violations: string[] = [];
     for (const file of expectedFiles) {

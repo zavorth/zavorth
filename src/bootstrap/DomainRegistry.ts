@@ -9,7 +9,7 @@ import { PlatformFacade, type PlatformDomainSnapshot } from '../domain/platform'
 import { ProvidersFacade, type ProvidersDomainSnapshot } from '../domain/providers';
 import { SecurityFacade, type SecurityDomainSnapshot } from '../domain/security';
 import { SessionsFacade, type SessionsDomainSnapshot } from '../domain/sessions';
-import { TransportsFacade, type TransportsDomainSnapshot } from '../domain/channels/transports';
+import { TransportsFacade, type TransportsDomainSnapshot } from '../domain/channels/TransportsFacade.js';
 
 type DomainRegistryRuntime = {
   now?: () => Date;

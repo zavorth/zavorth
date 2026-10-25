@@ -14,9 +14,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import BetterSqlite3 from 'better-sqlite3';
-import type { DiscoverySourceKind } from '../../domain/discovery/DiscoverySourceKind.js';
-import { isDiscoverySourceKind } from '../../domain/discovery/DiscoverySourceKind.js';
-import { isDiscoveredAgentFingerprint } from '../../domain/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoverySourceKind } from '../../domain/external-agents/discovery/DiscoverySourceKind.js';
+import { isDiscoverySourceKind } from '../../domain/external-agents/discovery/DiscoverySourceKind.js';
+import { isDiscoveredAgentFingerprint } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
 import { logger } from '../../logger.js';
 
 /** Default cache TTL: 24 hours. */

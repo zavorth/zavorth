@@ -10,4 +10,4 @@ export * from './presentation/shared-surface/factory/SharedSurfaceCommandService
 export * from './presentation/SurfaceDomainPresenter';
 
 // Absorbed from domain/interaction (M10.7 fold)
-export * from './domain/interaction/index.js';
+export * from './domain/surface/interaction/index.js';

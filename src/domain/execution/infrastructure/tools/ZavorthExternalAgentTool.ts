@@ -6,8 +6,8 @@
  */
 
 import { BaseTool } from '../../../ecosystem/tools/BaseTool.js';
-import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
+import type { ToolDefinition } from '../../../../../providers/ILlmProvider.js';
+import { ZavorthExternalAgentGatewayService } from '../../../../../services/ZavorthExternalAgentGatewayService.js';
 
 export interface ZavorthExternalAgentToolOptions {
   readonly gateway?: ZavorthExternalAgentGatewayService | null;

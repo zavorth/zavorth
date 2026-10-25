@@ -1,1 +1,1 @@
-export * from '../providers/domain/PromptCachePrefixOptimizerService.js';
+export * from '../domain/PromptCachePrefixOptimizerService.js';

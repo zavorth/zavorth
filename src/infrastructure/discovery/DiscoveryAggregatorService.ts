@@ -1,14 +1,14 @@
-import type { DiscoverySource } from '../../domain/discovery/DiscoverySource.js';
-import type { DiscoveryCollectionResult } from '../../domain/discovery/DiscoverySource.js';
-import { collectFromDiscoverySource } from '../../domain/discovery/DiscoverySource.js';
-import type { DiscoverySourceKind } from '../../domain/discovery/DiscoverySourceKind.js';
-import type { DiscoveredAgentCandidate } from '../../domain/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoverySource } from '../../domain/external-agents/discovery/DiscoverySource.js';
+import type { DiscoveryCollectionResult } from '../../domain/external-agents/discovery/DiscoverySource.js';
+import { collectFromDiscoverySource } from '../../domain/external-agents/discovery/DiscoverySource.js';
+import type { DiscoverySourceKind } from '../../domain/external-agents/discovery/DiscoverySourceKind.js';
+import type { DiscoveredAgentCandidate } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
 import {
   dedupeDiscoveredAgentCandidates,
   parseDiscoveredAgentCandidate,
-} from '../../domain/discovery/DiscoveredAgentCandidate.js';
-import type { CandidateDiscoveryBatch } from '../../domain/discovery/CandidateDiscoveryBatch.js';
-import { buildCandidateDiscoveryBatch } from '../../domain/discovery/CandidateDiscoveryBatch.js';
+} from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
+import type { CandidateDiscoveryBatch } from '../../domain/external-agents/discovery/CandidateDiscoveryBatch.js';
+import { buildCandidateDiscoveryBatch } from '../../domain/external-agents/discovery/CandidateDiscoveryBatch.js';
 import type { ExternalAgentDiscoveryCacheStore } from './ExternalAgentDiscoveryCacheStore.js';
 
 export const DEFAULT_DISCOVERY_SOURCE_TIMEOUT_MS = 15_000;

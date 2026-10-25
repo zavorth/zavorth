@@ -2,7 +2,7 @@ import type {
   CompanionApprovalReceipt,
   CompanionApprovalRequest,
   ICompanionApprovalPort,
-} from '../../../domain/companion/contracts/CompanionVigilanceContracts.js';
+} from '../../../domain/channels/companion/contracts/CompanionVigilanceContracts.js';
 
 /** Structural ledger — satisfied by the canonical ZavorthProactivePermissionService. */
 type PermissionLedgerLike = {

@@ -12,7 +12,7 @@ import { config } from '../config/index.js';
 import { logger } from '../logger.js';
 import { TrustedWorkspaceService } from './TrustedWorkspaceService.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
-import * as schemas from '../domain/validation/controlSchemas.js';
+import * as schemas from '../contracts/controlSchemas.js';
 
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
 

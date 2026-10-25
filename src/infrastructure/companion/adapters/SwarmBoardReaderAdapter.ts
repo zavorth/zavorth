@@ -5,7 +5,7 @@ import type {
   CompanionBoardRunView,
   CompanionBoardTaskDetail,
   ICompanionBoardReader,
-} from '../../../domain/companion/contracts/CompanionBoardContracts.js';
+} from '../../../domain/channels/companion/contracts/CompanionBoardContracts.js';
 
 /** Structural view of a real swarm snapshot - satisfied by SwarmScaleSnapshot. */
 type SwarmSnapshotLike = {

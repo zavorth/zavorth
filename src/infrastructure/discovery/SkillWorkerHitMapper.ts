@@ -1,6 +1,6 @@
-import type { DiscoveredAgentCandidate } from '../../domain/discovery/DiscoveredAgentCandidate.js';
-import { computeDiscoveredAgentFingerprint } from '../../domain/discovery/DiscoveredAgentCandidate.js';
-import type { DiscoverySourceKind } from '../../domain/discovery/DiscoverySourceKind.js';
+import type { DiscoveredAgentCandidate } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
+import { computeDiscoveredAgentFingerprint } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoverySourceKind } from '../../domain/external-agents/discovery/DiscoverySourceKind.js';
 import type { WorkerDiscoveryHit } from '../../services/SkillWorkerDiscoveryService.js';
 
 /**

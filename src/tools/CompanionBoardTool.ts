@@ -7,8 +7,8 @@ import {
   CompanionBoardError,
   type CompanionBoardRunView,
   type CompanionTaskReview,
-} from '../domain/companion/contracts/CompanionBoardContracts.js';
-import { CompanionBoardService } from '../domain/companion/application/services/CompanionBoardService.js';
+} from '../domain/channels/companion/contracts/CompanionBoardContracts.js';
+import { CompanionBoardService } from '../domain/channels/companion/application/services/CompanionBoardService.js';
 
 export const companionBoardSchema = z
   .object({

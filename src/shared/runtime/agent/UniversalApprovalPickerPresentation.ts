@@ -25,7 +25,7 @@ import {
   type ProjectedSurfaceMessage,
 } from '../../../domain/surface/application/surface-projection/index.js';
 import { inquiryToSemanticCard } from '../../../domain/surface/application/surface-projection/projectInquiryPrompt.js';
-import type { InquiryPromptEntity } from '../../../domain/interaction/index.js';
+import type { InquiryPromptEntity } from '../../../domain/surface/interaction/index.js';
 import type {
   UniversalApprovalIntentCandidate,
   UniversalApprovalIntentDecisionResult,

@@ -14,7 +14,7 @@ import {
 } from './SemanticControlContract.js';
 import { projectSemanticCard, type ProjectedSurfaceMessage } from './projectSemanticCard.js';
 import { resolveSurfaceProfileForChannel } from '../surface-affordance/index.js';
-import type { DurableProgressCard, ProgressCardStatus } from '../../../progress/DurableProgressCard.js';
+import type { DurableProgressCard, ProgressCardStatus } from '../../../execution/domain/DurableProgressCard.js';
 
 const STATUS_TONE: Record<ProgressCardStatus, SemanticCard['tone']> = {
   running: 'info',

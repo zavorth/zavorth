@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { DiscoveryCollectionResult, DiscoverySource } from '../../domain/discovery/DiscoverySource.js';
-import type { DiscoveredAgentCandidate } from '../../domain/discovery/DiscoveredAgentCandidate.js';
-import { parseDiscoveredAgentCandidate } from '../../domain/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveryCollectionResult, DiscoverySource } from '../../domain/external-agents/discovery/DiscoverySource.js';
+import type { DiscoveredAgentCandidate } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
+import { parseDiscoveredAgentCandidate } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
 
 export interface FederatedRegistryDiscoverySourceRuntime {
   readonly projectRoot?: string;

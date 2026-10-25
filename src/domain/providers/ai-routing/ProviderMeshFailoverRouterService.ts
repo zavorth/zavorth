@@ -1,1 +1,1 @@
-export * from '../providers/domain/ProviderMeshFailoverRouterService.js';
+export * from '../domain/ProviderMeshFailoverRouterService.js';

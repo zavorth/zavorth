@@ -1,9 +1,9 @@
 import type { SemanticRelationRule } from '../domain/memory/domain/SemanticFactPorts.js';
 import type { ProviderCapabilityManifestPort } from '../domain/providers/domain/CapabilityPorts.js';
-import type { SkillTestRunnerPort } from '../domain/skills/domain/SkillAuditPorts.js';
+import type { SkillTestRunnerPort } from '../domain/ecosystem/skills/domain/SkillAuditPorts.js';
 import { ConsolidateFactsUseCase } from '../domain/memory/application/ConsolidateFactsUseCase.js';
 import { ReflectIrreversibleUseCase } from '../autonomy/application/ReflectIrreversibleUseCase.js';
-import { PromoteSkillUseCase } from '../domain/skills/application/PromoteSkillUseCase.js';
+import { PromoteSkillUseCase } from '../domain/ecosystem/skills/application/PromoteSkillUseCase.js';
 import { ResolveCapabilityUseCase } from '../domain/providers/application/ResolveCapabilityUseCase.js';
 import {
   ProviderNativeCapabilityMatrixService,

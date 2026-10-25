@@ -8,12 +8,12 @@
  * vendor, there is one adapter that resolves through the gateway registry.
  */
 
-import type { ExecutionRequest, ExecutionResult } from '../../../contracts/ExecutionContract.js';
-import type { IExecutor } from '../../../contracts/IExecutor.js';
+import type { ExecutionRequest, ExecutionResult } from '../../../../contracts/runtime/ExecutionContract.js';
+import type { IExecutor } from '../../../../contracts/core/IExecutor.js';
 import type {
   ZavorthExternalAgentGatewayService,
   ZavorthExternalAgentInvokeInput,
-} from '../../../services/ZavorthExternalAgentGatewayService.js';
+} from '../../../../services/ZavorthExternalAgentGatewayService.js';
 
 export interface ExternalAgentGatewayExecutorAdapterOptions {
   readonly profileId: string;

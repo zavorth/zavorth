@@ -14,7 +14,7 @@ import { logger } from '../../../logger.js';
 import {
   DurableProgressCardZod,
   type DurableProgressCard,
-} from '../../../domain/progress/DurableProgressCard.js';
+} from '../../../domain/sessions/DurableProgressCard.js';
 
 export interface DurableProgressCardSqliteStoreOptions {
   readonly db?: SQLiteDatabase;

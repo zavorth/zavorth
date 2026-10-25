@@ -1,7 +1,7 @@
 import type {
   CompanionLlmMessage,
   ICompanionLlmPort,
-} from '../../../domain/companion/contracts/CompanionVigilanceContracts.js';
+} from '../../../domain/channels/companion/contracts/CompanionVigilanceContracts.js';
 
 type RuntimeLlmLike = {
   chat(

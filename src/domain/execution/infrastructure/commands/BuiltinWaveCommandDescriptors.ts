@@ -10,7 +10,7 @@ import { TerminalDiffViewerComponent } from '../../../../presentation/cli/compon
 import { SkillLifecycleCuratorService } from '../../../../services/skills/SkillLifecycleCuratorService.js';
 import { ToolRuntimeCodeModeEngine } from '../../infrastructure/ToolRuntimeCodeModeEngine.js';
 import { CommandSecurityStaticScannerService } from '../../../security/domain/services/CommandSecurityStaticScannerService.js';
-import { PromptCachePrefixOptimizerService } from '../../../ai-routing/PromptCachePrefixOptimizerService.js';
+import { PromptCachePrefixOptimizerService } from '../../../providers/domain/PromptCachePrefixOptimizerService.js';
 import { ZavorthCliPostureCommand, type ZavorthCliPostureOptions } from '../../../../cli/commands/ZavorthCliPostureCommand.js';
 import { ZavorthCliAgentOnboardingCommand, type ZavorthCliAgentOnboardingOptions } from '../../../../cli/commands/ZavorthCliAgentOnboardingCommand.js';
 import { defaultRedeemCommandDescriptor } from './builtin/RedeemCommandDescriptor.js';

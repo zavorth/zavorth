@@ -15,8 +15,8 @@ import type {
   AdapterAnalysisInput,
   AdapterAnalysisOutput,
   MediaAnalysisProviderEvidence,
-} from '../../../contracts/MediaUnderstandingContract.js';
-import type { ILlmProvider, ChatMessage } from '../../../providers/ILlmProvider.js';
+} from '../../contracts/core/MediaUnderstandingContract.js';
+import type { ILlmProvider, ChatMessage } from '../../providers/ILlmProvider.js';
 
 const ANALYSIS_PROMPTS: Record<string, string> = {
   describe: 'Describe this media in detail. Include what you see, the setting, colors, mood, and any notable elements.',

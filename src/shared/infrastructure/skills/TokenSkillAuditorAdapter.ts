@@ -2,7 +2,7 @@ import type {
   SkillAuditResult,
   SkillAuditorPort,
   SkillRegistryPort,
-} from '../../../domain/skills/domain/SkillAuditPorts.js';
+} from '../../../domain/ecosystem/skills/domain/SkillAuditPorts.js';
 
 export type TokenAuditRule = {
   id: string;

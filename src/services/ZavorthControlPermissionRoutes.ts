@@ -1,5 +1,5 @@
 import * as http from 'http';
-import * as schemas from '../domain/validation/controlSchemas.js';
+import * as schemas from '../contracts/controlSchemas.js';
 
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
 

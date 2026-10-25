@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { IVigilanceSource, VigilanceSignal } from '../../../domain/companion/contracts/CompanionVigilanceContracts.js';
-import type { VigilanceSourceManifestEntry } from '../../../domain/companion/infrastructure/McpVigilanceManifest.js';
+import type { IVigilanceSource, VigilanceSignal } from '../../../domain/channels/companion/contracts/CompanionVigilanceContracts.js';
+import type { VigilanceSourceManifestEntry } from '../../../domain/channels/companion/infrastructure/McpVigilanceManifest.js';
 
 /** Structural call surface - satisfied by McpRuntimeService.callTool. */
 export type McpToolCaller = {

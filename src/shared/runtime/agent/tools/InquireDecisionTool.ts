@@ -14,7 +14,7 @@ import {
   InquiryPromptEntityZod,
   type InquiryDecisionResult,
   type InquiryPromptEntity,
-} from '../../../../domain/interaction/index.js';
+} from '../../../../domain/surface/interaction/index.js';
 import type { ToolDefinition } from '../../../../providers/ILlmProvider.js';
 import {
   InteractiveInquiryCoordinator,

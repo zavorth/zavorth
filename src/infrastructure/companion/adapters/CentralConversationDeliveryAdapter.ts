@@ -4,7 +4,7 @@ import path from 'node:path';
 import type {
   CompanionBriefResult,
   ICompanionBriefDeliveryPort,
-} from '../../../domain/companion/contracts/CompanionBriefContracts.js';
+} from '../../../domain/channels/companion/contracts/CompanionBriefContracts.js';
 
 /** Structural gateway view - satisfied by the channel plugin gateways. */
 type OutboxGatewayLike = {

@@ -13,7 +13,7 @@ import {
   type InquiryDecisionResult,
   type InquiryOption,
   type InquiryPromptEntity,
-} from '../../domain/interaction/index.js';
+} from '../../domain/surface/interaction/index.js';
 import { InquiryLeaseBridge, type InquiryLeaseOutcome } from './InquiryLeaseBridge.js';
 
 export interface InteractiveInquiryCoordinatorDeps {

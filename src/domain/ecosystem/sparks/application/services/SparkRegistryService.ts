@@ -6,7 +6,7 @@ import type {
   CreateSparkInput,
   UpdateSparkInput,
 } from '../../contracts/SparkContracts.js';
-import type { AgentPeerDescriptor } from '../../../ecosystem/application/contracts/AgentSwarmMeshContract.js';
+import type { AgentPeerDescriptor } from '../../../application/contracts/AgentSwarmMeshContract.js';
 
 export interface SparkRegistryServiceOptions {
   readonly storageRoot?: string;

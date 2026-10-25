@@ -1,1 +1,1 @@
-export * from '../../domain/channels/infrastructure/plugins/ChannelBoundaryPayload.js';
+export * from '../../domain/channels/infrastructure/gateway/ChannelBoundaryPayload.js';

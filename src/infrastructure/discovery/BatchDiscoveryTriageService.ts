@@ -1,10 +1,10 @@
-import type { CandidateDiscoveryBatch } from '../../domain/discovery/CandidateDiscoveryBatch.js';
-import type { DiscoveredAgentCandidate } from '../../domain/discovery/DiscoveredAgentCandidate.js';
+import type { CandidateDiscoveryBatch } from '../../domain/external-agents/discovery/CandidateDiscoveryBatch.js';
+import type { DiscoveredAgentCandidate } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
 import type {
   DiscoveryTriageAssessment,
   DiscoveryTriageVerdict,
-} from '../../domain/discovery/DiscoveryTriage.js';
-import { parseDiscoveryTriageResponse } from '../../domain/discovery/DiscoveryTriage.js';
+} from '../../domain/external-agents/discovery/DiscoveryTriage.js';
+import { parseDiscoveryTriageResponse } from '../../domain/external-agents/discovery/DiscoveryTriage.js';
 
 /**
  * Minimal chat surface for the triage call — mirror of the house

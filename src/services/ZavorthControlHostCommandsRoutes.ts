@@ -6,7 +6,7 @@ import { HostCommandPayloadCache } from './HostCommandPayloadCache.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 import { HostPowerModeService } from './HostPowerModeService.js';
 import { HostCommandRunnerService } from './HostCommandRunnerService.js';
-import * as schemas from '../domain/validation/controlSchemas.js';
+import * as schemas from '../contracts/controlSchemas.js';
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
 import { asErrorLike } from '../utils/errorLike';
 type HostCommandProposalRow = {

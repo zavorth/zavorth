@@ -81,7 +81,7 @@ export class ReviewCouncilTool extends BaseTool {
     required: ['request'],
   };
 
-  private readonly service: { run: (input: Record<string, unknown>) => ReviewCouncilResult };
+  private readonly service: { run: (input: Record<string, unknown>) => ReviewCouncilResult } | null;
   private readonly catalog: ReviewCouncilModelCatalog;
 
   constructor(runtime: {
@@ -100,7 +100,30 @@ export class ReviewCouncilTool extends BaseTool {
         })),
       })),
     };
-    this.service = runtime.service ?? new ReviewCouncilService({ swarmPlane: runtime.swarmPlane ?? null });
+    this.service = runtime.service
+      ?? (runtime.swarmPlane ? new ReviewCouncilService({ swarmPlane: runtime.swarmPlane }) : null);
+  }
+
+  /**
+   * Resolves the default council service with the central swarm plane from the
+   * runtime composition root, so the agent loop escalates through the plane
+   * without any caller wiring the port explicitly.
+   */
+  private async resolveDefaultService(): Promise<{ run: (input: Record<string, unknown>) => ReviewCouncilResult }> {
+    let swarmPlane: ReviewCouncilSwarmPlanePort | null = null;
+    try {
+      const { getRuntimeCompositionRoot } = await import('../../../runtime/agent/RuntimeCompositionRoot.js');
+      const { SwarmScalePlaneService } = await import('../SwarmScalePlaneService.js');
+      const plane = new SwarmScalePlaneService({
+        llmRuntime: getRuntimeCompositionRoot('tool').getLlmRuntimeService(),
+        persistState: false,
+        stateFilePath: null,
+      });
+      swarmPlane = plane;
+    } catch (error: unknown) {
+      logger.warn('[ReviewCouncil] swarm plane unavailable; using the governed subagent gateway', error);
+    }
+    return new ReviewCouncilService({ swarmPlane });
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
@@ -125,7 +148,8 @@ export class ReviewCouncilTool extends BaseTool {
         }
       }
 
-      const result = this.service.run({
+      const service = this.service ?? await this.resolveDefaultService();
+      const result = service.run({
         objective: request,
         reviewers: loadReviewerRegistry(process.cwd()),
         councilConfig: { resolvedModels: confirmed },

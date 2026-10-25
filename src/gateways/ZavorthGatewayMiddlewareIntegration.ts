@@ -31,7 +31,7 @@ export function getGatewayMiddleware(): ZavorthChannelMessageMiddleware {
  * How to integrate into BotGatewayMessageProcessing.ts:
  *
  * 1. Import the middleware:
- *    import { getGatewayMiddleware } from '../../ZavorthGatewayMiddlewareIntegration.js';
+ *    import { getGatewayMiddleware } from './ZavorthGatewayMiddlewareIntegration.js';
  *
  * 2. In tryHandleNaturalConversationThroughAgentGateway, add before the agent call:
  *
@@ -57,7 +57,7 @@ export function getGatewayMiddleware(): ZavorthChannelMessageMiddleware {
  * How to integrate into WhatsAppChannelAdapter.ts:
  *
  * 1. Import the middleware:
- *    import { getGatewayMiddleware } from '../../ZavorthGatewayMiddlewareIntegration.js';
+ *    import { getGatewayMiddleware } from './ZavorthGatewayMiddlewareIntegration.js';
  *
  * 2. In onMessageReceived, after validation and before eventBus.emit:
  *
@@ -85,7 +85,7 @@ export function getGatewayMiddleware(): ZavorthChannelMessageMiddleware {
  * How to integrate into Discord gateway:
  *
  * 1. Import the middleware:
- *    import { getGatewayMiddleware } from '../../ZavorthGatewayMiddlewareIntegration.js';
+ *    import { getGatewayMiddleware } from './ZavorthGatewayMiddlewareIntegration.js';
  *
  * 2. In message handler:
  *

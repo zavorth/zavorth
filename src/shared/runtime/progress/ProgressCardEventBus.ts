@@ -8,7 +8,7 @@
  */
 
 import { logger } from '../../../logger.js';
-import type { ProgressCardEvent } from '../../../domain/progress/DurableProgressCard.js';
+import type { ProgressCardEvent } from '../../../domain/sessions/DurableProgressCard.js';
 
 export type ProgressCardEventListener = (event: ProgressCardEvent) => void;
 

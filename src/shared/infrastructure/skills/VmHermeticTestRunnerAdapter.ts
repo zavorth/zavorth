@@ -1,6 +1,6 @@
 import * as vm from 'node:vm';
 import ts from 'typescript';
-import type { SkillTestRunnerPort } from '../../../domain/skills/domain/SkillAuditPorts.js';
+import type { SkillTestRunnerPort } from '../../../domain/ecosystem/skills/domain/SkillAuditPorts.js';
 
 /**
  * Hermetic in-memory Node VM runner for compiled CommonJS skill code.

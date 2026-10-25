@@ -4,7 +4,7 @@ import * as http from 'http';
 import path from 'path';
 import { Database } from '../storage/Database.js';
 
-import * as schemas from '../domain/validation/controlSchemas.js';
+import * as schemas from '../contracts/controlSchemas.js';
 
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
 import { HostCommandApprovalService } from '../domain/governance/infrastructure/approvals/HostCommandApprovalService.js';

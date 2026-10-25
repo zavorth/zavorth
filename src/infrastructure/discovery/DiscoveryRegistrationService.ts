@@ -1,4 +1,4 @@
-import type { DiscoveredAgentCandidate } from '../../domain/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveredAgentCandidate } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
 import type { ZavorthExternalAgentGatewayService } from '../../services/ZavorthExternalAgentGatewayService.js';
 import { ZavorthExternalAgentGatewayService as DefaultGateway } from '../../services/ZavorthExternalAgentGatewayService.js';
 import type { ZavorthExternalAgentRegisterInput } from '../../services/ZavorthExternalAgentGatewayService.js';

@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import type { DiscoveryCollectionResult, DiscoverySource } from '../../domain/discovery/DiscoverySource.js';
-import type { DiscoveredAgentCandidate } from '../../domain/discovery/DiscoveredAgentCandidate.js';
-import { computeDiscoveredAgentFingerprint } from '../../domain/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveryCollectionResult, DiscoverySource } from '../../domain/external-agents/discovery/DiscoverySource.js';
+import type { DiscoveredAgentCandidate } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
+import { computeDiscoveredAgentFingerprint } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
 
 export interface RunningProcessRecord {
   readonly pid: string;

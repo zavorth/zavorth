@@ -4,8 +4,8 @@ import {
   designExportSnapshotDataUrlSchema,
   type DesignExportRequest,
 } from '../../../../../../../domain/ecosystem/application/contracts/DesignExportContract.js';
-import type { CanvasDocument, CanvasNode } from '../../../../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
-import { createDefaultDesignExportRendererRegistry } from '../../../../../../../domain/ecosystem/application/services/design-export/DefaultDesignExportRendererRegistry.js';
+import type { CanvasDocument, CanvasNode } from '../../../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
+import { createDefaultDesignExportRendererRegistry } from '../../../../../../domain/ecosystem/application/services/design-export/DefaultDesignExportRendererRegistry.js';
 
 export const runtime = 'nodejs';
 

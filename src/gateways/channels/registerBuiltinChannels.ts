@@ -1,1 +1,1 @@
-export * from '../../domain/channels/infrastructure/plugins/channelDescriptorCatalog.js';
+export * from '../../domain/channels/infrastructure/gateway/channelDescriptorCatalog.js';

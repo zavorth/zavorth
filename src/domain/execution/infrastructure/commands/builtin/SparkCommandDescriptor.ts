@@ -6,8 +6,8 @@ import type {
 import {
   SparkRegistryService,
   type SparkRegistryServiceOptions,
-} from '../../../../sparks/application/services/SparkRegistryService.js';
-import type { SparkDefinition } from '../../../../sparks/contracts/SparkContracts.js';
+} from '../../../../ecosystem/sparks/application/services/SparkRegistryService.js';
+import type { SparkDefinition } from '../../../../ecosystem/sparks/contracts/SparkContracts.js';
 
 export interface SparkCommandArgs {
   readonly action?: 'list' | 'info' | 'create' | 'toggle' | 'delete' | 'run';

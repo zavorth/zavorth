@@ -1,4 +1,6 @@
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import { MultiAgentPipeline } from '../../../telegram/pipeline/MultiAgentPipeline.js';
+import { Monitor } from '../../../../../../monitoring/Monitor.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { DeepSearchService } from '../../../../../../services/DeepSearchService.js';
 import { FileDeliveryService } from '../../../../../../services/FileDeliveryService.js';
@@ -464,15 +466,13 @@ export function initializeBotGatewayControllers(
     truncateForTelegram,
   });
   gateway.pipelineController = new TelegramPipelineController(
-    () =>
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      new (require('../../../telegram/pipeline/MultiAgentPipeline.js').MultiAgentPipeline)(
-        gateway.executionGateway,
-        {
-          taskManager,
-          workflowRuns: workflowRunService,
-        },
-      ),
+    () => new MultiAgentPipeline(
+      gateway.executionGateway,
+      {
+        taskManager,
+        workflowRuns: workflowRunService,
+      },
+    ),
     getDefaultWorkspace,
   );
   gateway.fileDeliveryController = new TelegramFileDeliveryController(
@@ -501,9 +501,7 @@ export function initializeBotGatewayControllers(
     permissionService: gateway.permissionService,
     isOperatorModeEnabled: () => gateway.operatorModeService.isEnabled(),
     getHealthStats: () => {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const MonitorModule = require('../../../../../../gateways/channels/monitoring/Monitor.js').Monitor;
-      const monitor = new MonitorModule(logRepo);
+      const monitor = new Monitor(logRepo);
       return monitor.getHealthStats();
     },
     formatSystemStatusReply: gateway.opsController.formatSystemStatusReply.bind(

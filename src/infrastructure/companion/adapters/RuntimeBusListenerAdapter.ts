@@ -1,5 +1,5 @@
 import { logger } from '../../../logger.js';
-import type { CompanionBusListenerPort } from '../../../domain/companion/contracts/CompanionBriefContracts.js';
+import type { CompanionBusListenerPort } from '../../../domain/channels/companion/contracts/CompanionBriefContracts.js';
 
 type BusSubscribeLike = {
   subscribe(listener: (type: string, payload?: Record<string, unknown>) => void | Promise<void>): () => void;

@@ -4,7 +4,7 @@ import type {
   CompanionSwarmRunStatus,
   CompanionSwarmAgentStatus,
   ICompanionSwarmPlanePort,
-} from '../../../domain/companion/contracts/ConversationCoordinatorContracts.js';
+} from '../../../domain/channels/companion/contracts/ConversationCoordinatorContracts.js';
 
 /** Structural view of a real swarm snapshot — satisfied by SwarmScaleSnapshot. */
 type SwarmSnapshotLike = {

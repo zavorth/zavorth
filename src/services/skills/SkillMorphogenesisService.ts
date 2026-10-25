@@ -20,8 +20,8 @@ import {
 } from '../agent-smartness/AgentSmartnessService.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
-import { PromoteSkillUseCase } from '../../domain/skills/application/PromoteSkillUseCase.js';
-import type { SkillTestRunnerPort } from '../../domain/skills/domain/SkillAuditPorts.js';
+import { PromoteSkillUseCase } from '../../domain/ecosystem/skills/application/PromoteSkillUseCase.js';
+import type { SkillTestRunnerPort } from '../../domain/ecosystem/skills/domain/SkillAuditPorts.js';
 import { MorphogenesisAuditorAdapter } from '../../infrastructure/skills/MorphogenesisAuditorAdapter.js';
 import { VmHermeticTestRunnerAdapter } from '../../infrastructure/skills/VmHermeticTestRunnerAdapter.js';
 import { FsSkillRegistryAdapter } from '../../infrastructure/skills/FsSkillRegistryAdapter.js';

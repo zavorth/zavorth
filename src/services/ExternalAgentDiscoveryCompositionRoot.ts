@@ -29,9 +29,9 @@ import { BatchDiscoveryTriageService } from '../infrastructure/discovery/BatchDi
 import type { DiscoveryTriageChat } from '../infrastructure/discovery/BatchDiscoveryTriageService.js';
 import { LlmRuntimeTriageChat } from '../infrastructure/discovery/LlmRuntimeTriageChat.js';
 import { DiscoveryRegistrationService } from '../infrastructure/discovery/DiscoveryRegistrationService.js';
-import { computeDiscoveredAgentFingerprint } from '../domain/discovery/DiscoveredAgentCandidate.js';
-import type { DiscoveredAgentCandidate } from '../domain/discovery/DiscoveredAgentCandidate.js';
-import type { DiscoveryTriageAssessment } from '../domain/discovery/DiscoveryTriage.js';
+import { computeDiscoveredAgentFingerprint } from '../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveredAgentCandidate } from '../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveryTriageAssessment } from '../domain/external-agents/discovery/DiscoveryTriage.js';
 import type { IsolationPlaneKind } from '../domain/execution/isolation/IsolationPlaneKind.js';
 import { IsolationPlaneManagerService } from '../infrastructure/execution/isolation/IsolationPlaneManagerService.js';
 import { ProcessDirectIsolationRuntimeAdapter } from '../infrastructure/execution/isolation/ProcessDirectIsolationRuntimeAdapter.js';
