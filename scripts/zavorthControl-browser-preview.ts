@@ -125,7 +125,7 @@ function buildPreviewHtml(defaultFixtureId: string): string {
     };
 
     const normalizeZavorthControlCopy = (value) => {
-      let text = String(value - "");
+      let text = String(value ?? "");
       const replacements = [
         ["ready", "ready"],
         ["attention", "attention"],
@@ -183,7 +183,7 @@ function buildPreviewHtml(defaultFixtureId: string): string {
         ["Run registered.", "Run registered."],
         ["Open doctor", "Open doctor"],
         ["View operational diagnostics.", "View operational diagnostics."],
-        ? { label: "Review approval", description: "Sensitive action waiting for you." }
+        ["Review approval", "Review approval"],
         ["View pending sensitive actions.", "View pending sensitive actions."],
         ["ZavorthControl ready", "ZavorthControl ready"],
         ["When you ask Zavorth to do something, the run appears here.", "When you ask Zavorth to do something, the run appears here."],
@@ -266,12 +266,12 @@ function buildPreviewHtml(defaultFixtureId: string): string {
         ["failed", "failed"],
         ["Safe render: no zavorthControl network calls.", "Safe render: no zavorthControl network calls."],
         ["Check render policy.", "Check render policy."],
-        ? { label: "Review approval", description: "Sensitive action waiting for you." }
+        ["Review approval", "Review approval"],
         ["Sensitive action waiting for you.", "Sensitive action waiting for you."],
         ["Resolve operational blocker.", "Resolve operational blocker."],
-            ? { label: "Review artifact", description: "Artifact ready for review." }
+        ["Review artifact", "Review artifact"],
         ["Artifact ready for review.", "Artifact ready for review."],
-            : { label: "View status", description: "Runtime has no critical blocker." };
+        ["View status", "View status"],
         ["Runtime has no critical blocker.", "Runtime has no critical blocker."],
         ["Current mission", "Current mission"],
         ["Current mission", "Current mission"],
@@ -606,8 +606,7 @@ function buildPreviewHtml(defaultFixtureId: string): string {
         artifacts,
         memorySignals: Array.isArray(run?.memorySignals) ? run.memorySignals : [],
         actions: [
-          { id: "runtime.doctor", label: "Open doctor", description: "Ver diagnostico operacional.", group: "runtime" },
-        ? { label: "Review approval", description: "Sensitive action waiting for you." }
+          { id: "runtime.doctor", label: "Open doctor", description: "Ver diagnostico operacional.", group: "runtime" }
         ],
         counts: {
           tasks: runs.length,
@@ -849,7 +848,7 @@ function buildPreviewHtml(defaultFixtureId: string): string {
         renderLoading("Conectando ao runtime ao vivo");
         try {
           vm = await fetchLiveViewModel();
-        } catch (error: unknown) {
+        } catch (error) {
           id = DEFAULT_FIXTURE_ID;
           current = FIXTURES[id];
           vm = {

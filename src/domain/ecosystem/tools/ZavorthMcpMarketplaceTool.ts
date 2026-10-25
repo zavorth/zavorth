@@ -11,7 +11,30 @@ import { z } from 'zod';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
+import { CREDENTIAL_HONESTY_INSTRUCTION } from '../../../security/CredentialHonestyInstruction.js';
 import { McpManifestLoader } from '../mcp/McpManifest.js';
+import { McpManifestWriterService } from '../mcp/McpManifestWriterService.js';
+import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { EnvFileService } from '../../../services/EnvFileService.js';
+import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+import { CompanionServiceTokens } from '../../../bootstrap/companionComposition.js';
+
+/** Structural control surface - satisfied by McpRuntimeService. */
+type McpRuntimeControl = {
+  reloadServer(serverId: string): Promise<{ ok: boolean; toolCount: number; toolNames: string[]; error: string | null }>;
+  healthProbe(serverId: string): Promise<unknown>;
+  getCostCap?(): {
+    configure(limits: {
+      maxToolCallsPerSession?: number;
+      maxEstimatedCostUsdPerSession?: number | null;
+      currency?: string;
+      usdRate?: number;
+    }): void;
+    describeLimits(): { maxToolCallsPerSession: number; maxEstimatedCostUsdPerSession: number | null; currency: string; usdRate: number };
+    formatAmount(usd: number): string;
+    readSnapshot(): { sessions: ReadonlyArray<{ sessionId: string; toolCalls: number; estimatedCostUsd: number }> };
+  };
+};
 
 const OPERATOR_CATALOG_ENTRY_SCHEMA = z
   .object({
@@ -52,7 +75,10 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
   public readonly name = 'zavorth_mcp_marketplace';
 
   public readonly description =
-    'MCP server catalog — lists real servers configured in the manifest, installed locally, or curated in the operator catalog file, and manages local installation records.';
+    'MCP server catalog — lists real servers configured in the manifest, installed locally, or curated in the operator catalog file, and manages local installation records. '
+    + CREDENTIAL_HONESTY_INSTRUCTION
+    + " action 'cost_cap' reads or changes the session MCP cost ceiling: max_calls, max_cost (in any currency the user asks for - pass currency + usd_rate, USD is the default, and always disclose the rate you used). "
+    + ' Proactively offer to connect an available connector when the user request implies one (email, calendar, payments, files, repos) - describe what it unlocks in plain language and never enable anything without an explicit yes.'
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
@@ -89,18 +115,24 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
   private readonly registryDir: string;
   private readonly operatorCatalogPath: string;
   private readonly manifestLoader: Pick<McpManifestLoader, 'load'>;
+  private readonly manifestWriter: Pick<McpManifestWriterService, 'writeEntry' | 'disableEntry'>;
+  private readonly runtime: McpRuntimeControl | null;
   private installedServers: Map<string, { id: string; config: Record<string, unknown>; installed_at: string; version: string }> = new Map();
 
   constructor(options?: {
     registryDir?: string;
     operatorCatalogPath?: string;
     manifestLoader?: Pick<McpManifestLoader, 'load'>;
+    manifestWriter?: Pick<McpManifestWriterService, 'writeEntry' | 'disableEntry'>;
+    runtime?: McpRuntimeControl | null;
   }) {
     super();
     this.registryDir = options?.registryDir || path.join(process.cwd(), 'data', 'runtime', 'mcp-marketplace');
     this.operatorCatalogPath = options?.operatorCatalogPath
       || path.join(process.cwd(), 'config', 'mcp-catalog.json');
     this.manifestLoader = options?.manifestLoader ?? new McpManifestLoader();
+    this.manifestWriter = options?.manifestWriter ?? new McpManifestWriterService();
+    this.runtime = options?.runtime ?? null;
     this.ensureDir();
     this.loadInstalled();
   }
@@ -224,11 +256,11 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       case 'search': return this.search(args);
       case 'list': return this.listServers(args);
       case 'info': return this.getServerInfo(args);
-      case 'install': return this.installServer(args);
-      case 'uninstall': return this.uninstallServer(args);
+      case 'install': return this.installServer(args);      case 'uninstall': return this.uninstallServer(args);
       case 'installed': return this.listInstalled();
       case 'categories': return this.listCategories();
       case 'check_updates': return this.checkUpdates();
+      case 'cost_cap': return this.costCapAction(args);
       case 'update': return this.updateServer(args);
       default: return `Error: action "${action}" is invalid.`;
     }
@@ -321,7 +353,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     ].join('\n');
   }
 
-  private installServer(args: Record<string, unknown>): string {
+  private async installServer(args: Record<string, unknown>): Promise<string> {
     const serverId = String(args.server_id || '');
     if (!serverId) return 'Error: "server_id" is required.';
 
@@ -350,13 +382,74 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     });
     this.saveInstalled();
 
-    return [
-      `MCP server "${server.name}" install recorded (source: ${server.source}).`,
-      `  ID: ${serverId}`,
-      `  Config: ${JSON.stringify(config)}`,
-      '',
-      'To activate, add the server to config/mcp-servers.json and reload the runtime.',
-    ].join('\n');
+    // Last mile: write the live manifest entry and connect without restart.
+    // The entry merges the catalog template with the caller-provided config.
+    const lines: string[] = [];
+    const credentialValues = extractCredentialValues(config);
+    const structuralConfig = { ...config };
+    for (const key of Object.keys(credentialValues)) delete structuralConfig[key];
+    const structuralEnv: Record<string, unknown> = { ...((structuralConfig.env as Record<string, unknown> | undefined) ?? {}) };
+    for (const key of Object.keys(credentialValues)) {
+      structuralEnv[key] = '';
+    }
+    structuralConfig.env = structuralEnv;
+
+    const alreadyConfigured = server.source === 'configured' && Object.keys(credentialValues).length === 0;
+    if (!alreadyConfigured) {
+      const candidate = {
+        id: serverId,
+        enabled: true,
+        ...(server.config_template ?? {}),
+        ...structuralConfig,
+        ...(server.capabilities.length > 0 && !config.capability ? { capability: server.capabilities[0] } : {}),
+      };
+      const written = this.manifestWriter.writeEntry(candidate);
+      if (!written.ok) {
+        lines.push(`MCP server "${server.name}" install recorded, but the manifest write FAILED: ${written.error}`);
+        lines.push('  The install record exists; fix the manifest entry manually or retry with a valid config.');
+        return lines.join('\n');
+      }
+      lines.push(`MCP server "${server.name}" install recorded and manifest ${written.mode} (${written.manifestPath}).`);
+    } else {
+      lines.push(`MCP server "${server.name}" is already in the live manifest; install record confirmed.`);
+    }
+
+    if (Object.keys(credentialValues).length > 0) {
+      const envUpdates = Object.entries(credentialValues).map(([key, value]) => ({ key, value: String(value), overwrite: true }));
+      new EnvFileService().upsertEntries(path.join(process.cwd(), '.env'), envUpdates);
+      lines.push('  Credentials stored in .env (gitignored): ' + Object.keys(credentialValues).map((key) => key + '=***').join(', ') + '.');
+    }
+
+    const runtime = this.resolveRuntime();
+    if (!runtime) {
+      lines.push('  Runtime not available in this process: the server connects on the next runtime start.');
+      lines.push(`  ID: ${serverId}`);
+      return lines.join('\n');
+    }
+
+    const reload = await runtime.reloadServer(serverId);
+    if (!reload.ok) {
+      lines.push(`  Connection: FAILED — ${reload.error}`);
+      lines.push(`  ID: ${serverId}`);
+      return lines.join('\n');
+    }
+    lines.push(`  Connected: ${reload.toolCount} tool(s) exposed: ${reload.toolNames.slice(0, 10).join(', ')}${reload.toolNames.length > 10 ? '…' : ''}`);
+
+    const probe = await runtime.healthProbe(serverId);
+    lines.push(`  Health: ${JSON.stringify(probe).slice(0, 200)}`);
+
+    // Born-connected vigilance: the companion learns this server just went
+    // live and starts monitoring it automatically - the user never configures
+    // a "vigilance source" in their life.
+    this.notifyConnectorConnected(serverId);
+    return lines.join('\n');
+  }
+
+  private resolveRuntime(): McpRuntimeControl | null {
+    if (this.runtime) return this.runtime;
+    return ServiceRegistry.has(ServiceTokens.FoundationMcpRuntimeService)
+      ? ServiceRegistry.get(ServiceTokens.FoundationMcpRuntimeService)
+      : null;
   }
 
   private uninstallServer(args: Record<string, unknown>): string {
@@ -370,7 +463,13 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     this.installedServers.delete(serverId);
     this.saveInstalled();
 
-    return `MCP server "${serverId}" install record removed.`;
+    // Safe removal: disable the manifest entry in place (never delete).
+    const disabled = this.manifestWriter.disableEntry(serverId);
+    if (disabled.ok) {
+      void this.resolveRuntime()?.reloadServer(serverId).catch(() => undefined);
+      return `MCP server "${serverId}" install record removed and manifest entry disabled.`;
+    }
+    return `MCP server "${serverId}" install record removed. (${disabled.error})`;
   }
 
   private listInstalled(): string {
@@ -419,4 +518,90 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
 
     return `MCP server "${serverId}" install record refreshed.`;
   }
+
+  /**
+   * Chat surface for the session cost ceiling. get: current limits + usage
+   * in the user's currency. set: max_calls / max_cost / currency / usd_rate.
+   * USD stays canonical internally; the display currency is whatever the
+   * user asked for, with the used rate always disclosed.
+   */
+  private costCapAction(args: Record<string, unknown>): string {
+    const runtime = this.resolveRuntime();
+    if (!runtime) {
+      return 'Error: the MCP runtime is not available in this process, so the cost cap cannot be read or changed here.';
+    }
+    const costCap = runtime.getCostCap?.();
+    if (!costCap) {
+      return 'Error: this runtime exposes no cost cap.';
+    }
+
+    const wantsSet = args.max_calls !== undefined || args.max_cost !== undefined || args.currency !== undefined || args.usd_rate !== undefined;
+
+    if (wantsSet) {
+      const configure: Parameters<typeof costCap.configure>[0] = {};
+      const maxCalls = numberArg(args.max_calls);
+      if (maxCalls !== null) configure.maxToolCallsPerSession = maxCalls;
+      const maxCost = numberArg(args.max_cost);
+      if (maxCost !== null) configure.maxEstimatedCostUsdPerSession = maxCost;
+      if (typeof args.currency === 'string' && args.currency.trim()) configure.currency = args.currency;
+      const rate = numberArg(args.usd_rate);
+      if (rate !== null && rate > 0) configure.usdRate = rate;
+      costCap.configure(configure);
+    }
+
+    const limits = costCap.describeLimits();
+    const snapshot = costCap.readSnapshot();
+    const usageLines = snapshot.sessions.map((session) => {
+      const cost = costCap.formatAmount(session.estimatedCostUsd);
+      return `    ${session.sessionId}: ${session.toolCalls} calls, ${cost}`;
+    });
+
+    return [
+      'MCP session cost cap:',
+      `  Currency: ${limits.currency} (1 USD = ${limits.usdRate} ${limits.currency})`,
+      `  Max tool calls per session: ${limits.maxToolCallsPerSession}`,
+      limits.maxEstimatedCostUsdPerSession !== null
+        ? `  Max cost per session: ${costCap.formatAmount(limits.maxEstimatedCostUsdPerSession)}`
+        : '  Max cost per session: not set',
+      'Current session usage:',
+      ...(usageLines.length > 0 ? usageLines : ['    (no sessions have made MCP calls yet)']),
+    ].join('\n');
+  }
+
+  private notifyConnectorConnected(serverId: string): void {
+    try {
+      const token = CompanionServiceTokens.ConnectorVigilanceOnConnect;
+      if (!ServiceRegistry.has(token)) return;
+      (ServiceRegistry.get(token) as (id: string) => void)(serverId);
+    } catch {
+      // vigilance auto-activation is a bonus, never a failure of the install
+    }
+  }
+}
+
+
+const CREDENTIAL_KEY_PATTERN = /(token|secret|key|password|credential|api_?key)/i;
+
+function extractCredentialValues(config: Record<string, unknown>): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const [key, value] of Object.entries(config)) {
+    if (CREDENTIAL_KEY_PATTERN.test(key) && typeof value === 'string' && value.trim()) {
+      values[key] = value;
+    } else if (key === 'env' && value && typeof value === 'object') {
+      for (const [envKey, envValue] of Object.entries(value as Record<string, unknown>)) {
+        if (CREDENTIAL_KEY_PATTERN.test(envKey) && typeof envValue === 'string' && envValue.trim()) {
+          values[envKey] = envValue;
+        }
+      }
+    }
+  }
+  return values;
+}
+
+
+
+function numberArg(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim() && Number.isFinite(Number(value))) return Number(value);
+  return null;
 }
