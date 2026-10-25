@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-25T02:04:47.850Z",
+  "generatedAt": "2026-10-25T03:05:20.100Z",
   "intent": "Test ratchet baseline. Total test blocks must not decrease and unapproved .skip is forbidden.",
-  "totalTestFiles": 3397,
-  "totalTestCount": 21537,
+  "totalTestFiles": 3399,
+  "totalTestCount": 21544,
   "counts": {
     "tests/acp/AcpClientBridge.test.ts": 4,
     "tests/acp/ZavorthAcpOfficialSdkClient.test.ts": 3,
@@ -770,6 +770,7 @@
     "tests/domain/ecosystem/application/contracts/DesignSystemContract.test.ts": 6,
     "tests/domain/ecosystem/application/contracts/DesignTokenContract.test.ts": 10,
     "tests/domain/ecosystem/application/contracts/DesignTweakContract.test.ts": 13,
+    "tests/domain/ecosystem/application/contracts/ZavorthBrandDesignSystem.test.ts": 4,
     "tests/domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.test.ts": 3,
     "tests/domain/ecosystem/application/services/UniversalSkillExpansionService.test.ts": 3,
     "tests/domain/ecosystem/domain/contracts/ISemanticEnrichmentPort.test.ts": 4,
@@ -781,6 +782,7 @@
     "tests/domain/ecosystem/mcp/AutomaticBrowserTool.test.ts": 9,
     "tests/domain/ecosystem/mcp/CapabilityNegotiation.test.ts": 3,
     "tests/domain/ecosystem/mcp/McpClientManager.test.ts": 7,
+    "tests/domain/ecosystem/mcp/McpCostCapCurrency.test.ts": 3,
     "tests/domain/ecosystem/mcp/McpCostCapService.test.ts": 7,
     "tests/domain/ecosystem/mcp/McpDiscoverySandbox.test.ts": 2,
     "tests/domain/ecosystem/mcp/McpFixtureServer.test.ts": 3,
