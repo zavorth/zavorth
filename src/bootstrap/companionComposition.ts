@@ -37,6 +37,7 @@ export const CompanionServiceTokens = {
   ConversationCoordinatorService: registerDynamicToken<ConversationCoordinatorService>('companion.ConversationCoordinatorService'),
   SwarmScalePlane: registerDynamicToken<SwarmScalePlaneService>('companion.SwarmScalePlane'),
   CompanionBoardService: registerDynamicToken<CompanionBoardService>('companion.CompanionBoardService'),
+  ConnectorVigilanceOnConnect: registerDynamicToken<(serverId: string) => void>('companion.ConnectorVigilanceOnConnect'),
 };
 
 export function registerCompanionServices(): void {
@@ -162,8 +163,23 @@ export function attachCompanionVigilanceSources(vigilance: { registerSource(sour
     return;
   }
 
+  // Born-connected vigilance: only servers that are actually connected get
+  // sources now (disconnected presets stay silent instead of warning every
+  // cycle), and the on-connect hook registers a source the MOMENT a connector
+  // is connected via chat - no user configuration ever.
+  const NOT_CONNECTED_STATUSES = new Set(['disabled', 'failed', 'manifest_only', 'stopped']);
+  const connectedIds = new Set(
+    (mcpRuntime as { readSnapshot?: () => { entries?: Array<{ id: string; status: string }> } })
+      .readSnapshot?.()?.entries
+      ?.filter((server) => !NOT_CONNECTED_STATUSES.has(server.status))
+      .map((server) => server.id) ?? [],
+  );
+
+  const manifestEntries = entries;
+  const alreadyRegistered = new Set<string>();
   let registered = 0;
-  for (const entry of entries) {
+  for (const entry of manifestEntries) {
+    if (!connectedIds.has(entry.mcpServer)) continue;
     try {
       vigilance.registerSource(new McpVigilanceSourceAdapter(entry, mcpRuntime));
       registered += 1;
@@ -175,9 +191,32 @@ export function attachCompanionVigilanceSources(vigilance: { registerSource(sour
     }
   }
 
+  const onConnect = (serverId: string): void => {
+    let lateRegistered = 0;
+    for (const entry of manifestEntries) {
+      if (entry.mcpServer !== serverId) continue;
+      if (alreadyRegistered.has(entry.sourceId)) continue;
+      try {
+        vigilance.registerSource(new McpVigilanceSourceAdapter(entry, mcpRuntime));
+        alreadyRegistered.add(entry.sourceId);
+        lateRegistered += 1;
+      } catch (error: unknown) {
+        logger.warn('[Companion] Failed to register connector vigilance source on connect.', {
+          sourceId: entry.sourceId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+    if (lateRegistered > 0) {
+      logger.info('[Companion] Connector vigilance activated automatically on connect.', { serverId, sources: lateRegistered });
+    }
+  };
+  ServiceRegistry.registerOrReplace(CompanionServiceTokens.ConnectorVigilanceOnConnect, onConnect);
+
   logger.info('[Companion] Connector vigilance sources attached.', {
     registered,
-    sources: entries.map((entry) => entry.sourceId),
+    sources: entries.filter((entry) => connectedIds.has(entry.mcpServer)).map((entry) => entry.sourceId),
+    pendingUntilConnect: entries.filter((entry) => !connectedIds.has(entry.mcpServer)).map((entry) => entry.mcpServer),
   });
 }
 
@@ -284,10 +323,16 @@ function ensureSubscribeCapableBus(): void {
   if (!ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)) {
     return;
   }
-  const bus = ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus) as {
+  // The same structural declaration as the ask notifier: the bus contract
+  // promises emit, and subscription/composition are extra capabilities the
+  // composite provides. Checked at runtime, typed at the boundary.
+  type CompositeCapableBus = {
+    emit: AgentRunRuntimeEventBus['emit'];
+    snapshot?: AgentRunRuntimeEventBus['snapshot'];
     subscribe?: unknown;
-    addBus?: (bus: unknown) => void;
+    addBus?: (bus: AgentRunRuntimeEventBus) => void;
   };
+  const bus: CompositeCapableBus = ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus);
   if (typeof bus.subscribe === 'function') {
     return;
   }
