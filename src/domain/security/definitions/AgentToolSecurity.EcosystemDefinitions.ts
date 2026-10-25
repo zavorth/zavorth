@@ -10,6 +10,14 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
     description: 'LLM provider connection - unified cascade probe, smoke test, wire schema, interview, agent-authored adapter; API key sealed in the vault before any network probe.',
   },
   {
+    toolName: 'design_export_upload',
+    surface: 'native-tool',
+    capabilities: ['network', 'filesystem'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description: 'Design export/upload - the connected hand to Slides and Canva; reads local design output and uploads to the user\'s external design accounts.',
+  },
+  {
     toolName: 'zavorth_reflect_harness',
     surface: 'native-tool',
     capabilities: ['network', 'filesystem'],
