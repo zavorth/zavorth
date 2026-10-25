@@ -2,6 +2,10 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { RealZavorthBridgeWatcher } from '../../src/orchestrator/RealZavorthBridgeWatcher';
+import type { AgentBridgeManager, PendingZavorthBridgeSession } from '../../src/domain/execution/orchestrator/AgentBridgeManager';
+import type { ZavorthBridgeWindowAutomator } from '../../src/domain/execution/agents/ZavorthBridgeWindowAutomator';
+import type { ZavorthBridgeCompanionBridge } from '../../src/domain/execution/agents/ZavorthBridgeCompanionBridge';
+import type { ZavorthBridgeUiCaptureService, ZavorthBridgeUiSnapshot } from '../../src/services/ZavorthBridgeUiCaptureService';
 import type { Task } from '../../src/contracts/TaskContract';
 
 type AnyAsPartial = {
@@ -9,6 +13,79 @@ type AnyAsPartial = {
   <T>(input: unknown): T;
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+/**
+ * White-box seam for the watcher suites: the tests drive private tick handlers
+ * and swap internal collaborators, so this widens exactly those members and
+ * keeps the rest of the public surface type-checked against the real class.
+ */
+type WatcherTestSurface = Omit<
+  RealZavorthBridgeWatcher,
+  | 'bridgeManager'
+  | 'uiCaptureService'
+  | 'windowAutomator'
+  | 'companionBridge'
+  | 'tryAutomationRescue'
+  | 'getLiveCompanionStatus'
+  | 'collectArtifacts'
+> & {
+  bridgeManager: Pick<AgentBridgeManager, 'listPendingSessions' | 'saveSession'>;
+  uiCaptureService: Pick<ZavorthBridgeUiCaptureService, 'captureLatestResponse'>;
+  windowAutomator: Pick<ZavorthBridgeWindowAutomator, 'approveVisibleStep' | 'waitForPermissionPromptToClear'>;
+  companionBridge: Pick<
+    ZavorthBridgeCompanionBridge,
+    'openHandoff' | 'syncPendingHandoffs' | 'acceptStep' | 'openConversationPicker'
+  >;
+  tryAutomationRescue: RealZavorthBridgeWatcher['tryAutomationRescue'];
+  getLiveCompanionStatus: RealZavorthBridgeWatcher['getLiveCompanionStatus'];
+  collectArtifacts: RealZavorthBridgeWatcher['collectArtifacts'];
+  processPendingLogs(): Promise<void>;
+  processVisibleResponses(): Promise<void>;
+  processPendingArtifacts(): Promise<void>;
+  processPendingPermissionNotifications(): Promise<void>;
+  processStalledSessions(): Promise<void>;
+  reconcileZavorthBridgePermissionState(): Promise<void>;
+  tryCompanionRecovery(
+    session: PendingZavorthBridgeSession,
+    reason: 'stalled' | 'log_error',
+    attempts: number,
+    status: Record<string, unknown> | null,
+  ): Promise<string[]>;
+};
+
+/** Deterministic full UI snapshot; per-test values arrive as overrides. */
+function uiSnapshot(overrides: Partial<ZavorthBridgeUiSnapshot> = {}): ZavorthBridgeUiSnapshot {
+  return {
+    ok: true,
+    taskId: 'task-123',
+    status: 'ready',
+    hasPermissionPrompt: false,
+    permissionPromptSummary: null,
+    hasInputBar: false,
+    visibleModel: null,
+    responseText: '',
+    screenshotPath: null,
+    captureMethod: null,
+    confidence: 1,
+    notes: null,
+    rawResponse: null,
+    errorCode: null,
+    errorMessage: null,
+    uiVerified: null,
+    uiDiagnostics: null,
+    ...overrides,
+  };
+}
+
+/** Deterministic successful bridge reply; the workflow records only the action. */
+function companionResult(command: 'accept-step' | 'open-conversation-picker' | 'open-handoff' | 'sync-pending-handoffs') {
+  return {
+    ok: true,
+    command,
+    requestId: 'request-1',
+    completedAt: '2026-10-24T12:00:00.000Z',
+  };
+}
 
 
 
@@ -90,7 +167,7 @@ describe('RealZavorthBridgeWatcher', () => {
       scope: 'once',
       status: 'pending',
     };
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'me conte as noticias',
@@ -132,7 +209,7 @@ describe('RealZavorthBridgeWatcher', () => {
       sendMessage: jest.fn().mockResolvedValue(undefined),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial(broadcaster),
       {
@@ -150,11 +227,10 @@ describe('RealZavorthBridgeWatcher', () => {
       saveSession: jest.fn().mockResolvedValue(undefined),
     };
     watcher.uiCaptureService = {
-      captureLatestResponse: jest.fn().mockResolvedValue({
-        ok: true,
+      captureLatestResponse: jest.fn().mockResolvedValue(uiSnapshot({
         hasPermissionPrompt: true,
         screenshotPath: 'capture.png',
-      }),
+      })),
     };
     watcher.tryAutomationRescue = jest.fn();
     watcher.getLiveCompanionStatus = jest.fn().mockResolvedValue({
@@ -191,7 +267,7 @@ describe('RealZavorthBridgeWatcher', () => {
       scope: 'once',
       status: 'pending',
     };
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'me conte as noticias',
@@ -233,7 +309,7 @@ describe('RealZavorthBridgeWatcher', () => {
       sendMessage: jest.fn().mockResolvedValue(undefined),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial(broadcaster),
       {
@@ -254,8 +330,7 @@ describe('RealZavorthBridgeWatcher', () => {
       processId: 4321,
     });
     watcher.uiCaptureService = {
-      captureLatestResponse: jest.fn().mockResolvedValue({
-        ok: true,
+      captureLatestResponse: jest.fn().mockResolvedValue(uiSnapshot({
         status: 'permission_prompt',
         hasPermissionPrompt: true,
         permissionPromptSummary: 'Allow command execution for npm test',
@@ -263,7 +338,7 @@ describe('RealZavorthBridgeWatcher', () => {
         responseText: '',
         screenshotPath: 'capture-visible.png',
         notes: 'Permission prompt visible in ZavorthBridge UI: Allow command execution for npm test',
-      }),
+      })),
     };
 
     await watcher.processVisibleResponses();
@@ -303,7 +378,7 @@ describe('RealZavorthBridgeWatcher', () => {
         pendingPermissionNotifiedAt: notifiedAt,
       },
     });
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'me conte as noticias',
@@ -343,7 +418,7 @@ describe('RealZavorthBridgeWatcher', () => {
       listApprovedRequests: jest.fn().mockResolvedValue([]),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial({
         broadcast: jest.fn().mockResolvedValue(undefined),
@@ -371,14 +446,13 @@ describe('RealZavorthBridgeWatcher', () => {
       processId: 4321,
     });
     watcher.uiCaptureService = {
-      captureLatestResponse: jest.fn().mockResolvedValue({
-        ok: true,
+      captureLatestResponse: jest.fn().mockResolvedValue(uiSnapshot({
         status: 'permission_prompt',
         hasPermissionPrompt: true,
         confidence: 1,
         responseText: '',
         screenshotPath: 'capture-visible.png',
-      }),
+      })),
     };
 
     await watcher.processVisibleResponses();
@@ -399,7 +473,7 @@ describe('RealZavorthBridgeWatcher', () => {
         zavorthBridgePermissionApprovedAt: approvedAt,
       },
     });
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'me conte as noticias',
@@ -438,7 +512,7 @@ describe('RealZavorthBridgeWatcher', () => {
       listApprovedRequests: jest.fn().mockResolvedValue([]),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial({
         broadcast: jest.fn().mockResolvedValue(undefined),
@@ -466,14 +540,13 @@ describe('RealZavorthBridgeWatcher', () => {
       processId: 4321,
     });
     watcher.uiCaptureService = {
-      captureLatestResponse: jest.fn().mockResolvedValue({
-        ok: true,
+      captureLatestResponse: jest.fn().mockResolvedValue(uiSnapshot({
         status: 'permission_prompt',
         hasPermissionPrompt: true,
         confidence: 1,
         responseText: '',
         screenshotPath: 'capture-visible.png',
-      }),
+      })),
     };
 
     await watcher.processVisibleResponses();
@@ -485,7 +558,7 @@ describe('RealZavorthBridgeWatcher', () => {
 
   it('auto-approves ZavorthBridge prompts with the conversation button when a matching session policy exists', async () => {
     const task = createTask();
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'me conte as noticias',
@@ -508,7 +581,7 @@ describe('RealZavorthBridgeWatcher', () => {
       stableVisibleResponseCount: 0,
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial({
         broadcast: jest.fn().mockResolvedValue(undefined),
@@ -547,18 +620,22 @@ describe('RealZavorthBridgeWatcher', () => {
       processId: 4321,
     });
     watcher.windowAutomator = {
-      approveVisibleStep: jest.fn().mockResolvedValue({ ok: true }),
+      approveVisibleStep: jest.fn().mockResolvedValue({
+        ok: true,
+        mode: 'approve-visible-step-conversation',
+        windowTitle: '',
+        textLength: 0,
+      }),
       waitForPermissionPromptToClear: jest.fn().mockResolvedValue(true),
     };
     watcher.uiCaptureService = {
-      captureLatestResponse: jest.fn().mockResolvedValue({
-        ok: true,
+      captureLatestResponse: jest.fn().mockResolvedValue(uiSnapshot({
         status: 'permission_prompt',
         hasPermissionPrompt: true,
         confidence: 1,
         responseText: '',
         screenshotPath: 'capture-visible.png',
-      }),
+      })),
     };
 
     await watcher.processVisibleResponses();
@@ -570,7 +647,7 @@ describe('RealZavorthBridgeWatcher', () => {
 
   it('opens a manual permission request when auto-approval does not dismiss the ZavorthBridge prompt', async () => {
     const task = createTask();
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: task.task_id,
       chatId: 'chat-1',
       prompt: 'me conte as noticias',
@@ -596,7 +673,7 @@ describe('RealZavorthBridgeWatcher', () => {
       status: 'pending',
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial({ broadcast: jest.fn().mockResolvedValue(undefined), sendToChat: jest.fn().mockResolvedValue(undefined) }),
       {
@@ -639,18 +716,22 @@ describe('RealZavorthBridgeWatcher', () => {
       processId: 4321,
     });
     watcher.windowAutomator = {
-      approveVisibleStep: jest.fn().mockResolvedValue({ ok: true }),
+      approveVisibleStep: jest.fn().mockResolvedValue({
+        ok: true,
+        mode: 'approve-visible-step-conversation',
+        windowTitle: '',
+        textLength: 0,
+      }),
       waitForPermissionPromptToClear: jest.fn().mockResolvedValue(false),
     };
     watcher.uiCaptureService = {
-      captureLatestResponse: jest.fn().mockResolvedValue({
-        ok: true,
+      captureLatestResponse: jest.fn().mockResolvedValue(uiSnapshot({
         status: 'permission_prompt',
         hasPermissionPrompt: true,
         confidence: 1,
         responseText: '',
         screenshotPath: 'capture-visible.png',
-      }),
+      })),
     };
 
     await watcher.processVisibleResponses();
@@ -678,7 +759,7 @@ describe('RealZavorthBridgeWatcher', () => {
       scope: 'once',
       status: 'pending',
     };
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'me conte as noticias',
@@ -712,7 +793,7 @@ describe('RealZavorthBridgeWatcher', () => {
       sendMessage: jest.fn().mockRejectedValue(new Error('telegram unavailable')),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial(broadcaster),
       {
@@ -754,7 +835,7 @@ describe('RealZavorthBridgeWatcher', () => {
       scope: 'once',
       status: 'pending',
     };
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'me conte as noticias',
@@ -774,7 +855,7 @@ describe('RealZavorthBridgeWatcher', () => {
       lastPermissionNotificationAt: new Date().toISOString(),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial({
         broadcast: jest.fn().mockResolvedValue(undefined),
@@ -803,7 +884,7 @@ describe('RealZavorthBridgeWatcher', () => {
 
     await watcher.processPendingPermissionNotifications();
 
-    expect(watcher.deps.botApi.sendMessage).not.toHaveBeenCalled();
+    expect(watcher.deps.botApi?.sendMessage).not.toHaveBeenCalled();
     expect(task.metadata.pendingPermissionNotifiedAt).toEqual(expect.any(String));
   });
 
@@ -817,7 +898,7 @@ describe('RealZavorthBridgeWatcher', () => {
         pendingPermissionNotifiedAt: null,
       },
     });
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'me conte as noticias',
@@ -840,7 +921,7 @@ describe('RealZavorthBridgeWatcher', () => {
       advanceState: jest.fn(),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial({
         broadcast: jest.fn().mockResolvedValue(undefined),
@@ -871,7 +952,7 @@ describe('RealZavorthBridgeWatcher', () => {
 
     await watcher.processPendingPermissionNotifications();
 
-    expect(watcher.deps.botApi.sendMessage).not.toHaveBeenCalled();
+    expect(watcher.deps.botApi?.sendMessage).not.toHaveBeenCalled();
     expect(taskManager.saveTask).toHaveBeenCalled();
     expect(task.metadata.pendingPermissionId).toBeNull();
     expect(task.metadata.pendingPermissionNotifiedAt).toBeNull();
@@ -918,7 +999,7 @@ describe('RealZavorthBridgeWatcher', () => {
       rejectRequest: jest.fn().mockResolvedValue(undefined),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial({
         broadcast: jest.fn().mockResolvedValue(undefined),
@@ -949,7 +1030,7 @@ describe('RealZavorthBridgeWatcher', () => {
 
   it('keeps a captured AG response pending when Telegram delivery fails', async () => {
     const task = createTask();
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'me conte as noticias',
@@ -968,12 +1049,11 @@ describe('RealZavorthBridgeWatcher', () => {
       pendingDeliveryMessage: 'Resposta final do AG',
       pendingDeliverySummary: 'Resposta final do AG',
       responseCapturedAt: minutesAgo(4),
-      responseSource: 'captura da UI',
       deliveryState: 'pending',
       deliveryAttempts: 0,
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial({
         broadcast: jest.fn().mockRejectedValue(new Error('broadcast down')),
@@ -1006,7 +1086,7 @@ describe('RealZavorthBridgeWatcher', () => {
   });
 
   it('sends only walkthrough artifacts back to Telegram', async () => {
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'me conte as noticias',
@@ -1027,7 +1107,7 @@ describe('RealZavorthBridgeWatcher', () => {
       broadcast: jest.fn().mockResolvedValue(undefined),
       sendToChat: jest.fn().mockResolvedValue(undefined),
     };
-    const watcher = asPartial(new RealZavorthBridgeWatcher(asPartial({ log: jest.fn() }), asPartial(broadcaster)));
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(asPartial({ log: jest.fn() }), asPartial(broadcaster)));
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
       saveSession: jest.fn().mockResolvedValue(undefined),
@@ -1075,7 +1155,7 @@ describe('RealZavorthBridgeWatcher', () => {
     const task = createTask({
       raw_message: `/ag Crie o arquivo "${createdFile}" com o conteudo exato "ZAVORTH_CREATE_OK". Depois responda apenas com "CRIADO ${createdFile}".`,
     });
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: JSON.stringify({ filePath: createdFile, expectedContent: 'ZAVORTH_CREATE_OK', finalReply: `CRIADO ${createdFile}` }),
@@ -1110,7 +1190,7 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial(broadcaster),
       {
@@ -1148,7 +1228,7 @@ describe('RealZavorthBridgeWatcher', () => {
     const task = createTask({
       raw_message: `/ag ${JSON.stringify({ filePath: createdFile, expectedContent: 'ZAVORTH_CREATE_OK_NEW', finalReply: `CRIADO ${createdFile}` })}`,
     });
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: JSON.stringify({ filePath: createdFile, expectedContent: 'ZAVORTH_CREATE_OK_NEW', finalReply: `CRIADO ${createdFile}` }),
@@ -1183,7 +1263,7 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial(broadcaster),
       {
@@ -1214,7 +1294,7 @@ describe('RealZavorthBridgeWatcher', () => {
 
   it('captures a stable visible ZavorthBridge reply from the UI when no walkthrough or fallback file exists', async () => {
     const task = createTask();
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'pesquise as noticias do dia',
@@ -1249,7 +1329,7 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial(broadcaster),
       {
@@ -1268,20 +1348,14 @@ describe('RealZavorthBridgeWatcher', () => {
     watcher.uiCaptureService = {
       captureLatestResponse: jest
         .fn()
-        .mockResolvedValueOnce({
-          ok: true,
-          status: 'ready',
-          hasPermissionPrompt: false,
+        .mockResolvedValueOnce(uiSnapshot({
           confidence: 0.4,
           responseText: 'Resumo final das noticias de tecnologia.',
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          status: 'ready',
-          hasPermissionPrompt: false,
+        }))
+        .mockResolvedValueOnce(uiSnapshot({
           confidence: 0.4,
           responseText: 'Resumo final das noticias de tecnologia.',
-        }),
+        })),
     };
 
     await watcher.processVisibleResponses();
@@ -1300,7 +1374,7 @@ describe('RealZavorthBridgeWatcher', () => {
 
   it('does not conclude /ag from home screen chrome or intermediate narration', async () => {
     const task = createTask();
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'responda apenas com ok',
@@ -1335,7 +1409,7 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial(broadcaster),
       {
@@ -1354,31 +1428,22 @@ describe('RealZavorthBridgeWatcher', () => {
     watcher.uiCaptureService = {
       captureLatestResponse: jest
         .fn()
-        .mockResolvedValueOnce({
-          ok: true,
-          status: 'ready',
-          hasPermissionPrompt: false,
+        .mockResolvedValueOnce(uiSnapshot({
           confidence: 0.94,
           responseText: 'Switch to Agent Manager\nCode with Agent',
           uiDiagnostics: { homeScreenAfter: true },
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          status: 'ready',
-          hasPermissionPrompt: false,
+        }))
+        .mockResolvedValueOnce(uiSnapshot({
           confidence: 0.94,
           responseText:
             "Initiating task execution. I've received the directive. The task is now actively being addressed.",
           uiDiagnostics: {},
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          status: 'ready',
-          hasPermissionPrompt: false,
+        }))
+        .mockResolvedValueOnce(uiSnapshot({
           confidence: 0.94,
           responseText: 'OK',
           uiDiagnostics: {},
-        }),
+        })),
     };
 
     await watcher.processVisibleResponses();
@@ -1401,7 +1466,7 @@ describe('RealZavorthBridgeWatcher', () => {
 
   it('does not conclude /ag with a stale UI reply that does not match the current prompt anchors', async () => {
     const task = createTask();
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt:
@@ -1437,7 +1502,7 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial(broadcaster),
       {
@@ -1454,14 +1519,11 @@ describe('RealZavorthBridgeWatcher', () => {
       processId: 4321,
     });
     watcher.uiCaptureService = {
-      captureLatestResponse: jest.fn().mockResolvedValue({
-        ok: true,
-        status: 'ready',
-        hasPermissionPrompt: false,
+      captureLatestResponse: jest.fn().mockResolvedValue(uiSnapshot({
         confidence: 0.98,
         responseText: 'ZAVORTH_AG_E2E_RESPONSE_OK_1774466238602\nworkspace=zavorth',
         uiDiagnostics: {},
-      }),
+      })),
     };
 
     await watcher.processVisibleResponses();
@@ -1478,7 +1540,7 @@ describe('RealZavorthBridgeWatcher', () => {
         zavorthBridgeCompanionInstanceId: 'bridge-1',
       },
     });
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'de89a8ff-c54a-4e3f-82ae-0dfa4c17551a',
       chatId: 'chat-1',
       prompt: 'me conte as noticias',
@@ -1512,7 +1574,7 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial(broadcaster),
       {
@@ -1559,7 +1621,7 @@ describe('RealZavorthBridgeWatcher', () => {
         zavorthBridgeCompanionInstanceId: 'bridge-1',
       },
     });
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: '65ddffa9-316c-453a-b968-3dbb63573f66',
       chatId: 'chat-1',
       prompt: 'abra e exiba o conteudo da pasta',
@@ -1593,7 +1655,7 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial(broadcaster),
       {
@@ -1649,7 +1711,7 @@ describe('RealZavorthBridgeWatcher', () => {
         zavorthBridgeCompanionInstanceId: 'bridge-1',
       },
     });
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'verifique o que tem na minha pasta chamada workspace',
@@ -1683,7 +1745,7 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial(broadcaster),
       {
@@ -1724,23 +1786,33 @@ describe('RealZavorthBridgeWatcher', () => {
   });
 
   it('does not auto-accept permission prompts during companion rescue', async () => {
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial({ broadcast: jest.fn().mockResolvedValue(undefined) }),
     ));
 
     watcher.companionBridge = {
-      openHandoff: jest.fn().mockResolvedValue(undefined),
-      syncPendingHandoffs: jest.fn().mockResolvedValue(undefined),
-      acceptStep: jest.fn().mockResolvedValue(undefined),
-      openConversationPicker: jest.fn().mockResolvedValue(undefined),
+      openHandoff: jest.fn().mockResolvedValue(companionResult('open-handoff')),
+      syncPendingHandoffs: jest.fn().mockResolvedValue(companionResult('sync-pending-handoffs')),
+      acceptStep: jest.fn().mockResolvedValue(companionResult('accept-step')),
+      openConversationPicker: jest.fn().mockResolvedValue(companionResult('open-conversation-picker')),
     };
     watcher.resolveCompanionTargetInstanceId = jest.fn().mockReturnValue('bridge-1');
 
     const actions = await watcher.tryCompanionRecovery(
       {
         taskId: 'task-123',
+        chatId: 'chat-1',
+        prompt: 'me conte as noticias',
+        workspace: 'C:/workspace/zavorth',
         handoffFile: 'handoff.md',
+        responseFile: 'response.md',
+        trackingFile: 'tracking.json',
+        launchedAt: minutesAgo(5),
+        brainDir: null,
+        deliveredArtifactKeys: [],
+        deliveredResponse: false,
+        completedAt: null,
       },
       'stalled',
       0,
@@ -1767,7 +1839,7 @@ describe('RealZavorthBridgeWatcher', () => {
         zavorthBridgeDeliveryState: 'pending',
       },
     });
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'task-123',
       chatId: 'chat-1',
       prompt: 'pesquise as noticias do dia',
@@ -1785,7 +1857,6 @@ describe('RealZavorthBridgeWatcher', () => {
       pendingDeliveryMessage: 'ZavorthBridge completed the task.\n\nFinal news summary',
       pendingDeliverySummary: 'Final news summary',
       responseCapturedAt: minutesAgo(4),
-      responseSource: 'captura da UI',
       deliveryState: 'pending',
       deliveryAttempts: 0,
       lastDeliveryAttemptAt: null,
@@ -1808,7 +1879,7 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial(broadcaster),
       {
@@ -1835,14 +1906,24 @@ describe('RealZavorthBridgeWatcher', () => {
   });
 
   it('formats AG directory-style replies into structured Telegram bullets', () => {
-    const watcher = asPartial(new RealZavorthBridgeWatcher(
+    const watcher = asPartial<WatcherTestSurface>(new RealZavorthBridgeWatcher(
       asPartial({ log: jest.fn() }),
       asPartial({ broadcast: jest.fn().mockResolvedValue(undefined) }),
     ));
 
-    const session = {
+    const session: PendingZavorthBridgeSession = {
       taskId: 'bf0f80cb-1234-5678-9999-abcdefabcdef',
+      chatId: 'chat-1',
       prompt: 'inspect the TESTE DEV folder',
+      workspace: 'C:/workspace/zavorth',
+      handoffFile: 'handoff.md',
+      responseFile: 'response.md',
+      trackingFile: 'tracking.json',
+      launchedAt: minutesAgo(5),
+      brainDir: null,
+      deliveredArtifactKeys: [],
+      deliveredResponse: false,
+      completedAt: null,
     };
 
     const message = watcher.formatFinalResponseBroadcast(

@@ -1,11 +1,67 @@
 import { ZavorthBridgeCliAdapter } from '../../src/agents/ZavorthBridgeCliAdapter';
 import { config } from '../../src/config/index.js';
+import type { AgentBridgeManager } from '../../src/domain/execution/orchestrator/AgentBridgeManager';
+import type { ZavorthBridgeCompanionBridge } from '../../src/domain/execution/agents/ZavorthBridgeCompanionBridge';
+import type { ZavorthBridgePreferenceStore } from '../../src/domain/execution/agents/ZavorthBridgePreferenceStore';
+import type { ZavorthBridgeWindowAutomator } from '../../src/domain/execution/agents/ZavorthBridgeWindowAutomator';
+import type { Task } from '../../src/contracts/TaskContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
   <T>(input: unknown): T;
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+/**
+ * White-box seam for the adapter suites: the tests replace private
+ * collaborators and drive private helpers, so this widens exactly those
+ * members and keeps the public surface type-checked against the real class.
+ */
+type AdapterTestSurface = Omit<
+  ZavorthBridgeCliAdapter,
+  'bridgeManager' | 'windowAutomator' | 'companionBridge' | 'preferenceStore'
+> & {
+  bridgeManager: Partial<Pick<AgentBridgeManager, 'listPendingSessions' | 'createZavorthBridgeHandoff' | 'saveSession'>>;
+  windowAutomator: Partial<
+    Pick<
+      ZavorthBridgeWindowAutomator,
+      'focusWindow' | 'switchModel' | 'verifyModel' | 'ensureConversationSurface' | 'readLatestResponse' | 'pasteAndSubmit'
+    >
+  >;
+  companionBridge: Partial<
+    Pick<
+      ZavorthBridgeCompanionBridge,
+      'isOnline' | 'readStatus' | 'supports' | 'executeCommand' | 'sendAgentPrompt' | 'startNewConversation' | 'closeAllEditors'
+    >
+  >;
+  preferenceStore: Partial<Pick<ZavorthBridgePreferenceStore, 'getPreferredModel'>>;
+  launch(args: string[], workspace: string): Promise<void>;
+  isWorkspaceCompatible(workspaceFolders: string[], workspace: string): boolean;
+  buildWorkspaceBootstrapArgs(workspace: string): string[][];
+  waitForCompatibleBridgeStatus(
+    workspace: string,
+    timeoutMs: number,
+  ): Promise<Awaited<ReturnType<ZavorthBridgeCompanionBridge['readStatus']>> | null>;
+};
+
+/** Deterministic automation reply; per-test values arrive as overrides. */
+function automationResult(
+  mode: 'focus' | 'switch-model' | 'verify-model' | 'ensure-conversation-surface' | 'paste-and-submit',
+  overrides: {
+    ok?: boolean;
+    verified?: boolean;
+    message?: string;
+    windowTitle?: string;
+    diagnostics?: { promptSurfaceReady?: boolean; homeScreenAfter?: boolean | null; hasInputBar?: boolean };
+  } = {},
+) {
+  return { ok: true, mode, windowTitle: '', textLength: 0, ...overrides };
+}
+
+/** Deterministic successful bridge reply. */
+function companionReply(command: 'execute-command' | 'send-agent-prompt' | 'start-new-conversation' | 'close-all-editors') {
+  return { ok: true, command, requestId: 'request-1', completedAt: '2026-10-24T12:00:00.000Z' };
+}
 
 
 describe('ZavorthBridgeCliAdapter', () => {
@@ -17,7 +73,7 @@ describe('ZavorthBridgeCliAdapter', () => {
     config.zavorthBridgeWindowStrategy = 'reuse-window';
   });
 
-  function createTask() {
+  function createTask(): Task {
     return asPartial({
       task_id: 'task-123',
       chat_id: 'chat-1',
@@ -27,6 +83,7 @@ describe('ZavorthBridgeCliAdapter', () => {
 
   function createHandoff() {
     return {
+      agent: 'ZAVORTH_BRIDGE' as const,
       taskId: 'task-123',
       workspace: workspace,
       prompt: "search today's news",
@@ -38,7 +95,7 @@ describe('ZavorthBridgeCliAdapter', () => {
   }
 
   it('treats a parent workspace folder as compatible for ZavorthBridge reuse', () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
 
     expect(
       adapter.isWorkspaceCompatible([workspaceRoot], workspace),
@@ -46,7 +103,7 @@ describe('ZavorthBridgeCliAdapter', () => {
   });
 
   it('bootstraps the workspace and reuses the live companion session', async () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-1',
@@ -66,16 +123,16 @@ describe('ZavorthBridgeCliAdapter', () => {
       getPreferredModel: jest.fn().mockResolvedValue('Gemini 3 Flash'),
     };
     adapter.windowAutomator = {
-      focusWindow: jest.fn().mockResolvedValue(undefined),
-      switchModel: jest.fn().mockResolvedValue(undefined),
-      verifyModel: jest.fn().mockResolvedValue(undefined),
-      ensureConversationSurface: jest.fn().mockResolvedValue({ ok: true, verified: true }),
+      focusWindow: jest.fn().mockResolvedValue(automationResult('focus')),
+      switchModel: jest.fn().mockResolvedValue(automationResult('switch-model')),
+      verifyModel: jest.fn().mockResolvedValue(automationResult('verify-model')),
+      ensureConversationSurface: jest.fn().mockResolvedValue(automationResult('ensure-conversation-surface', { verified: true })),
       readLatestResponse: jest
         .fn()
         .mockResolvedValueOnce({
           ok: true,
           status: 'ready',
-responseText: 'previous response',
+          responseText: 'previous response',
           hasPermissionPrompt: false,
         })
         .mockResolvedValueOnce({
@@ -84,14 +141,14 @@ responseText: 'previous response',
           responseText: '',
           hasPermissionPrompt: false,
         }),
-      pasteAndSubmit: jest.fn().mockResolvedValue({ ok: true, verified: true }),
+      pasteAndSubmit: jest.fn().mockResolvedValue(automationResult('paste-and-submit', { verified: true })),
     };
     adapter.companionBridge = {
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue(reusableStatus),
       supports: jest.fn().mockResolvedValue(false),
-      executeCommand: jest.fn().mockResolvedValue({ ok: true }),
-      sendAgentPrompt: jest.fn().mockResolvedValue({ ok: true }),
+      executeCommand: jest.fn().mockResolvedValue(companionReply('execute-command')),
+      sendAgentPrompt: jest.fn().mockResolvedValue(companionReply('send-agent-prompt')),
     };
     adapter.waitForCompatibleBridgeStatus = jest
       .fn()
@@ -124,7 +181,7 @@ responseText: 'previous response',
   });
 
   it('prefers prompt delivery through the companion bridge when send-agent-prompt is available', async () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-send-1',
@@ -145,18 +202,18 @@ responseText: 'previous response',
       getPreferredModel: jest.fn().mockResolvedValue(null),
     };
     adapter.windowAutomator = {
-      focusWindow: jest.fn().mockResolvedValue(undefined),
-      switchModel: jest.fn().mockResolvedValue(undefined),
-      verifyModel: jest.fn().mockResolvedValue(undefined),
-      ensureConversationSurface: jest.fn().mockResolvedValue({ ok: true, verified: true }),
-      pasteAndSubmit: jest.fn().mockResolvedValue({ ok: true, verified: true }),
+      focusWindow: jest.fn().mockResolvedValue(automationResult('focus')),
+      switchModel: jest.fn().mockResolvedValue(automationResult('switch-model')),
+      verifyModel: jest.fn().mockResolvedValue(automationResult('verify-model')),
+      ensureConversationSurface: jest.fn().mockResolvedValue(automationResult('ensure-conversation-surface', { verified: true })),
+      pasteAndSubmit: jest.fn().mockResolvedValue(automationResult('paste-and-submit', { verified: true })),
     };
     adapter.companionBridge = {
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue(reusableStatus),
       supports: jest.fn().mockImplementation(async (capability: string) => capability === 'canSendAgentPrompt'),
-      executeCommand: jest.fn().mockResolvedValue({ ok: true }),
-      sendAgentPrompt: jest.fn().mockResolvedValue({ ok: true }),
+      executeCommand: jest.fn().mockResolvedValue(companionReply('execute-command')),
+      sendAgentPrompt: jest.fn().mockResolvedValue(companionReply('send-agent-prompt')),
     };
     adapter.waitForCompatibleBridgeStatus = jest
       .fn()
@@ -182,7 +239,7 @@ responseText: 'previous response',
   });
 
   it('falls back to window automation when bridge prompt delivery succeeds but no new ZavorthBridge activity is observed', async () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-send-3',
@@ -203,24 +260,24 @@ responseText: 'previous response',
       getPreferredModel: jest.fn().mockResolvedValue(null),
     };
     adapter.windowAutomator = {
-      focusWindow: jest.fn().mockResolvedValue(undefined),
-      switchModel: jest.fn().mockResolvedValue(undefined),
-      verifyModel: jest.fn().mockResolvedValue(undefined),
-      ensureConversationSurface: jest.fn().mockResolvedValue({ ok: true, verified: true }),
+      focusWindow: jest.fn().mockResolvedValue(automationResult('focus')),
+      switchModel: jest.fn().mockResolvedValue(automationResult('switch-model')),
+      verifyModel: jest.fn().mockResolvedValue(automationResult('verify-model')),
+      ensureConversationSurface: jest.fn().mockResolvedValue(automationResult('ensure-conversation-surface', { verified: true })),
       readLatestResponse: jest.fn().mockResolvedValue({
         ok: true,
         status: 'ready',
         responseText: 'previous response',
         hasPermissionPrompt: false,
       }),
-      pasteAndSubmit: jest.fn().mockResolvedValue({ ok: true, verified: true }),
+      pasteAndSubmit: jest.fn().mockResolvedValue(automationResult('paste-and-submit', { verified: true })),
     };
     adapter.companionBridge = {
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue(reusableStatus),
       supports: jest.fn().mockImplementation(async (capability: string) => capability === 'canSendAgentPrompt'),
-      executeCommand: jest.fn().mockResolvedValue({ ok: true }),
-      sendAgentPrompt: jest.fn().mockResolvedValue({ ok: true }),
+      executeCommand: jest.fn().mockResolvedValue(companionReply('execute-command')),
+      sendAgentPrompt: jest.fn().mockResolvedValue(companionReply('send-agent-prompt')),
     };
     adapter.waitForCompatibleBridgeStatus = jest
       .fn()
@@ -243,7 +300,7 @@ responseText: 'previous response',
   });
 
   it('falls back to window automation when bridge prompt delivery is available but fails', async () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-send-2',
@@ -264,17 +321,17 @@ responseText: 'previous response',
       getPreferredModel: jest.fn().mockResolvedValue(null),
     };
     adapter.windowAutomator = {
-      focusWindow: jest.fn().mockResolvedValue(undefined),
-      switchModel: jest.fn().mockResolvedValue(undefined),
-      verifyModel: jest.fn().mockResolvedValue(undefined),
-      ensureConversationSurface: jest.fn().mockResolvedValue({ ok: true, verified: true }),
-      pasteAndSubmit: jest.fn().mockResolvedValue({ ok: true, verified: true }),
+      focusWindow: jest.fn().mockResolvedValue(automationResult('focus')),
+      switchModel: jest.fn().mockResolvedValue(automationResult('switch-model')),
+      verifyModel: jest.fn().mockResolvedValue(automationResult('verify-model')),
+      ensureConversationSurface: jest.fn().mockResolvedValue(automationResult('ensure-conversation-surface', { verified: true })),
+      pasteAndSubmit: jest.fn().mockResolvedValue(automationResult('paste-and-submit', { verified: true })),
     };
     adapter.companionBridge = {
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue(reusableStatus),
       supports: jest.fn().mockImplementation(async (capability: string) => capability === 'canSendAgentPrompt'),
-      executeCommand: jest.fn().mockResolvedValue({ ok: true }),
+      executeCommand: jest.fn().mockResolvedValue(companionReply('execute-command')),
       sendAgentPrompt: jest.fn().mockRejectedValue(new Error('Bridge send failed')),
     };
     adapter.waitForCompatibleBridgeStatus = jest
@@ -296,7 +353,7 @@ responseText: 'previous response',
   });
 
   it('fails explicitly when no reusable workspace session becomes available', async () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
 
     adapter.bridgeManager = {
@@ -328,7 +385,7 @@ responseText: 'previous response',
   });
 
   it('accepts the visible ZavorthBridge window as compatible when the bridge workspace snapshot is empty', async () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const bridgeStatus = {
       instanceId: 'bridge-window-fallback',
@@ -351,23 +408,22 @@ responseText: 'previous response',
     adapter.windowAutomator = {
       focusWindow: jest
         .fn()
-        .mockResolvedValue({ ok: true, windowTitle: 'Zavorth - zavorth-model-test - ZavorthBridge' }),
-      ensureConversationSurface: jest.fn().mockResolvedValue({
-        ok: true,
+        .mockResolvedValue(automationResult('focus', { windowTitle: 'Zavorth - zavorth-model-test - ZavorthBridge' })),
+      ensureConversationSurface: jest.fn().mockResolvedValue(automationResult('ensure-conversation-surface', {
         verified: true,
         diagnostics: {
           promptSurfaceReady: true,
           homeScreenAfter: true,
           hasInputBar: true,
         },
-      }),
-      pasteAndSubmit: jest.fn().mockResolvedValue({ ok: true, verified: true }),
+      })),
+      pasteAndSubmit: jest.fn().mockResolvedValue(automationResult('paste-and-submit', { verified: true })),
     };
     adapter.companionBridge = {
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue(bridgeStatus),
       supports: jest.fn().mockResolvedValue(false),
-      executeCommand: jest.fn().mockResolvedValue({ ok: true }),
+      executeCommand: jest.fn().mockResolvedValue(companionReply('execute-command')),
     };
     adapter.waitForCompatibleBridgeStatus = jest.fn().mockResolvedValue(bridgeStatus);
     adapter.launch = jest.fn().mockResolvedValue(undefined);
@@ -383,7 +439,7 @@ responseText: 'previous response',
   });
 
   it('respects the configured new-window strategy during workspace bootstrap', () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
     config.zavorthBridgeWindowStrategy = 'new-window';
 
     expect(adapter.buildWorkspaceBootstrapArgs(workspace)).toEqual([
@@ -395,7 +451,7 @@ responseText: 'previous response',
   });
 
   it('fails fast when the conversation surface is not automation-ready', async () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-3',
@@ -415,8 +471,8 @@ responseText: 'previous response',
       getPreferredModel: jest.fn().mockResolvedValue(null),
     };
     adapter.windowAutomator = {
-      focusWindow: jest.fn().mockResolvedValue(undefined),
-      ensureConversationSurface: jest.fn().mockResolvedValue({
+      focusWindow: jest.fn().mockResolvedValue(automationResult('focus')),
+      ensureConversationSurface: jest.fn().mockResolvedValue(automationResult('ensure-conversation-surface', {
         ok: false,
         verified: false,
         message: 'surface unavailable',
@@ -425,16 +481,16 @@ responseText: 'previous response',
           homeScreenAfter: true,
           hasInputBar: false,
         },
-      }),
-      pasteAndSubmit: jest.fn().mockResolvedValue({ ok: true, verified: true }),
+      })),
+      pasteAndSubmit: jest.fn().mockResolvedValue(automationResult('paste-and-submit', { verified: true })),
     };
     adapter.companionBridge = {
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue(reusableStatus),
       supports: jest.fn().mockImplementation(async (capability: string) => capability === 'canStartNewConversation'),
-      startNewConversation: jest.fn().mockResolvedValue({ ok: true }),
-      executeCommand: jest.fn().mockResolvedValue({ ok: true }),
-      sendAgentPrompt: jest.fn().mockResolvedValue({ ok: true }),
+      startNewConversation: jest.fn().mockResolvedValue(companionReply('start-new-conversation')),
+      executeCommand: jest.fn().mockResolvedValue(companionReply('execute-command')),
+      sendAgentPrompt: jest.fn().mockResolvedValue(companionReply('send-agent-prompt')),
     };
     adapter.waitForCompatibleBridgeStatus = jest.fn().mockResolvedValue(reusableStatus);
     adapter.launch = jest.fn().mockResolvedValue(undefined);
@@ -454,7 +510,7 @@ responseText: 'previous response',
   });
 
   it('accepts a home-screen surface when the prompt input is available', async () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-9',
@@ -474,23 +530,22 @@ responseText: 'previous response',
       getPreferredModel: jest.fn().mockResolvedValue(null),
     };
     adapter.windowAutomator = {
-      focusWindow: jest.fn().mockResolvedValue(undefined),
-      ensureConversationSurface: jest.fn().mockResolvedValue({
-        ok: true,
+      focusWindow: jest.fn().mockResolvedValue(automationResult('focus')),
+      ensureConversationSurface: jest.fn().mockResolvedValue(automationResult('ensure-conversation-surface', {
         verified: true,
         diagnostics: {
           promptSurfaceReady: true,
           homeScreenAfter: true,
           hasInputBar: true,
         },
-      }),
-      pasteAndSubmit: jest.fn().mockResolvedValue({ ok: true, verified: true }),
+      })),
+      pasteAndSubmit: jest.fn().mockResolvedValue(automationResult('paste-and-submit', { verified: true })),
     };
     adapter.companionBridge = {
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue(reusableStatus),
       supports: jest.fn().mockResolvedValue(false),
-      executeCommand: jest.fn().mockResolvedValue({ ok: true }),
+      executeCommand: jest.fn().mockResolvedValue(companionReply('execute-command')),
     };
     adapter.waitForCompatibleBridgeStatus = jest.fn().mockResolvedValue(reusableStatus);
     adapter.launch = jest.fn().mockResolvedValue(undefined);
@@ -506,7 +561,7 @@ responseText: 'previous response',
   });
 
   it('reuses the current ZavorthBridge conversation by default instead of starting a new one per task', async () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-7',
@@ -529,25 +584,24 @@ responseText: 'previous response',
       getPreferredModel: jest.fn().mockResolvedValue(null),
     };
     adapter.windowAutomator = {
-      focusWindow: jest.fn().mockResolvedValue(undefined),
-      ensureConversationSurface: jest.fn().mockResolvedValue({
-        ok: true,
+      focusWindow: jest.fn().mockResolvedValue(automationResult('focus')),
+      ensureConversationSurface: jest.fn().mockResolvedValue(automationResult('ensure-conversation-surface', {
         verified: true,
         diagnostics: {
           promptSurfaceReady: true,
           homeScreenAfter: false,
           hasInputBar: true,
         },
-      }),
-      pasteAndSubmit: jest.fn().mockResolvedValue({ ok: true, verified: true }),
+      })),
+      pasteAndSubmit: jest.fn().mockResolvedValue(automationResult('paste-and-submit', { verified: true })),
     };
     adapter.companionBridge = {
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue(reusableStatus),
       supports: jest.fn().mockImplementation(async (capability: string) => capability === 'canStartNewConversation'),
-      startNewConversation: jest.fn().mockResolvedValue({ ok: true }),
-      executeCommand: jest.fn().mockResolvedValue({ ok: true }),
-      sendAgentPrompt: jest.fn().mockResolvedValue({ ok: true }),
+      startNewConversation: jest.fn().mockResolvedValue(companionReply('start-new-conversation')),
+      executeCommand: jest.fn().mockResolvedValue(companionReply('execute-command')),
+      sendAgentPrompt: jest.fn().mockResolvedValue(companionReply('send-agent-prompt')),
     };
     adapter.waitForCompatibleBridgeStatus = jest.fn().mockResolvedValue(reusableStatus);
     adapter.launch = jest.fn().mockResolvedValue(undefined);
@@ -563,7 +617,7 @@ responseText: 'previous response',
   });
 
   it('cleans old Zavorth editors before starting a fresh conversation', async () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-8',
@@ -585,10 +639,10 @@ responseText: 'previous response',
       getPreferredModel: jest.fn().mockResolvedValue(null),
     };
     adapter.windowAutomator = {
-      focusWindow: jest.fn().mockResolvedValue(undefined),
+      focusWindow: jest.fn().mockResolvedValue(automationResult('focus')),
       ensureConversationSurface: jest
         .fn()
-        .mockResolvedValueOnce({
+        .mockResolvedValueOnce(automationResult('ensure-conversation-surface', {
           ok: false,
           verified: false,
           diagnostics: {
@@ -596,16 +650,15 @@ responseText: 'previous response',
             homeScreenAfter: true,
             hasInputBar: false,
           },
-        })
-        .mockResolvedValueOnce({
-          ok: true,
+        }))
+        .mockResolvedValueOnce(automationResult('ensure-conversation-surface', {
           verified: true,
           diagnostics: {
             promptSurfaceReady: true,
             homeScreenAfter: false,
             hasInputBar: true,
           },
-        }),
+        })),
       pasteAndSubmit: jest.fn().mockResolvedValue({ ok: true, verified: true }),
     };
     adapter.companionBridge = {
@@ -614,10 +667,10 @@ responseText: 'previous response',
       supports: jest.fn().mockImplementation(
         async (capability: string) => capability === 'canStartNewConversation' || capability === 'canCloseAllEditors',
       ),
-      closeAllEditors: jest.fn().mockResolvedValue({ ok: true }),
-      startNewConversation: jest.fn().mockResolvedValue({ ok: true }),
-      executeCommand: jest.fn().mockResolvedValue({ ok: true }),
-      sendAgentPrompt: jest.fn().mockResolvedValue({ ok: true }),
+      closeAllEditors: jest.fn().mockResolvedValue(companionReply('close-all-editors')),
+      startNewConversation: jest.fn().mockResolvedValue(companionReply('start-new-conversation')),
+      executeCommand: jest.fn().mockResolvedValue(companionReply('execute-command')),
+      sendAgentPrompt: jest.fn().mockResolvedValue(companionReply('send-agent-prompt')),
     };
     adapter.waitForCompatibleBridgeStatus = jest.fn().mockResolvedValue(reusableStatus);
     adapter.launch = jest.fn().mockResolvedValue(undefined);
@@ -643,13 +696,22 @@ responseText: 'previous response',
   });
 
   it('blocks a new task while another ZavorthBridge handoff is still active', async () => {
-    const adapter = asPartial(new ZavorthBridgeCliAdapter());
+    const adapter = asPartial<AdapterTestSurface>(new ZavorthBridgeCliAdapter());
 
     adapter.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([
         {
           taskId: 'running-task-1',
+          chatId: 'chat-1',
+          prompt: "search today's news",
+          workspace,
+          handoffFile: `${workspace}/handoffs/running-task-1.md`,
+          responseFile: `${workspace}/responses/running-task-1.md`,
+          trackingFile: `${workspace}/pending/running-task-1.json`,
           launchedAt: new Date().toISOString(),
+          brainDir: null,
+          deliveredArtifactKeys: [],
+          deliveredResponse: false,
           completedAt: null,
         },
       ]),
