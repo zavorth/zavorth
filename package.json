@@ -321,7 +321,8 @@
     "zavorth:memory-encryption:sqlcipher-smoke": "node scripts/zavorth-memory-encryption-sqlcipher-smoke.mjs",
     "zavorth:zavorthControl-visual-qa": "npx tsx scripts/zavorth-control-visual-qa.ts",
     "zavorth:zavorthControl-visual-qa:check": "node scripts/zavorth-control-visual-qa-check.mjs",
-    "guard:ui-design-system": "node scripts/guard-ui-design-system.mjs"
+    "guard:ui-design-system": "node scripts/guard-ui-design-system.mjs",
+    "zavorth:config-canonical:check": "node scripts/config-canonical-check.mjs"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^0.21.1",
@@ -381,6 +382,7 @@
     "pino": "^8.21.0",
     "pino-pretty": "^13.1.3",
     "playwright": "^1.54.2",
+    "pptxgenjs": "^4.0.1",
     "prismjs": "^1.30.0",
     "prop-types": "^15.8.1",
     "proxy-agent": "^8.0.1",
