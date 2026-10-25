@@ -1,7 +1,7 @@
 import * as vm from 'node:vm';
 import { z } from 'zod';
-import { ToolRegistry } from '../../../tools/ToolRegistry.js';
-import { BaseTool } from '../../../tools/BaseTool.js';
+import { ToolRegistry } from '../../../domain/ecosystem/tools/ToolRegistry.js';
+import { BaseTool } from '../../../domain/ecosystem/tools/BaseTool.js';
 import type { IGrantVaultStore } from '../../../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from '../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import {

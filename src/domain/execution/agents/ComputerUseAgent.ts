@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
 import type { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { DesktopAutomationTool } from '../../../tools/DesktopAutomationTool.js';
+import { DesktopAutomationTool } from '../../../domain/ecosystem/tools/DesktopAutomationTool.js';
 import fs from 'fs';
 import { logger } from '../../../logger.js';
 import { decideSecurityPolicy } from '../../../security/SecurityPolicyBroker.js';

@@ -7,9 +7,9 @@ import type {
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,
-} from '../../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+} from '../../governance/infrastructure/lifecycle/SystemLifecycleBus.js';
+import { logger } from '../../../logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 const isNodeEnvironment =
   typeof process !== 'undefined' &&

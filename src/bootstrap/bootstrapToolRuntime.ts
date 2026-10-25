@@ -15,11 +15,11 @@
 
 import type { LogRepository } from '../storage/LogRepository.js';
 import { logger } from '../logger.js';
-import { ToolRegistry } from '../tools/ToolRegistry.js';
+import { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { ToolExecutor } from '../domain/execution/infrastructure/executors/ToolExecutor.js';
 import { ToolCatalogService } from '../domain/ecosystem/tools/tools/ToolCatalogService.js';
 import { RuntimeCompositionService } from '../services/RuntimeCompositionService.js';
-import { ZavorthPackageManagementTool } from '../tools/ZavorthPackageManagementTool.js';
+import { ZavorthPackageManagementTool } from '../domain/ecosystem/tools/ZavorthPackageManagementTool.js';
 import { runPluginOsHook, setPluginOsHookPipeline } from '../services/PluginOsHookPipelineAccess.js';
 import { setPluginOsMcpRuntime as clearMcp } from '../services/PluginOsMcpRuntimeAccess.js';
 import {

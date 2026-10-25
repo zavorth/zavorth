@@ -1,8 +1,8 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import { AgentManagerTool } from '../tools/AgentManagerTool.js';
-import { CapabilityDiscoveryTool } from '../tools/CapabilityDiscoveryTool.js';
-import { ActivateCapabilitiesTool } from '../tools/ActivateCapabilitiesTool.js';
-import { AgentConsensusTool, ConsensusWithFallbackTool } from '../tools/AgentConsensusTool.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
+import { AgentManagerTool } from '../domain/ecosystem/tools/AgentManagerTool.js';
+import { CapabilityDiscoveryTool } from '../domain/ecosystem/tools/CapabilityDiscoveryTool.js';
+import { ActivateCapabilitiesTool } from '../domain/ecosystem/tools/ActivateCapabilitiesTool.js';
+import { AgentConsensusTool, ConsensusWithFallbackTool } from '../domain/ecosystem/tools/AgentConsensusTool.js';
 import { AskUserTool, ReceiptAuditTool, CapabilityUpdateTool } from '../runtime/agent/tools/InquiryAgentTools.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { NaturalCapabilityDiscoveryService } from '../runtime/agent/NaturalCapabilityDiscoveryService.js';

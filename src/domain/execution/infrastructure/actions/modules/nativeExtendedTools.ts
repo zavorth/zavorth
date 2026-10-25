@@ -5,19 +5,19 @@ import type {
   ZavorthActionResult,
   ZavorthActionSchema,
 } from '../ZavorthActionContracts.js';
-import { BatchTrajectoryTool } from '../../../../../tools/BatchTrajectoryTool.js';
+import { BatchTrajectoryTool } from '../../../../../domain/ecosystem/tools/BatchTrajectoryTool.js';
 
-import { CalendarTool } from '../../../../../tools/CalendarTool.js';
-import { CodeReviewTool } from '../../../../../tools/CodeReviewTool.js';
-import { ReviewCouncilTool } from '../../../../../tools/ReviewCouncilTool.js';
-import { DatabaseQueryTool } from '../../../../../tools/DatabaseQueryTool.js';
-import { DesignExportUploadTool } from '../../../../../tools/DesignExportUploadTool.js';
-import { EmailTool } from '../../../../../tools/EmailTool.js';
-import { KanbanTool } from '../../../../../tools/KanbanTool.js';
-import { MultiBackendTerminalTool } from '../../../../../tools/MultiBackendTerminalTool.js';
-import { SkillFeedbackCollectorTool } from '../../../../../tools/SkillFeedbackCollectorTool.js';
-import { VideoGenerationTool } from '../../../../../tools/VideoGenerationTool.js';
-import type { BaseTool } from '../../../../../tools/BaseTool.js';
+import { CalendarTool } from '../../../../../domain/ecosystem/tools/CalendarTool.js';
+import { CodeReviewTool } from '../../../../../domain/ecosystem/tools/CodeReviewTool.js';
+import { ReviewCouncilTool } from '../../../../../domain/ecosystem/tools/ReviewCouncilTool.js';
+import { DatabaseQueryTool } from '../../../../../domain/ecosystem/tools/DatabaseQueryTool.js';
+import { DesignExportUploadTool } from '../../../../../domain/ecosystem/tools/DesignExportUploadTool.js';
+import { EmailTool } from '../../../../../domain/ecosystem/tools/EmailTool.js';
+import { KanbanTool } from '../../../../../domain/ecosystem/tools/KanbanTool.js';
+import { MultiBackendTerminalTool } from '../../../../../domain/ecosystem/tools/MultiBackendTerminalTool.js';
+import { SkillFeedbackCollectorTool } from '../../../../../domain/ecosystem/tools/SkillFeedbackCollectorTool.js';
+import { VideoGenerationTool } from '../../../../../domain/ecosystem/tools/VideoGenerationTool.js';
+import type { BaseTool } from '../../../../../domain/ecosystem/tools/BaseTool.js';
 import {
   OperatorContinuityKernel,
   decisionFromBroker,

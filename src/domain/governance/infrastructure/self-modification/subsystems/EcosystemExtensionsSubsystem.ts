@@ -163,6 +163,13 @@ export type DynamicModRecord = {
   rules?: DynamicModRule[];
   handlerCode?: string;
   syntheticModulePath?: string;
+  /**
+   * Declarative visual templates this mod contributes to the Prism catalog.
+   * Stored raw on purpose: the registration service validates each
+   * declaration at its boundary and refuses invalid ones without blocking
+   * the mod.
+   */
+  prismTemplates?: readonly unknown[];
   createdAt?: string;
   updatedAt?: string;
 };
@@ -437,12 +444,30 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
     this.registerAllEnabledMods();
   }
 
+  /**
+   * Announces a dynamic mod roster change (create/update/enable/disable/delete)
+   * so central consumers such as the visual template sync can refresh.
+   * Best-effort: a dead listener never blocks the change.
+   */
+  private emitModRosterEvent(modId: string, name: string, hooks: readonly string[]): void {
+    try {
+      SystemLifecycleBus.getInstance().emit('mod:roster_changed', { id: modId, name, hooks: [...hooks] });
+    } catch {
+      // Bus notification is best-effort
+    }
+  }
+
   public isPluginDisabled(pluginId: string): boolean {
     return this.disabledPlugins.has(pluginId);
   }
 
   public listDynamicMods(): DynamicModRecord[] {
     return Array.from(this.dynamicMods.values());
+  }
+
+  /** The live subsystem instance, for read-only consumers such as template sync. */
+  public static getActiveInstance(): EcosystemExtensionsSubsystem | null {
+    return EcosystemExtensionsSubsystem.activeInstance ?? null;
   }
 
   public getDynamicMods(): DynamicModRecord[] {
@@ -533,6 +558,21 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
                   },
                 },
                 description: 'List of declarative interceptor rules (transform, veto, inspect).',
+              },
+              prismTemplates: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string' },
+                    name: { type: 'string' },
+                    description: { type: 'string' },
+                    category: { type: 'string' },
+                    bodyHtml: { type: 'string' },
+                  },
+                },
+                description:
+                  'Declarative visual templates this mod contributes to the Prism catalog (id, name, description, category, supportedChannels, fields, bodyHtml, css). Registered under the mod namespace and callable by zavorth_show_widget.',
               },
               handlerCode: { type: 'string', description: 'Optional programmatic handler code.' },
             },
@@ -781,6 +821,9 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
           hooks: (rawMod.hooks as ZavorthPluginRuntimeHookEvent[]) || [],
           rules,
           handlerCode: typeof rawMod.handlerCode === 'string' ? rawMod.handlerCode : undefined,
+          prismTemplates: Array.isArray(rawMod.prismTemplates)
+            ? (rawMod.prismTemplates as unknown[])
+            : undefined,
           createdAt: typeof rawMod.createdAt === 'string' ? rawMod.createdAt : new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
@@ -797,6 +840,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
         } catch {
           // Bus notification is best-effort
         }
+        this.emitModRosterEvent(mod.id, mod.name, mod.hooks);
         logger.info('[EcosystemExtensionsSubsystem] Created dynamic mod', { modId: mod.id, hooks: mod.hooks });
         result = { success: true, action, modId: mod.id, mod };
         break;
@@ -816,6 +860,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
         if (mod.enabled) {
           this.registerModHooks(mod);
         }
+        this.emitModRosterEvent(mod.id, mod.name, mod.hooks);
         logger.info('[EcosystemExtensionsSubsystem] Updated dynamic mod', { modId: mod.id });
         result = { success: true, action, modId: mod.id, mod };
         break;
@@ -829,6 +874,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
         mod.enabled = true;
         mod.updatedAt = new Date().toISOString();
         this.registerModHooks(mod);
+        this.emitModRosterEvent(mod.id, mod.name, mod.hooks);
         logger.info('[EcosystemExtensionsSubsystem] Enabled dynamic mod', { modId: targetId });
         result = { success: true, action, modId: targetId, enabled: true };
         break;
@@ -842,6 +888,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
         mod.enabled = false;
         mod.updatedAt = new Date().toISOString();
         this.unregisterModHooks(targetId);
+        this.emitModRosterEvent(mod.id, mod.name, mod.hooks);
         logger.info('[EcosystemExtensionsSubsystem] Disabled dynamic mod', { modId: targetId });
         result = { success: true, action, modId: targetId, enabled: false };
         break;
@@ -850,6 +897,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
       case 'delete_mod': {
         this.unregisterModHooks(targetId);
         const existed = this.dynamicMods.delete(targetId);
+        this.emitModRosterEvent(targetId, targetId, []);
         logger.info('[EcosystemExtensionsSubsystem] Deleted dynamic mod', { modId: targetId, existed });
         result = { success: true, action, modId: targetId, deleted: existed };
         break;

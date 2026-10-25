@@ -4,7 +4,7 @@
  */
 
 import { logger } from '../../../logger.js';
-import type { BaseTool } from '../tools/BaseTool.js';
+import type { BaseTool } from '../domain/ecosystem/tools/BaseTool.js';
 import type { ZavorthPlugin, PluginContext, PluginLifecycleHooks, PluginStorage, PluginLogger, PluginEventBus } from './types.js';
 import { PluginSandbox } from './sandbox.js';
 import { attachSystemLifecycleToPluginEvents } from './lifecycleBridge.js';

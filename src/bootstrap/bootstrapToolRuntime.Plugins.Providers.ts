@@ -1,4 +1,4 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { ProviderNovitaTool } from '../domain/providers/infrastructure/adapters/ProviderNovitaTool.js';
 import { ProviderReplicateTool } from '../domain/providers/infrastructure/adapters/ProviderReplicateTool.js';
 import { ProviderHuggingFaceTool } from '../domain/providers/infrastructure/adapters/ProviderHuggingFaceTool.js';

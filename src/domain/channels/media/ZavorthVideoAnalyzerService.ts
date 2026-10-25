@@ -2,7 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { BaseTool } from '../../tools/BaseTool.js';
+import { BaseTool } from '../../domain/ecosystem/tools/BaseTool.js';
 import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { getBestProvider, callVisionProvider } from './MultimodalProviderSelector.js';
 import { safeParseInt } from '../../ai-gateway/shared/utils/safeParseInt.js';

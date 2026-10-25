@@ -4,7 +4,7 @@
  * Strictly typed (Zero any) and EN-First.
  */
 
-import { BaseTool } from '../tools/BaseTool.js';
+import { BaseTool } from '../domain/ecosystem/tools/BaseTool.js';
 import type { ToolDefinition, ToolParameter } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { definePlugin } from './api.js';
 import type { ZavorthPlugin } from './types.js';

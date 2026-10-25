@@ -9,7 +9,7 @@
  * executor state: everything arrives through the constructor dependencies.
  */
 
-import { ToolRegistry } from '../../../../tools/ToolRegistry.js';
+import { ToolRegistry } from '../../../../domain/ecosystem/tools/ToolRegistry.js';
 import {
   AgentSecurityPolicyEngine,
   type AgentInputTrust,

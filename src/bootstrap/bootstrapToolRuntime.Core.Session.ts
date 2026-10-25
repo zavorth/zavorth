@@ -1,12 +1,12 @@
 import path from 'node:path';
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import {
   SessionContinuumService,
   resolveSessionContinuumStorePath,
 } from '../services/SessionContinuumService.js';
-import { SessionSearchFts5Tool } from '../tools/SessionSearchFts5Tool.js';
-import { ZavorthSessionSearchTool } from '../tools/ZavorthSessionSearchTool.js';
-import { ZavorthMemoryGraphTool } from '../tools/ZavorthMemoryGraphTool.js';
+import { SessionSearchFts5Tool } from '../domain/ecosystem/tools/SessionSearchFts5Tool.js';
+import { ZavorthSessionSearchTool } from '../domain/ecosystem/tools/ZavorthSessionSearchTool.js';
+import { ZavorthMemoryGraphTool } from '../domain/ecosystem/tools/ZavorthMemoryGraphTool.js';
 import { config as runtimeConfig } from '../config/index.js';
 
 /**

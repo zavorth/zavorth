@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.js';
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { SystemConfigTool } from '../domain/ecosystem/tools/SystemConfigTool.js';
 import { SystemIntrospectTool } from '../domain/ecosystem/tools/SystemIntrospectTool.js';
 import { UiExtensionTool } from '../domain/ecosystem/tools/UiExtensionTool.js';
@@ -24,6 +24,8 @@ import {
 import { AutonomousSelfHealingCoordinator } from '../domain/governance/infrastructure/control-planes/AutonomousSelfHealingCoordinator.js';
 import { createDefaultCognitiveSelfHealingSynthesizer } from '../domain/governance/infrastructure/control-planes/LlmCognitiveSelfHealingSynthesizer.js';
 import { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
+import { PrismTemplateRegistrationService } from '../domain/surface/application/services/PrismTemplateRegistrationService.js';
+import { EcosystemExtensionsSubsystem } from '../domain/governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
 import { ZavorthMemoryConsolidator } from '../services/ZavorthMemoryConsolidator.js';
 import { SelfHealingMemoryBridge } from '../domain/governance/infrastructure/control-planes/SelfHealingMemoryBridge.js';
 import { BackgroundSubAgentSpawner } from '../domain/execution/infrastructure/agent/BackgroundSubAgentSpawner.js';
@@ -105,6 +107,15 @@ export function wireSelfConfigToolRuntime(
     description:
       'Registers, unregisters, lists, and inspects dynamic UI extension components across Desktop and Web Dashboard slots (desktop.sidebar, desktop.card, desktop.modal, dashboard.tab, dashboard.widget).',
   });
+
+  // Dynamic visual templates: mods contribute them as pure data; the Prism
+  // catalog reconciles on boot and on every mod roster change.
+  const prismTemplateRegistration = PrismTemplateRegistrationService.getInstance();
+  prismTemplateRegistration.attachModsProvider(() =>
+    EcosystemExtensionsSubsystem.getActiveInstance()?.listDynamicMods() ?? [],
+  );
+  prismTemplateRegistration.attachLifecycle(lifecycleBus);
+  prismTemplateRegistration.sync();
 
   const selfHealingCoordinator = AutonomousSelfHealingCoordinator.getInstance({
     lifecycleBus,

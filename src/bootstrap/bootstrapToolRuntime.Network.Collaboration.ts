@@ -1,11 +1,11 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import { NodeMeshTool } from '../tools/NodeMeshTool.js';
-import { KanbanTool } from '../tools/KanbanTool.js';
-import { MultiBackendTerminalTool } from '../tools/MultiBackendTerminalTool.js';
-import { EmailTool } from '../tools/EmailTool.js';
-import { CalendarTool } from '../tools/CalendarTool.js';
-import { DatabaseQueryTool } from '../tools/DatabaseQueryTool.js';
-import { DesignExportUploadTool } from '../tools/DesignExportUploadTool.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
+import { NodeMeshTool } from '../domain/ecosystem/tools/NodeMeshTool.js';
+import { KanbanTool } from '../domain/ecosystem/tools/KanbanTool.js';
+import { MultiBackendTerminalTool } from '../domain/ecosystem/tools/MultiBackendTerminalTool.js';
+import { EmailTool } from '../domain/ecosystem/tools/EmailTool.js';
+import { CalendarTool } from '../domain/ecosystem/tools/CalendarTool.js';
+import { DatabaseQueryTool } from '../domain/ecosystem/tools/DatabaseQueryTool.js';
+import { DesignExportUploadTool } from '../domain/ecosystem/tools/DesignExportUploadTool.js';
 
 export function registerNetworkCollaborationTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new NodeMeshTool());

@@ -9,7 +9,7 @@
  * diagnostics.
  */
 
-import type { ToolRegistry } from '../../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../../domain/ecosystem/tools/ToolRegistry.js';
 import { registerNetworkGovernedAdapterTools } from '../bootstrapToolRuntime.Network.GovernedAdapters.js';
 
 /** Registers the governed, approval-gated adapter tools. */

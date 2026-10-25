@@ -5,7 +5,7 @@
  * All model defaults and provider classifications are configurable via environment variables.
  */
 
-import { resolveEnvModelPin, selectModel } from '../../../providers/selection/index.js';
+import { resolveEnvModelPin, selectModel } from '../../../domain/providers/infrastructure/selection/index.js';
 
 export type LiveProviderFamily = string;
 

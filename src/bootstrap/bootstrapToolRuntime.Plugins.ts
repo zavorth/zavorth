@@ -1,4 +1,4 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import type { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
 import { logger } from '../logger.js';
 import {

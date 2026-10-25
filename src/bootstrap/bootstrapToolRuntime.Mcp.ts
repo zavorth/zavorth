@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 import { McpRuntimeService } from '../mcp/McpRuntimeService.js';
 import { McpCostEstimateRegistry } from '../domain/ecosystem/mcp/McpCostEstimateRegistry.js';
 import type { McpCostEstimateData } from '../domain/ecosystem/mcp/McpCostEstimateRegistry.js';
 import { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
-import { ZavorthMcpDoctorTool } from '../tools/ZavorthMcpDoctorTool.js';
-import { ZavorthMcpMarketplaceTool } from '../tools/ZavorthMcpMarketplaceTool.js';
+import { ZavorthMcpDoctorTool } from '../domain/ecosystem/tools/ZavorthMcpDoctorTool.js';
+import { ZavorthMcpMarketplaceTool } from '../domain/ecosystem/tools/ZavorthMcpMarketplaceTool.js';
 import { setPluginOsMcpRuntime } from '../services/PluginOsMcpRuntimeAccess.js';
 
 export function registerMcpTools(toolRegistry: ToolRegistry): void {

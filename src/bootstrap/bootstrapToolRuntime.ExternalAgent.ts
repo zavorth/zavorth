@@ -1,4 +1,4 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { ZavorthExternalAgentTool } from '../domain/execution/infrastructure/tools/ZavorthExternalAgentTool.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';

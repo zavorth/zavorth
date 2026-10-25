@@ -135,6 +135,11 @@ export type SystemLifecycleEvents = {
     readonly name: string;
     readonly hooks: readonly string[];
   };
+  'mod:roster_changed': {
+    readonly id: string;
+    readonly name: string;
+    readonly hooks: readonly string[];
+  };
   'mod:failure': {
     readonly id: string;
     readonly event: string;
@@ -188,6 +193,7 @@ export const SYSTEM_LIFECYCLE_EVENT_KEYS: readonly SystemLifecycleEventKey[] = [
   'selfmod:auto_heal_succeeded',
   'selfmod:auto_heal_exhausted',
   'mod:registered',
+  'mod:roster_changed',
   'mod:failure',
   'whatsapp:qr',
   'whatsapp:connected',

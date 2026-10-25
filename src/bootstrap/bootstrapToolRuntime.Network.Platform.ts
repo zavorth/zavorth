@@ -1,12 +1,12 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import { ZavorthWorkflowBuilderTool } from '../tools/ZavorthWorkflowBuilderTool.js';
-import { ZavorthEdgeComputingTool } from '../tools/ZavorthEdgeComputingTool.js';
-import { ZavorthBrowserAutomationTool } from '../tools/ZavorthBrowserAutomationTool.js';
-import { ZavorthIntegrationsTool } from '../tools/ZavorthIntegrationsTool.js';
-import { ZavorthToolAvailabilityTool } from '../tools/ZavorthToolAvailabilityTool.js';
-import { ZavorthToolPolicyTool } from '../tools/ZavorthToolPolicyTool.js';
-import { ZavorthDataScienceTool } from '../tools/ZavorthDataScienceTool.js';
-import { ZavorthMlOpsTool } from '../tools/ZavorthMlOpsTool.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
+import { ZavorthWorkflowBuilderTool } from '../domain/ecosystem/tools/ZavorthWorkflowBuilderTool.js';
+import { ZavorthEdgeComputingTool } from '../domain/ecosystem/tools/ZavorthEdgeComputingTool.js';
+import { ZavorthBrowserAutomationTool } from '../domain/ecosystem/tools/ZavorthBrowserAutomationTool.js';
+import { ZavorthIntegrationsTool } from '../domain/ecosystem/tools/ZavorthIntegrationsTool.js';
+import { ZavorthToolAvailabilityTool } from '../domain/ecosystem/tools/ZavorthToolAvailabilityTool.js';
+import { ZavorthToolPolicyTool } from '../domain/ecosystem/tools/ZavorthToolPolicyTool.js';
+import { ZavorthDataScienceTool } from '../domain/ecosystem/tools/ZavorthDataScienceTool.js';
+import { ZavorthMlOpsTool } from '../domain/ecosystem/tools/ZavorthMlOpsTool.js';
 
 export function registerNetworkPlatformTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ZavorthWorkflowBuilderTool());

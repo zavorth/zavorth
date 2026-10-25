@@ -10,7 +10,7 @@
  * registrations and runtime initializers.
  */
 
-import type { ToolRegistry } from '../../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../../domain/ecosystem/tools/ToolRegistry.js';
 import { registerNetworkWebTools } from '../bootstrapToolRuntime.Network.Web.js';
 import { registerNetworkPlatformTools } from '../bootstrapToolRuntime.Network.Platform.js';
 import { registerNetworkCollaborationTools } from '../bootstrapToolRuntime.Network.Collaboration.js';

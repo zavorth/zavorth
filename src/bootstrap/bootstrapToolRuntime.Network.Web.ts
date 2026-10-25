@@ -1,10 +1,10 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import { ZavorthStealthBrowseTool } from '../tools/ZavorthStealthBrowseTool.js';
-import { ZavorthChannelSendTool } from '../tools/ZavorthChannelSendTool.js';
-import { ZavorthDocumentExtractorTool } from '../tools/ZavorthDocumentExtractorTool.js';
-import { ZavorthReceiptSearchTool } from '../tools/ZavorthReceiptSearchTool.js';
-import { ZavorthPolicyEnforcerTool } from '../tools/ZavorthPolicyEnforcerTool.js';
-import { ZavorthApiClientTool } from '../tools/ZavorthApiClientTool.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
+import { ZavorthStealthBrowseTool } from '../domain/ecosystem/tools/ZavorthStealthBrowseTool.js';
+import { ZavorthChannelSendTool } from '../domain/ecosystem/tools/ZavorthChannelSendTool.js';
+import { ZavorthDocumentExtractorTool } from '../domain/ecosystem/tools/ZavorthDocumentExtractorTool.js';
+import { ZavorthReceiptSearchTool } from '../domain/ecosystem/tools/ZavorthReceiptSearchTool.js';
+import { ZavorthPolicyEnforcerTool } from '../domain/ecosystem/tools/ZavorthPolicyEnforcerTool.js';
+import { ZavorthApiClientTool } from '../domain/ecosystem/tools/ZavorthApiClientTool.js';
 import { WebFirecrawlTool } from '../domain/ecosystem/search/WebFirecrawlTool.js';
 import { SearchSearXNGTool } from '../domain/ecosystem/search/SearchSearXNGTool.js';
 

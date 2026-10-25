@@ -10,8 +10,8 @@ import type {
   ZavorthPluginWirePlan,
 } from '../contracts/core/PluginRuntimeContract.js';
 import { ZAVORTH_PLUGIN_RUNTIME_CONTRACT_VERSION } from '../contracts/core/PluginRuntimeContract.js';
-import { PluginCapabilityTool } from '../tools/PluginCapabilityTool.js';
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import { PluginCapabilityTool } from '../domain/ecosystem/tools/PluginCapabilityTool.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import {
   PluginDiscoveryService,
   type PluginDiscoveryInput,

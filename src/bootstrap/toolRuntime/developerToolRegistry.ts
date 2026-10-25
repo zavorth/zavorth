@@ -8,7 +8,7 @@
  * network diagnostics, security scanning, terminal backends).
  */
 
-import type { ToolRegistry } from '../../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../../domain/ecosystem/tools/ToolRegistry.js';
 import { registerCodingTools } from '../bootstrapToolRuntime.Coding.js';
 import { registerNetworkDevOpsTools } from '../bootstrapToolRuntime.Network.DevOps.js';
 import { registerNetworkInfrastructureTools } from '../bootstrapToolRuntime.Network.Infrastructure.js';

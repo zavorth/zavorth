@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
 import { TelemetryRuntimeService } from '../../../../observability/telemetry/TelemetryRuntimeService.js';
-import { ToolRegistry } from '../../../../tools/ToolRegistry.js';
+import { ToolRegistry } from '../../../../domain/ecosystem/tools/ToolRegistry.js';
 import { PluginSdkRegistry } from '../../../../plugin-sdk/registry.js';
 import { type AgentSecurityPolicyEngine } from '../../../../security/AgentSecurityPolicyEngine.js';
 import { AutoClassifier } from '../../../../policy/autoClassifier.js';

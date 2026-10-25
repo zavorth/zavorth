@@ -6,7 +6,7 @@
  * capability_update are deterministic governance queries.
  */
 
-import { BaseTool } from '../../../../tools/BaseTool.js';
+import { BaseTool } from '../../../../domain/ecosystem/tools/BaseTool.js';
 import { InquireDecisionTool } from './InquireDecisionTool.js';
 import {
   InteractiveInquiryCoordinator,

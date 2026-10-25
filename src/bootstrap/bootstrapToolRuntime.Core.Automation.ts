@@ -1,11 +1,11 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import { ZavorthMacroTool } from '../tools/ZavorthMacroTool.js';
-import { ZavorthPowerLockTool } from '../tools/ZavorthPowerLockTool.js';
-import { ZavorthSchedulerTool } from '../tools/ZavorthSchedulerTool.js';
-import { ZavorthCliToolsTool } from '../tools/ZavorthCliToolsTool.js';
-import { ZavorthSelfRepairTool } from '../tools/ZavorthSelfRepairTool.js';
-import { ZavorthDelegateTool } from '../tools/ZavorthDelegateTool.js';
-import { ZavorthComputerUseTool } from '../tools/ZavorthComputerUseTool.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
+import { ZavorthMacroTool } from '../domain/ecosystem/tools/ZavorthMacroTool.js';
+import { ZavorthPowerLockTool } from '../domain/ecosystem/tools/ZavorthPowerLockTool.js';
+import { ZavorthSchedulerTool } from '../domain/ecosystem/tools/ZavorthSchedulerTool.js';
+import { ZavorthCliToolsTool } from '../domain/ecosystem/tools/ZavorthCliToolsTool.js';
+import { ZavorthSelfRepairTool } from '../domain/ecosystem/tools/ZavorthSelfRepairTool.js';
+import { ZavorthDelegateTool } from '../domain/ecosystem/tools/ZavorthDelegateTool.js';
+import { ZavorthComputerUseTool } from '../domain/ecosystem/tools/ZavorthComputerUseTool.js';
 
 /**
  * Automation and delegation surfaces: macros, power locks, the governed

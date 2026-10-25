@@ -14,7 +14,7 @@ import {
   type ResolvedLiveCredentials,
 } from './LiveProviderCredentials.js';
 import { getLiveProviderDefaults } from '../../config/index.js';
-import { selectModel } from '../../providers/selection/index.js';
+import { selectModel } from '../../providers/infrastructure/selection/index.js';
 import { collectProviderKeyPool } from '../../config/sections/providerConfig';
 import { assertProviderRequestTargetAllowed } from '../../ai-gateway/lib/security/egressGuard.js';
 import { computeRetryDelayMs } from '../../providers/protocols/RetryPolicyEngine.js';

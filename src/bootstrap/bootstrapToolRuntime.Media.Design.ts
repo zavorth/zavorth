@@ -1,13 +1,13 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { DesignGenerateTool } from '../tools/DesignGenerateTool.js';
-import { DesignCommentTool } from '../tools/DesignCommentTool.js';
-import { DesignTweakTool } from '../tools/DesignTweakTool.js';
-import { DesignDirectEditTool } from '../tools/DesignDirectEditTool.js';
-import { DesignCritiqueTool } from '../tools/DesignCritiqueTool.js';
-import { DesignShareTool } from '../tools/DesignShareTool.js';
-import { DesignPreviewTool } from '../tools/DesignPreviewTool.js';
-import { DesignTokenTool } from '../tools/DesignTokenTool.js';
+import { DesignGenerateTool } from '../domain/ecosystem/tools/DesignGenerateTool.js';
+import { DesignCommentTool } from '../domain/ecosystem/tools/DesignCommentTool.js';
+import { DesignTweakTool } from '../domain/ecosystem/tools/DesignTweakTool.js';
+import { DesignDirectEditTool } from '../domain/ecosystem/tools/DesignDirectEditTool.js';
+import { DesignCritiqueTool } from '../domain/ecosystem/tools/DesignCritiqueTool.js';
+import { DesignShareTool } from '../domain/ecosystem/tools/DesignShareTool.js';
+import { DesignPreviewTool } from '../domain/ecosystem/tools/DesignPreviewTool.js';
+import { DesignTokenTool } from '../domain/ecosystem/tools/DesignTokenTool.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 
 export function registerDesignTools(toolRegistry: ToolRegistry): void {

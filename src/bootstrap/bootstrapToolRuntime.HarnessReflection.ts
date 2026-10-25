@@ -1,4 +1,4 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ReflectHarnessTool } from '../domain/agent-control/tools/ReflectHarnessTool.js';
 import { PermissionHarnessApproval } from '../domain/agent-control/harness-reflection/infrastructure/PermissionHarnessApproval.js';

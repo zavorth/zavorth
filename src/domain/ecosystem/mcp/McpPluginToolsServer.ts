@@ -11,7 +11,7 @@
  *   await server.start(); // listens on stdin/stdout
  */
 
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import type { ToolExecutor } from '../../../domain/execution/infrastructure/executors/ToolExecutor.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { MCP_PROMPT_TEMPLATES, findMcpPrompt } from './prompts.js';

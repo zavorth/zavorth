@@ -1,4 +1,4 @@
-import { DesktopAutomationTool } from '../../tools/DesktopAutomationTool.js';
+import { DesktopAutomationTool } from '../../domain/ecosystem/tools/DesktopAutomationTool.js';
 import type {
   SystemOverlordAdapterResult,
   SystemOverlordRuntimeAdapter,

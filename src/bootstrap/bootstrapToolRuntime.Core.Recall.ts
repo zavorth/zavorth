@@ -1,8 +1,8 @@
 import path from 'node:path';
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import { ConversationRecallTool } from '../tools/ConversationRecallTool.js';
-import { KnowledgeRecallTool } from '../tools/KnowledgeRecallTool.js';
-import { RememberFactTool } from '../tools/RememberFactTool.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
+import { ConversationRecallTool } from '../domain/ecosystem/tools/ConversationRecallTool.js';
+import { KnowledgeRecallTool } from '../domain/ecosystem/tools/KnowledgeRecallTool.js';
+import { RememberFactTool } from '../domain/ecosystem/tools/RememberFactTool.js';
 import { config as runtimeConfig } from '../config/index.js';
 
 /**

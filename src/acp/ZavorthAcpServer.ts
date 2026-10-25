@@ -9,7 +9,7 @@ import { getUnifiedApprovalHarness, type UnifiedApprovalHarnessService } from '.
 import { surfaceChoiceToUnified } from '../domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
 import { ZAVORTH_ACP_SERVER_CONTRACT_VERSION, buildDefaultManifest } from './AcpServerManifest.js';
 
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import type { ToolExecutor } from '../domain/execution/infrastructure/executors/ToolExecutor.js';
 
 import type {

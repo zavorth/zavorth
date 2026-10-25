@@ -27,7 +27,17 @@ export interface AstSyntaxCheckResult {
   };
 }
 
-export const showWidgetTemplateEnum = z.enum([
+/** Raw runtime types the LLM may author directly, alongside catalog templates. */
+const WIDGET_RUNTIME_TYPES: ReadonlySet<string> = new Set([
+  'html5-micro',
+  'react-tailwind',
+  'canvas-studio',
+  'webgl',
+  'mod-custom',
+]);
+
+/** Well-known callable template ids advertised to the model. */
+const WIDGET_KNOWN_TEMPLATE_IDS: readonly string[] = [
   'html5-micro',
   'react-tailwind',
   'canvas-studio',
@@ -39,7 +49,7 @@ export const showWidgetTemplateEnum = z.enum([
   'interactive-form',
   'timeline-view',
   'map-view',
-]);
+];
 
 export const showWidgetSchema = z
   .object({
@@ -50,7 +60,7 @@ export const showWidgetSchema = z
     tenant_id: z.string().trim().optional(),
     title: z.string().trim().optional(),
     widget_code: z.string().optional().default(''),
-    template: showWidgetTemplateEnum.optional().default('html5-micro'),
+    template: z.string().trim().optional().default('html5-micro'),
     externalScripts: z
       .array(
         z
@@ -129,9 +139,9 @@ export class ShowWidgetTool extends BaseTool {
       },
       template: {
         type: 'string',
-        enum: showWidgetTemplateEnum.options,
+        enum: WIDGET_KNOWN_TEMPLATE_IDS,
         description:
-          "Widget template runtime type. Use macro-templates ('metric-card', 'chart-view', 'data-table', 'interactive-form', 'timeline-view', 'map-view') with 'report' to save 90%+ tokens, or custom runtime types ('html5-micro').",
+          "Widget template. Macro-templates ('metric-card', 'chart-view', 'data-table', 'interactive-form', 'timeline-view', 'map-view') take a JSON 'report' and save 90%+ tokens; custom runtime types ('html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom') take 'widget_code'. Template ids registered at runtime by mods are also accepted.",
       },
       externalScripts: {
         type: 'array',
@@ -345,6 +355,23 @@ export class ShowWidgetTool extends BaseTool {
     const finalExternalScripts = [...externalScripts];
 
     const isPrismTemplate = Boolean(template && this.templateCatalog.hasTemplate(template));
+    const isRuntimeType = WIDGET_RUNTIME_TYPES.has(template);
+    if (!isPrismTemplate && !isRuntimeType) {
+      const available = this.templateCatalog
+        .listTemplates()
+        .map((entry) => entry.id)
+        .concat(Array.from(WIDGET_RUNTIME_TYPES))
+        .sort();
+      return JSON.stringify({
+        status: 'error',
+        code: 'TEMPLATE_UNKNOWN',
+        template,
+        widgetId,
+        availableTemplates: available,
+        message: `Unknown widget template "${template}".`,
+        recoveryHint: `Use one of the available templates (${available.join(', ')}) or omit the template to author raw widget code.`,
+      });
+    }
 
     if (isPrismTemplate && (report || !widgetCode || widgetCode.trim().startsWith('{'))) {
       let props: unknown = report;

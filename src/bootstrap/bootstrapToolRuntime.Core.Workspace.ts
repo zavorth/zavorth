@@ -1,9 +1,9 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import { UnifiedSearchTool } from '../tools/UnifiedSearchTool.js';
-import { DeepSearchTool } from '../tools/DeepSearchTool.js';
-import { CreateFileTool } from '../tools/CreateFileTool.js';
-import { ReadFileTool } from '../tools/ReadFileTool.js';
-import { ListDirectoryTool } from '../tools/ListDirectoryTool.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
+import { UnifiedSearchTool } from '../domain/ecosystem/tools/UnifiedSearchTool.js';
+import { DeepSearchTool } from '../domain/ecosystem/tools/DeepSearchTool.js';
+import { CreateFileTool } from '../domain/ecosystem/tools/CreateFileTool.js';
+import { ReadFileTool } from '../domain/ecosystem/tools/ReadFileTool.js';
+import { ListDirectoryTool } from '../domain/ecosystem/tools/ListDirectoryTool.js';
 import {
   HashlineFileEditorTool,
   HostCommandProposeTool,

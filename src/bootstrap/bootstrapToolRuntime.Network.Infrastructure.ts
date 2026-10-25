@@ -1,13 +1,13 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import { ZavorthContainerManagerTool } from '../tools/ZavorthContainerManagerTool.js';
-import { ZavorthDatabaseAdminTool } from '../tools/ZavorthDatabaseAdminTool.js';
-import { ZavorthFileSystemAdvancedTool } from '../tools/ZavorthFileSystemAdvancedTool.js';
-import { ZavorthNetworkDiagnosticsTool } from '../tools/ZavorthNetworkDiagnosticsTool.js';
-import { ZavorthSecurityScannerTool } from '../tools/ZavorthSecurityScannerTool.js';
-import { ZavorthCloudStorageTool } from '../tools/ZavorthCloudStorageTool.js';
-import { ZavorthNotificationTool } from '../tools/ZavorthNotificationTool.js';
-import { ZavorthApiBuilderTool } from '../tools/ZavorthApiBuilderTool.js';
-import { ZavorthTerminalBackendsTool } from '../tools/ZavorthTerminalBackendsTool.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
+import { ZavorthContainerManagerTool } from '../domain/ecosystem/tools/ZavorthContainerManagerTool.js';
+import { ZavorthDatabaseAdminTool } from '../domain/ecosystem/tools/ZavorthDatabaseAdminTool.js';
+import { ZavorthFileSystemAdvancedTool } from '../domain/ecosystem/tools/ZavorthFileSystemAdvancedTool.js';
+import { ZavorthNetworkDiagnosticsTool } from '../domain/ecosystem/tools/ZavorthNetworkDiagnosticsTool.js';
+import { ZavorthSecurityScannerTool } from '../domain/ecosystem/tools/ZavorthSecurityScannerTool.js';
+import { ZavorthCloudStorageTool } from '../domain/ecosystem/tools/ZavorthCloudStorageTool.js';
+import { ZavorthNotificationTool } from '../domain/ecosystem/tools/ZavorthNotificationTool.js';
+import { ZavorthApiBuilderTool } from '../domain/ecosystem/tools/ZavorthApiBuilderTool.js';
+import { ZavorthTerminalBackendsTool } from '../domain/ecosystem/tools/ZavorthTerminalBackendsTool.js';
 
 export function registerNetworkInfrastructureTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ZavorthContainerManagerTool());

@@ -52,13 +52,24 @@ import { logger } from '../logger.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
-import type { BotGateway } from '../domain/channels/infrastructure/plugins/telegram/BotGateway.js';
+import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type { MessageChannel } from '../contracts/PlatformContract.js';
 import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
 
+/**
+ * Primary surface gateway seam (P8/S2): bootstrap composes the primary
+ * gateway through the IBotGateway contract, never the plugin package. The
+ * two operational members the shared-surface factory consumes complete the
+ * structural contract the telegram plugin satisfies at composition time.
+ */
+type PrimarySurfaceGateway = IBotGateway & {
+  getExecutionController(): unknown;
+  getOpsController(): unknown;
+};
+
 export type SurfaceRuntimeFactoryDeps = {
   readonly foundation: BootstrapFoundation;
-  readonly botGateway: BotGateway;
+  readonly botGateway: PrimarySurfaceGateway;
 };
 
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
@@ -341,7 +352,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     }));
 }
 
-function resolveSharedPermissionService(botGateway: BotGateway) {
+function resolveSharedPermissionService(botGateway: PrimarySurfaceGateway) {
   return ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
     ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)
     : botGateway.getPermissionService();

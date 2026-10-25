@@ -1,6 +1,6 @@
 import { config } from '../config/index.js';
 import type { ToolExecutor } from '../domain/execution/infrastructure/executors/ToolExecutor.js';
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { GraphRuntimeService } from './graph/GraphRuntimeService.js';
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';

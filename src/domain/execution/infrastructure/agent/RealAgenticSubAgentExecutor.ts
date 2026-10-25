@@ -1,4 +1,4 @@
-import type { ToolRegistry } from '../../../../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../../../../domain/ecosystem/tools/ToolRegistry.js';
 import type { SubAgentExecutionHandler } from './BackgroundSubAgentSpawner.js';
 
 export interface AgenticSubAgentTaskStep {

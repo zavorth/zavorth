@@ -14,6 +14,9 @@ import { TimelineViewTemplate } from './TimelineViewTemplate.js';
 import { MapViewTemplate } from './MapViewTemplate.js';
 import { logger } from '../../../../logger.js';
 
+/** Namespace prefix for every runtime-registered template. Core ids never contain dots. */
+export const DYNAMIC_TEMPLATE_NAMESPACE = 'mod';
+
 export class PrismTemplateCatalog implements IPrismTemplateRepository {
   private static instance: PrismTemplateCatalog | null = null;
   private readonly templates = new Map<string, PrismTemplateDescriptor<any>>();
@@ -47,6 +50,15 @@ export class PrismTemplateCatalog implements IPrismTemplateRepository {
       throw new Error('Template descriptor must have a non-empty id.');
     }
     this.templates.set(descriptor.id, descriptor);
+  }
+
+  public unregister(id: string): boolean {
+    if (!id) return false;
+    if (this.templates.has(id) && !id.startsWith(`${DYNAMIC_TEMPLATE_NAMESPACE}.`)) {
+      // Core templates are part of the shipped catalog and never removable.
+      return false;
+    }
+    return this.templates.delete(id);
   }
 
   public getTemplate(id: string): PrismTemplateDescriptor | null {

@@ -5,8 +5,8 @@ import { config } from '../../../config/index.js';
 import { logger } from '../../../logger.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { LogRepository } from '../../../storage/LogRepository.js';
-import { BaseTool } from '../tools/BaseTool.js';
-import { ToolRegistry, type ToolDisposer, type ToolRegistrationOutcome } from '../tools/ToolRegistry.js';
+import { BaseTool } from '../domain/ecosystem/tools/BaseTool.js';
+import { ToolRegistry, type ToolDisposer, type ToolRegistrationOutcome } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { McpClientManager } from './McpClientManager.js';
 import {
   McpManifestLoader,

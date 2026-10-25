@@ -1,4 +1,4 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { registerNetworkCollaborationTools } from './bootstrapToolRuntime.Network.Collaboration.js';
 import { registerNetworkWebTools } from './bootstrapToolRuntime.Network.Web.js';
 import { registerNetworkDevOpsTools } from './bootstrapToolRuntime.Network.DevOps.js';

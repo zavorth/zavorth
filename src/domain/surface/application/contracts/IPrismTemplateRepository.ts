@@ -58,6 +58,8 @@ export interface PrismTemplateDescriptor<TProps = unknown> {
 
 export interface IPrismTemplateRepository {
   register<T>(descriptor: PrismTemplateDescriptor<T>): void;
+  /** Removes a runtime-registered template. Core catalog ids are protected. */
+  unregister(id: string): boolean;
   getTemplate(id: string): PrismTemplateDescriptor | null;
   hasTemplate(id: string): boolean;
   listTemplates(category?: PrismTemplateCategory): readonly PrismTemplateDescriptor[];

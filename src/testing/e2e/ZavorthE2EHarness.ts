@@ -16,9 +16,9 @@ import { SchedulerRepository } from '../../storage/SchedulerRepository.js';
 import { SchedulerRunRepository } from '../../storage/SchedulerRunRepository.js';
 import { SchedulerService } from '../../../src/domain/execution/application/services/SchedulerService.js';
 import { config } from '../../config/index.js';
-import { ZavorthPluginSdkTool } from '../../tools/ZavorthPluginSdkTool.js';
-import { ZavorthSchedulerTool } from '../../tools/ZavorthSchedulerTool.js';
-import { ZavorthWorktreeTool } from '../../tools/ZavorthWorktreeTool.js';
+import { ZavorthPluginSdkTool } from '../../domain/ecosystem/tools/ZavorthPluginSdkTool.js';
+import { ZavorthSchedulerTool } from '../../domain/ecosystem/tools/ZavorthSchedulerTool.js';
+import { ZavorthWorktreeTool } from '../../domain/ecosystem/tools/ZavorthWorktreeTool.js';
 import { logger } from '../../logger.js';
 
 export interface E2EHarnessOptions {

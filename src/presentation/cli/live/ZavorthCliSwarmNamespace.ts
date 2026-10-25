@@ -1,7 +1,7 @@
-﻿import * as fs from 'fs/promises';
+import * as fs from 'fs/promises';
 import * as path from 'path';
 import { ZavorthBackgroundTaskService } from '../../../services/ZavorthBackgroundTaskService.js';
-import { ZavorthSchedulerTool } from '../../../tools/ZavorthSchedulerTool.js';
+import { ZavorthSchedulerTool } from '../../../domain/ecosystem/tools/ZavorthSchedulerTool.js';
 import type {
   SwarmScaleExecutionMode,
   SwarmScaleExecutionBackendId,

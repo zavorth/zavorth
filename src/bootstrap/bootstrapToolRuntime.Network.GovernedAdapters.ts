@@ -1,9 +1,9 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import { ZavorthToolAdapter } from '../tools/ZavorthToolAdapter.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
+import { ZavorthToolAdapter } from '../domain/ecosystem/tools/ZavorthToolAdapter.js';
 import { ConnectionManageTool } from '../tool-runtime/tools/connection/ConnectionManageTool.js';
 import { PlaywrightActionTool } from '../tool-runtime/tools/browser/PlaywrightActionTool.js';
-import { VaultManageTool } from '../tools/VaultManageTool.js';
-import { SiteSignInTool } from '../tools/SiteSignInTool.js';
+import { VaultManageTool } from '../domain/ecosystem/tools/VaultManageTool.js';
+import { SiteSignInTool } from '../domain/ecosystem/tools/SiteSignInTool.js';
 import {
   ParticipantManageTool,
   ShareLinkManageTool,
@@ -11,7 +11,7 @@ import {
   SystemUpgradeTool,
   EnvironmentDiscoverTool,
   ContextDiagnosticsTool,
-} from '../tools/CollaborationOpsTools.js';
+} from '../domain/ecosystem/tools/CollaborationOpsTools.js';
 
 export function registerNetworkGovernedAdapterTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(

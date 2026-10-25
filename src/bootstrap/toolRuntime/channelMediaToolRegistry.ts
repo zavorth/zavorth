@@ -8,7 +8,7 @@
  * web capture.
  */
 
-import type { ToolRegistry } from '../../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../../domain/ecosystem/tools/ToolRegistry.js';
 import { registerMediaTools } from '../bootstrapToolRuntime.Media.js';
 
 /** Registers the channel/media tool suite. */

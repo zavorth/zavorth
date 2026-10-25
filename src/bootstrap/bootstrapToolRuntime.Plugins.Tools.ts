@@ -1,14 +1,14 @@
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { config as runtimeConfig } from '../config/index.js';
-import { AutoSkillCreatorTool } from '../tools/AutoSkillCreatorTool.js';
-import { UseLearnedSkillTool } from '../tools/UseLearnedSkillTool.js';
-import { SkillFeedbackCollectorTool } from '../tools/SkillFeedbackCollectorTool.js';
-import { PluginRecommendTool } from '../tools/PluginRecommendTool.js';
-import { PluginSuggestTool } from '../tools/PluginSuggestTool.js';
-import { ZavorthPluginSdkTool } from '../tools/ZavorthPluginSdkTool.js';
-import { ZavorthSkillMarketplaceTool } from '../tools/ZavorthSkillMarketplaceTool.js';
-import { ZavorthAgentGovernanceTool } from '../tools/ZavorthAgentGovernanceTool.js';
-import { SkillsListTool, SkillsViewTool, SkillsManageTool } from '../tools/SkillsToolset.js';
+import { AutoSkillCreatorTool } from '../domain/ecosystem/tools/AutoSkillCreatorTool.js';
+import { UseLearnedSkillTool } from '../domain/ecosystem/tools/UseLearnedSkillTool.js';
+import { SkillFeedbackCollectorTool } from '../domain/ecosystem/tools/SkillFeedbackCollectorTool.js';
+import { PluginRecommendTool } from '../domain/ecosystem/tools/PluginRecommendTool.js';
+import { PluginSuggestTool } from '../domain/ecosystem/tools/PluginSuggestTool.js';
+import { ZavorthPluginSdkTool } from '../domain/ecosystem/tools/ZavorthPluginSdkTool.js';
+import { ZavorthSkillMarketplaceTool } from '../domain/ecosystem/tools/ZavorthSkillMarketplaceTool.js';
+import { ZavorthAgentGovernanceTool } from '../domain/ecosystem/tools/ZavorthAgentGovernanceTool.js';
+import { SkillsListTool, SkillsViewTool, SkillsManageTool } from '../domain/ecosystem/tools/SkillsToolset.js';
 import { SecurityGuidanceService } from '../domain/security/SecurityGuidanceService.js';
 import { AutoSkillGeneratorService } from '../domain/ecosystem/skills/AutoSkillGeneratorService.js';
 

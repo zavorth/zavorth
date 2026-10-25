@@ -7,21 +7,21 @@ import type {
   SystemIntrospectionFilter,
   SystemIntrospectionView,
 } from '../../contracts/introspection/SystemIntrospectionContract.js';
-import { SubsystemRegistry } from '../../domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
-import { ChannelGatewayRegistry, type SurfaceReadinessResult } from '../../gateways/ChannelGatewayRegistry.js';
-import { providerCatalogRegistry } from '../../domain/providers/catalog/ProviderCatalogRegistry.js';
-import { ProviderRegistry } from '../../domain/providers/infrastructure/adapters/ProviderRegistry.js';
-import { TaskRouteStoreService } from '../../domain/providers/infrastructure/llm/TaskRouteStoreService.js';
-import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import { TrustLedgerService } from '../../domain/governance/infrastructure/trust/TrustLedgerService.js';
-import { SelfModificationPathPolicyService } from '../../domain/governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
-import { EcosystemExtensionsSubsystem } from '../../domain/governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
-import { ToolHookPipelineService } from '../ToolHookPipelineService.js';
-import { PluginDiscoveryService } from '../PluginDiscoveryService.js';
-import { UiExtensionRegistry } from '../ui-extensions/UiExtensionRegistry.js';
-import { config } from '../../config/index.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { SubsystemRegistry } from '../../governance/infrastructure/self-modification/SubsystemRegistry.js';
+import { ChannelGatewayRegistry, type SurfaceReadinessResult } from '../../../gateways/ChannelGatewayRegistry.js';
+import { providerCatalogRegistry } from '../../providers/catalog/ProviderCatalogRegistry.js';
+import { ProviderRegistry } from '../../providers/infrastructure/adapters/ProviderRegistry.js';
+import { TaskRouteStoreService } from '../../providers/infrastructure/llm/TaskRouteStoreService.js';
+import { GrantVaultSqliteStore } from '../../governance/infrastructure/approvals/GrantVaultSqliteStore.js';
+import { TrustLedgerService } from '../../governance/infrastructure/trust/TrustLedgerService.js';
+import { SelfModificationPathPolicyService } from '../../governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
+import { EcosystemExtensionsSubsystem } from '../../governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
+import { ToolHookPipelineService } from '../../../services/ToolHookPipelineService.js';
+import { PluginDiscoveryService } from '../../../services/PluginDiscoveryService.js';
+import { UiExtensionRegistry } from '../../surface/ui-extensions/UiExtensionRegistry.js';
+import { config } from '../../../shared/config/index.js';
+import { logger } from '../../../logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export interface SystemIntrospectionServiceOptions {
   readonly subsystemRegistry?: SubsystemRegistry;

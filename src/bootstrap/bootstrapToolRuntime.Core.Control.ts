@@ -14,7 +14,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { ZavorthToolAdapter } from '../domain/ecosystem/tools/ZavorthToolAdapter.js';
 import { AgentTurnControl } from '../domain/agent-control/AgentTurnControl.js';
 import { SqliteTurnControlStore } from '../domain/agent-control/SqliteTurnControlStore.js';
