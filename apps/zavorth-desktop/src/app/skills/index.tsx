@@ -1110,7 +1110,7 @@ function SkillDetail({
           className="overflow-auto whitespace-pre-wrap wrap-break-word rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) p-3 font-mono text-[0.68rem] leading-relaxed"
           data-selectable-text="true"
         >
-          {parsed.body.trim() || t.skills.noDescription}
+          {(parsed.body ?? '').trim() || t.skills.noDescription}
         </pre>
       ) : null}
     </>

@@ -43,10 +43,15 @@ function escapeScriptJson(value: unknown): string {
 }
 
 function buildPreviewHtml(defaultFixtureId: string): string {
-  const css = fs.readFileSync(
+  const canvasCss = fs.readFileSync(
+    path.join(rootDir, "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/ZavorthControlCanvasPanel.css"),
+    "utf8",
+  );
+  const rawControlCss = fs.readFileSync(
     path.join(rootDir, "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css"),
     "utf8",
   );
+  const css = canvasCss + "\n" + rawControlCss.replace("@import './ZavorthControlCanvasPanel.css';", "");
   const options = listZavorthControlZavorthControlFixturePreviewOptions();
   const fixtures: Record<string, BrowserPreviewFixturePayload> = Object.fromEntries(
     options.map((option) => [
@@ -63,12 +68,406 @@ function buildPreviewHtml(defaultFixtureId: string): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Zavorth ZavorthControl Preview</title>
+  <title>Zavorth Operations Dashboard</title>
   <style>
-    body { margin: 0; background: #060809; }
-    button, select, textarea { font: inherit; }
-    .bcc-browser-preview-hidden { display: none !important; }
-    ${css}
+
+    /* === ZAVORTH COCKPIT MODERN AGNOSTIC DESIGN SYSTEM === */
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #08090d;
+      color: #f1f1f4;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .bsk-zavorthControl {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      width: 100%;
+      background: #08090d;
+    }
+    .bcc-shell {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 24px;
+    }
+    .bcc-bridge {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: #0f1118;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    .bcc-bridge__brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .bcc-bridge__eyebrow {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #10b981;
+    }
+    .bcc-bridge__title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .bcc-bridge__center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #71717a;
+    }
+    .bcc-bridge__path-current {
+      color: #10b981;
+      font-weight: 600;
+    }
+    .bcc-bridge__right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .bcc-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.12);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    .bcc-badge[data-tone="warn"] {
+      background: rgba(245, 158, 11, 0.12);
+      color: #f59e0b;
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+    .bcc-badge[data-tone="danger"] {
+      background: rgba(239, 68, 68, 0.12);
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+    .bcc-badge[data-tone="info"] {
+      background: rgba(59, 130, 246, 0.12);
+      color: #60a5fa;
+      border-color: rgba(59, 130, 246, 0.3);
+    }
+    .bcc-runtime-pulse {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #d4d4d8;
+    }
+    .bcc-runtime-pulse::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+    }
+    .bcc-fixture-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 20px;
+      background: #11141f;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    .bcc-fixture-preview__label {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #10b981;
+      margin-bottom: 2px;
+    }
+    .bcc-fixture-preview strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .bcc-fixture-preview p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #a1a1aa;
+    }
+    .bcc-fixture-preview__select {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: #71717a;
+    }
+    select#fixture-select {
+      padding: 6px 14px;
+      background: #090a0f;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      color: #ffffff;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+    .bcc-mission-brief {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 18px 22px;
+      background: #0f121b;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .bcc-mission-brief h1 {
+      margin: 4px 0 6px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .bcc-mission-brief p {
+      margin: 0;
+      font-size: 13px;
+      color: #a1a1aa;
+      line-height: 1.4;
+    }
+    .bcc-mission-brief__badges {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .bcc-mission-brief__metrics {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    .bcc-metric {
+      display: flex;
+      flex-direction: column;
+      padding: 8px 14px;
+      background: #141724;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      min-width: 90px;
+    }
+    .bcc-metric span {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #71717a;
+      font-weight: 600;
+    }
+    .bcc-metric strong {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+    .bcc-metric small {
+      font-size: 10px;
+      color: #10b981;
+    }
+    .bcc-mission-brief__action {
+      align-self: center;
+      padding: 10px 18px;
+      background: #181c2b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .bcc-mission-brief__action:hover {
+      border-color: #10b981;
+      background: #1b2133;
+    }
+    .bcc-mission-brief__action span {
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .bcc-mission-brief__action small {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .bcc-tab-strip {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 16px;
+      padding-bottom: 2px;
+    }
+    .bcc-tab-strip button {
+      padding: 10px 20px;
+      background: #12141e;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      color: #9ca3af;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .bcc-tab-strip button[data-active="true"] {
+      color: #ffffff;
+      background: #181c2b;
+      border-color: rgba(255, 255, 255, 0.15);
+      border-top: 2px solid #10b981;
+    }
+    .bcc-tab-strip button em {
+      font-style: normal;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #d4d4d8;
+    }
+    .bcc-tab-surface {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #0f121b;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 520px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .bcc-chat-panel {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      height: 100%;
+    }
+    .bcc-chat-feed {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .bcc-chat-entry {
+      display: flex;
+      gap: 12px;
+      max-width: 80%;
+    }
+    .bcc-chat-entry[data-origin="user"] {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+    .bcc-chat-entry__bubble {
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      background: #161926;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: #e4e4e7;
+    }
+    .bcc-chat-entry[data-origin="user"] .bcc-chat-entry__bubble {
+      background: #064e3b;
+      border-color: #059669;
+      color: #f0fdf4;
+    }
+    .bcc-compose {
+      padding: 18px 24px;
+      background: #121520;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .bcc-compose__input-frame {
+      display: flex;
+      flex-direction: column;
+      background: #090a0f;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 12px 16px;
+      transition: all 0.15s ease;
+    }
+    .bcc-compose__input-frame:focus-within {
+      border-color: #10b981;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+    }
+    .bcc-compose textarea {
+      width: 100%;
+      height: 64px;
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 13px;
+      resize: none;
+      outline: none;
+      line-height: 1.5;
+    }
+    .bcc-compose textarea::placeholder {
+      color: #52525b;
+    }
+    .bcc-compose__footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .bcc-empty-note {
+      font-size: 12px;
+      color: #71717a;
+    }
+    .bcc-button {
+      padding: 7px 18px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #181c2b;
+      color: #ffffff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .bcc-button:hover {
+      background: #20263a;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .bcc-button[data-variant="primary"] {
+      background: #10b981;
+      border-color: #10b981;
+      color: #ffffff;
+    }
+    .bcc-button[data-variant="primary"]:hover {
+      background: #059669;
+      border-color: #059669;
+    }
+
   </style>
 </head>
 <body>
@@ -403,7 +802,7 @@ function buildPreviewHtml(defaultFixtureId: string): string {
 
     const badge = (label, tone = "info") => '<span class="bcc-badge" data-tone="' + tone + '">' + escapeHtml(label) + '</span>';
 
-    const fox = () => '<div class="bcc-mascot" aria-label="Mascote Zavorth"><svg class="bcc-mascot__svg" viewBox="0 0 64 64" role="img" aria-hidden="true" focusable="false"><path class="bcc-mascot__ear" d="M14 24 9 7l18 10Z" /><path class="bcc-mascot__ear" d="m50 24 5-17-18 10Z" /><path class="bcc-mascot__face" d="M32 57c-13 0-23-10-23-23S19 11 32 11s23 10 23 23-10 23-23 23Z" /><path class="bcc-mascot__cheek" d="M15 38c5 12 14 16 17 16s12-4 17-16c-6 5-11 7-17 7s-11-2-17-7Z" /><path class="bcc-mascot__eye" d="M22 29c3-3 6-3 8 0" /><path class="bcc-mascot__eye" d="M42 29c-3-3-6-3-8 0" /><path class="bcc-mascot__snout" d="M27 38c2 4 8 4 10 0" /><circle class="bcc-mascot__nose" cx="32" cy="36" r="2.4" /></svg></div>';
+    const brandIcon = () => '<div class="bcc-brand-icon" aria-label="Zavorth Dashboard" style="display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.25)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg></div>';
 
     const metric = (label, value, detail, tone = "info") => '<article class="bcc-metric-card" data-tone="' + tone + '"><span class="bcc-metric-card__label">' + escapeHtml(label) + '</span><strong>' + escapeHtml(value) + '</strong><small>' + escapeHtml(detail) + '</small></article>';
     const stateCard = (label, value, detail, tone = "info") => '<article class="bcc-state-card" data-tone="' + tone + '"><span>' + escapeHtml(label) + '</span><strong>' + escapeHtml(value) + '</strong><small>' + escapeHtml(detail) + '</small></article>';
@@ -492,7 +891,7 @@ function buildPreviewHtml(defaultFixtureId: string): string {
       ];
       const agentRun = run ? {
         id: run.id,
-        title: run.title || "Run atual",
+        title: run.title || "Current run",
         status: run.status || "idle",
         sessionId: run.sessionId,
         startedAt: formatDate(run.createdAt),
@@ -606,7 +1005,7 @@ function buildPreviewHtml(defaultFixtureId: string): string {
         artifacts,
         memorySignals: Array.isArray(run?.memorySignals) ? run.memorySignals : [],
         actions: [
-          { id: "runtime.doctor", label: "Open doctor", description: "Ver diagnostico operacional.", group: "runtime" }
+          { id: "runtime.doctor", label: "Open doctor", description: "View operational diagnostics.", group: "runtime" }
         ],
         counts: {
           tasks: runs.length,
@@ -644,8 +1043,8 @@ function buildPreviewHtml(defaultFixtureId: string): string {
     const renderFixturePreviewBar = (activeId, option) => {
       const liveOptionHtml = '<option value="' + LIVE_FIXTURE_ID + '"' + (activeId === LIVE_FIXTURE_ID ? " selected" : "") + '>' + escapeHtml(LIVE_OPTION.label) + '</option>';
       const optionHtml = liveOptionHtml + FIXTURE_IDS.map((id) => '<option value="' + id + '"' + (id === activeId ? " selected" : "") + '>' + escapeHtml(FIXTURES[id].option.label) + '</option>').join("");
-      const label = activeId === LIVE_FIXTURE_ID ? "Fonte real" : "Preview de contrato";
-      return '<section class="bcc-fixture-preview" data-active="true" aria-label="Preview de contrato do ZavorthControl"><div><span class="bcc-fixture-preview__label">' + escapeHtml(label) + '</span><strong>' + escapeHtml(option.label) + '</strong><p>' + escapeHtml(option.description) + '</p></div><label class="bcc-fixture-preview__select"><span>Cenario visual</span><select id="fixture-select">' + optionHtml + '</select></label></section>';
+      const label = activeId === LIVE_FIXTURE_ID ? "Live source" : "Contract preview";
+      return '<section class="bcc-fixture-preview" data-active="true" aria-label="ZavorthControl contract preview"><div><span class="bcc-fixture-preview__label">' + escapeHtml(label) + '</span><strong>' + escapeHtml(option.label) + '</strong><p>' + escapeHtml(option.description) + '</p></div><label class="bcc-fixture-preview__select"><span>Visual scenario</span><select id="fixture-select">' + optionHtml + '</select></label></section>';
     };
 
     const renderAuthUnlock = (vm) => {
@@ -661,15 +1060,15 @@ function buildPreviewHtml(defaultFixtureId: string): string {
       const toolsReady = vm.toolExposure.tools.length > 0 || vm.counts.capabilities > 0;
       const firstRunDone = Boolean(vm.agentRun || vm.messages.length || vm.counts.tasks > 0);
       const steps = [
-        { label: "Provider", value: vm.modelProfile.modelLabel || vm.runtime.currentModelLabel || "provider pending", ready: vm.modelProfile.ready !== false, action: "abrir gateway" },
-        { label: "Canal", value: "Web Chat", ready: true, action: "abrir chat" },
+        { label: "Provider", value: vm.modelProfile.modelLabel || vm.runtime.currentModelLabel || "provider pending", ready: vm.modelProfile.ready !== false, action: "open gateway" },
+        { label: "Canal", value: "Web Chat", ready: true, action: "open chat" },
         { label: "Workspace", value: workspaceReady ? (vm.runtime.activeSessionId || "session ready") : "not set", ready: workspaceReady, action: "review workspace" },
         { label: "Safe tools", value: toolsReady ? String(vm.toolExposure.tools.length || vm.counts.capabilities) + " exposed" : "waiting", ready: toolsReady, action: "view skills/tools" },
-        { label: "First run", value: firstRunDone ? "feito" : "ready para comecar", ready: firstRunDone, action: firstRunDone ? "abrir timeline" : "preparar prompt" }
+        { label: "First run", value: firstRunDone ? "completed" : "ready to start", ready: firstRunDone, action: firstRunDone ? "open timeline" : "prepare prompt" }
       ];
       const readyCount = steps.filter((step) => step.ready).length;
       const rows = steps.map((step) => '<button type="button" class="bcc-onboarding-step" data-state="' + (step.ready ? "ready" : "pending") + '"><span class="bcc-onboarding-step__label">' + escapeHtml(step.label) + '</span><strong>' + escapeHtml(step.value) + '</strong><small>' + escapeHtml(step.action) + '</small></button>').join("");
-      return '<section class="bcc-card"><p class="bcc-card__label">Primeiro uso</p><h2 class="bcc-card__title">' + escapeHtml(readyCount + "/" + steps.length + " readys") + '</h2><div class="bcc-card__body"><div class="bcc-onboarding-panel">' + rows + '</div></div></section>';
+      return '<section class="bcc-card"><p class="bcc-card__label">First Run</p><h2 class="bcc-card__title">' + escapeHtml(readyCount + "/" + steps.length + " readys") + '</h2><div class="bcc-card__body"><div class="bcc-onboarding-panel">' + rows + '</div></div></section>';
     };
 
     const renderApprovalsPanel = (vm) => {
@@ -687,23 +1086,23 @@ function buildPreviewHtml(defaultFixtureId: string): string {
     const renderProviderCockpitPanel = (vm) => {
       const cockpit = vm.providerCockpit || null;
       if (!cockpit) {
-        return '<section class="bcc-card" data-zavorth-provider-cockpit="empty"><p class="bcc-card__label">Providers</p><h2 class="bcc-card__title">Sem cockpit live</h2><div class="bcc-card__body"><p class="bcc-empty-note">Provider Cockpit aparece quando o runtime publica a matriz live de providers.</p><div class="bcc-action-row"><button class="bcc-button" type="button">Prepare cockpit</button></div></div></section>';
+        return '<section class="bcc-card" data-zavorth-provider-cockpit="empty"><p class="bcc-card__label">Providers</p><h2 class="bcc-card__title">No live cockpit</h2><div class="bcc-card__body"><p class="bcc-empty-note">Provider Cockpit appears when the runtime publishes the live provider matrix.</p><div class="bcc-action-row"><button class="bcc-button" type="button">Prepare cockpit</button></div></div></section>';
       }
       const cards = (cockpit.cards || []).slice(0, 4).map((card) => {
         const evidenceBits = [
           card.status || "unknown",
           "live " + (card.liveStatus || "not_run"),
-          card.evidence?.modelCount !== null && card.evidence?.modelCount !== undefined ? card.evidence.modelCount + " modelos" : "",
+          card.evidence?.modelCount !== null && card.evidence?.modelCount !== undefined ? card.evidence.modelCount + " models" : "",
           card.evidence?.durationMs !== null && card.evidence?.durationMs !== undefined ? card.evidence.durationMs + "ms" : "",
         ].filter(Boolean).join(" / ");
         return '<div class="bcc-list-item" data-zavorth-provider-id="' + escapeHtml(card.providerId || "") + '"><span class="bcc-list-item__title">' + escapeHtml(card.title || "Provider") + (card.model ? " - " + escapeHtml(card.model) : "") + '</span><span class="bcc-list-item__meta">' + escapeHtml(evidenceBits) + '</span></div>';
-      }).join("") || '<p class="bcc-empty-note">Nenhum provider na matriz atual.</p>';
+      }).join("") || '<p class="bcc-empty-note">No providers in current matrix.</p>';
       const statusTone = cockpit.status === "ready" ? "ok" : cockpit.status === "blocked" ? "danger" : "warn";
       const commands = [
         cockpit.actions?.find((action) => action.kind === "read")?.command || "zavorth providers cockpit",
         (cockpit.cards || []).flatMap((card) => card.actions || []).find((action) => action.kind === "live_probe")?.command || "zavorth providers live --provider <id>",
       ];
-      return '<section class="bcc-card" data-zavorth-provider-cockpit="ready"><p class="bcc-card__label">Providers</p><h2 class="bcc-card__title">' + escapeHtml(cockpit.summary.readyProviders + "/" + cockpit.summary.totalProviders + " readys") + '</h2><div class="bcc-card__body"><div class="bcc-list"><div class="bcc-list-item"><span class="bcc-list-item__title">Matriz live: ' + escapeHtml(cockpit.summary.livePassed) + ' ok / ' + escapeHtml(cockpit.summary.liveFailed) + ' falha / ' + escapeHtml(cockpit.summary.liveBlocked) + ' bloqueado</span><span class="bcc-list-item__meta">' + escapeHtml(cockpit.safety?.normalRenderMakesNoNetworkCalls ? "Render seguro: sem chamadas de rede no zavorthControl." : "Verifique policy de render.") + '</span></div>' + cards + '</div><div class="bcc-run-card__meta">' + badge(cockpit.status, statusTone) + badge("auth " + cockpit.summary.missingAuth, cockpit.summary.missingAuth > 0 ? "warn" : "ok") + badge(cockpit.executionAuthority ? "execution" : "projection-only", cockpit.executionAuthority ? "danger" : "ok") + '</div><div class="bcc-action-row"><button class="bcc-button" type="button">' + escapeHtml(commands[0]) + '</button><button class="bcc-button" type="button">' + escapeHtml(commands[1]) + '</button></div></div></section>';
+      return '<section class="bcc-card" data-zavorth-provider-cockpit="ready"><p class="bcc-card__label">Providers</p><h2 class="bcc-card__title">' + escapeHtml(cockpit.summary.readyProviders + "/" + cockpit.summary.totalProviders + " readys") + '</h2><div class="bcc-card__body"><div class="bcc-list"><div class="bcc-list-item"><span class="bcc-list-item__title">Matriz live: ' + escapeHtml(cockpit.summary.livePassed) + ' ok / ' + escapeHtml(cockpit.summary.liveFailed) + ' failed / ' + escapeHtml(cockpit.summary.liveBlocked) + ' blocked</span><span class="bcc-list-item__meta">' + escapeHtml(cockpit.safety?.normalRenderMakesNoNetworkCalls ? "Safe render: no network calls in zavorthControl." : "Check render policy.") + '</span></div>' + cards + '</div><div class="bcc-run-card__meta">' + badge(cockpit.status, statusTone) + badge("auth " + cockpit.summary.missingAuth, cockpit.summary.missingAuth > 0 ? "warn" : "ok") + badge(cockpit.executionAuthority ? "execution" : "projection-only", cockpit.executionAuthority ? "danger" : "ok") + '</div><div class="bcc-action-row"><button class="bcc-button" type="button">' + escapeHtml(commands[0]) + '</button><button class="bcc-button" type="button">' + escapeHtml(commands[1]) + '</button></div></div></section>';
     };
 
     const injectPreviewOnboardingAndApprovals = (vm) => {
@@ -729,13 +1128,13 @@ function buildPreviewHtml(defaultFixtureId: string): string {
       const run = vm.agentRun;
       const timeline = ((run?.events?.length ? run.events : vm.events) || []).slice(0, 6)
         .map((event) => '<div class="bcc-run-timeline__item" data-status="' + escapeHtml(event.status || "done") + '"><span>' + escapeHtml(event.title) + '</span><small>' + escapeHtml(event.detail || event.kind) + '</small></div>')
-        .join("") || '<p class="bcc-empty-note">Sem eventos recentes no runtime.</p>';
+        .join("") || '<p class="bcc-empty-note">No recent events in runtime.</p>';
       const health = vm.health.checks.slice(0, 5)
         .map((check) => '<div class="bcc-health-row" data-status="' + escapeHtml(check.status) + '"><span>' + escapeHtml(check.label) + '</span><small>' + escapeHtml(check.detail || humanRuntimeStatus(check.status)) + '</small></div>')
-        .join("") || '<p class="bcc-empty-note">Nenhum check detalhado foi retornado.</p>';
+        .join("") || '<p class="bcc-empty-note">No detailed checks returned.</p>';
       const tools = vm.toolExposure.tools.slice(0, 5)
         .map((tool) => '<span class="bcc-tool-chip" data-risk="' + escapeHtml(tool.risk) + '">' + escapeHtml(tool.label) + (tool.requiresApproval ? " - approval" : "") + '</span>')
-        .join("") || '<p class="bcc-empty-note">Nenhuma ferramenta exposta neste snapshot.</p>';
+        .join("") || '<p class="bcc-empty-note">No tools exposed in this snapshot.</p>';
 
       return '<div class="bcc-overview-stack"><section class="bcc-overview-hero" data-status="' + escapeHtml(vm.runtime.status) + '"><div><span class="bcc-card__label">Cockpit</span><h2>' + escapeHtml(run?.title || "No active run") + '</h2><p>' + escapeHtml(run?.summary || vm.runtime.summary) + '</p></div><div class="bcc-overview-hero__rail">' + badge(humanRuntimeStatus(vm.runtime.status), toneForRuntime(vm.runtime.status)) + badge(vm.adapterSource.label) + '</div></section><div class="bcc-state-grid">' + stateCard("Approval", vm.counts.approvals > 0 ? vm.counts.approvals + " pending" : "clear", vm.approvals[0]?.reason || "No sensitive action waiting for confirmation.", vm.counts.approvals > 0 ? "warn" : "ok") + stateCard("Artifact", vm.counts.artifacts > 0 ? vm.counts.artifacts + " ready" : "none", vm.artifacts[0]?.title || "Deliverables appear here when ready.", vm.counts.artifacts > 0 ? "info" : "ok") + stateCard("Budget", vm.budget.status, vm.budget.summary, vm.budget.status === "exceeded" ? "danger" : vm.budget.status === "attention" ? "warn" : "ok") + stateCard("Replay", vm.replay.status, vm.replay.summary, vm.replay.status === "available" ? "info" : "ok") + '</div><div class="bcc-overview-columns"><section class="bcc-card"><p class="bcc-card__label">Timeline</p><h2 class="bcc-card__title">' + escapeHtml(run ? humanAgentStatus(run.status) : "Idle") + '</h2><div class="bcc-card__body"><div class="bcc-run-timeline">' + timeline + '</div></div></section><section class="bcc-card"><p class="bcc-card__label">Doctor</p><h2 class="bcc-card__title">' + escapeHtml(humanRuntimeStatus(vm.health.status)) + '</h2><div class="bcc-card__body"><div class="bcc-health-list">' + health + '</div></div></section><section class="bcc-card"><p class="bcc-card__label">Tools</p><h2 class="bcc-card__title">' + escapeHtml(vm.toolExposure.summary) + '</h2><div class="bcc-card__body"><div class="bcc-tool-chip-grid">' + tools + '</div></div></section><section class="bcc-card"><p class="bcc-card__label">Release</p><h2 class="bcc-card__title">' + escapeHtml(vm.releaseStatus.version || vm.releaseStatus.channel) + '</h2><div class="bcc-card__body"><p>' + escapeHtml(vm.releaseStatus.summary) + '</p></div></section></div></div>';
     };
@@ -745,11 +1144,11 @@ function buildPreviewHtml(defaultFixtureId: string): string {
       const html = renderOverviewBase(vm);
       const auto = vm.subagentAutoInvocation || null;
       const autoStatus = auto?.status === "auto-selected"
-        ? "auto selecionado"
+        ? "auto-selected"
         : auto?.status === "approval-required"
-          ? "aguarda approval"
+          ? "approval pending"
           : auto?.status === "skipped"
-            ? "ignorado"
+            ? "skipped"
             : "no decision";
       const autoTone = auto?.status === "approval-required" ? "warn" : auto?.status === "auto-selected" ? "info" : "ok";
       const autoState = stateCard(
@@ -761,10 +1160,10 @@ function buildPreviewHtml(defaultFixtureId: string): string {
         autoTone,
       );
       const autoRoles = (auto?.roles || []).slice(0, 4)
-        .map((role) => '<div class="bcc-list-item"><span class="bcc-list-item__title">' + escapeHtml(role.roleId || "role") + ': ' + escapeHtml(role.label || "Subagent") + '</span><span class="bcc-list-item__meta">' + escapeHtml(role.whySelected || "Selecionado pela policy.") + '</span></div>')
+        .map((role) => '<div class="bcc-list-item"><span class="bcc-list-item__title">' + escapeHtml(role.roleId || "role") + ': ' + escapeHtml(role.label || "Subagent") + '</span><span class="bcc-list-item__meta">' + escapeHtml(role.whySelected || "Selected by policy.") + '</span></div>')
         .join("") || '<p class="bcc-empty-note">No role selected in this decision.</p>';
       const autoSignals = auto
-        ? '<div class="bcc-list-item"><span class="bcc-list-item__title">Sinais</span><span class="bcc-list-item__meta">gatilhos: ' + escapeHtml((auto.triggers || []).slice(0, 3).join(", ") || "n/d") + ' - riscos: ' + escapeHtml((auto.riskSignals || []).slice(0, 3).join(", ") || "none") + '</span></div>'
+        ? '<div class="bcc-list-item"><span class="bcc-list-item__title">Signals</span><span class="bcc-list-item__meta">triggers: ' + escapeHtml((auto.triggers || []).slice(0, 3).join(", ") || "n/d") + ' - risks: ' + escapeHtml((auto.riskSignals || []).slice(0, 3).join(", ") || "none") + '</span></div>'
         : "";
       const autoPolicy = auto
         ? '<div class="bcc-list-item"><span class="bcc-list-item__title">Policy</span><span class="bcc-list-item__meta">read-only: ' + escapeHtml(String(auto.safety?.readOnlyOnly !== false)) + ' - no raw CoT: ' + escapeHtml(String(auto.safety?.noRawChainOfThought !== false)) + ' - mutation requires approval: ' + escapeHtml(String(auto.safety?.approvalsRequiredForMutation !== false)) + '</span></div>'
@@ -778,7 +1177,7 @@ function buildPreviewHtml(defaultFixtureId: string): string {
     const renderRemoteMeshPanel = (vm) => {
       const cards = (vm.remoteMeshApprovalUx?.cards || []).filter((card) => card.surface === "zavorthControl" && card.approval);
       if (!cards.length) return "";
-      const rows = cards.slice(0, 4).map((card) => '<div class="bcc-list-item bcc-remote-mesh-approval-row"><div class="bcc-remote-mesh-approval-row__header"><span class="bcc-list-item__title">' + escapeHtml(card.title || "Remote Mesh approval") + '</span>' + badge(card.zavorthControl?.badge || "Needs approval", "warn") + '</div><span class="bcc-list-item__meta">' + escapeHtml(card.body || "Notebook MCP approval waiting for apply.") + '</span><div class="bcc-remote-mesh-approval-row__target"><span>' + escapeHtml(card.targetKind || "notebook") + '</span><strong>' + escapeHtml(card.targetLabel || "Notebook MCP") + '</strong></div><div class="bcc-action-row"><button class="bcc-button" data-variant="primary" type="button">' + escapeHtml(card.zavorthControl?.primaryActionLabel || "Apply in MCP") + '</button><button class="bcc-button" type="button" disabled>Preview visual</button></div></div>').join("");
+      const rows = cards.slice(0, 4).map((card) => '<div class="bcc-list-item bcc-remote-mesh-approval-row"><div class="bcc-remote-mesh-approval-row__header"><span class="bcc-list-item__title">' + escapeHtml(card.title || "Remote Mesh approval") + '</span>' + badge(card.zavorthControl?.badge || "Needs approval", "warn") + '</div><span class="bcc-list-item__meta">' + escapeHtml(card.body || "Notebook MCP approval waiting for apply.") + '</span><div class="bcc-remote-mesh-approval-row__target"><span>' + escapeHtml(card.targetKind || "notebook") + '</span><strong>' + escapeHtml(card.targetLabel || "Notebook MCP") + '</strong></div><div class="bcc-action-row"><button class="bcc-button" data-variant="primary" type="button">' + escapeHtml(card.zavorthControl?.primaryActionLabel || "Apply in MCP") + '</button><button class="bcc-button" type="button" disabled>Visual preview</button></div></div>').join("");
       return '<section class="bcc-card bcc-remote-mesh-card"><p class="bcc-card__label">Remote Mesh</p><h2 class="bcc-card__title">' + escapeHtml(cards.length + " MCP approval" + (cards.length === 1 ? "" : "s")) + '</h2><div class="bcc-card__body"><div class="bcc-list">' + rows + '</div><p class="bcc-remote-mesh-card__footnote">In the real /zavorthControl, this button calls the server-side proxy and does not expose a browser token.</p></div></section>';
     };
 
@@ -794,9 +1193,9 @@ function buildPreviewHtml(defaultFixtureId: string): string {
           { tone: capability.previewRequired ? "preview" : "no-preview", label: capability.previewRequired ? "preview" : "no preview" },
           { tone: "effect", label: capability.sideEffect },
         ].map((pill) => '<span class="bcc-agent-capability__pill" data-tone="' + escapeHtml(pill.tone || "kind") + '">' + escapeHtml(pill.label || "") + '</span>').join("");
-        return '<div class="bcc-agent-capability" data-kind="' + escapeHtml(capability.kind || "runtime") + '" data-risk="' + escapeHtml(capability.risk || "unknown") + '"><div class="bcc-agent-capability__pills">' + pills + '</div><p class="bcc-agent-capability__reason">' + escapeHtml(capability.reason || "Capacidade selecionada pelo runtime.") + '</p><small class="bcc-agent-capability__scope">scope: ' + escapeHtml(capability.scope || "runtime") + '</small></div>';
+        return '<div class="bcc-agent-capability" data-kind="' + escapeHtml(capability.kind || "runtime") + '" data-risk="' + escapeHtml(capability.risk || "unknown") + '"><div class="bcc-agent-capability__pills">' + pills + '</div><p class="bcc-agent-capability__reason">' + escapeHtml(capability.reason || "Capability selected by runtime.") + '</p><small class="bcc-agent-capability__scope">scope: ' + escapeHtml(capability.scope || "runtime") + '</small></div>';
       };
-      const rows = events.slice(0, 8).map((event) => '<div class="bcc-agent-trace__step" data-kind="' + escapeHtml(event.kind || "status") + '" data-status="' + escapeHtml(event.status || "done") + '"><span class="bcc-agent-trace__dot" aria-hidden="true"></span><div class="bcc-agent-trace__copy"><div class="bcc-agent-trace__title"><span>' + escapeHtml(event.title || "Runtime update") + '</span>' + (event.chipLabel ? '<code>' + escapeHtml(event.chipLabel) + '</code>' : "") + '</div><p>' + escapeHtml(event.summary || "Evento operacional registrado.") + '</p>' + (event.target ? '<small>' + escapeHtml(event.target) + '</small>' : "") + renderCapability(event.capability) + '</div></div>').join("");
+      const rows = events.slice(0, 8).map((event) => '<div class="bcc-agent-trace__step" data-kind="' + escapeHtml(event.kind || "status") + '" data-status="' + escapeHtml(event.status || "done") + '"><span class="bcc-agent-trace__dot" aria-hidden="true"></span><div class="bcc-agent-trace__copy"><div class="bcc-agent-trace__title"><span>' + escapeHtml(event.title || "Runtime update") + '</span>' + (event.chipLabel ? '<code>' + escapeHtml(event.chipLabel) + '</code>' : "") + '</div><p>' + escapeHtml(event.summary || "Operational event recorded.") + '</p>' + (event.target ? '<small>' + escapeHtml(event.target) + '</small>' : "") + renderCapability(event.capability) + '</div></div>').join("");
       return '<section class="bcc-agent-trace" aria-label="' + escapeHtml(label) + '"><div class="bcc-agent-trace__header"><span>' + escapeHtml(label) + '</span>' + (summary ? '<small>' + escapeHtml(summary) + '</small>' : "") + '</div><div class="bcc-agent-trace__steps">' + rows + '</div><p class="bcc-agent-trace__policy">Summaries only. Raw chain-of-thought stays private.</p></section>';
     };
 
@@ -806,7 +1205,7 @@ function buildPreviewHtml(defaultFixtureId: string): string {
       const events = ((run?.events?.length ? run.events : vm.events) || []).slice(0, 5)
         .map((event) => '<div class="bcc-run-mini-timeline__item" data-status="' + escapeHtml(event.status || "done") + '"><span>' + escapeHtml(event.title) + '</span><small>' + escapeHtml(event.detail || event.kind) + '</small></div>')
         .join("");
-      const label = vm.approvals.length > 0 ? "Approval waiting for you" : "Run atual";
+      const label = vm.approvals.length > 0 ? "Approval waiting for you" : "Current run";
       const badges = [
         run ? humanAgentStatus(run.status) : vm.runtime.status,
         vm.modelProfile.modelLabel,
@@ -822,14 +1221,14 @@ function buildPreviewHtml(defaultFixtureId: string): string {
         if (vm.agentRun || vm.approvals.length > 0 || vm.artifacts.length > 0 || vm.events.length > 0) {
           return renderActiveRunState(vm);
         }
-        return '<section class="bcc-hero">' + fox() + '<div><span class="bcc-hero__eyebrow">Ola, ' + escapeHtml(vm.runtime.operatorLabel) + '</span><h1 class="bcc-hero__title">' + escapeHtml(vm.emptyState.title) + '</h1><p class="bcc-hero__subtitle">' + escapeHtml(vm.emptyState.subtitle) + '</p></div><div class="bcc-suggestion-chips">' + vm.emptyState.suggestions.map((suggestion) => '<button class="bcc-button bcc-suggestion-chip" type="button"><span aria-hidden="true">ask</span>' + escapeHtml(suggestion) + '</button>').join("") + '</div></section>';
+        return '<section class="bcc-hero">' + brandIcon() + '<div><span class="bcc-hero__eyebrow">Ola, ' + escapeHtml(vm.runtime.operatorLabel) + '</span><h1 class="bcc-hero__title">' + escapeHtml(vm.emptyState.title) + '</h1><p class="bcc-hero__subtitle">' + escapeHtml(vm.emptyState.subtitle) + '</p></div><div class="bcc-suggestion-chips">' + vm.emptyState.suggestions.map((suggestion) => '<button class="bcc-button bcc-suggestion-chip" type="button"><span aria-hidden="true">ask</span>' + escapeHtml(suggestion) + '</button>').join("") + '</div></section>';
       }
-      const messages = vm.messages.map((message) => '<article class="bcc-message" data-role="' + escapeHtml(message.role) + '"><div class="bcc-message__avatar" aria-hidden="true">' + escapeHtml(message.role === "assistant" ? "B" : message.role === "user" ? "U" : "S") + '</div><div class="bcc-message__content"><div class="bcc-message__meta"><span>' + escapeHtml(message.role === "assistant" ? "Zavorth" : message.role === "user" ? "You" : message.role) + '</span><span>' + escapeHtml(message.createdAt) + '</span>' + (message.modelLabel ? '<span>' + escapeHtml(message.modelLabel) + '</span>' : "") + '</div><div class="bcc-message__body">' + escapeHtml(message.text) + '</div>' + renderTrace("Message trace", message.trace, "") + '</div></article>').join("");
+      const messages = vm.messages.map((message) => '<article class="bcc-message" data-role="' + escapeHtml(message.role) + '"><div class="bcc-message__avatar" aria-hidden="true">' + (message.role === "assistant" ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#10b981" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path><line x1="8" y1="16" x2="8" y2="16"></line><line x1="16" y1="16" x2="16" y2="16"></line></svg>' : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>') + '</div><div class="bcc-message__content"><div class="bcc-message__meta"><span>' + escapeHtml(message.role === "assistant" ? "Zavorth" : message.role === "user" ? "You" : message.role) + '</span><span>' + escapeHtml(message.createdAt) + '</span>' + (message.modelLabel ? '<span>' + escapeHtml(message.modelLabel) + '</span>' : "") + '</div><div class="bcc-message__body">' + escapeHtml(message.text) + '</div>' + renderTrace("Message trace", message.trace, "") + '</div></article>').join("");
       return messages + renderTrace("Agent trace", vm.trace, vm.trace?.summary ? vm.trace.summary.eventCount + " eventos seguros - " + vm.trace.summary.toolCount + " tool(s)" : "");
     };
 
     const renderLoading = (label) => {
-      document.getElementById("zavorthControl-preview-root").innerHTML = '<div class="bsk-zavorthControl"><div class="bcc-shell"><main class="bcc-viewport"><section class="bcc-hero">' + fox() + '<div><span class="bcc-hero__eyebrow">ZavorthControl</span><h1 class="bcc-hero__title">' + escapeHtml(label) + '</h1><p class="bcc-hero__subtitle">Carregando snapshot do Zavorth...</p></div></section></main></div></div>';
+      document.getElementById("zavorthControl-preview-root").innerHTML = '<div class="bsk-zavorthControl"><div class="bcc-shell"><main class="bcc-viewport"><section class="bcc-hero">' + brandIcon() + '<div><span class="bcc-hero__eyebrow">ZavorthControl</span><h1 class="bcc-hero__title">' + escapeHtml(label) + '</h1><p class="bcc-hero__subtitle">Loading Zavorth snapshot...</p></div></section></main></div></div>';
     };
 
     const resolveInitialRenderId = () => {
@@ -845,7 +1244,7 @@ function buildPreviewHtml(defaultFixtureId: string): string {
       let vm = current.viewModel;
 
       if (wantsLive) {
-        renderLoading("Conectando ao runtime ao vivo");
+        renderLoading("Connecting to live runtime");
         try {
           vm = await fetchLiveViewModel();
         } catch (error) {
@@ -866,7 +1265,7 @@ function buildPreviewHtml(defaultFixtureId: string): string {
             adapterSource: {
               ...current.viewModel.adapterSource,
               label: "Fallback de fixture",
-              notes: "O snapshot ao vivo falhou; exibindo fixture seguro."
+              notes: "Live snapshot failed; displaying safe fixture."
             }
           };
         }
@@ -875,7 +1274,7 @@ function buildPreviewHtml(defaultFixtureId: string): string {
       const pathCurrent = id === LIVE_FIXTURE_ID ? "Live" : "Preview";
       const composeNote = id === LIVE_FIXTURE_ID ? "Snapshot ao vivo protegido pelo gateway local." : "Preview local de fixture oficial.";
 
-      document.getElementById("zavorthControl-preview-root").innerHTML = '<div class="bsk-zavorthControl bcc-minimal-reframe"><div class="bcc-shell"><header class="bcc-bridge"><div class="bcc-bridge__brand">' + fox().replace('class="bcc-mascot"', 'class="bcc-mascot" style="width:46px;height:46px;border-radius:16px"') + '<div><span class="bcc-bridge__eyebrow">ZavorthControl</span><span class="bcc-bridge__title">Zavorth</span></div></div><div class="bcc-bridge__center"><span class="bcc-bridge__path">Zavorth</span><span class="bcc-bridge__path-sep">/</span><span class="bcc-bridge__path-current">' + escapeHtml(pathCurrent) + '</span></div><div class="bcc-bridge__right">' + badge(vm.runtime.currentModelLabel, toneForRuntime(vm.runtime.status)) + '<span class="bcc-runtime-pulse" data-status="' + escapeHtml(vm.runtime.status) + '">' + escapeHtml(humanRuntimeStatus(vm.runtime.status)) + '</span></div></header><main class="bcc-viewport">' + renderFixturePreviewBar(id, current.option) + renderAuthUnlock(vm) + renderMissionBrief(vm) + tabs + '<div class="bcc-tab-surface"><section class="bcc-panel bcc-chat-panel"><div class="bcc-chat-feed">' + renderChat(vm) + '</div><form class="bcc-compose"><div class="bcc-compose__input-frame"><textarea placeholder="Ask Zavorth"></textarea><div class="bcc-compose__footer"><span class="bcc-empty-note">' + escapeHtml(composeNote) + '</span><button class="bcc-button bcc-compose__send" data-variant="primary" type="button">Send</button></div></div></form></section></div></main></div></div>';
+      document.getElementById("zavorthControl-preview-root").innerHTML = '<div class="bsk-zavorthControl bcc-minimal-reframe"><div class="bcc-shell"><header class="bcc-bridge"><div class="bcc-bridge__brand">' + brandIcon() + '<div><span class="bcc-bridge__eyebrow">Operations Cockpit</span><span class="bcc-bridge__title">Zavorth Dashboard</span></div></div><div class="bcc-bridge__center"><span class="bcc-bridge__path">Dashboard</span><span class="bcc-bridge__path-sep">/</span><span class="bcc-bridge__path-current">' + escapeHtml(pathCurrent) + '</span></div><div class="bcc-bridge__right">' + badge(vm.runtime.currentModelLabel, toneForRuntime(vm.runtime.status)) + '<span class="bcc-runtime-pulse" data-status="' + escapeHtml(vm.runtime.status) + '">' + escapeHtml(humanRuntimeStatus(vm.runtime.status)) + '</span></div></header><main class="bcc-viewport">' + renderFixturePreviewBar(id, current.option) + renderAuthUnlock(vm) + renderMissionBrief(vm) + tabs + '<div class="bcc-tab-surface"><section class="bcc-panel bcc-chat-panel"><div class="bcc-chat-feed">' + renderChat(vm) + '</div><form class="bcc-compose"><div class="bcc-compose__input-frame"><textarea placeholder="Ask Zavorth"></textarea><div class="bcc-compose__footer"><span class="bcc-empty-note">' + escapeHtml(composeNote) + '</span><button class="bcc-button bcc-compose__send" data-variant="primary" type="button">Send</button></div></div></form></section></div></main></div></div>';
 
       injectPreviewOnboardingAndApprovals(vm);
       normalizeVisibleZavorthControlCopy(document.getElementById("zavorthControl-preview-root"));
@@ -900,10 +1299,10 @@ function buildPreviewHtml(defaultFixtureId: string): string {
         const message = document.getElementById("zavorthControl-auth-message");
         const token = String(input?.value || "").trim();
         if (!token) {
-          if (message) message.textContent = "Informe o token local para desbloquear.";
+          if (message) message.textContent = "Enter local token to unlock.";
           return;
         }
-        if (message) message.textContent = "Validando token nesta aba...";
+        if (message) message.textContent = "Validating token in this tab...";
         try {
           const response = await fetch("/api/auth/validate", {
             method: "POST",
@@ -912,14 +1311,14 @@ function buildPreviewHtml(defaultFixtureId: string): string {
           });
           if (!response.ok) {
             clearAuthToken();
-            if (message) message.textContent = "Token recusado. Verifique e tente de novo.";
+            if (message) message.textContent = "Token rejected. Please check and retry.";
             return;
           }
           writeAuthToken(token);
-          if (message) message.textContent = "Access liberado. Atualizando cockpit...";
+          if (message) message.textContent = "Access granted. Updating cockpit...";
           await render(LIVE_FIXTURE_ID);
         } catch {
-          if (message) message.textContent = "Nao consegui validar agora. Tente novamente em instantes.";
+          if (message) message.textContent = "Could not validate right now. Please try again shortly.";
         }
       });
     };

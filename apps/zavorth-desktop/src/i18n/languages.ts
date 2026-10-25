@@ -86,8 +86,8 @@ export function parseLocaleTag(input: unknown): Locale | null {
   // 2. Check natural language names (e.g. "Deutsch", "Português", "Spanish", "Русский")
   for (const option of LOCALE_OPTIONS) {
     if (
-      option.englishName.toLowerCase() === lower ||
-      option.name.toLowerCase() === lower ||
+      (option.englishName && option.englishName.toLowerCase() === lower) ||
+      (option.name && option.name.toLowerCase() === lower) ||
       option.id === lower
     ) {
       return option.id
