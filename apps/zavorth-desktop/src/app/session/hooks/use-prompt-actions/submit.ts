@@ -20,6 +20,8 @@ import {
 } from '@/store/composer'
 import { getOutputStylePromptAddendum } from '@/store/output-style'
 import { ADVISOR_ESCALATION_DIRECTIVE, isAdvisorActive } from '@/store/advisor-escalation'
+import { applyInputModsPipeline } from '@/store/input-mods'
+import { getActiveExecutionTarget, getExecutionTargetDirective } from '@/store/hardware-offloading'
 import { clearAnnotateEvidenceForSubmit, peekAnnotateEvidenceForSubmit } from '@/store/annotate-evidence-submit'
 import { $hudMode } from '@/store/hud'
 import { clearNotifications, notify, notifyError } from '@/store/notifications'
@@ -124,7 +126,8 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
 
   return useCallback(
     async (rawText: string, options?: SubmitTextOptions) => {
-      const visibleText = sanitizeComposerInput(rawText).trim()
+      const sanitizedRaw = sanitizeComposerInput(rawText).trim()
+      const { text: visibleText } = applyInputModsPipeline(sanitizedRaw)
       const usingComposerAttachments = !options?.attachments
 
       // Drop undefined/null holes a session switch or draft restore can leave in
@@ -162,7 +165,8 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
 
         const styleDirective = getOutputStylePromptAddendum(guardSessionId)
         const advisorDirective = isAdvisorActive(guardSessionId) ? ADVISOR_ESCALATION_DIRECTIVE : null
-        const directives = [styleDirective, advisorDirective].filter(Boolean).join('\n\n')
+        const targetNodeDirective = getExecutionTargetDirective(getActiveExecutionTarget())
+        const directives = [styleDirective, advisorDirective, targetNodeDirective].filter(Boolean).join('\n\n')
 
         if (directives && baseText) {
           return `${directives}\n\n${baseText}`

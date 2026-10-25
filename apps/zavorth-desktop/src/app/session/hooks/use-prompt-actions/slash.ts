@@ -34,7 +34,9 @@ import {
 import { diagnoseSessionContext, openDoctorReport } from '@/store/context-doctor'
 import { setAdvisorActive, toggleAdvisorActive } from '@/store/advisor-escalation'
 import { getEffectiveOutputStyle, isValidOutputStyle, setOutputStyle } from '@/store/output-style'
-import { getActivePairingCode, openMeshModal } from '@/store/sovereign-mesh'
+import { $sovereignMeshState, getActivePairingCode, openMeshModal } from '@/store/sovereign-mesh'
+import { getActiveExecutionTarget, getExecutionTargetLabel, setExecutionTarget } from '@/store/hardware-offloading'
+import { BUILTIN_INPUT_MODS, isModEnabled, toggleModEnabled } from '@/store/input-mods'
 import {
   $connection,
   $currentModel,
@@ -897,6 +899,65 @@ export function useSlashCommand(deps: SlashCommandDeps) {
               message: next
                 ? 'Advisor mode activated. Critical queries will escalate to flagship reasoning.'
                 : 'Advisor mode deactivated. Standard model routing restored.'
+            })
+          }
+        },
+        node: async ctx => {
+          const arg = ctx.arg.trim().toLowerCase()
+          if (!arg) {
+            const current = getActiveExecutionTarget()
+            const label = getExecutionTargetLabel(current)
+            const devices = $sovereignMeshState.get().devices
+            const deviceList = devices.length
+              ? devices.map(d => `${d.name} (${d.id})`).join(', ')
+              : 'None (pair devices via /pair-device)'
+            notify({
+              kind: 'info',
+              message: `Active execution node: ${label}. Available: Local, ${deviceList}`
+            })
+            return
+          }
+
+          if (arg === 'local') {
+            setExecutionTarget('local')
+            notify({ kind: 'success', message: 'Execution target set to Local Host.' })
+            return
+          }
+
+          const devices = $sovereignMeshState.get().devices
+          const match = devices.find(d => d.id.toLowerCase() === arg || d.name.toLowerCase().includes(arg))
+          if (match) {
+            setExecutionTarget(match.id)
+            notify({
+              kind: 'success',
+              message: `Execution offloaded to node: ${match.name} (${match.platform}).`
+            })
+          } else {
+            notify({
+              kind: 'error',
+              message: `No paired node found matching "${arg}". Run /pair-device to cluster new machines.`
+            })
+          }
+        },
+        mods: async ctx => {
+          const arg = ctx.arg.trim().toLowerCase()
+          if (!arg || arg === 'list') {
+            const mods = BUILTIN_INPUT_MODS.map(m => `${m.label}: ${isModEnabled(m.id) ? 'ON' : 'OFF'}`).join(' | ')
+            notify({ kind: 'info', message: `Input Pipeline Mods: ${mods}` })
+            return
+          }
+
+          const targetMod = BUILTIN_INPUT_MODS.find(m => m.id.toLowerCase() === arg || m.label.toLowerCase().includes(arg))
+          if (targetMod) {
+            const state = toggleModEnabled(targetMod.id)
+            notify({
+              kind: 'success',
+              message: `Input Mod "${targetMod.label}" ${state ? 'ENABLED' : 'DISABLED'}.`
+            })
+          } else {
+            notify({
+              kind: 'error',
+              message: `Unknown mod "${arg}". Available: ${BUILTIN_INPUT_MODS.map(m => m.id).join(', ')}`
             })
           }
         },

@@ -65,7 +65,9 @@ export type DesktopActionId =
   | 'hatch'
   | 'help'
   | 'journey'
+  | 'mods'
   | 'new'
+  | 'node'
   | 'outputstyle'
   | 'pair-device'
   | 'pet'
@@ -307,6 +309,18 @@ const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
     description: 'Open Sovereign Mesh Hub to pair remote devices or servers',
     aliases: ['/mesh', '/pair'],
     surface: action('pair-device')
+  },
+  {
+    name: '/node',
+    description: 'Select active execution target node (local or paired mesh device)',
+    surface: action('node'),
+    argumentMode: 'options'
+  },
+  {
+    name: '/mods',
+    description: 'Inspect and configure input pipeline mods [list|toggle <mod-id>]',
+    surface: action('mods'),
+    argumentMode: 'options'
   },
   {
     name: '/status',

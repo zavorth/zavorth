@@ -299,6 +299,18 @@ describe('desktop slash command curation', () => {
     expect(isDesktopSlashCommand('/pair')).toBe(true)
   })
 
+  it('routes Phase 5 Hardware Offloading and Mods commands (/node, /mods)', () => {
+    expect(resolveDesktopCommand('/node')?.surface).toEqual({ kind: 'action', action: 'node' })
+    expect(isDesktopSlashCommand('/node')).toBe(true)
+    expect(isDesktopSlashSuggestion('/node')).toBe(true)
+    expect(desktopSlashCommandArgumentMode('/node')).toBe('options')
+
+    expect(resolveDesktopCommand('/mods')?.surface).toEqual({ kind: 'action', action: 'mods' })
+    expect(isDesktopSlashCommand('/mods')).toBe(true)
+    expect(isDesktopSlashSuggestion('/mods')).toBe(true)
+    expect(desktopSlashCommandArgumentMode('/mods')).toBe('options')
+  })
+
   it('routes /btw to the prompt.btw side-question action', () => {
     expect(resolveDesktopCommand('/btw')?.surface).toEqual({ kind: 'action', action: 'btw' })
     expect(isDesktopSlashCommand('/btw')).toBe(true)
