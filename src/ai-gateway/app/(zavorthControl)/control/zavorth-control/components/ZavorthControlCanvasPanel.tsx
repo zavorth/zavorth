@@ -68,11 +68,18 @@ import { useCanvasToolShortcuts, useCanvasContextShortcuts, useCanvasDesignMessa
 import { WidgetMarkdownTab } from './widgets/WidgetMarkdownTab.js';
 import { WidgetNodeMapTab } from './widgets/WidgetNodeMapTab.js';
 import { WidgetTokensTab } from './widgets/WidgetTokensTab.js';
+import { resolveDesignTokenSet } from '../../../../../../contracts/design/DesignTokenContract.js';
+import {
+  ZAVORTH_BRAND_DESIGN_SYSTEM,
+  auditDesignSystemContrast,
+} from '../../../../../../contracts/design/DesignSystemContract.js';
+import type { DesignSystemContrastFinding } from '../../../../../../contracts/design/DesignSystemContract.js';
 import { WidgetDesignPins, getFriendlyElementLabel } from './widgets/WidgetDesignPins.js';
 import { WidgetStudioSidebar } from './widgets/WidgetStudioSidebar.js';
 import { WidgetVariantsTab } from './widgets/WidgetVariantsTab.js';
 import { WidgetBottomDock, WidgetToolDock, WidgetZoomToolbar } from './widgets/WidgetCanvasChrome.js';
 import { WidgetDocBar, WidgetStudioHeader } from './widgets/WidgetStudioHeader.js';
+import { useCanvasDesignExport } from './widgets/useCanvasDesignExport.js';
 import { WidgetArtifactsTab, WidgetDiffTab } from './widgets/WidgetStaticTabs.js';
 import type {
   CanvasActiveDocument,
@@ -678,27 +685,19 @@ export function ZavorthControlCanvasPanel({
   }, [resolvedVariants, effectiveActiveVariantId]);
 
   const resolvedTokens: Record<string, string> = useMemo(() => {
-    const base = tokens && Object.keys(tokens).length > 0 ? tokens : {
-      '--zv-color-bg': '#0b0c10',
-      '--zv-color-surface': '#14161f',
-      '--zv-color-primary': '#6366f1',
-      '--zv-color-secondary': '#38bdf8',
-      '--zv-color-accent': '#a855f7',
-      '--zv-color-text': '#f8fafc',
-      '--zv-color-muted': '#94a3b8',
-      '--zv-color-border': '#252936',
-      '--zv-font-sans': 'Inter, system-ui, sans-serif',
-      '--zv-font-mono': 'JetBrains Mono, monospace',
-      '--zv-spacing-xs': '4px',
-      '--zv-spacing-sm': '8px',
-      '--zv-spacing-md': '16px',
-      '--zv-spacing-lg': '24px',
-      '--zv-spacing-xl': '32px',
-      '--zv-radius-sm': '4px',
-      '--zv-radius-md': '8px',
-      '--zv-radius-lg': '16px',
-      '--zv-radius-full': '9999px',
-    };
+    // The brand notebook owns the canvas defaults; the panel derives its
+    // fallback from the design system contract instead of re-authoring the
+    // values inline. The brand set declares no typography tokens, so the
+    // flat mapping is complete — a typography entry would need the
+    // serialize expansion (--name-family/-size/-weight).
+    const resolution = resolveDesignTokenSet(ZAVORTH_BRAND_DESIGN_SYSTEM.tokens);
+    const brandBase: Record<string, string> = {};
+    if (resolution.ok) {
+      for (const token of resolution.tokens) {
+        brandBase[`--${token.name}`] = String(token.value);
+      }
+    }
+    const base = tokens && Object.keys(tokens).length > 0 ? tokens : brandBase;
     return { ...base, ...tokenOverrides };
   }, [tokens, tokenOverrides]);
 
@@ -713,6 +712,36 @@ export function ZavorthControlCanvasPanel({
       !k.includes('color') && !v.startsWith('#') && !v.startsWith('rgb') && !v.startsWith('hsl'),
     );
   }, [resolvedTokens]);
+
+  // The brand-level contrast judgment: the notebook's own rules judged by
+  // the tweak layer's math. Static by design — it audits what the brand was
+  // born with, not the session's live overrides.
+  const brandContrastFindings = useMemo<DesignSystemContrastFinding[]>(() => {
+    const audit = auditDesignSystemContrast(ZAVORTH_BRAND_DESIGN_SYSTEM);
+    return audit.ok ? audit.findings : [];
+  }, []);
+
+  // The design export chain: the format list comes from the server registry,
+  // the menu state is the panel's, and the menu stays open when an export
+  // fails so the explanation stays on screen.
+  const designExport = useCanvasDesignExport();
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const handleToggleExportMenu = useCallback(() => {
+    setIsExportMenuOpen((prev) => !prev);
+  }, []);
+  const handleDesignExport = useCallback(
+    async (format: string) => {
+      const succeeded = await designExport.exportAs({
+        format,
+        title: activeDoc?.title || t('studio.title', 'Interactive Canvas Workspace'),
+        markdownText: localMarkdown,
+      });
+      if (succeeded) {
+        setIsExportMenuOpen(false);
+      }
+    },
+    [designExport, activeDoc, t, localMarkdown],
+  );
 
   const effectiveScore = useMemo(() => {
     const rawScore = critique?.score ?? 96;
@@ -1325,6 +1354,12 @@ export function ZavorthControlCanvasPanel({
         diffText={diffText}
         patchText={patchText}
         onExport={onExport}
+        designExportFormats={designExport.formats}
+        isExportMenuOpen={isExportMenuOpen}
+        isDesignExporting={designExport.isExporting}
+        designExportError={designExport.exportError}
+        onToggleExportMenu={handleToggleExportMenu}
+        onDesignExport={handleDesignExport}
         onClose={onClose}
         activeDoc={activeDoc}
         activeVariant={activeVariant}
@@ -1521,6 +1556,7 @@ export function ZavorthControlCanvasPanel({
             resolvedTokens={resolvedTokens}
             colorTokens={colorTokens}
             metricTokens={metricTokens}
+            contrastFindings={brandContrastFindings}
           />
         )}
         {/* TAB 9: DOM ELEMENT INSPECTOR RAIL */}

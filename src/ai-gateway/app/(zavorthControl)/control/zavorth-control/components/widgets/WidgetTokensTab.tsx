@@ -6,12 +6,14 @@
  * (FASE 3). Client-pure presentation: data arrives exclusively via props.
  */
 import { TokensIcon } from './canvasStudioIcons.js';
+import type { DesignSystemContrastFinding } from '../../../../../../../contracts/design/DesignSystemContract.js';
 
 export interface WidgetTokensTabProps {
   t: (key: string, fallback: string) => string;
   resolvedTokens: Record<string, string>;
   colorTokens: [string, string][];
   metricTokens: [string, string][];
+  contrastFindings: DesignSystemContrastFinding[];
 }
 
 export function WidgetTokensTab({
@@ -19,6 +21,7 @@ export function WidgetTokensTab({
   resolvedTokens,
   colorTokens,
   metricTokens,
+  contrastFindings,
 }: WidgetTokensTabProps) {
   return (
           <div id="zv-canvas-tokens-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-tokens-view" data-testid="zv-canvas-tokens-view">
@@ -72,6 +75,32 @@ export function WidgetTokensTab({
                   ))}
                 </div>
               </section>
+
+              {/* Brand contrast rules judged live by the tweak layer's math */}
+              {contrastFindings.length > 0 && (
+                <section className="zv-canvas-token-section">
+                  <h3 className="zv-canvas-token-heading">
+                    {t('studio.tokens.contrast', 'Contrast (brand rules)')}
+                  </h3>
+                  <div className="zv-canvas-metrics-tokens-grid" data-testid="zv-canvas-contrast-rules">
+                    {contrastFindings.map((finding) => (
+                      <div
+                        key={`${finding.foreground}-${finding.background}`}
+                        className="zv-canvas-metric-token-card"
+                        data-testid="zv-canvas-contrast-finding"
+                        data-passes={finding.passes === null ? 'unknown' : finding.passes ? 'true' : 'false'}
+                      >
+                        <code>{finding.foreground} / {finding.background}</code>
+                        <strong>
+                          {finding.ratio === null
+                            ? 'not assessable'
+                            : `${finding.ratio.toFixed(2)}:1 ${finding.passes ? '≥' : '<'} ${finding.minimum}`}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           </div>
   );

@@ -48,6 +48,7 @@ import type {
   CanvasViewMode,
   CanvasWorkspaceSnapshot,
 } from './canvasPanelTypes.js';
+import type { CanvasDesignExportFormat } from './useCanvasDesignExport.js';
 
 import { Download, Monitor, PanelRight, Share2, Smartphone, Tablet } from 'lucide-react';
 import type { SessionArtifactItem } from '../ZavorthControlArtifactsDrawer.js';
@@ -83,6 +84,17 @@ export interface WidgetStudioHeaderProps {
   diffText: string | undefined;
   patchText: string | undefined;
   onExport?: (format: 'file' | 'diff' | 'markdown' | 'json') => void;
+  /**
+   * The design export chain: formats rendered by the server registry. The
+   * list arrives via props (fetched by the panel), the menu state is the
+   * panel's, and a failure is displayed verbatim - never swallowed.
+   */
+  designExportFormats: CanvasDesignExportFormat[];
+  isExportMenuOpen: boolean;
+  isDesignExporting: boolean;
+  designExportError: string | null;
+  onToggleExportMenu: () => void;
+  onDesignExport: (format: string) => void;
   onClose?: () => void;
   activeDoc: CanvasActiveDocument | null | undefined;
   activeVariant: CanvasVariantItem | null | undefined;
@@ -141,6 +153,12 @@ export function WidgetStudioHeader({
   diffText,
   patchText,
   onExport,
+  designExportFormats,
+  isExportMenuOpen,
+  isDesignExporting,
+  designExportError,
+  onToggleExportMenu,
+  onDesignExport,
   onClose,
   activeDoc,
   activeVariant,
@@ -425,15 +443,63 @@ export function WidgetStudioHeader({
           <button
             type="button"
             className="zv-btn zv-btn--xs zv-btn--primary zv-btn--studio-export"
-            onClick={() => {
-              onExport?.('file');
-              if (!onExport) downloadCanvasExport('file', localCode, localMarkdown, diffText || patchText || '', snapshot);
-            }}
-            title="Export File"
+            onClick={onToggleExportMenu}
+            title="Export"
+            aria-haspopup="menu"
+            aria-expanded={isExportMenuOpen}
+            data-testid="zv-canvas-export-trigger"
           >
             <Download size={13} />
             <span>Export</span>
           </button>
+          {isExportMenuOpen && (
+            <div
+              className="zv-canvas-export-menu"
+              role="menu"
+              data-testid="zv-canvas-export-menu"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="zv-btn zv-btn--xs zv-btn--ghost"
+                onClick={() => {
+                  onExport?.('file');
+                  if (!onExport) downloadCanvasExport('file', localCode, localMarkdown, diffText || patchText || '', snapshot);
+                  onToggleExportMenu();
+                }}
+                title="Export the current file as plain text"
+              >
+                <Download size={13} />
+                <span>Current file (.txt)</span>
+              </button>
+              {designExportFormats.map((entry) => (
+                <button
+                  key={entry.format}
+                  type="button"
+                  role="menuitem"
+                  className="zv-btn zv-btn--xs zv-btn--ghost"
+                  disabled={isDesignExporting}
+                  title={entry.description}
+                  onClick={() => {
+                    onDesignExport(entry.format);
+                  }}
+                >
+                  <Download size={13} />
+                  <span>{entry.label}</span>
+                </button>
+              ))}
+              {designExportError && (
+                <p className="zv-canvas-export-menu-error" data-testid="zv-canvas-export-menu-error">
+                  {designExportError}
+                </p>
+              )}
+              {isDesignExporting && (
+                <p className="zv-canvas-export-menu-status" data-testid="zv-canvas-export-menu-status">
+                  Rendering…
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Single Unified Studio Sidebar Toggle */}
           <button
