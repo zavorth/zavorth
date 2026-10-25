@@ -44,7 +44,8 @@ describe('the design export upload tool', () => {
     const tool = new DesignExportUploadTool({ connectorsPath });
     const result = await tool.execute({ service: 'google-slides', title: 'Launch Plan', markdown_text: 'hello' });
     expect(result).toContain('not connected yet');
-    expect(result).toContain('design-export-connectors.json');
+    expect(result).toContain('connection card');
+    expect(result).toContain('straight to the runtime');
   });
 
   it('answers with the connect steps when Canva is not connected', async () => {

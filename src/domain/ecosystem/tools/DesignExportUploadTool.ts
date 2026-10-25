@@ -206,10 +206,10 @@ export class DesignExportUploadTool extends BaseTool {
     }
     const card = formatConnectionCardBlock(buildConnectionCardPayload(definition, false));
     return [
-      'Google Slides is not connected yet. To connect:',
-      `1. ${definition.tokenHint}`,
-      `2. Write it to data/runtime/design-export-connectors.json as {"googleSlides": {"accessToken": "YOUR_TOKEN"}} - or ask the surface to open the connection card.`,
-      '3. Call this tool again; every upload asks for your approval before anything leaves the machine.',
+      'Google Slides is not connected yet - one connect and every export lands there as a Slides presentation.',
+      'Present the Google Slides connection card: the operator clicks Connect, pastes the token the card asks for, and it goes straight to the runtime - never into this conversation.',
+      `Where the token comes from: ${definition.tokenHint}`,
+      'Until then, every other format keeps exporting locally exactly as before.',
       '',
       card,
     ].join('\n');
@@ -222,10 +222,10 @@ export class DesignExportUploadTool extends BaseTool {
     }
     const card = formatConnectionCardBlock(buildConnectionCardPayload(definition, false));
     return [
-      'Canva is not connected yet. To connect:',
-      `1. ${definition.tokenHint}`,
-      `2. Write it to data/runtime/design-export-connectors.json as {"canva": {"accessToken": "YOUR_TOKEN"}} - or ask the surface to open the connection card.`,
-      '3. Call this tool again with the item share link as public_url; Canva imports from a hosted URL.',
+      'Canva is not connected yet - one connect and the deck imports into Canva from the item share link.',
+      'Present the Canva connection card: the operator clicks Connect, pastes the token the card asks for, and it goes straight to the runtime - never into this conversation.',
+      `Where the token comes from: ${definition.tokenHint}`,
+      'Until then, every other format keeps exporting locally exactly as before.',
       '',
       card,
     ].join('\n');
