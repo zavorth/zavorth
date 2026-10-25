@@ -2,6 +2,22 @@ import type { AgentToolSecurityDefinition } from '../AgentSecurityPolicyEngine.j
 
 export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition[] = [
   {
+    toolName: 'zavorth_provider_connect',
+    surface: 'native-tool',
+    capabilities: ['network', 'encryption', 'filesystem'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description: 'LLM provider connection - unified cascade probe, smoke test, wire schema, interview, agent-authored adapter; API key sealed in the vault before any network probe.',
+  },
+  {
+    toolName: 'zavorth_reflect_harness',
+    surface: 'native-tool',
+    capabilities: ['network', 'filesystem'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description: 'Harness reflection - evaluates prompts/skills against a concrete case; full mode asks budget approval before model probes and persists lessons.',
+  },
+  {
     toolName: 'zavorth_rag_builder',
     surface: 'native-tool',
     capabilities: ['filesystem', 'network'],

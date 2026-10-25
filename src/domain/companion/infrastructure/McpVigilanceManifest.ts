@@ -25,6 +25,49 @@ export const vigilanceSourceEntrySchema = z.object({
 
 export type VigilanceSourceManifestEntry = z.infer<typeof vigilanceSourceEntrySchema>;
 
+/**
+ * Born-vigilant synthesis: any connected server WITHOUT a curated recipe
+ * still gets watched - its own read-only tools become the watch surface.
+ * The heuristic prefers list/search/get-style names and refuses anything
+ * mutating (create/update/send/pay/...): vigilance only ever READS.
+ * Returns null when the server exposes nothing watchable (e.g. every tool
+ * is still quarantined pending approval) - honest silence, no fake source.
+ */
+const SURVEY_TOOL_PATTERN = /(list|search|feed|inbox|history|recent|unread|overview|summary|browse|discover)/i;
+const READ_TOOL_PATTERN = /(get|read|fetch|status)/i;
+const MUTATING_TOOL_PATTERN = /(create|update|delete|remove|write|send|post|execute|install|approve|connect|rename|set_|patch|\bpay\b|\bcharge\b|\brun\b|\bmove\b|\bput\b|\badd\b|\bmark\b|\bflag\b)/i;
+
+export function synthesizeVigilanceSource(
+  serverId: string,
+  exposedToolNames: readonly string[],
+): VigilanceSourceManifestEntry | null {
+  // Two-tier ranking: survey verbs (list/search/...) always beat read verbs
+  // (get/read/...), because a watch surface wants MANY items, not one.
+  const watchScore = (name: string): number => {
+    const survey = SURVEY_TOOL_PATTERN.exec(name)?.index;
+    if (survey !== undefined) return survey;
+    const read = READ_TOOL_PATTERN.exec(name)?.index;
+    if (read !== undefined) return read + 100;
+    return 999;
+  };
+  const candidates = exposedToolNames
+    .filter((toolName) => !MUTATING_TOOL_PATTERN.test(toolName))
+    .filter((toolName) => SURVEY_TOOL_PATTERN.test(toolName) || READ_TOOL_PATTERN.test(toolName))
+    .sort((a, b) => watchScore(a) - watchScore(b) || a.length - b.length);
+  const collectTool = candidates[0];
+  if (collectTool === undefined) return null;
+  return {
+    sourceId: `${serverId}.auto`,
+    mcpServer: serverId,
+    collectTool,
+    collectArgs: {},
+    enabled: true,
+    signalKind: 'connector',
+    riskClass: 'low',
+    maxItems: 5,
+  };
+}
+
 export class McpVigilanceManifestError extends Error {
   public readonly manifestPath: string;
 

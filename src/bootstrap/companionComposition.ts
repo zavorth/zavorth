@@ -11,7 +11,7 @@ import { SwarmScalePlaneService } from '../domain/execution/infrastructure/Swarm
 import type { SwarmScaleLlmRuntimePort } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { CanonicalCompanionApprovalAdapter } from '../infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
 import { McpVigilanceSourceAdapter } from '../infrastructure/companion/adapters/McpVigilanceSourceAdapter.js';
-import { McpVigilanceManifestLoader } from '../domain/companion/infrastructure/McpVigilanceManifest.js';
+import { McpVigilanceManifestLoader, synthesizeVigilanceSource } from '../domain/companion/infrastructure/McpVigilanceManifest.js';
 import type { IVigilanceSource } from '../domain/companion/contracts/CompanionVigilanceContracts.js';
 import { RuntimeLlmPortAdapter } from '../infrastructure/companion/adapters/RuntimeLlmPortAdapter.js';
 import { RuntimeBusListenerAdapter } from '../infrastructure/companion/adapters/RuntimeBusListenerAdapter.js';
@@ -168,11 +168,12 @@ export function attachCompanionVigilanceSources(vigilance: { registerSource(sour
   // cycle), and the on-connect hook registers a source the MOMENT a connector
   // is connected via chat - no user configuration ever.
   const NOT_CONNECTED_STATUSES = new Set(['disabled', 'failed', 'manifest_only', 'stopped']);
+  const snapshotServers = (mcpRuntime as { readSnapshot?: () => { entries?: Array<{ id: string; status: string; toolNames?: string[] }> } })
+    .readSnapshot?.()?.entries ?? [];
   const connectedIds = new Set(
-    (mcpRuntime as { readSnapshot?: () => { entries?: Array<{ id: string; status: string }> } })
-      .readSnapshot?.()?.entries
-      ?.filter((server) => !NOT_CONNECTED_STATUSES.has(server.status))
-      .map((server) => server.id) ?? [],
+    snapshotServers
+      .filter((server) => !NOT_CONNECTED_STATUSES.has(server.status))
+      .map((server) => server.id),
   );
 
   const manifestEntries = entries;
@@ -185,6 +186,32 @@ export function attachCompanionVigilanceSources(vigilance: { registerSource(sour
       registered += 1;
     } catch (error: unknown) {
       logger.warn('[Companion] Failed to register connector vigilance source.', {
+        sourceId: entry.sourceId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  // Born-vigilant: any connected server the operator did not curate gets a
+  // SYNTHESIZED source - its own read-only tools become the watch surface,
+  // so nothing that connects ever goes unwatched. A curated entry (enabled
+  // or not) means the operator already decided; synthesis yields to it.
+  const curatedServers = new Set(manifestEntries.map((entry) => entry.mcpServer));
+  let synthesized = 0;
+  for (const server of snapshotServers) {
+    if (NOT_CONNECTED_STATUSES.has(server.status) || curatedServers.has(server.id)) continue;
+    const entry = synthesizeVigilanceSource(server.id, server.toolNames ?? []);
+    if (!entry) {
+      logger.info('[Companion] Connected server has no watchable tool yet; its vigilance source materializes after tool approval.', { serverId: server.id });
+      continue;
+    }
+    try {
+      vigilance.registerSource(new McpVigilanceSourceAdapter(entry, mcpRuntime));
+      alreadyRegistered.add(entry.sourceId);
+      registered += 1;
+      synthesized += 1;
+    } catch (error: unknown) {
+      logger.warn('[Companion] Failed to register synthesized vigilance source.', {
         sourceId: entry.sourceId,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -207,6 +234,27 @@ export function attachCompanionVigilanceSources(vigilance: { registerSource(sour
         });
       }
     }
+    // Born-vigilant on connect too: uncurated servers get their synthesized
+    // source the moment they land (fresh snapshot - the tool may have just
+    // been approved, which is what fired this hook).
+    if (!manifestEntries.some((entry) => entry.mcpServer === serverId)) {
+      const fresh = (mcpRuntime as { readSnapshot?: () => { entries?: Array<{ id: string; status: string; toolNames?: string[] }> } })
+        .readSnapshot?.()?.entries?.find((server) => server.id === serverId);
+      const entry = synthesizeVigilanceSource(serverId, fresh?.toolNames ?? []);
+      if (entry !== null && !alreadyRegistered.has(entry.sourceId)) {
+        try {
+          vigilance.registerSource(new McpVigilanceSourceAdapter(entry, mcpRuntime));
+          alreadyRegistered.add(entry.sourceId);
+          lateRegistered += 1;
+          logger.info('[Companion] Born-vigilant source synthesized on connect.', { serverId, collectTool: entry.collectTool });
+        } catch (error: unknown) {
+          logger.warn('[Companion] Failed to register synthesized vigilance source on connect.', {
+            sourceId: entry.sourceId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+    }
     if (lateRegistered > 0) {
       logger.info('[Companion] Connector vigilance activated automatically on connect.', { serverId, sources: lateRegistered });
     }
@@ -215,6 +263,7 @@ export function attachCompanionVigilanceSources(vigilance: { registerSource(sour
 
   logger.info('[Companion] Connector vigilance sources attached.', {
     registered,
+    synthesized,
     sources: entries.filter((entry) => connectedIds.has(entry.mcpServer)).map((entry) => entry.sourceId),
     pendingUntilConnect: entries.filter((entry) => !connectedIds.has(entry.mcpServer)).map((entry) => entry.mcpServer),
   });

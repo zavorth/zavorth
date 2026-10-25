@@ -563,6 +563,10 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     if (!reload.ok) {
       return `Tool "${approval.approved}" approved, but the reload failed: ${reload.error}. It will be exposed on the next runtime start.`;
     }
+    // Born-connected: the approval made this connector's surface real, so
+    // the vigilance hook fires again - a synthesized source can materialize
+    // now if this server had none.
+    this.notifyConnectorConnected(serverId);
     return [
       `Tool "${approval.approved}" approved by the operator and live.`,
       `  Server "${serverId}" now exposes ${reload.toolCount} tool(s): ${reload.toolNames.slice(0, 10).join(', ')}${reload.toolNames.length > 10 ? '…' : ''}`,
