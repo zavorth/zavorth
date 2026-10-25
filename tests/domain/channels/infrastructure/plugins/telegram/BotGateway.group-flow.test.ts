@@ -1,6 +1,6 @@
-import { BotGateway } from '../../../../../../src/telegram/BotGateway';
+import { BotGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/BotGateway';
 import { config } from '../../../../../../src/config/index';
-import { TelegramCommandRoutingService } from '../../../../../../src/telegram/TelegramCommandRoutingService';
+import { TelegramCommandRoutingService } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramCommandRoutingService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -11,24 +11,127 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 type HandlerMap = Map<string, (...args: unknown[]) => Promise<void> | void>;
 
+/** Telegram context double shape used by the group-flow suites. */
+type GroupFlowContext = {
+  chat: { id: number; type: string };
+  from: { id: number };
+  message: { text?: string; photo?: unknown[]; caption?: string; message_id: number };
+  api: { getChatMember?: jest.Mock };
+  reply: jest.Mock;
+};
+
+/**
+ * White-box harness surface: the group-flow suites stub every protected
+ * controller of BotGatewayState on a bare prototype and drive only the two
+ * public register entry points, so this describes exactly what they touch.
+ */
+type GatewayHarness = {
+  registerMiddlewares(): void;
+  registerHandlers(): void;
+  processTextMessage: jest.Mock;
+  bot: { use: jest.Mock; on: jest.Mock; catch: jest.Mock };
+  logRepo: { log: jest.Mock };
+  menuController: { renderHelpCard: jest.Mock };
+  opsController: {
+    parseRemoteModeCommand: jest.Mock;
+    handleRemoteMode: jest.Mock;
+    handleStatus: jest.Mock;
+    handleReadiness: jest.Mock;
+    handleReadinessFixes: jest.Mock;
+    handleReadyToGo: jest.Mock;
+    handleStayOnline: jest.Mock;
+    handleModels: jest.Mock;
+    handleAudit: jest.Mock;
+    handleDashboard: jest.Mock;
+    handleOperationalMode: jest.Mock;
+    handleWslCommand: jest.Mock;
+  };
+  zavorthBridgeController: {
+    parsePromptCommand: jest.Mock;
+    parseControlCommand: jest.Mock;
+    handlePrompt: jest.Mock;
+    handleControl: jest.Mock;
+    handleModelCommand: jest.Mock;
+    handleWindowAction: jest.Mock;
+    handleBridgeStatus: jest.Mock;
+    handleSessionAction: jest.Mock;
+  };
+  securityLock: { isLocked: jest.Mock; isCommandAllowedWhenLocked: jest.Mock };
+  chainController: { handleCommandChain: jest.Mock };
+  funController: { handle: jest.Mock };
+  hubController: { handleStartCommand: jest.Mock; handleSettingsCommand: jest.Mock; handleMenuCommand: jest.Mock };
+  groupEventController: {
+    handleNewMembers: jest.Mock;
+    handleLeftMember: jest.Mock;
+    processAntiSpam: jest.Mock;
+    processMessageFilter: jest.Mock;
+    trackMessage: jest.Mock;
+  };
+  mediaController: { handlePhoto: jest.Mock; handleVoice: jest.Mock; handleVideo: jest.Mock; handleDocument: jest.Mock };
+  groupAdminController: {
+    handleBan: jest.Mock;
+    handleKick: jest.Mock;
+    handleMute: jest.Mock;
+    handleUnmute: jest.Mock;
+    handleWarn: jest.Mock;
+    handleWarns: jest.Mock;
+    handleClearWarns: jest.Mock;
+    handleRules: jest.Mock;
+    handleStats: jest.Mock;
+    handleSetWelcome: jest.Mock;
+    handleSetBye: jest.Mock;
+    handleAntiSpam: jest.Mock;
+    handleFilter: jest.Mock;
+  };
+  callbackController: { handleCallback: jest.Mock };
+  securityController: {
+    handleCleanup: jest.Mock;
+    handleClear: jest.Mock;
+    handleLock: jest.Mock;
+    handleUnlock: jest.Mock;
+    handleHostAuth: jest.Mock;
+  };
+  providerController: { handleModel: jest.Mock };
+  permissionController: {
+    handlePermissionCommand: jest.Mock;
+    handlePermissionAllowCommand: jest.Mock;
+    handlePermissionRevokeCommand: jest.Mock;
+    handleApproval: jest.Mock;
+    handleRejection: jest.Mock;
+  };
+  schedulerController: { handleSchedule: jest.Mock; handleReport: jest.Mock; handleListSchedules: jest.Mock; handleUnschedule: jest.Mock };
+  researchController: { handleResearch: jest.Mock; handleDeepResearch: jest.Mock };
+  knowledgeController: {
+    handleSave: jest.Mock;
+    handleSnippet: jest.Mock;
+    handleSnippets: jest.Mock;
+    handleRemember: jest.Mock;
+    handleRecall: jest.Mock;
+    handleMemory: jest.Mock;
+    handleForget: jest.Mock;
+  };
+  executionController: { handleUndo: jest.Mock };
+  fileDeliveryController: { shouldHandleFreeForm: jest.Mock; handleFreeForm: jest.Mock };
+  commandRoutingService: unknown;
+};
+
 function createGatewayHarness() {
   const handlers: HandlerMap = new Map();
   let middleware: ((ctx: unknown, next: jest.Mock) => Promise<void>) | null = null;
 
-  const gateway = asPartial(Object.create(BotGateway.prototype));
+  const gateway = asPartial<GatewayHarness>(Object.create(BotGateway.prototype));
   gateway.bot = {
     use: jest.fn((fn: unknown) => {
-      middleware = fn;
+      middleware = fn as (ctx: unknown, next: jest.Mock) => Promise<void>;
     }),
     on: jest.fn((event: string | string[], handler: unknown) => {
       const key = Array.isArray(event) ? event.join('|') : event;
-      handlers.set(key, handler);
+      handlers.set(key, handler as (...args: unknown[]) => Promise<void> | void);
     }),
     catch: jest.fn(),
   };
 
   gateway.logRepo = { log: jest.fn() };
-  gateway.menuController = { renderHelpCard: jest.fn(), getHelpText: jest.fn() };
   gateway.opsController = {
     parseRemoteModeCommand: jest.fn(() => null),
     handleRemoteMode: jest.fn(),
@@ -135,22 +238,24 @@ function createGatewayHarness() {
     shouldHandleFreeForm: jest.fn().mockReturnValue(false),
     handleFreeForm: jest.fn(),
   };
-  gateway.commandRoutingService = new TelegramCommandRoutingService({
-    menuController: gateway.menuController,
-    opsController: gateway.opsController,
-    hubController: gateway.hubController,
-    securityController: gateway.securityController,
-    providerController: gateway.providerController,
-    permissionController: gateway.permissionController,
-    schedulerController: gateway.schedulerController,
-    funController: gateway.funController,
-    groupAdminController: gateway.groupAdminController,
-    researchController: gateway.researchController,
-    knowledgeController: gateway.knowledgeController,
-    executionController: gateway.executionController,
-    zavorthBridgeController: gateway.zavorthBridgeController,
-    fileDeliveryController: gateway.fileDeliveryController,
-  });
+  gateway.commandRoutingService = new TelegramCommandRoutingService(
+    asPartial<ConstructorParameters<typeof TelegramCommandRoutingService>[0]>({
+      menuController: gateway.menuController,
+      opsController: gateway.opsController,
+      hubController: gateway.hubController,
+      securityController: gateway.securityController,
+      providerController: gateway.providerController,
+      permissionController: gateway.permissionController,
+      schedulerController: gateway.schedulerController,
+      funController: gateway.funController,
+      groupAdminController: gateway.groupAdminController,
+      researchController: gateway.researchController,
+      knowledgeController: gateway.knowledgeController,
+      executionController: gateway.executionController,
+      zavorthBridgeController: gateway.zavorthBridgeController,
+      fileDeliveryController: gateway.fileDeliveryController,
+    }),
+  );
   gateway.processTextMessage = jest.fn().mockResolvedValue(undefined);
   return { gateway, handlers, getMiddleware: () => middleware };
 }
@@ -170,7 +275,7 @@ describe('BotGateway group flow', () => {
     const handler = handlers.get('message:text');
     expect(handler).toBeDefined();
 
-    const ctx = asPartial({
+    const ctx = asPartial<GroupFlowContext>({
       chat: { id: -100, type: 'supergroup' },
       from: { id: 42 },
       message: { text: 'oi pessoal', message_id: 10 },
@@ -198,7 +303,7 @@ describe('BotGateway group flow', () => {
     const handler = handlers.get('message:text');
     expect(handler).toBeDefined();
 
-    const ctx = asPartial({
+    const ctx = asPartial<GroupFlowContext>({
       chat: { id: -100, type: 'supergroup' },
       from: { id: 42 },
       message: { text: 'continue essa tarefa', message_id: 14 },
@@ -226,7 +331,7 @@ describe('BotGateway group flow', () => {
     expect(middleware).toBeDefined();
 
     const next = jest.fn().mockResolvedValue(undefined);
-    const ctx = asPartial({
+    const ctx = asPartial<GroupFlowContext>({
       chat: { id: -100, type: 'supergroup' },
       from: { id: 42 },
       message: { text: '/ban@ZavorthBot 123456', message_id: 11 },
@@ -256,7 +361,7 @@ describe('BotGateway group flow', () => {
     const photoHandler = handlers.get('message:photo');
     expect(photoHandler).toBeDefined();
 
-    const ctx = asPartial({
+    const ctx = asPartial<GroupFlowContext>({
       chat: { id: -100, type: 'supergroup' },
       from: { id: 42 },
       message: {
@@ -286,7 +391,7 @@ describe('BotGateway group flow', () => {
     const photoHandler = handlers.get('message:photo');
     expect(photoHandler).toBeDefined();
 
-    const ctx = asPartial({
+    const ctx = asPartial<GroupFlowContext>({
       chat: { id: -100, type: 'supergroup' },
       from: { id: 999 },
       message: {
@@ -315,7 +420,7 @@ describe('BotGateway group flow', () => {
     const photoHandler = handlers.get('message:photo');
     expect(photoHandler).toBeDefined();
 
-    const ctx = asPartial({
+    const ctx = asPartial<GroupFlowContext>({
       chat: { id: -100, type: 'supergroup' },
       from: { id: 777 },
       message: {
