@@ -67,7 +67,7 @@ import type { ZavorthNativeAutonomySpineService } from '../../../../services/Zav
 import type { ZavorthIntelligenceFabricLearningService } from '../../../../services/ZavorthIntelligenceFabricLearningService.js';
 import type { ZavorthIntelligenceFabricService } from '../../../../services/ZavorthIntelligencePipelineService.js';
 import type { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import type { LearnedKnowledgePlaneService } from '../../../../services/learned-knowledge/index.js';
+import type { LearnedKnowledgePlaneService } from '../../../../domain/memory/learned-knowledge/index.js';
 import type { ProfileManifestService } from '../../../../services/ProfileManifestService.js';
 import type { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type { ComputerUseWatchModeService } from '../../../../services/ComputerUseWatchModeService.js';

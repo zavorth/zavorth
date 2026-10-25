@@ -6,7 +6,7 @@ import type {
 import type {
   ResolvedLiveCredentials,
   LiveProviderFamily,
-} from '../../../../services/agent-smartness/LiveProviderCredentials.js';
+} from '../../../../domain/governance/agent-smartness/LiveProviderCredentials.js';
 import {
   extractAnthropicText,
   extractAnthropicToolUse,

@@ -10,7 +10,7 @@ import { config } from '../../../../../config/index.js';
 import type {
   CapabilityDescriptor,
   PlatformCapabilityRuntime,
-} from '../../../../../services/platform-capability/PlatformCapabilityTypes.js';
+} from '../../../../../domain/ecosystem/platform-capability/PlatformCapabilityTypes.js';
 
 export function describeDiscordCapability(runtime: PlatformCapabilityRuntime): CapabilityDescriptor {
   const nativeConfigured = Boolean(config.discordBotToken);

@@ -9,11 +9,11 @@ import type { IZavorthTool, ToolCategory, ToolDangerLevel, ToolExecutionResult }
 import {
   ConnectionTargetResolver,
   type ConnectionPluginRegistryPort,
-} from '../../../../../services/connection/ConnectionTargetResolver.js';
-import { ConnectionVerificationService } from '../../../../../services/connection/ConnectionVerificationService.js';
-import { ConnectionStateStore } from '../../../../../services/connection/ConnectionStateStore.js';
-import { ConnectionOAuthHandshakeService } from '../../../../../services/connection/ConnectionOAuthHandshakeService.js';
-import { ConnectionLockManager } from '../../../../../services/connection/ConnectionLockManager.js';
+} from '../../../../../domain/channels/connection/ConnectionTargetResolver.js';
+import { ConnectionVerificationService } from '../../../../../domain/channels/connection/ConnectionVerificationService.js';
+import { ConnectionStateStore } from '../../../../../domain/channels/connection/ConnectionStateStore.js';
+import { ConnectionOAuthHandshakeService } from '../../../../../domain/channels/connection/ConnectionOAuthHandshakeService.js';
+import { ConnectionLockManager } from '../../../../../domain/channels/connection/ConnectionLockManager.js';
 import { ZavorthPluginRegistryService } from '../../../../../services/ZavorthPluginRegistryService.js';
 import { logger } from '../../../../../logger.js';
 

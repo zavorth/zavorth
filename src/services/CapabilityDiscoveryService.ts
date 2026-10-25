@@ -597,7 +597,7 @@ export class CapabilityDiscoveryService {
         description: residentDesc,
         status: residentBadge === 'live' ? 'configured' : 'available',
         readinessBadge: residentBadge,
-        source: 'src/services/resident/ResidentDeploymentService.ts',
+        source: 'src/domain/execution/resident/ResidentDeploymentService.ts',
         surfaces: ['cli', 'zavorthControl'],
         tags: ['resident', 'daemon', '24-7', 'automation'],
         configRequired: [],

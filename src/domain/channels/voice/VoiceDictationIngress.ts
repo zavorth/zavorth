@@ -8,7 +8,7 @@ import {
   type VoiceInteractionMode,
   type VoicePreference,
   VOICE_STT_CONFIGURE_HINT,
-} from '../../contracts/voice/VoicePreferenceContract.js';
+} from '../../../contracts/voice/VoicePreferenceContract.js';
 import { getVoicePreferenceService, type VoicePreferenceService } from './VoicePreferenceService.js';
 
 export const VOICE_DICTATION_INGRESS_VERSION = 'voice-dictation-ingress/v1' as const;

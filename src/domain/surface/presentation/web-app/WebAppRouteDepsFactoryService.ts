@@ -34,7 +34,7 @@ import type {
   AutomationControlPlane,
   AutomationActions,
   WatchModeControlPlane,
-} from '../../../../services/web-app-surface-route/WebAppSurfaceRouteTypes.js';
+} from '../../../../domain/surface/web-app-surface-route/WebAppSurfaceRouteTypes.js';
 import type { WebAppRuntimeContextBridge } from './WebAppRuntimeContextBridge.js';
 import type { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import { createInternalSurfaceCommandApi } from '../../../../api/internal/InternalSurfaceApiCompat.js';

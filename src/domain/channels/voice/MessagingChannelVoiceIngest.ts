@@ -4,13 +4,13 @@
  * WhatsApp media id + Slack private URLs resolved with bot tokens (never logged).
  */
 
-import type { MessageAttachment } from '../../contracts/IMessageBroker.js';
+import type { MessageAttachment } from '../../../contracts/IMessageBroker.js';
 import { AudioTranscriptionService } from '../AudioTranscriptionService.js';
 import { getVoiceDictationIngress } from './VoiceDictationIngress.js';
 import { getVoicePreferenceService } from './VoicePreferenceService.js';
 import { recordVoiceMetric } from './VoiceMetricsService.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
-import { config } from '../../config/index.js';
+import { config } from '../../../config/index.js';
 
 const AUDIO_MIME = /^(audio\/|video\/webm|application\/ogg)/i;
 const AUDIO_EXT = /\.(ogg|oga|mp3|wav|m4a|webm|opus|flac|aac|amr|3gp)$/i;

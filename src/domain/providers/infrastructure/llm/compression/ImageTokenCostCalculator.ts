@@ -124,7 +124,7 @@ export function calculateImageTokens(width: number, height: number, rule: Vision
   return (rule.fixedTokens ?? 85) + tilesW * tilesH * (rule.multiplier ?? 170);
 }
 
-import { estimateTextTokens } from '../../../../../services/pricing/DynamicCostEstimator.js';
+import { estimateTextTokens } from '../../../../../domain/governance/pricing/DynamicCostEstimator.js';
 
 export { estimateTextTokens };
 

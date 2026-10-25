@@ -8,22 +8,22 @@ import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
 import {
   ConnectionTargetResolver,
   type ConnectionResolution,
-} from '../../../../services/connection/ConnectionTargetResolver.js';
+} from '../../../../domain/channels/connection/ConnectionTargetResolver.js';
 import {
   ConnectionVerificationService,
-} from '../../../../services/connection/ConnectionVerificationService.js';
+} from '../../../../domain/channels/connection/ConnectionVerificationService.js';
 import {
   ConnectionStateStore,
-} from '../../../../services/connection/ConnectionStateStore.js';
+} from '../../../../domain/channels/connection/ConnectionStateStore.js';
 import {
   ConnectionOAuthHandshakeService,
-} from '../../../../services/connection/ConnectionOAuthHandshakeService.js';
+} from '../../../../domain/channels/connection/ConnectionOAuthHandshakeService.js';
 import {
   ConnectionLockManager,
-} from '../../../../services/connection/ConnectionLockManager.js';
+} from '../../../../domain/channels/connection/ConnectionLockManager.js';
 import {
   ConnectionSemanticIntrospectionService,
-} from '../../../../services/connection/ConnectionSemanticIntrospectionService.js';
+} from '../../../../domain/channels/connection/ConnectionSemanticIntrospectionService.js';
 import {
   LocalEncryptedProviderSecretStore,
 } from '../../../../services/ProviderSecretStore.js';

@@ -17,7 +17,7 @@ import {
   type LlmRuntimeResult as CanonicalModelRuntimeResult,
   type LlmRuntimeStreamEvent as CanonicalModelStreamEvent,
 } from '../../../../../contracts/runtime/model/index.js';
-import type { ContextPressureSnapshot } from '../../../../../services/diagnostics/ContextPressureTelemetryService.js';
+import type { ContextPressureSnapshot } from '../../../../../domain/observability/diagnostics/ContextPressureTelemetryService.js';
 import { isAbortError } from '../LlmRuntimeAbortUtils.js';
 import type {
   ChatMessage,

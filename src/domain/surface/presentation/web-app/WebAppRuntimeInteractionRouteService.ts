@@ -14,7 +14,7 @@ import { shouldPersistZavorthArtifacts } from '../../../../contracts/ZavorthResp
 import type { RemoteMeshNotebookMcpApplyToolName } from '../../../../contracts/RemoteMeshNotebookMcpProxyContract.js';
 import { RemoteMeshNotebookMcpProxyService } from '../../../../services/RemoteMeshNotebookMcpProxyService.js';
 import { ZavorthMnemosQueryService } from '../../../../services/ZavorthMnemosQueryService.js';
-import { buildLearnedKnowledgeAdvanced } from '../../../../services/learned-knowledge/LearnedKnowledgeAdvanced.js';
+import { buildLearnedKnowledgeAdvanced } from '../../../../domain/memory/learned-knowledge/LearnedKnowledgeAdvanced.js';
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import { WebAppRuntimeDecisionRouteService } from './WebAppRuntimeDecisionRouteService.js';
 import { logger } from '../../../../logger';

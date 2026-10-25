@@ -2,9 +2,9 @@ export { config } from '../../../../../config/index.js';
 export { LogRepository } from '../../../../../storage/LogRepository.js';
 
 export { RuntimeAccessManifestService } from '../../../../../runtime/access/RuntimeAccessManifestService.js';
-export { SessionContinuityService } from '../../../../../../src/domain/surface/application/services/session/SessionContinuityService.js';
-export { SessionHandoffService } from '../../../../../../src/domain/surface/application/services/session/SessionHandoffService.js';
-export { SessionReplayService } from '../../../../../../src/domain/surface/application/services/session/SessionReplayService.js';
+export { SessionContinuityService } from '../../../../../../src/domain/surface/application/domain/sessions/session/SessionContinuityService.js';
+export { SessionHandoffService } from '../../../../../../src/domain/surface/application/domain/sessions/session/SessionHandoffService.js';
+export { SessionReplayService } from '../../../../../../src/domain/surface/application/domain/sessions/session/SessionReplayService.js';
 export { WorkflowRunService } from '../../../../../services/WorkflowRunService.js';
 export { OperationsActionService } from '../../../../../../src/domain/execution/infrastructure/action/OperationsActionService.js';
 export { OperationsHealthService } from '../../../../../services/OperationsHealthService.js';

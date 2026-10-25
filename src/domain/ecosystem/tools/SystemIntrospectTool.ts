@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { SystemIntrospectionService } from '../../../services/introspection/SystemIntrospectionService.js';
+import { SystemIntrospectionService } from '../../../domain/observability/introspection/SystemIntrospectionService.js';
 import type {
   CapabilityReadinessState,
   IntrospectableCategory,

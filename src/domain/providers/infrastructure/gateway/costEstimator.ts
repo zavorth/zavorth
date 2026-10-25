@@ -5,7 +5,7 @@
  * @module shared/utils/costEstimator
  */
 
-import { DynamicCostEstimator } from "../../../../services/pricing/DynamicCostEstimator.js";
+import { DynamicCostEstimator } from "../../../../domain/governance/pricing/DynamicCostEstimator.js";
 
 type JsonRecord = Record<string, unknown>;
 

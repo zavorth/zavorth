@@ -4,7 +4,7 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import { StealthBrowserScraperService } from '../../../services/browser/StealthBrowserScraperService.js';
+import { StealthBrowserScraperService } from '../../../domain/channels/browser/StealthBrowserScraperService.js';
 
 export interface ZavorthStealthBrowseInput {
   action: 'scrape' | 'extract_markdown' | 'generate_fingerprint';

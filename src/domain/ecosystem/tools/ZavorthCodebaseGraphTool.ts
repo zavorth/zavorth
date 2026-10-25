@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { ZavorthCodebaseGraphService } from '../../../services/graph/ZavorthCodebaseGraphService.js';
+import { ZavorthCodebaseGraphService } from '../../../domain/memory/graph/ZavorthCodebaseGraphService.js';
 import { logger } from '../../../logger.js';
 
 export class ZavorthCodebaseGraphTool extends BaseTool {

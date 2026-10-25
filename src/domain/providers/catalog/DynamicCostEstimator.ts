@@ -1,1 +1,1 @@
-export * from '../../../services/pricing/DynamicCostEstimator.js';
+export * from '../../../domain/governance/pricing/DynamicCostEstimator.js';

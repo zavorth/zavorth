@@ -6,10 +6,10 @@ import { config } from '../config/index.js';
 import { ZavorthEffortControlService } from './ZavorthEffortControlService.js';
 import { FirstRunPersonalizationService } from './FirstRunPersonalizationService.js';
 
-import { ComposerActionService } from '../../src/domain/surface/application/services/compose/ComposerActionService.js';
-import { ComposerCatalogService } from '../../src/domain/surface/application/services/compose/ComposerCatalogService.js';
-import { ComposerContextService } from '../../src/domain/surface/application/services/compose/ComposerContextService.js';
-import { ComposerPayloadService, type NormalizedComposerPayload } from '../../src/domain/surface/application/services/compose/ComposerPayloadService.js';
+import { ComposerActionService } from '../../src/domain/surface/application/domain/execution/compose/ComposerActionService.js';
+import { ComposerCatalogService } from '../../src/domain/surface/application/domain/execution/compose/ComposerCatalogService.js';
+import { ComposerContextService } from '../../src/domain/surface/application/domain/execution/compose/ComposerContextService.js';
+import { ComposerPayloadService, type NormalizedComposerPayload } from '../../src/domain/surface/application/domain/execution/compose/ComposerPayloadService.js';
 import { GatewaySessionToolsService } from '../runtime/sessions/GatewaySessionToolsService.js';
 import type { SharedSurfaceRuntime } from '../orchestrator/SurfaceRuntime.js';
 import { WebRealtimeService } from '../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
@@ -32,7 +32,7 @@ import type {
 
 import { SurfaceOperationalIntentService } from './SurfaceOperationalIntentService.js';
 import { AttachmentIntelligenceService, type AttachmentTextProfile } from './AttachmentIntelligenceService.js';
-import { ZavorthUserResponseRendererService } from '../../src/domain/surface/application/services/compose/ZavorthUserResponseRendererService.js';
+import { ZavorthUserResponseRendererService } from '../../src/domain/surface/application/domain/execution/compose/ZavorthUserResponseRendererService.js';
 import { MediaUnderstandingService } from './MediaUnderstandingService.js';
 import type { WebComposerAttachment } from '../contracts/WebComposer.js';
 import { AudioTranscriptionService } from './AudioTranscriptionService.js';

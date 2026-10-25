@@ -8,7 +8,7 @@
  * channel — a new channel works by declaring its descriptor here.
  */
 
-import type { CapabilityDescriptor, PlatformCapabilityRuntime } from '../../../../services/platform-capability/PlatformCapabilityTypes.js';
+import type { CapabilityDescriptor, PlatformCapabilityRuntime } from '../../../../domain/ecosystem/platform-capability/PlatformCapabilityTypes.js';
 import { describeTelegramCapability } from '../transports/telegram/telegramCapabilityDescriptor.js';
 import { describeDiscordCapability } from '../transports/discord/discordCapabilityDescriptor.js';
 import { describeWhatsAppCapability } from '../transports/whatsapp/whatsappCapabilityDescriptor.js';

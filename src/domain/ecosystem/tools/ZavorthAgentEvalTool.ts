@@ -3,7 +3,7 @@ import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
-import { AgentSmartnessService } from '../../../services/agent-smartness/AgentSmartnessService.js';
+import { AgentSmartnessService } from '../../../domain/governance/agent-smartness/AgentSmartnessService.js';
 
 export interface EvalTask {
   id: string;

@@ -4,7 +4,7 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import { WorkflowMacroService } from '../../../services/workflow/WorkflowMacroService.js';
+import { WorkflowMacroService } from '../../../domain/execution/workflow/WorkflowMacroService.js';
 import { logger } from '../../../logger.js';
 
 export class ZavorthMacroTool extends BaseTool {

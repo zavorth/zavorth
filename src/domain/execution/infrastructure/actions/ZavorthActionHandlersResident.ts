@@ -4,7 +4,7 @@ import {
   type ResidentProvider,
   type ResidentStatus,
   type ResidentStatusSnapshot,
-} from '../../../../services/resident/ResidentDeploymentService.js';
+} from '../../../../domain/execution/resident/ResidentDeploymentService.js';
 import type { Persona } from '../agent/roster/PersonaContract.js';
 import { PersonaRegistryService } from '../agent/roster/PersonaRegistryService.js';
 import { getSentinelHarness } from '../../../../security/sentinel/SentinelHarnessComposition.js';

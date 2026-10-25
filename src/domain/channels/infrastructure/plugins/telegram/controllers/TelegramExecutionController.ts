@@ -10,7 +10,7 @@ import { PermissionService } from '../../../../../../../src/domain/security/appl
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { RollbackManager } from '../../../../../../domain/execution/infrastructure/executors/RollbackManager.js';
 import { TelegramExecutionDirectService } from './TelegramExecutionDirectService.js';
-import type { ToolRuntimeService } from '../../../../../../services/tools/ToolRuntimeService.js';
+import type { ToolRuntimeService } from '../../../../../../domain/ecosystem/tools/tools/ToolRuntimeService.js';
 import { TelegramExecutionArtifactDeliveryService } from './TelegramExecutionArtifactDeliveryService.js';
 import { TelegramExecutionGatewayPlanService } from './TelegramExecutionGatewayPlanService.js';
 import { TelegramExecutionGatewaySubmissionService } from './TelegramExecutionGatewaySubmissionService.js';

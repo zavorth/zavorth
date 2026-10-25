@@ -9,7 +9,7 @@ import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { TelegramExecutionDirectService } from './TelegramExecutionDirectService.js';
-import type { ToolRuntimeService } from '../../../../../../services/tools/ToolRuntimeService.js';
+import type { ToolRuntimeService } from '../../../../../../domain/ecosystem/tools/tools/ToolRuntimeService.js';
 import { TelegramExecutionArtifactDeliveryService } from './TelegramExecutionArtifactDeliveryService.js';
 import { TelegramExecutionGatewayPlanService } from './TelegramExecutionGatewayPlanService.js';
 import { TelegramExecutionGatewaySubmissionService } from './TelegramExecutionGatewaySubmissionService.js';

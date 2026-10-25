@@ -4,7 +4,7 @@ import {
   ZavorthKanbanBoardService,
   type KanbanColumnId,
   type TaskPriority,
-} from '../../../services/kanban/ZavorthKanbanBoardService.js';
+} from '../../../domain/workspace/kanban/ZavorthKanbanBoardService.js';
 import { logger } from '../../../logger.js';
 
 export class KanbanTool extends BaseTool {

@@ -5,11 +5,11 @@ import { SurfaceIdentityService } from './context/SurfaceIdentityService.js';
 import {
   SessionContinuityService,
   type SessionContinuitySnapshot,
-} from '../../application/services/session/SessionContinuityService.js';
+} from '../../application/domain/sessions/session/SessionContinuityService.js';
 import {
   SessionHandoffService,
   type SessionHandoffSnapshot,
-} from '../../application/services/session/SessionHandoffService.js';
+} from '../../application/domain/sessions/session/SessionHandoffService.js';
 import {
   ZavorthSessionToolsService,
   type ZavorthSessionToolsSnapshot,
@@ -34,7 +34,7 @@ import { GatewaySessionSnapshotSupport } from './GatewaySessionSnapshotSupport.j
 import {
   SessionReplayService,
   type SessionReplaySnapshot,
-} from '../../application/services/session/SessionReplayService.js';
+} from '../../application/domain/sessions/session/SessionReplayService.js';
 
 
 

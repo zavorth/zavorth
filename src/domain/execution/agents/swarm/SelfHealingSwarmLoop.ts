@@ -3,8 +3,8 @@
  * Automates the Peer-to-Peer Coder <-> Auditor repair loop until tests and LSP diagnostics pass 100%.
  */
 
-import { EmbeddedLspManager } from '../../../../services/lsp/EmbeddedLspManager.js';
-import type { LspDiagnostic } from '../../../../services/lsp/LspDiagnosticsContract.js';
+import { EmbeddedLspManager } from '../../../../domain/providers/lsp/EmbeddedLspManager.js';
+import type { LspDiagnostic } from '../../../../domain/providers/lsp/LspDiagnosticsContract.js';
 
 export interface RepairTicket {
   iteration: number;

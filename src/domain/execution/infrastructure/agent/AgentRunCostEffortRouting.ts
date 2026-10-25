@@ -23,7 +23,7 @@ import type {
 import { resolveCheapUserStackHop } from '../../../../../src/domain/providers/infrastructure/llm/UserStackCostRoute.js';
 import { LlmRoleRoutingService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { resolveLlmRoleScopeId } from '../../../../contracts/runtime/LlmRoleRoutingContract.js';
-import { routeEffort, type EffortRouteCandidate, type EffortRouteDecision } from '../../../../services/execution/EffortRouterService.js';
+import { routeEffort, type EffortRouteCandidate, type EffortRouteDecision } from '../../../../domain/execution/execution/EffortRouterService.js';
 import { ProviderResolutionLadderService } from '../../../../services/ProviderResolutionLadderService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

@@ -1,9 +1,9 @@
 import path from 'node:path';
 import { BaseTool } from './BaseTool.js';
 import { PluginSdkRegistry } from '../plugin-sdk/registry.js';
-import { PackageManifestAdapterService } from '../../../services/package-manifests/PackageManifestAdapterService.js';
-import { PackageSettingsService } from '../../../services/package-manifests/PackageSettingsService.js';
-import { PackageCatalogSearchService } from '../../../services/package-manifests/PackageCatalogSearchService.js';
+import { PackageManifestAdapterService } from '../../../domain/ecosystem/package-manifests/PackageManifestAdapterService.js';
+import { PackageSettingsService } from '../../../domain/ecosystem/package-manifests/PackageSettingsService.js';
+import { PackageCatalogSearchService } from '../../../domain/ecosystem/package-manifests/PackageCatalogSearchService.js';
 import { ZavorthPackageManifestValidator } from '../../../contracts/package/ZavorthPackageManifestValidator.js';
 import { PluginScaffoldService } from '../../../services/PluginScaffoldService.js';
 import { loadDiskProviderPlugins } from '../../../providers/plugins/PluginLoader.js';

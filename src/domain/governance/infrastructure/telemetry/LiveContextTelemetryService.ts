@@ -5,7 +5,7 @@
  * and dynamic cost estimations in real time.
  */
 
-import { DynamicCostEstimator } from '../../../../services/pricing/DynamicCostEstimator.js';
+import { DynamicCostEstimator } from '../../../../domain/governance/pricing/DynamicCostEstimator.js';
 import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';
 import { getModelForProvider } from '../../../../config/index.js';
 import { OPENAI_PROVIDER_ID } from '../../../providers/infrastructure/adapters/ids.js';

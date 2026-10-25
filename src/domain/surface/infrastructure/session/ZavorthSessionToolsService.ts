@@ -4,16 +4,16 @@ import {
   SessionContinuityService,
   type SessionContinuitySnapshot,
   type SessionContinuityTask,
-} from '../../application/services/session/SessionContinuityService.js';
+} from '../../application/domain/sessions/session/SessionContinuityService.js';
 import {
   SessionReplayService,
   type SessionReplaySnapshot,
   type SessionReplayStepSnapshot,
-} from '../../application/services/session/SessionReplayService.js';
+} from '../../application/domain/sessions/session/SessionReplayService.js';
 import {
   SessionHandoffService,
   type SessionHandoffSnapshot,
-} from '../../application/services/session/SessionHandoffService.js';
+} from '../../application/domain/sessions/session/SessionHandoffService.js';
 import { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
 import type { WorkflowRunSnapshot } from '../../../../contracts/workflow/WorkflowRunTypesContract.js';
 

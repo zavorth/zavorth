@@ -1,8 +1,8 @@
 import { ExecutionLifecycleReadModelService, type ExecutionLifecycleReadModelSnapshot } from '../../../../services/ExecutionLifecycleReadModelService.js';
-import type { SessionContinuitySnapshot } from '../../../../../src/domain/surface/application/services/session/SessionContinuityService.js';
+import type { SessionContinuitySnapshot } from '../../../../../src/domain/surface/application/domain/sessions/session/SessionContinuityService.js';
 import type { ZavorthMemoryPlaneSnapshot } from '../../../../services/ZavorthMemoryPlaneService.js';
-import type { SessionReplaySnapshot } from '../../../../../src/domain/surface/application/services/session/SessionReplayService.js';
-import type { SessionHandoffSnapshot } from '../../../../../src/domain/surface/application/services/session/SessionHandoffService.js';
+import type { SessionReplaySnapshot } from '../../../../../src/domain/surface/application/domain/sessions/session/SessionReplayService.js';
+import type { SessionHandoffSnapshot } from '../../../../../src/domain/surface/application/domain/sessions/session/SessionHandoffService.js';
 import type { WorkflowRunSnapshot } from '../../../../services/WorkflowRunService.js';
 import type { Task } from '../../../../contracts/TaskContract.js';
 import type { SystemOverlordActionRecord } from '../../../../contracts/core/SystemOverlordContract.js';

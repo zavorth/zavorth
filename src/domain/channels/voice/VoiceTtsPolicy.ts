@@ -5,7 +5,7 @@
 import type {
   VoicePreference,
   VoiceTtsProviderId,
-} from '../../contracts/voice/VoicePreferenceContract.js';
+} from '../../../contracts/voice/VoicePreferenceContract.js';
 import {
   getVoicePreferenceService,
   type VoicePreferenceService,

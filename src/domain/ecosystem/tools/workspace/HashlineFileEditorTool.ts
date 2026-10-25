@@ -4,8 +4,8 @@ import {
   HashlineAnchorPatcherService,
   type HashlineChunkReplacement,
   type MultiFilePatchInput,
-} from '../../../../services/editor/HashlineAnchorPatcherService.js';
-import { ShadowCheckpointStoreService } from '../../../../services/snapshot/ShadowCheckpointStoreService.js';
+} from '../../../../domain/surface/editor/HashlineAnchorPatcherService.js';
+import { ShadowCheckpointStoreService } from '../../../../domain/workspace/snapshot/ShadowCheckpointStoreService.js';
 
 export class HashlineFileEditorTool extends BaseTool {
   public readonly name = 'hashline_edit_file';

@@ -1,4 +1,4 @@
-import type { ToolCatalogService, RuntimeToolCatalogEntry } from '../../../../../services/tools/ToolCatalogService.js';
+import type { ToolCatalogService, RuntimeToolCatalogEntry } from '../../../../../domain/ecosystem/tools/tools/ToolCatalogService.js';
 import type { ToolDefinition } from '../../../../../providers/ILlmProvider.js';
 import { logger } from '../../../../../logger.js';
 

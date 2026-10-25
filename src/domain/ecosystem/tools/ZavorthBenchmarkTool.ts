@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { ZavorthAutonomyHarnessService } from '../../../services/benchmark/ZavorthAutonomyHarnessService.js';
+import { ZavorthAutonomyHarnessService } from '../../../domain/governance/benchmark/ZavorthAutonomyHarnessService.js';
 import { logger } from '../../../logger.js';
 
 export class ZavorthBenchmarkTool extends BaseTool {

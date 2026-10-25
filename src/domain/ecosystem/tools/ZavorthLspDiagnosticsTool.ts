@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { ZavorthLspBridgeService } from '../../../services/lsp/ZavorthLspBridgeService.js';
+import { ZavorthLspBridgeService } from '../../../domain/providers/lsp/ZavorthLspBridgeService.js';
 import { logger } from '../../../logger.js';
 
 export class ZavorthLspDiagnosticsTool extends BaseTool {

@@ -6,8 +6,8 @@ import {
   type UserModelFactKind,
   userModelFactKindSchema,
 } from '../../../contracts/user-model/UserModelFactContract.js';
-import { UserModelConfidenceEngine } from '../../../services/user-model/UserModelConfidenceEngine.js';
-import { UserModelFactStore } from '../../../services/user-model/UserModelFactStore.js';
+import { UserModelConfidenceEngine } from '../../../domain/memory/user-model/UserModelConfidenceEngine.js';
+import { UserModelFactStore } from '../../../domain/memory/user-model/UserModelFactStore.js';
 import { BaseTool } from './BaseTool.js';
 
 export type RememberFactToolOptions = {

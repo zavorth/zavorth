@@ -6,7 +6,7 @@ import type {
 import { getI18nService } from '../../../../../i18n/ZavorthI18nService.js';
 import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../bootstrap/ServiceTokens.js';
-import type { DistributedRelayControlService } from '../../../../../services/distributed/DistributedRelayControlService.js';
+import type { DistributedRelayControlService } from '../../../../../infrastructure/distributed/DistributedRelayControlService.js';
 
 export interface DistributedRelayCommandArgs {
   readonly action?: 'connect' | 'disconnect' | 'status';

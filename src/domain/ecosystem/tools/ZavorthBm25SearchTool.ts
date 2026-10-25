@@ -4,7 +4,7 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import { FastBm25SearchEngine } from '../../../services/search/FastBm25SearchEngine.js';
+import { FastBm25SearchEngine } from '../../../domain/ecosystem/search/search/FastBm25SearchEngine.js';
 import { logger } from '../../../logger.js';
 
 export class ZavorthBm25SearchTool extends BaseTool {

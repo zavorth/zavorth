@@ -26,7 +26,7 @@ import type { RuntimeFailurePolicy } from '../RuntimeFailurePolicy.js';
 import type { RuntimeReceiptMapper } from '../RuntimeReceiptMapper.js';
 import type { NormalizedToolCallMapper } from '../NormalizedToolCallMapper.js';
 import type { StructuredOutputBoundary } from '../StructuredOutputBoundary.js';
-import type { ContextPressureTelemetryService } from '../../../../../services/diagnostics/ContextPressureTelemetryService.js';
+import type { ContextPressureTelemetryService } from '../../../../../domain/observability/diagnostics/ContextPressureTelemetryService.js';
 import type { UniversalPromptCacheOptimizerService } from '../../../application/services/UniversalPromptCacheOptimizerService.js';
 import type { FabricResilienceRuntime } from '../../fabric/FabricResilienceRuntime.js';
 

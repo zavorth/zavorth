@@ -1,6 +1,6 @@
 import * as crypto from 'node:crypto';
 import { SessionPersistenceService, type StoredSession, type StoredMessage } from '../../../../storage/SessionPersistenceService.js';
-import { ShadowCheckpointStoreService } from '../../../../services/snapshot/ShadowCheckpointStoreService.js';
+import { ShadowCheckpointStoreService } from '../../../../domain/workspace/snapshot/ShadowCheckpointStoreService.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 
 export interface SessionTurnSummary {

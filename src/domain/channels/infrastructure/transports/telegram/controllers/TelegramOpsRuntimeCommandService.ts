@@ -24,7 +24,7 @@ import {
 import type { SurfaceReceiptStatus } from '@zavorth/contracts/surface/SurfaceResponseContract.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 import { EphemeralWebAccessTokenService } from '../../../../../../security/EphemeralWebAccessTokenService.js';
-import { OperatorPresenceService } from '../../../../../../services/presence/OperatorPresenceService.js';
+import { OperatorPresenceService } from '../../../../../../domain/channels/presence/OperatorPresenceService.js';
 
 export type TelegramOpsRuntimeMaintenanceCommand = {
   action: 'changes' | 'reload' | 'autorepair';

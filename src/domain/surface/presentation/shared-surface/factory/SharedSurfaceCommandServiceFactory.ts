@@ -81,7 +81,7 @@ import { SkillTrustPolicyService } from "../../../../../services/SkillTrustPolic
 import { McpToolPolicyFileService } from "../../../../../services/McpToolPolicyFileService.js";
 import { ComputerUseWatchModePolicyFileService } from "../../../../../services/ComputerUseWatchModePolicyFileService.js";
 import { ProductObservabilityService } from "../../../../../services/ProductObservabilityService.js";
-import type { TaskManagerLike as ProductObservabilityTaskManagerLike } from "../../../../../services/product-observability/types.js";
+import type { TaskManagerLike as ProductObservabilityTaskManagerLike } from "../../../../../domain/observability/product-observability/types.js";
 import { CapabilityLifecycleService } from "../../../../../services/CapabilityLifecycleService.js";
 import type { DesktopResourcePlaneService } from "../../../../../services/DesktopResourcePlaneService.js";
 import { TaskResourcePlannerService } from "../../../../../services/TaskResourcePlannerService.js";

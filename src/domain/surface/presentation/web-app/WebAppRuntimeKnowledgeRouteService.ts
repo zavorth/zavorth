@@ -1,12 +1,12 @@
 import * as http from 'http';
 
 import { isLoopbackRemoteAddress, resolveLearningLoopApiUserId } from '../../../../services/ZavorthLearningWriteAuth.js';
-import { buildLearnedKnowledgeHub } from '../../../../services/learned-knowledge/LearnedKnowledgeHub.js';
-import { buildLearnedKnowledgeStory } from '../../../../services/learned-knowledge/LearnedKnowledgeStoryService.js';
-import { buildLearnedKnowledgeAdvanced } from '../../../../services/learned-knowledge/LearnedKnowledgeAdvanced.js';
-import { LearnedKnowledgePlaneService } from '../../../../services/learned-knowledge/LearnedKnowledgePlaneService.js';
-import { AboutYouService } from '../../../../services/learned-knowledge/AboutYouService.js';
-import { queryKnowledgeFacts, previewKnowledgeConsolidate } from '../../../../services/learned-knowledge/KnowledgeFactsRecall.js';
+import { buildLearnedKnowledgeHub } from '../../../../domain/memory/learned-knowledge/LearnedKnowledgeHub.js';
+import { buildLearnedKnowledgeStory } from '../../../../domain/memory/learned-knowledge/LearnedKnowledgeStoryService.js';
+import { buildLearnedKnowledgeAdvanced } from '../../../../domain/memory/learned-knowledge/LearnedKnowledgeAdvanced.js';
+import { LearnedKnowledgePlaneService } from '../../../../domain/memory/learned-knowledge/LearnedKnowledgePlaneService.js';
+import { AboutYouService } from '../../../../domain/memory/learned-knowledge/AboutYouService.js';
+import { queryKnowledgeFacts, previewKnowledgeConsolidate } from '../../../../domain/memory/learned-knowledge/KnowledgeFactsRecall.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import type { WebAppRuntimeStateRouteService } from './WebAppRuntimeStateRouteService.js';

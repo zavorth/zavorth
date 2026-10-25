@@ -1,7 +1,7 @@
-import { ZavorthKanbanBoardService, type KanbanTask } from '../../../../services/kanban/ZavorthKanbanBoardService.js';
-import { ZavorthCodebaseGraphService, type SymbolImpactReport } from '../../../../services/graph/ZavorthCodebaseGraphService.js';
-import { ZavorthSnapshotRollbackService } from '../../../../services/snapshot/ZavorthSnapshotRollbackService.js';
-import { ZavorthLspBridgeService } from '../../../../services/lsp/ZavorthLspBridgeService.js';
+import { ZavorthKanbanBoardService, type KanbanTask } from '../../../../domain/workspace/kanban/ZavorthKanbanBoardService.js';
+import { ZavorthCodebaseGraphService, type SymbolImpactReport } from '../../../../domain/memory/graph/ZavorthCodebaseGraphService.js';
+import { ZavorthSnapshotRollbackService } from '../../../../domain/workspace/snapshot/ZavorthSnapshotRollbackService.js';
+import { ZavorthLspBridgeService } from '../../../../domain/providers/lsp/ZavorthLspBridgeService.js';
 import { logger } from '../../../../logger.js';
 
 export interface RepairIncidentRequest {

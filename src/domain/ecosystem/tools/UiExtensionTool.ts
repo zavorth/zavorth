@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { UiExtensionRegistry } from '../../../services/ui-extensions/UiExtensionRegistry.js';
+import { UiExtensionRegistry } from '../../../domain/surface/ui-extensions/UiExtensionRegistry.js';
 import type {
   UiExtensionDescriptor,
   UiExtensionSlot,

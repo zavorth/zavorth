@@ -1,13 +1,13 @@
 import type { UniversalCommandDescriptor } from '../../../../contracts/commands/UniversalCommandContract.js';
 import * as path from 'node:path';
 import { CrossSurfaceSatelliteBridgeService } from '../../../surface/infrastructure/CrossSurfaceSatelliteBridgeService.js';
-import { ShadowCheckpointStoreService } from '../../../../services/snapshot/ShadowCheckpointStoreService.js';
-import { HashlineAnchorPatcherService } from '../../../../services/editor/HashlineAnchorPatcherService.js';
+import { ShadowCheckpointStoreService } from '../../../../domain/workspace/snapshot/ShadowCheckpointStoreService.js';
+import { HashlineAnchorPatcherService } from '../../../../domain/surface/editor/HashlineAnchorPatcherService.js';
 import { StagnationAndLoopBreakerService } from '../agent/StagnationAndLoopBreakerService.js';
-import { TerminalMermaidRendererService } from '../../../../domain/surface/application/services/tui/TerminalMermaidRendererService.js';
+import { TerminalMermaidRendererService } from '../../../../domain/surface/application/domain/surface/tui/TerminalMermaidRendererService.js';
 import { SessionTimelineNavigatorService } from '../sessions/SessionTimelineNavigatorService.js';
 import { TerminalDiffViewerComponent } from '../../../../presentation/cli/components/TerminalDiffViewerComponent.js';
-import { SkillLifecycleCuratorService } from '../../../../services/skills/SkillLifecycleCuratorService.js';
+import { SkillLifecycleCuratorService } from '../../../../domain/ecosystem/skills/skills/SkillLifecycleCuratorService.js';
 import { ToolRuntimeCodeModeEngine } from '../../infrastructure/ToolRuntimeCodeModeEngine.js';
 import { CommandSecurityStaticScannerService } from '../../../security/domain/services/CommandSecurityStaticScannerService.js';
 import { PromptCachePrefixOptimizerService } from '../../../providers/domain/PromptCachePrefixOptimizerService.js';

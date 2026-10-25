@@ -5,9 +5,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../../config/index.js';
-import { loadVoiceYaml } from '../../config/voiceGate.js';
-import { yamlFirst } from '../../config/yamlPrecedence.js';
+import { config } from '../../../config/index.js';
+import { loadVoiceYaml } from '../../../config/voiceGate.js';
+import { yamlFirst } from '../../../config/yamlPrecedence.js';
 import type { VoiceDuplexSessionSnapshot } from './VoiceRealtimeDuplexSession.js';
 
 export type DurableDuplexRecord = {

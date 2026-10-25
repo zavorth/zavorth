@@ -20,7 +20,7 @@ import type { Task } from '../../../contracts/TaskContract.js';
 import { isLearningWriteAllowed } from '../../../services/ZavorthLearningWriteAuth.js';
 import { ProceduralSkillSynthesizer } from '../../../skills/ProceduralSkillSynthesizer.js';
 import type { TrajectoryTurn } from '../../../skills/ZavorthSkillLearningEngine.js';
-import type { ToolRuntimeService } from '../../../services/tools/ToolRuntimeService.js';
+import type { ToolRuntimeService } from '../../../domain/ecosystem/tools/tools/ToolRuntimeService.js';
 import { asErrorLike } from '../../../utils/errorLike';
 import type { BridgeRequestEnvelope } from '../../../contracts/BridgeProtocolSchema.js';
 

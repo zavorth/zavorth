@@ -11,7 +11,7 @@ import { LEGACY_LOCAL_MODE } from '../../capability-descriptor/ChannelCapability
 import type {
   CapabilityDescriptor,
   PlatformCapabilityRuntime,
-} from '../../../../../services/platform-capability/PlatformCapabilityTypes.js';
+} from '../../../../../domain/ecosystem/platform-capability/PlatformCapabilityTypes.js';
 
 export function describeSlackCapability(runtime: PlatformCapabilityRuntime): CapabilityDescriptor {
   const nativeConfigured = Boolean(String(config.slackBotToken || '').trim());

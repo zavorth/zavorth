@@ -34,7 +34,7 @@ import { RuntimeFailurePolicy } from './RuntimeFailurePolicy.js';
 import { RuntimeReceiptMapper } from './RuntimeReceiptMapper.js';
 import { NormalizedToolCallMapper } from './NormalizedToolCallMapper.js';
 import { StructuredOutputBoundary } from './StructuredOutputBoundary.js';
-import { ContextPressureTelemetryService, type ContextPressureSnapshot } from '../../../../services/diagnostics/ContextPressureTelemetryService.js';
+import { ContextPressureTelemetryService, type ContextPressureSnapshot } from '../../../../domain/observability/diagnostics/ContextPressureTelemetryService.js';
 import { UniversalPromptCacheOptimizerService } from '../../application/services/UniversalPromptCacheOptimizerService.js';
 import { LLMRouterService, type RoutingDecision } from '../../../../domain/providers/infrastructure/adapters/LLMRouterService.js';
 import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';

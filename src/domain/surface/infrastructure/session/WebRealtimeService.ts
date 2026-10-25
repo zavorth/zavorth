@@ -5,9 +5,9 @@ import type { Task } from '../../../../contracts/TaskContract.js';
 import type { WebComposerMention } from '../../../../contracts/WebComposer.js';
 import { TaskManager } from '../../../../orchestrator/TaskManager.js';
 import { PermissionService } from '../../../security/application/services/PermissionService.js';
-import type { SessionContinuitySnapshot } from '../../application/services/session/SessionContinuityService.js';
-import type { SessionReplaySnapshot } from '../../application/services/session/SessionReplayService.js';
-import type { SessionHandoffSnapshot } from '../../application/services/session/SessionHandoffService.js';
+import type { SessionContinuitySnapshot } from '../../application/domain/sessions/session/SessionContinuityService.js';
+import type { SessionReplaySnapshot } from '../../application/domain/sessions/session/SessionReplayService.js';
+import type { SessionHandoffSnapshot } from '../../application/domain/sessions/session/SessionHandoffService.js';
 import { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
 import type { WorkflowRunSnapshot } from '../../../../contracts/workflow/WorkflowRunTypesContract.js';
 import {

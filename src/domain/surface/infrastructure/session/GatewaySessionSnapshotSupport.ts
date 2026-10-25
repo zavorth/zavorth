@@ -1,7 +1,7 @@
 import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
 import type { MessageChannel } from '../../../../contracts/PlatformContract.js';
 import type { Task } from '../../../../contracts/core/TaskContract.js';
-import type { SessionContinuitySnapshot } from '../../application/services/session/SessionContinuityService.js';
+import type { SessionContinuitySnapshot } from '../../application/domain/sessions/session/SessionContinuityService.js';
 import { mergeWorkflowRunIntoWorkspaceContinuityContext } from './context/WorkspaceContinuityContext.js';
 import type { WorkflowRunSnapshot } from '../../../../contracts/workflow/WorkflowRunTypesContract.js';
 import { asRecordLike, readList, readRecord, readString } from '../../../../utils/metadataAccess.js';

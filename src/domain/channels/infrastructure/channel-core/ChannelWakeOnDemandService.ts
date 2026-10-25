@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { ResidentDeploymentService } from '../../../../services/resident/ResidentDeploymentService.js';
+import { ResidentDeploymentService } from '../../../../domain/execution/resident/ResidentDeploymentService.js';
 import { ZavorthExecutionBackendProviderService } from '../../../../services/ZavorthExecutionBackendProviderService.js';
 
 export type InboundWakePayload = {

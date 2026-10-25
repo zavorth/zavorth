@@ -9,7 +9,7 @@
 import type {
   CapabilityDescriptor,
   PlatformCapabilityRuntime,
-} from '../../../../../services/platform-capability/PlatformCapabilityTypes.js';
+} from '../../../../../domain/ecosystem/platform-capability/PlatformCapabilityTypes.js';
 
 export function describeSignalCapability(runtime: PlatformCapabilityRuntime): CapabilityDescriptor {
   const status = runtime.readPlannedChannelRuntimeStatus(runtime.envValue('SIGNAL_STATUS_FILE'));

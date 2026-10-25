@@ -9,7 +9,7 @@ const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'));
 import { ProviderRegistry } from '../adapters/ProviderRegistry.js';
 import type { ProviderPlugin as LegacyProviderPlugin, ProviderPluginFactory } from './ProviderPlugin.js';
 import { ProviderPluginSeam, type ProviderPlugin as CanonicalProviderPlugin } from '../plugin/ProviderPluginSeam.js';
-import { PackageManifestAdapterService } from '../../../../services/package-manifests/PackageManifestAdapterService.js';
+import { PackageManifestAdapterService } from '../../../../domain/ecosystem/package-manifests/PackageManifestAdapterService.js';
 import type { ZavorthPackageManifest } from '../../../../contracts/package/ZavorthPackageManifest.js';
 import { toProviderProtocol } from '../../../../contracts/runtime/model/index.js';
 import type { ILlmProvider } from '../../domain/ports/ILanguageModelProvider.js';

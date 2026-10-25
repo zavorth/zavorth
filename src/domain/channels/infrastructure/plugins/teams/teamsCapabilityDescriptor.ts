@@ -9,7 +9,7 @@
 import type {
   CapabilityDescriptor,
   PlatformCapabilityRuntime,
-} from '../../../../../services/platform-capability/PlatformCapabilityTypes.js';
+} from '../../../../../domain/ecosystem/platform-capability/PlatformCapabilityTypes.js';
 
 export function describeTeamsCapability(runtime: PlatformCapabilityRuntime): CapabilityDescriptor {
   const status = runtime.readPlannedChannelRuntimeStatus(runtime.envValue('TEAMS_STATUS_FILE'));

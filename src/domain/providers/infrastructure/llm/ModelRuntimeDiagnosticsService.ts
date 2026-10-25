@@ -22,7 +22,7 @@ import {
   type RuntimeRouteInput,
 } from '../../../../contracts/runtime/model/index.js';
 import { ProviderPluginSeam } from '../../../../providers/plugin/ProviderPluginSeam.js';
-import type { ContextPressureSnapshot } from '../../../../services/diagnostics/ContextPressureTelemetryService.js';
+import type { ContextPressureSnapshot } from '../../../../domain/observability/diagnostics/ContextPressureTelemetryService.js';
 import { LlmRuntimeService } from './LlmRuntimeService.js';
 import { RuntimeFailurePolicy } from './RuntimeFailurePolicy.js';
 import { ProviderHotPathCircuitBreaker, type HotPathBreakerSnapshot } from './ProviderHotPathCircuitBreaker.js';

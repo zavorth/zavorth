@@ -13,7 +13,7 @@ import {
   LearnedKnowledgePlaneService,
   isLearnedKnowledgeEnabled,
   type LearnedKnowledgePack,
-} from '../../../../services/learned-knowledge/index.js';
+} from '../../../../domain/memory/learned-knowledge/index.js';
 import { logger } from '../../../../logger.js';
 import { config } from '../../../../config/index.js';
 

@@ -3,7 +3,7 @@ import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import {
   ZavorthTrajectoryCompressorService,
   type TrajectoryTurn,
-} from '../../../services/compression/ZavorthTrajectoryCompressorService.js';
+} from '../../../infrastructure/compression/ZavorthTrajectoryCompressorService.js';
 import { logger } from '../../../logger.js';
 
 export class ZavorthTrajectoryCompressorTool extends BaseTool {

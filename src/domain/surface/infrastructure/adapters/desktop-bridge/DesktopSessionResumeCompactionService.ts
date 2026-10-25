@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { DesktopTurnLoopBridgeService } from './DesktopTurnLoopBridgeService.js';
-import type { ZavorthSessionContinuumService, SessionContinuumSnapshot } from '../../../../../services/session/ZavorthSessionContinuumService.js';
-import { ZavorthTrajectoryCompressorService, type TrajectoryTurn } from '../../../../../services/compression/ZavorthTrajectoryCompressorService.js';
+import type { ZavorthSessionContinuumService, SessionContinuumSnapshot } from '../../../../../domain/sessions/session/ZavorthSessionContinuumService.js';
+import { ZavorthTrajectoryCompressorService, type TrajectoryTurn } from '../../../../../infrastructure/compression/ZavorthTrajectoryCompressorService.js';
 import { logger } from '../../../../../logger.js';
 
 export interface DesktopResumeMessage {

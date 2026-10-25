@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { getCanvasStudioRuntimeService } from '../../../services/studio/CanvasStudioRuntimeService.js';
+import { getCanvasStudioRuntimeService } from '../../../domain/surface/studio/CanvasStudioRuntimeService.js';
 
 export class StudioProposalTool extends BaseTool {
   public readonly name = 'zavorth_studio_propose';

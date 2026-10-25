@@ -1,4 +1,4 @@
-import { AppScriptExecutionService } from '../../../../services/execution/AppScriptExecutionService.js';
+import { AppScriptExecutionService } from '../../../../domain/execution/execution/AppScriptExecutionService.js';
 import { DEFAULT_POSTURES, type RiskPolicyCategoryId } from '../../../../security/RiskPolicyEngine.js';
 import { PlaywrightActionTool } from '../../../../tool-runtime/tools/browser/PlaywrightActionTool.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';

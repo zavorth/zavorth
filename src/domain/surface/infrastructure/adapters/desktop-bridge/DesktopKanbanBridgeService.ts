@@ -4,7 +4,7 @@ import {
   type KanbanColumnId,
   type KanbanTask,
   type TaskPriority,
-} from '../../../../../services/kanban/ZavorthKanbanBoardService.js';
+} from '../../../../../domain/workspace/kanban/ZavorthKanbanBoardService.js';
 import { logger } from '../../../../../logger.js';
 
 export class DesktopKanbanBridgeService {

@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { ZavorthSnapshotRollbackService } from '../../../services/snapshot/ZavorthSnapshotRollbackService.js';
+import { ZavorthSnapshotRollbackService } from '../../../domain/workspace/snapshot/ZavorthSnapshotRollbackService.js';
 import { logger } from '../../../logger.js';
 
 export class ZavorthSnapshotRollbackTool extends BaseTool {

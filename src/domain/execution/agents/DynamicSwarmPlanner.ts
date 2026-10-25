@@ -15,7 +15,7 @@
 import crypto from 'node:crypto';
 import { StackAwarePersonaEngine, type TailoredSpecialist } from './swarm/StackAwarePersonaEngine.js';
 import { SwarmTreeRenderer, type SwarmTreeNode } from '../../../cli/presentation/SwarmTreeRenderer.js';
-import { DynamicCostEstimator } from '../../../services/pricing/DynamicCostEstimator.js';
+import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
 
 export interface SwarmExecutionPlan {
   planId: string;

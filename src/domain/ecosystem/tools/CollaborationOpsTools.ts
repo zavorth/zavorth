@@ -6,11 +6,11 @@ import {
   ToolExecutionResult,
 } from '../tool-runtime/types/IZavorthTool.js';
 import { ParticipantIdentityService } from '../../../channels/identity/ParticipantIdentityService.js';
-import { ShareLinkGatewayService } from '../../../services/sharing/ShareLinkGatewayService.js';
-import { TranscriptLibraryService } from '../../../services/transcripts/TranscriptLibraryService.js';
-import { SafeUpgradeService } from '../../../services/maintenance/SafeUpgradeService.js';
-import { EnvironmentDiscoveryService } from '../../../services/onboarding/EnvironmentDiscoveryService.js';
-import { ContextPressureTelemetryService } from '../../../services/diagnostics/ContextPressureTelemetryService.js';
+import { ShareLinkGatewayService } from '../../../domain/workspace/sharing/ShareLinkGatewayService.js';
+import { TranscriptLibraryService } from '../../../domain/sessions/transcripts/TranscriptLibraryService.js';
+import { SafeUpgradeService } from '../../../domain/workspace/maintenance/SafeUpgradeService.js';
+import { EnvironmentDiscoveryService } from '../../../domain/workspace/onboarding/EnvironmentDiscoveryService.js';
+import { ContextPressureTelemetryService } from '../../../domain/observability/diagnostics/ContextPressureTelemetryService.js';
 import type { CanonicalChannelPlatform } from '../../../channels/contracts/ChannelMessageContract.js';
 
 // Singletons for runtime tools

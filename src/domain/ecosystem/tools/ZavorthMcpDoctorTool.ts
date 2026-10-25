@@ -7,7 +7,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
-import { McpServerDoctorService } from '../../../services/mcp/McpServerDoctorService.js';
+import { McpServerDoctorService } from '../../../domain/ecosystem/mcp/McpServerDoctorService.js';
 import { McpManifestLoader } from '../mcp/McpManifest.js';
 import {
   getPluginOsMcpRuntime,

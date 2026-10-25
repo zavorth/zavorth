@@ -16,7 +16,7 @@ import {
   type ValidationReport,
 } from '../self-modification/SelfModificationValidationSandbox.js';
 import { createDefaultCognitiveSelfHealingSynthesizer } from './LlmCognitiveSelfHealingSynthesizer.js';
-import { UiExtensionRegistry } from '../../../../services/ui-extensions/UiExtensionRegistry.js';
+import { UiExtensionRegistry } from '../../../../domain/surface/ui-extensions/UiExtensionRegistry.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

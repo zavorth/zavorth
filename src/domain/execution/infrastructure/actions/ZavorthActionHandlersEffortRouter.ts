@@ -2,8 +2,8 @@ import { DEFAULT_POSTURES, type RiskPolicyCategoryId } from '../../../../securit
 import {
   EffortRouteExecutorService,
   type EffortRouteExecutionContext,
-} from '../../../../services/execution/EffortRouteExecutorService.js';
-import { routeEffort, type EffortRouteCandidate, type EffortRouteKind } from '../../../../services/execution/EffortRouterService.js';
+} from '../../../../domain/execution/execution/EffortRouteExecutorService.js';
+import { routeEffort, type EffortRouteCandidate, type EffortRouteKind } from '../../../../domain/execution/execution/EffortRouterService.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 
 function riskCategory(value: unknown): RiskPolicyCategoryId | null {

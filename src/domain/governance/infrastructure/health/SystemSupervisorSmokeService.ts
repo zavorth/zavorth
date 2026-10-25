@@ -10,18 +10,18 @@ import { ZavorthPublicTunnelService } from '../../../../services/ZavorthPublicTu
 import { CompanionControlService } from '../../../../services/CompanionControlService.js';
 import { SupervisedExecutionGatewayService } from '../../../../services/SupervisedExecutionGatewayService.js';
 import { SupervisedRuntimeAdapterRegistryService } from '../../../../services/SupervisedRuntimeAdapterRegistryService.js';
-import { runBrowserSmoke } from '../../../../services/system-supervisor-smoke/browserSmoke.js';
-import { runDockerSmoke } from '../../../../services/system-supervisor-smoke/dockerSmoke.js';
-import { createSmokeActionExecutor } from '../../../../services/system-supervisor-smoke/smokeActions.js';
-import { createLocalSmokeProbeServer } from '../../../../services/system-supervisor-smoke/smokeProbeServer.js';
+import { runBrowserSmoke } from '../../../../domain/observability/system-supervisor-smoke/browserSmoke.js';
+import { runDockerSmoke } from '../../../../domain/observability/system-supervisor-smoke/dockerSmoke.js';
+import { createSmokeActionExecutor } from '../../../../domain/observability/system-supervisor-smoke/smokeActions.js';
+import { createLocalSmokeProbeServer } from '../../../../domain/observability/system-supervisor-smoke/smokeProbeServer.js';
 import {
   buildFinalSmokeReport,
   buildRunningSmokeReport,
   buildUnexpectedFailureSmokeReport,
   writeSmokeReport,
-} from '../../../../services/system-supervisor-smoke/smokeReport.js';
-import { runTunnelSmoke } from '../../../../services/system-supervisor-smoke/tunnelSmoke.js';
-import { runWslSmoke } from '../../../../services/system-supervisor-smoke/wslSmoke.js';
+} from '../../../../domain/observability/system-supervisor-smoke/smokeReport.js';
+import { runTunnelSmoke } from '../../../../domain/observability/system-supervisor-smoke/tunnelSmoke.js';
+import { runWslSmoke } from '../../../../domain/observability/system-supervisor-smoke/wslSmoke.js';
 
 import type {
   BrowserToolLike,
@@ -30,7 +30,7 @@ import type {
   SystemOverlordSmokeItem,
   SystemOverlordSmokeReport,
   TunnelServiceLike,
-} from '../../../../services/system-supervisor-smoke/smokeTypes.js';
+} from '../../../../domain/observability/system-supervisor-smoke/smokeTypes.js';
 
 import { logger } from '../../../../logger.js';
 
@@ -39,7 +39,7 @@ export type {
   SystemOverlordSmokeItemStatus,
   SystemOverlordSmokeReport,
   SystemOverlordSmokeStatus,
-} from '../../../../services/system-supervisor-smoke/smokeTypes.js';
+} from '../../../../domain/observability/system-supervisor-smoke/smokeTypes.js';
 
 export type SystemSupervisorSmokeOptions = {
   gatewayService?: SmokeGatewayLike;

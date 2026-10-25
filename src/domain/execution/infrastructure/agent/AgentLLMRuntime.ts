@@ -26,7 +26,7 @@ import { OpenAICompatibleAdapter } from '../../../../adapters/llm/providers/Open
 import { AnthropicAdapter } from '../../../../adapters/llm/providers/AnthropicAdapter.js';
 import { GoogleGenAiAdapter } from '../../../../adapters/llm/providers/GoogleGenAiAdapter.js';
 import { ProviderHotPathCircuitBreaker } from '../../../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
-import { DynamicCostEstimator } from '../../../../services/pricing/DynamicCostEstimator.js';
+import { DynamicCostEstimator } from '../../../../domain/governance/pricing/DynamicCostEstimator.js';
 import { ToolCallRepairService } from '../../../../../src/domain/providers/infrastructure/llm/ToolCallRepairService.js';
 import { IntraTurnCompactor } from './flows/IntraTurnCompactor.js';
 import { InterjectionQueue } from './InterjectionQueue.js';

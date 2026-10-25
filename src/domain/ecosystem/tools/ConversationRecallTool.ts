@@ -10,7 +10,7 @@ import {
   formatConversationRecallLines,
   recallConversations,
   redactConversationText,
-} from '../../../services/learned-knowledge/ConversationContinuumCapture.js';
+} from '../../../domain/memory/learned-knowledge/ConversationContinuumCapture.js';
 
 export class ConversationRecallTool extends BaseTool {
   public readonly name = 'conversation_recall';

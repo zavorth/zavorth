@@ -10,7 +10,7 @@
 import type {
   CapabilityDescriptor,
   PlatformCapabilityRuntime,
-} from '../../../../../services/platform-capability/PlatformCapabilityTypes.js';
+} from '../../../../../domain/ecosystem/platform-capability/PlatformCapabilityTypes.js';
 
 export function describeIMessageCapability(runtime: PlatformCapabilityRuntime): CapabilityDescriptor {
   const status = runtime.readPlannedChannelRuntimeStatus(runtime.envValue('IMESSAGE_STATUS_FILE'));

@@ -12,7 +12,7 @@ import { WHATSAPP_ENV_KEY_LIST } from './whatsappChannelContract.js';
 import type {
   CapabilityDescriptor,
   PlatformCapabilityRuntime,
-} from '../../../../../services/platform-capability/PlatformCapabilityTypes.js';
+} from '../../../../../domain/ecosystem/platform-capability/PlatformCapabilityTypes.js';
 
 export function describeWhatsAppCapability(runtime: PlatformCapabilityRuntime): CapabilityDescriptor {
   const provider = config.whatsappProvider;

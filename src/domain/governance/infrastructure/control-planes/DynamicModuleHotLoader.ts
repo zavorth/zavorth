@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import ts from 'typescript';
 import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
 import { registerDynamicToken, type ServiceToken } from '../../../../bootstrap/ServiceTokens.js';
-import { UiExtensionRegistry } from '../../../../services/ui-extensions/UiExtensionRegistry.js';
+import { UiExtensionRegistry } from '../../../../domain/surface/ui-extensions/UiExtensionRegistry.js';
 import type { UiExtensionDescriptor } from '../../../../contracts/ui/UiExtensionContract.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

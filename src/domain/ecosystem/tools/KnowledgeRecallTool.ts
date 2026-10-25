@@ -5,7 +5,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { formatKnowledgeFactsLines, queryKnowledgeFacts } from '../../../services/learned-knowledge/KnowledgeFactsRecall.js';
+import { formatKnowledgeFactsLines, queryKnowledgeFacts } from '../../../domain/memory/learned-knowledge/KnowledgeFactsRecall.js';
 
 export class KnowledgeRecallTool extends BaseTool {
   public readonly name = 'knowledge_recall';

@@ -3,7 +3,7 @@ import {
   SkillPackageService,
   SKILL_PACKAGE_MUTATION_ACTIONS,
   type SkillMutationReview,
-} from '../../../services/skills/SkillPackageService.js';
+} from '../../../domain/ecosystem/skills/skills/SkillPackageService.js';
 
 export interface SkillsToolsetDeps {
   service?: SkillPackageService;
