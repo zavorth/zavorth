@@ -332,6 +332,28 @@ export async function handleGatewayControlSocketMessage(input: {
       return;
     }
 
+    if (method === 'design.export') {
+      const format = String(params.format || '').trim();
+      const title = String(params.title || '').trim();
+      if (!format || !title) {
+        input.sendError(requestId, 'invalid_params', 'design.export requires a format and a title.');
+        return;
+      }
+      if (typeof input.deps.renderDesignExport !== 'function') {
+        input.sendError(requestId, 'design_export_unavailable', 'design.export is not available on this control socket.');
+        return;
+      }
+      const payload = await input.deps.renderDesignExport({
+        format,
+        title,
+        author: typeof params.author === 'string' && params.author ? params.author : null,
+        markdownText: typeof params.markdownText === 'string' && params.markdownText ? params.markdownText : null,
+        snapshotDataUrl: typeof params.snapshotDataUrl === 'string' && params.snapshotDataUrl ? params.snapshotDataUrl : null,
+      });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
     if (method === 'selfmod.preview') {
       const mode = String(params.mode || '').trim().toLowerCase() === 'goal' ? 'goal' : 'file';
       const payload = await input.deps.previewSelfmod({

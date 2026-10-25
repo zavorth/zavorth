@@ -37,6 +37,7 @@ export const GATEWAY_CONTROL_SOCKET_METHODS = [
   'capability.enable',
   'capability.disable',
   'command.exec',
+  'design.export',
   'selfmod.preview',
   'selfmod.apply',
   'selfmod.rollback',

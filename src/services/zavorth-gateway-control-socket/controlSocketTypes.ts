@@ -178,6 +178,14 @@ export interface ExecuteSurfaceCommandParams {
   requestedBy?: string | null;
 }
 
+export interface RenderDesignExportParams {
+  format: string;
+  title: string;
+  author?: string | null;
+  markdownText?: string | null;
+  snapshotDataUrl?: string | null;
+}
+
 export interface AbortChatParams {
   sessionId: string;
   requestedBy?: string | null;
@@ -224,6 +232,12 @@ export type GatewayControlSocketDeps = {
    * per composition; missing dep replies with a typed error, never crashes.
    */
   executeSurfaceCommand?: (input: ExecuteSurfaceCommandParams) => Promise<Record<string, unknown>>;
+  /**
+   * Renders a design export artifact through the export chain (P4 of the
+   * design foundation). Optional per composition; missing dep replies with
+   * a typed error, never crashes.
+   */
+  renderDesignExport?: (input: RenderDesignExportParams) => Promise<Record<string, unknown>>;
   abortChat: (input: AbortChatParams) => Promise<Record<string, unknown>>;
   readDesktopResources?: (input: {
     sessionId: string;

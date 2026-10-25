@@ -1,4 +1,5 @@
 import * as http from 'http';
+import { createDefaultDesignExportRendererRegistry } from '../../../../domain/ecosystem/application/services/design-export/DefaultDesignExportRendererRegistry.js';
 import { ZavorthEvalControlPlaneService } from '../../../../observability/ZavorthEvalControlPlaneService.js';
 import { ZavorthEvalHistoryFileService } from '../../../../services/ZavorthEvalHistoryFileService.js';
 import { ZavorthTelemetryLedgerService } from '../../../../services/ZavorthTelemetryLedgerService.js';
@@ -538,6 +539,13 @@ export class WebAppRouteDepsFactoryService {
         sessionId?: string | null;
         requestedBy?: string | null;
       }) => this.executeSharedSurfaceCommand(input),
+      renderDesignExport: async (input: {
+        format: string;
+        title: string;
+        author?: string | null;
+        markdownText?: string | null;
+        snapshotDataUrl?: string | null;
+      }) => this.renderDesignExport(input),
       abortChat: async (input: {
         sessionId: string;
         requestedBy?: string | null;
@@ -562,6 +570,47 @@ export class WebAppRouteDepsFactoryService {
         this.options.runtimeRoutes.executeCanonicalSpawn(body, this.buildRuntimeRouteDeps()),
       heartbeatIntervalMs: 15_000,
     };
+  }
+
+  /**
+   * Bridge for the `design.export` socket method: renders the studio item
+   * through the P4 export chain - the same registry the studio panel and
+   * the agent tool consume, so every surface exports the identical
+   * artifacts. Bytes travel as base64 over the JSON control socket, and a
+   * failure is returned as named data, never as a crash.
+   */
+  private async renderDesignExport(input: {
+    format: string;
+    title: string;
+    author?: string | null;
+    markdownText?: string | null;
+    snapshotDataUrl?: string | null;
+  }): Promise<Record<string, unknown>> {
+    const registry = createDefaultDesignExportRendererRegistry();
+    const resolution = registry.resolve(input.format);
+    if (!resolution.ok) {
+      return { ok: false, error: resolution.issues.join(' ') };
+    }
+    try {
+      const artifact = await resolution.renderer.render({
+        format: input.format,
+        title: input.title,
+        author: input.author ?? undefined,
+        markdownText: input.markdownText ?? undefined,
+        snapshotDataUrl: input.snapshotDataUrl ?? undefined,
+      });
+      return {
+        ok: true,
+        format: artifact.format,
+        fileName: artifact.fileName,
+        mimeType: artifact.mimeType,
+        byteLength: artifact.byteLength,
+        base64: artifact.bytes.toString('base64'),
+        exportedAt: artifact.exportedAt,
+      };
+    } catch (error: unknown) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    }
   }
 
   /**
