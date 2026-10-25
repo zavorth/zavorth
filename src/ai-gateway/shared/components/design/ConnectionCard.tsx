@@ -12,7 +12,7 @@
  * travels through a model conversation.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Loader2, Link2 } from 'lucide-react';
 import { SiCanva, SiGoogleslides } from '@icons-pack/react-simple-icons';
@@ -37,6 +37,12 @@ export interface ConnectionCardProps {
   strings?: Partial<ConnectionCardStrings>;
   onConnect?: (service: string, token: string) => Promise<void> | void;
   onDisconnect?: (service: string) => Promise<void> | void;
+  /**
+   * Answers the backend's live connected state for the service. Optional:
+   * without it the card keeps the payload's word; with it the backend owns
+   * the state and the payload is just the first paint.
+   */
+  resolveConnected?: (service: string) => Promise<boolean>;
 }
 
 const BRAND_GLYPHS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -70,13 +76,36 @@ export function ConnectionCard({
   strings,
   onConnect,
   onDisconnect,
+  resolveConnected,
 }: ConnectionCardProps) {
   const text = { ...DEFAULT_STRINGS, ...strings };
   const [token, setToken] = useState('');
   const [isBusy, setBusy] = useState(false);
   const [isFormOpen, setFormOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [liveConnected, setLiveConnected] = useState(connected);
   const { Icon: BrandMark, fallback: isFallbackGlyph } = resolveBrandGlyph(brandIcon);
+
+  // The payload rode a tool answer; the backend owns the live state. The
+  // refresh is display-only, so a failed ask keeps the payload's word.
+  useEffect(() => {
+    if (!resolveConnected) {
+      return;
+    }
+    let cancelled = false;
+    resolveConnected(service)
+      .then((isConnected) => {
+        if (!cancelled) {
+          setLiveConnected(isConnected);
+        }
+      })
+      .catch(() => {
+        // Display-only refresh: the card keeps the payload's word.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [resolveConnected, service]);
 
   const handleConnect = async () => {
     if (!token.trim()) {
@@ -87,6 +116,7 @@ export function ConnectionCard({
     setError(null);
     try {
       await onConnect?.(service, token.trim());
+      setLiveConnected(true);
       setToken('');
       setFormOpen(false);
     } catch (cause) {
@@ -101,7 +131,7 @@ export function ConnectionCard({
       className="flex w-full max-w-md items-start gap-3 rounded-xl border border-[rgba(255,255,255,0.08)] bg-[rgba(16,18,26,0.6)] p-4 backdrop-blur-xl"
       data-testid="zv-connection-card"
       data-service={service}
-      data-connected={connected ? 'true' : 'false'}
+      data-connected={liveConnected ? 'true' : 'false'}
     >
       <div
         className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[rgba(255,255,255,0.06)]"
@@ -117,7 +147,7 @@ export function ConnectionCard({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-semibold text-slate-100">{label}</span>
-          {connected ? (
+          {liveConnected ? (
             <span
               className="inline-flex items-center gap-1 rounded-full bg-[rgba(255,255,255,0.06)] px-2 py-0.5 text-[11px] font-medium text-slate-500"
               data-testid="zv-connection-card-connected"
@@ -129,7 +159,7 @@ export function ConnectionCard({
         </div>
         <p className="text-xs leading-relaxed text-slate-400">{description}</p>
 
-        {connected ? (
+        {liveConnected ? (
           <div className="mt-2 flex items-center gap-2 opacity-50 transition-opacity" data-testid="zv-connection-card-connected-state">
             <Check className="size-3.5 text-slate-500" />
             {onDisconnect ? (

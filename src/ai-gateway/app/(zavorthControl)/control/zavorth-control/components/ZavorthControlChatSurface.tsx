@@ -37,6 +37,11 @@ import {
   ZavorthControlToolCallCard,
   type ToolCallModel,
 } from './ZavorthControlToolCallCard.js';
+import { ConnectionCard } from '../../../../../shared/components/design/ConnectionCard.js';
+import {
+  parseConnectionCardBlock,
+  type DesignConnectionCardPayload,
+} from '../../../../../../domain/ecosystem/application/contracts/DesignConnectionCatalog.js';
 
 export interface ZavorthControlChatContextStripProps {
   viewModel?: Record<string, unknown>;
@@ -158,11 +163,49 @@ export function ZavorthControlRunControls({
   );
 }
 
+// The design connection cards' backend legs - the same route the studio
+// connections use. The token goes straight to the runtime, never through
+// the model conversation.
+const DESIGN_CONNECTIONS_URL = '/api/web/canvas/export/connections';
+
+const resolveDesignConnectionState = async (service: string): Promise<boolean> => {
+  const response = await fetch(DESIGN_CONNECTIONS_URL, { headers: { Accept: 'application/json' } });
+  if (!response.ok) {
+    throw new Error('The connection list is unavailable.');
+  }
+  const data = (await response.json()) as { connections?: Array<{ service: string; connected: boolean }> };
+  return data.connections?.find((entry) => entry.service === service)?.connected === true;
+};
+
+const submitDesignConnection = async (service: string, token: string): Promise<void> => {
+  const response = await fetch(DESIGN_CONNECTIONS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ service, token }),
+  });
+  if (!response.ok) {
+    const detail = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(detail?.error || 'The connection could not be saved.');
+  }
+};
+
+const disconnectDesignConnection = async (service: string): Promise<void> => {
+  const response = await fetch(DESIGN_CONNECTIONS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ service, disconnect: true }),
+  });
+  if (!response.ok) {
+    throw new Error('The connection could not be removed.');
+  }
+};
+
 export interface TextMessageSegment {
-  type: 'text' | 'code' | 'diff';
+  type: 'text' | 'code' | 'diff' | 'connection-card';
   content: string;
   language?: string;
   filename?: string;
+  payload?: DesignConnectionCardPayload;
 }
 
 export function parseMessageSegments(text: string): TextMessageSegment[] {
@@ -195,6 +238,18 @@ export function parseMessageSegments(text: string): TextMessageSegment[] {
     } else if (rawLang.includes('.')) {
       filename = rawLang;
       language = rawLang.split('.').pop() || 'text';
+    }
+
+    // The design connection card block: a chat that can render a card
+    // swaps the block for the card. A malformed block falls through to the
+    // plain code rendering - nothing is guessed into a card.
+    if (language === 'zavorth-connection') {
+      const cardPayload = parseConnectionCardBlock(match[0]);
+      if (cardPayload) {
+        segments.push({ type: 'connection-card', content: codeContent, payload: cardPayload });
+        lastIndex = match.index + match[0].length;
+        continue;
+      }
     }
 
     if (language === 'diff' || language === 'patch') {
@@ -600,6 +655,22 @@ export function ZavorthControlChatSurface({
                 {/* Formatted Message Segments (Text / IconCode / Diff) */}
                 <div className="zv-message__body">
                   {parsedSegments.map((segment, segIdx) => {
+                    if (segment.type === 'connection-card' && segment.payload) {
+                      return (
+                        <ConnectionCard
+                          key={segIdx}
+                          brandIcon={segment.payload.brandIcon}
+                          connected={segment.payload.connected}
+                          description={segment.payload.description}
+                          label={segment.payload.label}
+                          service={segment.payload.service}
+                          tokenHint={segment.payload.tokenHint}
+                          onConnect={submitDesignConnection}
+                          onDisconnect={disconnectDesignConnection}
+                          resolveConnected={resolveDesignConnectionState}
+                        />
+                      );
+                    }
                     if (segment.type === 'code') {
                       return (
                         <ZavorthControlCodeBlock
