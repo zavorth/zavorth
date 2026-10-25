@@ -28,6 +28,8 @@
     "../../src/logger.ts",
     "../../src/privacy/PrivacyRedactor.ts",
     "../../src/domain/security/privacy/PrivacyRedactor.ts",
+    "../../src/domain/surface/presentation/wire/CanonicalWireContracts.ts",
+    "../../src/domain/surface/presentation/wire/CanonicalWireProtocol.ts",
     "../../src/utils/errorLike.ts"
   ],
   "exclude": ["src", "electron/**/*.e2e.mts"]

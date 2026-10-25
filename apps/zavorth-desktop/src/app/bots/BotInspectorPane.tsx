@@ -29,13 +29,13 @@ export interface BotInspectorPaneProps {
 
 function renderAvatar(avatar: string) {
   const norm = String(avatar || '').toLowerCase()
-  if (norm === 'database') return <Database className="size-5 text-emerald-400" />
-  if (norm === 'shield') return <Shield className="size-5 text-amber-400" />
-  if (norm === 'cloud') return <Cloud className="size-5 text-sky-400" />
-  if (norm === 'globe') return <Globe className="size-5 text-cyan-400" />
-  if (norm === 'sparkle' || norm === 'sparkles') return <Sparkles className="size-5 text-violet-400" />
-  if (norm === 'terminal') return <Terminal className="size-5 text-emerald-300" />
-  return <Bot className="size-5 text-indigo-400" />
+  if (norm === 'database') return <Database className="size-5 text-(--ui-green)" />
+  if (norm === 'shield') return <Shield className="size-5 text-(--ui-yellow)" />
+  if (norm === 'cloud') return <Cloud className="size-5 text-(--ui-cyan)" />
+  if (norm === 'globe') return <Globe className="size-5 text-(--ui-cyan)" />
+  if (norm === 'sparkle' || norm === 'sparkles') return <Sparkles className="size-5 text-(--ui-purple)" />
+  if (norm === 'terminal') return <Terminal className="size-5 text-(--ui-green)" />
+  return <Bot className="size-5 text-(--ui-blue)" />
 }
 
 export const BotInspectorPane: React.FC<BotInspectorPaneProps> = ({ botId }) => {
@@ -46,9 +46,9 @@ export const BotInspectorPane: React.FC<BotInspectorPaneProps> = ({ botId }) => 
   if (!bot) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-        <Bot className="size-8 text-zinc-600 mb-2" />
-        <h3 className="text-xs font-semibold text-zinc-300">Bot Persona Not Found</h3>
-        <p className="mt-1 text-[11px] text-zinc-500">
+        <Bot className="size-8 text-muted-foreground/60 mb-2" />
+        <h3 className="text-xs font-semibold text-foreground">Bot Persona Not Found</h3>
+        <p className="mt-1 text-[11px] text-muted-foreground">
           The requested bot persona @{botId} does not exist or has been deleted.
         </p>
       </div>
@@ -83,20 +83,20 @@ export const BotInspectorPane: React.FC<BotInspectorPaneProps> = ({ botId }) => 
   }
 
   return (
-    <div className="flex h-full flex-col bg-zinc-950 text-zinc-100 overflow-y-auto p-4 space-y-4">
+    <div className="flex h-full flex-col bg-(--ui-bg-chrome) text-foreground overflow-y-auto p-4 space-y-4">
       {/* Header Profile Box */}
-      <div className="rounded-xl border border-white/10 bg-zinc-900/60 p-4 backdrop-blur-md">
+      <div className="rounded-xl border border-white/10 bg-(--ui-bg-card)/60 p-4 backdrop-blur-md">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl border border-white/10 bg-zinc-800/80 shadow-xs">
+            <div className="flex size-11 items-center justify-center rounded-xl border border-white/10 bg-(--ui-bg-elevado)/80 shadow-xs">
               {renderAvatar(bot.avatar)}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-zinc-100">{bot.name}</h2>
-                <span className="font-mono text-xs text-emerald-400">@{bot.id}</span>
+                <h2 className="text-sm font-semibold text-foreground">{bot.name}</h2>
+                <span className="font-mono text-xs text-(--ui-green)">@{bot.id}</span>
               </div>
-              <p className="text-xs text-zinc-400 mt-0.5">{bot.role}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{bot.role}</p>
             </div>
           </div>
 
@@ -104,10 +104,10 @@ export const BotInspectorPane: React.FC<BotInspectorPaneProps> = ({ botId }) => 
             className={cn(
               'rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wide',
               bot.isolationMode === 'docker'
-                ? 'border-blue-500/30 bg-blue-500/10 text-blue-300'
+                ? 'border-(--ui-blue)/30 bg-(--ui-blue)/10 text-(--ui-blue)'
                 : bot.isolationMode === 'temp-worktree'
-                  ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-                  : 'border-white/10 bg-zinc-800/80 text-zinc-300'
+                  ? 'border-(--ui-yellow)/30 bg-(--ui-yellow)/10 text-(--ui-yellow)'
+                  : 'border-white/10 bg-(--ui-bg-elevado) text-muted-foreground'
             )}
           >
             {bot.isolationMode}
@@ -119,25 +119,25 @@ export const BotInspectorPane: React.FC<BotInspectorPaneProps> = ({ botId }) => 
           <button
             type="button"
             onClick={() => openBotForgeModal(bot)}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-800/80 px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-700 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-(--ui-bg-elevado) px-2.5 py-1 text-xs font-medium text-foreground hover:bg-(--ui-bg-elevado)/80 transition-colors cursor-pointer"
           >
-            <Edit3 className="size-3 text-zinc-400" />
+            <Edit3 className="size-3 text-muted-foreground" />
             <span>Edit in Forge</span>
           </button>
 
           <button
             type="button"
             onClick={handleCopyPrompt}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-800/80 px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-700 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-(--ui-bg-elevado) px-2.5 py-1 text-xs font-medium text-foreground hover:bg-(--ui-bg-elevado)/80 transition-colors cursor-pointer"
           >
-            {copied ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3 text-zinc-400" />}
+            {copied ? <Check className="size-3 text-(--ui-green)" /> : <Copy className="size-3 text-muted-foreground" />}
             <span>{copied ? 'Copied' : 'Copy Prompt'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleDelete}
-            className="flex items-center gap-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer ml-auto"
+            className="flex items-center gap-1.5 rounded-lg border border-(--ui-red)/20 bg-(--ui-red)/10 px-2.5 py-1 text-xs font-medium text-(--ui-red) hover:bg-(--ui-red)/20 transition-colors cursor-pointer ml-auto"
           >
             <Trash2 className="size-3" />
             <span>Delete</span>
@@ -146,34 +146,34 @@ export const BotInspectorPane: React.FC<BotInspectorPaneProps> = ({ botId }) => 
       </div>
 
       {/* System Prompt Directives */}
-      <div className="rounded-xl border border-white/10 bg-zinc-900/40 p-4 space-y-2">
+      <div className="rounded-xl border border-white/10 bg-(--ui-bg-card)/40 p-4 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-zinc-200">System Directives & Contracts</span>
-          <span className="font-mono text-[10px] text-zinc-500">{bot.systemPrompt.length} chars</span>
+          <span className="text-xs font-semibold text-foreground">System Directives & Contracts</span>
+          <span className="font-mono text-[10px] text-muted-foreground">{bot.systemPrompt.length} chars</span>
         </div>
-        <div className="rounded-lg border border-white/5 bg-zinc-950/80 p-3 font-mono text-xs leading-relaxed text-zinc-300 whitespace-pre-wrap max-h-48 overflow-y-auto">
+        <div className="rounded-lg border border-white/5 bg-(--ui-bg-chrome)/80 p-3 font-mono text-xs leading-relaxed text-foreground whitespace-pre-wrap max-h-48 overflow-y-auto">
           {bot.systemPrompt}
         </div>
       </div>
 
       {/* Posture Guidelines */}
       {compiledPosture && (
-        <div className="rounded-xl border border-white/10 bg-zinc-900/40 p-4 space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-            <Cpu className="size-3.5 text-indigo-400" />
+        <div className="rounded-xl border border-white/10 bg-(--ui-bg-card)/40 p-4 space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <Cpu className="size-3.5 text-(--ui-blue)" />
             <span>Behavioral Posture Matrix</span>
           </div>
-          <div className="rounded-lg border border-white/5 bg-zinc-950/80 p-3 font-mono text-xs leading-relaxed text-zinc-300 whitespace-pre-wrap">
+          <div className="rounded-lg border border-white/5 bg-(--ui-bg-chrome)/80 p-3 font-mono text-xs leading-relaxed text-foreground whitespace-pre-wrap">
             {compiledPosture}
           </div>
         </div>
       )}
 
       {/* Tool Entitlements */}
-      <div className="rounded-xl border border-white/10 bg-zinc-900/40 p-4 space-y-2">
+      <div className="rounded-xl border border-white/10 bg-(--ui-bg-card)/40 p-4 space-y-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-            <Wrench className="size-3.5 text-emerald-400" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <Wrench className="size-3.5 text-(--ui-green)" />
             <span>Allowed Tools ({bot.allowedTools?.length ?? 0})</span>
           </div>
         </div>
@@ -183,26 +183,26 @@ export const BotInspectorPane: React.FC<BotInspectorPaneProps> = ({ botId }) => 
             {bot.allowedTools.map(tool => (
               <span
                 key={tool}
-                className="rounded-md border border-white/10 bg-zinc-800/80 px-2 py-0.5 font-mono text-xs text-zinc-300"
+                className="rounded-md border border-white/10 bg-(--ui-bg-elevado) px-2 py-0.5 font-mono text-xs text-foreground"
               >
                 {tool}
               </span>
             ))}
           </div>
         ) : (
-          <p className="text-xs text-zinc-500 italic">No tools granted (read-only conversational mode).</p>
+          <p className="text-xs text-muted-foreground italic">No tools granted (read-only conversational mode).</p>
         )}
       </div>
 
       {/* Execution Environment */}
-      <div className="rounded-xl border border-white/10 bg-zinc-900/40 p-4 space-y-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-          <Layers className="size-3.5 text-sky-400" />
+      <div className="rounded-xl border border-white/10 bg-(--ui-bg-card)/40 p-4 space-y-2">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+          <Layers className="size-3.5 text-(--ui-cyan)" />
           <span>Execution Isolation Boundary</span>
         </div>
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-muted-foreground">
           Mode:{' '}
-          <span className="font-mono text-zinc-200 font-semibold">{bot.isolationMode}</span>
+          <span className="font-mono text-foreground font-semibold">{bot.isolationMode}</span>
           {' — '}
           {bot.isolationMode === 'direct' && 'Executes directly on host with standard system protections.'}
           {bot.isolationMode === 'docker' && 'Executes inside an ephemeral, hardened Docker container.'}
@@ -212,7 +212,7 @@ export const BotInspectorPane: React.FC<BotInspectorPaneProps> = ({ botId }) => 
       </div>
 
       {/* Timestamps & Audit */}
-      <div className="flex items-center justify-between px-1 text-[11px] text-zinc-500 font-mono">
+      <div className="flex items-center justify-between px-1 text-[11px] text-muted-foreground font-mono">
         <div className="flex items-center gap-1">
           <Clock className="size-3" />
           <span>Created: {new Date(bot.createdAt).toLocaleDateString()}</span>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   IconBook,
+  IconCanvas,
   IconCard,
   IconChat,
   IconClock,
@@ -47,18 +48,6 @@ function HiddenDockNode({ children, label, sector, title }: DockNodeProps) {
       <span className="dock-node__glyph">{children}</span>
       <span className="dock-node__label">{label}</span>
     </a>
-  );
-}
-
-function IconCanvas() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <rect x="3" y="4" width="18" height="14" rx="2" />
-      <path d="M8 20h8" />
-      <path d="M12 18v2" />
-      <path d="M8 9h8" />
-      <path d="M8 13h5" />
-    </svg>
   );
 }
 

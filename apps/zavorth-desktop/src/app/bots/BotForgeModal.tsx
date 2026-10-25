@@ -153,18 +153,18 @@ export const BotForgeModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="relative flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl border border-white/10 bg-zinc-900 shadow-2xl overflow-hidden">
+      <div className="relative flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl border border-white/10 bg-(--ui-bg-card) shadow-2xl overflow-hidden">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 bg-zinc-950/40">
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 bg-(--ui-bg-chrome)/40">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-7 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
+            <div className="flex size-7 items-center justify-center rounded-lg border border-(--ui-green)/20 bg-(--ui-green)/10 text-(--ui-green)">
               <Sparkles className="size-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-zinc-100">
+              <h2 className="text-sm font-semibold text-foreground">
                 {editingBot ? 'Edit Sovereign Persona' : 'Sovereign Persona Forge'}
               </h2>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-[11px] text-muted-foreground">
                 Trans-surface autonomous agents with native tool encapsulation
               </p>
             </div>
@@ -173,7 +173,7 @@ export const BotForgeModal: React.FC = () => {
           <button
             type="button"
             onClick={closeBotForgeModal}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 transition-colors cursor-pointer"
+            className="rounded-lg p-1 text-muted-foreground hover:bg-(--ui-bg-elevado) hover:text-foreground transition-colors cursor-pointer"
           >
             <X className="size-4" />
           </button>
@@ -181,15 +181,15 @@ export const BotForgeModal: React.FC = () => {
 
         {/* Mode Tabs */}
         {!editingBot && (
-          <div className="flex border-b border-white/5 bg-zinc-950/20 px-5 pt-2">
+          <div className="flex border-b border-white/5 bg-(--ui-bg-chrome)/20 px-5 pt-2">
             <button
               type="button"
               onClick={() => setActiveTab('intent')}
               className={cn(
                 'flex items-center gap-2 border-b-2 px-3 py-2 text-xs font-medium transition-colors cursor-pointer',
                 activeTab === 'intent'
-                  ? 'border-emerald-400 text-emerald-300'
-                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  ? 'border-(--ui-green) text-(--ui-green)'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               )}
             >
               <Sparkles className="size-3.5" />
@@ -202,8 +202,8 @@ export const BotForgeModal: React.FC = () => {
               className={cn(
                 'flex items-center gap-2 border-b-2 px-3 py-2 text-xs font-medium transition-colors cursor-pointer',
                 activeTab === 'manual'
-                  ? 'border-emerald-400 text-emerald-300'
-                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  ? 'border-(--ui-green) text-(--ui-green)'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               )}
             >
               <Sliders className="size-3.5" />
@@ -214,7 +214,7 @@ export const BotForgeModal: React.FC = () => {
 
         {/* Modal Error Banner */}
         {operationError && (
-          <div className="mx-5 mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs text-rose-300">
+          <div className="mx-5 mt-4 rounded-lg border border-(--ui-red)/30 bg-(--ui-red)/10 p-2.5 text-xs text-(--ui-red)">
             {operationError}
           </div>
         )}
@@ -224,10 +224,10 @@ export const BotForgeModal: React.FC = () => {
           {activeTab === 'intent' && !editingBot ? (
             <form onSubmit={handleSynthesize} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-300">
+                <label className="block text-xs font-medium text-foreground">
                   Specialist Purpose & Directives
                 </label>
-                <p className="mt-0.5 text-[11px] text-zinc-400">
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
                   Describe what the bot should specialize in. The compiler will derive tools, posture, and system contracts.
                 </p>
                 <textarea
@@ -235,13 +235,13 @@ export const BotForgeModal: React.FC = () => {
                   value={intentInput}
                   onChange={e => setIntentInput(e.target.value)}
                   placeholder="e.g. You are a PostgreSQL expert that audits index usage, deadlock logs, explains query plans, and recommends composite indexes."
-                  className="mt-2 w-full rounded-xl border border-white/10 bg-zinc-950/80 p-3 text-xs text-zinc-100 placeholder-zinc-500 focus:border-emerald-500/50 focus:outline-hidden"
+                  className="mt-2 w-full rounded-xl border border-white/10 bg-(--ui-bg-chrome)/80 p-3 text-xs text-foreground placeholder-muted-foreground focus:border-(--ui-green)/50 focus:outline-hidden"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-300">
+                <label className="block text-xs font-medium text-foreground">
                   Bot Identifier (Optional)
                 </label>
                 <input
@@ -249,7 +249,7 @@ export const BotForgeModal: React.FC = () => {
                   value={customIdInput}
                   onChange={e => setCustomIdInput(e.target.value)}
                   placeholder="e.g. postgres-optimizer"
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-zinc-950/80 px-3 py-2 text-xs font-mono text-zinc-200 placeholder-zinc-500 focus:border-emerald-500/50 focus:outline-hidden"
+                  className="mt-1 w-full rounded-lg border border-white/10 bg-(--ui-bg-chrome)/80 px-3 py-2 text-xs font-mono text-foreground placeholder-muted-foreground focus:border-(--ui-green)/50 focus:outline-hidden"
                 />
               </div>
 
@@ -258,10 +258,10 @@ export const BotForgeModal: React.FC = () => {
                   type="submit"
                   disabled={!intentInput.trim() || isSynthesizing}
                   className={cn(
-                    'flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-medium text-white shadow-sm transition-all',
+                    'flex items-center gap-2 rounded-xl bg-(--ui-green) px-4 py-2 text-xs font-medium text-white shadow-sm transition-all',
                     !intentInput.trim() || isSynthesizing
                       ? 'opacity-50 cursor-not-allowed'
-                      : 'hover:bg-emerald-500 cursor-pointer'
+                      : 'hover:bg-(--ui-green)/90 cursor-pointer'
                   )}
                 >
                   {isSynthesizing ? (
@@ -282,45 +282,45 @@ export const BotForgeModal: React.FC = () => {
             <form onSubmit={handleManualSave} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300">Identifier (@id)</label>
+                  <label className="block text-xs font-medium text-foreground">Identifier (@id)</label>
                   <input
                     type="text"
                     disabled={!!editingBot}
                     value={id}
                     onChange={e => setId(e.target.value)}
                     placeholder="e.g. code-auditor"
-                    className="mt-1 w-full rounded-lg border border-white/10 bg-zinc-950/80 px-3 py-1.5 text-xs font-mono text-zinc-200 placeholder-zinc-500 focus:border-emerald-500/50 focus:outline-hidden disabled:opacity-50"
+                    className="mt-1 w-full rounded-lg border border-white/10 bg-(--ui-bg-chrome)/80 px-3 py-1.5 text-xs font-mono text-foreground placeholder-muted-foreground focus:border-(--ui-green)/50 focus:outline-hidden disabled:opacity-50"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300">Display Name</label>
+                  <label className="block text-xs font-medium text-foreground">Display Name</label>
                   <input
                     type="text"
                     value={name}
                     onChange={e => setName(e.target.value)}
                     placeholder="e.g. Security Auditor"
-                    className="mt-1 w-full rounded-lg border border-white/10 bg-zinc-950/80 px-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:border-emerald-500/50 focus:outline-hidden"
+                    className="mt-1 w-full rounded-lg border border-white/10 bg-(--ui-bg-chrome)/80 px-3 py-1.5 text-xs text-foreground placeholder-muted-foreground focus:border-(--ui-green)/50 focus:outline-hidden"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-300">Role & Subtitle</label>
+                <label className="block text-xs font-medium text-foreground">Role & Subtitle</label>
                 <input
                   type="text"
                   value={role}
                   onChange={e => setRole(e.target.value)}
                   placeholder="e.g. Vulnerability Assessment & Threat Modeling"
-                  className="mt-1 w-full rounded-lg border border-white/10 bg-zinc-950/80 px-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:border-emerald-500/50 focus:outline-hidden"
+                  className="mt-1 w-full rounded-lg border border-white/10 bg-(--ui-bg-chrome)/80 px-3 py-1.5 text-xs text-foreground placeholder-muted-foreground focus:border-(--ui-green)/50 focus:outline-hidden"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300">Avatar Icon</label>
+                  <label className="block text-xs font-medium text-foreground">Avatar Icon</label>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {AVATAR_OPTIONS.map(opt => {
                       const IconComp = opt.icon
@@ -333,8 +333,8 @@ export const BotForgeModal: React.FC = () => {
                           className={cn(
                             'flex size-7 items-center justify-center rounded-lg border transition-colors cursor-pointer',
                             isSelected
-                              ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300'
-                              : 'border-white/10 bg-zinc-800/60 text-zinc-400 hover:text-zinc-200'
+                              ? 'border-(--ui-green)/50 bg-(--ui-green)/20 text-(--ui-green)'
+                              : 'border-white/10 bg-(--ui-bg-elevado)/60 text-muted-foreground hover:text-foreground'
                           )}
                           title={opt.label}
                         >
@@ -346,11 +346,11 @@ export const BotForgeModal: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300">Isolation Mode</label>
+                  <label className="block text-xs font-medium text-foreground">Isolation Mode</label>
                   <select
                     value={isolationMode}
                     onChange={e => setIsolationMode(e.target.value as PersonaIsolationMode)}
-                    className="mt-1 w-full rounded-lg border border-white/10 bg-zinc-950/80 px-3 py-1.5 text-xs text-zinc-200 focus:border-emerald-500/50 focus:outline-hidden"
+                    className="mt-1 w-full rounded-lg border border-white/10 bg-(--ui-bg-chrome)/80 px-3 py-1.5 text-xs text-foreground focus:border-(--ui-green)/50 focus:outline-hidden"
                   >
                     <option value="direct">direct (Host Execution)</option>
                     <option value="docker">docker (Containerized Sandbox)</option>
@@ -361,19 +361,19 @@ export const BotForgeModal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-300">System Prompt</label>
+                <label className="block text-xs font-medium text-foreground">System Prompt</label>
                 <textarea
                   rows={4}
                   value={systemPrompt}
                   onChange={e => setSystemPrompt(e.target.value)}
                   placeholder="You are an autonomous specialist..."
-                  className="mt-1 w-full rounded-xl border border-white/10 bg-zinc-950/80 p-3 text-xs text-zinc-200 placeholder-zinc-500 focus:border-emerald-500/50 focus:outline-hidden font-mono"
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-(--ui-bg-chrome)/80 p-3 text-xs text-foreground placeholder-muted-foreground focus:border-(--ui-green)/50 focus:outline-hidden font-mono"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-300">Allowed Tool Access</label>
+                <label className="block text-xs font-medium text-foreground">Allowed Tool Access</label>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {AVAILABLE_TOOLS.map(tool => {
                     const isChecked = selectedTools.includes(tool)
@@ -385,11 +385,11 @@ export const BotForgeModal: React.FC = () => {
                         className={cn(
                           'flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-[10px] transition-colors cursor-pointer',
                           isChecked
-                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                            : 'border-white/5 bg-zinc-800/40 text-zinc-400 hover:text-zinc-200'
+                            ? 'border-(--ui-green)/40 bg-(--ui-green)/15 text-(--ui-green)'
+                            : 'border-white/5 bg-(--ui-bg-elevado)/40 text-muted-foreground hover:text-foreground'
                         )}
                       >
-                        {isChecked && <Check className="size-3 text-emerald-400" />}
+                        {isChecked && <Check className="size-3 text-(--ui-green)" />}
                         <span>{tool}</span>
                       </button>
                     )
@@ -401,7 +401,7 @@ export const BotForgeModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={closeBotForgeModal}
-                  className="rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-foreground hover:bg-(--ui-bg-elevado) transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -409,10 +409,10 @@ export const BotForgeModal: React.FC = () => {
                   type="submit"
                   disabled={isSubmitting || !id.trim() || !name.trim() || !systemPrompt.trim()}
                   className={cn(
-                    'flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-medium text-white shadow-sm transition-all',
+                    'flex items-center gap-2 rounded-xl bg-(--ui-green) px-4 py-2 text-xs font-medium text-white shadow-sm transition-all',
                     isSubmitting || !id.trim() || !name.trim() || !systemPrompt.trim()
                       ? 'opacity-50 cursor-not-allowed'
-                      : 'hover:bg-emerald-500 cursor-pointer'
+                      : 'hover:bg-(--ui-green)/90 cursor-pointer'
                   )}
                 >
                   {isSubmitting ? (

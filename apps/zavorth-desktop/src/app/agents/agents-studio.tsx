@@ -182,7 +182,7 @@ export function AgentsStudioView() {
       {/* Studio Header Ribbon */}
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-(--ui-border-subtle) bg-(--ui-bg-surface) px-4 backdrop-blur-md">
         <div className="flex items-center gap-3">
-          <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+          <div className="flex size-7 items-center justify-center rounded-lg bg-(--ui-green)/10 border border-(--ui-green)/20 text-(--ui-green)">
             <Bot className="size-4" />
           </div>
           <div>
@@ -197,15 +197,15 @@ export function AgentsStudioView() {
 
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 rounded-md bg-(--ui-bg-card) px-2 py-1 text-[11px] font-mono border border-(--ui-border-subtle)">
-            <ShieldCheck className="size-3 text-emerald-400" />
+            <ShieldCheck className="size-3 text-(--ui-green)" />
             <span className="text-(--ui-text-secondary)">Governor:</span>
-            <span className="text-emerald-300 font-medium">Armed</span>
+            <span className="text-(--ui-green) font-medium">Armed</span>
           </div>
 
           <div className="flex items-center gap-1.5 rounded-md bg-(--ui-bg-card) px-2 py-1 text-[11px] font-mono border border-(--ui-border-subtle)">
-            <Cpu className="size-3 text-indigo-400" />
+            <Cpu className="size-3 text-(--ui-blue)" />
             <span className="text-(--ui-text-secondary)">Tokens:</span>
-            <span className="text-indigo-300 font-medium">
+            <span className="text-(--ui-blue) font-medium">
               {activeGroup.totalTokensUsed} / {activeGroup.budgetConfig.maxTotalTokens}
             </span>
           </div>
@@ -227,7 +227,7 @@ export function AgentsStudioView() {
                   : 'text-(--ui-text-secondary) hover:text-(--ui-text-primary) hover:bg-(--ui-control-hover-background)'
               )}
             >
-              <Bot className="size-3.5 text-emerald-400" />
+              <Bot className="size-3.5 text-(--ui-green)" />
               <span>Sovereign Bots ({sovereignBots.length})</span>
             </button>
 
@@ -241,7 +241,7 @@ export function AgentsStudioView() {
                   : 'text-(--ui-text-secondary) hover:text-(--ui-text-primary) hover:bg-(--ui-control-hover-background)'
               )}
             >
-              <Sparkles className="size-3.5 text-indigo-400" />
+              <Sparkles className="size-3.5 text-(--ui-blue)" />
               <span>Swarm Room ({activeGroup.members.length})</span>
             </button>
 
@@ -255,7 +255,7 @@ export function AgentsStudioView() {
                   : 'text-(--ui-text-secondary) hover:text-(--ui-text-primary) hover:bg-(--ui-control-hover-background)'
               )}
             >
-              <Users className="size-3.5 text-amber-400" />
+              <Users className="size-3.5 text-(--ui-yellow)" />
               <span>Presets ({members.length})</span>
             </button>
           </div>
@@ -268,7 +268,7 @@ export function AgentsStudioView() {
                 <h3 className="text-xs font-semibold text-(--ui-text-primary)">{activeGroup.title}</h3>
                 <p className="text-[11px] text-(--ui-text-secondary)">{activeGroup.objective}</p>
                 <div className="flex items-center gap-1.5 pt-1 text-[10px] text-(--ui-text-secondary)">
-                  <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="size-1.5 rounded-full bg-(--ui-green) animate-pulse" />
                   <span>Status: {activeGroup.status}</span>
                   <span>•</span>
                   <span>Round {activeGroup.currentRound}</span>
@@ -285,7 +285,7 @@ export function AgentsStudioView() {
                     placeholder="Filter presets..."
                     value={rosterSearchQuery}
                     onChange={e => setRosterSearchQuery(e.target.value)}
-                    className="w-full rounded-md border border-(--ui-border-subtle) bg-(--ui-bg-card) py-1 pl-8 pr-2 text-xs text-(--ui-text-primary) placeholder-(--ui-text-tertiary) focus:border-emerald-500/40 focus:outline-hidden"
+                    className="w-full rounded-md border border-(--ui-border-subtle) bg-(--ui-bg-card) py-1 pl-8 pr-2 text-xs text-(--ui-text-primary) placeholder-(--ui-text-tertiary) focus:border-(--ui-green)/40 focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -299,7 +299,7 @@ export function AgentsStudioView() {
                     className={cn(
                       'flex w-full items-start gap-2.5 rounded-lg p-2 text-left transition-all cursor-pointer border',
                       selectedAgentId === member.id
-                        ? 'border-emerald-500/30 bg-emerald-500/10 shadow-xs'
+                        ? 'border-(--ui-green)/30 bg-(--ui-green)/10 shadow-xs'
                         : 'border-transparent hover:border-(--ui-border-subtle) hover:bg-(--ui-control-hover-background)'
                     )}
                   >
@@ -315,12 +315,12 @@ export function AgentsStudioView() {
                       <div className="flex items-center justify-between">
                         <span className="truncate text-xs font-medium text-(--ui-text-primary)">{member.name}</span>
                         {member.isLeader && (
-                          <span className="text-[9px] font-mono px-1 rounded-sm bg-amber-500/15 text-amber-300 border border-amber-500/20">
+                          <span className="text-[9px] font-mono px-1 rounded-sm bg-(--ui-yellow)/15 text-(--ui-yellow) border border-(--ui-yellow)/20">
                             LEADER
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] font-mono text-emerald-400">@{member.handle}</span>
+                      <span className="text-[10px] font-mono text-(--ui-green)">@{member.handle}</span>
                       <p className="line-clamp-1 text-[11px] text-(--ui-text-secondary) mt-0.5">{member.role}</p>
                     </div>
                   </button>
@@ -338,7 +338,7 @@ export function AgentsStudioView() {
                   <button
                     type="button"
                     onClick={() => openBotForgeModal()}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-emerald-500 transition-colors cursor-pointer"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-(--ui-green) px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-(--ui-green)/90 transition-colors cursor-pointer"
                   >
                     <Plus className="size-3.5" />
                     <span>Forge New Bot</span>
@@ -370,14 +370,14 @@ export function AgentsStudioView() {
                       placeholder="Search bots by role, tool, id..."
                       value={botFilter}
                       onChange={e => $botFilterQuery.set(e.target.value)}
-                      className="rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-card) py-1.5 pl-8 pr-3 text-xs text-(--ui-text-primary) placeholder-(--ui-text-tertiary) focus:border-emerald-500/50 focus:outline-hidden w-64"
+                      className="rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-card) py-1.5 pl-8 pr-3 text-xs text-(--ui-text-primary) placeholder-(--ui-text-tertiary) focus:border-(--ui-green)/50 focus:outline-hidden w-64"
                     />
                   </div>
 
                   <button
                     type="button"
                     onClick={() => openBotForgeModal()}
-                    className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-emerald-500 transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 rounded-lg bg-(--ui-green) px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-(--ui-green)/90 transition-colors cursor-pointer"
                   >
                     <Plus className="size-3.5" />
                     <span>Forge Bot</span>
@@ -416,7 +416,7 @@ export function AgentsStudioView() {
                   <button
                     type="button"
                     onClick={() => openBotForgeModal()}
-                    className="mt-4 flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-emerald-500 transition-colors cursor-pointer"
+                    className="mt-4 flex items-center gap-1.5 rounded-lg bg-(--ui-green) px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-(--ui-green)/90 transition-colors cursor-pointer"
                   >
                     <Sparkles className="size-3.5" />
                     <span>Forge First Bot via Intent</span>
@@ -439,14 +439,14 @@ export function AgentsStudioView() {
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
                     <h2 className="text-base font-semibold text-(--ui-text-primary)">{selectedAgent.name}</h2>
-                    <span className="text-xs font-mono text-emerald-400">@{selectedAgent.handle}</span>
+                    <span className="text-xs font-mono text-(--ui-green)">@{selectedAgent.handle}</span>
                   </div>
                   <p className="text-xs text-(--ui-text-secondary)">{selectedAgent.role}</p>
                   <div className="flex items-center gap-2 pt-1">
                     <span className="rounded-md border border-(--ui-border-subtle) bg-(--ui-bg-surface) px-2 py-0.5 text-[10px] font-mono text-(--ui-text-secondary)">
                       Model: {selectedAgent.model}
                     </span>
-                    <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
+                    <span className="rounded-md border border-(--ui-green)/20 bg-(--ui-green)/10 px-2 py-0.5 text-[10px] font-mono text-(--ui-green)">
                       State: {selectedAgent.status}
                     </span>
                   </div>
@@ -456,33 +456,33 @@ export function AgentsStudioView() {
               {/* Persona Capabilities and Instructions */}
               <div className="space-y-3">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-(--ui-text-secondary) flex items-center gap-1.5">
-                  <Wrench className="size-3.5 text-emerald-400" />
+                  <Wrench className="size-3.5 text-(--ui-green)" />
                   <span>Bound Capabilities & Toolsets</span>
                 </h3>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="flex items-center gap-2 rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-card) p-2.5">
-                    <CheckCircle2 className="size-4 text-emerald-400" />
+                    <CheckCircle2 className="size-4 text-(--ui-green)" />
                     <div>
                       <div className="font-medium text-(--ui-text-primary)">Filesystem Access</div>
                       <div className="text-[10px] text-(--ui-text-secondary)">Scoped workspace file reads & edits</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-card) p-2.5">
-                    <CheckCircle2 className="size-4 text-emerald-400" />
+                    <CheckCircle2 className="size-4 text-(--ui-green)" />
                     <div>
                       <div className="font-medium text-(--ui-text-primary)">Terminal PTY Execution</div>
                       <div className="text-[10px] text-(--ui-text-secondary)">Node, Vitest, git inspections</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-card) p-2.5">
-                    <CheckCircle2 className="size-4 text-emerald-400" />
+                    <CheckCircle2 className="size-4 text-(--ui-green)" />
                     <div>
                       <div className="font-medium text-(--ui-text-primary)">Turn Relay Protocol</div>
                       <div className="text-[10px] text-(--ui-text-secondary)">Multi-agent message dispatch</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-card) p-2.5">
-                    <CheckCircle2 className="size-4 text-emerald-400" />
+                    <CheckCircle2 className="size-4 text-(--ui-green)" />
                     <div>
                       <div className="font-medium text-(--ui-text-primary)">Anti-Loop Barrier</div>
                       <div className="text-[10px] text-(--ui-text-secondary)">Repetition detector & token cap</div>
@@ -495,7 +495,7 @@ export function AgentsStudioView() {
                 <button
                   type="button"
                   onClick={() => navigate('/')}
-                  className="flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-all hover:bg-emerald-500 cursor-pointer shadow-xs"
+                  className="flex items-center gap-2 rounded-lg bg-(--ui-green) px-3 py-1.5 text-xs font-medium text-white transition-all hover:bg-(--ui-green)/90 cursor-pointer shadow-xs"
                 >
                   <MessageSquare className="size-3.5" />
                   <span>Chat with {selectedAgent.name}</span>
@@ -508,7 +508,7 @@ export function AgentsStudioView() {
               {/* Group Metadata Banner */}
               <div className="flex items-center justify-between rounded-xl border border-(--ui-border-subtle) bg-(--ui-bg-card) p-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex size-9 items-center justify-center rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+                  <div className="flex size-9 items-center justify-center rounded-lg bg-(--ui-purple)/10 border border-(--ui-purple)/20 text-(--ui-purple)">
                     <Users className="size-4.5" />
                   </div>
                   <div>
@@ -544,9 +544,9 @@ export function AgentsStudioView() {
                     className={cn(
                       'flex flex-col gap-1 rounded-lg p-3 text-xs border leading-relaxed',
                       msg.authorRole === 'user'
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-100 ml-8'
+                        ? 'border-(--ui-green)/30 bg-(--ui-green)/10 text-(--ui-text-primary) ml-8'
                         : msg.authorRole === 'system'
-                          ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-200'
+                          ? 'border-(--ui-purple)/30 bg-(--ui-purple)/10 text-(--ui-text-primary)'
                           : 'border-(--ui-border-subtle) bg-(--ui-bg-surface) text-(--ui-text-primary) mr-8'
                     )}
                   >
@@ -559,7 +559,7 @@ export function AgentsStudioView() {
                 ))}
 
                 {lastTurnReason && (
-                  <div className="flex items-center gap-2 rounded-md border border-amber-500/20 bg-amber-500/10 p-2 text-[11px] text-amber-300">
+                  <div className="flex items-center gap-2 rounded-md border border-(--ui-yellow)/20 bg-(--ui-yellow)/10 p-2 text-[11px] text-(--ui-yellow)">
                     <AlertTriangle className="size-3.5 shrink-0" />
                     <span>Governor Notice: {lastTurnReason}</span>
                   </div>
@@ -580,17 +580,17 @@ export function AgentsStudioView() {
                     onChange={e => setGroupInputText(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && handleExecuteTurn(false)}
                     placeholder="Enter engineering directive for swarm..."
-                    className="flex-1 rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-surface) px-3 py-2 text-xs text-(--ui-text-primary) placeholder-(--ui-text-tertiary) focus:border-emerald-500/50 focus:outline-hidden"
+                    className="flex-1 rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-surface) px-3 py-2 text-xs text-(--ui-text-primary) placeholder-(--ui-text-tertiary) focus:border-(--ui-green)/50 focus:outline-hidden"
                   />
                   <button
                     type="button"
                     onClick={() => handleExecuteTurn(false)}
                     disabled={!groupInputText.trim()}
                     className={cn(
-                      'flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white transition-all shadow-xs',
+                      'flex items-center gap-1.5 rounded-lg bg-(--ui-green) px-3 py-2 text-xs font-medium text-white transition-all shadow-xs',
                       !groupInputText.trim()
                         ? 'opacity-40 cursor-not-allowed'
-                        : 'hover:bg-emerald-500 cursor-pointer'
+                        : 'hover:bg-(--ui-green)/90 cursor-pointer'
                     )}
                   >
                     <Play className="size-3.5 fill-current" />
