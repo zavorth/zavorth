@@ -1,5 +1,7 @@
 import { WebAppRuntimeSessionCommandService } from '../../src/services/WebAppRuntimeSessionCommandService';
 import { renderSessionCommandMarkdown } from '../../src/services/WebAppRuntimeSessionCommandMarkdown';
+import type { WebAppRuntimeRouteDeps } from '../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService';
+import type { WebAppRuntimeSessionMutationHelpers } from '../../src/services/WebAppRuntimeSessionMutationService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -76,8 +78,8 @@ function buildCanonicalState(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function buildDeps() {
-  return asPartial({
+function buildDeps(): WebAppRuntimeRouteDeps {
+  return asPartial<WebAppRuntimeRouteDeps>({
     runtime: { webUserId: 'web-user-1' },
     realtime: {
       createSession: jest.fn(() => 'session-created'),
@@ -106,8 +108,8 @@ function buildDeps() {
   });
 }
 
-function buildHelpers(canonicalState = buildCanonicalState()) {
-  return asPartial({
+function buildHelpers(canonicalState = buildCanonicalState()): WebAppRuntimeSessionMutationHelpers {
+  return asPartial<WebAppRuntimeSessionMutationHelpers>({
     buildCanonicalStatePayload: jest.fn(async () => canonicalState),
   });
 }
