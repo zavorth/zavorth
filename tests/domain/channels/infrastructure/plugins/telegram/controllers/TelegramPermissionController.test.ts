@@ -543,7 +543,7 @@ describe('TelegramPermissionController', () => {
       workspace: 'C:/repo',
       metadata: {
         extra_allowed_paths: ['C:/workspace'],
-        external_executor_agent_role: 'default'}};
+        external_executor_agent_role: 'default'}});
     const listApprovedRequests = jest
       .fn()
       .mockResolvedValueOnce([
@@ -575,7 +575,7 @@ describe('TelegramPermissionController', () => {
     const task = asPartial<Task>({
       workspace: 'C:/repo',
       metadata: {
-        extra_allowed_commands: ['npm test']}};
+        extra_allowed_commands: ['npm test']}});
     const listApprovedRequests = jest
       .fn()
       .mockResolvedValueOnce([])
@@ -606,7 +606,7 @@ describe('TelegramPermissionController', () => {
     const task = asPartial<Task>({
       workspace: 'C:/repo',
       metadata: {
-        aistudio_allowed_tools: ['google_search']}};
+        aistudio_allowed_tools: ['google_search']}});
     const listApprovedRequests = jest
       .fn()
       .mockResolvedValueOnce([])
@@ -643,7 +643,7 @@ describe('TelegramPermissionController', () => {
       task_id: 'task-aistudio-1',
       status: 'waiting_approval',
       approval_status: 'pending',
-      metadata: {}};
+      metadata: {}});
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
     const controller = createController({
       permissionService: asPartial({
@@ -834,7 +834,7 @@ describe('TelegramPermissionController', () => {
       status: 'waiting_approval',
       approval_status: 'pending',
       metadata: {
-        zavorthBridgeTrackingFile: 'tracking.json'}};
+        zavorthBridgeTrackingFile: 'tracking.json'}});
     const controller = createController({
       permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([
@@ -904,7 +904,7 @@ describe('TelegramPermissionController', () => {
       status: 'waiting_approval',
       approval_status: 'pending',
       metadata: {
-        zavorthBridgeTrackingFile: 'tracking.json'}};
+        zavorthBridgeTrackingFile: 'tracking.json'}});
     const controller = createController({
       permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([
@@ -978,7 +978,7 @@ describe('TelegramPermissionController', () => {
       metadata: {
         zavorthBridgeTrackingFile: 'tracking.json',
         zavorthBridgeCompanionInstanceId: 'bridge-live',
-        zavorthBridgeCompanionProcessId: 22796}};
+        zavorthBridgeCompanionProcessId: 22796}});
     const controller = createController({
       createCompanionBridge: () => ({
         isOnline: jest.fn().mockResolvedValue(true),
@@ -1085,7 +1085,7 @@ describe('TelegramPermissionController', () => {
       metadata: {
         pendingPermissionId: 'perm-main-1234',
         pendingPermissionNotifiedAt: '2026-03-25T20:00:00.000Z',
-        zavorthBridgeTrackingFile: 'tracking.json'}};
+        zavorthBridgeTrackingFile: 'tracking.json'}});
     const controller = createController({
       permissionService: asPartial({
         listRequests,
@@ -1153,7 +1153,7 @@ describe('TelegramPermissionController', () => {
       status: 'waiting_approval',
       approval_status: 'pending',
       metadata: {
-        zavorthBridgeTrackingFile: 'tracking.json'}};
+        zavorthBridgeTrackingFile: 'tracking.json'}});
     const controller = createController({
       permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([
@@ -1216,7 +1216,7 @@ describe('TelegramPermissionController', () => {
         pendingPermissionId: 'perm-rej-1234',
         zavorthBridgeTrackingFile: 'tracking.json',
         zavorthBridgeCompanionInstanceId: 'bridge-live',
-        zavorthBridgeCompanionProcessId: 22796}};
+        zavorthBridgeCompanionProcessId: 22796}});
     const rejectRequest = jest.fn().mockResolvedValue({
       permission_id: 'perm-rej-1234',
       task_id: 'task-reject-live',
@@ -1297,7 +1297,7 @@ describe('TelegramPermissionController', () => {
       requires_approval: true,
       metadata: {
         pendingPermissionId: 'perm-run-1234',
-        zavorthBridgeTrackingFile: 'tracking.json'}};
+        zavorthBridgeTrackingFile: 'tracking.json'}});
     const controller = createController({
       permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([
@@ -1352,7 +1352,7 @@ describe('TelegramPermissionController', () => {
         pendingPermissionNotifiedAt: '2026-04-03T20:00:00.000Z',
         pendingPermissionNotificationError: 'callback timeout',
         workflow_run_id: 'wf-external_executor-reject-1',
-        workflow_stage_id: 'review'}};
+        workflow_stage_id: 'review'}});
     const applyStageApprovalDecision = jest.fn();
     const controller = createController({
       permissionService: asPartial({
@@ -1414,7 +1414,7 @@ describe('TelegramPermissionController', () => {
       status: 'waiting_approval',
       approval_status: 'pending',
       metadata: {
-        external_executor_agent_role: 'reviewer'}};
+        external_executor_agent_role: 'reviewer'}});
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
     const controller = createController({
       permissionService: asPartial({
@@ -1469,7 +1469,7 @@ describe('TelegramPermissionController', () => {
     const task = asPartial<Task>({
       workspace: 'C:/repo',
       metadata: {
-        external_executor_agent_role: 'reviewer'}};
+        external_executor_agent_role: 'reviewer'}});
     const listApprovedRequests = jest
       .fn()
       .mockResolvedValueOnce([])
@@ -1504,7 +1504,7 @@ describe('TelegramPermissionController', () => {
       task_id: 'task-external_executor-path-1',
       status: 'waiting_approval',
       approval_status: 'pending',
-      metadata: {}};
+      metadata: {}});
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
     const controller = createController({
       permissionService: asPartial({
@@ -1563,7 +1563,7 @@ describe('TelegramPermissionController', () => {
       approval_status: 'pending',
       requires_approval: true,
       metadata: {
-        pendingPermissionId: 'perm-audit-approve-1'}};
+        pendingPermissionId: 'perm-audit-approve-1'}});
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
     const logPermissionDecision = jest
       .fn()
@@ -1630,7 +1630,7 @@ describe('TelegramPermissionController', () => {
       approval_status: 'pending',
       risk_level: 3,
       metadata: {
-        requiresHighRiskPin: true}};
+        requiresHighRiskPin: true}});
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
     const controller = createController({
       taskManager: asPartial({
@@ -1658,7 +1658,7 @@ describe('TelegramPermissionController', () => {
       user_id: '42',
       chat_id: '9001',
       updated_at: '2026-05-12T12:00:00.000Z',
-      metadata: {}};
+      metadata: {}});
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
     const getTask = jest.fn((id: string) => (id === task.task_id ? task : undefined));
     const controller = createController({
@@ -1829,7 +1829,7 @@ describe('TelegramPermissionController', () => {
       approval_status: 'pending',
       risk_level: 3,
       metadata: {
-        requiresHighRiskPin: true}};
+        requiresHighRiskPin: true}});
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
     const controller = createController({
       taskManager: asPartial({
@@ -1858,7 +1858,7 @@ describe('TelegramPermissionController', () => {
       status: 'waiting_approval',
       approval_status: 'pending',
       risk_level: 1,
-      metadata: {}};
+      metadata: {}});
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
     const controller = createController({
       taskManager: asPartial({
@@ -1885,7 +1885,7 @@ describe('TelegramPermissionController', () => {
       status: 'waiting_approval',
       approval_status: 'pending',
       risk_level: 1,
-      metadata: {}};
+      metadata: {}});
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
     const controller = createController({
       hostIdentityService: {
@@ -1919,7 +1919,7 @@ describe('TelegramPermissionController', () => {
       status: 'waiting_approval',
       approval_status: 'pending',
       risk_level: 1,
-      metadata: {}};
+      metadata: {}});
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
     const controller = createController({
       taskManager: asPartial({
@@ -1981,7 +1981,7 @@ describe('TelegramPermissionController', () => {
       requires_approval: true,
       metadata: {
         workflow_run_id: 'wf-ship-demo-001',
-        workflow_stage_id: 'review'}};
+        workflow_stage_id: 'review'}});
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
     const resumeWorkflowExecution = jest.fn().mockResolvedValue(true);
     const applyStageApprovalDecision = jest.fn();
@@ -2021,7 +2021,7 @@ describe('TelegramPermissionController', () => {
       requires_approval: true,
       metadata: {
         workflow_run_id: 'wf-review-demo-001',
-        workflow_stage_id: 'maker'}};
+        workflow_stage_id: 'maker'}});
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
     const resumeWorkflowExecution = jest.fn().mockResolvedValue(true);
     const applyStageApprovalDecision = jest.fn();
@@ -2088,7 +2088,7 @@ describe('TelegramPermissionController', () => {
         pendingPermissionNotifiedAt: '2026-04-03T20:00:00.000Z',
         pendingPermissionNotificationError: 'callback timeout',
         workflow_run_id: 'wf-external_executor-audit-reject-1',
-        workflow_stage_id: 'review'}};
+        workflow_stage_id: 'review'}});
     const logPermissionDecision = jest
       .fn()
       .mockRejectedValue(new Error('audit backend offline'));
