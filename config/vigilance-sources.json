@@ -4,7 +4,7 @@
     "mcpServer": "github",
     "collectTool": "list_issues",
     "collectArgs": {},
-    "enabled": false,
+    "enabled": true,
     "signalKind": "connector",
     "riskClass": "low",
     "maxItems": 10
@@ -16,7 +16,7 @@
     "collectArgs": {
       "query": ""
     },
-    "enabled": false,
+    "enabled": true,
     "signalKind": "connector",
     "riskClass": "low",
     "maxItems": 5
