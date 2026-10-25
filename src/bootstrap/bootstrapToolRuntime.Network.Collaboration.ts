@@ -5,6 +5,7 @@ import { MultiBackendTerminalTool } from '../tools/MultiBackendTerminalTool.js';
 import { EmailTool } from '../tools/EmailTool.js';
 import { CalendarTool } from '../tools/CalendarTool.js';
 import { DatabaseQueryTool } from '../tools/DatabaseQueryTool.js';
+import { DesignExportUploadTool } from '../tools/DesignExportUploadTool.js';
 
 export function registerNetworkCollaborationTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new NodeMeshTool());
@@ -13,4 +14,5 @@ export function registerNetworkCollaborationTools(toolRegistry: ToolRegistry): v
   toolRegistry.register(new EmailTool());
   toolRegistry.register(new CalendarTool());
   toolRegistry.register(new DatabaseQueryTool());
+  toolRegistry.register(new DesignExportUploadTool());
 }
