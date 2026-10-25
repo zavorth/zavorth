@@ -9,6 +9,7 @@ import {
   registerBootstrapFoundationServices,
   resolveBootstrapFoundationFromContainer,
 } from './bootstrapFoundationComposition.js';
+import { attachCompanionToScheduler, registerCompanionServices } from './companionComposition.js';
 import { composeSurfaceRuntime, registerShutdownHandlers, startChannelGateways, startZavorthControlSurface, startRuntimeWatchers } from './bootstrapSurface.js';
 import { createBootstrapSupervisor, printBootstrapBanner, runInitialRuntimeMaintenance } from './bootstrapSupervisor.js';
 
@@ -40,6 +41,9 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
       runtimeLogMaintenanceService,
     );
   registerBootstrapFoundationServices(foundation);
+  // The always-on companion registers its services right after the
+  // foundation: vigilance, board, coordinator, brief (all lazy tokens).
+  registerCompanionServices();
 
   composeOperatorSurface({
     logRepo: foundation.logRepo,
@@ -53,6 +57,10 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
   const runtimeServices = await startRemoteRuntimeServices(foundation, supervisor);
   const surfaceRuntime = composeSurfaceRuntime(foundation, botGateway);
   await startRuntimeWatchers(foundation, surfaceRuntime);
+  // The companion attaches its scheduler cycles (vigilance/brief), its
+  // vigilance sources (curated + born-vigilant synthesis) and the ask
+  // notifier once the surface runtime exists - never before the bus.
+  attachCompanionToScheduler();
 
   if (supervisor.supervisedIpcEnabled) {
     foundation.logRepo.log(
