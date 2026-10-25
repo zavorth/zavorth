@@ -6,7 +6,8 @@ import { Task } from '../../../../../../contracts/TaskContract.js';
 import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
 import { ZavorthBridgeCliAdapter } from '../../../../../../agents/ZavorthBridgeCliAdapter.js';
 import { CodexCliAdapter } from '../../../../../../agents/CodexCliAdapter.js';
-import { ExternalExecutor } from '../../../../../../execution/ExternalExecutor.js';
+import { ExternalAgentGatewayExecutorAdapter } from '../../../../../../domain/execution/infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';
+import { resolveExternalAgentGateway } from '../../../../../../domain/execution/infrastructure/executors/resolveExternalAgentGateway.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { logger } from '../../../../../../logger.js';
 import {
@@ -82,7 +83,15 @@ export class TelegramExecutionDirectService {
       };
     }
 
-    const executor = new ExternalExecutor();
+    const agentGateway = resolveExternalAgentGateway();
+    if (!agentGateway) {
+      throw new Error('External agent gateway is not available for direct execution.');
+    }
+    const executor = new ExternalAgentGatewayExecutorAdapter({
+      profileId: 'external-executor',
+      gateway: agentGateway,
+      executorName: 'external_executor',
+    });
     const available = await executor.isAvailable();
     if (!available) {
       return {

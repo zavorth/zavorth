@@ -2,10 +2,8 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import {
-  EXTERNAL_EXECUTOR_ID,
-  ExternalExecutor,
-} from '../execution/ExternalExecutor.js';
+import type { IExecutor } from '../contracts/IExecutor.js';
+const EXTERNAL_EXECUTOR_ID = 'external_executor';
 import type {
   IntegrationManifest,
   IntegrationProbeSnapshot,
@@ -26,7 +24,7 @@ type IntegrationProbeRuntime = {
   fetchImpl?: ProbeFetch;
   registryService?: IntegrationRegistryService;
   sidecarStatusService?: Pick<SidecarStatusService, 'readSummary'>;
-  externalExecutor?: Pick<ExternalExecutor, 'isAvailable'>;
+  externalExecutor?: Pick<IExecutor, 'isAvailable'>;
   [key: string]: unknown;
   channelProviderDoctorService?: Pick<ChannelProviderDoctorService, 'run'>;
   integrationConnectorMeshService?: Pick<IntegrationConnectorMeshService, 'doctor'>;
@@ -54,7 +52,7 @@ export class IntegrationProbeService {
   private readonly fetchImpl: ProbeFetch;
   private readonly registryService: IntegrationRegistryService;
   private readonly sidecarStatusService: Pick<SidecarStatusService, 'readSummary'>;
-  private readonly externalExecutor: Pick<ExternalExecutor, 'isAvailable'>;
+  private readonly externalExecutor: Pick<IExecutor, 'isAvailable'>;
   private readonly channelProviderDoctorService: Pick<ChannelProviderDoctorService, 'run'>;
   private readonly integrationConnectorMeshService: Pick<IntegrationConnectorMeshService, 'doctor'>;
   private readonly stateFile: string;
@@ -66,12 +64,12 @@ export class IntegrationProbeService {
     this.registryService = runtime.registryService || new IntegrationRegistryService();
     this.sidecarStatusService = runtime.sidecarStatusService || new SidecarStatusService();
     const legacyRuntimeExecutor = runtime[this.legacyRuntimeKey('Executor')] as
-      | Pick<ExternalExecutor, 'isAvailable'>
+      | Pick<IExecutor, 'isAvailable'>
       | undefined;
     const externalExecutorExecutor = runtime.externalExecutorExecutor as
-      | Pick<ExternalExecutor, 'isAvailable'>
+      | Pick<IExecutor, 'isAvailable'>
       | undefined;
-    this.externalExecutor = runtime.externalExecutor || externalExecutorExecutor || legacyRuntimeExecutor || new ExternalExecutor();
+    this.externalExecutor = runtime.externalExecutor || externalExecutorExecutor || legacyRuntimeExecutor || ({ isAvailable: async () => false } satisfies Pick<IExecutor, 'isAvailable'>);
     this.channelProviderDoctorService = runtime.channelProviderDoctorService || new ChannelProviderDoctorService();
     this.stateFile = runtime.stateFile || config.integrationHubProbeStateFile;
     this.timeoutMs = runtime.timeoutMs || config.integrationHubProbeTimeoutMs;

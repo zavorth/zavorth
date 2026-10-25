@@ -121,4 +121,17 @@ export const DEFAULT_EXTERNAL_AGENT_PROFILES: readonly ZavorthExternalAgentRegis
     envAllowlist: ['GEMINI_API_KEY'],
     isolation: 'local-supervised',
   }),
+  profile({
+    id: 'external-executor',
+    label: 'External Executor (Generic CLI)',
+    adapter: 'cli',
+    command: process.env.EXTERNAL_EXECUTOR_CLI_PATH || 'external-executor',
+    args: [],
+    promptMode: 'arg',
+    allowedCapabilities: ['text-generation', 'code-generation', 'file-editing'],
+    enableLive: true,
+    allowRemoteNetwork: false,
+    envAllowlist: [],
+    isolation: 'local-supervised',
+  }),
 ];

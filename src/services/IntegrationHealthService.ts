@@ -15,8 +15,8 @@ import { IntegrationProbeService } from './IntegrationProbeService.js';
 import { getChannelSetupGuidanceRegistry } from '../domain/channels/application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import { SidecarStatusService } from './SidecarStatusService.js';
-import {
-  EXTERNAL_EXECUTOR_ID,} from '../execution/ExternalExecutor.js';
+
+const EXTERNAL_EXECUTOR_ID = 'external_executor';
 
 type HealthRuntime = {
   now?: () => Date;
