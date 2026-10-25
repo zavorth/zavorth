@@ -354,6 +354,16 @@ export async function handleGatewayControlSocketMessage(input: {
       return;
     }
 
+    if (method === 'design.formats') {
+      if (typeof input.deps.listDesignExportFormats !== 'function') {
+        input.sendError(requestId, 'design_formats_unavailable', 'design.formats is not available on this control socket.');
+        return;
+      }
+      const payload = await input.deps.listDesignExportFormats();
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
     if (method === 'design.connections') {
       if (typeof input.deps.listDesignConnections !== 'function') {
         input.sendError(requestId, 'design_connections_unavailable', 'design.connections is not available on this control socket.');

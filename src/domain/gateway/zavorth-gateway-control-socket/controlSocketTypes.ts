@@ -248,6 +248,12 @@ export type GatewayControlSocketDeps = {
    */
   renderDesignExport?: (input: RenderDesignExportParams) => Promise<Record<string, unknown>>;
   /**
+   * Answers the export chain's live format list (format, label, description)
+   * so a surface renders its menu from the registry instead of a local copy.
+   * Optional per composition; missing dep replies with a typed error.
+   */
+  listDesignExportFormats?: () => Promise<Record<string, unknown>>;
+  /**
    * Lists every cataloged design connection with its live connected state,
    * for the connection cards. Optional per composition.
    */

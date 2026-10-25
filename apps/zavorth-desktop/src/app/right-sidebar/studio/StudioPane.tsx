@@ -16,9 +16,10 @@ import { useI18n } from '@/i18n'
 import {
   captureIframePreview,
   decodeDesignExportPayload,
+  decodeStudioDesignExportFormats,
   downloadDesignExportBlob,
   htmlToExportText,
-  STUDIO_DESIGN_EXPORT_FORMATS,
+  type StudioDesignExportFormat,
   type StudioDesignExportPayload
 } from './studioDesignExport'
 import { cn } from '@/lib/utils'
@@ -225,6 +226,35 @@ export function StudioPane() {
   const { requestGateway } = useGatewayRequest()
   const { t } = useI18n()
   const [isExporting, setIsExporting] = useState(false)
+  const [exportFormats, setExportFormats] = useState<readonly StudioDesignExportFormat[]>([])
+
+  // The menu asks the chain which formats exist (`design.formats`): the
+  // registry is the single truth - the same live list the web studio serves -
+  // so a renderer registered on the server appears here with no client
+  // change. A failed ask leaves the menu empty and names the cause on the
+  // notice line; no format is ever invented locally.
+  useEffect(() => {
+    let cancelled = false
+    requestGateway<unknown>('design.formats', {})
+      .then(payload => {
+        if (cancelled) return
+        const decoded = decodeStudioDesignExportFormats(payload)
+        if (decoded.ok) {
+          setExportFormats(decoded.formats)
+        } else {
+          setLastEditNotice(decoded.issues.join(' '))
+          setTimeout(() => setLastEditNotice(null), 5000)
+        }
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setLastEditNotice(error instanceof Error ? error.message : String(error))
+        setTimeout(() => setLastEditNotice(null), 5000)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [requestGateway])
 
   // The design export chain over the control socket: the same registry the
   // studio panel and the agent tool consume renders the item, and the
@@ -323,7 +353,7 @@ export function StudioPane() {
                 variant="ghost"
                 size="icon"
                 className="size-6"
-                disabled={isExporting}
+                disabled={isExporting || exportFormats.length === 0}
                 aria-label={t('studio.exportHint')}
                 title={t('studio.exportHint')}
               >
@@ -331,7 +361,7 @@ export function StudioPane() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {STUDIO_DESIGN_EXPORT_FORMATS.map(entry => (
+              {exportFormats.map(entry => (
                 <DropdownMenuItem
                   key={entry.format}
                   disabled={isExporting}
@@ -339,7 +369,7 @@ export function StudioPane() {
                     void handleExportDesign(entry.format)
                   }}
                 >
-                  {t(entry.labelKey)}
+                  {entry.labelKey ? t(entry.labelKey) : (entry.label ?? entry.format)}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>

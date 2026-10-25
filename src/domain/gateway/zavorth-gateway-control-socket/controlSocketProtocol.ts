@@ -38,6 +38,7 @@ export const GATEWAY_CONTROL_SOCKET_METHODS = [
   'capability.disable',
   'command.exec',
   'design.export',
+  'design.formats',
   'design.connections',
   'design.connect',
   'design.disconnect',

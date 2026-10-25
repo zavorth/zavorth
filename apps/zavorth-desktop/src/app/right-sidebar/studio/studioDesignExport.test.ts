@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   decodeDesignExportPayload,
+  decodeStudioDesignExportFormats,
   downloadDesignExportBlob,
-  htmlToExportText,
-  STUDIO_DESIGN_EXPORT_FORMATS
+  htmlToExportText
 } from './studioDesignExport'
 
 describe('htmlToExportText', () => {
@@ -30,12 +30,30 @@ describe('htmlToExportText', () => {
   })
 })
 
-describe('STUDIO_DESIGN_EXPORT_FORMATS', () => {
-  it('offers every well-known chain format with a catalog label', () => {
-    expect(STUDIO_DESIGN_EXPORT_FORMATS.map(entry => entry.format)).toEqual(['pdf', 'pptx', 'google-slides', 'canva', 'zip'])
-    for (const entry of STUDIO_DESIGN_EXPORT_FORMATS) {
-      expect(entry.labelKey).toMatch(/^studio\.exportFormat/)
-    }
+const issuesOf = (decoded: ReturnType<typeof decodeStudioDesignExportFormats>) => (decoded.ok ? [] : decoded.issues)
+
+describe('decodeStudioDesignExportFormats', () => {
+  it('decodes the registry answer, localizing known ids and keeping server labels for new ones', () => {
+    const decoded = decodeStudioDesignExportFormats({
+      formats: [
+        { format: 'pdf', label: 'PDF document', description: 'Paginated document.' },
+        { format: 'sparkol', label: 'Video export', description: 'A renderer this surface has never seen.' }
+      ]
+    })
+
+    expect(decoded.ok).toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.formats).toEqual([
+      { format: 'pdf', label: 'PDF document', labelKey: 'studio.exportFormatPdf' },
+      { format: 'sparkol', label: 'Video export', labelKey: null }
+    ])
+  })
+
+  it('refuses malformed or empty answers by name', () => {
+    expect(issuesOf(decodeStudioDesignExportFormats(null))).toHaveLength(1)
+    expect(issuesOf(decodeStudioDesignExportFormats({}))).toHaveLength(1)
+    expect(issuesOf(decodeStudioDesignExportFormats({ formats: [] }))).toHaveLength(1)
+    expect(issuesOf(decodeStudioDesignExportFormats({ formats: [{ label: 'no id' }] }))).toHaveLength(1)
   })
 })
 

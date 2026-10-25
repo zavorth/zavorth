@@ -5,27 +5,76 @@
  * served by the gateway over the `design.export` control-socket method)
  * renders the item into PDF, a branded deck, import-ready bundles or a ZIP.
  * This module owns the pure parts so they are tested without React or a
- * gateway: the item's HTML becomes its text content, the well-known formats
- * the menu offers, and the socket payload becomes a downloadable file.
+ * gateway: the item's HTML becomes its text content, the `design.formats`
+ * answer becomes the menu's formats, and the socket payload becomes a
+ * downloadable file.
  *
- * The format ids mirror DESIGN_EXPORT_FORMAT_* in the chain's contract
- * (src/contracts/design/DesignExportContract.ts). Render itself resolves
- * through the registry server-side: a format id that is not registered there
- * comes back as a named failure, never as an empty download.
+ * The format LIST is never hardcoded here - the registry answers it live,
+ * the same list the web studio serves. Well-known ids keep their catalog
+ * translation keys; a format new to this surface shows its server label.
+ * Render itself resolves through the registry server-side: a format id
+ * that is not registered there comes back as a named failure, never as an
+ * empty download.
  */
 
 export interface StudioDesignExportFormat {
   readonly format: string
-  readonly labelKey: string
+  readonly label: string | null
+  readonly labelKey: string | null
 }
 
-export const STUDIO_DESIGN_EXPORT_FORMATS: readonly StudioDesignExportFormat[] = [
-  { format: 'pdf', labelKey: 'studio.exportFormatPdf' },
-  { format: 'pptx', labelKey: 'studio.exportFormatPptx' },
-  { format: 'google-slides', labelKey: 'studio.exportFormatGoogleSlides' },
-  { format: 'canva', labelKey: 'studio.exportFormatCanva' },
-  { format: 'zip', labelKey: 'studio.exportFormatZip' }
-]
+export type StudioDesignExportFormatsResolution =
+  | { ok: true; formats: readonly StudioDesignExportFormat[] }
+  | { ok: false; issues: string[] }
+
+/**
+ * The translation keys the desktop catalogs already carry for the chain's
+ * well-known formats. This map only localizes ids the catalogs know - the
+ * list itself always comes from the registry, never from here.
+ */
+const KNOWN_FORMAT_LABEL_KEYS: Record<string, string> = {
+  pdf: 'studio.exportFormatPdf',
+  pptx: 'studio.exportFormatPptx',
+  'google-slides': 'studio.exportFormatGoogleSlides',
+  canva: 'studio.exportFormatCanva',
+  zip: 'studio.exportFormatZip'
+}
+
+/** The `design.formats` answer becomes the menu's formats, or a named failure. */
+export function decodeStudioDesignExportFormats(payload: unknown): StudioDesignExportFormatsResolution {
+  if (typeof payload !== 'object' || payload === null) {
+    return { ok: false, issues: ['The format list answer is not an object.'] }
+  }
+  const candidate = (payload as Record<string, unknown>).formats
+  if (!Array.isArray(candidate)) {
+    return { ok: false, issues: ['The format list answer carries no formats array.'] }
+  }
+  const formats: StudioDesignExportFormat[] = []
+  const issues: string[] = []
+  for (const entry of candidate) {
+    if (typeof entry !== 'object' || entry === null) {
+      issues.push('A format entry is not an object.')
+      continue
+    }
+    const record = entry as Record<string, unknown>
+    if (typeof record.format !== 'string' || record.format.length === 0) {
+      issues.push('A format entry carries no format id.')
+      continue
+    }
+    formats.push({
+      format: record.format,
+      label: typeof record.label === 'string' && record.label ? record.label : null,
+      labelKey: KNOWN_FORMAT_LABEL_KEYS[record.format] ?? null
+    })
+  }
+  if (issues.length > 0) {
+    return { ok: false, issues }
+  }
+  if (formats.length === 0) {
+    return { ok: false, issues: ['The format list answer is empty.'] }
+  }
+  return { ok: true, formats }
+}
 
 /** Decodes the common HTML entities. Built by composition because the bare
  * ampersand in entity literals fights with source escaping at write time. */

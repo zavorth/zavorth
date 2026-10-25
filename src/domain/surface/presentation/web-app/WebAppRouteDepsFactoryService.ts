@@ -547,6 +547,7 @@ export class WebAppRouteDepsFactoryService {
         markdownText?: string | null;
         snapshotDataUrl?: string | null;
       }) => this.renderDesignExport(input),
+      listDesignExportFormats: async () => this.listDesignExportFormats(),
       listDesignConnections: async () => ({ connections: this.designConnectors().list() }),
       connectDesignExport: async (input: { service: string; token: string }) => {
         const result = this.designConnectors().connect(input.service, input.token);
@@ -632,6 +633,23 @@ export class WebAppRouteDepsFactoryService {
     } catch (error: unknown) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) };
     }
+  }
+
+  /**
+   * Bridge for the `design.formats` socket method: the chain's live format
+   * list, the same registry `design.export` renders through - a surface's
+   * menu is the registry's truth, so a renderer registered on the server
+   * appears in every menu with no client change.
+   */
+  private async listDesignExportFormats(): Promise<Record<string, unknown>> {
+    const registry = createDefaultDesignExportRendererRegistry();
+    return {
+      formats: registry.list().map((renderer) => ({
+        format: renderer.format,
+        label: renderer.label,
+        description: renderer.description,
+      })),
+    };
   }
 
   /**
