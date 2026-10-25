@@ -143,8 +143,11 @@ describe('Plan 111 Surface controls ZavorthControl assimilation', () => {
           }),
           expect.objectContaining({
             role: 'assistant',
-            // The capability-scope gate is the bridge reply surfaced for gated bridged runs.
-            text: expect.stringContaining('Capability Negotiation'),
+            // The scope was approved before projecting, so the surfaced reply
+            // is the Zavorth-owned execution result — this fixture's own
+            // replyText — proving the bridge projects real answers, not the
+            // gate prompt.
+            text: expect.stringContaining('Evento bridged visivel no ZavorthControl.'),
           }),
         ]),
       }),
