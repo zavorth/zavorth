@@ -12,6 +12,10 @@ import {
   type SlashCommandItem,
 } from './ZavorthControlSlashPopover.js';
 import {
+  predictCompletion,
+  calculateAdaptiveDelay,
+} from '../lib/predictiveSuggestions.js';
+import {
   IconBolt,
   IconTarget,
   IconTools,
@@ -187,7 +191,7 @@ export function ZavorthControlChatComposer({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Ghost text predictor based on active prompt with configurable debounce delay
+  // Ghost text predictor based on active prompt with dynamic adaptive delay and multilingual intent recognition
   useEffect(() => {
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
@@ -198,28 +202,27 @@ export function ZavorthControlChatComposer({
       return;
     }
 
-    debounceTimerRef.current = setTimeout(() => {
-      const lower = activePrompt.toLowerCase().trim();
-      let predicted = '';
-      if (lower === 'review') {
-        predicted = ' latest code changes and verify anti-regression bounds';
-      } else if (lower === 'test') {
-        predicted = ' all test suites and ensure verification passes';
-      } else if (lower === 'export') {
-        predicted = ' bot persona bundle to .zavorth-bot.json';
-      } else if (lower === 'import') {
-        predicted = ' bot persona and configure execution isolation';
-      } else if (lower === 'fix') {
-        predicted = ' UI layout issues and token misalignment';
-      } else if (lower === 'explain') {
-        predicted = ' architecture contracts and domain boundaries';
-      } else if (lower === 'refactor') {
-        predicted = ' code cleanly preserving all existing functionality';
-      } else if (lower === 'create' || lower === 'forge') {
-        predicted = ' a new sovereign bot specialist for this repository';
+    // Check user preference for trigger delay (defaults to dynamic 'auto')
+    let preferenceSetting = 'auto';
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const enabled = localStorage.getItem('zavorth.suggestions.enabled');
+        if (enabled === 'false') {
+          setGhostSuggestion('');
+          return;
+        }
+        preferenceSetting = localStorage.getItem('zavorth.suggestions.trigger_delay_ms') || 'auto';
       }
-      setGhostSuggestion(predicted);
-    }, 300);
+    } catch {
+      // Storage unavailable, proceed with auto
+    }
+
+    const delayMs = calculateAdaptiveDelay(activePrompt, undefined, preferenceSetting);
+
+    debounceTimerRef.current = setTimeout(() => {
+      const pred = predictCompletion(activePrompt);
+      setGhostSuggestion(pred ? pred.suggestion : '');
+    }, delayMs);
 
     return () => {
       if (debounceTimerRef.current) {

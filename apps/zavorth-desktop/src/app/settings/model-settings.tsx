@@ -250,9 +250,9 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
   })
   const [suggestionsDelay, setSuggestionsDelay] = useState(() => {
     try {
-      return localStorage.getItem('zavorth.suggestions.trigger_delay_ms') || '300'
+      return localStorage.getItem('zavorth.suggestions.trigger_delay_ms') || 'auto'
     } catch {
-      return '300'
+      return 'auto'
     }
   })
 
@@ -1223,8 +1223,9 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="auto">Adaptive · Dynamic Cadence (Recommended)</SelectItem>
                   <SelectItem value="150">150ms · Rapid (Fast typists)</SelectItem>
-                  <SelectItem value="300">300ms · Balanced (Default)</SelectItem>
+                  <SelectItem value="300">300ms · Balanced</SelectItem>
                   <SelectItem value="500">500ms · Relaxed (Patient)</SelectItem>
                   <SelectItem value="1000">1000ms · Deliberate</SelectItem>
                 </SelectContent>

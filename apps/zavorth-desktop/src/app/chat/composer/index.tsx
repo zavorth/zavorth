@@ -11,6 +11,7 @@ import { OnboardingStart } from '@/components/onboarding-chat/start'
 import { Button } from '@/components/ui/button'
 import { Slot as ContribSlot } from '@/contrib/react/slot'
 import { useI18n } from '@/i18n'
+import { predictCompletion } from '@/lib/predictive-suggestions'
 import { chatMessageText } from '@/lib/chat-messages'
 import { PR_COMMENT_URL_RE } from '@/lib/chat-runtime'
 import { sanitizeComposerInput } from '@/lib/composer-input-sanitize'
@@ -245,7 +246,7 @@ export function ChatBar({
   const slash = useSlashCompletions({ activeSkin: themeName, gateway: gateway ?? null, skinThemes: availableThemes })
   const emoji = useEmojiCompletions()
 
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const gatewayState = useStore($gatewayState)
   const reconnecting = gatewayState !== 'open'
   const inputDisabled = shouldDisableComposerInput(disabled, gatewayState)
@@ -844,6 +845,28 @@ export function ChatBar({
       if (commitTypedSlashDirective()) {
         event.preventDefault()
         triggerKeyConsumedRef.current = true
+
+        return
+      }
+    }
+
+    // Tab-to-complete predictive ghost suggestion or active starter placeholder
+    if (event.key === 'Tab' && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey && !trigger) {
+      const currentText = (editorRef.current?.textContent ?? '').trim()
+      if (currentText) {
+        const pred = predictCompletion(currentText, locale)
+        if (pred?.suggestion) {
+          event.preventDefault()
+          const suffix = currentText.endsWith(' ') ? pred.suggestion.trimStart() : pred.suggestion
+          insertText(suffix)
+          triggerHaptic('selection')
+
+          return
+        }
+      } else if (placeholder && !disabled && !reconnecting) {
+        event.preventDefault()
+        setComposerText(placeholder)
+        triggerHaptic('selection')
 
         return
       }

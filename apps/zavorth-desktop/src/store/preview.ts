@@ -31,8 +31,9 @@ export interface PreviewTarget {
   /** `artifact` targets have nothing behind them on disk or on the network —
    * `url` is an id into the artifact registry, which owns the content. They
    * are what lets the rail preview generated HTML the workspace never saw. */
-  kind: 'artifact' | 'file' | 'url' | 'bot'
+  kind: 'artifact' | 'file' | 'url' | 'bot' | 'widget'
   botId?: string
+  widgetId?: string
   label: string
   large?: boolean
   language?: string
@@ -402,6 +403,16 @@ export function openBotPreview(botId: string, label: string) {
     source: 'manual',
     url: `bot://${botId}`,
     botId
+  })
+}
+
+/** Open tokenomics telemetry in the right preview rail. */
+export function openTokenomicsPreview(sessionId?: string) {
+  openPreview({
+    kind: 'artifact',
+    label: 'Tokenomics',
+    source: 'telemetry',
+    url: `telemetry://tokenomics${sessionId ? `?session=${sessionId}` : ''}`
   })
 }
 
