@@ -1,8 +1,8 @@
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { EnvFileService } from '../../../services/EnvFileService.js';
 import { config, getModelForProvider } from '../../../config/index.js';
-import { ProviderFactory } from '../../../providers/ProviderFactory.js';
+import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import { ProviderOnboardingService } from '../../../domain/providers/catalog/ProviderOnboardingService.js';
 import type { ProviderCompatibilityKind } from '../../../domain/providers/catalog/ProviderCompatibilityClassifier.js';
 import { TaskRouteService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteService.js';

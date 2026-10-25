@@ -3,7 +3,7 @@ import type {
   ZavorthSubagentRuntimeSnapshot,
 } from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
 import type { ZavorthSubagentAutoInvocationTelemetry } from '../contracts/runtime/ZavorthSubagentAutoInvocationContract.js';
-import type { ToolDefinition } from '../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ZavorthSubagentRuntimeService, type ZavorthSubagentRuntimeCommandInput } from '../domain/execution/agents/ZavorthSubagentRuntimeService.js';
 
 export type ZavorthSubagentInvocationSource = 'task' | 'channel' | 'cron' | 'skill' | 'plugin' | 'internal';

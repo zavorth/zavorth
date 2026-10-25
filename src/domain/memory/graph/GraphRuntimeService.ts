@@ -8,7 +8,7 @@ import {
   buildSupervisorGraph,
   type SupervisorGraphResult,
 } from '../../orchestrator/graph/SupervisorGraph.js';
-import type { ChatMessage, ToolDefinition } from '../../providers/ILlmProvider.js';
+import type { ChatMessage, ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ExecutionIntentClassifierService } from '../ExecutionIntentClassifierService.js';
 import type { LlmRunOptions, LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { ProviderStrategyService } from '../ProviderStrategyService.js';

@@ -1,6 +1,6 @@
 
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
+import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { PLATFORM_KEYS } from '../../../contracts/core/PlatformContract.js';
 import { getChannelFeatureProfile } from '../../channels/domain/ChannelFeatureProfile.js';
 import { logger } from '../../../logger.js';

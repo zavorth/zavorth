@@ -1,4 +1,4 @@
-import type { ToolDefinition } from '../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { ToolExecutor } from '../../domain/execution/infrastructure/executors/ToolExecutor.js';
 import type { ToolRegistry } from '../../tools/ToolRegistry.js';
 import type { OperatorContinuityEnvelope } from '../../runtime/operator/OperatorContinuityEnvelope.js';

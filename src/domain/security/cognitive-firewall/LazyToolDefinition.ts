@@ -8,7 +8,7 @@
  * Full parameters are resolved only when the LLM actually calls the tool.
  */
 
-import type { ToolDefinition, CompactToolDefinition } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition, CompactToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 const MAX_SHORT_DESCRIPTION_LENGTH = 80;
 

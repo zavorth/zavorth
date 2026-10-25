@@ -3,7 +3,7 @@ import { config } from '../../../config/index.js';
 import { getProviderSettings } from '../../../config/sections/providerConfig.js';
 import { Plan } from '../../../contracts/PlanContract.js';
 import { Task } from '../../../contracts/TaskContract.js';
-import { ProviderFactory } from '../../../providers/ProviderFactory.js';
+import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import {
   ExecutionIntentClassifierService,
   type ExecutionIntentClassification,

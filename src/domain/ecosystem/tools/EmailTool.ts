@@ -1,6 +1,6 @@
 
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import net from 'net';
 import tls from 'tls';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';

@@ -5,7 +5,7 @@
  */
 
 import { BaseTool } from '../tools/BaseTool.js';
-import type { ToolDefinition, ToolParameter } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition, ToolParameter } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { definePlugin } from './api.js';
 import type { ZavorthPlugin } from './types.js';
 import type { PluginManifest } from './manifest.js';

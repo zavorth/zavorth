@@ -3,7 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
+import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { getModelForProvider } from '../../../config/index.js';
@@ -15,7 +15,7 @@ import {
   VOICE_TTS_BACKENDS,
   type VoiceSttBackend,
   type VoiceTtsBackend,
-} from '../../../providers/ids.js';
+} from '../../../domain/providers/infrastructure/adapters/ids.ts';
 
 const MAX_GEMINI_AUDIO_BASE64_BYTES = 4 * 1024 * 1024;
 

@@ -1,4 +1,4 @@
-import type { ToolCall } from '../../../../../providers/ILlmProvider.js';
+import type { ToolCall } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
 import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';

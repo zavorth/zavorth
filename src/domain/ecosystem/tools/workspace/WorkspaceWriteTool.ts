@@ -1,4 +1,4 @@
-import type { ToolDefinition } from '../../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { BaseTool } from '../BaseTool.js';
 import { CreateFileTool } from '../CreateFileTool.js';
 import { executionContextScope } from '../../../../runtime/context/ExecutionContextScope.js';

@@ -14,7 +14,7 @@ import {
   estimateGeminiTtsCostUsd,
   EchoVoiceTelemetryService,
 } from '../domain/observability/infrastructure/EchoVoiceTelemetryService.js';
-import { GeminiVoiceService } from '../providers/GeminiVoiceService.js';
+import { GeminiVoiceService } from '../domain/providers/infrastructure/adapters/GeminiVoiceService.ts';
 import {
   CapabilityUnavailableError,
   isCapabilityUnavailableError,

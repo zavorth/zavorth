@@ -9,7 +9,7 @@ import type {
 } from '../../contracts/search/SemanticIntentContract.js';
 import { StructuralIntentClassifier } from './StructuralIntentClassifier.js';
 import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import type { ChatMessage } from '../../providers/ILlmProvider.js';
+import type { ChatMessage } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { logger } from '../../logger.js';
 

@@ -1,4 +1,4 @@
-import type { ToolDefinition } from '../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../WorkspaceTaskKind.js';
 import type { GraphExecutionProfile, GraphRuntimeDecisionTrace } from './GraphRuntimeTypes.js';
 import {

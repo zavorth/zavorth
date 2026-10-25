@@ -20,7 +20,7 @@
  */
 
 import { BaseTool } from '../../tools/BaseTool.js';
-import type { ToolDefinition } from '../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { AgentToolSecurityDefinition } from '../../security/AgentSecurityPolicyEngine.js';
 import type { ToolRegistry } from '../../tools/ToolRegistry.js';
 import type { SelfModificationCommandService } from '../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';

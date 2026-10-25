@@ -4,7 +4,7 @@ import { yamlFirst } from '../../../config/yamlPrecedence.js';
 import path from 'node:path';
 import * as os from 'os';
 import { config } from '../../../config/index.js';
-import type { ChatMessage, ILlmProvider, ToolDefinition } from '../../../providers/ILlmProvider.js';
+import type { ChatMessage, ILlmProvider, ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../../runtime/agent/RuntimeCompositionRoot.js';
 import { type WorkspaceTaskKind, type WorkspaceTaskSubtype } from '../../../services/WorkspaceTaskKind.js';

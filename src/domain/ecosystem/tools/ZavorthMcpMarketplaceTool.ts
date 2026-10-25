@@ -9,7 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import { z } from 'zod';
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
+import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 import { CREDENTIAL_HONESTY_INSTRUCTION } from '../../../security/CredentialHonestyInstruction.js';
 import { McpManifestLoader } from '../mcp/McpManifest.js';

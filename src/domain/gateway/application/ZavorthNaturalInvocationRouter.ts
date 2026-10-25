@@ -38,8 +38,8 @@ import {
 
 
 import { ZavorthSandboxLifecycleManager } from './ZavorthSandboxLifecycleManager.js';
-import { ProviderFactory } from '../providers/ProviderFactory.js';
-import type { ILlmProvider, ChatMessage } from '../providers/ILlmProvider.js';
+import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
+import type { ILlmProvider, ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../logger.js';
 
 type DecideSecurityPolicy = (

@@ -2,8 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { redactSensitiveText } from '../../security/SensitiveDataGuard.js';
 import { REDACTED_SECRET } from '../../domain/security/SecretRedactionService.js';
-import { ProviderFactory } from '../../providers/ProviderFactory.js';
-import type { ILlmProvider } from '../../providers/ILlmProvider.js';
+import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
+import type { ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import {
   resolveSetupStudioProvider,
   type ZavorthSetupStudioProviderId,

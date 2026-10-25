@@ -4,7 +4,7 @@ import {
   type EmulatedToolParsingResult,
   type ExtractionOptions,
 } from './CanonicalToolExtractionPipeline.js';
-import type { ToolDefinition } from '../../../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 export { hasLikelyToolIntent };
 export type {

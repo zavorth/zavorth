@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition, ILlmProvider } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition, ILlmProvider } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import {
   DesignCommentService,
   getDefaultDesignCommentService,

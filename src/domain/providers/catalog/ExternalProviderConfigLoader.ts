@@ -20,7 +20,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { logger } from '../../../logger.js';
-import { ProviderFactory } from '../../../providers/ProviderFactory.js';
+import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import { DynamicModelCatalogService, type ProviderDefinition } from './DynamicModelCatalogService.js';
 
 export type ExternalProviderConfigEntry = {

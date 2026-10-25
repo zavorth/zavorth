@@ -1,6 +1,6 @@
 import { ZavorthEnsembleService } from '../../../../../domain/execution/agents/ZavorthEnsembleService.js';
 import type { LlmRuntimeService } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import type { ChatMessage, ToolDefinition } from '../../../../../providers/ILlmProvider.js';
+import type { ChatMessage, ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { SwarmRole } from '../../sessions/v2/SwarmOrchestrator.js';
 import type { PersonaIsolationMode } from './PersonaContract.js';
 import type { PersonaTaskRunner, PersonaTaskRunnerInput, PersonaTaskRunnerResult } from './PersonaTaskRunnerContract.js';

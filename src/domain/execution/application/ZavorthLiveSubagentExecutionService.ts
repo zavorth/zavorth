@@ -1,6 +1,6 @@
 
 import crypto from 'crypto';
-import type { ChatMessage, ToolDefinition } from '../providers/ILlmProvider.js';
+import type { ChatMessage, ToolDefinition } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { LlmRuntimeService, type LlmRuntimeResult } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import type {

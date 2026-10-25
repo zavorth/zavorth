@@ -54,7 +54,7 @@ import { resolveProofLedgerOnce } from '../../src/domain/execution/infrastructur
 import type { ProofLedgerService } from '../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import { ZavorthConversationalSetupService } from './ZavorthConversationalSetupService.js';
 import { ZavorthContextualTipsService, CONTEXTUAL_TIP_FLAGS } from './ZavorthContextualTipsService.js';
-import type { ChatMessage } from '../providers/ILlmProvider.js';
+import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../logger.js';
 import { WebAppConversationMediaSupport } from './WebAppConversationMediaSupport.js';

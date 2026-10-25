@@ -1,8 +1,8 @@
-﻿
+
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
+import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import type { SessionContinuumService } from '../../../services/SessionContinuumService.js';

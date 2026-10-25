@@ -1,5 +1,5 @@
 import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
-import { EnhancedProviderFactory } from '../../../../providers/EnhancedProviderFactory.js';
+import { EnhancedProviderFactory } from '../../../../domain/providers/infrastructure/adapters/EnhancedProviderFactory.ts';
 import {
   createSurfaceResponse,
   type SurfaceBlock,

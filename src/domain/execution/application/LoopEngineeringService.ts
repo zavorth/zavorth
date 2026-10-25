@@ -4,7 +4,7 @@ import { spawnSync } from 'child_process';
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
-import type { ChatMessage } from '../providers/ILlmProvider.js';
+import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../logger.js';
 
 export interface LoopSessionState {

@@ -1,7 +1,7 @@
 
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { ProviderFactory } from '../../../providers/ProviderFactory.js';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

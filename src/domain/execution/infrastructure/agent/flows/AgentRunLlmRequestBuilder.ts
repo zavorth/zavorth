@@ -1,5 +1,5 @@
-import type { ChatMessage } from '../../../../../providers/ILlmProvider.js';
-import { ZAVORTH_TOOL_SPEC_IMMUNE_MARKER } from '../../../../../providers/EmulatedToolCallingProviderDecorator.js';
+import type { ChatMessage } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { ZAVORTH_TOOL_SPEC_IMMUNE_MARKER } from '../../../../../domain/providers/infrastructure/adapters/EmulatedToolCallingProviderDecorator.ts';
 import type { LlmRunOptions } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { UniversalAgentRequest, UniversalAgentRun, UniversalToolExposure } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import {

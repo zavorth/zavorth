@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
-import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
+import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 
 export class ZavorthDockerComposeTool extends BaseTool {

@@ -2,7 +2,7 @@ import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import { buildToolExecutionFailure, parseSerializedToolFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import { logger } from '../../../logger.js';
-import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
+import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 export class ZavorthDataScienceTool extends BaseTool {
   public readonly name = 'zavorth_data_science';

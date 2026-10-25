@@ -47,7 +47,7 @@ import {
 } from '../adapters/media/GeminiVisionAnalysisAdapter.js';
 import { ProviderVisionAnalysisAdapter } from '../adapters/media/ProviderVisionAnalysisAdapter.js';
 
-import { ProviderFactory } from '../providers/ProviderFactory.js';
+import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import { resolveOperationSelection } from '../domain/providers/application/services/ProviderOperationSelection.js';
 
 /** Maximum analysis file size (20 MB). */

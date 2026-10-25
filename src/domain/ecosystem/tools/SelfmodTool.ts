@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BaseTool } from './BaseTool.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
-import type { ToolDefinition, ILlmProvider } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition, ILlmProvider } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { SelfModificationCommandService } from '../../governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type {
   MultiFilePreviewInput,

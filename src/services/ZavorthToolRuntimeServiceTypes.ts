@@ -9,7 +9,7 @@ import type { EchoCapabilitySurfaceStateService } from '../domain/platform-ecosy
 import type { EchoSpeechSynthesisService } from '../domain/surface/application/EchoSpeechSynthesisService.js';
 import type { ZavorthWatchModeControlPlaneService } from './ZavorthWatchModeControlPlaneService.js';
 import type { EchoSpeechSynthesisProvider } from '../domain/surface/domain/SpeechSynthesisPorts.js';
-import type { ChatMessage } from '../providers/ILlmProvider.js';
+import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { ToolCategory } from '../tool-runtime/types/IZavorthTool.js';
 import type { EchoToolCall } from '../tool-runtime/types/EchoTypes.js';
 

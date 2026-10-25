@@ -1,4 +1,4 @@
-import type { ChatMessage, ToolDefinition } from '../../../../../providers/ILlmProvider.js';export function normalizeText(value: unknown, fallback = ''): string {
+import type { ChatMessage, ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';export function normalizeText(value: unknown, fallback = ''): string {
   const text = String(value ?? '').trim();
   return text || fallback;
 }

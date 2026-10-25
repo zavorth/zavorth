@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import type { ChatMessage, ILlmProvider } from '../../providers/ILlmProvider.js';
+import type { ChatMessage, ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ExperienceSkillLearningCore } from './ExperienceSkillLearningCore.js';
 import {
   computeReuseScore,

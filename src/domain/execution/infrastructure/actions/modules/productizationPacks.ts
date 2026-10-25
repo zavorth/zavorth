@@ -17,7 +17,7 @@ import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/sur
 import { ZavorthSubagentRuntimeService } from '../../../../../domain/execution/agents/ZavorthSubagentRuntimeService.js';
 import { HttpSpeechSynthesisLiveAdapter } from '../../../../../adapters/speech/SpeechVoiceLiveAdapters.js';
 import { SpeechRuntimeService } from '../../../../../services/SpeechRuntimeService.js';
-import { GeminiVoiceService } from '../../../../../providers/GeminiVoiceService.js';
+import { GeminiVoiceService } from '../../../../../domain/providers/infrastructure/adapters/GeminiVoiceService.ts';
 import { config } from '../../../../../config/index.js';
 import { getProviderSettings } from '../../../../../config/sections/providerConfig.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';

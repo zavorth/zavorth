@@ -2,7 +2,7 @@ import {
   SOURCE_PROVIDER_MESH_PACKAGES,
   ZAVORTH_SOURCE_PROVIDER_MESH_EXPANSION_CONTRACT_VERSION,
 } from '../contracts/SourceProviderMeshExpansionContract.js';
-import { ProviderFactory } from '../providers/ProviderFactory.js';
+import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {

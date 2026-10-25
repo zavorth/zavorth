@@ -12,7 +12,7 @@ import type {
   NormalizedModelResponse,
   RuntimeMetadata,
 } from './NormalizedModelResponse.js';
-import type { LlmResponse, ToolCall } from '../../../providers/ILlmProvider.js';
+import type { LlmResponse, ToolCall } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { ResolvedModelRoute } from './ResolvedModelRoute.js';
 
 /** Normalize provider finish reasons into the canonical enum. */

@@ -6,7 +6,7 @@ import https from 'https';
 import { asErrorLike } from '../../../utils/errorLike';
 import { BaseTool } from './BaseTool.js';
 import { buildToolExecutionFailure, parseSerializedToolFailure, serializeToolFailure } from './ToolExecutionFailure.js';
-import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
+import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 
 export class ZavorthBrowserAutomationTool extends BaseTool {

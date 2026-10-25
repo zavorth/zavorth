@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ZavorthSnapshotRollbackService } from '../../../domain/workspace/snapshot/ZavorthSnapshotRollbackService.js';
 import { logger } from '../../../logger.js';
 

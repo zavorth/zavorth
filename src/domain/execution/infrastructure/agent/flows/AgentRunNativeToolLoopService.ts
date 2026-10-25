@@ -2,7 +2,7 @@ import { AgentRunToolCallRepair, ACTIVATE_CAPABILITIES_TOOL_NAME, COMPACT_TOOL_C
 import { getSharedComposedCapabilitySearchAdapter } from '../../../../ecosystem/infrastructure/retrieval/SharedComposedCapabilitySearchAdapter.js';
 import { AgentRunToolResolver, MAX_EXPOSED_NATIVE_TOOLS } from './AgentRunToolResolver.js';
 import { AgentRunSpeculativeExecutor } from './AgentRunSpeculativeExecutor.js';
-import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../../../../providers/ILlmProvider.js';
+import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ContextCompactionService } from '../../../../../services/ContextCompactionService.js';
 import type { LlmRunOptions, LlmRuntimeResult } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { UniversalAgentEvent, UniversalAgentRun, UniversalAgentRequest } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';

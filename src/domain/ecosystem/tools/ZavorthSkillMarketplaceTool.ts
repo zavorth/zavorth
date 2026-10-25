@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { SkillLocalRegistry } from '../skills/marketplace/SkillLocalRegistry.js';
 import { SkillGitRegistry } from '../skills/marketplace/SkillGitRegistry.js';
 import { validateSkillPackage } from '../skills/marketplace/SkillPackageValidator.js';

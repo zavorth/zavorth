@@ -8,8 +8,8 @@ import { logger } from '../../../logger.js';
  * async path needs LLM language coverage.
  */
 
-import type { ILlmProvider, ChatMessage } from '../../../providers/ILlmProvider.js';
-import { ProviderFactory } from '../../../providers/ProviderFactory.js';
+import type { ILlmProvider, ChatMessage } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import type { IntentCategory, IntentClassification } from './IntentClassifier.js';
 
 export interface LLMIntentClassifierOptions {

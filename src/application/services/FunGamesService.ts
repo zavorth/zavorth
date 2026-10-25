@@ -1,4 +1,4 @@
-import { GeminiProvider } from '../providers/GeminiProvider.js';
+import { GeminiProvider } from '../domain/providers/infrastructure/adapters/GeminiProvider.ts';
 
 type JokeGenerator = () => Promise<string | null>;
 

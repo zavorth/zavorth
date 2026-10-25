@@ -1,4 +1,4 @@
-import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { BaseTool } from './BaseTool.js';
 import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import {

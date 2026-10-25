@@ -13,7 +13,7 @@ import type {
 import type {
   ChatMessage,
   ToolDefinition,
-} from '../providers/ILlmProvider.js';
+} from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { EchoExecutionBoundaryService } from '../domain/execution/infrastructure/ExecutionBoundaryService.js';
 import type { EchoPendingExecutionStoreService } from '../domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
 import type { LlmRunOptions, LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';

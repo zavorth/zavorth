@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../providers/ILlmProvider.js';
+import type { ChatMessage } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import {
   buildExecutionProfileGuidance,
   buildTaskQualityGuidance,

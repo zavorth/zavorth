@@ -16,8 +16,8 @@ import path from 'path';
 import { config } from '../config/index.js';
 import { execCommandSync } from '../core/CommandSpawn.js';
 import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
-import { ProviderFactory } from '../providers/ProviderFactory.js';
-import type { ILlmProvider } from '../providers/ILlmProvider.js';
+import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
+import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import {
   RuntimeBootstrapRepairService,
   type RuntimeBootstrapRepairReport,

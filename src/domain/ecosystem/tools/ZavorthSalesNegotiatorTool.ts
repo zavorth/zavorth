@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
+import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { SalesPackMvpService } from '../application/sales-pack/SalesPackMvpService.js';
 import { LlmSalesIntelligenceAdapter } from '../infrastructure/sales-pack/LlmSalesIntelligenceAdapter.js';
 import type { ISalesIntelligenceEngine } from '../../../contracts/core/ISalesIntelligenceEngine.js';

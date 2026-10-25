@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
+import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 

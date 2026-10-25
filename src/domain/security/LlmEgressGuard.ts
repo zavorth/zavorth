@@ -5,7 +5,7 @@ import type {
   LlmStreamEvent,
   ProviderChatOptions,
   ToolDefinition,
-} from '../../providers/ILlmProvider.js';
+} from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import {
   detectSensitiveData,
   redactSensitiveData,

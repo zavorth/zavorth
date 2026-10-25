@@ -1,5 +1,5 @@
 import { config } from '../config/index.js';
-import { ProviderFactory } from '../providers/ProviderFactory.js';
+import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from './WorkspaceTaskKind.js';
 import { LlmRoleRoutingService, formatRoleTelemetry } from '../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { TaskRouteService } from '../../src/domain/providers/infrastructure/llm/TaskRouteService.js';

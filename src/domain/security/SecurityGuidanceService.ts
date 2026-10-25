@@ -1,5 +1,5 @@
 import { BaseTool } from '../../tools/BaseTool.js';
-import type { ToolDefinition } from '../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 interface PolicyRule {
   id: string;

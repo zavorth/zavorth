@@ -9,7 +9,7 @@ import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRo
 import { EchoExecutionBoundaryService } from '../domain/execution/infrastructure/ExecutionBoundaryService.js';
 import { EchoPendingExecutionStoreService } from '../domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
 
-import type { ChatMessage } from '../providers/ILlmProvider.js';
+import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { EchoExecutionEntry } from '../tool-runtime/types/EchoTypes.js';
 import { errorMessage } from '../utils/errorLike.js';
 type RecentExecutionLike = Pick<EchoExecutionEntry, 'prompt' | 'status' | 'toolCalls' | 'runContext' | 'metadata'>;

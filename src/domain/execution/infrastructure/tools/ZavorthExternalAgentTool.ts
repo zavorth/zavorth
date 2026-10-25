@@ -6,7 +6,7 @@
  */
 
 import { BaseTool } from '../../../ecosystem/tools/BaseTool.js';
-import type { ToolDefinition } from '../../../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ZavorthExternalAgentGatewayService } from '../../../../../services/ZavorthExternalAgentGatewayService.js';
 
 export interface ZavorthExternalAgentToolOptions {

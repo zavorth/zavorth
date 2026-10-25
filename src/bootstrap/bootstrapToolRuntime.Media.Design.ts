@@ -1,5 +1,5 @@
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import type { ILlmProvider } from '../providers/ILlmProvider.js';
+import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { DesignGenerateTool } from '../tools/DesignGenerateTool.js';
 import { DesignCommentTool } from '../tools/DesignCommentTool.js';
 import { DesignTweakTool } from '../tools/DesignTweakTool.js';

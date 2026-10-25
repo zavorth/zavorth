@@ -1,4 +1,4 @@
-import type { ChatMessage, ToolCall } from '../../../../../providers/ILlmProvider.js';
+import type { ChatMessage, ToolCall } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { LlmRuntimeResult } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { NativeToolLoopResult } from './AgentRunNativeToolLoopService.js';

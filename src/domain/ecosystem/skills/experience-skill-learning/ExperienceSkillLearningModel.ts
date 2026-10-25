@@ -15,7 +15,7 @@
 
 import crypto from 'node:crypto';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import type { ILlmProvider } from '../../providers/ILlmProvider.js';
+import type { ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { loadSkillsYaml } from '../../config/skillsGate.js';
 import { warnDeprecatedEnvVar, yamlFirst } from '../../config/yamlPrecedence.js';
 

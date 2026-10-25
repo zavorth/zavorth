@@ -1,5 +1,5 @@
 import { PolicyDenialCircuitBreaker } from '../../../runtime/agent/PolicyDenialCircuitBreaker.js';
-import type { ToolCall } from '../../../providers/ILlmProvider.js';
+import type { ToolCall } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { resolvePolicyBundle } from './policyBundle.js';
 
 export type SessionBreakerStatus = {

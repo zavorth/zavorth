@@ -2,7 +2,7 @@ import type {
   ChatMessage,
   ILlmProvider,
   LlmResponse,
-} from '../../../../providers/ILlmProvider.js';
+} from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 import type {
   IHarnessProbePort,

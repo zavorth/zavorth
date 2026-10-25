@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ZavorthAutoRepairOrchestratorService } from '../../../domain/governance/infrastructure/self-modification/ZavorthAutoRepairOrchestratorService.js';
 import { logger } from '../../../logger.js';
 

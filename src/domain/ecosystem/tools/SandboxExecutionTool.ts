@@ -1,6 +1,6 @@
 
 import { BaseTool } from './BaseTool.js';
-import { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { DockerSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
 import { FirecrackerSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
 import type {

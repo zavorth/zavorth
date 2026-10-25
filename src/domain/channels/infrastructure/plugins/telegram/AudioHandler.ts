@@ -2,7 +2,7 @@ import { logger } from '../../../../../logger.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import { config } from '../../../../../config/index.js';
-import { GeminiVoiceService } from '../../../../../providers/GeminiVoiceService.js';
+import { GeminiVoiceService } from '../../../../../domain/providers/infrastructure/adapters/GeminiVoiceService.ts';
 
 import type { EchoVoiceTelemetryService } from '../../../../../contracts/runtime/ChannelsRuntimePort.js';
 import { createEchoVoiceTelemetryService } from '../../../../../contracts/runtime/ChannelsRuntimePort.js';

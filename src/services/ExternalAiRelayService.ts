@@ -1,8 +1,8 @@
 
 import { config, getModelForProvider } from '../config/index.js';
-import { ProviderFactory } from '../providers/ProviderFactory.js';
-import { ChatMessage, ILlmProvider } from '../providers/ILlmProvider.js';
-import { ProviderRegistry } from '../providers/ProviderRegistry.js';
+import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
+import { ChatMessage, ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { ProviderRegistry } from '../domain/providers/infrastructure/adapters/ProviderRegistry.ts';
 import { logger } from '../logger.js';
 
 export type ExternalAiRelayTask = 'chat' | 'youtube_transcription';

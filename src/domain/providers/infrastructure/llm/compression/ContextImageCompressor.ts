@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../../../../providers/ILlmProvider.js';
+import type { ChatMessage } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ZAVORTH_TOOL_SPEC_IMMUNE_MARKER } from '../../../../../domain/providers/domain/ports/ICapabilityCompensationBroker.js';
 import { BitmapTextRenderer } from './BitmapTextRenderer.js';
 import {

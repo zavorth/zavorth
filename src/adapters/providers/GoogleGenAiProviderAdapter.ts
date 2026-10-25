@@ -6,7 +6,7 @@ import type {
   ProviderChatOptions,
   ToolCall,
   ToolDefinition,
-} from '../../providers/ILlmProvider.js';
+} from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 export type GoogleGenAiProviderAdapterOptions = {
   apiKey?: string | null;

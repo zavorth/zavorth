@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { BaseTool } from '../../tools/BaseTool.js';
-import type { ToolDefinition } from '../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { safeParseInt } from '../../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../../logger.js';
 

@@ -1,5 +1,5 @@
 import { BaseTool } from '../../../ecosystem/tools/BaseTool.js';
-import type { ToolDefinition } from '../../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ProviderConnect } from '../../application/services/ProviderConnect.js';
 import type { ProviderConnectOutcome } from '../../application/services/ProviderConnect.js';
 import { createProviderConnectPorts } from '../adapters/ProviderConnectAdapters.js';

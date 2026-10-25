@@ -5,7 +5,7 @@ import type {
   LlmResponse,
   ProviderChatOptions,
   ToolDefinition,
-} from '../../providers/ILlmProvider.js';
+} from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { parseAnthropicResponse } from './AnthropicDirectProviderAdapter.js';
 import {
   extractSystemPrompt,

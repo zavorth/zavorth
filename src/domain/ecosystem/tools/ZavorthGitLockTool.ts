@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { Database } from '../../../storage/Database.js';
 import { executionContextScope } from '../../../runtime/context/ExecutionContextScope.js';
 import { WorkspaceFsPolicy } from './workspace/WorkspaceFsPolicy.js';

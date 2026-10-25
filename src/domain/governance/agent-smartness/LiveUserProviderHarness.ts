@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
-import type { ChatMessage, ToolDefinition } from '../../providers/ILlmProvider.js';
+import type { ChatMessage, ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ZavorthI18nService } from '../../i18n/ZavorthI18nService.js';
 import { LlmRuntimeService, type LlmRuntimeResult } from '../../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { resolveUserProviderSelection, type UserProviderSelection } from '../UserSelectionResolver.js';

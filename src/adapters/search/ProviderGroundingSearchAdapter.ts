@@ -8,7 +8,7 @@
  * the canonical search output with citations. No vendor SDK is imported.
  */
 
-import type { ILlmProvider, ChatMessage } from '../../providers/ILlmProvider.js';
+import type { ILlmProvider, ChatMessage } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type {
   ISearchAdapter,
   SearchAdapterCapability,

@@ -8,7 +8,7 @@ import { countTokens, countMessagesTokens } from '../utils/tokenCounter.js';
 import { redactSecrets as sanitizeSecretText } from '../domain/security/domain/services/SecretSanitizer.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
-import type { ILlmProvider } from '../providers/ILlmProvider.js';
+import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 export type ContextCompactionMessageRole = 'system' | 'user' | 'assistant' | 'tool';
 
 export type ContextCompactionToolCall = {

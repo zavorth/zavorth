@@ -19,7 +19,7 @@ import {
   RECEIPT_AUDIT_TOOL_NAME,
   CAPABILITY_UPDATE_TOOL_NAME,
 } from './GovernanceTools.js';
-import type { ToolDefinition } from '../../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 export interface InquireDecisionWiringOptions {
   coordinator?: InteractiveInquiryCoordinator;

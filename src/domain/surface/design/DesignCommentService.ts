@@ -10,7 +10,7 @@ import type {
   DesignComment,
   DesignSelection,
 } from '../../contracts/design/DesignSelectionContract.js';
-import type { ILlmProvider, ChatMessage, LlmResponse } from '../../providers/ILlmProvider.js';
+import type { ILlmProvider, ChatMessage, LlmResponse } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { CanvasSessionService } from '../CanvasSessionService.js';
 import { CanvasPreviewServer } from '../CanvasPreviewServer.js';
 import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';

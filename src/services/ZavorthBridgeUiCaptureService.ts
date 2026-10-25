@@ -3,8 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import { execFile } from 'child_process';
 import { config } from '../config/index.js';
-import { ProviderFactory } from '../providers/ProviderFactory.js';
-import { ChatMessage, ILlmProvider } from '../providers/ILlmProvider.js';
+import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
+import { ChatMessage, ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../logger.js';
 
 type CaptureScriptResult = {

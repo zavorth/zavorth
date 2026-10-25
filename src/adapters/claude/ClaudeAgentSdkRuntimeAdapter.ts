@@ -1,4 +1,4 @@
-import type { ChatMessage, LlmStreamEvent, ToolDefinition } from '../../providers/ILlmProvider.js';
+import type { ChatMessage, LlmStreamEvent, ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type {
   LlmRunOptions,
   LlmRuntimeProviderAttempt,

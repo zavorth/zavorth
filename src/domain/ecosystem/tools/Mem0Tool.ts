@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
-import { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { MemoryRuntimeService } from '../../../domain/memory/infrastructure/persistence/MemoryRuntimeService.js';
 import { logger } from '../../../logger.js';
 

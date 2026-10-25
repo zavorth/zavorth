@@ -22,8 +22,8 @@
  */
 
 import { AdapterRegistry } from '../../../../adapters/llm/AdapterRegistry.js';
-import { OpenAICompatibleAdapter } from '../../../../adapters/llm/providers/OpenAICompatibleAdapter.js';
-import { AnthropicAdapter } from '../../../../adapters/llm/providers/AnthropicAdapter.js';
+import { OpenAICompatibleAdapter } from '../../../../adapters/llm/../../domain/providers/infrastructure/adapters/OpenAICompatibleAdapter.ts';
+import { AnthropicAdapter } from '../../../../adapters/llm/../../domain/providers/infrastructure/adapters/AnthropicAdapter.ts';
 import { GoogleGenAiAdapter } from '../../../../adapters/llm/providers/GoogleGenAiAdapter.js';
 import { ProviderHotPathCircuitBreaker } from '../../../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import { DynamicCostEstimator } from '../../../../domain/governance/pricing/DynamicCostEstimator.js';
@@ -41,7 +41,7 @@ import type {
   StreamChunk,
   ToolCall,
 } from '../../../../adapters/llm/LLMAdapterContract.js';
-import type { ChatMessage as RuntimeChatMessage } from '../../../../providers/ILlmProvider.js';
+import type { ChatMessage as RuntimeChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { LlmRuntimeResult, LlmRuntimeStreamEvent } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 

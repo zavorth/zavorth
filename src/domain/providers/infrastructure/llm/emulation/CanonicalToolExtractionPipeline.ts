@@ -2,7 +2,7 @@ import { ZavorthJsonSchemaRepairService } from '../repair/ZavorthJsonSchemaRepai
 import { BUILT_IN_TOOL_DIALECTS } from './BuiltInToolDialects.js';
 import { DialectPackRegistry, type ToolDialectManifest, type ToolDialectSection } from './DialectPackRegistry.js';
 import { coerceToolArguments } from './ToolArgumentCoercion.js';
-import type { ToolDefinition } from '../../../../../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { resolveToolName } from '../ToolCallReflectionPolicy.js';
 
 export interface ExtractedToolCall {

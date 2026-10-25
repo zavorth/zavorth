@@ -48,7 +48,7 @@ import {
 import { EchoExecutionLoop } from './EchoExecutionLoop.js';
 import { safeFetch } from '../security/SafeFetchService.js';
 
-import type { ToolDefinition } from '../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { ToolCategory } from '../tool-runtime/types/IZavorthTool.js';
 import type {
   EchoExecutionEntry,

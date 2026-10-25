@@ -8,7 +8,7 @@ import {
   GroundingAdapterError,
 } from '../adapters/search/GeminiGroundingSearchAdapter.js';
 import { ProviderGroundingSearchAdapter } from '../adapters/search/ProviderGroundingSearchAdapter.js';
-import { ProviderFactory } from '../providers/ProviderFactory.js';
+import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import { resolveOperationSelection } from '../domain/providers/application/services/ProviderOperationSelection.js';
 import {
   SearchProviderLiveAdapter,

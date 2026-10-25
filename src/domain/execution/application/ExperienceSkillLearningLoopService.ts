@@ -5,7 +5,7 @@
  */
 
 import crypto from 'node:crypto';
-import type { ILlmProvider } from '../providers/ILlmProvider.js';
+import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { ExperienceSkillLearningMutationOperations } from './experience-skill-learning/ExperienceSkillLearningMutationOperations.js';
 import {

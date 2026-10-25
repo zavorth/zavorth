@@ -10,7 +10,7 @@ import type {
   DesignViewport,
   DesignReference,
 } from '../../contracts/design/DesignArtifactContract.js';
-import type { ILlmProvider, ChatMessage, LlmResponse } from '../../providers/ILlmProvider.js';
+import type { ILlmProvider, ChatMessage, LlmResponse } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { createCanvasLiveBridgeScript } from '../../domain/surface/canvas/infrastructure/live/CanvasLiveDataBridge.js';
 import { CanvasSessionService } from '../CanvasSessionService.js';
 import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';

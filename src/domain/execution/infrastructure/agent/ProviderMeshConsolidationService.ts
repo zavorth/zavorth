@@ -39,7 +39,7 @@ import {
   providerFactoryInputName,
   type ProviderFactoryCreateInput,
   type ProviderFactoryRuntimeTarget,
-} from '../../../../providers/ProviderFactory.js';
+} from '../../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

@@ -78,7 +78,7 @@ import type {
 } from './UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentLlmRuntime } from './flows/AgentRunLlmRuntimeExecutor.js';
 import type { UniversalAgentToolRuntime } from './flows/AgentRunToolRuntimeHandsExecutor.js';
-import type { ToolCall, ToolDefinition } from '../../../../providers/ILlmProvider.js';
+import type { ToolCall, ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type {
   LlmRunOptions,
   LlmRuntimeResult,

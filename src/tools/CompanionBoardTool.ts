@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { BaseTool } from '../domain/ecosystem/tools/BaseTool.js';
-import type { ToolDefinition } from '../providers/ILlmProvider.js';
+import type { ToolDefinition } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ServiceRegistry } from '../bootstrap/ServiceRegistry.js';
 import { CompanionServiceTokens } from '../bootstrap/companionComposition.js';
 import {

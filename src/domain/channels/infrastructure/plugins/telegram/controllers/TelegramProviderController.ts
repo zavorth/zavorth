@@ -5,7 +5,7 @@ import { LlmRoleRoutingService } from '../../../../../../../src/domain/providers
 import { LlmRoleSurfaceCommands } from '../../../../../../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js';
 import { LlmRuntimeService } from '../../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../../../../../runtime/agent/RuntimeCompositionRoot.js';
-import { ProviderFactory } from '../../../../../../providers/ProviderFactory.js';
+import { ProviderFactory } from '../../../../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import { t } from '../../../../../../i18n/telegram.js';
 import { normalizeRoleSurface, resolveLlmRoleScopeId } from '../../../../../../contracts/runtime/LlmRoleRoutingContract.js';
 
