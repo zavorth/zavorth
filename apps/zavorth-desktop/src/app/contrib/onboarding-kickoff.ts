@@ -55,7 +55,6 @@ interface GuideSession {
 
 async function adoptGuideSession(
   canonical: GuideSession,
-  freeTier: SetupStatus['free_tier'],
   resumeSession: OnboardingKickoffOptions['resumeSession'],
   guideRequest: AmbientGatewayRequest
 ): Promise<void> {
@@ -68,14 +67,6 @@ async function adoptGuideSession(
     runtimeId: adoptedRuntimeId ?? canonical.id,
     storedId: canonical.id
   })
-
-  if (freeTier) {
-    await guideRequest('config.set', {
-      session_id: adoptedRuntimeId ?? canonical.id,
-      key: 'reasoning',
-      value: 'minimal'
-    })
-  }
 }
 
 /** Seeds the runbook and a pre-written greeting on zavorth-setup before the phase advances.
@@ -133,7 +124,7 @@ export function useOnboardingKickoff({
       const canonical = registryHit?.sessions?.[0]
 
       if (canonical?.id) {
-        await adoptGuideSession(canonical, record.free_tier, resumeSession, guideRequest)
+        await adoptGuideSession(canonical, resumeSession, guideRequest)
 
         // runGuideKickoff records the guided phase only after adoption.
         return true
@@ -145,14 +136,10 @@ export function useOnboardingKickoff({
       })
 
       const seedMessages = buildChatOnboardingSeedMessages(
-        pickOnboardingGreeting(), record.free_tier !== true, capabilities
+        pickOnboardingGreeting(), true, capabilities
       )
 
       const createOverrides: SessionCreateOverrides = { title: SETUP_CHAT_TITLE }
-
-      if (record.free_tier) {
-        createOverrides.reasoningEffort = 'minimal'
-      }
 
       const runtimeId = await runCreatePinnedTo(SETUP_PROFILE, () =>
         createBackendSessionForSend(null, seedMessages, createOverrides)

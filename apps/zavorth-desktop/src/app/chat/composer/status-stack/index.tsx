@@ -6,10 +6,8 @@ import { blurComposerInput } from '@/app/chat/composer/focus'
 import { useComposerSurfaceId } from '@/app/chat/composer/scope'
 import { AGENTS_ROUTE } from '@/app/routes'
 import type { SubmitTextOptions } from '@/app/session/hooks/use-prompt-actions/utils'
-import { BillingBanner } from '@/components/billing-banner'
 import { composerDockCard } from '@/components/chat/composer-dock'
 import { StatusSection } from '@/components/chat/status-section'
-import { FreeTierNoticeStrip, useFreeTierNoticeOwner } from '@/components/free-tier/notice-strip'
 import { usePaneVisible } from '@/components/pane-shell/pane-visibility'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -18,7 +16,6 @@ import { Tip, TipKeybindLabel } from '@/components/ui/tooltip'
 import { type Translations, useI18n } from '@/i18n'
 import { useSessionSlice, useStoreSelector } from '@/lib/use-session-slice'
 import { cn } from '@/lib/utils'
-import { $billingBlock } from '@/store/billing-block'
 import {
   $statusItemsBySession,
   type ComposerStatusItem,
@@ -28,7 +25,6 @@ import {
   type StatusGroup,
   stopBackgroundProcess
 } from '@/store/composer-status'
-import { $freeTierRoute, $freeTierStatus, freeTierStripPending } from '@/store/free-tier'
 import { $previewStatusBySession, dismissPreviewArtifact } from '@/store/preview-status'
 import { $sessionControlBySession, refreshSessionControl } from '@/store/session-control'
 import { $threadScrolledUpBySession } from '@/store/thread-scroll'
@@ -108,12 +104,6 @@ export function ComposerStatusStack({
     Boolean(activeSessionTarget && scrollStateMap[activeSessionTarget])
   )
 
-  const billingState = useStore($billingBlock)
-  const freeTierStatus = useStore($freeTierStatus)
-  const freeTierRoute = useStore($freeTierRoute)
-  const ownsNoticeStrip = useFreeTierNoticeOwner()
-  const showFreeTierNotice = ownsNoticeStrip && freeTierStripPending(freeTierStatus, freeTierRoute)
-
   const hasStructuredControl = sessionControl?.capability === 'supported'
 
   const classifiedGroups = useMemo(() => {
@@ -172,14 +162,6 @@ export function ComposerStatusStack({
       : []
 
   const sectionStack: { key: string; node: ReactNode }[] = []
-
-  if (billingState && sessionId && billingState.sessionId === sessionId) {
-    sectionStack.push({ key: 'billing', node: <BillingBanner sessionId={sessionId} /> })
-  }
-
-  if (showFreeTierNotice) {
-    sectionStack.push({ key: 'free-tier', node: <FreeTierNoticeStrip /> })
-  }
 
   const hasSessionControlContent = Boolean(
     sessionControl &&

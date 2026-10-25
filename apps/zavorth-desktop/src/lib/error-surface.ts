@@ -123,12 +123,6 @@ export function parseErrorSurface(value: unknown): ErrorSurface | null {
   }
 }
 
-/** True when the Zavorth free tier refused or could not serve the turn: the way
- *  forward is the free sign-in (or another provider), never an OAuth re-login. */
-export function isFreeTierSurface(surface: ErrorSurface | null | undefined): boolean {
-  return typeof surface?.code === 'string' && surface.code.startsWith('free_tier_')
-}
-
 /** True when the failed turn's provider rejected an OAuth grant — the
  *  one-click recovery is re-running that provider's sign-in, not editing keys. */
 export function isOAuthReauthSurface(surface: ErrorSurface | null | undefined): surface is ErrorSurface & {
@@ -181,8 +175,6 @@ export interface ErrorRecoveryPlan {
   updateApiKey: boolean
   /** Re-run the provider's OAuth sign-in (auth, oauth). */
   signInAgain: boolean
-  /** Open the free-tier sign-in dialog (free_tier_* codes): signing in is free and lifts the refusal. */
-  signInFreeTier: boolean
   /** Settings → Models deep link. */
   switchProvider: boolean
 }
@@ -219,7 +211,6 @@ export function errorRecoveryPlan(surface: ErrorSurface | null | undefined): Err
     // natural second click.
     retry: !surface || surface.retryable || oauthReauth || apiKeyRejected,
     signInAgain: oauthReauth,
-    signInFreeTier: isFreeTierSurface(surface),
     startNewSession: false,
     switchProvider: surface != null && SWITCH_PROVIDER_LAYERS.includes(surface.layer),
     updateApiKey: apiKeyRejected

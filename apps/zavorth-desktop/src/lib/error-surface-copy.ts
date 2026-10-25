@@ -1,5 +1,5 @@
 import type { ErrorCardCopy, Translations } from '@/i18n/types'
-import { errorCardKey, type ErrorSurface, isFreeTierSurface } from './error-surface'
+import { errorCardKey, type ErrorSurface } from './error-surface'
 
 export interface ErrorCardText {
   title: string
@@ -52,7 +52,7 @@ export function errorCardText(
 
   if ('code' in surfaceKey) {
     const errorDescriptor = threadCatalog.errorCodes[surfaceKey.code]
-    const customMessage = isFreeTierSurface(surface) && surface?.message ? surface.message : null
+    const customMessage = surface?.message ? surface.message : null
     return {
       title: resolveCopyValue(errorDescriptor.title, providerTitle),
       body: customMessage ?? resolveCopyValue(errorDescriptor.body, providerTitle)

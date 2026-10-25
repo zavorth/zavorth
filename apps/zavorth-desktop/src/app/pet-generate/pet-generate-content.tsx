@@ -11,7 +11,7 @@ import { GenerateButton } from '@/components/ui/generate-button'
 import { Input } from '@/components/ui/input'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
-import { Egg, ImageIcon } from '@/lib/icons'
+import { ImageIcon, Sparkles } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
 import { cn } from '@/lib/utils'
 import {
@@ -200,7 +200,7 @@ export function PetGenerateContent() {
         <DialogTitle className="sr-only">{copy.title}</DialogTitle>
       ) : (
         <DialogHeader>
-          <DialogTitle icon={Egg}>{contextualDialogTitle}</DialogTitle>
+          <DialogTitle icon={Sparkles}>{contextualDialogTitle}</DialogTitle>
         </DialogHeader>
       )}
 

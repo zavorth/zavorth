@@ -1,9 +1,8 @@
-import { PixelEggSprite } from '@/components/pet/pixel-egg-sprite'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
-import { PawPrint } from '@/lib/icons'
+import { Loader2, PawPrint } from '@/lib/icons'
 import { selectableCardClass } from '@/lib/selectable-card'
 import { cn } from '@/lib/utils'
 
@@ -87,9 +86,8 @@ export function DraftGrid({
                     src={draft.dataUri}
                   />
                 ) : (
-                  <div className="relative z-10 flex flex-col items-center">
-                    <PixelEggSprite index={idx} mode="bounce" size={48} />
-                    <span className="pet-egg-shadow pet-egg-shadow--sm" style={{ marginTop: '-0.3rem' }} />
+                  <div className="relative z-10 flex flex-col items-center justify-center">
+                    <Loader2 className="size-8 animate-spin text-muted-foreground/60" />
                   </div>
                 )}
               </button>
