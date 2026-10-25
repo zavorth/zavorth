@@ -37,6 +37,8 @@ import { getEffectiveOutputStyle, isValidOutputStyle, setOutputStyle } from '@/s
 import { $sovereignMeshState, getActivePairingCode, openMeshModal } from '@/store/sovereign-mesh'
 import { getActiveExecutionTarget, getExecutionTargetLabel, setExecutionTarget } from '@/store/hardware-offloading'
 import { addCustomMod, getAllMods, isModEnabled, removeCustomMod, toggleModEnabled } from '@/store/input-mods'
+import { getNestedSessionsForParent, spawnNestedSession } from '@/store/nested-sessions'
+import { $projects, $projectTree, moveSessionToProject } from '@/store/projects'
 import {
   $connection,
   $currentModel,
@@ -1000,6 +1002,81 @@ export function useSlashCommand(deps: SlashCommandDeps) {
             kind: 'info',
             message: `Sovereign Mesh: Active pairing code ${code.formattedCode}. Valid for 60 seconds.`
           })
+        },
+        spawn: async ctx => {
+          const sid = activeSessionIdRef.current
+          if (!sid) {
+            notify({ kind: 'error', message: 'No active session to spawn nested child.' })
+            return
+          }
+          const raw = ctx.arg.trim()
+          if (!raw) {
+            notify({ kind: 'info', message: 'Usage: /spawn <specialist role> | <task goal>' })
+            return
+          }
+          const parts = raw.split('|')
+          const role = parts[0]?.trim() || 'Specialist'
+          const goal = parts.slice(1).join('|').trim() || role
+          spawnNestedSession(sid, role, goal)
+          notify({
+            kind: 'success',
+            message: `Nested subagent "${role}" spawned for task: "${goal}".`
+          })
+        },
+        nested: async ctx => {
+          const sid = activeSessionIdRef.current
+          if (!sid) {
+            notify({ kind: 'error', message: 'No active session to launch nested task.' })
+            return
+          }
+          const goal = ctx.arg.trim()
+          if (!goal) {
+            notify({ kind: 'info', message: 'Usage: /nested <task goal>' })
+            return
+          }
+          spawnNestedSession(sid, 'Task Specialist', goal)
+          notify({
+            kind: 'success',
+            message: `Nested session launched: "${goal}".`
+          })
+        },
+        project: async ctx => {
+          const sid = activeSessionIdRef.current
+          const arg = ctx.arg.trim()
+          const projects = $projects.get()
+          const tree = $projectTree.get()
+
+          if (!arg || arg === 'list') {
+            const list = projects.length > 0
+              ? projects.map(p => `- ${p.name} (id: ${p.id})`).join('\n')
+              : 'No projects registered yet.'
+            notify({ kind: 'info', message: `Projects & Workspaces:\n${list}` })
+            return
+          }
+
+          if (!sid) {
+            notify({ kind: 'error', message: 'No active session to assign to project.' })
+            return
+          }
+
+          const targetProject = projects.find(p => p.name.toLowerCase() === arg.toLowerCase() || p.id === arg) ||
+            tree.find(t => t.name.toLowerCase() === arg.toLowerCase() || t.id === arg)
+
+          if (!targetProject) {
+            notify({
+              kind: 'error',
+              message: `Project "${arg}" not found. Available: ${projects.map(p => p.name).join(', ') || 'None'}`
+            })
+            return
+          }
+
+          try {
+            await moveSessionToProject(sid, targetProject.id)
+            notify({ kind: 'success', message: `Session moved to project "${targetProject.name}".` })
+          } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : String(err)
+            notify({ kind: 'error', message: `Failed to move session: ${msg}` })
+          }
         },
         outputstyle: async ctx => {
           const sid = activeSessionIdRef.current || 'default'

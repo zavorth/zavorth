@@ -35,6 +35,7 @@ import { $threadScrolledUpBySession } from '@/store/thread-scroll'
 import { openSessionInNewWindow } from '@/store/windows'
 
 import { LiveStepTracker, type PlanStep } from '@/app/chat/plan/LiveStepTracker'
+import { NestedSessionsTracker } from '@/app/chat/plan/NestedSessionsTracker'
 import { PreviewStatusRow } from './preview-row'
 import { SessionControlSections } from './session-control'
 import { useSessionValue } from './session-control-utils'
@@ -218,6 +219,13 @@ export function ComposerStatusStack({ onSubmit, queue, sessionId }: ComposerStat
     sections.push({
       key: 'session-control',
       node: <SessionControlSections entry={controlEntry} onSubmit={onSubmit} sessionId={sessionId} />
+    })
+  }
+
+  if (sessionId) {
+    sections.push({
+      key: 'nested-sessions-coordinator',
+      node: <NestedSessionsTracker key={`nested:${sessionId}`} sessionId={sessionId} />
     })
   }
 

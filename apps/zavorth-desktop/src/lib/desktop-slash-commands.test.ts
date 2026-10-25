@@ -311,6 +311,23 @@ describe('desktop slash command curation', () => {
     expect(desktopSlashCommandArgumentMode('/mods')).toBe('options')
   })
 
+  it('routes Phase 6 Nested Sessions and Project commands (/spawn, /nested, /project)', () => {
+    expect(resolveDesktopCommand('/spawn')?.surface).toEqual({ kind: 'action', action: 'spawn' })
+    expect(isDesktopSlashCommand('/spawn')).toBe(true)
+    expect(isDesktopSlashSuggestion('/spawn')).toBe(true)
+    expect(desktopSlashCommandArgumentMode('/spawn')).toBe('required')
+
+    expect(resolveDesktopCommand('/nested')?.surface).toEqual({ kind: 'action', action: 'nested' })
+    expect(isDesktopSlashCommand('/nested')).toBe(true)
+    expect(isDesktopSlashSuggestion('/nested')).toBe(true)
+    expect(desktopSlashCommandArgumentMode('/nested')).toBe('required')
+
+    expect(resolveDesktopCommand('/project')?.surface).toEqual({ kind: 'action', action: 'project' })
+    expect(isDesktopSlashCommand('/project')).toBe(true)
+    expect(isDesktopSlashSuggestion('/project')).toBe(true)
+    expect(desktopSlashCommandArgumentMode('/project')).toBe('options')
+  })
+
   it('routes /btw to the prompt.btw side-question action', () => {
     expect(resolveDesktopCommand('/btw')?.surface).toEqual({ kind: 'action', action: 'btw' })
     expect(isDesktopSlashCommand('/btw')).toBe(true)

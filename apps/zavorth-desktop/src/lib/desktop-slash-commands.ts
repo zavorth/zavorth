@@ -66,13 +66,16 @@ export type DesktopActionId =
   | 'help'
   | 'journey'
   | 'mods'
+  | 'nested'
   | 'new'
   | 'node'
   | 'outputstyle'
   | 'pair-device'
   | 'pet'
   | 'profile'
+  | 'project'
   | 'skilldoctor'
+  | 'spawn'
   | 'skin'
   | 'stop'
   | 'title'
@@ -320,6 +323,24 @@ const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
     name: '/mods',
     description: 'Inspect, toggle, or create custom input pipeline mods [list|toggle|add|remove]',
     surface: action('mods'),
+    argumentMode: 'options'
+  },
+  {
+    name: '/spawn',
+    description: 'Spawn a parallel nested subagent session [role | goal]',
+    surface: action('spawn'),
+    argumentMode: 'required'
+  },
+  {
+    name: '/nested',
+    description: 'Launch an isolated nested session for subtask execution [goal]',
+    surface: action('nested'),
+    argumentMode: 'required'
+  },
+  {
+    name: '/project',
+    description: 'Assign or organize current chat into a project folder [list|<name>]',
+    surface: action('project'),
     argumentMode: 'options'
   },
   {
