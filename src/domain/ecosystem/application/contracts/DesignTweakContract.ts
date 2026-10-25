@@ -29,6 +29,9 @@ import {
 
 export const ZAVORTH_DESIGN_TWEAK_CONTRACT_VERSION = '2026-10-24.design-tweak-v1' as const;
 
+/** The resolved side of a token resolution: the only side a panel consumes. */
+export type ResolvedDesignTokens = Extract<DesignTokenResolution, { ok: true }>;
+
 /** What the panel renders for one token. */
 export type DesignTweak = {
   name: string;
@@ -58,7 +61,7 @@ const UNIT_BOUNDS: Record<string, { max: number; step: number }> = {
  * cannot offer nonsense. The bounds are the panel's offering — the patch
  * contract still validates every value the operator lands on.
  */
-export function buildDesignTweaks(resolution: DesignTokenResolution): DesignTweak[] {
+export function buildDesignTweaks(resolution: ResolvedDesignTokens): DesignTweak[] {
   return resolution.tokens.map((token) => {
     if (token.kind !== 'spacing' && token.kind !== 'radius') {
       return { name: token.name, kind: token.kind, value: token.value };
@@ -90,6 +93,14 @@ export type DesignTweakResult =
   | { ok: true; set: DesignTokenSet; css: string }
   | { ok: false; issues: string[] };
 
+function resolveDesignTokenKind(set: DesignTokenSet, name: string): ResolvedDesignToken['kind'] {
+  const resolution = resolveDesignTokenSet(set);
+  if (!resolution.ok) {
+    return 'raw';
+  }
+  return resolution.tokens.find((token) => token.name === name)?.kind ?? 'raw';
+}
+
 /**
  * Applies one tweak: a token value, patched, resolved and serialized.
  *
@@ -111,7 +122,7 @@ export function applyDesignTweak(
     };
   }
   const kind = existing.kind === 'ref'
-    ? (resolveDesignTokenSet(set).tokens.find((token) => token.name === input.name)?.kind ?? 'raw')
+    ? resolveDesignTokenKind(set, input.name)
     : existing.kind;
   const tokenValue = kind === 'typography'
     ? { kind: 'typography' as const, value: input.value as DesignTypographyValue }
@@ -285,7 +296,7 @@ export function auditDesignContrast(input: { foreground: string; background: str
  * as not assessable instead of guessing what the author meant.
  */
 export function auditTokenContrast(
-  resolution: DesignTokenResolution,
+  resolution: ResolvedDesignTokens,
   pair: { foreground: string; background: string },
 ): DesignContrastCheck | null {
   const foreground = resolution.tokens.find((token) => token.name === pair.foreground);

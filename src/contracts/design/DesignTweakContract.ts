@@ -12,4 +12,5 @@ export type {
   DesignTweak,
   DesignTweakResult,
   DesignContrastCheck,
+  ResolvedDesignTokens,
 } from '../../domain/ecosystem/application/contracts/DesignTweakContract.js';
