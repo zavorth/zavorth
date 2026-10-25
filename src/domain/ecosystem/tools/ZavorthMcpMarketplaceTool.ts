@@ -395,9 +395,18 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     }
     structuralConfig.env = structuralEnv;
 
-    const alreadyConfigured = server.source === 'configured' && Object.keys(credentialValues).length === 0;
+    // Install means READY: an already-configured entry only skips the manifest
+    // write when it is live AND enabled - a disabled preset gets enabled here,
+    // because "install" that leaves the server off is not an install.
+    const liveEntry = this.manifestLoader.load().find((entry) => entry.id === serverId);
+    const alreadyConfigured = server.source === 'configured'
+      && Object.keys(credentialValues).length === 0
+      && liveEntry?.enabled === true;
     if (!alreadyConfigured) {
       const candidate = {
+        // Preserve the live entry's fields when enabling/upserting - the
+        // configured manifest entry is the source of truth for command/args.
+        ...(liveEntry ? { ...liveEntry } : {}),
         id: serverId,
         enabled: true,
         ...(server.config_template ?? {}),

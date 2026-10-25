@@ -105,6 +105,26 @@ describe('ZavorthMcpMarketplaceTool — install last mile (F6)', () => {
     expect(entries).toHaveLength(1);
     expect(reloads).toEqual(['github']);
   });
+
+  test('install enables an already-configured but disabled preset (install means ready)', async () => {
+    fs.writeFileSync(manifestPath, '[]');
+    const { tool } = makeTool([
+      {
+        id: 'filesystem', enabled: false, transport: 'stdio', command: 'npx.cmd',
+        args: ['-y', 'server-filesystem'], env: {}, allowedEnv: ['PATH'], capability: 'filesystem',
+      },
+    ]);
+
+    const result = await tool.execute({ action: 'install', server_id: 'filesystem' });
+
+    expect(result).toContain('install recorded and manifest added');
+    expect(result).toContain('Connected: 2 tool(s)');
+    expect(reloads).toContain('filesystem');
+    const after = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    expect(after[0].enabled).toBe(true);
+    expect(after[0].command).toBe('npx.cmd');
+    expect(after[0].args).toEqual(['-y', 'server-filesystem']);
+  });
 });
 
 

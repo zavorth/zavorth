@@ -45,6 +45,7 @@ export function initializeMcpRuntime(
     undefined,
     undefined,
     undefined,
+    undefined,
     loadCostEstimates(),
   );
   try {
