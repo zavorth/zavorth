@@ -41,7 +41,10 @@ export function deriveHardPermission(
   planFilePatterns: readonly string[] = [],
 ): HardPermissionInfo {
   const allowed = new Set(spec.capabilities.allow)
-  const deniedTools = new Set(spec.tools.deny)
+  // tools is optional in some schema shapes — absent means no tool-level
+  // denies (fail-open only for tool VISIBILITY; capability gating above
+  // still applies).
+  const deniedTools = new Set(spec.tools?.deny ?? [])
   const result: HardPermissionInfo = {}
 
   // Shell: granted only by the execute_commands capability.
