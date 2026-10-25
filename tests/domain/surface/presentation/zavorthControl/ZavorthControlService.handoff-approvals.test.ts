@@ -9,6 +9,11 @@ import { RuntimeOfficialRemoteAccessService } from '../../../../../src/runtime/a
 import { RuntimeRemoteAccessService } from '../../../../../src/runtime/access/RuntimeRemoteAccessService.js';
 import { WorkflowRunService } from '../../../../../src/services/WorkflowRunService';
 
+// Contention budget: these suites build the full ZavorthControlService graph
+// (giant fixture + import graph). They take 1-2 minutes each even solo; under
+// full-group parallel workers the budget must cover starvation.
+jest.setTimeout(600000);
+
 import {
   createTestLogRepo,
   fetchZavorthControlJson,
@@ -23,7 +28,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 
-jest.setTimeout(60000);
+
 
 function createInstallJourneyFixture() {
   const now = new Date().toISOString();

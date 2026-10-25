@@ -4,6 +4,11 @@ import {
   fetchZavorthControlJson,
 } from '../../../../helpers/zavorthControlWebTestUtils.js';
 
+// Contention budget: these suites build the full ZavorthControlService graph
+// (giant fixture + import graph). They take 1-2 minutes each even solo; under
+// full-group parallel workers the budget must cover starvation.
+jest.setTimeout(600000);
+
 describe('ZavorthControl operational maturity route', () => {
   jest.setTimeout(60_000);
 
