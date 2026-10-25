@@ -98,7 +98,10 @@ export class TelegramChannelGateway extends BotGateway {
    */
   public override async startZavorthControlSurface(): Promise<void> {
     if (!this.telegramChannel) {
-      await super.startZavorthControlSurface();
+      // Tokenless boots keep the exact legacy activation: the full gateway
+      // start boots the control surface and skips polling with an explicit
+      // log inside the legacy lifecycle (BotGatewayRuntimeLifecycle.start).
+      await super.start();
       return;
     }
     await this.telegramChannel.start();
@@ -119,9 +122,11 @@ export class TelegramChannelGateway extends BotGateway {
   private buildLegacyTransport(): TelegramTransportApi {
     return {
       start: async () => {
-        // Preserve the exact legacy activation (control surface boot);
-        // polling/handler wiring stays owned by the legacy support stack.
-        await super.startZavorthControlSurface();
+        // Preserve the exact legacy activation: the full gateway start boots
+        // the control surface and then the polling lifecycle (token-gated
+        // inside BotGatewayRuntimeLifecycle.start); polling/handler wiring
+        // stays owned by the legacy support stack.
+        await super.start();
       },
       stop: async () => {
         // No legacy stop seam exists for Telegram today; process teardown
