@@ -2,7 +2,7 @@ import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPubli
 import { getUnifiedApprovalHarness } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
 import { getDefaultCapabilityRegistry } from '../../../../capabilities/CapabilityRegistry.js';
-import { ComputerUseAgent } from '../../../../agents/ComputerUseAgent.js';
+import { ComputerUseAgent } from '../../../../domain/execution/agents/ComputerUseAgent.js';
 import { PtyWebSocketServer } from '../../../../runtime/sessions/v2/PtyWebSocketServer.js';
 import {
   ZavorthAgentGateway,
@@ -60,7 +60,7 @@ import { SkillMcpSidecarService } from '../../../../services/SkillMcpSidecarServ
 import { UniversalSkillBridgeActivationService } from '../../../../services/UniversalSkillBridgeActivationService.js';
 import { SupervisedExecutionGatewayService } from '../../../../services/SupervisedExecutionGatewayService.js';
 import { SupervisedRuntimeAdapterRegistryService } from '../../../../services/SupervisedRuntimeAdapterRegistryService.js';
-import { ZavorthEnsembleService } from '../../../../agents/ZavorthEnsembleService.js';
+import { ZavorthEnsembleService } from '../../../../domain/execution/agents/ZavorthEnsembleService.js';
 import { SwarmScalePlaneRuntimeService } from '../../../../services/SwarmScalePlaneRuntimeService.js';
 import type { SharedSurfaceRuntime } from '../../../../orchestrator/SurfaceRuntime.js';
 import { SystemOverlordControlService } from '../../../../services/SystemSupervisorControlService.js';

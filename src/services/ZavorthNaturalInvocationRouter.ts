@@ -5,7 +5,7 @@ import {
 import {
   ZavorthSubagentRuntimeService,
   type ZavorthSubagentRuntimeCommandInput,
-} from '../agents/ZavorthSubagentRuntimeService.js';
+} from '../domain/execution/agents/ZavorthSubagentRuntimeService.js';
 import { ZavorthSubagentAutoInvocationPolicyService } from '../../src/domain/governance/infrastructure/policy/ZavorthSubagentAutoInvocationPolicyService.js';
 import crypto from 'crypto';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';

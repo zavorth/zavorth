@@ -1,4 +1,4 @@
-import { ZavorthSubagentRuntimeService } from '../agents/ZavorthSubagentRuntimeService.js';
+import { ZavorthSubagentRuntimeService } from '../domain/execution/agents/ZavorthSubagentRuntimeService.js';
 import type { SkillMetadata } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
 import {

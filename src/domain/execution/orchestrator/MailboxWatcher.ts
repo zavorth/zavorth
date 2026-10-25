@@ -3,7 +3,7 @@ import path from 'path';
 import { logger } from '../../../logger.js';
 import { TaskManager } from './TaskManager.js';
 import { LogRepository } from '../../../storage/LogRepository.js';
-import { ZavorthBridgeAdapter } from '../agents/ZavorthBridgeAdapter.js';
+import { ZavorthBridgeAdapter } from '../domain/execution/agents/ZavorthBridgeAdapter.js';
 import { MailboxProtocol } from './MailboxProtocol.js';
 import { BridgeProtocolAdapter } from './BridgeProtocolAdapter.js';
 import { config } from '../../../config/index.js';

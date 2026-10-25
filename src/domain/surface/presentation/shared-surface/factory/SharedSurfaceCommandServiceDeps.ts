@@ -8,7 +8,7 @@ import type { ModeEscalationService } from "../../../../../services/ModeEscalati
 import type { RuntimeDiagnosticsService } from "../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js";
 import type { SupervisedRuntimeService } from "../../../../../services/SupervisedRuntimeService.js";
 import type { AutoRepairService } from "../../../../../services/AutoRepairService.js";
-import type { ZavorthBridgePreferenceStore } from "../../../../../agents/ZavorthBridgePreferenceStore.js";
+import type { ZavorthBridgePreferenceStore } from "../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js";
 import type { ZavorthChannelActionService } from "../../../../../domain/channels/application/services/ZavorthChannelActionService.js";
 import type { ZavorthChannelMeshService } from "../../../../../domain/channels/application/services/ZavorthChannelMeshService.js";
 import type { ZavorthGatewayService } from "../../../../../services/ZavorthGatewayService.js";

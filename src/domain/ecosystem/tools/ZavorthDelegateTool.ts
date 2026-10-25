@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
-import { DynamicSwarmPlanner } from '../../../agents/DynamicSwarmPlanner.js';
+import { DynamicSwarmPlanner } from '../../../domain/execution/agents/DynamicSwarmPlanner.js';
 import { logger } from '../../../logger.js';
 import { detectPromptInjectionIndicators } from '../../../security/UntrustedContent.js';
 import { asErrorLike } from '../../../utils/errorLike.js';

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { config } from '../config/index.js';
-import { ZavorthEnsembleService, type ZavorthEnsembleTrackedSnapshot } from '../agents/ZavorthEnsembleService.js';
+import { ZavorthEnsembleService, type ZavorthEnsembleTrackedSnapshot } from '../domain/execution/agents/ZavorthEnsembleService.js';
 import { ZavorthAgentReviewService, type ZavorthAgentReviewSnapshot } from './ZavorthAgentReviewService.js';
 import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
 import { ZavorthSkillCuratorLiveLoopService } from '../../src/domain/ecosystem/infrastructure/skills/ZavorthSkillCuratorLiveLoopService.js';

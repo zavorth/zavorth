@@ -4,8 +4,8 @@ import { ExecutionRequest } from '../../../../../../contracts/ExecutionContract.
 import type { Plan } from '../../../../../../contracts/PlanContract.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
-import { ZavorthBridgeCliAdapter } from '../../../../../../agents/ZavorthBridgeCliAdapter.js';
-import { CodexCliAdapter } from '../../../../../../agents/CodexCliAdapter.js';
+import { ZavorthBridgeCliAdapter } from '../../../../../../domain/execution/agents/ZavorthBridgeCliAdapter.js';
+import { CodexCliAdapter } from '../../../../../../domain/execution/agents/CodexCliAdapter.js';
 import { ExternalAgentGatewayExecutorAdapter } from '../../../../../../domain/execution/infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';
 import { resolveExternalAgentGateway } from '../../../../../../domain/execution/infrastructure/executors/resolveExternalAgentGateway.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';

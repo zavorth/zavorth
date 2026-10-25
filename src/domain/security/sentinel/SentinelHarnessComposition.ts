@@ -7,7 +7,7 @@ import { SurrogateTokenService, globalSurrogateTokenService } from './SurrogateT
 import { ZavorthSentinelDaemon, getDefaultSentinelSocketPath, type SentinelViolationRecord } from './ZavorthSentinelDaemon.js';
 import { SentinelIpcClient } from './SentinelIpcClient.js';
 import { SentinelOperationalGuard } from '../../../security/sentinel/SentinelOperationalGuard.js';
-import { ZavorthSubagentLifecycleSupervisor } from '../../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
+import { ZavorthSubagentLifecycleSupervisor } from '../../../runtime/domain/execution/agents/ZavorthSubagentLifecycleSupervisor.js';
 import { ZavorthProcessKillswitch } from '../../../execution/ZavorthProcessKillswitch.js';
 
 export type SentinelHarnessState = 'not-started' | 'starting' | 'listening' | 'degraded' | 'stopped';

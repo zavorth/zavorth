@@ -1,1 +1,1 @@
-export * from '../../../../../gateways/channels/slack/SlackGateway.js';
+export * from '../../../../../channels/infrastructure/plugins/slack/SlackGateway.js';

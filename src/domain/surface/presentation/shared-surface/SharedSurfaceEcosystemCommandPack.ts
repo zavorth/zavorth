@@ -19,7 +19,7 @@ import {
 import { ZavorthAgentSurfaceUxService } from '../../../../services/ZavorthAgentSurfaceUxService.js';
 import { ZavorthBrowserVisionBridgeService } from '../../../../services/ZavorthBrowserVisionBridgeService.js';
 
-import type { ZavorthSubagentRuntimeCommandInput } from '../../../../agents/ZavorthSubagentRuntimeService.js';
+import type { ZavorthSubagentRuntimeCommandInput } from '../../../../domain/execution/agents/ZavorthSubagentRuntimeService.js';
 import {
   ZavorthVisionControlPlaneService,
   type ZavorthVisionControlPlaneCommandInput,

@@ -8,7 +8,7 @@ import {
   ZavorthBridgePromptService,
   type ZavorthBridgePromptStartResult,
 } from '../../../../../../services/ZavorthBridgePromptService.js';
-import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
+import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { TelegramZavorthBridgeControlService } from './TelegramZavorthBridgeControlService.js';
 
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';

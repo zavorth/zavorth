@@ -2,9 +2,9 @@ import { logger } from '../../../../../../logger.js';
 import { Context, InputFile } from 'grammy';
 import fs from 'fs';
 import path from 'path';
-import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
-import { ZavorthBridgeWindowAutomator } from '../../../../../../agents/ZavorthBridgeWindowAutomator.js';
-import { ZavorthBridgeCompanionBridge } from '../../../../../../agents/ZavorthBridgeCompanionBridge.js';
+import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
+import { ZavorthBridgeWindowAutomator } from '../../../../../../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
+import { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
 import {
   ZavorthBridgeCompanionBridgeLike,
   ZavorthBridgeWindowAutomatorLike,

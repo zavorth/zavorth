@@ -1,4 +1,4 @@
-import { CodexCliAdapter } from '../agents/CodexCliAdapter.js';
+import { CodexCliAdapter } from '../domain/execution/agents/CodexCliAdapter.js';
 import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';
 import {
   GatewaySessionStoreService,

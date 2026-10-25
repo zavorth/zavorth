@@ -17,7 +17,7 @@ import { renderSurfaceResponseForTarget } from '../../../domain/surface/applicat
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { TerminalPanel } from '../presentation/TerminalPanel.js';
 import { buildZavorthCliFailureReport } from '../ZavorthCliFailureReport.js';
-import { CliChannelAdapter } from '../../../gateways/channels/cli/CliChannelAdapter.js';
+import { CliChannelAdapter } from '../../../channels/infrastructure/adapters/CliChannelAdapter.js';
 import { GatewayEventBus } from '../../../gateways/events/GatewayEventBus.js';
 
 let sharedCentralRuntime: CentralChannelRuntimeService | null = null;

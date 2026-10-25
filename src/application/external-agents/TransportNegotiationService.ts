@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Negotiates a transport chain for one external agent candidate by probing
  * every known transport and keeping the reachable ones, ordered by richness.
  *

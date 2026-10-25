@@ -51,7 +51,7 @@ import type { AudioHandler } from '../AudioHandler.js';
 import type { VideoHandler } from '../../../../../../domain/channels/infrastructure/telegram/media/VideoHandler.js';
 import type { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
 import type { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
-import type { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
+import type { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import type { ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
 import type { ZavorthBridgePromptService } from '../../../../../../services/ZavorthBridgePromptService.js';
 import type { WslControlService } from '../../../../../../services/WslControlService.js';
@@ -95,7 +95,7 @@ import {
   type ApprovalCoordinatorBridgePort,
   type TierSink,
 } from '../../../../../modes/index.js';
-import { createLlmRuntimeChatPort } from '../../../../../../domain/execution/agents/LlmChatPort.js';
+import { createLlmRuntimeChatPort } from '../../../../../../domain/execution/domain/execution/agents/LlmChatPort.js';
 import { getUnifiedApprovalHarness } from '../../../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { LlmRuntimeService } from '../../../../../../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { config } from '../../../../../../config/index.js';

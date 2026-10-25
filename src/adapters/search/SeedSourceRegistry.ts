@@ -7,7 +7,7 @@ import type {
   SemanticIntent,
   SemanticTopic,
 } from '../../contracts/search/SemanticIntentContract.js';
-import { normalizeHost } from '../../agents/EvidenceDomainProfiles.js';
+import { normalizeHost } from '../../domain/execution/agents/EvidenceDomainProfiles.js';
 
 export type SeedSourceMatch = {
   topics: ReadonlyArray<SemanticTopic>;

@@ -5,7 +5,7 @@
  *   zavorth scaffold channel my-channel --type=webhook --name="My Channel"
  *
  * This command creates:
- * 1. Channel adapter template (src/gateways/channels/my-channel/)
+ * 1. Channel adapter template (src/domain/channels/infrastructure/plugins/my-channel/)
  * 2. Gateway template
  * 3. Capabilities configuration
  * 4. Registration in channel mesh

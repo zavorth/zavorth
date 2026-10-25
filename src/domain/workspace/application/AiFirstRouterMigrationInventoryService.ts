@@ -73,7 +73,7 @@ const INVENTORY_ENTRIES: AiFirstRouterInventoryEntry[] = [
   {
     id: 'telegram-command-parser',
     label: 'Telegram command parser',
-    filePath: 'src/channels/commands/ChannelCommandParser.ts',
+    filePath: '../../channels/application/commands/ChannelCommandParser.ts.js',
     currentRole: 'Transforms free text into /task and slash commands into an explicit command_type.',
     currentDecisionStyle: 'command-switch',
     migrationDecision: 'compatibility-only',

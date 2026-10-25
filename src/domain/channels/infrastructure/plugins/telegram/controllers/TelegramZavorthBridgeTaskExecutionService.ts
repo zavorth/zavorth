@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import { type Context } from 'grammy';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
-import { ZavorthBridgeCliAdapter } from '../../../../../../agents/ZavorthBridgeCliAdapter.js';
+import { ZavorthBridgeCliAdapter } from '../../../../../../domain/execution/agents/ZavorthBridgeCliAdapter.js';
 import { ZavorthBridgeCompanionBridgeLike } from './TelegramZavorthBridgeService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 

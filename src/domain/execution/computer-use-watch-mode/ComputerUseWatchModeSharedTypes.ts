@@ -1,4 +1,4 @@
-import type { ComputerUseAction, ComputerUseAgent, ComputerUseSnapshot } from '../../agents/ComputerUseAgent.js';
+import type { ComputerUseAction, ComputerUseAgent, ComputerUseSnapshot } from '../../domain/execution/agents/ComputerUseAgent.js';
 import type { ZavorthMutationPlan } from '../../contracts/ZavorthMutationPlaneContract.js';
 import type { TrustDecision } from '../../../src/domain/security/application/services/TrustDecisionService.js';
 

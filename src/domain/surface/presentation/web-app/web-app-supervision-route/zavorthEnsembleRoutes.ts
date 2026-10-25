@@ -11,7 +11,7 @@ import type {
   ZavorthEnsembleIsolationMode,
   ZavorthEnsembleRoleLibraryEntry,
   ZavorthEnsembleTokenBudgetInput,
-} from '../../../../../agents/ZavorthEnsembleService.js';
+} from '../../../../../domain/execution/agents/ZavorthEnsembleService.js';
 import type { SwarmRole } from '../../../../../runtime/sessions/v2/SwarmOrchestrator.js';
 
 export const handleZavorthEnsembleRoutes: WebAppSupervisionRouteHandler = async (ctx) => {

@@ -10,7 +10,7 @@ import { UserFacingResponseService } from '../../../../../../services/UserFacing
 import type { PolicyViolation } from '../../../../../../security/PolicyEngine.js';
 import { logger } from '../../../../../../logger.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
-import { FallbackRouter } from '../../../../../../agents/FallbackRouter.js';
+import { FallbackRouter } from '../../../../../../domain/execution/agents/FallbackRouter.js';
 
 type PersistTaskFn = (task: Task) => void;
 

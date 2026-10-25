@@ -1,4 +1,4 @@
-import type { ComputerUseConfig } from '../../agents/ComputerUseAgent.js';
+import type { ComputerUseConfig } from '../../domain/execution/agents/ComputerUseAgent.js';
 import type {
   SystemOverlordAdapterResult,
   SystemOverlordRuntimeAdapter,

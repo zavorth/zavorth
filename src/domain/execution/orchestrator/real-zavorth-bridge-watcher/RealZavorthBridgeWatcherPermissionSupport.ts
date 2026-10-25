@@ -8,7 +8,7 @@ import type {
 } from '../../../../services/ZavorthBridgeUiCaptureService.js';
 import type { PendingZavorthBridgeSession } from '../AgentBridgeManager.js';
 import type { AgentBridgeManager } from '../AgentBridgeManager.js';
-import type { ZavorthBridgeWindowAutomator } from '../../agents/ZavorthBridgeWindowAutomator.js';
+import type { ZavorthBridgeWindowAutomator } from '../../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
 import { logger } from '../../../../logger.js';
 import type {
 RealZavorthBridgeWatcherDeps,

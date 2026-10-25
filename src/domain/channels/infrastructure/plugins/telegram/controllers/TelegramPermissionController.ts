@@ -8,7 +8,7 @@ import {
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { TelegramPermissionCommandService } from './TelegramPermissionCommandService.js';
 
-import type { ZavorthBridgeCompanionBridge } from '../../../../../../agents/ZavorthBridgeCompanionBridge.js';
+import type { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
 import { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
 import { TelemetryRuntimeService } from '../../../../../../observability/telemetry/TelemetryRuntimeService.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';

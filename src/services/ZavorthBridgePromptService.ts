@@ -2,8 +2,8 @@ import {
   ZavorthBridgeControlResult,
   ZavorthBridgeControlService,
 } from './ZavorthBridgeControlService.js';
-import { ZavorthBridgeCompanionBridge } from '../agents/ZavorthBridgeCompanionBridge.js';
-import { ZavorthBridgeWindowAutomator } from '../agents/ZavorthBridgeWindowAutomator.js';
+import { ZavorthBridgeCompanionBridge } from '../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
+import { ZavorthBridgeWindowAutomator } from '../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
 import {
   ZavorthBridgePromptArtifactSupport,
   type ZavorthBridgeArtifact,

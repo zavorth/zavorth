@@ -1,1 +1,1 @@
-export * from '../../../../../gateways/channels/telegram/TelegramGateway.js';
+export * from '../../../../../channels/infrastructure/plugins/telegram/TelegramGateway.js';

@@ -6,8 +6,8 @@ import {
   ZavorthBridgeAutomationResult,
   ZavorthBridgeUiReadState,
   ZavorthBridgeWindowAutomator,
-} from '../../../../../../agents/ZavorthBridgeWindowAutomator.js';
-import { ZavorthBridgeCompanionBridge } from '../../../../../../agents/ZavorthBridgeCompanionBridge.js';
+} from '../../../../../../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
+import { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
 
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';

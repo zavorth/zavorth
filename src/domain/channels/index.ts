@@ -7,10 +7,10 @@ export * from './presentation/ChannelsDomainPresenter';
 // Consolidated from src/channels/index.ts (M3)
 export * from './infrastructure/transports/slack/SlackChannelAdapter.js';
 export * from './infrastructure/transports/whatsapp/WhatsAppChannelAdapter.js';
-export * from '../../gateways/channels/signal/SignalChannelAdapter.js';
-export * from '../../gateways/channels/imessage/IMessageMacBridgeAdapter.js';
-export * from '../../gateways/channels/teams/TeamsChannelAdapter.js';
-export * from '../../gateways/channels/email/EmailChannelAdapter.js';
+export * from '../../channels/infrastructure/plugins/signal/SignalChannelAdapter.js';
+export * from '../../channels/infrastructure/plugins/imessage/IMessageMacBridgeAdapter.js';
+export * from '../../channels/infrastructure/plugins/teams/TeamsChannelAdapter.js';
+export * from '../../channels/infrastructure/plugins/email/EmailChannelAdapter.js';
 export * from '../../channels/contracts/ChannelMessageContract.js';
 export * from '../../channels/ledger/ChannelDeliveryLedgerService.js';
 export * from '../../channels/policies/ChannelPolicyManager.js';

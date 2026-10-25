@@ -1,7 +1,7 @@
 import { resolveCanonicalActorUserId } from "../../../../../identity/CanonicalActorResolver.js";
 import { SupervisedRuntimeService } from "../../../../../services/SupervisedRuntimeService.js";
 import { AutoRepairService } from "../../../../../services/AutoRepairService.js";
-import { ZavorthBridgePreferenceStore } from "../../../../../agents/ZavorthBridgePreferenceStore.js";
+import { ZavorthBridgePreferenceStore } from "../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js";
 import { ZavorthChannelActionService } from "../../../../../domain/channels/application/services/ZavorthChannelActionService.js";
 import { ZavorthChannelMeshService } from "../../../../../domain/channels/application/services/ZavorthChannelMeshService.js";
 import { ZavorthGatewayService } from "../../../../../services/ZavorthGatewayService.js";

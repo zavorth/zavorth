@@ -24,7 +24,7 @@ function resolveExternalAgentGateway(): ZavorthExternalAgentGatewayService | nul
   }
   return null;
 }
-import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
+import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
 import { ZavorthBridgePromptService } from '../../../../../../services/ZavorthBridgePromptService.js';
 import { WslControlService } from '../../../../../../services/WslControlService.js';

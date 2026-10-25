@@ -1,4 +1,4 @@
-import { ZavorthEnsembleService } from '../agents/ZavorthEnsembleService.js';
+import { ZavorthEnsembleService } from '../domain/execution/agents/ZavorthEnsembleService.js';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';

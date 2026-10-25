@@ -8,7 +8,7 @@ import {
 } from '../contracts/ZavorthAgentPracticalityCompletionContract.js';
 import type { SurfaceResponse } from '../domain/surface/application/surface-response/index.js';
 import { ZavorthAgentSurfaceUxService } from './ZavorthAgentSurfaceUxService.js';
-import { ZavorthSubagentRuntimeService } from '../agents/ZavorthSubagentRuntimeService.js';
+import { ZavorthSubagentRuntimeService } from '../domain/execution/agents/ZavorthSubagentRuntimeService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {

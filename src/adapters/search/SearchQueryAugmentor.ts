@@ -1,5 +1,5 @@
 import type { SearchEvidenceDomain } from '../../contracts/core/SearchQueryContract.js';
-import { getEvidenceDomainProfile } from '../../agents/EvidenceDomainProfiles.js';
+import { getEvidenceDomainProfile } from '../../domain/execution/agents/EvidenceDomainProfiles.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 export type AugmentationResult = {

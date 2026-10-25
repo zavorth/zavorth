@@ -14,7 +14,7 @@ import type {
 import { ZavorthExtensionPluginSdkService } from '../../../../../services/ZavorthExtensionPluginSdkService.js';
 
 import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
-import { ZavorthSubagentRuntimeService } from '../../../../../agents/ZavorthSubagentRuntimeService.js';
+import { ZavorthSubagentRuntimeService } from '../../../../../domain/execution/agents/ZavorthSubagentRuntimeService.js';
 import { HttpSpeechSynthesisLiveAdapter } from '../../../../../adapters/speech/SpeechVoiceLiveAdapters.js';
 import { SpeechRuntimeService } from '../../../../../services/SpeechRuntimeService.js';
 import { GeminiVoiceService } from '../../../../../providers/GeminiVoiceService.js';

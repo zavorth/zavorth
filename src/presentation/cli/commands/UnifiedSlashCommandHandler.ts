@@ -7,7 +7,7 @@ import { ModelPickerModal } from '../presentation/ModelPickerModal.js';
 import { VariantPickerModal } from '../presentation/VariantPickerModal.js';
 import { SessionPickerModal } from '../presentation/SessionPickerModal.js';
 import { SessionPersistenceService } from '../../../storage/SessionPersistenceService.js';
-import { DynamicSwarmPlanner } from '../../../agents/DynamicSwarmPlanner.js';
+import { DynamicSwarmPlanner } from '../../../domain/execution/agents/DynamicSwarmPlanner.js';
 import { ProjectEvolutionMemoryService } from '../../../storage/ProjectEvolutionMemoryService.js';
 import { TerminalAudioNotifier } from '../presentation/TerminalAudioNotifier.js';
 import { SwarmTreeRenderer } from '../presentation/SwarmTreeRenderer.js';
@@ -16,7 +16,7 @@ import { FastBm25SearchEngine } from '../../../domain/ecosystem/search/search/Fa
 import { WorkflowMacroService } from '../../../domain/execution/workflow/WorkflowMacroService.js';
 import { IntraTurnCompactor } from '../../../runtime/agent/IntraTurnCompactor.js';
 import { InterjectionQueue } from '../../../runtime/agent/InterjectionQueue.js';
-import { BackgroundSwarmManager } from '../../../agents/swarm/BackgroundSwarmManager.js';
+import { BackgroundSwarmManager } from '../../../domain/execution/agents/swarm/BackgroundSwarmManager.js';
 import { getConfig } from '../../../core/config/index.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { normalizeEffort } from '../../../providers/reasoningEffortPayload.js';

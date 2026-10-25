@@ -1,1 +1,1 @@
-export * from '../../../../../gateways/channels/whatsapp/WhatsAppGateway.js';
+export * from '../../../../../channels/infrastructure/plugins/whatsapp/WhatsAppGateway.js';

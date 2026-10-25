@@ -8,10 +8,10 @@ import {
   type SubagentBudgetInput,
   type SubagentResultReceipt,
 } from '../../../runtime/agent/subagents/index.js';
-import type { RescuedPartialProgress } from '../../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
+import type { RescuedPartialProgress } from '../../../runtime/domain/execution/agents/ZavorthSubagentLifecycleSupervisor.js';
 import { CanonicalExecutionPipelineService } from '../../../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
 
-import { ZavorthEnsembleService } from '../../../agents/ZavorthEnsembleService.js';
+import { ZavorthEnsembleService } from '../../../domain/execution/agents/ZavorthEnsembleService.js';
 import { getSentinelHarness } from '../../../security/sentinel/SentinelHarnessComposition.js';
 import { logger } from '../../../logger.js';
 

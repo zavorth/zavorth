@@ -1,6 +1,6 @@
 
 import { config } from '../../config/index.js';
-import type { ZavorthBridgeCompanionBridge } from '../../agents/ZavorthBridgeCompanionBridge.js';
+import type { ZavorthBridgeCompanionBridge } from '../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
 import type { ZavorthBridgeUiSnapshot } from '../ZavorthBridgeUiCaptureService.js';
 import {
   normalizeZavorthBridgeUiText,
@@ -18,11 +18,11 @@ type BridgePromptHost = {
   resolveArtifactContentPath: (dirPath: string, baseName: string) => Promise<string | null>;
   logRepo: import('../../storage/LogRepository.js').LogRepository;
   uiCaptureService: import('../ZavorthBridgeUiCaptureService.js').ZavorthBridgeUiCaptureService;
-  bridge: import('../../agents/ZavorthBridgeCompanionBridge.js').ZavorthBridgeCompanionBridge;
+  bridge: import('../../domain/execution/agents/ZavorthBridgeCompanionBridge.js').ZavorthBridgeCompanionBridge;
   delay: (ms: number) => Promise<void>;
   probeConversationSurface: (processId?: number, expectedModel?: string | null) => Promise<{ ready: boolean; message: string | null; diagnostics: Record<string, unknown> | null }>;
   recoverConversationSurface: (processId?: number, expectedModel?: string | null) => Promise<{ ready: boolean; message: string | null; diagnostics: Record<string, unknown> | null }>;
-  automator: import('../../agents/ZavorthBridgeWindowAutomator.js').ZavorthBridgeWindowAutomator;
+  automator: import('../../domain/execution/agents/ZavorthBridgeWindowAutomator.js').ZavorthBridgeWindowAutomator;
   asDiagnostics: (value: unknown) => Record<string, unknown> | null;
 };
 

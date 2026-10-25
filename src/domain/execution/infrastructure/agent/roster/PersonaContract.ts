@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ZavorthEnsembleIsolationMode } from '../../../../../agents/ZavorthEnsembleTypes.js';
+import type { ZavorthEnsembleIsolationMode } from '../../../../../domain/execution/agents/ZavorthEnsembleTypes.js';
 
 export type PersonaIsolationMode = ZavorthEnsembleIsolationMode;
 

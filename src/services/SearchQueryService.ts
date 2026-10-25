@@ -51,7 +51,7 @@ import {
   scoreEvidenceSource,
   normalizeHost,
   type EvidenceDomainProfile,
-} from '../agents/EvidenceDomainProfiles.js';
+} from '../domain/execution/agents/EvidenceDomainProfiles.js';
 import {
   NewsRssAdapter,
   NEWS_RSS_ADAPTER_ID,

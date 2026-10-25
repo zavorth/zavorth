@@ -35,7 +35,7 @@ const PRIORITY_CHANNELS: PriorityDescriptor[] = [
     platformId: 'signal',
     status: 'partial-live',
     runtimeTarget: 'Signal JSON-RPC or signal-cli daemon',
-    gatewayTarget: 'src/gateways/channels/signal/SignalGateway.ts',
+    gatewayTarget: 'src/domain/channels/infrastructure/plugins/signal/SignalGateway.ts',
     adapterTarget: 'src/adapters/channels/SignalLiveClient.ts',
     configSchema: schema({
       requiredEnv: ['SIGNAL_ACCOUNT_NUMBER', 'SIGNAL_ALLOWED_RECIPIENTS', 'SIGNAL_JSONRPC_URL or SIGNAL_CLI_PATH'],
@@ -63,7 +63,7 @@ const PRIORITY_CHANNELS: PriorityDescriptor[] = [
     platformId: 'teams',
     status: 'partial-live',
     runtimeTarget: 'Microsoft Graph chat messages',
-    gatewayTarget: 'src/gateways/channels/teams/TeamsGateway.ts',
+    gatewayTarget: 'src/domain/channels/infrastructure/plugins/teams/TeamsGateway.ts',
     adapterTarget: 'src/adapters/channels/TeamsGraphBotClient.ts',
     configSchema: schema({
       requiredEnv: [

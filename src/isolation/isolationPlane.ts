@@ -6,7 +6,7 @@ import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../observabili
 import type { IIsolationBackend, IsolatedWorkspace, IsolationBackendKind, IsolationMode, IsolationReceipt } from './isolationTypes.js';
 import { parseIsolationRequest } from './isolationTypes.js';
 import { resolveUserIsolationPreference } from './userIsolationPreference.js';
-import type { GitWorktreeManager } from '../agents/worktree/GitWorktreeManager.js';
+import type { GitWorktreeManager } from '../domain/execution/agents/worktree/GitWorktreeManager.js';
 
 export type { IIsolationBackend, IsolatedWorkspace, IsolationBackendKind, IsolationMode, IsolationReceipt };
 

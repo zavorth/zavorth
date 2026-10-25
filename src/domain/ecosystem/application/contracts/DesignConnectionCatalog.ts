@@ -32,14 +32,14 @@ export const DESIGN_CONNECTIONS: readonly DesignConnectionDefinition[] = [
     label: 'Google Slides',
     brandIcon: 'googleslides',
     description: 'Delivers the branded deck straight into your Google account, converted to Slides.',
-    tokenHint: 'Google Cloud console: create an OAuth client with the Drive scope and mint an access token for yourself.',
+    tokenHint: 'In the Google Cloud console: create a project, enable the Google Drive API, create an OAuth client, then get your access token.',
   },
   {
     id: 'canva',
     label: 'Canva',
     brandIcon: 'canva',
     description: 'Submits the deck for import into your Canva designs from its share link.',
-    tokenHint: 'Canva developer console (canva.dev): create an app and generate an access token.',
+    tokenHint: 'In the Canva developer portal (canva.dev): create an app and copy its access token.',
   },
 ];
 

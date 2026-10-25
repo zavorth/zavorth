@@ -1,4 +1,4 @@
-import { ZavorthEnsembleService } from '../../../../../agents/ZavorthEnsembleService.js';
+import { ZavorthEnsembleService } from '../../../../../domain/execution/agents/ZavorthEnsembleService.js';
 import type { LlmRuntimeService } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ChatMessage, ToolDefinition } from '../../../../../providers/ILlmProvider.js';
 import type { SwarmRole } from '../../sessions/v2/SwarmOrchestrator.js';
@@ -13,7 +13,7 @@ import { getSentinelHarness } from '../../../../../security/sentinel/SentinelHar
 import { evaluateDelegationLineage } from '../../../../governance/posture/DelegationLineagePolicy.js';
 import type { ApprovalPostureAgentLineage } from '../../../../governance/posture/ApprovalPostureContract.js';
 import { getUnifiedApprovalHarness } from '../../../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
-import type { ZavorthSubagentLifecycleSupervisor } from '../../../../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
+import type { ZavorthSubagentLifecycleSupervisor } from '../../../../../runtime/domain/execution/agents/ZavorthSubagentLifecycleSupervisor.js';
 import { logger } from '../../../../../logger.js';
 
 const ISOLATED_MODES = new Set<PersonaIsolationMode>([

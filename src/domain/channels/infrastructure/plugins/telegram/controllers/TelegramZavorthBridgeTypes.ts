@@ -1,5 +1,5 @@
-import { ZavorthBridgeWindowAutomator } from '../../../../../../agents/ZavorthBridgeWindowAutomator.js';
-import { ZavorthBridgeCompanionBridge } from '../../../../../../agents/ZavorthBridgeCompanionBridge.js';
+import { ZavorthBridgeWindowAutomator } from '../../../../../../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
+import { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
 import { AgentBridgeManager } from '../../../../../../orchestrator/AgentBridgeManager.js';
 
 export type ZavorthBridgeWindowAutomatorLike = Pick<

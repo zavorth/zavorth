@@ -13,7 +13,7 @@ import { logger } from '../logger.js';
  * Called from bootstrapFoundation.ts after tool runtime creation.
  */
 
-import { ConversationalAgent } from '../agents/ConversationalAgent.js';
+import { ConversationalAgent } from '../domain/execution/agents/ConversationalAgent.js';
 import { ContextEngine } from '../context-engine/ContextEngine.js';
 import { LegacyUnifiedGatewayAdapter } from '../context-engine/LegacyUnifiedGatewayAdapter.js';
 import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';

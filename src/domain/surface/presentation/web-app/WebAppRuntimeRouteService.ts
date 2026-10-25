@@ -13,7 +13,7 @@ import { SharedSurfaceConsistencyService } from '../../../../services/SharedSurf
 import { WebConsoleAssetService } from '../web-console/WebConsoleAssetService.js';
 import { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { SessionV2Service } from '../../../../services/SessionV2Service.js';
-import type { ZavorthEnsembleService } from '../../../../agents/ZavorthEnsembleService.js';
+import type { ZavorthEnsembleService } from '../../../../domain/execution/agents/ZavorthEnsembleService.js';
 import type { SwarmScalePlaneRuntimeService } from '../../../../services/SwarmScalePlaneRuntimeService.js';
 import type { EngineeringCoreService } from '../../../../services/EngineeringCoreService.js';
 import type { SystemOverlordControlService } from '../../../../services/SystemSupervisorControlService.js';

@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
+import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { collapseWhitespace } from '../../../../../../i18n/caseInsensitiveReplace.js';
 import { CapabilityLifecycleService } from '@zavorth/services/CapabilityLifecycleService.js';
 import { CapabilityUnavailableError, isCapabilityUnavailableError } from '@zavorth/services/OptionalCapabilityGuard.js';

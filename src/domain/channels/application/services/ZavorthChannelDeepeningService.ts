@@ -63,7 +63,7 @@ const CHANNELS: Descriptor[] = [
     attachments: true,
     threads: true,
     risk: 'medium',
-    adapterTarget: 'src/channels/adapters/discord',
+    adapterTarget: '../../infrastructure/adapters/discord.js',
     runtimeTarget: 'Discord Bot API',
   }),
   bot('slack', 'Slack', {
@@ -73,7 +73,7 @@ const CHANNELS: Descriptor[] = [
     attachments: true,
     threads: true,
     risk: 'medium',
-    adapterTarget: 'src/channels/adapters/slack',
+    adapterTarget: '../../infrastructure/adapters/slack.js',
     runtimeTarget: 'Slack Web API / Socket Mode',
   }),
   descriptor('whatsapp', 'WhatsApp', {
@@ -88,7 +88,7 @@ const CHANNELS: Descriptor[] = [
     attachments: true,
     qr: true,
     risk: 'high',
-    adapterTarget: 'src/channels/adapters/whatsapp',
+    adapterTarget: '../../infrastructure/adapters/whatsapp.js',
     runtimeTarget: 'WhatsApp Cloud API or local QR bridge',
     missingForFullNative: ['choose Cloud API or local bridge mode', 'run provider-specific pairing proof'],
   }),
@@ -99,7 +99,7 @@ const CHANNELS: Descriptor[] = [
     secretEnvKeys: ['WHATSAPP_CLOUD_TOKEN', 'WHATSAPP_APP_SECRET'],
     attachments: true,
     risk: 'high',
-    adapterTarget: 'src/channels/adapters/whatsapp',
+    adapterTarget: '../../infrastructure/adapters/whatsapp.js',
     runtimeTarget: 'Meta WhatsApp Cloud API',
   }),
   bridge('whatsapp-baileys', 'WhatsApp Baileys', {
@@ -120,7 +120,7 @@ const CHANNELS: Descriptor[] = [
     secretEnvKeys: ['INSTAGRAM_ACCESS_TOKEN', 'INSTAGRAM_APP_SECRET'],
     attachments: true,
     risk: 'medium',
-    adapterTarget: 'src/channels/adapters/instagram',
+    adapterTarget: '../../infrastructure/adapters/instagram.js',
     runtimeTarget: 'Meta Instagram Messaging API',
   }),
   bridge('signal', 'Signal', {
@@ -130,7 +130,7 @@ const CHANNELS: Descriptor[] = [
     optionalEnvKeys: ['SIGNAL_JSON_RPC_URL'],
     attachments: true,
     risk: 'high',
-    adapterTarget: 'src/channels/adapters/signal',
+    adapterTarget: '../../infrastructure/adapters/signal.js',
     runtimeTarget: 'signal-cli JSON-RPC / local bridge',
   }),
   bridge('imessage', 'iMessage', {
@@ -141,7 +141,7 @@ const CHANNELS: Descriptor[] = [
     attachments: true,
     threads: true,
     risk: 'experimental',
-    adapterTarget: 'src/channels/adapters/imessage',
+    adapterTarget: '../../infrastructure/adapters/imessage.js',
     runtimeTarget: 'macOS Node Host iMessage bridge',
   }),
   bridge('bluebubbles', 'BlueBubbles', {
@@ -165,7 +165,7 @@ const CHANNELS: Descriptor[] = [
     attachments: true,
     threads: true,
     risk: 'medium',
-    adapterTarget: 'src/channels/adapters/teams',
+    adapterTarget: '../../infrastructure/adapters/teams.js',
     runtimeTarget: 'Microsoft Graph / Bot Framework',
   }),
   relay('matrix', 'Matrix', {
@@ -660,7 +660,7 @@ function email(id: string, label: string): Descriptor {
   return descriptor(id, label, {
     family: 'email',
     source: 'channel-mesh',
-    adapterTarget: 'src/channels/adapters/email',
+    adapterTarget: '../../infrastructure/adapters/email.js',
     runtimeTarget: 'SMTP/IMAP',
     requiredEnvKeys: ['EMAIL_SMTP_URL or EMAIL_SMTP_HOST', 'EMAIL_FROM'],
     optionalEnvKeys: ['EMAIL_IMAP_URL', 'EMAIL_REPLY_TO'],
