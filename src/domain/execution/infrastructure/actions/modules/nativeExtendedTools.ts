@@ -9,6 +9,7 @@ import { BatchTrajectoryTool } from '../../../../../tools/BatchTrajectoryTool.js
 
 import { CalendarTool } from '../../../../../tools/CalendarTool.js';
 import { CodeReviewTool } from '../../../../../tools/CodeReviewTool.js';
+import { ReviewCouncilTool } from '../../../../../tools/ReviewCouncilTool.js';
 import { DatabaseQueryTool } from '../../../../../tools/DatabaseQueryTool.js';
 import { DesignExportUploadTool } from '../../../../../tools/DesignExportUploadTool.js';
 import { EmailTool } from '../../../../../tools/EmailTool.js';
@@ -173,6 +174,8 @@ function base(input: Omit<ZavorthActionDefinition, 'capabilityId' | 'verificatio
 
 export function createNativeExtendedToolsActionModule(): ZavorthActionModule {
   const stringProp = { type: 'string' };
+  const boolProp = { type: 'boolean' };
+  const objectProp = { type: 'object' };
   return {
     id: 'native-extended-tools',
     manifestId: 'native-extended-tools',
@@ -320,6 +323,22 @@ export function createNativeExtendedToolsActionModule(): ZavorthActionModule {
         inputSchema: schema({ service: stringProp, title: stringProp, markdown_text: stringProp, snapshot_data_url: stringProp, public_url: stringProp }, ['service', 'title']),
         outputSchema,
         handler: (input) => runTool(input, new DesignExportUploadTool(), 'Design export upload preview - nothing leaves the machine before approval.'),
+      }),
+      base({
+        id: 'review.council',
+        title: 'Review council',
+        description: 'Run the multi-reviewer council: independent reviewers (one blind), verification against real code, reconciliation, and an approve/revise verdict.',
+        aliases: ['review council', 'council review', 'conselho', 'revisão com conselho', 'deep review'],
+        domains: ['code', 'review', 'governance'],
+        risk: 'safe',
+        effects: ['read'],
+        scope: 'workspace',
+        receiptPolicy: 'required',
+        requiresPreview: false,
+        requiresApproval: false,
+        inputSchema: schema({ request: stringProp, models: objectProp, fix: boolProp, target: stringProp, pr: stringProp }, ['request']),
+        outputSchema,
+        handler: (input) => runTool(input, new ReviewCouncilTool(), 'Review council preview.'),
       }),
       base({
         id: 'code.review',
