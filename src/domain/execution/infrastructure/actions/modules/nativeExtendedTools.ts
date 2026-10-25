@@ -309,7 +309,7 @@ export function createNativeExtendedToolsActionModule(): ZavorthActionModule {
         description: 'Render the studio item as a branded deck and upload it to a connected cloud service (google-slides or canva).',
         aliases: ['export to slides', 'upload deck', 'export to canva'],
         domains: ['design', 'export', 'cloud'],
-        risk: 'networked',
+        risk: 'attention',
         mutationDomain: 'external',
         mutationRisk: 'high',
         effects: ['network', 'external_send'],

@@ -37,12 +37,17 @@ Consequence: the deck is born on-brand (colors read from the brand
 notebook), and slides carry text content — an export of structure, not a
 pixel clone of the canvas. Reversal cost: one adapter file.
 
-**ADR-2: Slides and Canva — import-ready adapters, local-first.**
-Both services import PPTX. While the tree carries no cloud credentials,
-the renderers bundle the branded deck with factual import instructions.
-A direct API client, when credentials exist, registers under the same
-format id and nothing downstream changes. Cloud stays optional (local-first
-doctrine); no rigid fallback pretending to be an upload.
+**ADR-2: Slides and Canva — import-ready adapters locally, a native connector for the connected hand.**
+Both services import PPTX. While the operator has not connected
+anything, the renderers bundle the branded deck with factual import
+instructions - local-first, no fake upload. When the operator wants the
+cloud hand, the `design_export_upload` native tool renders through the
+same chain and delivers: Google Slides via a Drive multipart convert
+upload, Canva via its import API with the operator's share link. The
+connection is a deliberate user act (a token in the connectors file),
+and every upload is approval-gated. The registry seam stays: an
+authenticated flow tomorrow replaces the tool's token read and nothing
+downstream changes.
 
 **ADR-3: ZIP bundle over jszip (already in the tree).**
 The bundle composes the PDF and deck renderers through the same seam the
