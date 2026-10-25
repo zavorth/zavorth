@@ -909,7 +909,10 @@ export function ChatBar({
       if (ghostSuggestion?.suggestion) {
         event.preventDefault()
         const suffix = ghostSuggestion.suggestion
-        insertText(suffix)
+        if (editorRef.current) {
+          insertComposerContentsAtCaret(editorRef.current, suffix)
+          syncDraftFromEditor()
+        }
         recordLearnedSuggestion(ghostSuggestion.prefix, ghostSuggestion.prefix + suffix)
         setGhostSuggestion(null)
         triggerHaptic('selection')
@@ -922,7 +925,10 @@ export function ChatBar({
         if (pred?.suggestion) {
           event.preventDefault()
           const suffix = currentText.endsWith(' ') ? pred.suggestion.trimStart() : pred.suggestion
-          insertText(suffix)
+          if (editorRef.current) {
+            insertComposerContentsAtCaret(editorRef.current, suffix)
+            syncDraftFromEditor()
+          }
           recordLearnedSuggestion(currentText, currentText + suffix)
           setGhostSuggestion(null)
           triggerHaptic('selection')

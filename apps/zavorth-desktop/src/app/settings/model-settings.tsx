@@ -881,11 +881,11 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
 
   return (
     <div className="grid gap-6">
-      <section>
+      <section className="rounded-xl border border-(--ui-border-subtle) bg-(--ui-bg-card)/50 p-4 shadow-2xs">
         <p className="mb-3 text-xs text-muted-foreground">{m.appliesDesc}</p>
         <div className="flex flex-wrap items-center gap-2">
           <Select onValueChange={setSelectedProvider} value={selectedProvider}>
-            <SelectTrigger className={cn('min-w-40', CONTROL_TEXT)}>
+            <SelectTrigger className={cn('w-48 shrink-0', CONTROL_TEXT)}>
               <SelectValue placeholder={m.provider} />
             </SelectTrigger>
             <SelectContent>
@@ -929,7 +929,7 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
           ) : (
             <>
               <Select onValueChange={setSelectedModel} value={selectedModel}>
-                <SelectTrigger className={cn('min-w-60', CONTROL_TEXT)}>
+                <SelectTrigger className={cn('w-72 shrink-0 font-mono', CONTROL_TEXT)}>
                   <SelectValue placeholder={m.model} />
                 </SelectTrigger>
                 <SelectContent>
@@ -968,7 +968,7 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
                   onValueChange={value => void writeAgentDefault('agent.reasoning_effort', value)}
                   value={effortValue}
                 >
-                  <SelectTrigger className={cn('min-w-28', CONTROL_TEXT)}>
+                  <SelectTrigger className={cn('w-32 shrink-0', CONTROL_TEXT)}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1044,7 +1044,7 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
             />
           </div>
         )}
-        <div className="grid gap-1">
+        <div className="divide-y divide-(--ui-border-subtle)/40 rounded-xl border border-(--ui-border-subtle) bg-(--ui-bg-card)/40 px-4">
           {AUX_TASKS.map(meta => {
             const copy = m.tasks[meta.key] ?? { label: meta.key, hint: meta.key }
             const current = auxiliary?.tasks.find(entry => entry.task === meta.key)
@@ -1178,7 +1178,7 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
             )
           })}
         </div>
-        <div className="mt-3 border-t border-(--ui-border-subtle) pt-2">
+        <div className="mt-4 rounded-xl border border-(--ui-border-subtle) bg-(--ui-bg-card)/40 px-4 py-1">
           <ToggleRow
             checked={suggestionsEnabled}
             description="Real-time inline ghost completions in composer and editor while typing. Tab to accept."
