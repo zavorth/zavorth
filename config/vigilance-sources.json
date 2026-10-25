@@ -20,5 +20,15 @@
     "signalKind": "connector",
     "riskClass": "low",
     "maxItems": 5
+  },
+  {
+    "sourceId": "filesystem.allowed-dirs",
+    "mcpServer": "filesystem",
+    "collectTool": "list_allowed_directories",
+    "collectArgs": {},
+    "enabled": true,
+    "signalKind": "connector",
+    "riskClass": "low",
+    "maxItems": 3
   }
 ]

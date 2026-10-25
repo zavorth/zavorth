@@ -94,18 +94,42 @@ describe('ZavorthMcpMarketplaceTool', () => {
     expect(result).toContain('uncategorized');
   });
 
-  it('records real installation records and lists installed', async () => {
-    const install = await tool.execute({ action: 'install', server_id: 'filesystem' });
-    expect(install).toContain('install recorded');
-    expect(install).toContain('config/mcp-servers.json');
+  it('installs for real (manifest write + runtime reload) and lists installed', async () => {
+    const full = new ZavorthMcpMarketplaceTool({
+      registryDir,
+      manifestLoader: { load: configuredEntries },
+      manifestWriter: {
+        writeEntry: () => ({ ok: true as const, manifestPath: 'config/mcp-servers.json', mode: 'added' as const, id: 'filesystem' }),
+        disableEntry: () => ({ ok: true as const, manifestPath: 'config/mcp-servers.json', mode: 'updated' as const, id: 'filesystem' }),
+      },
+      runtime: {
+        reloadServer: async () => ({ ok: true, toolCount: 3, toolNames: ['read_file', 'write_file', 'list_directory'], error: null }),
+        healthProbe: async () => ({}),
+      },
+    });
+    const install = await full.execute({ action: 'install', server_id: 'filesystem' });
+    expect(install).toContain('install record confirmed');
+    expect(install).toContain('Connected: 3 tool(s)');
 
-    const installed = await tool.execute({ action: 'installed' });
+    const installed = await full.execute({ action: 'installed' });
     expect(installed).toContain('filesystem');
   });
 
-  it('removes real installation records on uninstall', async () => {
-    await tool.execute({ action: 'install', server_id: 'filesystem' });
-    const uninstall = await tool.execute({ action: 'uninstall', server_id: 'filesystem' });
+  it('uninstalls for real (record removed + manifest entry disabled)', async () => {
+    const full = new ZavorthMcpMarketplaceTool({
+      registryDir,
+      manifestLoader: { load: configuredEntries },
+      manifestWriter: {
+        writeEntry: () => ({ ok: true as const, manifestPath: 'config/mcp-servers.json', mode: 'added' as const, id: 'filesystem' }),
+        disableEntry: () => ({ ok: true as const, manifestPath: 'config/mcp-servers.json', mode: 'updated' as const, id: 'filesystem' }),
+      },
+      runtime: {
+        reloadServer: async () => ({ ok: true, toolCount: 3, toolNames: ['read_file', 'write_file', 'list_directory'], error: null }),
+        healthProbe: async () => ({}),
+      },
+    });
+    await full.execute({ action: 'install', server_id: 'filesystem' });
+    const uninstall = await full.execute({ action: 'uninstall', server_id: 'filesystem' });
     expect(uninstall).toContain('install record removed');
   });
 

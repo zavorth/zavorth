@@ -256,7 +256,8 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       case 'search': return this.search(args);
       case 'list': return this.listServers(args);
       case 'info': return this.getServerInfo(args);
-      case 'install': return this.installServer(args);      case 'uninstall': return this.uninstallServer(args);
+      case 'install': return this.installServer(args);
+      case 'uninstall': return this.uninstallServer(args);
       case 'installed': return this.listInstalled();
       case 'categories': return this.listCategories();
       case 'check_updates': return this.checkUpdates();

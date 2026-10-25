@@ -1,6 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 import { McpRuntimeService } from '../mcp/McpRuntimeService.js';
+import { McpCostEstimateRegistry } from '../domain/ecosystem/mcp/McpCostEstimateRegistry.js';
+import type { McpCostEstimateData } from '../domain/ecosystem/mcp/McpCostEstimateRegistry.js';
 import { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
 import { ZavorthMcpDoctorTool } from '../tools/ZavorthMcpDoctorTool.js';
 import { ZavorthMcpMarketplaceTool } from '../tools/ZavorthMcpMarketplaceTool.js';
@@ -11,6 +15,22 @@ export function registerMcpTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ZavorthMcpMarketplaceTool());
 }
 
+/**
+ * Operator-owned cost estimates (config/mcp-cost-estimates.json) feed the F7
+ * session cost cap. Data not code: unknown tools count $0 unless a default is
+ * configured; a broken/missing file soft-fails to call-counting only.
+ */
+function loadCostEstimates(): McpCostEstimateRegistry | undefined {
+  try {
+    const estimatesPath = path.resolve(process.cwd(), 'config', 'mcp-cost-estimates.json');
+    if (!fs.existsSync(estimatesPath)) return undefined;
+    const data = JSON.parse(fs.readFileSync(estimatesPath, 'utf8')) as McpCostEstimateData;
+    return new McpCostEstimateRegistry(data);
+  } catch {
+    return undefined;
+  }
+}
+
 export function initializeMcpRuntime(
   toolRegistry: ToolRegistry,
   logRepo: LogRepository,
@@ -18,7 +38,15 @@ export function initializeMcpRuntime(
   mcpRuntime: McpRuntimeService;
   mcpCapabilityControlPlaneService: McpCapabilityControlPlaneService;
 } {
-  const mcpRuntime = new McpRuntimeService(toolRegistry, logRepo);
+  const mcpRuntime = new McpRuntimeService(
+    toolRegistry,
+    logRepo,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    loadCostEstimates(),
+  );
   try {
     setPluginOsMcpRuntime(mcpRuntime);
   } catch {

@@ -1,0 +1,13 @@
+{
+  "defaultUsdPerCall": 0.01,
+  "tools": {
+    "filesystem:*": 0.001,
+    "reasoning:*": 0.001,
+    "playwright:*": 0.02,
+    "github:*": 0.01,
+    "slack:*": 0.01,
+    "gdrive:*": 0.02,
+    "gmail:*": 0.01,
+    "stripe:*": 0.05
+  }
+}
