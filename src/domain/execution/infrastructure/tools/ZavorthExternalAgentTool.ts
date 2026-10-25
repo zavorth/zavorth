@@ -5,7 +5,7 @@
  * they support, and register new ones — all through the governed system.
  */
 
-import { BaseTool } from '../../ecosystem/tools/BaseTool.js';
+import { BaseTool } from '../../../ecosystem/tools/BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
 
