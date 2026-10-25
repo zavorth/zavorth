@@ -3,7 +3,7 @@ import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import {
   DesignTokenExtractorService,
   getDefaultDesignTokenExtractorService,
-} from '../../../services/design/DesignTokenExtractorService.js';
+} from '../../surface/design/DesignTokenExtractorService.js';
 import type { DesignTokenSet } from '../../../contracts/design/DesignArtifactContract.js';
 
 export class DesignTokenTool extends BaseTool {

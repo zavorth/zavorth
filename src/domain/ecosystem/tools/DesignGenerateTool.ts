@@ -4,8 +4,8 @@ import {
   DesignGenerationService,
   type DesignGenerateInput,
   type DesignGenerationResult,
-} from '../../../services/design/DesignGenerationService.js';
-import { loadDesignReference } from '../../../services/design/DesignReferenceLoader.js';
+} from '../../surface/design/DesignGenerationService.js';
+import { loadDesignReference } from '../../surface/design/DesignReferenceLoader.js';
 
 export class DesignGenerateTool extends BaseTool {
   public readonly name = 'zavorth_design_generate';

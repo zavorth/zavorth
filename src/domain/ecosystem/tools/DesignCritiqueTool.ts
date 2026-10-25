@@ -2,7 +2,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import {
   DesignCritiqueService,
-} from '../../../services/design/DesignCritiqueService.js';
+} from '../../surface/design/DesignCritiqueService.js';
 import type { DesignCritiqueOptions } from '../../../contracts/design/DesignCritiqueContract.js';
 
 export class DesignCritiqueTool extends BaseTool {

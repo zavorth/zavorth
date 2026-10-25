@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { DesignDirectEditService } from '../../../services/design/DesignDirectEditService.js';
+import { DesignDirectEditService } from '../../surface/design/DesignDirectEditService.js';
 import type {
   BoundingBoxInput,
   DesignGeometryDelta,

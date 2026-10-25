@@ -3,11 +3,11 @@ import type { ToolDefinition, ILlmProvider } from '../../../providers/ILlmProvid
 import {
   DesignCommentService,
   getDefaultDesignCommentService,
-} from '../../../services/design/DesignCommentService.js';
+} from '../../surface/design/DesignCommentService.js';
 import {
   DesignSelectionBridge,
   getDefaultDesignSelectionBridge,
-} from '../../../services/design/DesignSelectionBridge.js';
+} from '../../surface/design/DesignSelectionBridge.js';
 
 export class DesignCommentTool extends BaseTool {
   public readonly name = 'zavorth_design_comment';

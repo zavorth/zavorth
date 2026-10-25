@@ -3,7 +3,7 @@ import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import {
   ChannelStudioBridgeService,
   type StudioPreviewDispatchRequest,
-} from '../../../services/design/ChannelStudioBridgeService.js';
+} from '../../surface/design/ChannelStudioBridgeService.js';
 
 export class DesignPreviewTool extends BaseTool {
   public readonly name = 'zavorth_design_preview';

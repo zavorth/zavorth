@@ -3,7 +3,7 @@ import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import {
   DesignTweakService,
   getDefaultDesignTweakService,
-} from '../../../services/design/DesignTweakService.js';
+} from '../../surface/design/DesignTweakService.js';
 
 export class DesignTweakTool extends BaseTool {
   public readonly name = 'zavorth_design_tweak';

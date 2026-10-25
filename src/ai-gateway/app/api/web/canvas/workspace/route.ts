@@ -3,16 +3,16 @@ import { CanvasWorkspaceService } from "../../../../../../services/CanvasWorkspa
 import { ZavorthSandboxActionService } from "../../../../../../services/ZavorthSandboxActionService.js";
 import { SandboxExecutionService } from "../../../../../../services/SandboxExecutionService.js";
 import { getRuntimeEngineApiState } from "../../../../../../services/RuntimeEngineApiStateService.js";
-import { DesignCritiqueService } from "../../../../../../services/design/DesignCritiqueService.js";
-import { DesignDirectEditService } from "../../../../../../services/design/DesignDirectEditService.js";
+import { DesignCritiqueService } from "../../../../../surface/design/DesignCritiqueService.js";
+import { DesignDirectEditService } from "../../../../../surface/design/DesignDirectEditService.js";
 import {
   DesignCommentService,
   getDefaultDesignCommentService,
-} from "../../../../../../services/design/DesignCommentService.js";
+} from "../../../../../surface/design/DesignCommentService.js";
 import {
   DesignSelectionBridge,
   getDefaultDesignSelectionBridge,
-} from "../../../../../../services/design/DesignSelectionBridge.js";
+} from "../../../../../surface/design/DesignSelectionBridge.js";
 import { LlmCanvasCodeRepairAdapter } from "../../../../../../domain/surface/canvas/infrastructure/adapters/LlmCanvasCodeRepairAdapter.js";
 import {
   requestEditorCodeHeal,

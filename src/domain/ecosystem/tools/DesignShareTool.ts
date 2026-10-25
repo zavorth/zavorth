@@ -3,7 +3,7 @@ import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import {
   CanvasShareLinkService,
   getDefaultCanvasShareLinkService,
-} from '../../../services/design/CanvasShareLinkService.js';
+} from '../../surface/design/CanvasShareLinkService.js';
 import type { CanvasSharePermission } from '../../../contracts/design/CanvasShareLinkContract.js';
 
 export class DesignShareTool extends BaseTool {

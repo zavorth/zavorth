@@ -2,7 +2,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import {
   WebCaptureService,
-} from '../../../services/design/WebCaptureService.js';
+} from '../../surface/design/WebCaptureService.js';
 
 export class WebCaptureTool extends BaseTool {
   public readonly name = 'zavorth_web_capture';

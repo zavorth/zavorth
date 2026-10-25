@@ -4,7 +4,7 @@
  *
  * Resolution order per request locale:
  * 1. Fast path — the curated canonical gateway messages
- *    (src/services/localization/catalogs/gateway/messages/<locale>.json,
+ *    (src/i18n/catalogs/gateway/messages/<locale>.json,
  *    moved under the canonical catalog) served as-is.
  * 2. Machine-local materialized caches (~/.zavorth/locales/gateway-messages/)
  *    from earlier on-demand resolutions — never written into the repository.
@@ -67,7 +67,7 @@ function readJsonCatalog(dir: string, locale: Locale): GatewayMessages | null {
 async function readBundledMessages(locale: Locale): Promise<GatewayMessages | null> {
   try {
     const module = await import(
-      `../../../services/localization/catalogs/gateway/messages/${locale}.json`
+      `../../../i18n/catalogs/gateway/messages/${locale}.json`
     );
     return isMessagesObject(module.default) ? module.default : null;
   } catch {
