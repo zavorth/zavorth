@@ -104,6 +104,8 @@ const TITLES: ConnectorTitles = {
   googlecalendar: 'Google Calendar',
   googledrive: 'Google Drive',
   googledocs: 'Google Docs',
+  googleslides: 'Google Slides',
+  canva: 'Canva',
   slack: 'Slack',
   github: 'GitHub',
   notion: 'Notion',
