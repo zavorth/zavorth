@@ -6,7 +6,7 @@ import {
   LlmRoleRoutingService,
 } from '../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { resolveLlmRoleScopeId } from '../../contracts/runtime/LlmRoleRoutingContract.js';
-import { AboutYouService, isUserModelEnabled, knowledgeWikiPresent, queryKnowledgeFacts, getConversationContinuum, isContinuumCaptureEnabled, continuumBackendLabel } from '../../services/learned-knowledge/index.js';
+import { AboutYouService, isUserModelEnabled, knowledgeWikiPresent, queryKnowledgeFacts, getConversationContinuum, isContinuumCaptureEnabled, continuumBackendLabel } from '../../domain/memory/learned-knowledge/index.js';
 import { ExperienceSkillLearningLoopService, isExperienceSkillLearningLoopEnabled } from '../../services/ExperienceSkillLearningLoopService.js';
 import { AgentUnifiedHealthService } from '../../services/AgentUnifiedHealthService.js';
 import {

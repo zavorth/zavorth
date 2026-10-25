@@ -35,7 +35,7 @@ import type {
   CanvasPreviewArtifact,
   CanvasPreviewRenderResult,
 } from '../../../../../../domain/surface/canvas/infrastructure/preview/ICanvasPreviewAdapter.js';
-import { getCanvasPreviewRegistry } from '../../../../../../services/canvas/CanvasPreviewRegistryService.js';
+import { getCanvasPreviewRegistry } from '../../../../../../domain/surface/canvas/CanvasPreviewRegistryService.js';
 import {
   useCanvasRuntimeController,
 } from '../../../../../../domain/surface/canvas/presentation/hooks/useCanvasRuntimeController.js';

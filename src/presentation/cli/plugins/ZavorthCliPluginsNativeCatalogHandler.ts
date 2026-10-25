@@ -2,8 +2,8 @@ import {
   render,
   readFlag,
 } from '../ZavorthCliSharedHelpers.js';
-import { PluginCatalogService } from '../../../services/plugins/PluginCatalogService.js';
-import { PluginInstallService, PluginInstallError } from '../../../services/plugins/PluginInstallService.js';
+import { PluginCatalogService } from '../../../domain/ecosystem/plugins/PluginCatalogService.js';
+import { PluginInstallService, PluginInstallError } from '../../../domain/ecosystem/plugins/PluginInstallService.js';
 
 type CliResult = { exitCode: number; output: string };
 

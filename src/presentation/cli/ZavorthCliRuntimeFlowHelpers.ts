@@ -13,7 +13,7 @@ import {
 import type { ZavorthResponseDecision } from '../../contracts/ZavorthResponseDecisionContract.js';
 import { SurfaceOperationalIntentService } from '../../services/SurfaceOperationalIntentService.js';
 import { resolveCliUniversalModelProfile } from './ZavorthCliModelPickerHelpers.js';
-import { ZavorthUserResponseRendererService } from '../../../src/domain/surface/application/services/compose/ZavorthUserResponseRendererService.js';
+import { ZavorthUserResponseRendererService } from '../../../src/domain/surface/application/domain/execution/compose/ZavorthUserResponseRendererService.js';
 import {
   formatCliChatAssistantMessage,
 } from './ZavorthCliChatRenderers.js';

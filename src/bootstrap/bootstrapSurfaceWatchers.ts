@@ -2,17 +2,14 @@ import type {
   BootstrapFoundation,
   BootstrapSurfaceRuntime,
 } from './bootstrapTypes.js';
+import { RealZavorthBridgeWatcher } from '../orchestrator/RealZavorthBridgeWatcher.js';
+import { MailboxWatcher } from '../orchestrator/MailboxWatcher.js';
 
 export async function startRuntimeWatchers(
   foundation: BootstrapFoundation,
   surfaceRuntime: BootstrapSurfaceRuntime,
 ): Promise<void> {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { RealZavorthBridgeWatcher: WatcherModule } = require('../orchestrator/RealZavorthBridgeWatcher.js');
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { MailboxWatcher } = require('../orchestrator/MailboxWatcher.js');
-
-  const responseWatcher = new WatcherModule(foundation.logRepo, surfaceRuntime.botGateway, {
+  const responseWatcher = new RealZavorthBridgeWatcher(foundation.logRepo, surfaceRuntime.botGateway, {
     taskManager: foundation.taskManager,
     permissionService: surfaceRuntime.botGateway.getPermissionService(),
     botApi: surfaceRuntime.botGateway.getBotApi(),

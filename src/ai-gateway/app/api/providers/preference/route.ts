@@ -4,7 +4,7 @@ import { logger } from '@/shared/utils/logger';
 import {
   validatePreferenceMutationOrigin,
   validateSelectionIds,
-} from '../../../../../services/selection/ProviderPreferenceRequestSecurity.js';
+} from '../../../../../domain/ecosystem/selection/ProviderPreferenceRequestSecurity.js';
 
 /**
  * Block cross-site cookie-authenticated preference mutations (CSRF).
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
       '../../../../../services/UserSelectionResolver.js'
     );
     const { listUserSelectionProviders, listUserSelectionChannels } = await import(
-      '../../../../../services/selection/UserSelectionCatalog.js'
+      '../../../../../domain/ecosystem/selection/UserSelectionCatalog.js'
     );
     const service = new ZavorthProviderPreferencePersistenceService();
     const preference = await service.readPreference();

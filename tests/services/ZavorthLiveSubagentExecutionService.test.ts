@@ -1,4 +1,4 @@
-import { ZavorthLiveSubagentExecutionService } from '../../src/services/ZavorthLiveSubagentExecutionService.js';
+﻿import { ZavorthLiveSubagentExecutionService } from '../../src/services/ZavorthLiveSubagentExecutionService.js';
 import type { ToolDefinition } from '../../src/providers/ILlmProvider.js';
 
 type AnyAsPartial = {
@@ -407,3 +407,100 @@ function dateTimeTool(): ToolDefinition {
     },
   };
 }
+
+
+  it('routes each live worker through the central LLM runtime with its own per-profile model', async () => {
+    const llmRuntime = {
+      getPreferredProviderName: jest.fn(() => 'gemini'),
+      chatDetailed: jest.fn().mockImplementation(() => Promise.resolve({
+        providerName: 'gemini',
+        modelName: 'test-model',
+        route: route(),
+        response: { content: 'Worker answer.', toolCalls: [] },
+      })),
+    };
+    const service = new ZavorthLiveSubagentExecutionService({
+      now: fixedNow,
+      llmRuntime: asPartial(llmRuntime),
+    });
+
+    const result = await service.executeTeam({
+      executionMode: 'live-llm',
+      runId: 'run-models',
+      sessionId: 'session-models',
+      task: 'review the auth change',
+      mode: 'oneshot',
+      channel: 'governed-review',
+      actorId: 'operator',
+      profiles: [profile('qa'), profile('auditor')],
+      providerName: 'run-provider',
+      modelName: 'run-model',
+      workerModels: [
+        { profileId: 'qa', providerName: 'openrouter', modelName: 'kimi-k3' },
+      ],
+      maxWorkers: 2,
+      maxOutputChars: 8000,
+      maxToolCalls: 2,
+    });
+
+    const qaCall = llmRuntime.chatDetailed.mock.calls[0]?.[2];
+    const auditorCall = llmRuntime.chatDetailed.mock.calls[1]?.[2];
+    expect(qaCall).toMatchObject({ providerName: 'openrouter', modelName: 'kimi-k3' });
+    expect(auditorCall).toMatchObject({ providerName: 'run-provider', modelName: 'run-model' });
+    expect(result.workerResults).toHaveLength(2);
+  });
+
+
+  it('spawns one worker per declared dynamic role with its own prompt and model', async () => {
+    const llmRuntime = {
+      getPreferredProviderName: jest.fn(() => 'gemini'),
+      chatDetailed: jest.fn().mockImplementation((messages: unknown[]) => {
+        const system = String((messages as Array<{ content: string }>)[0]?.content || '');
+        return Promise.resolve({
+          providerName: 'gemini',
+          modelName: 'test-model',
+          route: route(),
+          response: { content: `answer for: ${system.includes('Objetivo:') ? system.split('Objetivo:')[1]?.split('.')[0] : 'unknown'}`, toolCalls: [] },
+        });
+      }),
+    };
+    const service = new ZavorthLiveSubagentExecutionService({
+      now: fixedNow,
+      llmRuntime: asPartial(llmRuntime),
+    });
+
+    const result = await service.executeTeam({
+      executionMode: 'live-llm',
+      runId: 'run-roster',
+      sessionId: 'session-roster',
+      task: 'review the auth change',
+      mode: 'oneshot',
+      channel: 'governed-review',
+      actorId: 'operator',
+      profiles: [profile('qa'), profile('auditor')],
+      dynamicRoles: [
+        { id: 'council-correctness', label: 'Correctness Reviewer', objective: 'Hunt logic errors in the change.', profileId: 'qa' },
+        { id: 'council-security', label: 'Security Reviewer', objective: 'Hunt injection and exposure risks.', profileId: 'auditor' },
+      ],
+      workerModels: [
+        { profileId: 'council-correctness', providerName: 'openrouter', modelName: 'kimi-k3' },
+        { profileId: 'council-security', providerName: 'alpha', modelName: 'alpha-reasoner' },
+      ],
+      maxWorkers: 2,
+      maxOutputChars: 8000,
+      maxToolCalls: 2,
+    });
+
+    expect(result.workerResults).toHaveLength(2);
+    expect(result.workerResults.map((worker) => worker.roleId).sort())
+      .toEqual(['council-correctness', 'council-security']);
+    const calls = llmRuntime.chatDetailed.mock.calls;
+    expect(calls[0]?.[2]).toMatchObject({ providerName: 'openrouter', modelName: 'kimi-k3' });
+    expect(calls[1]?.[2]).toMatchObject({ providerName: 'alpha', modelName: 'alpha-reasoner' });
+    const firstSystem = String((calls[0]?.[0] as Array<{ content: string }>)[0]?.content || '');
+    const secondSystem = String((calls[1]?.[0] as Array<{ content: string }>)[0]?.content || '');
+    expect(firstSystem).toContain('Correctness Reviewer');
+    expect(firstSystem).toContain('Hunt logic errors');
+    expect(secondSystem).toContain('Security Reviewer');
+    expect(secondSystem).toContain('Hunt injection and exposure');
+  });

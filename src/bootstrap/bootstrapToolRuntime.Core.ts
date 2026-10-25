@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import { UserModelFactStore } from '../services/user-model/UserModelFactStore.js';
-import { UserModelMnemosProceduralBridgeService } from '../services/user-model/UserModelMnemosProceduralBridgeService.js';
+import { UserModelFactStore } from '../domain/memory/user-model/UserModelFactStore.js';
+import { UserModelMnemosProceduralBridgeService } from '../domain/memory/user-model/UserModelMnemosProceduralBridgeService.js';
 import { config as runtimeConfig } from '../config/index.js';
 import { registerCoreWorkspaceTools } from './bootstrapToolRuntime.Core.Workspace.js';
 import { registerCoreEnvironmentTools, type CoreEnvironmentToolsOptions } from './bootstrapToolRuntime.Core.Environment.js';

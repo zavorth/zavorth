@@ -42,8 +42,8 @@ import { ZavorthMnemosProceduralMemoryService } from '../../services/ZavorthMnem
 import { ZavorthMnemosQueryService } from '../../services/ZavorthMnemosQueryService.js';
 import type { ZavorthAgentGateway } from '../../runtime/agent/index.js';
 import type { LearningPlaneActionId } from '../../services/ZavorthLearningPlaneService.js';
-import { UserModelFactStore } from '../../services/user-model/UserModelFactStore.js';
-import { UserModelMnemosProceduralBridgeService } from '../../services/user-model/UserModelMnemosProceduralBridgeService.js';
+import { UserModelFactStore } from '../../domain/memory/user-model/UserModelFactStore.js';
+import { UserModelMnemosProceduralBridgeService } from '../../domain/memory/user-model/UserModelMnemosProceduralBridgeService.js';
 
 type RegistryCommandParams = {
   runtime: ZavorthCliRuntime;

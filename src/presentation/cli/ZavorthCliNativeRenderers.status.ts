@@ -9,7 +9,7 @@ import { config, getModelForProvider } from '../../config/index.js';
 import { getDefaultModelForProvider } from './quickstart/ProviderAutoDetector.js';
 import { getI18nService } from '../../i18n/ZavorthI18nService.js';
 import { replaceAllCaseInsensitive } from '../../i18n/caseInsensitiveReplace.js';
-import { ResidentDeploymentService } from '../../services/resident/ResidentDeploymentService.js';
+import { ResidentDeploymentService } from '../../domain/execution/resident/ResidentDeploymentService.js';
 
 function buildCliDomainsSnapshot(
   runtime: ZavorthCliRuntime,

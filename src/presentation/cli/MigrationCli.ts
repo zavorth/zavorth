@@ -1,4 +1,4 @@
-import { MigrationUXService } from '../../services/plugins/MigrationUXService.js';
+import { MigrationUXService } from '../../domain/workspace/MigrationUXService.js';
 
 export async function runMigrationUX(rawArgs: string[] = []): Promise<number> {
   const svc = new MigrationUXService();

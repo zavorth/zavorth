@@ -1,4 +1,4 @@
-
+﻿
 import fs from 'fs';
 import path from 'path';
 
@@ -238,6 +238,10 @@ describe('AgentToolSecurityCatalog structure', () => {
     readSecurityFile('AgentToolSecurityCatalog.ts'),
     readSecurityFile('AgentToolSecurityBootstrapManifest.ts'),
     readSecurityFile('AgentToolSecurityDefinitionFactories.ts'),
+    readSecurityFile('definitions/AgentToolSecurity.CoreDefinitions.ts'),
+    readSecurityFile('definitions/AgentToolSecurity.CodingDefinitions.ts'),
+    readSecurityFile('definitions/AgentToolSecurity.EcosystemDefinitions.ts'),
+    readSecurityFile('definitions/AgentToolSecurity.SurfaceDefinitions.ts'),
   ].join('\n');
 
   it('exports NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS', () => {
@@ -936,3 +940,4 @@ describe('Supporting security files', () => {
     expect(content).toMatch(/export/);
   });
 });
+

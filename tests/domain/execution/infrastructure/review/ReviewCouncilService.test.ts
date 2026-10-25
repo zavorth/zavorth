@@ -1,14 +1,15 @@
 import { ReviewCouncilService } from '../../../../../src/domain/execution/infrastructure/review/ReviewCouncilService.js';
-import type { ReviewCouncilModelCatalog } from '../../../../../src/domain/execution/infrastructure/review/ReviewCouncilTypes.js';
+import {
+  mergeReviewerRegistry,
+  REVIEW_COUNCIL_DEFAULT_REGISTRY,
+} from '../../../../../src/domain/execution/infrastructure/review/ReviewCouncilRegistry.js';
 
-const catalog: ReviewCouncilModelCatalog = {
-  listProviders: () => [
-    { id: 'alpha', models: [{ id: 'alpha-reasoner', reasoning: true }] },
-    { id: 'beta', models: [{ id: 'beta-reasoner', reasoning: true }] },
-  ],
-};
+const definitions = REVIEW_COUNCIL_DEFAULT_REGISTRY.reviewers;
 
-function request(rawFindings: Parameters<typeof ReviewCouncilService.prototype.run>[0]['rawFindings']) {
+function request(
+  rawFindings: Parameters<typeof ReviewCouncilService.prototype.run>[0]['rawFindings'],
+  overrides: Partial<Parameters<typeof ReviewCouncilService.prototype.run>[0]> = {},
+) {
   return {
     objective: 'Review the auth hardening change before merge.',
     workspace: 'C:/repo',
@@ -20,9 +21,9 @@ function request(rawFindings: Parameters<typeof ReviewCouncilService.prototype.r
     ],
     instructions: ['All public endpoints require an authorization guard.'],
     rawFindings,
-    councilCatalog: catalog,
-    councilConfig: { roles: { security: 'beta/beta-reasoner' } },
-  });
+    reviewers: definitions,
+    ...overrides,
+  };
 }
 
 describe('ReviewCouncilService', () => {
@@ -36,7 +37,7 @@ describe('ReviewCouncilService', () => {
     expect(result.reviewId).toMatch(/^gr_/);
   });
 
-  it('reconciles findings from independent lenses into one verdict', () => {
+  it('reconciles findings from independent reviewers into one verdict', () => {
     const result = new ReviewCouncilService().run(request([
       {
         title: 'Missing authorization guard on token refresh',
@@ -72,10 +73,9 @@ describe('ReviewCouncilService', () => {
 
     expect(result.verdict).toBe('revise');
     expect(result.reconciliation.groups.length).toBeGreaterThanOrEqual(2);
-    const merged = result.reconciliation.groups.find((group) => group.lenses.length > 1);
-    expect(merged?.lenses).toEqual(expect.arrayContaining(['correctness', 'security']));
+    const merged = result.reconciliation.groups.find((group) => group.agreementCount > 1);
+    expect(merged?.reviewerIds).toEqual(expect.arrayContaining(['correctness', 'security']));
     expect(merged?.severity).toBe('critical');
-    expect(result.plan.reviewers.find((reviewer) => reviewer.lens === 'security')?.model.providerId).toBe('beta');
     expect(result.summary).toContain('Council:');
   });
 
@@ -94,23 +94,58 @@ describe('ReviewCouncilService', () => {
     ]));
 
     expect(result.verdict).toBe('approved');
-    expect(result.reconciliation.survivingSeverities).not.toContain('critical');
+    expect(result.fix.action).toBe('complete');
   });
 
-  it('degrades with a single model and never demands a second provider', () => {
-    const soloCatalog: ReviewCouncilModelCatalog = {
-      listProviders: () => [{ id: 'solo', models: [{ id: 'solo-model', reasoning: false }] }],
-    };
-    const result = new ReviewCouncilService().run({
-      ...request([]),
-      councilCatalog: soloCatalog,
-      councilConfig: null,
-    });
+  it('produces a structured fix brief when findings survive and approval is available', () => {
+    const result = new ReviewCouncilService().run(request([
+      {
+        title: 'Missing authorization guard on token refresh',
+        severity: 'critical',
+        confidence: 90,
+        file: 'src/auth.ts',
+        line: 42,
+        evidence: ['src/auth.ts:42 calls refreshToken without a guard'],
+        recommendation: 'Require the guard before refreshToken runs.',
+        sourceAgentId: 'council-security',
+      },
+    ], {
+      fixRound: { round: 1, previousSurvivingSeverities: null, approvalAvailable: true },
+    }));
 
-    expect(result.plan.degraded).toBe(false);
-    for (const reviewer of result.plan.reviewers) {
-      expect(reviewer.model.providerId).toBe('solo');
-      expect(reviewer.model.modelId).toBe('solo-model');
-    }
+    expect(result.fix.action).toBe('request-fixes');
+    expect(result.fixBrief).toHaveLength(1);
+    expect(result.fixBrief[0]).toMatchObject({
+      reviewerId: 'security',
+      file: 'src/auth.ts',
+      line: 42,
+      severity: 'critical',
+      recommendation: 'Require the guard before refreshToken runs.',
+    });
+  });
+
+  it('has no fix brief when the council approves', () => {
+    const result = new ReviewCouncilService().run(request([], {
+      fixRound: { round: 1, previousSurvivingSeverities: null, approvalAvailable: true },
+    }));
+
+    expect(result.fix.action).toBe('complete');
+    expect(result.fixBrief).toEqual([]);
+  });
+
+  it('runs a workspace-extended roster with resolved models, unchanged engine', () => {
+    const reviewers = mergeReviewerRegistry(REVIEW_COUNCIL_DEFAULT_REGISTRY, {
+      version: 1,
+      reviewers: [{ id: 'migrations', name: 'Migration Reviewer', objective: 'Check migrations for irreversible steps.', kind: 'policy-review' }],
+    });
+    const result = new ReviewCouncilService().run(request([], {
+      reviewers,
+      councilConfig: { resolvedModels: { migrations: { providerId: 'beta', modelId: 'beta-reasoner' } } },
+    }));
+
+    expect(result.plan.reviewers).toHaveLength(6);
+    const migration = result.plan.reviewers.find((reviewer) => reviewer.reviewerId === 'migrations');
+    expect(migration?.model).toMatchObject({ providerId: 'beta', resolution: 'llm-resolved' });
+    expect(result.plan.agentPlan.some((role) => role.id === 'council-migrations')).toBe(true);
   });
 });

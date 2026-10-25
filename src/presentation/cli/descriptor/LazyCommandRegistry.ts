@@ -361,7 +361,7 @@ export class LazyCommandRegistry {
         { name: 'json', description: 'Output simulation in JSON format', valueType: 'boolean' },
       ],
       load: async () => {
-        const { AdaptiveMctsMissionHarness } = await import('../../../services/mission/AdaptiveMctsMissionHarness.js');
+        const { AdaptiveMctsMissionHarness } = await import('../../../domain/execution/mission/AdaptiveMctsMissionHarness.js');
         const harness = new AdaptiveMctsMissionHarness();
         return async (params: CommandExecutionParams): Promise<CliExecutionResult> => {
           const objective = params.args[0] || 'Execute safe operational task';
@@ -398,7 +398,7 @@ export class LazyCommandRegistry {
         { name: 'json', description: 'Output proposals in JSON format', valueType: 'boolean' },
       ],
       load: async () => {
-        const { SelfRefiningExecutionLoopService } = await import('../../../services/evolution/SelfRefiningExecutionLoopService.js');
+        const { SelfRefiningExecutionLoopService } = await import('../../../domain/ecosystem/evolution/SelfRefiningExecutionLoopService.js');
         const evolutionService = new SelfRefiningExecutionLoopService();
         return async (params: CommandExecutionParams): Promise<CliExecutionResult> => {
           const proposals = evolutionService.listProposals();

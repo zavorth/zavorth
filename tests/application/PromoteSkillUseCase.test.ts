@@ -1,4 +1,4 @@
-import { PromoteSkillUseCase } from '../../src/domain/skills/application/PromoteSkillUseCase.js';
+import { PromoteSkillUseCase } from '../../src/domain/ecosystem/skills/application/PromoteSkillUseCase.js';
 import {
   InMemorySkillRegistryAdapter,
   TokenSkillAuditorAdapter,

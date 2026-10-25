@@ -35,7 +35,7 @@ import type {
   ICanvasGenerationStreamPort,
 } from "../../../../../../domain/surface/canvas/application/services/CanvasStreamingGenerationService.js";
 import { LlmCanvasGenerationStreamAdapter } from "../../../../../../domain/surface/canvas/infrastructure/adapters/LlmCanvasGenerationStreamAdapter.js";
-import { getCanvasTelemetrySink } from "../../../../../../services/canvas/CanvasTelemetrySinkService.js";
+import { getCanvasTelemetrySink } from "../../../../../../domain/surface/canvas/CanvasTelemetrySinkService.js";
 import { isUnsafeCrossSiteMutation, readJsonBody } from "../../runtime-engine-state";
 
 export const runtime = "nodejs";

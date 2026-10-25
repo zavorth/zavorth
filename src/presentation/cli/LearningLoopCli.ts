@@ -2,7 +2,7 @@
  * CLI: zavorth learn | zavorth learning-loop
  * Experience skill learning loop (multi-tool workflow drafts).
  */
-import { resolveMinTools, skillLearnLlmCompactEnabled } from '../../services/experience-skill-learning/ExperienceSkillLearningModel.js';
+import { resolveMinTools, skillLearnLlmCompactEnabled } from '../../domain/ecosystem/skills/experience-skill-learning/ExperienceSkillLearningModel.js';
 
 import {
   ExperienceSkillLearningLoopService,

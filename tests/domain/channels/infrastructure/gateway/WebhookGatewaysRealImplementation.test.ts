@@ -18,7 +18,7 @@ describe('WebhookGatewaysRealImplementation', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), `zavorth-test-${channelId}-`));
     tmpDirs.push(root);
 
-    return ChannelGatewayFactory.createFromId(channelId, {
+    return ChannelGatewayFactory.createGateway(channelId, {
       eventBus: asPartial({ emit: jest.fn() }),
       policyManager: asPartial({ verifyAccess: jest.fn(async () => true) }),
       outboxDir: path.join(root, 'outbox'),

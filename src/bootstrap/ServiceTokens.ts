@@ -62,7 +62,7 @@ import type { ZavorthA2UIService } from '../services/ZavorthA2UIService.js';
 import type { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import type { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
 import type { ZavorthPersistentApprovalPolicyService } from '../domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';
-import type { DistributedRelayControlService } from '../services/distributed/DistributedRelayControlService.js';
+import type { DistributedRelayControlService } from '../infrastructure/distributed/DistributedRelayControlService.js';
 import type { ChatWidgetStreamingService } from '../domain/surface/application/services/ChatWidgetStreamingService.js';
 import type { IPrismTemplateRepository } from '../domain/surface/application/contracts/IPrismTemplateRepository.js';
 import type { IPrismStateService, IWidgetStateBridgeService } from '../domain/surface/application/contracts/IPrismStateBridge.js';

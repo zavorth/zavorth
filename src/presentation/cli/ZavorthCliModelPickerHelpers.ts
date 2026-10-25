@@ -77,7 +77,7 @@ export function renderCliModelCatalogCards(params: {
   requiresHighReasoning?: boolean;
 } = {}): string {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { ZavorthTerminalCanvasFX } = require('../../domain/surface/application/services/tui/ZavorthTerminalCanvasFX.js');
+  const { ZavorthTerminalCanvasFX } = require('../../domain/surface/application/domain/surface/tui/ZavorthTerminalCanvasFX.js');
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { ModelCatalogCardPickerRenderer } = require('./components/ModelCatalogCardPicker.js');
 
@@ -85,7 +85,7 @@ export function renderCliModelCatalogCards(params: {
   const cardRenderer = new ModelCatalogCardPickerRenderer();
 
   const picker = buildCliModelPicker();
-  const modelList: Array<import('../../domain/surface/application/services/tui/ZavorthTerminalCanvasFX.js').ModelCardMetrics> = [];
+  const modelList: Array<import('../../domain/surface/application/domain/surface/tui/ZavorthTerminalCanvasFX.js').ModelCardMetrics> = [];
 
   for (const family of picker.families) {
     for (const route of family.routes) {

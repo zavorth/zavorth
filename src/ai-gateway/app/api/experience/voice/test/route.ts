@@ -1,5 +1,5 @@
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { getVoiceProbeService } from "../../../../../../services/voice/VoiceProbeService.js";
+import { getVoiceProbeService } from "../../../../../../domain/channels/voice/VoiceProbeService.js";
 
 /**
  * Dry-run STT/TTS configuration probes for Desktop Settings → Voice → Test.

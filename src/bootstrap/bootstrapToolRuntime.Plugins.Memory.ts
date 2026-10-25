@@ -1,13 +1,13 @@
-import { MemorySupermemoryService } from '../services/plugins/MemorySupermemoryService.js';
-import { MemoryByteroverService } from '../services/plugins/MemoryByteroverService.js';
-import { MemoryHindsightService } from '../services/plugins/MemoryHindsightService.js';
-import { MemoryHolographicService } from '../services/plugins/MemoryHolographicService.js';
-import { MemoryRetainDBService } from '../services/plugins/MemoryRetainDBService.js';
-import { MemorySemanticCacheService } from '../services/plugins/MemorySemanticCacheService.js';
-import { MemoryLanceDBService } from '../services/plugins/MemoryLanceDBService.js';
-import { MemoryHonchoService } from '../services/plugins/MemoryHonchoService.js';
-import { MemoryQdrantService } from '../services/plugins/MemoryQdrantService.js';
-import { ActiveMemoryService } from '../services/plugins/ActiveMemoryService.js';
+import { MemorySupermemoryService } from '../domain/memory/infrastructure/stores/MemorySupermemoryService.js';
+import { MemoryByteroverService } from '../domain/memory/infrastructure/stores/MemoryByteroverService.js';
+import { MemoryHindsightService } from '../domain/memory/infrastructure/stores/MemoryHindsightService.js';
+import { MemoryHolographicService } from '../domain/memory/infrastructure/stores/MemoryHolographicService.js';
+import { MemoryRetainDBService } from '../domain/memory/infrastructure/stores/MemoryRetainDBService.js';
+import { MemorySemanticCacheService } from '../domain/memory/infrastructure/stores/MemorySemanticCacheService.js';
+import { MemoryLanceDBService } from '../domain/memory/infrastructure/stores/MemoryLanceDBService.js';
+import { MemoryHonchoService } from '../domain/memory/infrastructure/stores/MemoryHonchoService.js';
+import { MemoryQdrantService } from '../domain/memory/infrastructure/stores/MemoryQdrantService.js';
+import { ActiveMemoryService } from '../domain/memory/infrastructure/stores/ActiveMemoryService.js';
 
 export function createActiveMemoryService(): ActiveMemoryService {
   return new ActiveMemoryService();

@@ -1,5 +1,5 @@
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { getVoiceTtsSynthesizeService } from "../../../../../../services/voice/VoiceTtsSynthesizeService.js";
+import { getVoiceTtsSynthesizeService } from "../../../../../../domain/channels/voice/VoiceTtsSynthesizeService.js";
 
 /**
  * Preference-aware TTS synthesis (edge-tts / gemini) → base64 audio for Desktop playback.

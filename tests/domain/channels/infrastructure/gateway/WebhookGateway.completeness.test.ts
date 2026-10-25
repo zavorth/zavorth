@@ -71,7 +71,7 @@ describe('WebhookGateway shared completeness bar', () => {
     const policyManager = openPolicyManager();
     jest.spyOn(policyManager, 'verifyAccess').mockResolvedValue(true);
     for (const id of ChannelGatewayFactory.listSupportedChannelIds()) {
-      const gateway = ChannelGatewayFactory.createFromId(id, {
+      const gateway = ChannelGatewayFactory.createGateway(id, {
         eventBus: new GatewayEventBus(),
         policyManager,
       });

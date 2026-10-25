@@ -265,11 +265,11 @@ const CANONICAL_EXECUTION_ENGINES = [
   },
   {
     id: 'host-actions',
-    files: ['src/services/supervised-execution/SupervisedExecutionGatewayRecordBuilder.ts'],
+    files: ['src/domain/execution/supervised-execution/SupervisedExecutionGatewayRecordBuilder.ts'],
   },
   {
     id: 'workflow-runs',
-    files: ['src/services/WorkflowRunService.ts', 'src/services/workflow-run/WorkflowRunSupport.ts'],
+    files: ['src/services/WorkflowRunService.ts', 'src/domain/execution/workflow-run/WorkflowRunSupport.ts'],
   },
 ] as const;
 

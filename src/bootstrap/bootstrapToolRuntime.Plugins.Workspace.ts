@@ -1,10 +1,10 @@
-import { AchievementsService } from '../services/plugins/AchievementsService.js';
-import { SkinEngineService } from '../services/plugins/SkinEngineService.js';
-import { TrajectoryResearchService } from '../services/plugins/TrajectoryResearchService.js';
-import { DiskCleanupService } from '../services/plugins/DiskCleanupService.js';
-import { CodexSupervisorService } from '../services/plugins/CodexSupervisorService.js';
-import { BrowserPlaywrightService } from '../services/plugins/BrowserPlaywrightService.js';
-import { SearchExaService } from '../services/plugins/SearchExaService.js';
+import { AchievementsService } from '../domain/ecosystem/AchievementsService.js';
+import { SkinEngineService } from '../domain/surface/SkinEngineService.js';
+import { TrajectoryResearchService } from '../domain/observability/TrajectoryResearchService.js';
+import { DiskCleanupService } from '../domain/workspace/DiskCleanupService.js';
+import { CodexSupervisorService } from '../domain/execution/CodexSupervisorService.js';
+import { BrowserPlaywrightService } from '../domain/channels/browser/BrowserPlaywrightService.js';
+import { SearchExaService } from '../domain/ecosystem/search/SearchExaService.js';
 
 export function createAchievementsService(): AchievementsService {
   return new AchievementsService();

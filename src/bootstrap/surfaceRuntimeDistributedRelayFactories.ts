@@ -11,9 +11,9 @@
 import { ServiceRegistry, type ServiceFactory } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import { logger } from '../logger.js';
-import { DistributedRelayControlService } from '../services/distributed/DistributedRelayControlService.js';
-import { DistributedRelayConfigStore } from '../services/distributed/DistributedRelayConfigStore.js';
-import { buildRelayDecisionProofEvent } from '../services/distributed/DistributedRelayProofEvents.js';
+import { DistributedRelayControlService } from '../infrastructure/distributed/DistributedRelayControlService.js';
+import { DistributedRelayConfigStore } from '../infrastructure/distributed/DistributedRelayConfigStore.js';
+import { buildRelayDecisionProofEvent } from '../infrastructure/distributed/DistributedRelayProofEvents.js';
 import { parseRelayAllowedHosts } from '../contracts/middleware/ZavorthDistributedInterceptorContract.js';
 import { resolveProofLedgerOnce } from '../../src/domain/execution/infrastructure/proof/ProofLedgerComposition.js';
 

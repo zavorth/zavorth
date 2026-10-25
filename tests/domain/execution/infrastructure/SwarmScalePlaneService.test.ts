@@ -1,4 +1,4 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { SwarmScalePlaneService } from '../../../../src/domain/execution/infrastructure/SwarmScalePlaneService.js';
@@ -180,3 +180,43 @@ function steadyClock() {
   let tick = 0;
   return () => new Date(Date.UTC(2026, 5, 1, 12, 0, tick++));
 }
+
+
+describe('SwarmScalePlaneService explicit roster', () => {
+  it('launches declared agents with their own models and skips the planner', async () => {
+    const chatDetailed = jest.fn().mockResolvedValue({
+      providerName: 'swarm-default',
+      modelName: 'swarm-default-model',
+      route: {},
+      response: { content: 'Findings: none. Risks: none. Recommended next step: proceed.', toolCalls: [] },
+    });
+    const plane = new SwarmScalePlaneService({ llmRuntime: { chatDetailed } });
+
+    const snapshot = await plane.launch({
+      objective: 'Review the auth change',
+      agents: [
+        { agentId: 'council-correctness', lane: 'verifier', title: 'Correctness Reviewer', instruction: 'Hunt logic errors.', providerName: 'alpha', modelName: 'alpha-reasoner' },
+        { agentId: 'council-security', lane: 'critic', title: 'Security Reviewer', instruction: 'Hunt injection risks.', providerName: 'beta', modelName: 'beta-reasoner' },
+      ],
+      executionMode: 'llm-live',
+    });
+
+    expect(snapshot.agents).toHaveLength(2);
+    expect(snapshot.agents.map((agent) => agent.agentId)).toEqual(['council-correctness', 'council-security']);
+    expect(snapshot.planner.plannedAgents).toBe(2);
+    const first = chatDetailed.mock.calls[0]?.[2];
+    const second = chatDetailed.mock.calls[1]?.[2];
+    expect(first).toMatchObject({ providerName: 'alpha', modelName: 'alpha-reasoner' });
+    expect(second).toMatchObject({ providerName: 'beta', modelName: 'beta-reasoner' });
+  });
+
+  it('keeps the planner path when no roster is declared', async () => {
+    const plane = new SwarmScalePlaneService({ llmRuntime: null });
+
+    const snapshot = await plane.launch({ objective: 'Summarize the repo', desiredAgents: 3 });
+
+    expect(snapshot.agents).toHaveLength(3);
+    expect(snapshot.agents[0]?.agentId).toBe('agent-0001');
+    expect(snapshot.agents[0]?.providerName).toBeNull();
+  });
+});

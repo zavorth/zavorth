@@ -1,9 +1,9 @@
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { probeVoiceMediaPlane } from "../../../../../../services/voice/VoiceMediaPlane.js";
+import { probeVoiceMediaPlane } from "../../../../../../domain/channels/voice/VoiceMediaPlane.js";
 import {
   publicVoiceIceConfig,
   resolveVoiceIceConfig,
-} from "../../../../../../services/voice/VoiceWebRtcIceConfig.js";
+} from "../../../../../../domain/channels/voice/VoiceWebRtcIceConfig.js";
 
 /**
  * GET — media plane capability (native wrtc vs HTTP+VAD) + ICE config for Desktop.

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { ShareLinkGatewayService } from "../../../../../services/sharing/ShareLinkGatewayService.js";
+import { ShareLinkGatewayService } from "../../../../../domain/workspace/sharing/ShareLinkGatewayService.js";
 import { logger } from "@/shared/utils/logger";
 
 // Share links are capability URLs: the token itself grants read-only access,

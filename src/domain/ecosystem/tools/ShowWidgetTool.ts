@@ -445,9 +445,29 @@ export class ShowWidgetTool extends BaseTool {
     };
 
     const activeBus = this.getEventBus();
-    if (activeBus) {
-      await this.streamingService.emitStream(activeBus, streamPayload);
+    if (!activeBus) {
+      this.reliabilityService.recordRender({
+        widgetId,
+        template,
+        success: false,
+        isMacroTemplate: isPrismTemplate,
+        errorType: 'no_live_surface',
+        errorMessage: 'No live surface is attached to this run, so nothing reached the user.',
+      });
+
+      return JSON.stringify({
+        status: 'degraded',
+        code: 'NO_LIVE_SURFACE',
+        widgetId,
+        title,
+        template,
+        message: 'No live surface is attached to this run, so the widget was not rendered.',
+        recoveryHint:
+          'Do not claim a visual was shown. Deliver the complete answer as text instead.',
+      });
     }
+
+    await this.streamingService.emitStream(activeBus, streamPayload);
 
     this.reliabilityService.recordRender({
       widgetId,

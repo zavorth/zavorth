@@ -37,7 +37,7 @@ import {
   type WorkspaceTreeSnapshot,
 } from './components/TerminalWorkspaceTree.js';
 import { TerminalWorkspaceTreePanel } from './components/TerminalWorkspaceTreeComponent.js';
-import { ZavorthEditorBridgeService } from '../../services/editor/ZavorthEditorBridgeService.js';
+import { ZavorthEditorBridgeService } from '../../domain/surface/editor/ZavorthEditorBridgeService.js';
 import { InterruptSteeringController } from '../../runtime/channel-core/InterruptSteeringController.js';
 import { SessionEffortLadderService } from '../../services/SessionEffortLadderService.js';
 

@@ -2,7 +2,7 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
   listVoiceSurfaceCapabilities,
   surfaceSupportsVoice,
-} from "../../../../../../services/voice/VoiceSurfaceCapabilityRegistry.js";
+} from "../../../../../../domain/channels/voice/VoiceSurfaceCapabilityRegistry.js";
 
 /**
  * GET — which surfaces support voice and how (for ops + Desktop docs).

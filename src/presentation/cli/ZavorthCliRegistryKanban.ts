@@ -2,7 +2,7 @@ import type { CliExecutionResult, CliWriter } from './ZavorthCliContract.js';
 import {
   ZavorthKanbanBoardService,
   type KanbanColumnId,
-} from '../../services/kanban/ZavorthKanbanBoardService.js';
+} from '../../domain/workspace/kanban/ZavorthKanbanBoardService.js';
 import { KanbanBoardTuiRenderer } from './components/KanbanBoardTuiView.js';
 
 type RegistryCommandParams = {

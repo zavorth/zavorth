@@ -1,11 +1,11 @@
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
   getVoiceRealtimeDuplexSessionService,
-} from "../../../../../../../services/voice/VoiceRealtimeDuplexSession.js";
+} from "../../../../../../../domain/channels/voice/VoiceRealtimeDuplexSession.js";
 import {
   subscribe,
   type VoiceDuplexEvent,
-} from "../../../../../../../services/voice/VoiceDuplexEventBus.js";
+} from "../../../../../../../domain/channels/voice/VoiceDuplexEventBus.js";
 
 const KEEP_ALIVE_MS = 15_000;
 

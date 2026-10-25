@@ -12,7 +12,7 @@
  */
 
 import { ZavorthModelCostGuardService } from '../../../services/ZavorthModelCostGuardService.js';
-import { DynamicCostEstimator } from '../../../services/pricing/DynamicCostEstimator.js';
+import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
 import type { ProviderAuthoringBudgetPort } from '../../../domain/providers/infrastructure/authoring/ProviderAuthoringService.js';
 
 export type ProviderAuthoringBudgetOptions = {

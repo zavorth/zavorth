@@ -10,7 +10,7 @@
  * without a curated entry falls back to English through the catalog chain.
  */
 import { getI18nService } from '../../../i18n/ZavorthI18nService.js';
-import type { LegacySetupStudioTranslations } from '../../../services/localization/contracts/localeServicesContracts.js';
+import type { LegacySetupStudioTranslations } from '../../../i18n/contracts/localeServicesContracts.js';
 
 type WizardStepKey = keyof LegacySetupStudioTranslations['wizard']['steps'];
 

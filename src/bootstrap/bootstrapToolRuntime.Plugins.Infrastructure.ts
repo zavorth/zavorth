@@ -1,9 +1,9 @@
-import { SharedWorkspaceService } from '../services/plugins/SharedWorkspaceService.js';
-import { RoleBasedAccessService } from '../services/plugins/RoleBasedAccessService.js';
-import { CircuitBreakerService } from '../services/plugins/CircuitBreakerService.js';
-import { RetryService } from '../services/plugins/RetryService.js';
-import { HealthCheckService } from '../services/plugins/HealthCheckService.js';
-import { BackupService } from '../services/plugins/BackupService.js';
+import { SharedWorkspaceService } from '../domain/workspace/SharedWorkspaceService.js';
+import { RoleBasedAccessService } from '../domain/security/RoleBasedAccessService.js';
+import { CircuitBreakerService } from '../domain/execution/CircuitBreakerService.js';
+import { RetryService } from '../domain/execution/RetryService.js';
+import { HealthCheckService } from '../domain/observability/HealthCheckService.js';
+import { BackupService } from '../domain/workspace/BackupService.js';
 
 export function createSharedWorkspaceService(): SharedWorkspaceService {
   return new SharedWorkspaceService();

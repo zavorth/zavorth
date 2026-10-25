@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory.js';
+import { loadChannelGatewayModules } from '../../../../../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 import { PLATFORM_KEYS } from '../../../../../src/contracts/core/PlatformContract.js';
 import { GatewayRuntime } from '../../../../../src/gateways/core/GatewayRuntime.js';
 import { ZavorthPresentationAdapterService } from '../../../../../src/services/ZavorthPresentationAdapterService.js';
@@ -15,6 +16,10 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('ChannelGatewayFactory', () => {
+  beforeAll(async () => {
+    await loadChannelGatewayModules({ force: true });
+  });
+
   it('mirrors PLATFORM_KEYS exactly — single source of truth', () => {
     expect(ChannelGatewayFactory.listSupportedChannelIds().sort()).toEqual([...PLATFORM_KEYS].sort());
   });
@@ -35,7 +40,7 @@ describe('ChannelGatewayFactory', () => {
 
   it.each(ChannelGatewayFactory.listSupportedChannelIds())('%s persists an unconfigured send as a local outbox receipt', async (channelId) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), `zavorth-${channelId}-`));
-    const gateway = ChannelGatewayFactory.createFromId(channelId, {
+    const gateway = ChannelGatewayFactory.createGateway(channelId, {
       eventBus: asPartial({ emit: jest.fn() }),
       policyManager: asPartial({ verifyAccess: jest.fn(async () => true) }),
       outboxDir: path.join(root, 'outbox'),

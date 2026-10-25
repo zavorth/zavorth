@@ -1,6 +1,6 @@
 import { configureMessageActionRegistryDefaults } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
 import { configureTaskLifecycleDefaults } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
-import { configureSkillMorphogenesisDefaults } from '../services/skills/SkillMorphogenesisService.js';
+import { configureSkillMorphogenesisDefaults } from '../domain/ecosystem/skills/skills/SkillMorphogenesisService.js';
 import { loadPolicies } from './policies.js';
 
 /**

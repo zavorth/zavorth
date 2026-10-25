@@ -12,10 +12,10 @@ import { builtinSttProviderConfigs } from '../adapters/speech/stt/builtinSttProv
 import { TtsBackendRegistry } from '../adapters/speech/tts/TtsBackendRegistry.js';
 import { TtsProviderPackLoader } from '../adapters/speech/tts/TtsProviderPackLoader.js';
 import { builtinTtsProviderConfigs } from '../adapters/speech/tts/builtinTtsProviderConfigs.js';
-import { ImageGenFalTool } from '../services/plugins/ImageGenFalTool.js';
-import { ImageGenComfyUITool } from '../services/plugins/ImageGenComfyUITool.js';
-import { VideoGenRunwayTool } from '../services/plugins/VideoGenRunwayTool.js';
-import { SpotifyPlayerTool } from '../services/plugins/SpotifyPlayerTool.js';
+import { ImageGenFalTool } from '../domain/channels/media/ImageGenFalTool.js';
+import { ImageGenComfyUITool } from '../domain/channels/media/ImageGenComfyUITool.js';
+import { VideoGenRunwayTool } from '../domain/channels/media/VideoGenRunwayTool.js';
+import { SpotifyPlayerTool } from '../domain/ecosystem/tools/SpotifyPlayerTool.js';
 import { ZavorthChartGeneratorTool } from '../tools/ZavorthChartGeneratorTool.js';
 import { SandboxServeTool } from '../tools/SandboxServeTool.js';
 import { WebCaptureTool } from '../tools/WebCaptureTool.js';

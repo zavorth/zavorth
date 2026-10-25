@@ -11,7 +11,7 @@ import {
   AbsorbRiskReportService,
   redactSecretLikeText,
   resolveAbsorbProofAction,
-} from '../../services/capability/AbsorbRiskReportService.js';
+} from '../../domain/ecosystem/capability/AbsorbRiskReportService.js';
 import { ProofLedgerService, defaultProofLedgerJsonlPath } from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 
 function hasFlag(args: string[], name: string): boolean {

@@ -9,8 +9,8 @@ import { ZavorthPluginSdkTool } from '../tools/ZavorthPluginSdkTool.js';
 import { ZavorthSkillMarketplaceTool } from '../tools/ZavorthSkillMarketplaceTool.js';
 import { ZavorthAgentGovernanceTool } from '../tools/ZavorthAgentGovernanceTool.js';
 import { SkillsListTool, SkillsViewTool, SkillsManageTool } from '../tools/SkillsToolset.js';
-import { SecurityGuidanceService } from '../services/plugins/SecurityGuidanceService.js';
-import { AutoSkillGeneratorService } from '../services/plugins/AutoSkillGeneratorService.js';
+import { SecurityGuidanceService } from '../domain/security/SecurityGuidanceService.js';
+import { AutoSkillGeneratorService } from '../domain/ecosystem/skills/AutoSkillGeneratorService.js';
 
 export function registerPluginSkillTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new AutoSkillCreatorTool());

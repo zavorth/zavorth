@@ -3,7 +3,7 @@ import type { CommandExecutionParams } from '../descriptor/CommandDescriptorCont
 import {
   ResidentDeploymentService,
   type ResidentProvider,
-} from '../../../services/resident/ResidentDeploymentService.js';
+} from '../../../domain/execution/resident/ResidentDeploymentService.js';
 
 export async function handleZavorthDeployResidentCommand(
   params: CommandExecutionParams,

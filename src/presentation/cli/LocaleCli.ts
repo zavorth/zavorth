@@ -15,7 +15,7 @@ import type { TranslationProviderBridge } from '../../services/localization/Zavo
 import { TranslationMemory } from '../../services/localization/translation-memory.js';
 import { TranslationCoverageCollector } from '../../services/localization/coverage-metrics.js';
 import { ZavorthLlmTranslationBridge } from '../../services/localization/ZavorthLlmTranslationBridge.js';
-import { BUILTIN_CATALOGS, ENGLISH_CATALOG } from '../../services/localization/catalogs/index.js';
+import { BUILTIN_CATALOGS, ENGLISH_CATALOG } from '../../i18n/catalogs/index.js';
 import {
   identifyLocaleTag,
   looksLikeRawLocaleTag,

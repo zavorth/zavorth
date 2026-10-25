@@ -8,7 +8,7 @@ import {
   SessionPersistenceService,
   type SessionRecord,
 } from '../../../storage/SessionPersistenceService.js';
-import { DynamicCostEstimator } from '../../../services/pricing/DynamicCostEstimator.js';
+import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
 
 export interface SessionPickerModalState {
   searchQuery: string;

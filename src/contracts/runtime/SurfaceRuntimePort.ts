@@ -8,13 +8,13 @@
  * originals (no drift is possible).
  */
 
-export type { KanbanBoardState } from '../../services/kanban/ZavorthKanbanBoardService.js';
-export type { DiagramRenderResult } from '../../services/diagram/ZavorthDiagramRendererService.js';
-export type { DiffFileSummary } from '../../services/diff/ZavorthDiffPagerService.js';
+export type { KanbanBoardState } from '../../domain/workspace/kanban/ZavorthKanbanBoardService.js';
+export type { DiagramRenderResult } from '../../domain/surface/diagram/ZavorthDiagramRendererService.js';
+export type { DiffFileSummary } from '../../domain/execution/diff/ZavorthDiffPagerService.js';
 export type { SystemPowerStatus, PowerThrottlePolicy } from '../../domain/governance/infrastructure/telemetry/ZavorthSystemPowerService.js';
-export type { KanbanCard, KanbanSQLiteDispatcherService } from '../../services/plugins/KanbanSQLiteDispatcherService.js';
+export type { KanbanCard, KanbanSQLiteDispatcherService } from '../../domain/workspace/KanbanSQLiteDispatcherService.js';
 export type { NaturalSetupMutationPlannerService } from '../../services/NaturalSetupMutationPlannerService.js';
-export type { NormalizedComposerPayload } from '../../domain/surface/application/services/compose/ComposerPayloadService.js';
+export type { NormalizedComposerPayload } from '../../domain/surface/application/domain/execution/compose/ComposerPayloadService.js';
 export type { TaskLifecycleState } from '../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 
 /** Raised when a lazily reached runtime module cannot be loaded. */
@@ -25,12 +25,12 @@ export class SurfaceRuntimePortUnavailableError extends Error {
   }
 }
 
-type KanbanSQLiteDispatcherModule = typeof import('../../services/plugins/KanbanSQLiteDispatcherService.js');
+type KanbanSQLiteDispatcherModule = typeof import('../../domain/workspace/KanbanSQLiteDispatcherService.js');
 
 /** Creates the kanban sqlite dispatcher used by the surface route operations. */
 export function createKanbanSQLiteDispatcherService(): InstanceType<KanbanSQLiteDispatcherModule['KanbanSQLiteDispatcherService']> {
   const module = lazyRequire(
-    '../../services/plugins/KanbanSQLiteDispatcherService.js',
+    '../../domain/workspace/KanbanSQLiteDispatcherService.js',
     'KanbanSQLiteDispatcherService',
   ) as KanbanSQLiteDispatcherModule;
   return new module.KanbanSQLiteDispatcherService();

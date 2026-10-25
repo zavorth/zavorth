@@ -52,7 +52,7 @@ import { SharedSurfaceCommandService } from '../../services/SharedSurfaceCommand
 import { getRuntimeCompositionRoot } from '../../runtime/agent/RuntimeCompositionRoot.js';
 import { InternalSurfaceApiService } from '../../api/internal/InternalSurfaceApiService.js';
 import { ZavorthPackagePublisher } from '../../platform/publish/ZavorthPackagePublisher.js';
-import { ExperienceCoreService } from '../../services/experience/ExperienceCoreService.js';
+import { ExperienceCoreService } from '../../domain/surface/experience/ExperienceCoreService.js';
 import { createBootstrapToolRuntime } from '../../bootstrap/bootstrapToolRuntime.js';
 import { createContextEngineRuntime, wireLegacyUnifiedGatewayAgentCallback } from '../../bootstrap/bootstrapContextEngine.js';
 import {

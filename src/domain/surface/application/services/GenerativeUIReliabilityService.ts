@@ -8,6 +8,7 @@ export type GenerativeUIErrorType =
   | 'rate_limit'
   | 'template_error'
   | 'render_error'
+  | 'no_live_surface'
   | 'unknown';
 
 export interface GenerativeUIRenderRecord {
@@ -175,6 +176,7 @@ export class GenerativeUIReliabilityService {
       rate_limit: this.failureTypeCounts.get('rate_limit') ?? 0,
       template_error: this.failureTypeCounts.get('template_error') ?? 0,
       render_error: this.failureTypeCounts.get('render_error') ?? 0,
+      no_live_surface: this.failureTypeCounts.get('no_live_surface') ?? 0,
       unknown: this.failureTypeCounts.get('unknown') ?? 0,
     };
 

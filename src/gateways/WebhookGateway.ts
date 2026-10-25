@@ -218,7 +218,7 @@ export abstract class WebhookGateway implements GatewayChannelAdapter {
     // Gap 5 — voice notes on messaging webhooks (WhatsApp/Slack/etc.) when payload carries audio URL
     try {
       const { extractAudioMediaFromPayload, ingestMessagingVoiceFromUrl, mergeMessagingVoiceText } = await import(
-        '../services/voice/MessagingChannelVoiceIngest.js'
+        '../domain/channels/voice/MessagingChannelVoiceIngest.js'
       );
       let resolvedMedia = extractAudioMediaFromPayload(webhookPayload);
       const extractedMediaUrl = String((extracted as { mediaUrl?: string }).mediaUrl || '').trim();

@@ -1,4 +1,4 @@
-import { WhatsAppBridgeInboundPollerService } from '../../../src/domain/channels/infrastructure/plugins/WhatsAppBridgeInboundPollerService.js';
+import { WhatsAppBridgeInboundPollerService } from '../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppBridgeInboundPollerService.js';
 
 describe('WhatsAppBridgeInboundPollerService', () => {
   it('delivers long-polled messages to onMessage handler', async () => {

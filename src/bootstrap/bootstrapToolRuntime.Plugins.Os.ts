@@ -15,7 +15,7 @@ import { PluginOsRuntimeWatchService } from '../services/PluginOsRuntimeWatchSer
 import { PluginOsTelemetryService } from '../services/PluginOsTelemetryService.js';
 import * as bridge from '../services/SkillToolRegistryBridge.js';
 import { config as runtimeConfig } from '../config/index.js';
-import { KanbanSQLiteDispatcherService } from '../services/plugins/KanbanSQLiteDispatcherService.js';
+import { KanbanSQLiteDispatcherService } from '../domain/workspace/KanbanSQLiteDispatcherService.js';
 
 export function createKanbanDispatcherService(): KanbanSQLiteDispatcherService {
   return new KanbanSQLiteDispatcherService();

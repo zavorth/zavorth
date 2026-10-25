@@ -8,7 +8,7 @@
  */
 
 import { requireStrictManagementAuth } from "@/lib/api/requireManagementAuth";
-import { DurableProgressCardService } from '../../../../../services/progress/DurableProgressCardService.js';
+import { DurableProgressCardService } from '../../../../../domain/sessions/progress/DurableProgressCardService.js';
 import { logger } from '@/shared/utils/logger';
 
 export async function GET(request: Request) {

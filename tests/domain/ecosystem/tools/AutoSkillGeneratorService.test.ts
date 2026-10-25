@@ -8,7 +8,10 @@ const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'auto-skill-'));
 describe('AutoSkillGeneratorService', () => {
   let svc: AutoSkillGeneratorService;
   let dir: string;
-  beforeEach(() => { dir = tmpDir(); svc = new AutoSkillGeneratorService({ storageDir: dir }); });
+  beforeEach(() => {
+    dir = tmpDir();
+    svc = new AutoSkillGeneratorService({ storageDir: dir, installRoot: path.join(dir, 'imported') });
+  });
   afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 
   it('records a workflow', () => {
@@ -53,6 +56,24 @@ describe('AutoSkillGeneratorService', () => {
     const skillId = skills.match(/auto_\w+/)?.[0] || '';
     const r = svc.approveSkill(skillId);
     expect(r).toContain('approved');
+    expect(r).toContain('imported');
+  });
+
+  it('stages an approved skill with a contract-compliant manifest, outside the curated pack', () => {
+    for (let i = 0; i < 3; i++) {
+      svc.recordWorkflow(['web_search', 'create_file'], ['search', 'write'], true, 5000);
+    }
+    const patId = svc.listPatterns().match(/pat_\w+/)?.[0] || '';
+    svc.generateSkill(patId);
+    const skillId = svc.listGeneratedSkills().match(/auto_\w+/)?.[0] || '';
+    svc.approveSkill(skillId);
+
+    const manifestPath = path.join(dir, 'imported', skillId, 'ZAVORTH_NATIVE_SKILL.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    expect(manifest.noExecutionByDefault).toBe(true);
+    expect(manifest.requiresPolicyBroker).toBe(true);
+    expect(manifest.receiptsRequired).toBe(true);
+    expect(fs.existsSync(path.join(process.cwd(), 'skill-library', 'native', skillId))).toBe(false);
   });
 
   it('rejects skill', () => {

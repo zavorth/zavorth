@@ -1,6 +1,6 @@
-import { UsageAnalyticsService } from '../services/plugins/UsageAnalyticsService.js';
-import { CostAnalyticsService } from '../services/plugins/CostAnalyticsService.js';
-import { QualityMetricsService } from '../services/plugins/QualityMetricsService.js';
+import { UsageAnalyticsService } from '../domain/observability/UsageAnalyticsService.js';
+import { CostAnalyticsService } from '../domain/governance/CostAnalyticsService.js';
+import { QualityMetricsService } from '../domain/observability/QualityMetricsService.js';
 
 export function createUsageAnalyticsService(): UsageAnalyticsService {
   return new UsageAnalyticsService();

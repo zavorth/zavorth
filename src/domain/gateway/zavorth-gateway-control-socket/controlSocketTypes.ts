@@ -11,7 +11,7 @@ import {
 
 import type { DesktopResourceSnapshot } from '../../contracts/DesktopResourceContract.js';
 import type { ZavorthGatewayRuntimeSnapshot } from '../ZavorthGatewayRuntimeService.js';
-import type { WebRealtimeEvent } from '../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
+import type { WebRealtimeEvent } from '../../surface/infrastructure/session/WebRealtimeService.js';
 
 export type GatewayControlReplayMode = 'none' | 'state' | 'full';
 

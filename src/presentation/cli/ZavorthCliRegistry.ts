@@ -554,7 +554,7 @@ async function executeZavorthCliCommandInner(params: {
   }
 
   if (commandName === '/diagram' || commandName === 'diagram') {
-    const { ZavorthDiagramRendererService } = await import('../../services/diagram/ZavorthDiagramRendererService.js');
+    const { ZavorthDiagramRendererService } = await import('../../domain/surface/diagram/ZavorthDiagramRendererService.js');
     const diagramService = new ZavorthDiagramRendererService();
     const mermaidInput = String(args || '').trim();
     if (!mermaidInput) {
@@ -568,7 +568,7 @@ async function executeZavorthCliCommandInner(params: {
   }
 
   if (commandName === '/diff' || commandName === 'diff') {
-    const { ZavorthDiffPagerService } = await import('../../services/diff/ZavorthDiffPagerService.js');
+    const { ZavorthDiffPagerService } = await import('../../domain/execution/diff/ZavorthDiffPagerService.js');
     const { DiffPagerModalRenderer } = await import('./components/DiffPagerModal.js');
     const diffService = new ZavorthDiffPagerService();
     const modalRenderer = new DiffPagerModalRenderer();
@@ -593,7 +593,7 @@ async function executeZavorthCliCommandInner(params: {
   }
 
   if (commandName === '/steer' || commandName === 'steer') {
-    const { ZavorthPromptQueueService } = await import('../../services/queue/ZavorthPromptQueueService.js');
+    const { ZavorthPromptQueueService } = await import('../../domain/workspace/queue/ZavorthPromptQueueService.js');
     const queue = new ZavorthPromptQueueService();
     const steeringText = String(args || '').trim();
     if (!steeringText) {
@@ -606,7 +606,7 @@ async function executeZavorthCliCommandInner(params: {
   }
 
   if (commandName === '/graph' || commandName === 'graph') {
-    const { ZavorthCodebaseGraphService } = await import('../../services/graph/ZavorthCodebaseGraphService.js');
+    const { ZavorthCodebaseGraphService } = await import('../../domain/memory/graph/ZavorthCodebaseGraphService.js');
     const graphService = new ZavorthCodebaseGraphService();
     const symbolTarget = String(args || '').trim();
     if (!symbolTarget) {
@@ -625,7 +625,7 @@ async function executeZavorthCliCommandInner(params: {
   }
 
   if (commandName === '/diagnostics' || commandName === 'diagnostics') {
-    const { ZavorthLspBridgeService } = await import('../../services/lsp/ZavorthLspBridgeService.js');
+    const { ZavorthLspBridgeService } = await import('../../domain/providers/lsp/ZavorthLspBridgeService.js');
     const lsp = new ZavorthLspBridgeService();
     const targetFile = String(args || '').trim() || 'src/index.ts';
     const lang = lsp.detectLanguageForFile(targetFile);
@@ -635,7 +635,7 @@ async function executeZavorthCliCommandInner(params: {
 
   if (commandName === '/power' || commandName === 'power') {
     const { ZavorthSystemPowerService } = await import('../../domain/governance/infrastructure/telemetry/ZavorthSystemPowerService.js');
-    const { ZavorthSurfaceMatrixAdapterService } = await import('../../domain/surface/application/services/surface/ZavorthSurfaceMatrixAdapterService.js');
+    const { ZavorthSurfaceMatrixAdapterService } = await import('../../domain/surface/application/domain/surface/ZavorthSurfaceMatrixAdapterService.js');
     const power = new ZavorthSystemPowerService();
     const surface = new ZavorthSurfaceMatrixAdapterService();
     const status = power.getPowerStatus();

@@ -18,7 +18,7 @@ import {
   createChangePreviewDemoPlanSteps,
   type ChangePreviewImpactLike,
   type ChangePreviewPlanStepInput,
-} from '../../services/preview/ChangePreviewPresenter.js';
+} from '../../domain/surface/preview/ChangePreviewPresenter.js';
 import {
   paintCliBadge,
   paintCliTone,

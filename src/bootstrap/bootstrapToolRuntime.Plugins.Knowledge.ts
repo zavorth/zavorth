@@ -1,9 +1,9 @@
-import { ZavorthPluginMarketplaceService } from '../services/plugins/ZavorthPluginMarketplaceService.js';
-import { DocumentIntelligenceService } from '../services/plugins/DocumentIntelligenceService.js';
-import { CodeIntelligenceService } from '../services/plugins/CodeIntelligenceService.js';
-import { DataPipelineService } from '../services/plugins/DataPipelineService.js';
-import { NotificationCenterService } from '../services/plugins/NotificationCenterService.js';
-import { VersionControlService } from '../services/plugins/VersionControlService.js';
+import { ZavorthPluginMarketplaceService } from '../domain/ecosystem/plugins/ZavorthPluginMarketplaceService.js';
+import { DocumentIntelligenceService } from '../domain/ecosystem/DocumentIntelligenceService.js';
+import { CodeIntelligenceService } from '../domain/ecosystem/CodeIntelligenceService.js';
+import { DataPipelineService } from '../domain/workspace/DataPipelineService.js';
+import { NotificationCenterService } from '../domain/surface/NotificationCenterService.js';
+import { VersionControlService } from '../domain/workspace/VersionControlService.js';
 
 export function createZavorthPluginMarketplaceService(): ZavorthPluginMarketplaceService {
   return new ZavorthPluginMarketplaceService();

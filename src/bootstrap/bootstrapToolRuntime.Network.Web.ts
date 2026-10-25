@@ -5,8 +5,8 @@ import { ZavorthDocumentExtractorTool } from '../tools/ZavorthDocumentExtractorT
 import { ZavorthReceiptSearchTool } from '../tools/ZavorthReceiptSearchTool.js';
 import { ZavorthPolicyEnforcerTool } from '../tools/ZavorthPolicyEnforcerTool.js';
 import { ZavorthApiClientTool } from '../tools/ZavorthApiClientTool.js';
-import { WebFirecrawlTool } from '../services/plugins/WebFirecrawlTool.js';
-import { SearchSearXNGTool } from '../services/plugins/SearchSearXNGTool.js';
+import { WebFirecrawlTool } from '../domain/ecosystem/search/WebFirecrawlTool.js';
+import { SearchSearXNGTool } from '../domain/ecosystem/search/SearchSearXNGTool.js';
 
 export function registerNetworkWebTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ZavorthStealthBrowseTool());

@@ -146,4 +146,26 @@ describe('DynamicSystemPromptService', () => {
 
     expect(result.prompt).toContain(customFull);
   });
+
+  it('suggests the generative UI path instead of forcing it on the full tier', () => {
+    const service = new DynamicSystemPromptService();
+    const result = service.getPrompt('execution', FULL_PROMPT);
+
+    expect(result.prompt).toContain('offer the visual path to the user as a suggestion');
+  });
+
+  it('prefers the light macro-template path for structured data on the full tier', () => {
+    const service = new DynamicSystemPromptService();
+    const result = service.getPrompt('execution', FULL_PROMPT);
+
+    expect(result.prompt).toContain('macro-template with a JSON report');
+  });
+
+  it('offers the widget tool on the standard tier', () => {
+    const service = new DynamicSystemPromptService();
+    const result = service.getPrompt('information', FULL_PROMPT);
+
+    expect(result.tier).toBe('standard');
+    expect(result.prompt).toContain('as a suggestion');
+  });
 });

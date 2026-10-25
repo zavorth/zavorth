@@ -6,7 +6,7 @@
  */
 
 import "server-only";
-import { ExperienceCoreService } from "../../../../services/experience/ExperienceCoreService.js";
+import { ExperienceCoreService } from "../../../../domain/surface/experience/ExperienceCoreService.js";
 
 export type ExperienceRouteContext = {
   route: 'home' | 'chat-v1' | 'actions' | string;

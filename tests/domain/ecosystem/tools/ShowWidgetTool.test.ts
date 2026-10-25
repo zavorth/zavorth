@@ -9,6 +9,12 @@ describe('ShowWidgetTool', () => {
   let tool: ShowWidgetTool;
   let streamingService: ChatWidgetStreamingService;
 
+  function liveBus(): AgentRunRuntimeEventBus {
+    return {
+      emit: jest.fn(async () => undefined),
+    } as unknown as AgentRunRuntimeEventBus;
+  }
+
   beforeEach(() => {
     streamingService = new ChatWidgetStreamingService();
     tool = new ShowWidgetTool(streamingService);
@@ -61,7 +67,8 @@ describe('ShowWidgetTool', () => {
   });
 
   it('successfully executes and returns spec payload for valid inputs', async () => {
-    const response = await tool.execute({
+    const busTool = new ShowWidgetTool(streamingService, liveBus());
+    const response = await busTool.execute({
       title: 'Interactive Calculator',
       widget_code: '<div class="calc"><button onclick="calc()">7</button></div><script>function calc() { return 42; }</script>',
       size: 'expanded',
@@ -83,7 +90,8 @@ describe('ShowWidgetTool', () => {
   });
 
   it('supports custom templates and external CDN scripts', async () => {
-    const response = await tool.execute({
+    const busTool = new ShowWidgetTool(streamingService, liveBus());
+    const response = await busTool.execute({
       title: 'Geographic Map',
       widget_code: '<div id="map"></div><script>var map = L.map("map");</script>',
       template: 'webgl',
@@ -288,8 +296,9 @@ describe('ShowWidgetTool', () => {
     const reliability = tool.getReliabilityService();
     reliability.reset();
 
-    // 1. Successful render
-    await tool.execute({
+    // 1. Successful render (a live surface must be attached)
+    const busTool = new ShowWidgetTool(streamingService, liveBus());
+    await busTool.execute({
       title: 'Successful Widget',
       widget_code: '<div>Working</div>',
     });
@@ -309,6 +318,25 @@ describe('ShowWidgetTool', () => {
     expect(summary.successfulRenders).toBe(1);
     expect(summary.failedRenders).toBe(1);
     expect(summary.healthScorePercentage).toBe(50);
+  });
+
+  it('reports a degraded result instead of a false success when no live surface is attached', async () => {
+    ServiceRegistry.resetForTests();
+    const orphanTool = new ShowWidgetTool(streamingService);
+
+    const response = await orphanTool.execute({
+      title: 'Orphan Widget',
+      widget_code: '<div>Nothing will see this</div>',
+    });
+
+    const parsed = JSON.parse(response);
+    expect(parsed.status).toBe('degraded');
+    expect(parsed.code).toBe('NO_LIVE_SURFACE');
+    expect(parsed.rendered).toBeUndefined();
+    expect(parsed.recoveryHint).toContain('answer as text');
+
+    const summary = orphanTool.getReliabilityService().getHealthSummary();
+    expect(summary.failuresByType.no_live_surface).toBeGreaterThanOrEqual(1);
   });
 });
 

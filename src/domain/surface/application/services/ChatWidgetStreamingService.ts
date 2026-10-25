@@ -51,7 +51,7 @@ export class ChatWidgetStreamingService {
   }
 
   /**
-   * Decomposes raw markup into OpenUI streaming channels without fragile regex heuristics.
+   * Decomposes raw markup into ordered streaming channels without fragile regex heuristics.
    */
   public decomposeWidgetMarkup(markup: string): {
     css: string;
@@ -275,7 +275,7 @@ export class ChatWidgetStreamingService {
   }
 
   /**
-   * Constructs ordered stream chunks strictly respecting the OpenUI contract:
+   * Constructs ordered stream chunks respecting the canonical channel order:
    * initialHeight -> placeholderMessages -> css -> html -> jsFunctions -> jsExpressions
    */
   public buildOrderedChunks(payload: WidgetStreamPayload): WidgetStreamChunk[] {
@@ -374,7 +374,7 @@ export class ChatWidgetStreamingService {
   }
 
   /**
-   * Verifies that an array of chunks satisfies the strict OpenUI channel ordering.
+   * Verifies that an array of chunks satisfies the canonical channel ordering.
    */
   public validateChunkSequence(chunks: readonly WidgetStreamChunk[]): boolean {
     let lastChannelIndex = -1;

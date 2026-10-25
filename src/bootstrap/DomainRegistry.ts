@@ -1,14 +1,14 @@
-import { ArtifactsFacade, type ArtifactsDomainSnapshot } from '../domain/workspace/artifacts';
-import { ChannelsFacade, type ChannelsDomainSnapshot } from '../domain/channels';
-import { ExecutionFacade, type ExecutionDomainSnapshot } from '../domain/execution';
-import { GatewayFacade, type GatewayDomainSnapshot } from '../domain/gateway';
-import { MemoryFacade, type MemoryDomainSnapshot } from '../domain/memory';
-import { NodesFacade, type NodesDomainSnapshot } from '../domain/nodes';
-import { OpsFacade, type OpsDomainSnapshot } from '../domain/ops';
-import { PlatformFacade, type PlatformDomainSnapshot } from '../domain/platform';
-import { ProvidersFacade, type ProvidersDomainSnapshot } from '../domain/providers';
-import { SecurityFacade, type SecurityDomainSnapshot } from '../domain/security';
-import { SessionsFacade, type SessionsDomainSnapshot } from '../domain/sessions';
+import { ArtifactsFacade, type ArtifactsDomainSnapshot } from '../domain/workspace/artifacts/index.js';
+import { ChannelsFacade, type ChannelsDomainSnapshot } from '../domain/channels/index.js';
+import { ExecutionFacade, type ExecutionDomainSnapshot } from '../domain/execution/index.js';
+import { GatewayFacade, type GatewayDomainSnapshot } from '../domain/gateway/index.js';
+import { MemoryFacade, type MemoryDomainSnapshot } from '../domain/memory/index.js';
+import { NodesFacade, type NodesDomainSnapshot } from '../domain/nodes/index.js';
+import { OpsFacade, type OpsDomainSnapshot } from '../domain/ops/index.js';
+import { PlatformFacade, type PlatformDomainSnapshot } from '../domain/ecosystem/PlatformFacade.js';
+import { ProvidersFacade, type ProvidersDomainSnapshot } from '../domain/providers/index.js';
+import { SecurityFacade, type SecurityDomainSnapshot } from '../domain/security/index.js';
+import { SessionsFacade, type SessionsDomainSnapshot } from '../domain/sessions/index.js';
 import { TransportsFacade, type TransportsDomainSnapshot } from '../domain/channels/TransportsFacade.js';
 
 type DomainRegistryRuntime = {

@@ -12,7 +12,7 @@ describe('ChatWidgetStreamingService', () => {
     service = new ChatWidgetStreamingService();
   });
 
-  it('exposes the OpenUI stream channels in canonical order', () => {
+  it('exposes the widget stream channels in canonical order', () => {
     expect(WIDGET_STREAM_CHANNELS).toEqual([
       'initialHeight',
       'placeholderMessages',
@@ -88,7 +88,7 @@ describe('ChatWidgetStreamingService', () => {
     expect(() => new vm.Script(decomposed.jsExpressions)).not.toThrow();
   });
 
-  it('builds stream chunks strictly following the OpenUI order', () => {
+  it('builds stream chunks following the canonical channel order', () => {
     const chunks = service.buildOrderedChunks({
       widgetId: 'widget_123',
       initialHeight: 250,

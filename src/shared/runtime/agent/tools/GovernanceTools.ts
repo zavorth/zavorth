@@ -10,7 +10,7 @@
 import { z } from 'zod';
 import type { ToolDefinition } from '../../../../providers/ILlmProvider.js';
 import { ReceiptAuditQueryService } from '../../../../domain/governance/infrastructure/audit/ReceiptAuditQueryService.js';
-import { CapabilityUpdateService } from '../../../../services/capability/CapabilityUpdateService.js';
+import { CapabilityUpdateService } from '../../../../domain/ecosystem/capability/CapabilityUpdateService.js';
 
 export const RECEIPT_AUDIT_TOOL_NAME = 'receipt_audit';
 export const CAPABILITY_UPDATE_TOOL_NAME = 'capability_update';

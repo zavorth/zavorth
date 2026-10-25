@@ -9,8 +9,8 @@ import {
   type WhyCapabilityExplanation,
   type CapabilityInstallResult,
   type CapabilityAuditEntry,
-} from '../../../services/catalog/PantheonTelemetryAuditor.js';
-import type { FederationSourceType } from '../../../services/catalog/PantheonFederationService.js';
+} from '../../../domain/ecosystem/catalog/PantheonTelemetryAuditor.js';
+import type { FederationSourceType } from '../../../domain/ecosystem/catalog/PantheonFederationService.js';
 
 export type CapabilityCliParams = {
   runtime: ZavorthCliRuntime;

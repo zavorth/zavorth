@@ -1,5 +1,5 @@
-import { DiagnosticsPrometheusService } from '../services/plugins/DiagnosticsPrometheusService.js';
-import { DiagnosticsOtelService } from '../services/plugins/DiagnosticsOtelService.js';
+import { DiagnosticsPrometheusService } from '../domain/observability/DiagnosticsPrometheusService.js';
+import { DiagnosticsOtelService } from '../domain/observability/DiagnosticsOtelService.js';
 
 export function createDiagnosticsPrometheusService(): DiagnosticsPrometheusService {
   return new DiagnosticsPrometheusService();

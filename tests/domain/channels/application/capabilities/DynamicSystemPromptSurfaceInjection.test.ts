@@ -96,4 +96,31 @@ describe('DynamicSystemPromptService Surface Capability Injection', () => {
     expect(result.prompt).toContain('## Surface Capabilities & Active Hints');
     expect(result.prompt).toContain('Platform: custom_matrix_channel');
   });
+
+  it('offers the visual widget path on interactive surfaces without forcing it', () => {
+    const service = new DynamicSystemPromptService();
+    const result = service.getPrompt('information', FULL_PROMPT, {
+      channel: 'web',
+      chatId: 'chat_web_1',
+      evidenceStore: testStore,
+    });
+
+    expect(result.prompt).toContain('## Generative Visual Widget Affordance');
+    expect(result.prompt).toContain('Interactive visual widgets: Enabled on this surface');
+    expect(result.prompt).toContain('as a suggestion');
+    expect(result.prompt).toContain('never force it');
+    expect(result.prompt).toContain('If the user asked for a plain text answer, answer in text.');
+  });
+
+  it('marks the visual widget path unavailable on surfaces that cannot render it', () => {
+    const service = new DynamicSystemPromptService();
+    const result = service.getPrompt('information', FULL_PROMPT, {
+      channel: 'telegram',
+      chatId: 'chat_tg_1',
+      evidenceStore: testStore,
+    });
+
+    expect(result.prompt).toContain('Interactive visual widgets: Unavailable on this surface');
+    expect(result.prompt).toContain('Do not call `zavorth_show_widget`');
+  });
 });

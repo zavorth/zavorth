@@ -12,8 +12,8 @@ import {
   type TranslationProviderBridge,
 } from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
 import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
-import { en } from '../../../src/services/localization/catalogs/en.js';
-import { pt } from '../../../src/services/localization/catalogs/pt.js';
+import { en } from '../../../src/i18n/catalogs/en.js';
+import { pt } from '../../../src/i18n/catalogs/pt.js';
 
 function makeStorageDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-safety-'));

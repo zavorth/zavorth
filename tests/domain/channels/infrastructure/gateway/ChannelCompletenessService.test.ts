@@ -56,11 +56,11 @@ describe('ChannelCompletenessService — all factory channels first-class', () =
   }, 120_000);
 
   it('resolves channel id aliases when creating gateways from factory', () => {
-    expect(ChannelGatewayFactory.createFromId('googlechat')?.id).toBe('google-chat');
-    expect(ChannelGatewayFactory.createFromId('msteams')?.id).toBe('teams');
-    expect(ChannelGatewayFactory.createFromId('qqbot')?.id).toBe('qq');
-    expect(ChannelGatewayFactory.createFromId('google-chat')?.id).toBe('google-chat');
-    expect(ChannelGatewayFactory.createFromId('teams')?.id).toBe('teams');
-    expect(ChannelGatewayFactory.createFromId('qq')?.id).toBe('qq');
+    expect(ChannelGatewayFactory.createGateway('googlechat')?.id).toBe('google-chat');
+    expect(ChannelGatewayFactory.createGateway('msteams')?.id).toBe('teams');
+    expect(ChannelGatewayFactory.createGateway('qqbot')?.id).toBe('qq');
+    expect(ChannelGatewayFactory.createGateway('google-chat')?.id).toBe('google-chat');
+    expect(ChannelGatewayFactory.createGateway('teams')?.id).toBe('teams');
+    expect(ChannelGatewayFactory.createGateway('qq')?.id).toBe('qq');
   });
 });

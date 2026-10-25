@@ -16,7 +16,7 @@ import {
   recallConversations,
   resolveLearnedKnowledgeFlags,
   LearnedKnowledgePlaneService,
-} from '../../services/learned-knowledge/index.js';
+} from '../../domain/memory/learned-knowledge/index.js';
 import { isExperienceSkillLearningLoopEnabled } from '../../services/ExperienceSkillLearningLoopService.js';
 
 function printHelp(): void {
@@ -128,7 +128,7 @@ export async function runKnowledgeCli(rawArgs: string[] = []): Promise<number> {
   }
 
   if (cmd === 'status' || cmd === 'home' || cmd === 'hub' || cmd === '') {
-    const { buildLearnedKnowledgeHub } = await import('../../services/learned-knowledge/LearnedKnowledgeHub.js');
+    const { buildLearnedKnowledgeHub } = await import('../../domain/memory/learned-knowledge/LearnedKnowledgeHub.js');
     const userId = process.env.USER || process.env.USERNAME || 'local-user';
     const hub = buildLearnedKnowledgeHub({ userId, projectRoot });
     if (wantJson) {
@@ -349,7 +349,7 @@ export async function runKnowledgeCli(rawArgs: string[] = []): Promise<number> {
   }
 
   if (cmd === 'forget') {
-    const { forgetLearnedKnowledge } = await import('../../services/learned-knowledge/LearnedKnowledgeSafety.js');
+    const { forgetLearnedKnowledge } = await import('../../domain/memory/learned-knowledge/LearnedKnowledgeSafety.js');
     const pillar = String(rest[0] || '').trim();
     const id = rest.slice(1).join(' ').trim();
     const userId = process.env.USER || process.env.USERNAME || 'local-user';
@@ -364,7 +364,7 @@ export async function runKnowledgeCli(rawArgs: string[] = []): Promise<number> {
   }
 
   if (cmd === 'tenant' || cmd === 'isolation') {
-    const { resolveTenantPathMatrix, assertTenantPathsSafe, tenantStoreExists } = await import('../../services/learned-knowledge/LearnedKnowledgeSafety.js');
+    const { resolveTenantPathMatrix, assertTenantPathsSafe, tenantStoreExists } = await import('../../domain/memory/learned-knowledge/LearnedKnowledgeSafety.js');
     const userId = process.env.USER || process.env.USERNAME || 'local-user';
     const matrix = resolveTenantPathMatrix({ userId, projectRoot });
     const check = assertTenantPathsSafe(matrix);

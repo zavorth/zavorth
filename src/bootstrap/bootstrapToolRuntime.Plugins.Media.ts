@@ -1,6 +1,6 @@
-import { ZavorthVisionService } from '../services/plugins/ZavorthVisionService.js';
-import { ZavorthAudioAnalyzerService } from '../services/plugins/ZavorthAudioAnalyzerService.js';
-import { ZavorthVideoAnalyzerService } from '../services/plugins/ZavorthVideoAnalyzerService.js';
+import { ZavorthVisionService } from '../domain/channels/media/ZavorthVisionService.js';
+import { ZavorthAudioAnalyzerService } from '../domain/channels/media/ZavorthAudioAnalyzerService.js';
+import { ZavorthVideoAnalyzerService } from '../domain/channels/media/ZavorthVideoAnalyzerService.js';
 
 export function createZavorthVisionService(): ZavorthVisionService {
   return new ZavorthVisionService();

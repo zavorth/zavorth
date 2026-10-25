@@ -19,7 +19,7 @@ import { RuntimeProfileService } from '../../src/domain/execution/infrastructure
 import { TerminalSidecarService } from '../../src/domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import {
   bindVoiceSteeringToAgentGateway,
-} from '../services/voice/VoiceSteeringBootstrap.js';
+} from '../domain/channels/voice/VoiceSteeringBootstrap.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import path from 'node:path';
 import {

@@ -1,5 +1,5 @@
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { getVoiceMetricsSnapshot } from "../../../../../../services/voice/VoiceMetricsService.js";
+import { getVoiceMetricsSnapshot } from "../../../../../../domain/channels/voice/VoiceMetricsService.js";
 
 export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);

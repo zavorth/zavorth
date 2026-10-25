@@ -1,2 +1,2 @@
-export * from '../../../src/domain/surface/application/services/session/SessionContinuityService.js';
+export * from '../../../src/domain/surface/application/domain/sessions/session/SessionContinuityService.js';
 

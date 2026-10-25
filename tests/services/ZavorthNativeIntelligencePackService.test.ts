@@ -14,14 +14,14 @@ describe('ZavorthNativeIntelligencePackService Intent model', () => {
     }).buildSnapshot({ projectRoot });
 
     expect(snapshot.status).toBe('passed');
-    expect(snapshot.contractVersion).toBe('2026-05-10.native-intelligence-checkpoint-1');
+    expect(snapshot.contractVersion).toBe('2026-05-10.native-intelligence-gate-1');
     expect(snapshot.nativeRootPath).toBe(path.join(projectRoot, 'skill-library', 'native'));
     expect(snapshot.summary).toEqual(expect.objectContaining({
-      nativeSkills: 18,
+      nativeSkills: 19,
       presets: 6,
       missingSkillFiles: 0,
       manifestIssues: 0,
-      activationReady: 18,
+      activationReady: 19,
       executionPerformed: false,
       directToolUsePerformed: false,
     }));
@@ -40,6 +40,7 @@ describe('ZavorthNativeIntelligencePackService Intent model', () => {
       'security-audit',
       'prompt-injection-defense',
       'user-onboarding',
+      'review-council',
     ]));
   });
 
@@ -65,6 +66,7 @@ describe('ZavorthNativeIntelligencePackService Intent model', () => {
       'agent-orchestrator',
       'large-skill-absorption',
       'code-review',
+      'review-council',
       'repo-map',
       'governed-test-loop',
     ]));
@@ -81,7 +83,7 @@ describe('ZavorthNativeIntelligencePackService Intent model', () => {
       sourceId: 'zavorth-native',
       sourceConfigured: true,
       policyAllowsSource: true,
-      catalogVisibleSkillCount: 18,
+      catalogVisibleSkillCount: 19,
       missingFromCatalog: [],
     }));
     expect(snapshot.skills.every((entry) => entry.catalogVisible)).toBe(true);

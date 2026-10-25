@@ -2,7 +2,7 @@ import { config } from '../config/index.js';
 import { logger } from '../logger.js';
 import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
 import { SessionContinuumService, resolveSessionContinuumStorePath } from '../services/SessionContinuumService.js';
-import { captureConversationTurn } from '../services/learned-knowledge/ConversationContinuumCapture.js';
+import { captureConversationTurn } from '../domain/memory/learned-knowledge/ConversationContinuumCapture.js';
 import {
   getProductSurfaceRuntime,
   type ProductSurfaceToolExecution,

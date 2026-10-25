@@ -19,7 +19,7 @@ import {
   DesktopUsageActivityBridgeService,
   DesktopLifecycleActivityBridgeService,
   DesktopCommandBridgeService,
-} from '../../services/desktop-bridge/index.js';
+} from '../../domain/surface/desktop-bridge/index.js';
 import { TelemetryLedgerService } from '../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
 import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { attachSystemLifecycleStream } from '../../domain/governance/infrastructure/lifecycle/SystemLifecycleStreamService.js';

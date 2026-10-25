@@ -1,4 +1,5 @@
 import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory.js';
+import { loadChannelGatewayModules } from '../../../../../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 
 /**
  * Import-safety lock for the channel gateway graph.
@@ -10,6 +11,10 @@ import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewa
  * graph so the failure surfaces in CI instead of in the product CLI.
  */
 describe('ChannelGatewayFactory import safety', () => {
+  beforeAll(async () => {
+    await loadChannelGatewayModules({ force: true });
+  });
+
   it('loads the full gateway graph without optional platform SDKs installed', () => {
     expect(typeof ChannelGatewayFactory.createAll).toBe('function');
   });

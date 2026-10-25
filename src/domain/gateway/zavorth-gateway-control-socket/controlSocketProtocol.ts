@@ -4,7 +4,7 @@ import {
   GATEWAY_WS_PROTOCOL_VERSION,
 } from '../../contracts/GatewayContract.js';
 import type { ZavorthGatewayRuntimeSnapshot } from '../ZavorthGatewayRuntimeService.js';
-import type { WebRealtimeEvent } from '../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
+import type { WebRealtimeEvent } from '../../surface/infrastructure/session/WebRealtimeService.js';
 import type {
   GatewayControlReplayMode,
   GatewayControlSocketEvent,

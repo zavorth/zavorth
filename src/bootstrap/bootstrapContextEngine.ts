@@ -25,7 +25,7 @@ import { setDynamicIntentToolMap } from '../cognitive-firewall/ToolGatekeeper.js
 import { EpisodicMemoryBridge } from '../context-engine/EpisodicMemoryBridge.js';
 import { canActorWriteLearning } from '../services/ZavorthLearningWriteAuth.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import type { ToolRuntimeService } from '../services/tools/ToolRuntimeService.js';
+import type { ToolRuntimeService } from '../domain/ecosystem/tools/tools/ToolRuntimeService.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 
 export const GlobalContextReloadEvents = {

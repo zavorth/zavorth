@@ -2,8 +2,8 @@ import {
   ZavorthDiffPagerService,
   type DiffFileSummary,
   type DiffHunk,
-} from '../../../services/diff/ZavorthDiffPagerService.js';
-import { ZavorthEditorBridgeService, type SupportedEditor } from '../../../services/editor/ZavorthEditorBridgeService.js';
+} from '../../../domain/execution/diff/ZavorthDiffPagerService.js';
+import { ZavorthEditorBridgeService, type SupportedEditor } from '../../../domain/surface/editor/ZavorthEditorBridgeService.js';
 
 export interface DiffPagerModalRenderOptions {
   readonly file: DiffFileSummary;

@@ -1,4 +1,4 @@
-import { handleCronManage } from '../../../src/services/zavorth-gateway-control-socket/controlSocketCronManage.js';
+import { handleCronManage } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketCronManage.js';
 import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
 
 function buildTask(overrides: Partial<ScheduledTask> = {}): ScheduledTask {

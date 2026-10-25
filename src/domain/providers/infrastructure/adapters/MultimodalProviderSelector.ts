@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { logger } from '../../logger.js';
-import { selectModel } from '../../providers/selection/index.js';
-import type { CapabilityFilter } from '../../providers/selection/index.js';
-import { classifyFailurePresentation } from '../../domain/surface/application/failure-presentation/classifyFailurePresentation.js';
-import { FailurePresentationError } from '../../domain/surface/application/failure-presentation/FailurePresentationError.js';
+import { logger } from '../../../../logger.js';
+import { selectModel } from '../selection/index.js';
+import type { CapabilityFilter } from '../selection/index.js';
+import { classifyFailurePresentation } from '../../../surface/application/failure-presentation/classifyFailurePresentation.js';
+import { FailurePresentationError } from '../../../surface/application/failure-presentation/FailurePresentationError.js';
 
 export interface MultimodalProvider {
   id: string;

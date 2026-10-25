@@ -2,7 +2,7 @@ import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { SelfModificationCommandService } from '../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
-import { registerSelfmodTools } from '../services/tools/SelfmodToolAdapter.js';
+import { registerSelfmodTools } from '../domain/ecosystem/tools/tools/SelfmodToolAdapter.js';
 
 /**
  * Self-modification surface. The command service is registered as a lazy factory

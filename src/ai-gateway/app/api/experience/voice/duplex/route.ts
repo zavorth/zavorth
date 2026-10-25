@@ -1,16 +1,16 @@
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
   getVoiceRealtimeDuplexSessionService,
-} from "../../../../../../services/voice/VoiceRealtimeDuplexSession.js";
-import { createExperienceDuplexAgentHandler } from "../../../../../../services/voice/createExperienceDuplexAgentHandler.js";
-import { getVoiceMediaStreamDuplexService } from "../../../../../../services/voice/VoiceMediaStreamDuplex.js";
-import { getVoiceWebRtcSignalingService } from "../../../../../../services/voice/VoiceWebRtcSignaling.js";
-import { getVoiceTtsSynthesizeService } from "../../../../../../services/voice/VoiceTtsSynthesizeService.js";
-import { getVoiceNativeRtpBridge } from "../../../../../../services/voice/VoiceNativeRtpBridge.js";
-import { waitForEvent } from "../../../../../../services/voice/VoiceDuplexEventBus.js";
-import { createDuplexSpeechToSpeechHandler } from "../../../../../../services/voice/DuplexSpeechToSpeechHandler.js";
-import { LocalSpeechToSpeechAdapter } from "../../../../../../services/voice/LocalSpeechToSpeechAdapter.js";
-import { getVoicePreferenceService } from "../../../../../../services/voice/VoicePreferenceService.js";
+} from "../../../../../../domain/channels/voice/VoiceRealtimeDuplexSession.js";
+import { createExperienceDuplexAgentHandler } from "../../../../../../domain/channels/voice/createExperienceDuplexAgentHandler.js";
+import { getVoiceMediaStreamDuplexService } from "../../../../../../domain/channels/voice/VoiceMediaStreamDuplex.js";
+import { getVoiceWebRtcSignalingService } from "../../../../../../domain/channels/voice/VoiceWebRtcSignaling.js";
+import { getVoiceTtsSynthesizeService } from "../../../../../../domain/channels/voice/VoiceTtsSynthesizeService.js";
+import { getVoiceNativeRtpBridge } from "../../../../../../domain/channels/voice/VoiceNativeRtpBridge.js";
+import { waitForEvent } from "../../../../../../domain/channels/voice/VoiceDuplexEventBus.js";
+import { createDuplexSpeechToSpeechHandler } from "../../../../../../domain/channels/voice/DuplexSpeechToSpeechHandler.js";
+import { LocalSpeechToSpeechAdapter } from "../../../../../../domain/channels/voice/LocalSpeechToSpeechAdapter.js";
+import { getVoicePreferenceService } from "../../../../../../domain/channels/voice/VoicePreferenceService.js";
 import {
   buildExperienceCommand,
   ensureExperienceAgentReady,

@@ -1,5 +1,5 @@
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { getVoicePreferenceService } from "../../../../../../services/voice/VoicePreferenceService.js";
+import { getVoicePreferenceService } from "../../../../../../domain/channels/voice/VoicePreferenceService.js";
 import type { VoiceInteractionMode } from "../../../../../../contracts/voice/VoicePreferenceContract.js";
 
 export async function GET(request: Request) {

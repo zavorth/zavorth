@@ -6,7 +6,7 @@ import type {
   ExperienceDiffReview,
   ExperienceLearningCandidate,
   ExperienceSnapshot,
-} from '../../services/experience/ExperienceContracts.js';
+} from '../../domain/surface/experience/ExperienceContracts.js';
 
 import { formatZavorthSelfHealingProjection } from './ZavorthCliSelfHealingRenderer.js';
 import { renderCliScreen, type CliVisualPanel } from './ZavorthCliVisualSystem.js';

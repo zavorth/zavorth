@@ -1,5 +1,5 @@
-import { CompanionIOSService } from '../services/plugins/CompanionIOSService.js';
-import { CompanionAndroidService } from '../services/plugins/CompanionAndroidService.js';
+import { CompanionIOSService } from '../domain/channels/companion/CompanionIOSService.js';
+import { CompanionAndroidService } from '../domain/channels/companion/CompanionAndroidService.js';
 
 export function createCompanionIOSService(): CompanionIOSService {
   return new CompanionIOSService();

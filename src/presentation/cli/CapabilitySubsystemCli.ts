@@ -19,8 +19,8 @@ import {
   AbsorbRiskReportService,
   redactSecretLikeText,
   resolveAbsorbProofAction,
-} from '../../services/capability/AbsorbRiskReportService.js';
-import { WorkspaceMigrationProfileService } from '../../services/migration/WorkspaceMigrationProfileService.js';
+} from '../../domain/ecosystem/capability/AbsorbRiskReportService.js';
+import { WorkspaceMigrationProfileService } from '../../domain/workspace/migration/WorkspaceMigrationProfileService.js';
 import { ProofLedgerService, defaultProofLedgerJsonlPath } from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { CapabilityFabricKind } from '../../contracts/UniversalCapabilityFabricContract.js';
 

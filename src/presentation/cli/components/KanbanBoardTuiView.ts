@@ -1,7 +1,7 @@
 import {
   type KanbanBoardState,
   type KanbanColumnId,
-} from '../../../services/kanban/ZavorthKanbanBoardService.js';
+} from '../../../domain/workspace/kanban/ZavorthKanbanBoardService.js';
 
 export interface KanbanTuiViewOptions {
   readonly activeColumnIndex: number;

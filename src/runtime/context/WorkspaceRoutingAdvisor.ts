@@ -1,2 +1,2 @@
-export { WorkspaceRoutingAdvisor } from '../../services/workspace-routing-advisor/engine.js';
-export type { WorkspaceRoutingAdvice } from '../../services/workspace-routing-advisor/types.js';
+export { WorkspaceRoutingAdvisor } from '../../domain/workspace/workspace-routing-advisor/engine.js';
+export type { WorkspaceRoutingAdvice } from '../../domain/workspace/workspace-routing-advisor/types.js';

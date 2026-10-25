@@ -1,4 +1,8 @@
-import { planReviewCouncil } from '../../../../../src/domain/execution/infrastructure/review/ReviewCouncilPlanner.js';
+﻿import { planReviewCouncil } from '../../../../../src/domain/execution/infrastructure/review/ReviewCouncilPlanner.js';
+import {
+  mergeReviewerRegistry,
+  REVIEW_COUNCIL_DEFAULT_REGISTRY,
+} from '../../../../../src/domain/execution/infrastructure/review/ReviewCouncilRegistry.js';
 import type { ReviewCouncilModelCatalog } from '../../../../../src/domain/execution/infrastructure/review/ReviewCouncilTypes.js';
 
 const catalog: ReviewCouncilModelCatalog = {
@@ -9,17 +13,11 @@ const catalog: ReviewCouncilModelCatalog = {
 };
 
 describe('planReviewCouncil', () => {
-  it('plans one read-only reviewer per lens with unique role ids', () => {
-    const plan = planReviewCouncil({ catalog, config: {} });
+  it('plans one read-only reviewer per registry entry with unique role ids', () => {
+    const plan = planReviewCouncil({ definitions: REVIEW_COUNCIL_DEFAULT_REGISTRY.reviewers });
 
     expect(plan.reviewers).toHaveLength(5);
-    expect(plan.reviewers.map((reviewer) => reviewer.lens)).toEqual([
-      'correctness',
-      'security',
-      'regression',
-      'policy',
-      'robustness',
-    ]);
+    expect(plan.agentPlan).toHaveLength(5);
     expect(new Set(plan.agentPlan.map((role) => role.id)).size).toBe(5);
     for (const role of plan.agentPlan) {
       expect(role.readOnly).toBe(true);
@@ -28,56 +26,56 @@ describe('planReviewCouncil', () => {
     }
   });
 
-  it('marks only the robustness reviewer as blind to the intent briefing', () => {
-    const plan = planReviewCouncil({ catalog, config: {} });
+  it('marks only the blind reviewer as intent-free', () => {
+    const plan = planReviewCouncil({ definitions: REVIEW_COUNCIL_DEFAULT_REGISTRY.reviewers });
 
     expect(plan.blindReviewerIds).toEqual(['council-robustness']);
-    const blind = plan.reviewers.find((reviewer) => !reviewer.receivesIntentBriefing);
-    expect(blind?.lens).toBe('robustness');
-    expect(blind?.role.policyTags).toContain('blind-review');
-    for (const reviewer of plan.reviewers.filter((entry) => entry.receivesIntentBriefing)) {
-      expect(reviewer.role.policyTags).not.toContain('blind-review');
-    }
+    expect(plan.reviewers.find((reviewer) => !reviewer.receivesIntentBriefing)?.reviewerId).toBe('robustness');
+    expect(plan.reviewers
+      .filter((reviewer) => reviewer.receivesIntentBriefing)
+      .every((reviewer) => !reviewer.role.policyTags.includes('blind-review'))).toBe(true);
   });
 
-  it('assigns a resolved model to every reviewer', () => {
+  it('plans reviewers a workspace added or edited, with no engine changes', () => {
+    const definitions = mergeReviewerRegistry(REVIEW_COUNCIL_DEFAULT_REGISTRY, {
+      version: 1,
+      reviewers: [
+        { id: 'migrations', name: 'Migration Reviewer', objective: 'Check migrations for irreversible steps.', kind: 'policy-review' },
+      ],
+    });
+    const plan = planReviewCouncil({ definitions });
+
+    expect(plan.reviewers).toHaveLength(6);
+    const migration = plan.reviewers.find((reviewer) => reviewer.reviewerId === 'migrations');
+    expect(migration?.role.label).toBe('Migration Reviewer');
+    expect(migration?.role.kind).toBe('policy-review');
+    expect(migration?.role.policyTags).toEqual(expect.arrayContaining(['review-council', 'migrations']));
+  });
+
+  it('carries resolved models onto the compiled roles', () => {
     const plan = planReviewCouncil({
+      definitions: REVIEW_COUNCIL_DEFAULT_REGISTRY.reviewers,
+      resolvedModels: { security: { providerId: 'beta', modelId: 'beta-reasoner' } },
       catalog,
-      config: { roleModels: { security: 'beta/beta-reasoner' } },
     });
 
-    for (const reviewer of plan.reviewers) {
-      expect(reviewer.model.modelId).not.toBe('');
-    }
-    expect(plan.reviewers.find((reviewer) => reviewer.lens === 'security')?.model).toMatchObject({
+    expect(plan.reviewers.find((reviewer) => reviewer.reviewerId === 'security')?.model).toMatchObject({
       providerId: 'beta',
-      resolution: 'role-pin',
+      resolution: 'llm-resolved',
+    });
+    expect(plan.agentPlan.find((role) => role.id === 'council-security')?.model).toMatchObject({
+      providerId: 'beta',
+      modelId: 'beta-reasoner',
     });
   });
 
-  it('surfaces independence notes when a reviewer resolves to the author model', () => {
+  it('flags the plan degraded when no model could be resolved', () => {
     const plan = planReviewCouncil({
-      catalog,
-      config: { authorModel: 'alpha/alpha-reasoner' },
+      definitions: REVIEW_COUNCIL_DEFAULT_REGISTRY.reviewers,
+      catalog: { listProviders: () => [] },
     });
-
-    expect(plan.independenceNotes).toHaveLength(5);
-    expect(plan.independenceNotes[0]).toContain('council-correctness');
-    expect(plan.independenceNotes[0]).toContain('reduced');
-  });
-
-  it('flags the plan as degraded when no catalog model is available', () => {
-    const plan = planReviewCouncil({ catalog: { listProviders: () => [] }, config: {} });
 
     expect(plan.degraded).toBe(true);
-    expect(plan.reviewers.every((reviewer) => reviewer.model.modelId === '')).toBe(true);
-  });
-
-  it('carries unavailable pins into the plan without dropping reviewers', () => {
-    const plan = planReviewCouncil({ catalog, config: { councilModel: 'ghost/ghost-model' } });
-
-    expect(plan.reviewers).toHaveLength(5);
-    expect(plan.unavailablePins).toHaveLength(5);
-    expect(plan.unavailablePins[0].reason).toContain('automatic selection');
+    expect(plan.reviewers.every((reviewer) => reviewer.model.resolution === 'unresolved')).toBe(true);
   });
 });

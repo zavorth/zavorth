@@ -9,8 +9,8 @@ import {
 } from '../runtime/agent/index.js';
 import { ChannelProgressRuntimeBridgeService } from '../services/ChannelProgressRuntimeBridgeService.js';
 import { ChatStreamRuntimeBridgeService } from '../domain/surface/infrastructure/adapters/ChatStreamRuntimeBridgeService.js';
-import { LearnedKnowledgePlaneService } from '../services/learned-knowledge/index.js';
-import type { ToolRuntimeService } from '../services/tools/ToolRuntimeService.js';
+import { LearnedKnowledgePlaneService } from '../domain/memory/learned-knowledge/index.js';
+import type { ToolRuntimeService } from '../domain/ecosystem/tools/tools/ToolRuntimeService.js';
 
 /**
  * The Zavorth agent gateway: provider/model labels resolved from config,

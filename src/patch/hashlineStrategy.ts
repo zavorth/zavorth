@@ -1,4 +1,4 @@
-import { HashlineAnchorPatcherService } from '../services/editor/HashlineAnchorPatcherService.js';
+import { HashlineAnchorPatcherService } from '../domain/surface/editor/HashlineAnchorPatcherService.js';
 import type { IPatchStrategy, PatchAttempt, PatchChunk } from './patchTypes.js';
 
 /**

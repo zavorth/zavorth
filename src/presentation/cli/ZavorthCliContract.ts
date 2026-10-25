@@ -46,7 +46,7 @@ import type { ZavorthWorkspaceMemoryOsService } from '../../services/ZavorthWork
 import type { ZavorthSelfHealControlPlaneService } from '../../domain/governance/infrastructure/control-planes/ZavorthSelfHealControlPlaneService.js';
 import type { ZavorthReleasePresenceControlPlaneService } from '../../domain/governance/infrastructure/release/ZavorthReleasePresenceControlPlaneService.js';
 import type { ZavorthAgentGateway } from '../../runtime/agent/index.js';
-import type { ExperienceCoreService } from '../../services/experience/ExperienceCoreService.js';
+import type { ExperienceCoreService } from '../../domain/surface/experience/ExperienceCoreService.js';
 import type { ZavorthHeadlessApprovalMode } from './headless/ZavorthHeadlessCommand.js';
 
 export type ZavorthCliFlags = {
