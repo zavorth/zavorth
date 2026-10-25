@@ -34,6 +34,7 @@ import { $sessionControlBySession, refreshSessionControl } from '@/store/session
 import { $threadScrolledUpBySession } from '@/store/thread-scroll'
 import { openSessionInNewWindow } from '@/store/windows'
 
+import { LiveStepTracker, type PlanStep } from '@/app/chat/plan/LiveStepTracker'
 import { PreviewStatusRow } from './preview-row'
 import { SessionControlSections } from './session-control'
 import { useSessionValue } from './session-control-utils'
@@ -227,6 +228,44 @@ export function ComposerStatusStack({ onSubmit, queue, sessionId }: ComposerStat
       continue
     }
 
+    if (group.type === 'todo') {
+      const planSteps: PlanStep[] = group.items.map(item => {
+        const status =
+          item.todoStatus === 'in_progress'
+            ? 'running'
+            : item.todoStatus === 'completed'
+              ? 'completed'
+              : item.todoStatus === 'cancelled'
+                ? 'cancelled'
+                : item.state === 'running'
+                  ? 'running'
+                  : 'pending'
+
+        return {
+          id: item.id,
+          label: item.title,
+          status
+        }
+      })
+
+      sections.push({
+        key: group.type,
+        node: (
+          <div className="py-1">
+            <LiveStepTracker
+              className="border-0 bg-transparent rounded-none px-2 py-0.5 shadow-none backdrop-blur-none"
+              compact
+              initiallyExpanded={true}
+              steps={planSteps}
+              title={groupLabel(group, t.statusStack)}
+            />
+          </div>
+        )
+      })
+
+      continue
+    }
+
     sections.push({
       key: group.type,
       node: (
@@ -255,7 +294,7 @@ export function ComposerStatusStack({ onSubmit, queue, sessionId }: ComposerStat
               />
             ) : undefined
           }
-          defaultCollapsed={group.type !== 'todo'}
+          defaultCollapsed={true}
           icon={<Codicon className="text-muted-foreground/70" name={GROUP_ICON[group.type]} size="0.8rem" />}
           label={groupLabel(group, t.statusStack)}
         >

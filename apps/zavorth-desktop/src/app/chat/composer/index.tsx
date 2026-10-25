@@ -43,6 +43,7 @@ import {
   shouldDisableComposerInput,
   slashArgStage
 } from './composer-utils'
+import { ContextCompactionNotice } from './ContextCompactionNotice'
 import { ContextMenu } from './context-menu'
 import { COMPOSER_AREAS, runComposerMiddleware } from './contrib'
 import { ComposerControls } from './controls'
@@ -1374,6 +1375,7 @@ export function ChatBar({
             <OnboardingSkip />
             <OnboardingStart />
           </div>
+          <ContextCompactionNotice className="mx-2 mb-1.5" sessionId={statusSessionId} />
           {/* Session-scoped status stack (todos, subagents, background tasks,
               queue). An in-flow dock child: the dock is bottom-anchored, so it
               grows upward over the thread and the dock's own measurement covers
