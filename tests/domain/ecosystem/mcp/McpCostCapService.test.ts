@@ -48,9 +48,9 @@ describe('McpCostCapService (F7)', () => {
     expect(blocked.ok).toBe(false);
     if (!blocked.ok) {
       expect(blocked.code).toBe('SESSION_COST_LIMIT');
-      expect(blocked.reason).toContain('$0.4000');
-      expect(blocked.reason).toContain('$0.5000');
-      expect(blocked.reason).toContain('$0.2000');
+      expect(blocked.reason).toContain('0.4000 USD');
+      expect(blocked.reason).toContain('0.5000 USD');
+      expect(blocked.reason).toContain('0.2000 USD');
     }
   });
 

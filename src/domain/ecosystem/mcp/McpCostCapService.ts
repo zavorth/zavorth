@@ -12,6 +12,10 @@ import { logger } from '../../../logger.js';
 export interface McpCostCapLimits {
   readonly maxToolCallsPerSession?: number;
   readonly maxEstimatedCostUsdPerSession?: number | null;
+  /** Display currency - USD by default, any code the user asks for. */
+  readonly currency?: string;
+  /** Currency units per 1 USD (how many BRL, EUR... per dollar). Default 1. */
+  readonly usdRate?: number;
 }
 
 export interface McpCostUsage {
@@ -36,13 +40,58 @@ const DEFAULT_MAX_TOOL_CALLS_PER_SESSION = 500;
 type SessionLedger = { toolCalls: number; estimatedCostUsd: number };
 
 export class McpCostCapService {
-  private readonly maxToolCallsPerSession: number;
-  private readonly maxEstimatedCostUsdPerSession: number | null;
   private readonly sessions = new Map<string, SessionLedger>();
+  private maxToolCallsPerSession: number;
+  private maxEstimatedCostUsdPerSession: number | null;
+  private currency: string;
+  private usdRate: number;
 
   public constructor(limits: McpCostCapLimits = {}) {
     this.maxToolCallsPerSession = limits.maxToolCallsPerSession ?? DEFAULT_MAX_TOOL_CALLS_PER_SESSION;
     this.maxEstimatedCostUsdPerSession = limits.maxEstimatedCostUsdPerSession ?? null;
+    this.currency = (limits.currency ?? 'USD').trim().toUpperCase() || 'USD';
+    this.usdRate = limits.usdRate ?? 1;
+  }
+
+  /**
+   * Runtime reconfiguration - how the user's own currency becomes the cap's
+   * language: "change my cap to 500 reais" arrives as configure({ currency:
+   * 'BRL', usdRate: 5.4, maxEstimatedCostUsdPerSession: 92.6 }). No world
+   * currency table exists anywhere - the caller supplies the rate and the
+   * service stays honest about what it was told.
+   */
+  public configure(limits: McpCostCapLimits): void {
+    if (limits.maxToolCallsPerSession !== undefined) {
+      this.maxToolCallsPerSession = limits.maxToolCallsPerSession;
+    }
+    if (limits.maxEstimatedCostUsdPerSession !== undefined) {
+      this.maxEstimatedCostUsdPerSession = limits.maxEstimatedCostUsdPerSession;
+    }
+    if (limits.currency !== undefined) {
+      this.currency = limits.currency.trim().toUpperCase() || 'USD';
+    }
+    if (limits.usdRate !== undefined) {
+      this.usdRate = limits.usdRate;
+    }
+  }
+
+  public describeLimits(): {
+    maxToolCallsPerSession: number;
+    maxEstimatedCostUsdPerSession: number | null;
+    currency: string;
+    usdRate: number;
+  } {
+    return {
+      maxToolCallsPerSession: this.maxToolCallsPerSession,
+      maxEstimatedCostUsdPerSession: this.maxEstimatedCostUsdPerSession,
+      currency: this.currency,
+      usdRate: this.usdRate,
+    };
+  }
+
+  /** Formats a USD-canonical amount in the user's display currency. */
+  public formatAmount(usd: number): string {
+    return `${(usd * this.usdRate).toFixed(4)} ${this.currency}`;
   }
 
   /**
@@ -71,8 +120,8 @@ export class McpCostCapService {
       && ledger.estimatedCostUsd + estimatedCostUsd > this.maxEstimatedCostUsdPerSession
     ) {
       const reason =
-        `MCP session cost cap exceeded: session "${sessionId}" is at $${ledger.estimatedCostUsd.toFixed(4)} of the `
-        + `$${this.maxEstimatedCostUsdPerSession.toFixed(4)} ceiling and this call would cost $${estimatedCostUsd.toFixed(4)}. `
+        `MCP session cost cap exceeded: session "${sessionId}" is at ${this.formatAmount(ledger.estimatedCostUsd)} of the `
+        + `${this.formatAmount(this.maxEstimatedCostUsdPerSession)} ceiling and this call would cost ${this.formatAmount(estimatedCostUsd)}. `
         + `Blocked "${serverId}:${toolName}". Raise the cap or reset the session.`;
       logger.warn('[McpCostCap] Tool call blocked by the session cost limit.', { sessionId, serverId, toolName });
       return { ok: false, code: 'SESSION_COST_LIMIT', reason, usage: this.usage(sessionId, ledger) };

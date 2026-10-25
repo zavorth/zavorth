@@ -23,6 +23,17 @@ import { CompanionServiceTokens } from '../../../bootstrap/companionComposition.
 type McpRuntimeControl = {
   reloadServer(serverId: string): Promise<{ ok: boolean; toolCount: number; toolNames: string[]; error: string | null }>;
   healthProbe(serverId: string): Promise<unknown>;
+  getCostCap?(): {
+    configure(limits: {
+      maxToolCallsPerSession?: number;
+      maxEstimatedCostUsdPerSession?: number | null;
+      currency?: string;
+      usdRate?: number;
+    }): void;
+    describeLimits(): { maxToolCallsPerSession: number; maxEstimatedCostUsdPerSession: number | null; currency: string; usdRate: number };
+    formatAmount(usd: number): string;
+    readSnapshot(): { sessions: ReadonlyArray<{ sessionId: string; toolCalls: number; estimatedCostUsd: number }> };
+  };
 };
 
 const OPERATOR_CATALOG_ENTRY_SCHEMA = z
@@ -66,7 +77,8 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
   public readonly description =
     'MCP server catalog — lists real servers configured in the manifest, installed locally, or curated in the operator catalog file, and manages local installation records. '
     + CREDENTIAL_HONESTY_INSTRUCTION
-    + ' Proactively offer to connect an available connector when the user request implies one (email, calendar, payments, files, repos) - describe what it unlocks in plain language and never enable anything without an explicit yes.' + ' After installing, report the connection result (tools exposed, health) to the user.';
+    + " action 'cost_cap' reads or changes the session MCP cost ceiling: max_calls, max_cost (in any currency the user asks for - pass currency + usd_rate, USD is the default, and always disclose the rate you used). "
+    + ' Proactively offer to connect an available connector when the user request implies one (email, calendar, payments, files, repos) - describe what it unlocks in plain language and never enable anything without an explicit yes.'
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
@@ -248,6 +260,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       case 'installed': return this.listInstalled();
       case 'categories': return this.listCategories();
       case 'check_updates': return this.checkUpdates();
+      case 'cost_cap': return this.costCapAction(args);
       case 'update': return this.updateServer(args);
       default: return `Error: action "${action}" is invalid.`;
     }
@@ -506,6 +519,55 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     return `MCP server "${serverId}" install record refreshed.`;
   }
 
+  /**
+   * Chat surface for the session cost ceiling. get: current limits + usage
+   * in the user's currency. set: max_calls / max_cost / currency / usd_rate.
+   * USD stays canonical internally; the display currency is whatever the
+   * user asked for, with the used rate always disclosed.
+   */
+  private costCapAction(args: Record<string, unknown>): string {
+    const runtime = this.resolveRuntime();
+    if (!runtime) {
+      return 'Error: the MCP runtime is not available in this process, so the cost cap cannot be read or changed here.';
+    }
+    const costCap = runtime.getCostCap?.();
+    if (!costCap) {
+      return 'Error: this runtime exposes no cost cap.';
+    }
+
+    const wantsSet = args.max_calls !== undefined || args.max_cost !== undefined || args.currency !== undefined || args.usd_rate !== undefined;
+
+    if (wantsSet) {
+      const configure: Parameters<typeof costCap.configure>[0] = {};
+      const maxCalls = numberArg(args.max_calls);
+      if (maxCalls !== null) configure.maxToolCallsPerSession = maxCalls;
+      const maxCost = numberArg(args.max_cost);
+      if (maxCost !== null) configure.maxEstimatedCostUsdPerSession = maxCost;
+      if (typeof args.currency === 'string' && args.currency.trim()) configure.currency = args.currency;
+      const rate = numberArg(args.usd_rate);
+      if (rate !== null && rate > 0) configure.usdRate = rate;
+      costCap.configure(configure);
+    }
+
+    const limits = costCap.describeLimits();
+    const snapshot = costCap.readSnapshot();
+    const usageLines = snapshot.sessions.map((session) => {
+      const cost = costCap.formatAmount(session.estimatedCostUsd);
+      return `    ${session.sessionId}: ${session.toolCalls} calls, ${cost}`;
+    });
+
+    return [
+      'MCP session cost cap:',
+      `  Currency: ${limits.currency} (1 USD = ${limits.usdRate} ${limits.currency})`,
+      `  Max tool calls per session: ${limits.maxToolCallsPerSession}`,
+      limits.maxEstimatedCostUsdPerSession !== null
+        ? `  Max cost per session: ${costCap.formatAmount(limits.maxEstimatedCostUsdPerSession)}`
+        : '  Max cost per session: not set',
+      'Current session usage:',
+      ...(usageLines.length > 0 ? usageLines : ['    (no sessions have made MCP calls yet)']),
+    ].join('\n');
+  }
+
   private notifyConnectorConnected(serverId: string): void {
     try {
       const token = CompanionServiceTokens.ConnectorVigilanceOnConnect;
@@ -536,3 +598,10 @@ function extractCredentialValues(config: Record<string, unknown>): Record<string
   return values;
 }
 
+
+
+function numberArg(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim() && Number.isFinite(Number(value))) return Number(value);
+  return null;
+}
