@@ -12,10 +12,10 @@ export function authHeaders(token: string, extra: HeadersInit = {}) {
   return headers;
 }
 
-export async function fetchJson(
+export async function fetchJson<T = Record<string, unknown>>(
   input: string | URL,
   init: RequestInit = {},
-): Promise<{ response: Response; status: number; payload: Record<string, unknown> }> {
+): Promise<{ response: Response; status: number; payload: T }> {
   const response = await fetchNoKeepAlive(input, init);
   return {
     response,
@@ -24,19 +24,19 @@ export async function fetchJson(
   };
 }
 
-export async function fetchZavorthControlJson(
+export async function fetchZavorthControlJson<T = Record<string, unknown>>(
   baseUrl: string,
   route: string,
   options: {
     token?: string;
     init?: RequestInit;
   } = {},
-): Promise<{ response: Response; status: number; payload: Record<string, unknown> }> {
+): Promise<{ response: Response; status: number; payload: T }> {
   const headers = new Headers(options.init?.headers || {});
   if (options.token) {
     headers.set('Authorization', `Bearer ${options.token}`);
   }
-  return fetchJson(`${baseUrl}${route}`, {
+  return fetchJson<T>(`${baseUrl}${route}`, {
     ...options.init,
     headers,
   });

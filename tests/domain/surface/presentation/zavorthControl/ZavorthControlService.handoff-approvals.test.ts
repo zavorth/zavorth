@@ -8,6 +8,9 @@ import { RuntimeInstallJourneyService } from '../../../../../src/runtime/access/
 import { RuntimeOfficialRemoteAccessService } from '../../../../../src/runtime/access/RuntimeOfficialRemoteAccessService.js';
 import { RuntimeRemoteAccessService } from '../../../../../src/runtime/access/RuntimeRemoteAccessService.js';
 import { WorkflowRunService } from '../../../../../src/services/WorkflowRunService';
+import type { RuntimeInstallJourneyReport } from '../../../../../src/runtime/access/RuntimeInstallJourneyService.js';
+import type { RuntimeOfficialRemoteAccessReport } from '../../../../../src/domain/channels/infrastructure/runtime-access/runtime-official-remote-access/RuntimeOfficialRemoteAccessTypes.js';
+import type { RuntimeRemoteAccessReport } from '../../../../../src/runtime/access/RuntimeRemoteAccessService.js';
 
 import {
   createTestLogRepo,
@@ -21,11 +24,35 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
+/** Parsed session snapshot payload the web approval flows assert on. */
+type WebSessionSnapshotPayload = {
+  snapshot: {
+    tasks: unknown[];
+    messages: unknown[];
+    continuity?: unknown;
+  };
+};
+
+/** Task double shape these approval flows read and mutate. */
+type HandoffApprovalTask = {
+  task_id: string;
+  chat_id?: string;
+  status: string;
+  approval_status: string;
+  updated_at: string;
+  created_at: string;
+  result_summary?: string | null;
+  error_summary?: string | null;
+  metadata: Record<string, unknown>;
+  target_files: unknown[];
+  artifacts: unknown[];
+};
+
 
 
 jest.setTimeout(60000);
 
-function createInstallJourneyFixture() {
+function createInstallJourneyFixture(): RuntimeInstallJourneyReport {
   const now = new Date().toISOString();
   const readiness = {
     generatedAt: now,
@@ -143,7 +170,7 @@ function createInstallJourneyFixture() {
   });
 }
 
-function createOfficialRemoteAccessFixture() {
+function createOfficialRemoteAccessFixture(): RuntimeOfficialRemoteAccessReport {
   const now = new Date().toISOString();
   return asPartial({
     generatedAt: now,
@@ -222,7 +249,7 @@ function createOfficialRemoteAccessFixture() {
   });
 }
 
-function createRemoteAccessFixture() {
+function createRemoteAccessFixture(): RuntimeRemoteAccessReport {
   const now = new Date().toISOString();
   return asPartial({
     generatedAt: now,
@@ -259,7 +286,7 @@ describe('ZavorthControlService', () => {
   const tempDirs: string[] = [];
 
   beforeEach(() => {
-    jest.spyOn(SkillLoader.prototype, 'loadAll').mockReturnValue(asPartial([]));
+    jest.spyOn(CanonicalSkillLoader.prototype, 'loadAll').mockReturnValue(asPartial([]));
     jest.spyOn(RuntimeInstallJourneyService.prototype, 'run').mockResolvedValue(createInstallJourneyFixture());
     jest.spyOn(RuntimeOfficialRemoteAccessService.prototype, 'inspect').mockResolvedValue(createOfficialRemoteAccessFixture());
     jest.spyOn(RuntimeRemoteAccessService.prototype, 'inspect').mockResolvedValue(createRemoteAccessFixture());
@@ -270,11 +297,11 @@ describe('ZavorthControlService', () => {
     config.zavorthWebAuthToken = originalWebAuthToken;
     config.zavorthControlRuntimeStateFile = originalZavorthControlRuntimeStateFile;
     config.workflowRunDir = originalWorkflowRunDir;
-    (asPartial(config)).llmProvider = originalProvider;
-    (asPartial(config)).geminiModel = originalGeminiModel;
-    (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
-    (asPartial(config)).openaiApiKey = originalOpenAiKey;
-    (asPartial(config)).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
+    config.llmProvider = originalProvider;
+    config.geminiModel = originalGeminiModel;
+    config.geminiApiKeys = [...originalGeminiKeys];
+    config.openaiApiKey = originalOpenAiKey;
+    config.AIGatewayBaseUrl = originalAIGatewayBaseUrl;
     while (tempDirs.length > 0) {
       const target = tempDirs.pop();
       if (target && fs.existsSync(target)) {
@@ -367,7 +394,9 @@ describe('ZavorthControlService', () => {
       '/api/web/session',
       { token },
     );
-    const { status: catalogStatus, payload: catalogPayload } = await fetchZavorthControlJson(
+    const { status: catalogStatus, payload: catalogPayload } = await fetchZavorthControlJson<{
+      catalog: { suggestedActions: unknown[] };
+    }>(
       baseUrl,
       `/api/web/catalog?sessionId=${encodeURIComponent(sessionPayload.sessionId)}`,
       { token },
@@ -468,17 +497,17 @@ describe('ZavorthControlService', () => {
       resolvePermissionReference: jest.fn(),
       shortPermissionId: jest.fn(),
       handlePermissionCallback: jest.fn(),
-      handleApproval: jest.fn(async (ctx: unknown, args: string) => {
+      handleApproval: jest.fn(async (ctx: { reply: (message: string) => Promise<void> }, args: string) => {
         const taskId = String(args || '').trim().split(/\s+/)[0];
-        const task = tasks.find((entry) => entry.task_id === taskId);
+        const task = tasks.find((entry) => entry.task_id === taskId)!;
         task.status = 'completed';
         task.approval_status = 'approved';
         task.updated_at = new Date().toISOString();
         task.result_summary = 'Approval registrado e run retomada.';
         await ctx.reply('Aprovacao da tarefa registrada.');
       }),
-      handleRejection: jest.fn(async (ctx: unknown, taskId: string) => {
-        const task = tasks.find((entry) => entry.task_id === taskId);
+      handleRejection: jest.fn(async (ctx: { reply: (message: string) => Promise<void> }, taskId: string) => {
+        const task = tasks.find((entry) => entry.task_id === taskId)!;
         task.status = 'rejected';
         task.approval_status = 'rejected';
         task.updated_at = new Date().toISOString();
@@ -519,7 +548,7 @@ describe('ZavorthControlService', () => {
       task.chat_id = `web:${sessionPayload.sessionId}`;
     });
 
-    const { status: approveStatus, payload: approvePayload } = await fetchZavorthControlJson(
+    const { status: approveStatus, payload: approvePayload } = await fetchZavorthControlJson<WebSessionSnapshotPayload>(
       baseUrl,
       '/api/web/tasks/approve',
       {
@@ -537,7 +566,7 @@ describe('ZavorthControlService', () => {
       },
     );
 
-    const { status: rejectStatus, payload: rejectPayload } = await fetchZavorthControlJson(
+    const { status: rejectStatus, payload: rejectPayload } = await fetchZavorthControlJson<WebSessionSnapshotPayload>(
       baseUrl,
       '/api/web/tasks/reject',
       {
@@ -671,7 +700,7 @@ describe('ZavorthControlService', () => {
     );
 
     const createdAt = new Date().toISOString();
-    const telegramTask: unknown = {
+    const telegramTask = asPartial<HandoffApprovalTask>({
       task_id: 'telegram-workflow-task-1',
       chat_id: 'telegram:chat-approval-1',
       source: 'telegram',
@@ -733,8 +762,8 @@ describe('ZavorthControlService', () => {
       },
       target_files: [],
       artifacts: [],
-    };
-    const webTask: unknown = {
+    });
+    const webTask = asPartial<HandoffApprovalTask>({
       task_id: 'web-workflow-task-1',
       chat_id: '',
       source: 'web',
@@ -754,16 +783,16 @@ describe('ZavorthControlService', () => {
       metadata: {},
       target_files: [],
       artifacts: [],
-    };
-    const tasks: Array<Record<string, unknown>> = [telegramTask, webTask];
+    });
+    const tasks: HandoffApprovalTask[] = [telegramTask, webTask];
 
     const permissionController = {
       resolvePermissionReference: jest.fn(),
       shortPermissionId: jest.fn(),
       handlePermissionCallback: jest.fn(),
-      handleApproval: jest.fn(async (ctx: unknown, args: string) => {
+      handleApproval: jest.fn(async (ctx: { reply: (message: string) => Promise<void> }, args: string) => {
         const taskId = String(args || '').trim().split(/\s+/)[0];
-        const task = tasks.find((entry) => entry.task_id === taskId);
+        const task = tasks.find((entry) => entry.task_id === taskId)!;
         task.status = 'completed';
         task.approval_status = 'approved';
         task.updated_at = new Date().toISOString();
@@ -772,14 +801,14 @@ describe('ZavorthControlService', () => {
         task.metadata.workflow_resume_stage_label = null;
         task.metadata.workflow_stage_id = null;
         task.metadata.telegram_surface_summary = {
-          ...task.metadata.telegram_surface_summary,
+          ...asPartial<Record<string, unknown>>(task.metadata.telegram_surface_summary),
           summary: 'Briefing final approvedado e pronto para entrega.',
           followupPrompt:
             'A entrega final briefing-final.md ja foi approvedada. Abra a ultima entrega ou siga para a publicacao final.',
           recentArtifact: 'Briefing final',
         };
         task.metadata.workspace_operational_memory = {
-          ...task.metadata.workspace_operational_memory,
+          ...asPartial<Record<string, unknown>>(task.metadata.workspace_operational_memory),
           recent_artifacts: [
             {
               task_id: task.task_id,
@@ -881,12 +910,12 @@ describe('ZavorthControlService', () => {
     telegramTask.chat_id = `web:${sessionPayload.sessionId}`;
     webTask.chat_id = `web:${sessionPayload.sessionId}`;
 
-    const { status: beforeStatus, payload: beforePayload } = await fetchZavorthControlJson(
+    const { status: beforeStatus, payload: beforePayload } = await fetchZavorthControlJson<WebSessionSnapshotPayload>(
       baseUrl,
       `/api/web/state?sessionId=${encodeURIComponent(sessionPayload.sessionId)}`,
       { token },
     );
-    const { status: approveStatus, payload: approvePayload } = await fetchZavorthControlJson(
+    const { status: approveStatus, payload: approvePayload } = await fetchZavorthControlJson<WebSessionSnapshotPayload>(
       baseUrl,
       '/api/web/tasks/approve',
       {
@@ -903,7 +932,7 @@ describe('ZavorthControlService', () => {
         },
       },
     );
-    const { status: afterStatus, payload: afterPayload } = await fetchZavorthControlJson(
+    const { status: afterStatus, payload: afterPayload } = await fetchZavorthControlJson<WebSessionSnapshotPayload>(
       baseUrl,
       `/api/web/state?sessionId=${encodeURIComponent(sessionPayload.sessionId)}`,
       { token },
