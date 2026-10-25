@@ -290,7 +290,7 @@ describe('TelegramPermissionController', () => {
         agent_role: 'reviewer',
         suggested_command: 'runtime adapters bind zavorth --workspace "/mnt/c/repo" --non-interactive',
       },
-    });
+    }));
 
     expect(text).toContain('I need your decision to unblock this ExternalExecutor workflow.');
     expect(text).toContain('Quick choices');
@@ -393,7 +393,7 @@ describe('TelegramPermissionController', () => {
       metadata: {
         permission_prompt_summary: 'Allow command execution for npm test',
       },
-    });
+    }));
 
     expect(text).toContain('Recommended approval');
     expect(text).toContain('Prompt detected: Allow command execution for npm test');

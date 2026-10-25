@@ -648,7 +648,7 @@ Use "set" to save the change.`,
           provider,
           modelEnvKey: 'GEMINI_MODEL',
           configModelKey: 'geminiModel',
-          enabled: Boolean(resolveGeminiCredential() || resolveGeminiCredential()s.length > 0),
+          enabled: Boolean(resolveGeminiCredential()),
           requirement: 'GEMINI_API_KEY',
         };
       case 'openai':
