@@ -1,4 +1,4 @@
-import { Context } from 'grammy';
+﻿import { Context } from 'grammy';
 import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
@@ -113,7 +113,7 @@ export class TelegramOpsController {
     const uxService = new ZavorthRuntimeReadinessUxService();
     const ux = uxService.buildSnapshot(readiness);
     await ctx.reply(uxService.renderTelegram(ux), {
-      reply_markup: ux.telegramProjection.replyMarkup as TelegramInlineKeyboardMarkup,
+      reply_markup: ux.interactiveProjection.replyMarkup as TelegramInlineKeyboardMarkup,
     });
   }
 
@@ -655,3 +655,4 @@ function normalizeTelegramMigrationPreset(value: string | null): ZavorthExternal
   if (normalized === 'full') return 'full';
   return null;
 }
+

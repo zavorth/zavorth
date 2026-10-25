@@ -140,7 +140,7 @@ describe('RuntimeDiagnosticsService', () => {
 
     expect(snapshot.runtime.hostSupervisor.pid).toBe(7001);
     expect(snapshot.runtime.hostSupervisor.alive).toBe(true);
-    expect(snapshot.runtime.telegramWorker.pid).toBe(7002);
+    expect(snapshot.runtime.channelWorkers['worker']?.pid).toBe(7002);
     expect(snapshot.runtime.discordBridge).toEqual(
       expect.objectContaining({
         mode: 'native',

@@ -1,4 +1,4 @@
-import { ZavorthRuntimeReadinessService } from '../../../../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService';
+﻿import { ZavorthRuntimeReadinessService } from '../../../../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService';
 import { ZavorthRuntimeReadinessUxService } from '../../../../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService';
 
 
@@ -35,12 +35,12 @@ describe('ZavorthRuntimeReadinessUxService', () => {
       statusLabel: 'Atencao',
       href: '/zavorthControl/providers',
     }));
-    expect(ux.telegramProjection).toEqual(expect.objectContaining({
+    expect(ux.interactiveProjection).toEqual(expect.objectContaining({
       command: '/readiness',
       showTechnicalDetailsByDefault: false,
       executionAuthority: false,
     }));
-    expect(ux.telegramProjection.replyMarkup.inline_keyboard.flat().map((button) => button.callback_data)).toEqual([
+    expect(ux.interactiveProjection.replyMarkup.inline_keyboard.flat().map((button) => button.callback_data)).toEqual([
       '/zavorthControl',
       '/status',
       '/models',
@@ -118,3 +118,4 @@ function providerSnapshot(input: {
     nextAction: input.ready > 0 ? 'Provider ready.' : 'Configure provider credentials.',
   };
 }
+

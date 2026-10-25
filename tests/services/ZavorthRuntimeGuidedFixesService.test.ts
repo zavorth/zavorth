@@ -1,4 +1,4 @@
-import { ZavorthRuntimeGuidedFixesService } from '../../src/services/ZavorthRuntimeGuidedFixesService.js';
+﻿import { ZavorthRuntimeGuidedFixesService } from '../../src/services/ZavorthRuntimeGuidedFixesService.js';
 import type { ZavorthRuntimeReadinessSnapshot } from '../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService';
 
 type AnyAsPartial = {
@@ -32,7 +32,7 @@ describe('ZavorthRuntimeGuidedFixesService', () => {
       executionAuthority: false,
       canExecuteLiveProviderProbe: false,
     }));
-    expect(snapshot.telegramProjection.command).toBe('/fixes');
+    expect(snapshot.interactiveProjection.command).toBe('/fixes');
     expect(cli).toMatch(/validate provider|validar provider/i);
     expect(cli).not.toContain('defaultRouteAllowed');
     expect(cli).not.toContain('tokenPresent');
@@ -141,3 +141,4 @@ function providerSnapshot() {
     ],
   });
 }
+

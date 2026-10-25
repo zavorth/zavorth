@@ -60,7 +60,7 @@ export type RuntimeDiagnosticsSnapshot = {
   };
   runtime: {
     hostSupervisor: LockSnapshot;
-    telegramWorker: LockSnapshot;
+    channelWorkers: Record<string, LockSnapshot>;
     discordBridge: BridgeSnapshot;
   };
   tenants: TenantRegistrySummary & {
@@ -183,7 +183,7 @@ export class RuntimeDiagnosticsService {
       },
       runtime: {
         hostSupervisor: this.readLockSnapshot(this.hostLockFilePath),
-        telegramWorker: this.readLockSnapshot(this.workerLockFilePath),
+        channelWorkers: this.readChannelWorkerLocks(),
         discordBridge: this.readBridgeSnapshot(this.discordBridgeStatusFilePath),
       },
       tenants: {
@@ -210,6 +210,23 @@ export class RuntimeDiagnosticsService {
     this.mkdirSync(path.dirname(this.diagnosticsFilePath), { recursive: true });
     this.writeFileSync(this.diagnosticsFilePath, JSON.stringify(snapshot, null, 2), 'utf8');
     return snapshot;
+  }
+
+  private readChannelWorkerLocks(): Record<string, LockSnapshot> {
+    const runtimeDir = path.dirname(this.workerLockFilePath);
+    const workers: Record<string, LockSnapshot> = {};
+    try {
+      const files = fs.readdirSync(runtimeDir);
+      for (const file of files) {
+        if (!file.endsWith('.lock.json') || file === 'zavorth-runtime.lock.json') continue;
+        const channelName = file.replace('.lock.json', '');
+        const lockPath = path.join(runtimeDir, file);
+        workers[channelName] = this.readLockSnapshot(lockPath);
+      }
+    } catch {
+      workers['default-worker'] = this.readLockSnapshot(this.workerLockFilePath);
+    }
+    return workers;
   }
 
   private readLockSnapshot(filePath: string): LockSnapshot {

@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   ZavorthRuntimeReadinessCheck,
   ZavorthRuntimeReadinessCheckId,
   ZavorthRuntimeReadinessSnapshot,
@@ -70,7 +70,7 @@ export type ZavorthRuntimeReadinessUxSnapshot = {
     showTechnicalDetailsByDefault: false;
     executionAuthority: false;
   };
-  telegramProjection: {
+  interactiveProjection: {
     command: '/readiness';
     showTechnicalDetailsByDefault: false;
     executionAuthority: false;
@@ -107,7 +107,7 @@ export class ZavorthRuntimeReadinessUxService {
       : 'blocked';
     const headline = headlineFor(readiness.status, readiness.dailyUseReady);
     const subhead = subheadFor(readiness.status, readiness.dailyUseReady, cards);
-    const base: Omit<ZavorthRuntimeReadinessUxSnapshot, 'telegramProjection'> = {
+    const base: Omit<ZavorthRuntimeReadinessUxSnapshot, 'interactiveProjection'> = {
       contractVersion: ZAVORTH_RUNTIME_READINESS_UX_CONTRACT_VERSION,
       schemaVersion: 1,
       surface: 'runtime-readiness-operator-ux',
@@ -145,7 +145,7 @@ export class ZavorthRuntimeReadinessUxService {
 
     return {
       ...base,
-      telegramProjection: {
+      interactiveProjection: {
         command: '/readiness',
         showTechnicalDetailsByDefault: false,
         executionAuthority: false,
@@ -196,11 +196,11 @@ export class ZavorthRuntimeReadinessUxService {
   }
 
   public renderTelegram(snapshot: ZavorthRuntimeReadinessUxSnapshot): string {
-    return snapshot.telegramProjection.text;
+    return snapshot.interactiveProjection.text;
   }
 
   private renderTelegramFromParts(
-    snapshot: Omit<ZavorthRuntimeReadinessUxSnapshot, 'telegramProjection'>,
+    snapshot: Omit<ZavorthRuntimeReadinessUxSnapshot, 'interactiveProjection'>,
   ): string {
     const cards = prioritizeCardsForTelegram(snapshot.cards);
     return [
@@ -492,3 +492,5 @@ function prioritizeCardsForTelegram(
   const steady = cards.filter((card) => card.status === 'ready');
   return [...urgent, ...steady].slice(0, 5);
 }
+
+

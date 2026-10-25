@@ -1,4 +1,4 @@
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+﻿import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
 import type {
   ZavorthRuntimeReadinessCheck,
   ZavorthRuntimeReadinessCheckId,
@@ -65,7 +65,7 @@ export type ZavorthRuntimeGuidedFixesSnapshot = {
     executionAuthority: false;
     canExecuteLiveProviderProbe: false;
   };
-  telegramProjection: {
+  interactiveProjection: {
     command: '/fixes';
     renderMode: 'guided-fix-summary';
     executionAuthority: false;
@@ -102,7 +102,7 @@ export class ZavorthRuntimeGuidedFixesService {
       .map((check) => this.fixForCheck(check, providerSnapshot));
     const effectiveFixes = fixes.length > 0 ? fixes : [readyFix(readiness)];
     const primaryFix = effectiveFixes[0] || null;
-    const base: Omit<ZavorthRuntimeGuidedFixesSnapshot, 'telegramProjection'> = {
+    const base: Omit<ZavorthRuntimeGuidedFixesSnapshot, 'interactiveProjection'> = {
       contractVersion: ZAVORTH_RUNTIME_GUIDED_FIXES_CONTRACT_VERSION,
       schemaVersion: 1,
       surface: 'runtime-guided-fixes',
@@ -140,7 +140,7 @@ export class ZavorthRuntimeGuidedFixesService {
     };
     return {
       ...base,
-      telegramProjection: {
+      interactiveProjection: {
         command: '/fixes',
         renderMode: 'guided-fix-summary',
         executionAuthority: false,
@@ -171,7 +171,7 @@ export class ZavorthRuntimeGuidedFixesService {
   }
 
   public renderTelegram(snapshot: ZavorthRuntimeGuidedFixesSnapshot): string {
-    return snapshot.telegramProjection.text;
+    return snapshot.interactiveProjection.text;
   }
 
   private fixForCheck(
@@ -278,7 +278,7 @@ export class ZavorthRuntimeGuidedFixesService {
     } catch (error: unknown) {logger.warn('[Zavorth Runtime Guided es] creation failed', error); return null; }
   }
 
-  private renderTelegramFromParts(snapshot: Omit<ZavorthRuntimeGuidedFixesSnapshot, 'telegramProjection'>): string {
+  private renderTelegramFromParts(snapshot: Omit<ZavorthRuntimeGuidedFixesSnapshot, 'interactiveProjection'>): string {
     const fixes = snapshot.fixes.slice(0, 4);
     return [
       tService('guided_fixes.title'),
@@ -394,3 +394,4 @@ function fix(input: {
 function normalizeId(value: unknown): string {
   return String(value || '').trim().toLowerCase();
 }
+

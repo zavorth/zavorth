@@ -23,7 +23,6 @@ describe('ZavorthRuntimeReadinessService', () => {
     expect(snapshot.summary).toEqual(expect.objectContaining({
       providerOk: true,
       zavorthControlOk: true,
-      telegramOk: true,
       approvalsOk: true,
       transactionPlaneSafe: true,
       skillsBlockedByDefault: true,
@@ -34,7 +33,7 @@ describe('ZavorthRuntimeReadinessService', () => {
       'natural-first-runtime',
       'provider-mesh',
       'zavorthControl',
-      'telegram',
+      'channel:telegram',
       'approvals',
       'transaction-plane',
       'skill-imports',
@@ -67,7 +66,6 @@ describe('ZavorthRuntimeReadinessService', () => {
     expect(snapshot.status).toBe('attention');
     expect(snapshot.dailyUseReady).toBe(true);
     expect(snapshot.summary.providerOk).toBe(false);
-    expect(snapshot.summary.telegramOk).toBe(false);
     expect(snapshot.nextAction).toContain('Zavorth is usable');
   });
 

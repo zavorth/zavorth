@@ -24,7 +24,7 @@ export type ZavorthRuntimeReadinessCheckId =
   | 'natural-first-runtime'
   | 'provider-mesh'
   | 'zavorthControl'
-  | 'telegram'
+  | `channel:${string}`
   | 'approvals'
   | 'transaction-plane'
   | 'skill-imports'
@@ -55,7 +55,7 @@ export type ZavorthRuntimeReadinessSnapshot = {
     requiredBlocked: number;
     providerOk: boolean;
     zavorthControlOk: boolean;
-    telegramOk: boolean;
+    channelsOk: Record<string, boolean>;
     approvalsOk: boolean;
     transactionPlaneSafe: boolean;
     skillsBlockedByDefault: boolean;
@@ -142,7 +142,7 @@ export class ZavorthRuntimeReadinessService {
       this.buildNaturalFirstCheck(input),
       this.buildProviderCheck(),
       this.buildZavorthControlCheck(),
-      this.buildTelegramCheck(),
+      ...this.buildChannelChecks(),
       this.buildApprovalsCheck(input),
       this.buildTransactionPlaneCheck(),
       this.buildSkillImportsCheck(),
@@ -195,7 +195,7 @@ export class ZavorthRuntimeReadinessService {
       '',
       '[summary]',
       `ready=${snapshot.summary.ready} attention=${snapshot.summary.attention} blocked=${snapshot.summary.blocked} required_blocked=${snapshot.summary.requiredBlocked}`,
-      `provider_ok=${snapshot.summary.providerOk} zavorthControl_ok=${snapshot.summary.zavorthControlOk} telegram_ok=${snapshot.summary.telegramOk}`,
+      `provider_ok=${snapshot.summary.providerOk} zavorthControl_ok=${snapshot.summary.zavorthControlOk} channels_ok=${JSON.stringify(snapshot.summary.channelsOk)}`,
       `approvals_ok=${snapshot.summary.approvalsOk} transaction_plane_safe=${snapshot.summary.transactionPlaneSafe}`,
       `skills_blocked_by_default=${snapshot.summary.skillsBlockedByDefault} memory_ready=${snapshot.summary.memoryReady} natural_first_ready=${snapshot.summary.naturalFirstReady}`,
       '',
@@ -314,25 +314,43 @@ export class ZavorthRuntimeReadinessService {
     });
   }
 
-  private buildTelegramCheck(): ZavorthRuntimeReadinessCheck {
-    return this.safeCheck('telegram', 'Telegram', false, 'zavorth connectors doctor telegram', () => {
-      const configured = hasUsableSecret(
-        this.env.ZAVORTH_TELEGRAM_BOT_TOKEN
-        || this.env.TELEGRAM_BOT_TOKEN
-        || this.env.BOT_TOKEN,
-      );
-      return {
-        status: configured ? 'ready' : 'attention',
-        summary: configured ? 'Telegram token is configured; remote approval can be wired by the channel doctor.'
-          : 'Telegram is not configured in this environment; zavorthControl/CLI remain usable.',
-        evidence: [
-          `tokenPresent=${String(configured)}`,
-          'approvalButtons=inline-callbacks',
-          'approvalResolution=gateway-mediated',
-        ],
-        nextAction: configured ? 'Run connector doctor if approvals are not arriving.' : 'Configure Telegram when remote college use is required.',
-      };
-    });
+  private buildChannelChecks(): ZavorthRuntimeReadinessCheck[] {
+    const channels: Array<{ id: string; label: string; envRefs: string[]; doctorCommand: string }> = [
+      { id: 'telegram', label: 'Telegram', envRefs: ['ZAVORTH_TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_TOKEN', 'BOT_TOKEN'], doctorCommand: 'zavorth connectors doctor telegram' },
+      { id: 'whatsapp', label: 'WhatsApp', envRefs: ['WHATSAPP_BAILEYS_SESSION_SECRET_REF'], doctorCommand: 'zavorth connectors doctor whatsapp' },
+      { id: 'discord', label: 'Discord', envRefs: ['DISCORD_BOT_TOKEN'], doctorCommand: 'zavorth connectors doctor discord' },
+      { id: 'slack', label: 'Slack', envRefs: ['SLACK_BOT_TOKEN'], doctorCommand: 'zavorth connectors doctor slack' },
+      { id: 'signal', label: 'Signal', envRefs: ['SIGNAL_PHONE_NUMBER', 'SIGNAL_PASSWORD'], doctorCommand: 'zavorth connectors doctor signal' },
+      { id: 'email', label: 'Email', envRefs: ['EMAIL_IMAP_HOST', 'EMAIL_USERNAME'], doctorCommand: 'zavorth connect email' },
+    ];
+    return channels
+      .filter((channel) => channel.envRefs.some((ref) => this.env[ref]))
+      .map((channel) => this.buildSingleChannelCheck(channel));
+  }
+
+  private buildSingleChannelCheck(channel: {
+    id: string;
+    label: string;
+    envRefs: string[];
+    doctorCommand: string;
+  }): ZavorthRuntimeReadinessCheck {
+    return this.safeCheck(
+      `channel:${channel.id}`,
+      channel.label,
+      false,
+      channel.doctorCommand,
+      () => {
+        const configured = channel.envRefs.some((ref) => hasUsableSecret(this.env[ref]));
+        return {
+          status: configured ? 'ready' : 'attention',
+          summary: configured
+            ? `${channel.label} credentials are configured; remote approval can be wired by the channel doctor.`
+            : `${channel.label} is not configured in this environment; zavorthControl/CLI remain usable.`,
+          evidence: channel.envRefs.map((ref) => `${ref}Present=${String(hasUsableSecret(this.env[ref]))}`),
+          nextAction: configured ? 'Run connector doctor if approvals are not arriving.' : `Configure ${channel.label} when remote use is required.`,
+        };
+      },
+    );
   }
 
   private buildApprovalsCheck(input: ZavorthRuntimeReadinessInput): ZavorthRuntimeReadinessCheck {
@@ -519,7 +537,11 @@ function summarizeChecks(checks: ZavorthRuntimeReadinessCheck[]): ZavorthRuntime
     requiredBlocked: checks.filter((check) => check.required && check.status === 'blocked').length,
     providerOk: byId.get('provider-mesh')?.status === 'ready',
     zavorthControlOk: byId.get('zavorthControl')?.status === 'ready',
-    telegramOk: byId.get('telegram')?.status === 'ready',
+    channelsOk: Object.fromEntries(
+      checks
+        .filter((check) => check.id.startsWith('channel:'))
+        .map((check) => [check.id.replace('channel:', ''), check.status === 'ready']),
+    ),
     approvalsOk: byId.get('approvals')?.status !== 'blocked',
     transactionPlaneSafe: byId.get('transaction-plane')?.status === 'ready',
     skillsBlockedByDefault: byId.get('skill-imports')?.status === 'ready',
