@@ -11,6 +11,7 @@ import type {
 } from '../../../../contracts/LiveReadinessContract.js';
 import { ZAVORTH_LIVE_READINESS_CONTRACT_VERSION } from '../../../../contracts/LiveReadinessContract.js';
 import { ChannelMeshConsistencyService } from '../../../../domain/channels/application/mesh/ChannelMeshConsistencyService.js';
+import type { ChannelPluginReadinessLevel } from '../../../../domain/channels/application/plugins/ChannelPluginManifest.js';
 
 import type { ProviderMeshReadinessProviderEntry } from '../../../../contracts/ProviderMeshReadinessContract.js';
 import type { RuntimeFamilyClosureEntry } from '../../../../contracts/RuntimeFamilyClosureContract.js';
@@ -29,6 +30,13 @@ type LiveReadinessRuntime = {
   providerMeshReadinessService?: ProviderMeshReadinessService;
   channelMeshConsistencyService?: ChannelMeshConsistencyService;
   runtimeFamilyClosureService?: RuntimeFamilyClosureService;
+  /**
+   * Injected readiness lookup backed by the channel plugin registry. Each
+   * plugin declares its own readinessLevel in its manifest; this port reads
+   * that declaration so no channel name is ever hardcoded. Returns null
+   * when the channel has no registered plugin (treated as unknown).
+   */
+  channelReadinessLookup?: (channelId: string) => ChannelPluginReadinessLevel | null;
 };
 
 type LiveClassification = {
@@ -42,41 +50,12 @@ type LiveClassification = {
   gates: LiveReadinessGate[];
 };
 
-const CHANNEL_LIVE_READY = new Set(['telegram']);
-const CHANNEL_PARTIAL_LIVE = new Set([
-  'bluebubbles',
-  'clickclack',
-  'discord',
-  'feishu',
-  'googlechat',
-  'imessage',
-  'irc',
-  'line',
-  'matrix',
-  'mattermost',
-  'msteams',
-  'nextcloud-talk',
-  'nostr',
-  'qqbot',
-  'signal',
-  'slack',
-  'synology-chat',
-  'tlon',
-  'twitch',
-  'webhooks',
-  'whatsapp',
-  'wecom',
-  'weixin',
-  'wechat',
-  'zalo',
-  'zalouser',
-  'yuanbao',
-  'sms',
-  'home-assistant',
-]);
-const CHANNEL_DRY_RUN_ONLY = new Set<string>();
-const CHANNEL_PLANNED = new Set<string>();
-const CHANNEL_TEMPLATE_ONLY = new Set<string>();
+/**
+ * Channel readiness is read from the injected plugin registry lookup.
+ * Each plugin declares its own readinessLevel in its manifest; no channel
+ * name is ever hardcoded. When no lookup is injected, the safe floor is
+ * 'partial-live' — the manifest's own default for undeclared plugins.
+ */
 
 const RUNTIME_PARTIAL_LIVE = new Set([
   'file.transfer',
@@ -157,9 +136,12 @@ export class LiveReadinessService {
   private readonly channelMesh: ChannelMeshConsistencyService;
   private readonly runtimeFamilies: RuntimeFamilyClosureService;
 
+  private readonly channelReadinessLookup: LiveReadinessRuntime['channelReadinessLookup'];
+
   constructor(runtime: LiveReadinessRuntime = {}) {
     this.now = runtime.now || (() => new Date());
     this.sourceModules = runtime.sourceModules || DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES;
+    this.channelReadinessLookup = runtime.channelReadinessLookup;
     this.normalization = runtime.normalizationService || new CapabilityNormalizationService({
       now: this.now,
       sourceModules: this.sourceModules,
@@ -414,7 +396,8 @@ export class LiveReadinessService {
     const name = mapping.normalizedSourceName;
     const requiredConfig = channelEntry.credentialPolicy.credentialRefs;
     const baseGates = this.commonGates(mapping, requiredConfig);
-    if (CHANNEL_LIVE_READY.has(name)) {
+    const declaredReadiness = this.channelReadinessLookup?.(name) ?? 'partial-live';
+    if (declaredReadiness === 'live') {
       return {
         status: 'live-ready',
         profileFloor: 'configured-doctor',
@@ -433,7 +416,7 @@ export class LiveReadinessService {
         ],
       };
     }
-    if (CHANNEL_PARTIAL_LIVE.has(name)) {
+    if (declaredReadiness === 'partial-live') {
       return {
         status: 'partial-live',
         profileFloor: 'dry-live',
@@ -452,7 +435,7 @@ export class LiveReadinessService {
         ],
       };
     }
-    if (CHANNEL_DRY_RUN_ONLY.has(name)) {
+    if (declaredReadiness === 'dry-run') {
       return {
         status: 'dry-run-only',
         profileFloor: 'dry-audit',
@@ -470,7 +453,7 @@ export class LiveReadinessService {
         ],
       };
     }
-    if (CHANNEL_PLANNED.has(name)) {
+    if (declaredReadiness === 'planned') {
       return {
         status: 'planned',
         profileFloor: 'dry-audit',
@@ -487,7 +470,7 @@ export class LiveReadinessService {
         ],
       };
     }
-    if (CHANNEL_TEMPLATE_ONLY.has(name) || !channelEntry.gatewayStatus) {
+    if (declaredReadiness === 'template-only' || !channelEntry.gatewayStatus) {
       return {
         status: 'template-only',
         profileFloor: 'dry-audit',

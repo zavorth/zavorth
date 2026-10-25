@@ -57,6 +57,14 @@ export const channelPluginManifestSchema = z
     /** Plugin contract version of this manifest (not the transport's app version). */
     manifestVersion: z.literal(1),
     summary: z.string().min(1).optional(),
+    /**
+     * Honest implementation maturity declared by the plugin itself. This is
+     * NOT a capability flag — it answers "is this implementation
+     * production-tested?", not "can this channel type deliver messages?".
+     * The LiveReadinessService reads this from the registry; no channel
+     * name is ever hardcoded. Defaults to 'partial-live' (safe floor).
+     */
+    readinessLevel: z.enum(['live', 'partial-live', 'dry-run', 'planned', 'template-only']).default('partial-live'),
     capabilities: channelPluginCapabilitySetSchema,
     limits: z
       .object({
@@ -71,6 +79,7 @@ export const channelPluginManifestSchema = z
 export type ChannelPluginCapabilitySet = z.infer<typeof channelPluginCapabilitySetSchema>;
 export type ChannelPluginCredential = z.infer<typeof channelPluginCredentialSchema>;
 export type ChannelPluginManifest = z.infer<typeof channelPluginManifestSchema>;
+export type ChannelPluginReadinessLevel = NonNullable<ChannelPluginManifest['readinessLevel']>;
 
 /**
  * Parse + validate a raw manifest. Throws a single precise Error on any
