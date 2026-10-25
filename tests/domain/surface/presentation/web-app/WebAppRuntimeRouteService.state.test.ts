@@ -7,6 +7,14 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
+/**
+ * Returns a snapshot double that reports an absent plane, cast through the
+ * declared dep contract at its single construction point.
+ */
+function absentSnapshot<K extends keyof WebAppRuntimeRouteDeps>(key: K) {
+  return asPartial<WebAppRuntimeRouteDeps[K]>(jest.fn(async () => null));
+}
+
 
 
 describe('WebAppRuntimeRouteService', () => {
@@ -121,15 +129,15 @@ describe('WebAppRuntimeRouteService', () => {
           permissions: [{ permission_id: 'perm-1' }],
         })),
       }),
-      buildMemoryPlaneSnapshot: jest.fn(async () => null),
-      buildLayeredMemoryStatus: jest.fn(async () => null),
-      buildLearningPlaneStatus: jest.fn(async () => null),
-      buildLearningPlaneSnapshot: jest.fn(async () => null),
-      buildLearningPlaneMetrics: jest.fn(async () => null),
+      buildMemoryPlaneSnapshot: absentSnapshot('buildMemoryPlaneSnapshot'),
+      buildLayeredMemoryStatus: absentSnapshot('buildLayeredMemoryStatus'),
+      buildLearningPlaneStatus: absentSnapshot('buildLearningPlaneStatus'),
+      buildLearningPlaneSnapshot: absentSnapshot('buildLearningPlaneSnapshot'),
+      buildLearningPlaneMetrics: absentSnapshot('buildLearningPlaneMetrics'),
       executeLearningAction: jest.fn(),
       searchLayeredMemory: jest.fn(async () => null),
       readLayeredMemoryProcedures: jest.fn(async () => null),
-      readLayeredMemoryMetrics: jest.fn(async () => null),
+      readLayeredMemoryMetrics: absentSnapshot('readLayeredMemoryMetrics'),
       hybridMemory: {
         previewRecall: jest.fn(async () => ({
           ok: true,
@@ -163,8 +171,8 @@ describe('WebAppRuntimeRouteService', () => {
         })),
         listSources: jest.fn(),
       },
-      buildOpsQuality: jest.fn(async () => null),
-      buildSessionPlaneSnapshot: jest.fn(async () => null),
+      buildOpsQuality: absentSnapshot('buildOpsQuality'),
+      buildSessionPlaneSnapshot: absentSnapshot('buildSessionPlaneSnapshot'),
       buildSessionPlaneStatusSummary: jest.fn(async () => ({
         generatedAt: '2026-04-05T12:00:00.000Z',
         summary: {
@@ -344,7 +352,7 @@ describe('WebAppRuntimeRouteService', () => {
       ],
       warnings: [],
     }));
-    const deps = asPartial({
+    const deps = asPartial<WebAppRuntimeRouteDeps>({
       runtime: { webUserId: 'telegram-admin' },
       realtime: { getChatId: jest.fn(() => `web:${sessionId}`) },
       resolveSessionId: jest.fn(() => sessionId),
@@ -422,7 +430,7 @@ describe('WebAppRuntimeRouteService', () => {
         patches: [{ path: 'C:/repo/src/app.ts', diff: '@@\\n+ok\\n', summary: null }],
       },
     };
-    const deps = asPartial({
+    const deps = asPartial<WebAppRuntimeRouteDeps>({
       realtime: {
         getResolvedSnapshot: jest.fn(async () => ({
           sessionId,
@@ -565,7 +573,7 @@ describe('WebAppRuntimeRouteService', () => {
       });
     const setProductMode = jest.fn(() => buildProductModeSnapshot());
 
-    const deps = asPartial({
+    const deps = asPartial<WebAppRuntimeRouteDeps>({
       runtime: { webUserId: 'telegram-admin' },
       capabilityLifecycle: {
         buildProductModeSnapshot,
@@ -662,7 +670,7 @@ describe('WebAppRuntimeRouteService', () => {
       },
       summary: 'Escalonamento aprovado.',
     }));
-    const deps = asPartial({
+    const deps = asPartial<WebAppRuntimeRouteDeps>({
       runtime: { webUserId: 'telegram-admin' },
       resolveSessionId: jest.fn(() => 'session-web-1'),
       realtime: { createSession: jest.fn(() => 'session-web-1') },
@@ -748,7 +756,7 @@ describe('WebAppRuntimeRouteService', () => {
       requestedBy: 'telegram-admin',
     }));
 
-    const deps = asPartial({
+    const deps = asPartial<WebAppRuntimeRouteDeps>({
       runtime: { webUserId: 'telegram-admin' },
       companions: {
         buildSnapshot: jest.fn(async () => snapshot),
@@ -813,7 +821,7 @@ describe('WebAppRuntimeRouteService', () => {
       .mockResolvedValueOnce({
         applyPlanId: 'plan-workspace-1',
       });
-    const deps = asPartial({
+    const deps = asPartial<WebAppRuntimeRouteDeps>({
       runtime: { webUserId: 'telegram-admin' },
       workspaceOptimizer: {
         buildLoadProfile: jest.fn(async () => ({
@@ -908,15 +916,15 @@ describe('WebAppRuntimeRouteService', () => {
       sessionTools: null,
       runtimeGatewaySessionTools: null,
       buildMemoryPlaneSnapshot: jest.fn(),
-      buildLayeredMemoryStatus: jest.fn(async () => null),
+      buildLayeredMemoryStatus: absentSnapshot('buildLayeredMemoryStatus'),
       buildLearningPlaneStatus: jest.fn(),
       buildLearningPlaneSnapshot: jest.fn(),
-      buildLearningPlaneMetrics: jest.fn(async () => null),
+      buildLearningPlaneMetrics: absentSnapshot('buildLearningPlaneMetrics'),
       executeLearningAction: jest.fn(),
       searchLayeredMemory: jest.fn(),
       readLayeredMemoryProcedures: jest.fn(),
-      readLayeredMemoryMetrics: jest.fn(async () => null),
-      buildOpsQuality: jest.fn(async () => null),
+      readLayeredMemoryMetrics: absentSnapshot('readLayeredMemoryMetrics'),
+      buildOpsQuality: absentSnapshot('buildOpsQuality'),
       buildSessionPlaneSnapshot: jest.fn(),
       buildSessionPlaneStatusSummary: jest.fn(),
       processChatSend: jest.fn(),
@@ -1025,18 +1033,18 @@ describe('WebAppRuntimeRouteService', () => {
       runtimeSessionTools: null,
       sessionTools: null,
       runtimeGatewaySessionTools: null,
-      buildMemoryPlaneSnapshot: jest.fn(async () => null),
-      buildLayeredMemoryStatus: jest.fn(async () => null),
-      buildLearningPlaneStatus: jest.fn(async () => null),
-      buildLearningPlaneSnapshot: jest.fn(async () => null),
-      buildLearningPlaneMetrics: jest.fn(async () => null),
+      buildMemoryPlaneSnapshot: absentSnapshot('buildMemoryPlaneSnapshot'),
+      buildLayeredMemoryStatus: absentSnapshot('buildLayeredMemoryStatus'),
+      buildLearningPlaneStatus: absentSnapshot('buildLearningPlaneStatus'),
+      buildLearningPlaneSnapshot: absentSnapshot('buildLearningPlaneSnapshot'),
+      buildLearningPlaneMetrics: absentSnapshot('buildLearningPlaneMetrics'),
       executeLearningAction: jest.fn(),
       searchLayeredMemory: jest.fn(async () => null),
       readLayeredMemoryProcedures: jest.fn(async () => null),
-      readLayeredMemoryMetrics: jest.fn(async () => null),
-      buildOpsQuality: jest.fn(async () => null),
-      buildSessionPlaneSnapshot: jest.fn(async () => null),
-      buildSessionPlaneStatusSummary: jest.fn(async () => null),
+      readLayeredMemoryMetrics: absentSnapshot('readLayeredMemoryMetrics'),
+      buildOpsQuality: absentSnapshot('buildOpsQuality'),
+      buildSessionPlaneSnapshot: absentSnapshot('buildSessionPlaneSnapshot'),
+      buildSessionPlaneStatusSummary: absentSnapshot('buildSessionPlaneStatusSummary'),
       processChatSend: jest.fn(),
       resolveSessionId: jest.fn(() => sessionId),
       resolveSessionIdFromPermission: jest.fn(),
