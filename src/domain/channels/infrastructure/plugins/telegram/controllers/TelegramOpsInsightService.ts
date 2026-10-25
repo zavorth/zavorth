@@ -168,13 +168,13 @@ export class TelegramOpsInsightService {
   }
 
   public async buildModelsReply(): Promise<string> {
-    const currentModel = config.geminiModel || getModelForProvider('gemini');
+    const currentModel = getModelForProvider(config.llmProvider || 'runtime');
     const preferredZavorthBridgeModel = await this.deps.zavorthBridgePreferenceStore.getPreferredModel();
     return this.formatModelsReply(currentModel, preferredZavorthBridgeModel);
   }
 
   public async handleModels(ctx: Context): Promise<void> {
-    const currentModel = config.geminiModel || getModelForProvider('gemini');
+    const currentModel = getModelForProvider(config.llmProvider || 'runtime');
     const preferredZavorthBridgeModel = await this.deps.zavorthBridgePreferenceStore.getPreferredModel();
     await replyWithTelegramSurfaceResponse(
       ctx,

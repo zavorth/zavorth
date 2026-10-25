@@ -359,10 +359,11 @@ function isAudioMimeType(mimeType: string | null | undefined): boolean {
 function resolveTelegramUniversalModelLabel(): string {
   const provider = String(config.llmProvider || 'runtime').trim();
   const normalizedProvider = provider.toLowerCase().replace(/[\s_-]+/g, '');
+  const centralModel = getModelForProvider(normalizedProvider);
+  if (centralModel) {
+    return centralModel;
+  }
   const modelCandidatesByProvider: Record<string, Array<string | null | undefined>> = {
-    gemini: [config.geminiModel, config.geminiDefaultModel],
-    google: [config.geminiModel, config.geminiDefaultModel],
-    aistudio: [config.aiStudioModel, config.geminiModel, config.geminiDefaultModel],
     gemma: [config.gemmaModel],
     openai: [config.openaiModel],
     deepseek: [config.deepseekModel],

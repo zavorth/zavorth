@@ -1,4 +1,5 @@
 import { config, getModelForProvider } from '../config/index.js';
+import { resolveOperationSelection } from '../domain/providers/application/services/ProviderOperationSelection.js';
 import { ModelPickerContractService } from '../domain/providers/index.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import {
@@ -18,15 +19,25 @@ import type { ToolRuntimeService } from '../services/tools/ToolRuntimeService.js
  * channel progress runtime bridge and the real-time chat stream bridge
  * on the gateway's event bus.
  */
+/**
+ * Resolves the default text model label through the central provider
+ * operation system — never hardcodes a vendor. Falls back to any configured
+ * model, then to the provider's declared default.
+ */
+function resolveDefaultTextModelLabel(): string {
+  try {
+    const selection = resolveOperationSelection('text');
+    return selection.modelId || getModelForProvider(selection.providerId) || '';
+  } catch {
+    return config.openaiModel || config.AIGatewayModel || config.openRouterModel || '';
+  }
+}
+
 export function createFoundationAgentGateway(toolRuntime: ToolRuntimeService): ZavorthAgentGateway {
   const agentGateway = new ZavorthAgentGateway({
     defaultProviderLabel: config.llmProvider || 'Zavorth',
     defaultModelLabel:
-      config.geminiModel ||
-      config.openaiModel ||
-      config.AIGatewayModel ||
-      config.openRouterModel ||
-      getModelForProvider(config.llmProvider || 'gemini') ||
+      resolveDefaultTextModelLabel() ||
       'current model',
     modelPickerContractService: new ModelPickerContractService(),
     llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),

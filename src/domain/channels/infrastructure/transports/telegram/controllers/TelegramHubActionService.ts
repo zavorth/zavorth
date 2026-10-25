@@ -49,7 +49,7 @@ export class TelegramHubActionService {
         return;
       }
       case 'models': {
-        const currentModel = config.geminiModel || getModelForProvider('gemini');
+        const currentModel = getModelForProvider(config.llmProvider || 'runtime');
         const preferredZavorthBridgeModel = await this.deps.zavorthBridgePreferenceStore.getPreferredModel();
         await ctx.reply(this.deps.formatModelsReply(currentModel, preferredZavorthBridgeModel));
         return;
