@@ -352,7 +352,7 @@ export interface LocalizationCatalog {
   pluginTips?: PluginTipsSection;
   /** Channel approval prompt/receipt copy resolved through the localization facade. */
   approval?: ChannelApprovalSection;
-  /** Migrated AI-gateway HTTP surface catalogs from src/services/localization/catalogs/gateway/messages (moved under the canonical catalog). */
+  /** Migrated AI-gateway HTTP surface catalogs from src/i18n/catalogs/gateway/messages (moved under the canonical catalog). */
   gateway?: GatewayCatalogSection;
   /**
    * Product chrome for the offline bin layer (help screen and native panels).
