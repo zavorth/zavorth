@@ -287,6 +287,18 @@ describe('desktop slash command curation', () => {
     expect(completions[0].text).toBe('/outputstyle concise')
   })
 
+  it('routes Phase 4 Sovereign Mesh pairing commands (/pair-device, /mesh, /pair)', () => {
+    expect(resolveDesktopCommand('/pair-device')?.surface).toEqual({ kind: 'action', action: 'pair-device' })
+    expect(isDesktopSlashCommand('/pair-device')).toBe(true)
+    expect(isDesktopSlashSuggestion('/pair-device')).toBe(true)
+
+    expect(resolveDesktopCommand('/mesh')?.surface).toEqual({ kind: 'action', action: 'pair-device' })
+    expect(isDesktopSlashCommand('/mesh')).toBe(true)
+
+    expect(resolveDesktopCommand('/pair')?.surface).toEqual({ kind: 'action', action: 'pair-device' })
+    expect(isDesktopSlashCommand('/pair')).toBe(true)
+  })
+
   it('routes /btw to the prompt.btw side-question action', () => {
     expect(resolveDesktopCommand('/btw')?.surface).toEqual({ kind: 'action', action: 'btw' })
     expect(isDesktopSlashCommand('/btw')).toBe(true)

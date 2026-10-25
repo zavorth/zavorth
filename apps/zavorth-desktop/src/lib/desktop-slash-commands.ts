@@ -67,6 +67,7 @@ export type DesktopActionId =
   | 'journey'
   | 'new'
   | 'outputstyle'
+  | 'pair-device'
   | 'pet'
   | 'profile'
   | 'skilldoctor'
@@ -300,6 +301,12 @@ const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
     description: 'Configure agent persona and response style [concise|senior|code_only|formal|explanatory|default]',
     surface: action('outputstyle'),
     argumentMode: 'options'
+  },
+  {
+    name: '/pair-device',
+    description: 'Open Sovereign Mesh Hub to pair remote devices or servers',
+    aliases: ['/mesh', '/pair'],
+    surface: action('pair-device')
   },
   {
     name: '/status',

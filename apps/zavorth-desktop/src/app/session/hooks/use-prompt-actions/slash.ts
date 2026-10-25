@@ -34,6 +34,7 @@ import {
 import { diagnoseSessionContext, openDoctorReport } from '@/store/context-doctor'
 import { setAdvisorActive, toggleAdvisorActive } from '@/store/advisor-escalation'
 import { getEffectiveOutputStyle, isValidOutputStyle, setOutputStyle } from '@/store/output-style'
+import { getActivePairingCode, openMeshModal } from '@/store/sovereign-mesh'
 import {
   $connection,
   $currentModel,
@@ -898,6 +899,14 @@ export function useSlashCommand(deps: SlashCommandDeps) {
                 : 'Advisor mode deactivated. Standard model routing restored.'
             })
           }
+        },
+        'pair-device': async () => {
+          openMeshModal()
+          const code = getActivePairingCode()
+          notify({
+            kind: 'info',
+            message: `Sovereign Mesh: Active pairing code ${code.formattedCode}. Valid for 60 seconds.`
+          })
         },
         outputstyle: async ctx => {
           const sid = activeSessionIdRef.current || 'default'
