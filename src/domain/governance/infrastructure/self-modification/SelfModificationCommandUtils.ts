@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { DiffManager } from '../../../../execution/DiffManager.js';
+import { DiffManager } from '../../../../domain/execution/infrastructure/executors/DiffManager.js';
 import { logger } from '../../../../logger.js';
 import { type SelfmodResourceImpact } from './SelfModificationCommandTypes.js';
 import {

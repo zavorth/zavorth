@@ -28,7 +28,7 @@ import type { EchoOutputStageService } from "../../../../../../services/EchoOutp
 import type { SecurityLockService } from "../../../../../../domain/governance/application/services/SecurityLockService.js";
 import type { AuditLogger } from "../../../../../../monitoring/AuditLogger.js";
 import type { WslControlService } from "../../../../../../services/WslControlService.js";
-import type { ExecutionGateway } from "../../../../../../execution/ExecutionGateway.js";
+import type { ExecutionGateway } from "../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js";
 
 type TelegramOperationsRuntimeOptions = {
   mcpRuntimeService?: McpRuntimeService;

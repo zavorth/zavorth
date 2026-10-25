@@ -3,7 +3,7 @@ import { config } from '../../../../../../config/index.js';
 import { ExecutionRequest } from '../../../../../../contracts/ExecutionContract.js';
 import type { Plan } from '../../../../../../contracts/PlanContract.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
-import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
+import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { ZavorthBridgeCliAdapter } from '../../../../../../domain/execution/agents/ZavorthBridgeCliAdapter.js';
 import { CodexCliAdapter } from '../../../../../../domain/execution/agents/CodexCliAdapter.js';
 import { ExternalAgentGatewayExecutorAdapter } from '../../../../../../domain/execution/infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';

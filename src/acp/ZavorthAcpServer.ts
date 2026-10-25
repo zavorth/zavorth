@@ -10,7 +10,7 @@ import { surfaceChoiceToUnified } from '../domain/governance/infrastructure/appr
 import { ZAVORTH_ACP_SERVER_CONTRACT_VERSION, buildDefaultManifest } from './AcpServerManifest.js';
 
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import type { ToolExecutor } from '../execution/ToolExecutor.js';
+import type { ToolExecutor } from '../domain/execution/infrastructure/executors/ToolExecutor.js';
 
 import type {
   AcpServerManifest,

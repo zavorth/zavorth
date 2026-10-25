@@ -5,7 +5,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprot
 import { AutomaticBrowserTool } from './tools/AutomaticBrowserTool.js';
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { McpToolPolicy } from './McpToolPolicy.js';
-import type { ToolExecutor } from '../../../execution/ToolExecutor.js';
+import type { ToolExecutor } from '../../../domain/execution/infrastructure/executors/ToolExecutor.js';
 import {
   decideSecurityPolicy,
   formatSecurityPolicyReceipt,

@@ -5,13 +5,13 @@ import { AudioHandler } from '../AudioHandler.js';
 import { VideoHandler } from '../../../../../../domain/channels/infrastructure/telegram/media/VideoHandler.js';
 import { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
-import { LocalExecutor } from '../../../../../../execution/LocalExecutor.js';
-import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
+import { LocalExecutor } from '../../../../../../domain/execution/infrastructure/executors/LocalExecutor.js';
+import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { ExternalAgentGatewayExecutorAdapter } from '../../../../../../domain/execution/infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';
 import type { ZavorthExternalAgentGatewayService } from '../../../../../../services/ZavorthExternalAgentGatewayService.js';
 import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
-import { SwarmExecutor } from '../../../../../../execution/SwarmExecutor.js';
+import { SwarmExecutor } from '../../../../../../domain/execution/infrastructure/executors/SwarmExecutor.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 
 function resolveExternalAgentGateway(): ZavorthExternalAgentGatewayService | null {

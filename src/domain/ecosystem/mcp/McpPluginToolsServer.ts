@@ -12,7 +12,7 @@
  */
 
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import type { ToolExecutor } from '../../../execution/ToolExecutor.js';
+import type { ToolExecutor } from '../../../domain/execution/infrastructure/executors/ToolExecutor.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { MCP_PROMPT_TEMPLATES, findMcpPrompt } from './prompts.js';
 

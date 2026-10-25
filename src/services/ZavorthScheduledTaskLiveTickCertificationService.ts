@@ -1,5 +1,5 @@
 import { ZavorthScheduledTaskExecutionGatewayRuntimeService } from '../../src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskExecutionGatewayRuntimeService.js';
-import type { GatewayDecision } from '../execution/ExecutionGateway.js';
+import type { GatewayDecision } from '../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import type { Plan } from '../contracts/PlanContract.js';
 import type { Task } from '../contracts/TaskContract.js';
 import type { ScheduledTask } from '../storage/SchedulerRepository.js';

@@ -3,7 +3,7 @@ import { config } from '@zavorth/config/index.js';
 import { t } from '../i18n.js';
 import { Task } from '@zavorth/contracts/TaskContract.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
-import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
+import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import {
   SelfModificationCommandService,

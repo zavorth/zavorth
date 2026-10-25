@@ -1,7 +1,7 @@
 import { CapabilityPolicyService } from './CapabilityPolicyService.js';
 
 import crypto from 'crypto';
-import { LocalExecutor } from '../execution/LocalExecutor.js';
+import { LocalExecutor } from '../domain/execution/infrastructure/executors/LocalExecutor.js';
 import type { ExecutionRequest, ExecutionResult } from '../contracts/ExecutionContract.js';
 import type {
   SystemOverlordAdapterResult,

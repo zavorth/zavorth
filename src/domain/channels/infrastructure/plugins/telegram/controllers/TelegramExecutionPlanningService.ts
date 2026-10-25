@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
 import { Task } from '../../../../../../contracts/TaskContract.js';
-import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
+import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';

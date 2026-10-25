@@ -10,7 +10,7 @@ import {
 import { createSubagentCapabilityScope } from '../../../domain/execution/infrastructure/agent/subagents/SubagentCapabilityScope.js';
 import { createSubagentBudget } from '../../../runtime/agent/subagents/SubagentBudget.js';
 import { createSubagentApprovalBoundary } from '../../../domain/execution/infrastructure/agent/subagents/SubagentApprovalBoundary.js';
-import type { ZavorthProcessKillswitch } from '../../../execution/ZavorthProcessKillswitch.js';
+import type { ZavorthProcessKillswitch } from '../../../domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 import { logger } from '../../../logger.js';
 
 const execAsync = promisify(exec);

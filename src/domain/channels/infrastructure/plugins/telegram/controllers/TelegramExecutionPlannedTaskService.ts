@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { Plan } from '../../../../../../contracts/PlanContract.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
-import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
+import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import type { ToolRuntimeService } from '../../../../../../domain/ecosystem/tools/tools/ToolRuntimeService.js';
 import { logger } from '../../../../../../logger.js';

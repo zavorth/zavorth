@@ -18,7 +18,7 @@
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { logger } from '../../../logger.js';
-import { ZavorthProcessKillswitch } from '../../../execution/ZavorthProcessKillswitch.js';
+import { ZavorthProcessKillswitch } from '../../../domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 import {
   generatePtyMarkerToken,
   type PtyCompletionStrategy,

@@ -18,7 +18,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { logger } from '../../logger.js';
 import { quoteWindowsShellToken } from '../../core/CommandSpawn.js';
-import { ZavorthProcessKillswitch } from '../../execution/ZavorthProcessKillswitch.js';
+import { ZavorthProcessKillswitch } from '../../domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 import type {
   ExternalAgentInvocationState,
   ExternalAgentInvocationStatus,

@@ -8,7 +8,7 @@ import { ZavorthSentinelDaemon, getDefaultSentinelSocketPath, type SentinelViola
 import { SentinelIpcClient } from './SentinelIpcClient.js';
 import { SentinelOperationalGuard } from '../../../security/sentinel/SentinelOperationalGuard.js';
 import { ZavorthSubagentLifecycleSupervisor } from '../../../runtime/domain/execution/agents/ZavorthSubagentLifecycleSupervisor.js';
-import { ZavorthProcessKillswitch } from '../../../execution/ZavorthProcessKillswitch.js';
+import { ZavorthProcessKillswitch } from '../../../domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 
 export type SentinelHarnessState = 'not-started' | 'starting' | 'listening' | 'degraded' | 'stopped';
 

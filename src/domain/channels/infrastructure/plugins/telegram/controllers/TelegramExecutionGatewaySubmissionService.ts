@@ -2,7 +2,7 @@ import { config } from '../../../../../../config/index.js';
 import { Plan } from '../../../../../../contracts/PlanContract.js';
 import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
-import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
+import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { resolveSurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
