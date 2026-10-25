@@ -13,7 +13,6 @@ import {
   SiAirtable,
   SiAsana,
   SiAtlassian,
-  SiCanva,
   SiDatadog,
   SiDiscord,
   SiFigma,
@@ -77,7 +76,10 @@ export const MCP_BRAND_ICONS: Record<string, McpBrand> = {
   googlesheets: { Icon: SiGooglesheets, color: '#34A853' },
   googleslides: { Icon: SiGoogleslides, color: '#F4B400' },
   'google-slides': { Icon: SiGoogleslides, color: '#F4B400' },
-  canva: { Icon: SiCanva, color: '#00C4CC' },
+  // No Canva glyph: simple-icons dropped the mark on a trademark request and
+  // Tabler ships none - the connector-logo ladder owns the fallback (favicon,
+  // then the initial), the same way it does for any brand without a
+  // shippable mark.
   hugging_face: { Icon: SiHuggingface, color: '#FFD21E' },
   huggingface: { Icon: SiHuggingface, color: '#FFD21E' },
   intercom: { Icon: SiIntercom, color: '#6AFDEF' },
