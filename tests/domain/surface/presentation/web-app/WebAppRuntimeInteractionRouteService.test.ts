@@ -2,9 +2,11 @@ import * as http from 'http';
 import { WebAppRuntimeInteractionRouteService } from '../../../../../src/domain/surface/presentation/web-app/WebAppRuntimeInteractionRouteService.js';
 import type { WebAppRuntimeRouteDeps } from '../../../../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
-function asPartial<T extends object>(input: T): Partial<T> {
-  return input;
-}
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 
