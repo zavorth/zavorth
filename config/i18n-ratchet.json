@@ -38,7 +38,8 @@
   ],
   "canonicalDataPaths": [
     "src/services/localization/catalogs/",
-    "packages/code/cli/src/cli/cmd/tui/i18n/"
+    "packages/code/cli/src/cli/cmd/tui/i18n/",
+    "apps/zavorth-desktop/src/i18n/"
   ],
   "localeDataDirNames": [
     "locales",
