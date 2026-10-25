@@ -1,4 +1,6 @@
 import { MultiBackendTerminalTool } from '../../../../src/tools/MultiBackendTerminalTool';
+import { SecurityTierGuard } from '../../../../src/domain/security/SecurityTierGuard';
+import { SecurityTier } from '../../../../src/domain/modes/SecurityTier';
 
 
 describe('MultiBackendTerminalTool', () => {
@@ -8,7 +10,10 @@ describe('MultiBackendTerminalTool', () => {
   jest.setTimeout(90_000);
 
   beforeEach(() => {
-    tool = new MultiBackendTerminalTool();
+    // The suite tests backend dispatch, not the tier policy: shell commands
+    // require the execute tier, so the guard is injected at that tier
+    // (mirrors the operator-approved tier the runtime runs with).
+    tool = new MultiBackendTerminalTool(new SecurityTierGuard(() => SecurityTier.Execute));
   });
 
   it('exposes correct name and parameters', () => {
