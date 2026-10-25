@@ -18,6 +18,22 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
     description: 'Design export/upload - the connected hand to Slides and Canva; reads local design output and uploads to the user\'s external design accounts.',
   },
   {
+    toolName: 'review_council',
+    surface: 'native-tool',
+    capabilities: ['network'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'Review council - runs a governed multi-model review over a target; advisory output only, no world-side effects, degrades unconfirmed model references.',
+  },
+  {
+    toolName: 'zavorth_external_agent',
+    surface: 'native-tool',
+    capabilities: ['network', 'filesystem'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description: 'External agent gateway - lists, inspects, registers and connects external agents through the central governed gateway; wiring agents in is a real configuration change.',
+  },
+  {
     toolName: 'zavorth_reflect_harness',
     surface: 'native-tool',
     capabilities: ['network', 'filesystem'],
