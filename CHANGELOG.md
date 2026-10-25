@@ -4,6 +4,33 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### modes-and-security
+
+- Unified mode system cutover complete: SecurityTier is the single permission axis everywhere — the legacy `OperationalMode` enum, `ModeManager` and `ModeGuard` are deleted; `SecurityTierGuard` enforces through the gateway, executors and terminal tools, fail-closed
+- `GlobalTierState` replaces the ModeManager persistence: same state file, accepts both tier vocabularies (state written by older builds still boots), fail-closed fallback on unknown values
+- Deletion was gated by proof, not waiting: an exhaustive equivalence matrix (every operation, classified tool, command pattern and request shape, across all four tiers, both guards on one lockstep source) passed before the legacy was removed; the suite now pins the guard's permanent behavioral contract
+- The pure mode domain lives in `@zavorth/shared` (ModeSpec, registry, resolver, composer, capability catalog, switch service, authoring): the backend and the CLI consume one package — no duplicated mode system anywhere
+- CLI agent invariants derive from the shared specs: plan derives from `core/plan`; compose derives from `core/orchestrator` — orchestrators delegate execution (direct shell denied non-relaxably) and write only plan/workflow artifacts; `core/orchestrator` now authorizes its write tool via the `write_plan_file` capability (previously listed without authorization)
+- `/mode` reports and audit surfaces speak the tier vocabulary (execute, workspace); the frozen legacy tier names (READ_ONLY, WORKSPACE, BUILD, PRIVILEGED) keep working as authority aliases and in persisted state files
+- Migration-era types renamed to their true roles: `ModeAuthority` (was LegacyAuthorityBridge), `ModeCommandAdapter` (was LegacyModeCommandAdapter), `TierSink` (was LegacyModeSink); divergence records now carry `globalTier`/`composedTier`
+
+### review-council
+
+- Native skill `review-council`: multi-reviewer governed review with isolated specialist lenses (correctness, security, regression, policy), a blind robustness reviewer without intent briefing, cross-verification against real code, refutation round on disagreement, and an approval-gated fix loop bounded to five rounds
+
+### native-intelligence-pack
+
+- Fixed native pack catalog invisibility: the 19 pack skills now use slug frontmatter names, and pack name normalization slugifies display names so `catalogVisible` matches — pack snapshot moved from `attention` to `passed` (19/19 visible, activation ready)
+- Aligned 12 curated skill manifests with the pack contract (`requiresPolicyBroker`, `receiptsRequired`) and refreshed the pack test contract version
+
+### skill-system
+
+- Skill frontmatter names are human input, not slugs: new `SkillNameNormalizer` pipeline derives the canonical slug (unicode-aware accent folding, separator collapsing, symbol/emoji stripping, idempotent for existing slugs) and preserves the declared text as `displayName` — writing `name: Code Review` just works
+- Replaced the reject-on-non-slug schema with normalize-then-validate: only structurally unusable names fail, with an explicit reason; aliases normalize to unique slugs
+- Loaders and the skill catalog carry `displayName` (search now matches declared names); pack matching reuses the canonical normalizer instead of a local duplicate
+- Removed the legacy `SkillLoader` bridge class and its forwarders: the two universal-skill bridge scripts now construct `CanonicalSkillLoader`, closing the F4-3b unification invariant
+- Removed 356 auto-generated `auto_*` skill folders from the curated native library (duplicate generated output of `AutoSkillGeneratorService`, zero unique content; the generator remains in code)
+
 ### learned-knowledge
 
 - Learned Knowledge Plane flags, glossary, continuum inventory

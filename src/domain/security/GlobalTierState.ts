@@ -3,7 +3,7 @@
  * enforces. It replaces the legacy ModeManager (Phase 4 deletion): same
  * persistence file, same fail-closed boot — an unknown or missing persisted
  * value falls back to the constructor tier, never to a higher one — and the
- * same dual-write surface (LegacyModeSink), minus the legacy enum. Persisted
+ * same dual-write surface (TierSink), minus the legacy enum. Persisted
  * values are accepted in BOTH the modern tier vocabulary and the frozen
  * legacy names (READ_ONLY, WORKSPACE, BUILD, PRIVILEGED) so state written by
  * older builds still boots.

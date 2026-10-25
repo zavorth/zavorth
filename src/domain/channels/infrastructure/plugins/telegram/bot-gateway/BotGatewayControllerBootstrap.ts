@@ -80,8 +80,8 @@ import type { ProductObservabilityService } from '../../../../../../observabilit
 import {
   InMemoryCentralApprovalPort,
   LlmChatModeAuthoringPort,
-  LegacyAuthorityBridge,
-  LegacyModeCommandAdapter,
+  ModeAuthority,
+  ModeCommandAdapter,
   ModeApprovalGateway,
   ModeApprovalCoordinatorBridge,
   ModeDivergenceLog,
@@ -91,7 +91,7 @@ import {
   createModeRuntime,
   JsonFileSessionModeStore,
   type ApprovalCoordinatorBridgePort,
-  type LegacyModeSink,
+  type TierSink,
 } from '../../../../../modes/index.js';
 import { createLlmRuntimeChatPort } from '../../../../../../domain/execution/agents/LlmChatPort.js';
 import { getUnifiedApprovalHarness } from '../../../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
@@ -188,19 +188,19 @@ export function initializeBotGatewayControllers(
   registerDefaultChannelSurfaceOps();
 
   // Mode system mount (modes §12/§14.5, MIGRATION-MAP steps 1–2): the gateway
-  // composes ONE mode runtime. The legacy tier remains the user authority and
-  // the dual-write sink, so every existing ModeGuard check keeps enforcing
-  // exactly what the modern composer computes; divergences are observed, and
-  // the /mode command routes through ModeSwitchService with central
-  // approvals — never through a gateway-local mutation.
+  // composes ONE mode runtime. The global tier state is the user authority
+  // and the dual-write sink, so every tier check keeps enforcing exactly what
+  // the modern composer computes; divergences are observed, and the /mode
+  // command routes through ModeSwitchService with central approvals — never
+  // through a gateway-local mutation.
   const modeDivergenceLog = new ModeDivergenceLog();
-  const modeLegacySink: LegacyModeSink = {
+  const modeTierSink: TierSink = {
     getTier: () => gateway.executionGateway.getTierState().get(),
     setTier: (tier) => {
       gateway.executionGateway.getTierState().set(tier);
     },
   };
-  const modeAuthority = new LegacyAuthorityBridge(modeLegacySink, modeDivergenceLog);
+  const modeAuthority = new ModeAuthority(modeTierSink, modeDivergenceLog);
     // Connect mode proposals to the channel approval rendering system: the
   // coordinator registers them as pending approvals, and the surface
   // capability system (SurfaceCapabilityGate) decides how to render them
@@ -241,7 +241,7 @@ export function initializeBotGatewayControllers(
     repository: new JsonFileModeRepository(config.modesDirectory),
   });
   modeApprovalGateway.attach();
-  const modeCommands = new LegacyModeCommandAdapter({
+  const modeCommands = new ModeCommandAdapter({
     registry: modeRuntime.registry,
     switchService: modeRuntime.switchService,
     authority: modeAuthority,
@@ -255,7 +255,7 @@ export function initializeBotGatewayControllers(
   modeApprovalGateway.setDecisionsSink((decision) => {
     modeCommands.dispatchCentralDecision(decision);
   });
-  const modeShadow = new ModeShadowSync(modeRuntime.bus, modeLegacySink, modeDivergenceLog);
+  const modeShadow = new ModeShadowSync(modeRuntime.bus, modeTierSink, modeDivergenceLog);
   modeShadow.attach();
   gateway.executionGateway.setModeTurnBoundary(
     new ModeTurnBoundaryHook(modeRuntime.switchService, modeDivergenceLog),

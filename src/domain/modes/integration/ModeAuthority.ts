@@ -1,30 +1,29 @@
 /**
- * LegacyAuthorityBridge — the user-authority axis during migration.
+ * ModeAuthority — the user-authority axis.
  *
- * The legacy `/mode <TIER>` command never switched a "mode": it mutated the
- * global permission tier, which in the modern system is the USER AUTHORITY
- * ceiling — a policy, not a mode. This bridge holds the current authority as
- * a mutable policy provider (so the composer always composes against the
- * live ceiling), dual-writes every change into the legacy ModeManager, and
- * enforces the §10.3 rule: lowering authority applies immediately; raising
- * it must ride the central approval flow before it ever lands here.
+ * The `/mode <TIER>` tokens never switched a "mode": they mutate the global
+ * permission tier, which in this system is the USER AUTHORITY ceiling — a
+ * policy, not a mode. The authority holds the current ceiling as a live
+ * policy provider (so the composer always composes against it), dual-writes
+ * every change into the global tier state, and enforces the §10.3 rule:
+ * lowering authority applies immediately; raising it must ride the central
+ * approval flow before it ever lands here.
  */
 import type { ModePolicyProvider, SessionPolicies } from '../ModeSwitchService.js';
 import { TIER_RANK, type SecurityTier } from '../SecurityTier.js';
-import type { LegacyModeSink } from './ModeShadowSync.js';
+import type { TierSink } from './ModeShadowSync.js';
 import { ModeDivergenceLog } from './ModeDivergenceLog.js';
 
-export class LegacyAuthorityBridge implements ModePolicyProvider {
+export class ModeAuthority implements ModePolicyProvider {
   private ceiling: SecurityTier;
 
   constructor(
-    private readonly legacy: LegacyModeSink,
+    private readonly globalTier: TierSink,
     private readonly divergence: ModeDivergenceLog,
     private readonly base: ModePolicyProvider | undefined = undefined,
   ) {
-    // The live legacy tier IS the user authority during migration — read it,
-    // never guess it.
-    this.ceiling = legacy.getTier();
+    // The live global tier IS the user authority — read it, never guess it.
+    this.ceiling = globalTier.getTier();
   }
 
   policiesFor(sessionId: string): SessionPolicies {
@@ -41,23 +40,23 @@ export class LegacyAuthorityBridge implements ModePolicyProvider {
 
   /**
    * Apply an authority change (already approved where §10.3 required it).
-   * Writes the modern provider and the legacy sink together, then verifies
+   * Writes the authority and the global tier state together, then verifies
    * the sink — a mismatch is a divergence, never a silent no-op.
    */
   applyAuthorityChange(tier: SecurityTier, actor: string, reason: string): void {
     const before = this.ceiling;
     if (before === tier) return;
     this.ceiling = tier;
-    this.legacy.setTier(tier, actor);
-    const observed = this.legacy.getTier();
+    this.globalTier.setTier(tier, actor);
+    const observed = this.globalTier.getTier();
     if (observed !== tier) {
       this.divergence.add({
         sessionId: '',
         at: new Date().toISOString(),
-        legacyTier: observed,
-        modernTier: tier,
+        globalTier: observed,
+        composedTier: tier,
         source: 'authority-change',
-        detail: `authority change to ${tier} did not stick in the legacy sink (${reason})`,
+        detail: `authority change to ${tier} did not stick in the global tier state (${reason})`,
       });
     }
   }

@@ -6,8 +6,8 @@ import {
   CORE_PLAN_SPEC,
   InMemoryCentralApprovalPort,
   ModeAuthoringService,
-  LegacyAuthorityBridge,
-  LegacyModeCommandAdapter,
+  ModeAuthority,
+  ModeCommandAdapter,
   ModeApprovalGateway,
   ModeDivergenceLog,
   ModeEventBus,
@@ -18,7 +18,7 @@ import {
   ModeSwitchService,
   SecurityTier,
   InMemorySessionModeStore,
-  type LegacyModeSink,
+  type TierSink,
 } from '../../../src/domain/modes/index.js';
 import type { ExecutionGateway } from '../../../src/execution/ExecutionGateway.js';
 import type { AuditLogger } from '../../../src/monitoring/AuditLogger.js';
@@ -67,13 +67,13 @@ function mount(startingTier: SecurityTier = SecurityTier.Execute): MountedWorld 
   } as unknown as AuditLogger;
 
   const divergence = new ModeDivergenceLog();
-  const legacySink: LegacyModeSink = {
+  const tierSink: TierSink = {
     getTier: () => currentTier,
     setTier: (tier) => {
       tierSet(tier);
     },
   };
-  const authority = new LegacyAuthorityBridge(legacySink, divergence);
+  const authority = new ModeAuthority(tierSink, divergence);
   const central = new InMemoryCentralApprovalPort();
   const registry = new ModeRegistry();
   registry.register(CORE_BUILD_SPEC, { allowCoreRegistration: true });
@@ -102,7 +102,7 @@ function mount(startingTier: SecurityTier = SecurityTier.Execute): MountedWorld 
     bus,
     central,
   });
-  const modeCommands = new LegacyModeCommandAdapter({
+  const modeCommands = new ModeCommandAdapter({
     registry,
     switchService,
     authority,
@@ -111,7 +111,7 @@ function mount(startingTier: SecurityTier = SecurityTier.Execute): MountedWorld 
     authoring: modeAuthoring,
   });
   modeCommands.attachAuthorityApprovals();
-  new ModeShadowSync(bus, legacySink, divergence).attach();
+  new ModeShadowSync(bus, tierSink, divergence).attach();
 
   const service = new TelegramOpsAdministrationService({
     auditLogger,

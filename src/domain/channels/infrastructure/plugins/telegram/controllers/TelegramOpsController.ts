@@ -38,7 +38,7 @@ import { ZavorthExternalAgentOnboardingService } from '../../../../../../service
 import { ZavorthExternalAgentMigrationPackService } from '../../../../../../services/ZavorthExternalAgentMigrationPackService.js';
 import { ExternalAgentOpsCommandService } from '../../../../../../application/external-agents/ExternalAgentOpsCommandService.js';
 import type { ZavorthExternalAgentMigrationPreset } from '../../../../../../contracts/ZavorthExternalAgentMigrationPackContract.js';
-import type { LegacyModeCommandAdapter } from '../../../../../modes/integration/LegacyModeCommandAdapter.js';
+import type { ModeCommandAdapter } from '../../../../../modes/integration/ModeCommandAdapter.js';
 import type { ModeAuthoringService } from '../../../../../modes/ModeAuthoringService.js';
 
 interface TelegramInlineKeyboardButton {
@@ -74,7 +74,7 @@ export class TelegramOpsController {
     runtimeAccessManifestService: RuntimeAccessManifestService = new RuntimeAccessManifestService(),
     runtimeBootstrapService: RuntimeBootstrapService = new RuntimeBootstrapService(),
     runtimeOfficialRemoteAccessService: RuntimeOfficialRemoteAccessService = new RuntimeOfficialRemoteAccessService(),
-    modeCommands: LegacyModeCommandAdapter,
+    modeCommands: ModeCommandAdapter,
     modeAuthoring: ModeAuthoringService,
   ) {
     this.administrationCommands = new TelegramOpsAdministrationService({

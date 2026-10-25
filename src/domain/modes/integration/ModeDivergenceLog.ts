@@ -1,20 +1,21 @@
 /**
- * ModeDivergenceLog — the rollout's observability gate (MIGRATION-MAP §2).
+ * ModeDivergenceLog — the dual-write observability gate.
  *
- * Steps 1–2 (shadow + dual-write) pass only when divergences are zero for a
- * week. Every divergence between the legacy tier and the modern effective
- * tier lands here with enough context to explain it — an unexplained
- * divergence is a rollout blocker, never noise to ignore.
+ * The mode system composes per-session effective tiers; the global tier state
+ * is what the ExecutionGateway's guard enforces. The dual-write keeps them
+ * aligned, and every divergence between the two lands here with enough
+ * context to explain it — an unexplained divergence is a blocker, never
+ * noise to ignore.
  */
 import type { SecurityTier } from '../SecurityTier.js';
 
 export interface ModeDivergenceRecord {
   readonly sessionId: string;
   readonly at: string;
-  /** Tier the legacy system enforced — null when the source has no reading. */
-  readonly legacyTier: SecurityTier | null;
-  /** Tier the modern system composed — null when unknown at record time. */
-  readonly modernTier: SecurityTier | null;
+  /** Tier the global state enforced — null when the source has no reading. */
+  readonly globalTier: SecurityTier | null;
+  /** Tier the mode system composed — null when unknown at record time. */
+  readonly composedTier: SecurityTier | null;
   readonly source: 'dual-write-verify' | 'turn-boundary' | 'authority-change';
   readonly detail: string;
 }

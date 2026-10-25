@@ -1,62 +1,61 @@
 /**
- * ModeShadowSync — rollout steps 1–2 machinery (MIGRATION-MAP §2).
+ * ModeShadowSync — the dual-write between the mode system and the global tier.
  *
- * Dual-write: whenever the modern system commits an effective tier, the same
- * tier is written into the legacy ModeManager so every existing ModeGuard
- * check keeps enforcing exactly what the composer computed. After each
- * write the sync verifies the sink — a mismatch is logged as a divergence,
- * never swallowed. Shadow compare: the legacy tier can be compared against a
- * modern session without writing, for step-1 observation.
+ * Whenever the mode system commits an effective tier, the same tier is
+ * written into the global tier state (the sink the ExecutionGateway's guard
+ * enforces), so gateway, executors and terminal tools all keep enforcing
+ * exactly what the composer computed. After each write the sync verifies the
+ * sink — a mismatch is logged as a divergence, never swallowed.
  */
 import type { ModeEventBus } from '../ModeEventBus.js';
 import type { SecurityTier } from '../SecurityTier.js';
 import { ModeDivergenceLog } from './ModeDivergenceLog.js';
 
-export interface LegacyModeSink {
-  /** The tier the legacy ModeManager currently enforces. */
+export interface TierSink {
+  /** The tier the global tier state currently enforces. */
   getTier(): SecurityTier;
-  /** Mirror a tier into the legacy ModeManager (compat during migration). */
+  /** Mirror a tier into the global tier state. */
   setTier(tier: SecurityTier, actor: string): void;
 }
 
 export class ModeShadowSync {
   constructor(
     private readonly bus: ModeEventBus,
-    private readonly legacy: LegacyModeSink,
+    private readonly globalTier: TierSink,
     private readonly divergence: ModeDivergenceLog,
   ) {}
 
   /**
    * Subscribe to committed effective tiers and dual-write them into the
-   * legacy sink. Returns the unsubscribe handle.
+   * global tier state. Returns the unsubscribe handle.
    */
   attach(): () => void {
     return this.bus.subscribe('mode.effective_changed', (event) => {
-      const modernTier = event.payload.effective.tier;
-      const before = this.legacy.getTier();
-      if (before === modernTier) return;
+      const composedTier = event.payload.effective.tier;
+      const before = this.globalTier.getTier();
+      if (before === composedTier) return;
       try {
-        this.legacy.setTier(modernTier, `mode-shadow:${event.sessionId || 'catalog'}`);
+        this.globalTier.setTier(composedTier, `mode-shadow:${event.sessionId || 'catalog'}`);
       } catch (error) {
         this.divergence.add({
           sessionId: event.sessionId,
           at: new Date().toISOString(),
-          legacyTier: before,
-          modernTier,
+          globalTier: before,
+          composedTier,
           source: 'dual-write-verify',
           detail: `dual-write threw: ${error instanceof Error ? error.message : String(error)}`,
         });
         return;
       }
-      const after = this.legacy.getTier();
-      if (after !== modernTier) {
+      const after = this.globalTier.getTier();
+      if (after !== composedTier) {
         this.divergence.add({
           sessionId: event.sessionId,
           at: new Date().toISOString(),
-          legacyTier: after,
-          modernTier,
+          globalTier: after,
+          composedTier,
           source: 'dual-write-verify',
-          detail: 'legacy sink did not observe the dual-written tier',
+          detail: 'global tier state did not observe the dual-written tier',
         });
       }
     });

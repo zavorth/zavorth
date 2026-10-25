@@ -15,16 +15,16 @@ import {
   ModeAuthoringService,
   ModeSwitchService,
   ModeTurnBoundaryHook,
-  LegacyAuthorityBridge,
-  LegacyModeCommandAdapter,
+  ModeAuthority,
+  ModeCommandAdapter,
   SecurityTier,
   OperationalModeBridge,
   legacyTierNameToTier,
-  type LegacyModeSink,
+  type TierSink,
 } from '../../../src/domain/modes/index.js';
 
-/** Legacy ModeManager stand-in: exactly the surface the real one exposes. */
-class FakeLegacyModeManager implements LegacyModeSink {
+/** TierSink stand-in: exactly the surface the real one exposes. */
+class FakeTierSink implements TierSink {
   tier: SecurityTier = SecurityTier.Execute;
   constructor(tier: SecurityTier = SecurityTier.Execute) {
     this.tier = tier;
@@ -34,7 +34,7 @@ class FakeLegacyModeManager implements LegacyModeSink {
   }
   setTier(tier: SecurityTier, actor: string): void {
     if (tier === SecurityTier.ReadOnly && actor.startsWith('mode-shadow')) {
-      // Simulated legacy quirk: the sink ignores a downgrade from one path.
+      // Simulated sink quirk: the sink ignores a downgrade from one path.
       // The shadow sync must OBSERVE this as divergence, never hide it.
       this.tier = tier;
     }
@@ -46,24 +46,24 @@ interface World {
   registry: ModeRegistry;
   bus: ModeEventBus;
   service: ModeSwitchService;
-  authority: LegacyAuthorityBridge;
-  adapter: LegacyModeCommandAdapter;
+  authority: ModeAuthority;
+  adapter: ModeCommandAdapter;
   central: InMemoryCentralApprovalPort;
   gateway: ModeApprovalGateway;
   divergence: ModeDivergenceLog;
-  legacy: FakeLegacyModeManager;
+  sink: FakeTierSink;
   hook: ModeTurnBoundaryHook;
 }
 
-function world(legacyStartsAt: SecurityTier = SecurityTier.Execute): World {
+function world(sinkStartsAt: SecurityTier = SecurityTier.Execute): World {
   const registry = new ModeRegistry();
   registry.register(CORE_BUILD_SPEC, { allowCoreRegistration: true });
   registry.register(CORE_ORCHESTRATOR_SPEC, { allowCoreRegistration: true });
   registry.register(CORE_PLAN_SPEC, { allowCoreRegistration: true });
   const bus = new ModeEventBus();
   const divergence = new ModeDivergenceLog();
-  const legacy = new FakeLegacyModeManager(legacyStartsAt);
-  const authority = new LegacyAuthorityBridge(legacy, divergence);
+  const sink = new FakeTierSink(sinkStartsAt);
+  const authority = new ModeAuthority(sink, divergence);
   const central = new InMemoryCentralApprovalPort();
 
   // One switch service; the gateway routes decisions back into it through a
@@ -92,7 +92,7 @@ function world(legacyStartsAt: SecurityTier = SecurityTier.Execute): World {
     bus,
     central,
   });
-  const adapter = new LegacyModeCommandAdapter({
+  const adapter = new ModeCommandAdapter({
     registry,
     switchService: service,
     authority,
@@ -102,9 +102,9 @@ function world(legacyStartsAt: SecurityTier = SecurityTier.Execute): World {
   });
   adapter.attachAuthorityApprovals();
   const hook = new ModeTurnBoundaryHook(service, divergence);
-  const shadow = new ModeShadowSync(bus, legacy, divergence);
+  const shadow = new ModeShadowSync(bus, sink, divergence);
   shadow.attach();
-  return { registry, bus, service, authority, adapter, central, gateway, divergence, legacy, hook };
+  return { registry, bus, service, authority, adapter, central, gateway, divergence, sink, hook };
 }
 
 describe('operational mode bridge (tier axis)', () => {
@@ -115,7 +115,7 @@ describe('operational mode bridge (tier axis)', () => {
   });
 });
 
-describe('legacy /mode command through the new system', () => {
+describe('/mode command through the mode system', () => {
   it('reports the shared state and authority when called without args', () => {
     const w = world(SecurityTier.Execute);
     const outcome = w.adapter.state('sess_telegram');
@@ -155,7 +155,7 @@ describe('legacy /mode command through the new system', () => {
     });
     expect(outcome).toEqual({ kind: 'authority-lowered', from: SecurityTier.Execute, to: SecurityTier.ReadOnly });
     expect(w.authority.currentCeiling()).toBe(SecurityTier.ReadOnly);
-    expect(w.legacy.tier).toBe(SecurityTier.ReadOnly); // dual-write landed
+    expect(w.sink.tier).toBe(SecurityTier.ReadOnly); // dual-write landed
   });
 
   it('a legacy tier alias that raises authority files a central proposal first', async () => {
@@ -172,7 +172,7 @@ describe('legacy /mode command through the new system', () => {
     expect(w.central.pending()[0].submission.subsystemId).toBe('modes.authority');
     w.central.resolve(outcome.proposalId, true, 'user:telegram');
     expect(w.authority.currentCeiling()).toBe(SecurityTier.Privileged);
-    expect(w.legacy.tier).toBe(SecurityTier.Privileged);
+    expect(w.sink.tier).toBe(SecurityTier.Privileged);
   });
 
   it('unknown tokens answer with the known catalog — no guessing, no crash', async () => {
@@ -190,27 +190,27 @@ describe('legacy /mode command through the new system', () => {
 });
 
 describe('shadow dual-write and divergence observation', () => {
-  it('a committed effective tier lands in the legacy sink', async () => {
+  it('a committed effective tier lands in the global tier state', async () => {
     const w = world(SecurityTier.Privileged);
     w.service.activate('sess_telegram', 'core/build', { actor: 'user:telegram' });
     await w.adapter.handleCommand({ sessionId: 'sess_telegram', token: 'core/plan', actor: 'user:telegram' });
     // build -> plan is a downgrade: staged without approval.
     await w.hook.afterTurnCompletion('sess_telegram');
-    // The committed tier (read-only) dual-wrote into the legacy sink.
-    expect(w.legacy.tier).toBe(SecurityTier.ReadOnly);
+    // The committed tier (read-only) dual-wrote into the global tier state.
+    expect(w.sink.tier).toBe(SecurityTier.ReadOnly);
     expect(w.divergence.list()).toEqual([]);
   });
 
-  it('a legacy sink that cannot keep up is recorded, never hidden', () => {
+  it('a tier sink that cannot keep up is recorded, never hidden', () => {
     const divergence = new ModeDivergenceLog();
-    const brokenLegacy: LegacyModeSink = {
+    const brokenSink: TierSink = {
       getTier: () => SecurityTier.Execute, // always claims execute
       setTier: () => {
         // silently ignores
       },
     };
     const bus = new ModeEventBus();
-    const sync = new ModeShadowSync(bus, brokenLegacy, divergence);
+    const sync = new ModeShadowSync(bus, brokenSink, divergence);
     sync.attach();
     bus.publish('mode.effective_changed', 'sess_x', {
       effective: {
@@ -237,7 +237,7 @@ describe('approval gateway atomicity', () => {
     registry.register(CORE_ORCHESTRATOR_SPEC, { allowCoreRegistration: true });
     registry.register(CORE_PLAN_SPEC, { allowCoreRegistration: true });
     const bus = new ModeEventBus();
-    const authority = new LegacyAuthorityBridge(new FakeLegacyModeManager(SecurityTier.Privileged), new ModeDivergenceLog());
+    const authority = new ModeAuthority(new FakeTierSink(SecurityTier.Privileged), new ModeDivergenceLog());
     const failingCentral: import('../../../src/domain/modes/index.js').CentralApprovalPort = {
       submitProposal: async () => {
         throw new Error('central approval system unreachable');

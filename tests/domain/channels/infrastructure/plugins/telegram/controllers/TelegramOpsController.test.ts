@@ -3,8 +3,8 @@ import { TelegramOpsController } from '../../../../../../../src/telegram/control
 import {
   InMemoryCentralApprovalPort,
   InMemorySessionModeStore,
-  LegacyAuthorityBridge,
-  LegacyModeCommandAdapter,
+  ModeAuthority,
+  ModeCommandAdapter,
   ModeApprovalGateway,
   ModeDivergenceLog,
   ModeAuthoringService,
@@ -15,7 +15,7 @@ import {
   ModeSwitchService,
   SecurityTier,
   legacyTierNameToTier,
-  type LegacyModeSink,
+  type TierSink,
 } from '../../../../../../../src/domain/modes/index.js';
 import { SecurityTierGuard } from '../../../../../../../src/domain/security/SecurityTierGuard.js';
 
@@ -168,7 +168,7 @@ describe('TelegramOpsController', () => {
     };
     const tierGuard = new SecurityTierGuard(() => currentTier);
     const modeDivergenceLog = new ModeDivergenceLog();
-    const modeLegacySink: LegacyModeSink = {
+    const modeTierSink: TierSink = {
       getTier: () => tierState.get(),
       setTier: (tier) => tierState.set(tier),
     };
@@ -181,14 +181,14 @@ describe('TelegramOpsController', () => {
       composer: new ModePolicyComposer(),
       bus: modeBus,
       store: new InMemorySessionModeStore(),
-      policies: new LegacyAuthorityBridge(modeLegacySink, modeDivergenceLog),
+      policies: new ModeAuthority(modeTierSink, modeDivergenceLog),
       approvalSubmitter: modeApprovalGateway.submitter,
     });
     modeApprovalGateway.attach();
-    const modeCommands = new LegacyModeCommandAdapter({
+    const modeCommands = new ModeCommandAdapter({
       registry: modeRegistry,
       switchService: modeSwitchService,
-      authority: new LegacyAuthorityBridge(modeLegacySink, modeDivergenceLog),
+      authority: new ModeAuthority(modeTierSink, modeDivergenceLog),
       central: modeCentral,
       authoring: modeAuthoring,
       gateway: modeApprovalGateway,

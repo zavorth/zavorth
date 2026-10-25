@@ -1,12 +1,12 @@
 /**
- * LegacyModeCommandAdapter — what a legacy /mode command becomes in the new
- * system (MIGRATION-MAP Eixo 1/2, PLAN §14.5).
+ * ModeCommandAdapter — what the /mode command is in this system
+ * (PLAN §14.5).
  *
- * Old habits keep working through deterministic aliasing — never through a
+ * The command keeps working through deterministic aliasing — never through a
  * second source of truth:
  *   /mode                     → the shared ModeState + current authority
  *   /mode core/plan           → a real ModeCommand through ModeSwitchService
- *   /mode BUILD (legacy tier) → a user-authority ceiling change: lowering
+ *   /mode BUILD (tier alias)  → a user-authority ceiling change: lowering
  *                               applies immediately (§10.3), raising files a
  *                               central approval proposal first
  * A surface using this adapter owns no mode list, no permission, no audit and
@@ -19,7 +19,7 @@ import type { ModeState } from '../ModeState.js';
 import type { ModeAuthoringService } from '../ModeAuthoringService.js';
 import type { SecurityTier } from '../SecurityTier.js';
 import { legacyTierNameToTier } from './OperationalModeBridge.js';
-import type { LegacyAuthorityBridge } from './LegacyAuthorityBridge.js';
+import type { ModeAuthority } from './ModeAuthority.js';
 import type { CentralApprovalPort, ModeApprovalGateway } from './ModeApprovalGateway.js';
 import { escalationRisk } from './ModeApprovalGateway.js';
 
@@ -43,7 +43,7 @@ export type ModeCommandOutcome =
   | { kind: 'mode-rollback'; modeId: string; version: number }
   | { kind: 'proposal-resolved'; ref: string; approved: boolean };
 
-export class LegacyModeCommandAdapter {
+export class ModeCommandAdapter {
   /** Authority raises pending centrally: proposalId -> the tier they raise to. */
   private readonly pendingRaises = new Map<string, SecurityTier>();
 
@@ -51,7 +51,7 @@ export class LegacyModeCommandAdapter {
     private readonly deps: {
       readonly registry: ModeRegistry;
       readonly switchService: ModeSwitchService;
-      readonly authority: LegacyAuthorityBridge;
+      readonly authority: ModeAuthority;
       readonly central: CentralApprovalPort;
       readonly authoring: ModeAuthoringService;
       readonly gateway: ModeApprovalGateway;
@@ -135,7 +135,7 @@ export class LegacyModeCommandAdapter {
         targetModeId: resolved.id,
         reason: input.reason,
         expectedVersion: sessionState.version,
-        idempotencyKey: `legacy-adapter:${input.actor}:${resolved.id}:${sessionState.version}`,
+        idempotencyKey: `mode-command:${input.actor}:${resolved.id}:${sessionState.version}`,
         requestedBy: input.actor,
         auto: false,
         pinnedVersion: undefined,

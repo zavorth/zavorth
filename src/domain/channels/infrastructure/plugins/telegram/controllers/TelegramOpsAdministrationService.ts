@@ -4,9 +4,9 @@ import { logger } from '../../../../../../logger.js';
 import { safeParseInt } from '../../../../../../ai-gateway/shared/utils/safeParseInt.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 import type {
-  LegacyModeCommandAdapter,
+  ModeCommandAdapter,
   ModeCommandOutcome,
-} from '../../../../../modes/integration/LegacyModeCommandAdapter.js';
+} from '../../../../../modes/integration/ModeCommandAdapter.js';
 import type { ModeAuthoringService } from '../../../../../modes/ModeAuthoringService.js';
 
 export type TelegramOpsAdministrationServiceDeps = {
@@ -16,7 +16,7 @@ export type TelegramOpsAdministrationServiceDeps = {
    * everything through ModeSwitchService, and the surface owns no list,
    * permission, audit or switch logic of its own.
    */
-  modeCommands: LegacyModeCommandAdapter;
+  modeCommands: ModeCommandAdapter;
   /** §13 authoring service — required: /modes create/activate/rollback. */
   modeAuthoring: ModeAuthoringService;
 };
@@ -70,7 +70,7 @@ export class TelegramOpsAdministrationService {
    * composed from the structured outcome — the surface owns no mode logic.
    */
   private async handleModeThroughModeSystem(
-    modeCommands: LegacyModeCommandAdapter,
+    modeCommands: ModeCommandAdapter,
     ctx: Context,
     args: string,
   ): Promise<void> {

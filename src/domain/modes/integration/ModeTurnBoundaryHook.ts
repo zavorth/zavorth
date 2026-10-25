@@ -42,8 +42,8 @@ export class ModeTurnBoundaryHook {
       this.divergence?.add({
         sessionId,
         at: new Date().toISOString(),
-        legacyTier: null,
-        modernTier: null,
+        globalTier: null,
+        composedTier: null,
         source: 'turn-boundary',
         detail: `turn-boundary commit failed: ${detail}`,
       });
