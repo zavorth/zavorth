@@ -5,7 +5,7 @@ import type { ZavorthControlLegacyRouteDeps } from './ZavorthControlLegacyRouteS
 import {
   ExperienceCoreService,
   type ExperienceCoreRuntime,
-} from '../../../../services/experience/ExperienceCoreService.js';
+} from '../../../../domain/surface/experience/ExperienceCoreService.js';
 
 export type ZavorthControlPresentationDepsBridgeInput = {
   host: string;

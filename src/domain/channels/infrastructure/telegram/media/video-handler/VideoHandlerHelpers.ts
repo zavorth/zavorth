@@ -1,17 +1,17 @@
 import type { Context } from 'grammy';
 import type { InlineData } from '../../../../../../../src/providers/ILlmProvider.js';
-import { VideoHandlerContextSupport } from '../../../../../../../src/services/media/video-handler/VideoHandlerContextSupport.js';
-import { VideoHandlerFetchSupport } from '../../../../../../../src/services/media/video-handler/VideoHandlerFetchSupport.js';
-import { VideoHandlerFormatSupport } from '../../../../../../../src/services/media/video-handler/VideoHandlerFormatSupport.js';
-import { VideoHandlerTranscriptSupport } from '../../../../../../../src/services/media/video-handler/VideoHandlerTranscriptSupport.js';
+import { VideoHandlerContextSupport } from '../../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerContextSupport.js';
+import { VideoHandlerFetchSupport } from '../../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerFetchSupport.js';
+import { VideoHandlerFormatSupport } from '../../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerFormatSupport.js';
+import { VideoHandlerTranscriptSupport } from '../../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerTranscriptSupport.js';
 import type {
   DownloadedFile,
   ProcessedVideoContext,
   VideoMetadata,
   YouTubeCaptionTrack,
   YouTubeOEmbedResponse,
-} from '../../../../../../../src/services/media/video-handler/VideoHandlerTypes.js';
-import { VideoHandlerUrlSupport } from '../../../../../../../src/services/media/video-handler/VideoHandlerUrlSupport.js';
+} from '../../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerTypes.js';
+import { VideoHandlerUrlSupport } from '../../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerUrlSupport.js';
 
 export class VideoHandlerHelpers {
   public static ensureDirectory(directoryPath: string): void {

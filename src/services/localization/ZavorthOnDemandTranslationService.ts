@@ -2,8 +2,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import type { GatewayCatalogSection, LocalizationCatalog, SupportedLocale } from './localeContracts.js';
-import { en } from './catalogs/en.js';
-import { legacy_en } from './catalogs/legacy/en.js';
+import { en } from '../../i18n/catalogs/en.js';
+import { legacy_en } from '../../i18n/catalogs/legacy/en.js';
 
 import { logger } from '../../logger.js';
 import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';

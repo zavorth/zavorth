@@ -24,8 +24,8 @@ import {
   flattenSectionLeaves,
   restoreSectionFromLeaves,
 } from './TranslationSectionStore.js';
-import { legacy_en as legacyEn } from './catalogs/legacy/en.js';
-import { ENGLISH_CATALOG } from './catalogs/index.js';
+import { legacy_en as legacyEn } from '../../i18n/catalogs/legacy/en.js';
+import { ENGLISH_CATALOG } from '../../i18n/catalogs/index.js';
 import type { GatewayCatalogSection, LocalizationCatalog } from './localeContracts.js';
 import type { ZavorthLocalizationService } from './ZavorthLocalizationService.js';
 

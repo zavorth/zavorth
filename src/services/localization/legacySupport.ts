@@ -1,9 +1,9 @@
 import { ZavorthLocalizationService } from './ZavorthLocalizationService.js';
-import { BUILTIN_CATALOGS } from './catalogs/index.js';
+import { BUILTIN_CATALOGS } from '../../i18n/catalogs/index.js';
 import {
   LEGACY_CATALOG_EXTENSIONS,
   registerLegacyDynamicCatalogs,
-} from './catalogs/legacy/index.js';
+} from '../../i18n/catalogs/legacy/index.js';
 
 /**
  * Build a localization service that also resolves the migrated legacy surface

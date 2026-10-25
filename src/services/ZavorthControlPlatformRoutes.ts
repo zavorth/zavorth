@@ -108,7 +108,7 @@ export async function handleControlPlatformRoutes(
         coverageCollector: new TranslationCoverageCollector(),
       });
       const catalog = await onDemand.getOrSynthesizeCatalog(locale);
-      const source = catalog === (await import('./localization/catalogs/en.js')).en
+      const source = catalog === (await import('../i18n/catalogs/en.js')).en
         ? 'fallback'
         : 'synthesized';
       deps.writeJson(res, { ok: true, data: { locale, source, catalog } });

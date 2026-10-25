@@ -1,5 +1,5 @@
-type ExperienceCommandResult = import('../../../../services/experience/ExperienceContracts.js').ExperienceCommandResult;
-type ExperienceSnapshot = import('../../../../services/experience/ExperienceContracts.js').ExperienceSnapshot;
+type ExperienceCommandResult = import('../../../../domain/surface/experience/ExperienceContracts.js').ExperienceCommandResult;
+type ExperienceSnapshot = import('../../../../domain/surface/experience/ExperienceContracts.js').ExperienceSnapshot;
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
 
 export const ZAVORTH_SELF_HEALING_UX_CONTRACT_VERSION = 'ZavorthSelfHealingUx/v1' as const;

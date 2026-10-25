@@ -24,7 +24,7 @@ import { asErrorLike } from '../utils/errorLike.js';
 import { TtsBackendRegistry } from '../adapters/speech/tts/TtsBackendRegistry.js';
 import { builtinTtsProviderConfigs } from '../adapters/speech/tts/builtinTtsProviderConfigs.js';
 import { TtsProviderPackLoader } from '../adapters/speech/tts/TtsProviderPackLoader.js';
-import { surfaceSupportsVoice } from './voice/VoiceSurfaceCapabilityRegistry.js';
+import { surfaceSupportsVoice } from '../domain/channels/voice/VoiceSurfaceCapabilityRegistry.js';
 
 /**
  * Dynamic, open-ended identifier for an audio synthesis provider.

@@ -4,9 +4,9 @@ import { loadVoiceYaml } from '../config/voiceGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
 import type { AudioSynthesisOptions } from './AudioSynthesisService.js';
 import { asErrorLike } from '../utils/errorLike.js';
-import { getVoicePreferenceService } from './voice/VoicePreferenceService.js';
-import { resolveVoiceTts, shouldAttemptPreferenceTts } from './voice/VoiceTtsPolicy.js';
-import { recordVoiceMetric } from './voice/VoiceMetricsService.js';
+import { getVoicePreferenceService } from '../domain/channels/voice/VoicePreferenceService.js';
+import { resolveVoiceTts, shouldAttemptPreferenceTts } from '../domain/channels/voice/VoiceTtsPolicy.js';
+import { recordVoiceMetric } from '../domain/channels/voice/VoiceMetricsService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export type EchoOutputStageAudioHandler = {

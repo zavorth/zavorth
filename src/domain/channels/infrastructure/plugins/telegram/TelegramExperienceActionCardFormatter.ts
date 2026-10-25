@@ -2,7 +2,7 @@ import { InlineKeyboard } from 'grammy';
 import type {
   ExperienceActionCard,
   ExperienceSnapshot,
-} from '../../../../../services/experience/ExperienceContracts.js';
+} from '../../../../../domain/surface/experience/ExperienceContracts.js';
 import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
 import {
   defaultTelegramExperienceActionCardRegistry,

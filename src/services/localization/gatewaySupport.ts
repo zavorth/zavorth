@@ -17,7 +17,7 @@ import { TranslationCoverageCollector } from './coverage-metrics.js';
 import {
   GATEWAY_CATALOG_EXTENSIONS,
   GATEWAY_SEED_CATALOGS,
-} from './catalogs/gateway/index.js';
+} from '../../i18n/catalogs/gateway/index.js';
 
 let gatewayAwareService: ZavorthLocalizationService | null = null;
 let onDemandService: ZavorthOnDemandTranslationService | null = null;

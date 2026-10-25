@@ -19,7 +19,7 @@ import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import { WebAppRuntimeDecisionRouteService } from './WebAppRuntimeDecisionRouteService.js';
 import { logger } from '../../../../logger';
 import { asErrorLike } from '../../../../utils/errorLike.js';
-import { ZavorthMediaUnfurlPipeline } from '../../../../services/media/ZavorthMediaUnfurlPipeline.js';
+import { ZavorthMediaUnfurlPipeline } from '../../../../domain/channels/media/infrastructure/ZavorthMediaUnfurlPipeline.js';
 type LooseRecord = Record<string, unknown>;
 type LearningState = LooseRecord & {
   entries: Record<string, LooseRecord>;

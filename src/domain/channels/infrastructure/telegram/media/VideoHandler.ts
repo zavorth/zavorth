@@ -5,22 +5,22 @@ import { Context } from 'grammy';
 import { config, getModelForProvider } from '../../../../../../src/config/index.js';
 import { GEMINI_PROVIDER_ID } from '../../../../../../src/providers/ids.js';
 import { InlineData } from '../../../../../../src/providers/ILlmProvider.js';
-import { AudioChunker } from '../../../../../../src/services/media/AudioChunker.js';
+import { AudioChunker } from '../../../../../../src/domain/channels/media/infrastructure/AudioChunker.js';
 import { GeminiVideoService } from '../../../../../../src/providers/GeminiVideoService.js';
-import { StorageMaintenance } from '../../../../../../src/services/media/StorageMaintenance.js';
-import { YtDlpFallback } from '../../../../../../src/services/media/YtDlpFallback.js';
+import { StorageMaintenance } from '../../../../../../src/domain/channels/media/infrastructure/StorageMaintenance.js';
+import { YtDlpFallback } from '../../../../../../src/domain/channels/media/infrastructure/YtDlpFallback.js';
 import {
   type ProcessedVideoContext,
   type TelegramVideoDescriptor,
   type VideoMetadata,
   type YouTubeCaptionTrack,
-} from '../../../../../../src/services/media/video-handler/VideoHandlerTypes.js';
+} from '../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerTypes.js';
 import {
   MAX_TRANSCRIPTION_BYTES,
   VideoTranscriptionPipeline,
   type MediaTranscriber,
-} from '../../../../../../src/services/media/video-handler/VideoTranscriptionPipeline.js';
-import { VideoYtDlpTranscriptSupport } from '../../../../../../src/services/media/video-handler/VideoYtDlpTranscriptSupport.js';
+} from '../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoTranscriptionPipeline.js';
+import { VideoYtDlpTranscriptSupport } from '../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoYtDlpTranscriptSupport.js';
 
 import { VideoHandlerHelpers } from './video-handler/VideoHandlerHelpers.js';
 import { asErrorLike } from '../../../../../../src/utils/errorLike.js';

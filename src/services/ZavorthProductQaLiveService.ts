@@ -210,13 +210,13 @@ export class ZavorthProductQaLiveService {
         id: 'mutation-approval',
         label: 'Mutation approval and governed action cards',
         status: this.hasAll(['src/ai-gateway/app/api/experience/approvals/[id]/decision/route.ts'])
-          && this.hasAny(['src/services/experience/ActionCardService.ts', 'src/services/ActionCardService.ts']) ? 'dry-run-certified'
+          && this.hasAny(['src/domain/surface/experience/ActionCardService.ts', 'src/services/ActionCardService.ts']) ? 'dry-run-certified'
           : 'blocked',
         mode: 'hybrid',
         liveProof: 'optional',
         evidence: [
           evidence(this.has('src/ai-gateway/app/api/experience/approvals/[id]/decision/route.ts'), 'Experience approval decision API present'),
-          evidence(this.hasAny(['src/services/experience/ActionCardService.ts', 'src/services/ActionCardService.ts']), 'Action cards service present'),
+          evidence(this.hasAny(['src/domain/surface/experience/ActionCardService.ts', 'src/services/ActionCardService.ts']), 'Action cards service present'),
         ],
         commands: [
           'zavorth approve',

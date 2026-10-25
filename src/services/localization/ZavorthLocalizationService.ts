@@ -6,7 +6,7 @@ import {
   type SupportedLocale,
   type LocalizationCatalog,
 } from './localeContracts.js';
-import { BUILTIN_CATALOGS, ENGLISH_CATALOG } from './catalogs/index.js';
+import { BUILTIN_CATALOGS, ENGLISH_CATALOG } from '../../i18n/catalogs/index.js';
 
 export interface LocalizationOptions {
   locale?: SupportedLocale;
