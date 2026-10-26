@@ -14,7 +14,7 @@ import { LocalMemoryBackend } from '../domain/memory/infrastructure/persistence/
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { registerSurfaceRuntimeFactories } from './surfaceRuntimeFactories.js';
-import { resolveCanonicalActorUserId } from '../identity/CanonicalActorResolver.js';
+import { resolveCanonicalActorUserId } from '../domain/actors/CanonicalActorResolver.js';
 import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
 import type { IBotGateway, ISurfaceGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import { logger } from '../logger.js';

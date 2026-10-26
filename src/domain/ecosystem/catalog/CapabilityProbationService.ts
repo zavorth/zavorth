@@ -6,7 +6,7 @@ import type {
   CapabilityEffect,
   CapabilityTier,
   ZavorthCatalogEntry,
-} from '../../catalog/ZavorthCatalogManifestContract.js';
+} from '../../../contracts/catalog/ZavorthCatalogManifestContract.js';
 
 export interface ObservedAction {
   readonly type: BlastRadiusPermission;

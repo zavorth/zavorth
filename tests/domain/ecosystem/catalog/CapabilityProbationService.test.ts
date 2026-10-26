@@ -3,9 +3,9 @@ import path from 'node:path';
 import {
   CapabilityProbationService,
   type ObservedMutation,
-} from '../../src/services/catalog/CapabilityProbationService.js';
-import type { ZavorthCatalogEntry } from '../../src/catalog/ZavorthCatalogManifestContract.js';
-import { computeContentHash } from '../../src/catalog/ZavorthCatalogManifestContract.js';
+} from '../../../../src/domain/ecosystem/catalog/CapabilityProbationService.js';
+import type { ZavorthCatalogEntry } from '../../../../src/contracts/catalog/ZavorthCatalogManifestContract.js';
+import { computeContentHash } from '../../../../src/contracts/catalog/ZavorthCatalogManifestContract.js';
 
 describe('CapabilityProbationService', () => {
   const dummyHash = computeContentHash('code');

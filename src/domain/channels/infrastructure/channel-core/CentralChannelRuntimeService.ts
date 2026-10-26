@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { resolveCanonicalActorUserId } from '../../../../identity/CanonicalActorResolver.js';
+import { resolveCanonicalActorUserId } from '../../../actors/CanonicalActorResolver.js';
 import { ChannelSessionQueueService } from './ChannelSessionQueueService.js';
 import {
   createSurfaceResponse,
@@ -22,9 +22,9 @@ import type {
   ApprovalResolutionResult,
 } from './CentralChannelRuntimeContract.js';
 import { redactStructuredAuth } from './CentralChannelRuntimeContract.js';
-import type { PersonaRegistryService } from '../../../../runtime/agent/roster/PersonaRegistryService.js';
-import type { PersonaTaskRunner } from '../../../../runtime/agent/roster/PersonaTaskRunnerContract.js';
-import { PersonaPipelineExecutor } from '../../../../runtime/agent/roster/PersonaPipelineExecutor.js';
+import type { PersonaRegistryService } from '../../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import type { PersonaTaskRunner } from '../../../execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
+import { PersonaPipelineExecutor } from '../../../execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
 import { ChannelWakeOnDemandService } from './ChannelWakeOnDemandService.js';
 import {
   getDefaultInterruptSteeringController,

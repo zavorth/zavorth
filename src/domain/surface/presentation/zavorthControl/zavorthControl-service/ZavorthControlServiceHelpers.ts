@@ -2,7 +2,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { config } from './ZavorthControlServiceDependencies.js';
-import { resolveCanonicalActorUserId } from '../../../../../identity/CanonicalActorResolver.js';
+import { resolveCanonicalActorUserId } from '../../../../actors/CanonicalActorResolver.js';
 import {
   ProductObservabilityService,
   OperationsReportService,
@@ -15,7 +15,7 @@ import {
 } from './ZavorthControlServiceDependencies.js';
 
 const assetRoot = path.resolve('C:/DEV WORKSPACE/Projetos/Zavorth', 'assets', 'zavorth-control');
-import { ZavorthControlOperationsRouteService, type ZavorthControlOperationsRouteDeps } from '../ZavorthControlOperationsRouteService.js';
+import { ZavorthControlOperationsRouteService, type ZavorthControlOperationsRouteDeps } from '../../../../gateway/application/ZavorthControlOperationsRouteService.js';
 import type { ZavorthControlPresentationDepsBridgeSource } from '../ZavorthControlPresentationDepsBridgeService.js';
 import { ZavorthControlPresentationDepsBridgeService } from '../ZavorthControlPresentationDepsBridgeService.js';
 import type { ZavorthControlOperationsDepsBridgeSource } from '../ZavorthControlOperationsDepsBridgeService.js';
@@ -23,8 +23,8 @@ import { ZavorthControlOperationsDepsBridgeService } from '../ZavorthControlOper
 import type { WebAppOperationsDepsBridgeSource } from '../../../../../services/WebAppOperationsDepsBridgeService.js';
 import type { SharedSurfaceRuntime } from '../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { WebAppOperationsDepsBridgeService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthControlCoreRouteService } from '../ZavorthControlCoreRouteService.js';
-import { ZavorthControlLegacyRouteService } from '../ZavorthControlLegacyRouteService.js';
+import { ZavorthControlCoreRouteService } from '../../../../gateway/application/ZavorthControlCoreRouteService.js';
+import { ZavorthControlLegacyRouteService } from '../../../../gateway/application/ZavorthControlLegacyRouteService.js';
 import { ZavorthControlHttpSupportService } from '../ZavorthControlHttpSupportService.js';
 import { ZavorthControlClassicAccessService } from '../ZavorthControlClassicAccessService.js';
 import { ZavorthControlClassicAssetService } from '../ZavorthControlClassicAssetService.js';
@@ -65,7 +65,7 @@ import { buildRuntimeChannelAdapters as buildChannelRuntimeAdapters } from '../.
 import type { TaskManager } from '../../../../../domain/execution/orchestrator/TaskManager.js';
 import type { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService.js';
 import type { LiveChannelGatewayContract } from '../../../../../contracts/core/PlatformContract.js';
-import type { ZavorthControlEchoRouteService, ZavorthControlEchoRouteDeps } from '../ZavorthControlToolRuntimeRouteService.js';
+import type { ZavorthControlEchoRouteService, ZavorthControlEchoRouteDeps } from '../../../../execution/application/ZavorthControlToolRuntimeRouteService.js';
 
 type RuntimeAwareChannelGateway = LiveChannelGatewayContract;
 export interface ZavorthControlFacadeCompat {

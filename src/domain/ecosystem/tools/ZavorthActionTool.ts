@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILan
 import {
   type ZavorthActionOperation,
   ZavorthActionGateway,
-} from '@zavorth/runtime/actions/index.js';
+} from '../../execution/infrastructure/actions/ZavorthActionGateway.js';
 import type { GoalLoopLlmRuntime } from '../../../../src/domain/execution/application/services/GoalLoopService.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 

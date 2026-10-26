@@ -3,9 +3,9 @@ import {
   PantheonFederationService,
   verifyCryptographicSignature,
   type FederationSource,
-} from '../../src/services/catalog/PantheonFederationService.js';
-import type { ZavorthCatalogEntry } from '../../src/catalog/ZavorthCatalogManifestContract.js';
-import { computeContentHash } from '../../src/catalog/ZavorthCatalogManifestContract.js';
+} from '../../../../src/domain/ecosystem/catalog/PantheonFederationService.js';
+import type { ZavorthCatalogEntry } from '../../../../src/contracts/catalog/ZavorthCatalogManifestContract.js';
+import { computeContentHash } from '../../../../src/contracts/catalog/ZavorthCatalogManifestContract.js';
 
 describe('PantheonFederationService', () => {
   const content = 'export const tool = { name: "database_migrator" };';

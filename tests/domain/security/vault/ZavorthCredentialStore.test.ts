@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthCredentialStore, type AuthProfile } from '../../src/auth/ZavorthCredentialStore';
+import { ZavorthCredentialStore, type AuthProfile } from '../../../../src/domain/security/vault/ZavorthCredentialStore';
 
 describe('ZavorthCredentialStore', () => {
   const profile: AuthProfile = {

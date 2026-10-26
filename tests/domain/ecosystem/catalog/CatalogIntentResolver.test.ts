@@ -1,8 +1,8 @@
 import {
   CatalogIntentResolver,
-} from '../../src/services/catalog/CatalogIntentResolver.js';
-import type { ZavorthCatalogEntry } from '../../src/catalog/ZavorthCatalogManifestContract.js';
-import { computeContentHash } from '../../src/catalog/ZavorthCatalogManifestContract.js';
+} from '../../../../src/domain/ecosystem/catalog/CatalogIntentResolver.js';
+import type { ZavorthCatalogEntry } from '../../../../src/contracts/catalog/ZavorthCatalogManifestContract.js';
+import { computeContentHash } from '../../../../src/contracts/catalog/ZavorthCatalogManifestContract.js';
 
 describe('CatalogIntentResolver', () => {
   const dummyHash = computeContentHash('sample');

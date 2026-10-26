@@ -2,7 +2,7 @@ import {
   IdentityGraphProfileService,
   type ProfileDecisionNode,
   type PersonaPackage,
-} from '../../src/services/catalog/IdentityGraphProfileService.js';
+} from '../../../../src/domain/ecosystem/catalog/IdentityGraphProfileService.js';
 
 describe('IdentityGraphProfileService', () => {
   it('manages decision nodes, increments version, and generates override receipt on origin change', () => {

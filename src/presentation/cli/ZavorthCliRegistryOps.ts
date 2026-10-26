@@ -188,7 +188,7 @@ import { ZavorthSandboxControlPlaneService } from '../../services/ZavorthSandbox
 import {
   buildCliOperationsCockpitSnapshot,
   formatCliOperationsCockpitSnapshot,
-} from './ZavorthCliOperationsCockpit.js';
+} from './ZavorthCliOperationsDashboard.js';
 
 import {
   formatRunObservatorySnapshot,

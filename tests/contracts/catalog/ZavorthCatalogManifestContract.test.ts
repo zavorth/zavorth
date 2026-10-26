@@ -2,7 +2,7 @@ import {
   normalizeCatalogEntry,
   computeContentHash,
   CatalogManifestPolicyError,
-} from '../../src/catalog/ZavorthCatalogManifestContract.js';
+} from '../../../src/contracts/catalog/ZavorthCatalogManifestContract.js';
 
 describe('ZavorthCatalogManifestContract', () => {
   const validHash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';

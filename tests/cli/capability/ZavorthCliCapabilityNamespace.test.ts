@@ -1,16 +1,16 @@
 import {
   handleZavorthCliCapabilityCommand,
   resetSharedTelemetryAuditor,
-} from '../../../src/cli/capability/ZavorthCliCapabilityNamespace.js';
-import { executeZavorthCliCommand } from '../../../src/cli/ZavorthCliRegistry.js';
-import { PantheonTelemetryAuditor } from '../../../src/services/catalog/PantheonTelemetryAuditor.js';
+} from '../../../src/presentation/cli/capability/ZavorthCliCapabilityNamespace.js';
+import { executeZavorthCliCommand } from '../../../src/presentation/cli/ZavorthCliRegistry.js';
+import { PantheonTelemetryAuditor } from '../../../src/domain/ecosystem/catalog/PantheonTelemetryAuditor.js';
 import type {
   CliWriter,
   ZavorthCliFlags,
   ZavorthCliRuntime,
-} from '../../../src/cli/ZavorthCliContract.js';
-import type { ZavorthCatalogEntry } from '../../../src/catalog/ZavorthCatalogManifestContract.js';
-import { computeContentHash } from '../../../src/catalog/ZavorthCatalogManifestContract.js';
+} from '../../../src/presentation/cli/ZavorthCliContract.js';
+import type { ZavorthCatalogEntry } from '../../../src/contracts/catalog/ZavorthCatalogManifestContract.js';
+import { computeContentHash } from '../../../src/contracts/catalog/ZavorthCatalogManifestContract.js';
 
 describe('ZavorthCliCapabilityNamespace', () => {
   let lines: string[];

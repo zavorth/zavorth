@@ -1,4 +1,4 @@
-import { resolveCanonicalActorUserId } from "../../../../../identity/CanonicalActorResolver.js";
+import { resolveCanonicalActorUserId } from "../../../../actors/CanonicalActorResolver.js";
 import { SupervisedRuntimeService } from "../../../../../services/SupervisedRuntimeService.js";
 import { AutoRepairService } from "../../../../../services/AutoRepairService.js";
 import { ZavorthBridgePreferenceStore } from "../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js";

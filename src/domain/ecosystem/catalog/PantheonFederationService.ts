@@ -4,11 +4,11 @@ import { createHmac, createPublicKey, timingSafeEqual, verify as cryptoVerify } 
 import type {
   CapabilityLane,
   ZavorthCatalogEntry,
-} from '../../catalog/ZavorthCatalogManifestContract.js';
+} from '../../../contracts/catalog/ZavorthCatalogManifestContract.js';
 import {
   computeContentHash,
   normalizeCatalogEntry,
-} from '../../catalog/ZavorthCatalogManifestContract.js';
+} from '../../../contracts/catalog/ZavorthCatalogManifestContract.js';
 
 export type FederationSourceType = 'bundled' | 'local' | 'lan_peer' | 'org' | 'public_federated';
 

@@ -1,8 +1,8 @@
 import {
   PantheonTelemetryAuditor,
-} from '../../src/services/catalog/PantheonTelemetryAuditor.js';
-import type { ZavorthCatalogEntry } from '../../src/catalog/ZavorthCatalogManifestContract.js';
-import { computeContentHash } from '../../src/catalog/ZavorthCatalogManifestContract.js';
+} from '../../../../src/domain/ecosystem/catalog/PantheonTelemetryAuditor.js';
+import type { ZavorthCatalogEntry } from '../../../../src/contracts/catalog/ZavorthCatalogManifestContract.js';
+import { computeContentHash } from '../../../../src/contracts/catalog/ZavorthCatalogManifestContract.js';
 
 describe('PantheonTelemetryAuditor', () => {
   const dummyHash = computeContentHash('code');

@@ -1,5 +1,5 @@
-import { resolveCanonicalActorUserId, type ActorResolutionContext } from '../../src/identity/CanonicalActorResolver.js';
-import { config } from '../../src/config/index.js';
+import { resolveCanonicalActorUserId, type ActorResolutionContext } from '../../../src/domain/actors/CanonicalActorResolver.js';
+import { config } from '../../../src/config/index.js';
 
 describe('CanonicalActorResolver', () => {
   const originalAllowed = config.allowedUserIds;

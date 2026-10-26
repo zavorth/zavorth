@@ -3,7 +3,7 @@ import * as http from 'http';
 import { config } from '../config/index.js';
 import { SnippetService } from './SnippetService.js';
 import { asErrorLike } from '../utils/errorLike.js';
-import { resolveCanonicalActorUserId } from '../identity/CanonicalActorResolver.js';
+import { resolveCanonicalActorUserId } from '../domain/actors/CanonicalActorResolver.js';
 
 type WriteHtml = (res: http.ServerResponse, body: string, statusCode?: number) => void;
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
@@ -302,7 +302,7 @@ export class ZavorthControlLegacyRouteService {
     if (pathname === '/api/bridge/schema' && req.method === 'GET') {
       try {
         // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const schema = require('../contracts/BridgeProtocolSchema.js');
+        const schema = require('../contracts/core/BridgeProtocolSchema.js');
         deps.writeJson(
           res,
           {

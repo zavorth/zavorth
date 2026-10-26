@@ -1,5 +1,5 @@
 import { config } from './ZavorthControlServiceDependencies.js';
-import { resolveCanonicalActorUserId } from '../../../../../identity/CanonicalActorResolver.js';
+import { resolveCanonicalActorUserId } from '../../../../actors/CanonicalActorResolver.js';
 import {
   RuntimeAccessManifestService,
   SessionContinuityService,
@@ -76,16 +76,16 @@ import type {
   ZavorthGatewayService,
   ZavorthHookPlaneService,
 } from './ZavorthControlServiceDependencies.js';
-import { ZavorthControlAuthService } from '../ZavorthControlAuthService.js';
+import { ZavorthControlAuthService } from '../../../../security/application/ZavorthControlAuthService.js';
 import { ZavorthControlClassicAccessService } from '../ZavorthControlClassicAccessService.js';
 import { ZavorthControlClassicAssetService } from '../ZavorthControlClassicAssetService.js';
-import { ZavorthControlCoreRouteService } from '../ZavorthControlCoreRouteService.js';
-import { ZavorthControlSchedulerRoutes } from '../ZavorthControlSchedulerRoutes.js';
+import { ZavorthControlCoreRouteService } from '../../../../gateway/application/ZavorthControlCoreRouteService.js';
+import { ZavorthControlSchedulerRoutes } from '../../../../gateway/application/ZavorthControlSchedulerRoutes.js';
 import { TrustedDeviceAccessService } from '../../../../../services/TrustedDeviceAccessService.js';
 import { ZavorthControlHttpSupportService } from '../ZavorthControlHttpSupportService.js';
-import { ZavorthControlLegacyRouteService } from '../ZavorthControlLegacyRouteService.js';
-import { ZavorthControlOperationsRouteService } from '../ZavorthControlOperationsRouteService.js';
-import { ZavorthControlEchoRouteService } from '../ZavorthControlToolRuntimeRouteService.js';
+import { ZavorthControlLegacyRouteService } from '../../../../gateway/application/ZavorthControlLegacyRouteService.js';
+import { ZavorthControlOperationsRouteService } from '../../../../gateway/application/ZavorthControlOperationsRouteService.js';
+import { ZavorthControlEchoRouteService } from '../../../../execution/application/ZavorthControlToolRuntimeRouteService.js';
 import { ZavorthControlOperationalSnapshotService } from '../ZavorthControlOperationalSnapshotService.js';
 import { ZavorthControlOperationsOverviewReaderBridgeService } from '../ZavorthControlOperationsOverviewReaderBridgeService.js';
 import { ZavorthControlOperationsOverviewSnapshotService } from '../ZavorthControlOperationsOverviewSnapshotService.js';

@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import vm from 'node:vm';
-import type { ZavorthCatalogEntry } from '../../catalog/ZavorthCatalogManifestContract.js';
-import { computeContentHash } from '../../catalog/ZavorthCatalogManifestContract.js';
-import { LocalEmbeddingService } from '../../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
+import type { ZavorthCatalogEntry } from '../../../contracts/catalog/ZavorthCatalogManifestContract.js';
+import { computeContentHash } from '../../../contracts/catalog/ZavorthCatalogManifestContract.js';
+import { LocalEmbeddingService } from '../../memory/infrastructure/embeddings/LocalEmbeddingService.js';
 
 export interface IntentPrimitive {
   readonly rawIntent: string;
@@ -315,7 +315,10 @@ export class CatalogIntentResolver {
       }
 
       const coverage = queryTokensRaw.length > 0 ? matchedTokens.length / queryTokensRaw.length : 0;
-      const blendedScore = Math.min(1.0, 0.6 * semanticScore + 0.4 * coverage);
+      const hasSemanticVectors = Boolean(queryVector && capVector);
+      const blendedScore = hasSemanticVectors
+        ? Math.min(1.0, 0.6 * semanticScore + 0.4 * coverage)
+        : coverage;
       const finalScore = Math.min(1.0, blendedScore * repMultiplier);
 
       const matchedParts: string[] = [];
