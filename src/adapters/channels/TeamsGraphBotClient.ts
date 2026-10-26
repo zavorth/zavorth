@@ -1,4 +1,4 @@
-import { config } from '../../config/index.js';export type TeamsGraphBotClientConfig = {
+import { config } from '../../shared/config/index.js';export type TeamsGraphBotClientConfig = {
   tenantId: string;
   appId: string;
   appSecret: string;

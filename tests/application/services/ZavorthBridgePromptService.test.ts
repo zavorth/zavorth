@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ZavorthBridgePromptService } from '../../../src/application/services/ZavorthBridgePromptService.js';
-import { config } from '../../../src/config/index.js';
+import { config } from '../../../src/shared/config/index.js';
 import type {
   ZavorthBridgePromptStartResult,
 } from '../../../src/application/services/ZavorthBridgePromptService.js';

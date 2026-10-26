@@ -7,7 +7,7 @@ import { HostPowerModeService } from '../../../src/application/services/HostPowe
 import { HostCommandApprovalService } from '../../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService';;
 import { HostCommandPayloadCache } from '../../../src/application/services/HostCommandPayloadCache.js';
 import { ZavorthControlCoreRouteService } from '../../../src/domain/gateway/application/ZavorthControlCoreRouteService.js';
-import { config } from '../../../src/config/index.js';
+import { config } from '../../../src/shared/config/index.js';
 
 describe('HostCommandApproval Integration Tests', () => {
   let tempDir: string;

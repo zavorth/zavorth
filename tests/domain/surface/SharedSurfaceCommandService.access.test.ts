@@ -1,6 +1,6 @@
 import { SharedSurfaceCommandService } from '../../../src/domain/workspace/application/SharedSurfaceCommandService.js';
 import { DiscordSurfacePolicyService } from '../../../src/domain/channels/application/DiscordSurfacePolicyService.js';
-import { config } from '../../../src/config/index';
+import { config } from '../../../src/shared/config/index';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

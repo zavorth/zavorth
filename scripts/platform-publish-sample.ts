@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import path from 'path';
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 import {
   ZavorthPackagePublisher,
   type PublishResult,

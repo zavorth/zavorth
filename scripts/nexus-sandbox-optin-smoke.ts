@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 import { SandboxExecutionService } from '../src/domain/execution/application/SandboxExecutionService.js';
 import { WasmSandboxCapabilityService } from '../src/domain/ecosystem/application/WasmSandboxCapabilityService.js';
 import { DockerSandboxRuntime } from '../src/domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';

@@ -17,7 +17,7 @@ import type { AgentRunRuntimeEventBus } from '../domain/execution/infrastructure
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { wireSelfConfigToolRuntime } from './selfConfigWiring.js';
-import { config as runtimeConfig } from '../config/index.js';
+import { config as runtimeConfig } from '../shared/config/index.js';
 
 export interface CoreEnvironmentToolsOptions {
   streamingService?: ChatWidgetStreamingService;

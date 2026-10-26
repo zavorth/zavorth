@@ -16,7 +16,7 @@ import {
   formatZavorthOnboardBanner,
   formatZavorthOnboardNonInteractiveHint,
 } from '../../src/presentation/cli/ZavorthCliOnboardRenderer';
-import { config } from '../../src/config/index';
+import { config } from '../../src/shared/config/index';
 
 import { formatCliChatHelp } from '../../src/presentation/cli/ZavorthCliChatHelp';
 import { formatCliChatAssistantMessage } from '../../src/presentation/cli/ZavorthCliChatRenderers';

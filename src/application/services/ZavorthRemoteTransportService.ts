@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { buildCapabilityManifests } from '../../domain/ecosystem/capability-lifecycle/CapabilityLifecycleManifests.js';
 import type { ZavorthProfile } from '../../shared/config/configHelpers.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';

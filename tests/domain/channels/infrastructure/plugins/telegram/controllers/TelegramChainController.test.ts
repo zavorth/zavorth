@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../../../../../../src/config/index';
+import { config } from '../../../../../../../src/shared/config/index';
 import { Database } from '../../../../../../../src/shared/infrastructure/storage/Database';
 import { MemoryService } from '../../../../../../../src/domain/memory/infrastructure/persistence/MemoryService';
 import { SnippetService } from '../../../../../../../src/application/services/SnippetService.js';

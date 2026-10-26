@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
 
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 
 export type DistributedRelayConnectionConfig = {
   readonly endpointUrl: string;

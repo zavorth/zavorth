@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { UserModelFactStore } from '../domain/memory/user-model/UserModelFactStore.js';
 import { UserModelMnemosProceduralBridgeService } from '../domain/memory/user-model/UserModelMnemosProceduralBridgeService.js';
-import { config as runtimeConfig } from '../config/index.js';
+import { config as runtimeConfig } from '../shared/config/index.js';
 import { registerCoreWorkspaceTools } from './bootstrapToolRuntime.Core.Workspace.js';
 import { registerCoreEnvironmentTools, type CoreEnvironmentToolsOptions } from './bootstrapToolRuntime.Core.Environment.js';
 import { registerCoreRecallTools } from './bootstrapToolRuntime.Core.Recall.js';

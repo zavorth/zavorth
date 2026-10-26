@@ -14,7 +14,7 @@ import { PluginOsObservabilityService } from '../domain/ecosystem/application/Pl
 import { PluginOsRuntimeWatchService } from '../domain/ecosystem/application/PluginOsRuntimeWatchService.js';
 import { PluginOsTelemetryService } from '../domain/ecosystem/application/PluginOsTelemetryService.js';
 import * as bridge from '../domain/ecosystem/application/SkillToolRegistryBridge.js';
-import { config as runtimeConfig } from '../config/index.js';
+import { config as runtimeConfig } from '../shared/config/index.js';
 import { KanbanSQLiteDispatcherService } from '../domain/workspace/KanbanSQLiteDispatcherService.js';
 
 export function createKanbanDispatcherService(): KanbanSQLiteDispatcherService {

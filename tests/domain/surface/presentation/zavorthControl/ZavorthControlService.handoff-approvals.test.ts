@@ -1,7 +1,7 @@
 ﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../../../../src/config/index.js';
+import { config } from '../../../../../src/shared/config/index.js';
 import { CanonicalSkillLoader } from '../../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { ZavorthControlService } from '../../../../../src/application/services/ZavorthControlService.js';
 import { RuntimeInstallJourneyService } from '../../../../../src/domain/channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';

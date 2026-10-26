@@ -9,7 +9,7 @@ import { ProjectProcessSupervisor } from '../../domain/workspace/project/Project
 import type { ResolvedProjectManifest } from '../../domain/workspace/project/ProjectManifestContract.js';
 import { DeveloperWorkspaceSurfaceService } from '../../domain/surface/application/developer-workspace/DeveloperWorkspaceSurfaceService.js';
 
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 type WorkspaceCliAction =

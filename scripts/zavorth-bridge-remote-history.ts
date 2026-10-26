@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 import { ZavorthBridgeRemoteDoctorHistoryService } from '../src/application/services/ZavorthBridgeRemoteDoctorHistoryService.js';
 
 function parseLimit(argv: string[]): number {

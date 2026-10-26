@@ -3,7 +3,7 @@ import { ChannelLiveTransportRegistry } from '../../../../../src/domain/channels
 import { GatewayEventBus } from '../../../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ChannelPolicyManager } from '../../../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
 import type { WebhookGateway } from '../../../../../src/infrastructure/gateway/src/gateways/WebhookGateway';
-import { config } from '../../../../../src/config/index';
+import { config } from '../../../../../src/shared/config/index';
 import path from 'node:path';
 import os from 'node:os';
 

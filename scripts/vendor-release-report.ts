@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 import { VendorReleaseReportService } from '../src/domain/governance/infrastructure/release/VendorReleaseReportService.js';
 
 async function main(): Promise<void> {

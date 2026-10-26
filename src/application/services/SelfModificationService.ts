@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createTwoFilesPatch, diffLines } from 'diff';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { ChatMessage, ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { ModificationResult, SafeModificationService } from './SafeModificationService.js';

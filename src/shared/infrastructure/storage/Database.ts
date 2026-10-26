@@ -3,7 +3,7 @@ import DatabaseLib, { Database as SQLiteDatabase } from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'node:crypto';
-import { config } from '../../../config/index.js';
+import { config } from '../../config/index.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 function getErrorMessage(error: unknown): string {

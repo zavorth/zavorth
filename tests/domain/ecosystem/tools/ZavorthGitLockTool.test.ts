@@ -6,7 +6,7 @@ import { CreateFileTool } from '../../../../src/domain/ecosystem/tools/CreateFil
 import { WorkspaceWriteTool } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceWriteTool.js';
 import { WorkspaceEditTool } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceEditTool.js';
 import { Database } from '../../../../src/shared/infrastructure/storage/Database.js';
-import { config } from '../../../../src/config/index.js';
+import { config } from '../../../../src/shared/config/index.js';
 import { executionContextScope } from '../../../../src/domain/execution/infrastructure/context/ExecutionContextScope.js';
 
 

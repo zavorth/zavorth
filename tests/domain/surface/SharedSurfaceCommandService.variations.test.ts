@@ -1,6 +1,6 @@
 import { SharedSurfaceCommandService } from '../../../src/domain/workspace/application/SharedSurfaceCommandService.js';
 import { ZavorthSmartCommandSurfaceService } from '../../../src/domain/surface/application/ZavorthSmartCommandSurfaceService.js';
-import { config } from '../../../src/config/index';
+import { config } from '../../../src/shared/config/index';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

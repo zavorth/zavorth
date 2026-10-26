@@ -1,5 +1,5 @@
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
-import { config as runtimeConfig } from '../config/index.js';
+import { config as runtimeConfig } from '../shared/config/index.js';
 import { AutoSkillCreatorTool } from '../domain/ecosystem/tools/AutoSkillCreatorTool.js';
 import { UseLearnedSkillTool } from '../domain/ecosystem/tools/UseLearnedSkillTool.js';
 import { SkillFeedbackCollectorTool } from '../domain/ecosystem/tools/SkillFeedbackCollectorTool.js';

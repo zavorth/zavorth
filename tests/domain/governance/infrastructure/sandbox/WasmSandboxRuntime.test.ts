@@ -1,4 +1,4 @@
-﻿import { config } from '../../../../../src/config/index';
+﻿import { config } from '../../../../../src/shared/config/index';
 import { WasmSandboxRuntime } from '../../../../../src/domain/governance/infrastructure/sandbox/WasmSandboxRuntime';
 
 type AnyAsPartial = {

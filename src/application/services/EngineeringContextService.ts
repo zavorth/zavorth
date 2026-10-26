@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import type { EngineeringContextSnapshot } from '../../contracts/core/EngineeringCoreContract.js';
 import type { McpRuntimeService } from '../../domain/ecosystem/mcp/McpRuntimeService.js';
 import { AutoRepairIncidentMemoryService } from '../../domain/memory/application/AutoRepairIncidentMemoryService.js';

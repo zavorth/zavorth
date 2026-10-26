@@ -7,7 +7,7 @@ import { SignalGateway } from '../../../../../src/domain/channels/infrastructure
 import { TeamsGateway } from '../../../../../src/domain/channels/infrastructure/plugins/teams/TeamsGateway';
 import { MatrixGateway } from '../../../../../src/domain/channels/infrastructure/plugins/simple/MatrixGateway';
 import { applyLiveGatewayWebhookCompat } from '../../../../../src/infrastructure/gateway/src/gateways/liveGatewayWebhookCompat';
-import { config } from '../../../../../src/config/index';
+import { config } from '../../../../../src/shared/config/index';
 import path from 'node:path';
 import os from 'node:os';
 

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import yaml from 'js-yaml';
-import { config } from '../../src/config/index.js';
+import { config } from '../../src/shared/config/index.js';
 
 export type ProductionValidationCheck = {
   id: string;

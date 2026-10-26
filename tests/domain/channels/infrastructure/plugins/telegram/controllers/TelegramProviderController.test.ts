@@ -1,5 +1,5 @@
 import { TelegramProviderController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramProviderController';
-import { config } from '../../../../../../../src/config/index';
+import { config } from '../../../../../../../src/shared/config/index';
 import { ProviderFactory } from '../../../../../../../src/domain/providers/infrastructure/adapters/ProviderFactory';
 
 describe('TelegramProviderController', () => {

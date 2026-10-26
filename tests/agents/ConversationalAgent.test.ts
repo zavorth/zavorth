@@ -1,5 +1,5 @@
 import { ConversationalAgent } from '../../src/domain/execution/agents/ConversationalAgent';
-import { config } from '../../src/config/index';
+import { config } from '../../src/shared/config/index';
 import { STRUCTURED_AGENT_RUN_ACTION_TYPE } from '../../src/contracts/runtime/StructuredAgentRunContract';
 
 type AnyAsPartial = {

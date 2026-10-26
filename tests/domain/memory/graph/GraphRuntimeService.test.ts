@@ -1,4 +1,4 @@
-import { config } from '../../../../src/config/index.js';
+import { config } from '../../../../src/shared/config/index.js';
 import { GraphRuntimeService } from '../../../../src/domain/memory/graph/GraphRuntimeService';
 import type { ToolRuntimeLike } from '../../../../src/domain/memory/graph/GraphRuntimeService';
 import type { ChatMessage } from '../../../../src/contracts/runtime/ExecutionEngineContract.js';

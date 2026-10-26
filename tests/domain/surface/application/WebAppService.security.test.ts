@@ -1,4 +1,4 @@
-import { config } from '../../../../src/config/index.js';
+import { config } from '../../../../src/shared/config/index.js';
 import { ZavorthControlAuthService } from '../../../../src/domain/security/application/ZavorthControlAuthService.js';
 import { WebAppService } from '../../../../src/domain/surface/application/WebAppService.js';
 import { WebAppSecurityService } from '../../../../src/domain/security/application/WebAppSecurityService.js';

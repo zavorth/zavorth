@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
 import { PublicApiRouter } from '../../../src/api/public/PublicApiRouter.js';
-import { config } from '../../../src/config/index.js';
+import { config } from '../../../src/shared/config/index.js';
 import { generateZavorthControlToken } from '../../../src/application/services/ZavorthControlTokenService.js';
 
 type AnyAsPartial = {

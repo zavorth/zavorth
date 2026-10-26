@@ -656,7 +656,8 @@ export function Session() {
       idx === -1
         ? direction === 1
           ? 0
-          : list.length ? 1 : (idx + direction + list.length) % list.length
+          : list.length - 1
+        : (idx + direction + list.length) % list.length
     navigate({ ...fullRoute.data, agentID: list[next].actor_id, fromWorkflowRunID: undefined })
   }
 

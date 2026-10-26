@@ -2,7 +2,7 @@ import { ZavorthMnemosCompilerService } from '../../domain/memory/application/Za
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import {
   ZAVORTH_HANDOFF_ENVELOPE_VERSION,
   ZAVORTH_HANDOFF_ENVELOPE_SECTION_TITLES,

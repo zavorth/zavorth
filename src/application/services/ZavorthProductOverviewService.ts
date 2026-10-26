@@ -1,4 +1,4 @@
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { ZavorthHubControlPlaneService, type ZavorthHubControlPlaneSnapshot } from './ZavorthHubControlPlaneService.js';
 import { ZavorthEcosystemControlPlaneService, type ZavorthEcosystemControlPlaneSnapshot } from '../../domain/ecosystem/application/ZavorthEcosystemControlPlaneService.js';
 import { ZavorthEvalControlPlaneService, type ZavorthEvalControlPlaneSnapshot, type ZavorthEvalRegression, type ZavorthEvalSelfmodBinding } from '../../domain/governance/application/ZavorthEvalControlPlaneService.js';

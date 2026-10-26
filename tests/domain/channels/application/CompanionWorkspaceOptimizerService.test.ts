@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../../src/config/index.js';
+import { config } from '../../../../src/shared/config/index.js';
 import { ZavorthMutationPlaneService } from '../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { CompanionWorkspaceOptimizerService } from '../../../../src/domain/channels/application/CompanionWorkspaceOptimizerService.js';
 

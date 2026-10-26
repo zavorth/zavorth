@@ -1,7 +1,7 @@
 ﻿
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { AIGatewaySidecarService } from '../../domain/gateway/application/AIGatewaySidecarService.js';
 import { ZavorthGatewayLauncherService } from '../../domain/gateway/application/ZavorthGatewayLauncherService.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';

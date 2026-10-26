@@ -1,5 +1,5 @@
 import path from 'path';
-import { config } from '../../../../src/config/index.js';
+import { config } from '../../../../src/shared/config/index.js';
 import { WebRemotePwaRouteService as SatellitePwaRouteService } from '../../../../src/domain/gateway/application/WebRemotePwaRouteService.js';
 import { ZavorthControlService as DashboardService } from '../../../../src/application/services/ZavorthControlService.js';
 

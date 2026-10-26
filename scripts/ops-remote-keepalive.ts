@@ -4,7 +4,7 @@ import { asErrorLike } from '../src/utils/errorLike';
 import { execFileSync, spawn } from 'child_process';
 import * as fs from 'fs';
 import path from 'path';
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 import { NodeRegistryService } from '../src/application/services/NodeRegistryService.js';
 
 type ManagedProcess = {

@@ -1,4 +1,4 @@
-import { config } from '../config/index.js';
+import { config } from '../shared/config/index.js';
 import type { CapabilityLifecycleService } from '../domain/ecosystem/application/CapabilityLifecycleService.js';
 import type { RuntimeArtifactMaintenanceService } from '../domain/workspace/application/RuntimeArtifactMaintenanceService.js';
 import type { RuntimeLogMaintenanceService } from '../domain/infrastructure/application/RuntimeLogMaintenanceService.js';

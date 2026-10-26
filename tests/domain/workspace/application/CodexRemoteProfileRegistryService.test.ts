@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { CodexRemoteProfileRegistryService } from '../../../../src/domain/workspace/application/CodexRemoteProfileRegistryService.js';
-import { config } from '../../../../src/config/index.js';
+import { config } from '../../../../src/shared/config/index.js';
 
 describe('CodexRemoteProfileRegistryService', () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-codex-remote-profiles-'));

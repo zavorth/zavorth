@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'child_process';
 import fs from 'fs';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { sanitizeWindowsEnv } from './HostEnvironment.js';
 import { asErrorLike, errorMessage } from '../../utils/errorLike.js';
 export type ExternalLauncherReloadInput = {

@@ -6,7 +6,7 @@ import { TrustedWorkspaceService } from '../../../../src/domain/security/applica
 import { WorkspaceSessionGrantCache } from '../../../../src/domain/sessions/application/WorkspaceSessionGrantCache.js';
 import { WorkspaceResolver } from '../../../../src/domain/security/WorkspaceResolver';
 import { LogRepository } from '../../../../src/shared/infrastructure/storage/LogRepository';
-import { config } from '../../../../src/config/index';
+import { config } from '../../../../src/shared/config/index';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

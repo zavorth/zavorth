@@ -1,5 +1,5 @@
 import type { Context } from 'grammy';
-import { config } from '../../../../../src/config/index';
+import { config } from '../../../../../src/shared/config/index';
 import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService';
 import { HostIdentityService } from '../../../../../src/application/services/HostIdentityService.js';
 import type { Task, TaskStatus } from '../../../../../src/contracts/core/TaskContract';

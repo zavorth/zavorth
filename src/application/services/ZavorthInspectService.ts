@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config as defaultConfig } from '../../config/index.js';
+import { config as defaultConfig } from '../../shared/config/index.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export type ZavorthInspectStatus = 'ready' | 'attention' | 'offline';

@@ -1,5 +1,5 @@
 
-import { config } from '../../../../src/config/index';
+import { config } from '../../../../src/shared/config/index';
 import {
   SandboxExecutionTool,
   type ContainerRuntimePort,

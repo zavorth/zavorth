@@ -1,4 +1,4 @@
-import { config } from '../../../../src/config/index';
+import { config } from '../../../../src/shared/config/index';
 import { WasmSandboxCapabilityService } from '../../../../src/domain/ecosystem/application/WasmSandboxCapabilityService.js';
 
 type AnyAsPartial = {

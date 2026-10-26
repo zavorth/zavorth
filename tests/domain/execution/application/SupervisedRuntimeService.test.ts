@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../../../src/config/index';
+import { config } from '../../../../src/shared/config/index';
 import { SupervisedRuntimeService } from '../../../../src/domain/execution/application/SupervisedRuntimeService.js';
 
 type AnyAsPartial = {

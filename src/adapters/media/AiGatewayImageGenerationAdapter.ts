@@ -1,5 +1,5 @@
 import { asErrorLike } from '../../utils/errorLike';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 /**
  * Zavorth-native adapter for image generation through AI Gateway.
  * via AI Gateway.

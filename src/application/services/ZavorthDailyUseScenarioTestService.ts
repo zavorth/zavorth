@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { ZavorthEnsembleService, type ZavorthEnsembleTrackedSnapshot } from '../../domain/execution/agents/ZavorthEnsembleService.js';
 import { ZavorthAgentReviewService, type ZavorthAgentReviewSnapshot } from '../../domain/execution/application/ZavorthAgentReviewService.js';
 import { ZavorthProviderModelCatalogService } from '../../domain/providers/application/services/ZavorthProviderModelCatalogService.js';

@@ -1,7 +1,7 @@
 import { buildRuntimeShellHtml } from '../../domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import {
   TENANT_TEAM_OPS_CONTRACTS,
   TENANT_TEAM_OPS_PACKAGE_SCRIPTS,

@@ -1,6 +1,6 @@
 import path from 'path';
 import { DatabaseRestoreJob } from '../ops/backups/DatabaseRestoreJob.js';
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 
 function normalizeCliValue(input: string): string {
   return String(input || '')

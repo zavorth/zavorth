@@ -2,7 +2,7 @@ import path from 'path';
 import fs from 'fs';
 
 import type { ProviderDoctorService } from '../../domain/providers/application/services/ProviderDoctorService.js';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export type FirstBootStatus = 'ready' | 'env_detected' | 'needs_provider' | 'fresh';

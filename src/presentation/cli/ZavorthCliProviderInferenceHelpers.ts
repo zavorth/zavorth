@@ -3,7 +3,7 @@ import {
   idWithTime,
   getEnv
 } from './ZavorthCliSharedHelpers.js';
-import { getModelForProvider } from '../../config/index.js';
+import { getModelForProvider } from '../../shared/config/index.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 

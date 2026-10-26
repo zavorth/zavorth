@@ -1,6 +1,6 @@
 import path from 'path';
 import { DatabaseBackupJob } from '../ops/backups/DatabaseBackupJob.js';
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 
 function parseRetentionDays(argv: string[]): number | null {
   const index = argv.findIndex((entry) => entry === '--prune-days');

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../../../src/config/index.js';
+import { config } from '../../../../src/shared/config/index.js';
 import { ZavorthBridgeMobileAccessService } from '../../../../src/domain/platform-ecosystem/application/ZavorthBridgeMobileAccessService.js';
 import { ZavorthBridgeAccessLeaseService } from '../../../../src/domain/governance/infrastructure/lease/ZavorthBridgeAccessLeaseService';
 import { ZavorthBridgeTunnelBrokerService } from '../../../../src/application/services/ZavorthBridgeTunnelBrokerService.js';

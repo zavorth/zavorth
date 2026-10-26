@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import type { TerminalSidecarSnapshot } from '../../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import type { AIGatewaySidecarSnapshot } from '../../domain/gateway/application/AIGatewaySidecarService.js';
 import type { AIGatewayProxyStatus } from '../../domain/gateway/application/AIGatewayProxyService.js';

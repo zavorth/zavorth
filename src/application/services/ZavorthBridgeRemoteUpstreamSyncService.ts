@@ -2,7 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import { spawnCommand, spawnNativeCommand } from '../../shared/runtime/core/CommandSpawn.js';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { ZavorthBridgeRemoteDoctorService, type ZavorthBridgeRemoteDoctorReport } from './ZavorthBridgeRemoteDoctorService.js';
 import { TerminalSidecarService } from '../../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import { VendorReleaseIndexService } from '../../domain/governance/infrastructure/release/VendorReleaseIndexService.js';

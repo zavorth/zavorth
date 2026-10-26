@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { EventEmitter } from 'events';
-import { config } from '../src/config/index';
+import { config } from '../src/shared/config/index';
 import { ZavorthHost } from '../src/host';
 
 type AnyAsPartial = {

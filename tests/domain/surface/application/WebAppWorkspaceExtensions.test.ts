@@ -1,4 +1,4 @@
-import { config } from '../../../../src/config/index.js';
+import { config } from '../../../../src/shared/config/index.js';
 import { DashboardService } from '../../../../src/domain/surface/application/DashboardService.js';
 import { createTestLogRepo, fetchDashboardJson } from '../../../helpers/dashboardWebTestUtils.js';
 

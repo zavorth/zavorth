@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 import { WorkspaceCommandService } from '../src/domain/workspace/application/WorkspaceCommandService.js';
 import { WorkspaceProfileService } from '../src/domain/workspace/application/WorkspaceProfileService.js';
 

@@ -1,4 +1,4 @@
-import { config } from '../../../../../../src/config/index';
+import { config } from '../../../../../../src/shared/config/index';
 import { AuthGuard } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/AuthGuard';
 
 type AnyAsPartial = {

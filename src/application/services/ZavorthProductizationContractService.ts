@@ -1,4 +1,4 @@
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import type { FirstRunOnboardingContractSnapshot } from '../../contracts/core/FirstRunOnboardingContract.js';
 import type { WebsitePublicContractSnapshot } from '../../contracts/core/WebsitePublicContract.js';
 import type {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'fs';
 import path from 'path';
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 import { McpManagementService } from '../src/domain/ecosystem/mcp/McpManagementService.js';
 import { McpDiscoverySandbox, SafeMcpInstaller } from '../src/domain/ecosystem/mcp/SafeMcpInstaller.js';
 import { McpToolPolicyFileService } from '../src/domain/workspace/application/McpToolPolicyFileService.js';

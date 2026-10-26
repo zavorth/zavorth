@@ -3,7 +3,7 @@ import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { ConversationRecallTool } from '../domain/ecosystem/tools/ConversationRecallTool.js';
 import { KnowledgeRecallTool } from '../domain/ecosystem/tools/KnowledgeRecallTool.js';
 import { RememberFactTool } from '../domain/ecosystem/tools/RememberFactTool.js';
-import { config as runtimeConfig } from '../config/index.js';
+import { config as runtimeConfig } from '../shared/config/index.js';
 
 /**
  * Recall and durable-memory tools. They share a project-root and runtime-dir

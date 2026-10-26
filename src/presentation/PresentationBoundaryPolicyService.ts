@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../config/index.js';
+import { config } from '../shared/config/index.js';
 import {
   PRESENTATION_BOUNDARY_ALLOWED_CHANNELS,
   PRESENTATION_BOUNDARY_FORBIDDEN_PREFIXES,

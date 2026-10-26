@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../../../../src/config/index.js';
+import { config } from '../../../../../src/shared/config/index.js';
 import { Database } from '../../../../../src/shared/infrastructure/storage/Database';
 import { HostCommandApprovalService } from '../../../../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService';
 import { HostCommandPayloadCache } from '../../../../../src/application/services/HostCommandPayloadCache.js';

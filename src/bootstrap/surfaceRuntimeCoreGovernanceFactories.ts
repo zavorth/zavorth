@@ -9,7 +9,7 @@
 
 import { ServiceRegistry, type ServiceFactory } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
-import { config } from '../config/index.js';
+import { config } from '../shared/config/index.js';
 import { DiscordSurfacePolicyService } from '../domain/channels/application/DiscordSurfacePolicyService.js';
 import { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
 import { ZavorthPersistentApprovalPolicyService } from '../domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';

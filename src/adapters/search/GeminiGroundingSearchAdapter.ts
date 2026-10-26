@@ -16,7 +16,7 @@ import { asErrorLike } from '../../utils/errorLike';
  */
 
 import { GoogleGenerativeAI, type Tool as GeminiTool } from '@google/generative-ai';
-import { config, getModelForProvider } from '../../config/index.js';
+import { config, getModelForProvider } from '../../shared/config/index.js';
 import { RotatingKeyClient } from '../../domain/providers/infrastructure/transports/RotatingKeyClient.js';
 import { logger } from '../../logger.js';
 import type {

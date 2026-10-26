@@ -1,5 +1,5 @@
 import { ZavorthBridgeCliAdapter } from '../../src/domain/execution/agents/ZavorthBridgeCliAdapter';
-import { config } from '../../src/config/index.js';
+import { config } from '../../src/shared/config/index.js';
 import type { AgentBridgeManager } from '../../src/domain/execution/orchestrator/AgentBridgeManager';
 import type { ZavorthBridgeCompanionBridge } from '../../src/domain/execution/agents/ZavorthBridgeCompanionBridge';
 import type { ZavorthBridgePreferenceStore } from '../../src/domain/execution/agents/ZavorthBridgePreferenceStore';

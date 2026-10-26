@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { spawnSync } from 'child_process';
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 import { asErrorLike } from '../src/utils/errorLike';
 
 type SmokeStatus = 'PASSED' | 'failed' | 'SKIPPED' | 'WARNING';

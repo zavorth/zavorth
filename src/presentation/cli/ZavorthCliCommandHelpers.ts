@@ -1,4 +1,4 @@
-import { config, getModelForProvider } from '../../config/index.js';
+import { config, getModelForProvider } from '../../shared/config/index.js';
 import { TaskManager } from '../../domain/execution/orchestrator/TaskManager.js';
 import { Database } from '../../shared/infrastructure/storage/Database.js';
 import { LogRepository } from '../../shared/infrastructure/storage/LogRepository.js';

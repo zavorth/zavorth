@@ -1,4 +1,4 @@
-import { config } from '../../../../../src/config/index';
+import { config } from '../../../../../src/shared/config/index';
 import { ProviderControlPlaneService } from '../../../../../src/domain/providers/application/services/ProviderControlPlaneService';
 import { ProviderDoctorService } from '../../../../../src/domain/providers/application/services/ProviderDoctorService';
 

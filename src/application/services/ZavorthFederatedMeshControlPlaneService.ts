@@ -5,7 +5,7 @@ import {
 import { ZavorthMutationPlaneService } from '../../domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import crypto from 'crypto';
 import os from 'os';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import type {
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,

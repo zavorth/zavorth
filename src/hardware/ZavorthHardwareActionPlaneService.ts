@@ -17,7 +17,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../shared/config/index.js';
 import { ZavorthMutationPlaneService } from '../domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { TrustDecisionService } from '@zavorth/domain/domain/security/application/services/TrustDecisionService.js';
 import { TrustPlanePolicyLedgerService } from '@zavorth/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';

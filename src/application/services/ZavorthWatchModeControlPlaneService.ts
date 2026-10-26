@@ -1,4 +1,4 @@
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import type { ComputerUseWatchModeService, WatchModeRunSnapshot, WatchModeSnapshot } from './ComputerUseWatchModeService.js';
 import { ComputerUseWatchModePolicyFileService } from '../../domain/workspace/application/ComputerUseWatchModePolicyFileService.js';
 import { ComputerUseWatchModeStateFileService } from '../../domain/workspace/application/ComputerUseWatchModeStateFileService.js';

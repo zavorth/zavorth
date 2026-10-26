@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { CapabilityLifecycleService } from '../../../../src/domain/ecosystem/application/CapabilityLifecycleService.js';
 import { RuntimeProfileService } from '../../../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService';
-import { config } from '../../../../src/config/index';
+import { config } from '../../../../src/shared/config/index';
 
 describe('CapabilityLifecycleService cleanup behavior', () => {
   const originalEnv = process.env;

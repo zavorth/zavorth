@@ -2,7 +2,7 @@ import { HomeAssistantBridge } from '../../domain/ecosystem/tool-runtime/tools/i
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import type {
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,

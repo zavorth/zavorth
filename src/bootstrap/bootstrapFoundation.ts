@@ -1,4 +1,4 @@
-import { config } from '../config/index.js';
+import { config } from '../shared/config/index.js';
 import { createBootstrapToolRuntime } from './bootstrapToolRuntime.js';
 import { loadAutomationsYaml } from '../shared/config/automationsGate.js';
 import { yamlFirst } from '../shared/config/yamlPrecedence.js';

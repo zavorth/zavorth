@@ -7,7 +7,7 @@ import { TemporaryDirectoryTrustService } from '../../../src/domain/governance/i
 import { ZavorthControlCoreRouteService } from '../../../src/domain/gateway/application/ZavorthControlCoreRouteService.js';
 import { WorkspaceResolver } from '../../../src/domain/security/WorkspaceResolver.ts.js';
 import { TrustedWorkspaceService } from '../../../src/domain/security/application/TrustedWorkspaceService.js';
-import { config } from '../../../src/config/index.js';
+import { config } from '../../../src/shared/config/index.js';
 
 /**
  * Integration tests for Temporary Directory Trust REST endpoints.

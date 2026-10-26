@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ZavorthA2UIService } from './ZavorthA2UIService.js';
 
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import {
   ZAVORTH_OPERATIONAL_REFINEMENT_CONTRACT_VERSION,
   type ZavorthOperationalA2UICanvas,

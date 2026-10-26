@@ -4,7 +4,7 @@ import path from 'path';
 import { MemoryService } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryService';
 import { MemoryDraftStoreService } from '../../../../../src/domain/memory/application/MemoryDraftStoreService.js';
 import { Database } from '../../../../../src/shared/infrastructure/storage/Database';
-import { config } from '../../../../../src/config/index';
+import { config } from '../../../../../src/shared/config/index';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

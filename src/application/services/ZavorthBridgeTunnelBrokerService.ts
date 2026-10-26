@@ -1,4 +1,4 @@
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import type { ZavorthBridgeRemoteNativeStatus } from '../../domain/platform-ecosystem/application/ZavorthBridgeRemoteNativeService.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {

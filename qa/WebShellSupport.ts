@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import net from 'net';
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 import { ZavorthControlService } from '../src/services/ZavorthControlService.js';
 import { fetchJsonWithTimeout } from './QaSupport.js';
 

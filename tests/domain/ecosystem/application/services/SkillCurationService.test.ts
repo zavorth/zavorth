@@ -3,7 +3,7 @@ import path from 'path';
 import JSZip from 'jszip';
 import { SkillCurationService } from '../../../../../src/domain/ecosystem/application/services/SkillCurationService.js';
 import { Database } from '../../../../../src/shared/infrastructure/storage/Database.js';
-import { config } from '../../../../../src/config/index.js';
+import { config } from '../../../../../src/shared/config/index.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

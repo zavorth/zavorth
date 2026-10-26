@@ -3,7 +3,7 @@ import path from 'path';
 import { ProviderIntegrationRegistry } from '../../domain/providers/catalog/ProviderIntegrationRegistry.js';
 import type { ProviderIntegrationRouteManifest } from '../../domain/providers/catalog/ProviderIntegrationManifest.js';
 import { logger } from '../../logger.js';
-import { getModelForProvider } from '../../config/index.js';export type ZavorthSetupStudioProviderId = string;
+import { getModelForProvider } from '../../shared/config/index.js';export type ZavorthSetupStudioProviderId = string;
 export type ZavorthSetupStudioSearchProvider =
   | 'skip'
   | 'local'

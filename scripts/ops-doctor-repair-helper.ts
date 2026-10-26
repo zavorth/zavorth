@@ -3,7 +3,7 @@ import { asErrorLike } from '../src/utils/errorLike';
 
 import fs from 'fs';
 import path from 'path';
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 
 const DEFAULT_SOURCE_REGISTRY = {
   version: 1,

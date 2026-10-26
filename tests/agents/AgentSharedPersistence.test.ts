@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { AgentSharedMemory } from '../../src/domain/execution/agents/AgentSharedMemory.js';
 import { AgentSkillSharing } from '../../src/domain/execution/agents/AgentSkillSharing.js';
-import { config } from '../../src/config/index.js';
+import { config } from '../../src/shared/config/index.js';
 
 describe('agent shared persistence', () => {
   const originalKey = config.dbEncryptionKey;

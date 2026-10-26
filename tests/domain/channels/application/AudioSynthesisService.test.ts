@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { Readable } from 'stream';
 
-import { config } from '../../../../src/config/index';
+import { config } from '../../../../src/shared/config/index';
 import { AudioSynthesisService, type MsEdgeTTSModule } from '../../../../src/domain/channels/application/AudioSynthesisService.js';
 import { CapabilityUnavailableError } from '../../../../src/domain/ecosystem/application/OptionalCapabilityGuard.js';
 import { TtsBackendRegistry } from '../../../../src/adapters/speech/tts/TtsBackendRegistry';

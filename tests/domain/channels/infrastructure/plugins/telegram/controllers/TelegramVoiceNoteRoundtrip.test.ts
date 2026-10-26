@@ -5,7 +5,7 @@ import { TelegramMediaController } from '../../../../../../../src/domain/channel
 import type { AudioHandler } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/AudioHandler';
 import type { VideoHandler } from '../../../../../../../src/domain/channels/infrastructure/telegram/media/VideoHandler';
 import type { Context } from 'grammy';
-import { config } from '../../../../../../../src/config/index';
+import { config } from '../../../../../../../src/shared/config/index';
 
 const USER_ID = 777;
 const CHAT_ID = 10;

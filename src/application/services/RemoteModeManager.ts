@@ -1,5 +1,5 @@
 import { execFile } from 'child_process';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 export type RemoteModeCommand = 'status' | 'activate' | 'restore';
 import { asErrorLike } from '../../utils/errorLike.js';
 

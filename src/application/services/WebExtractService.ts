@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 

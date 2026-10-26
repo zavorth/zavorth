@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../../../src/config/index';
+import { config } from '../../../../src/shared/config/index';
 import { IntegrationHealthService } from '../../../../src/domain/ecosystem/application/IntegrationHealthService.js';
 import { IntegrationInstallerService } from '../../../../src/domain/ecosystem/application/IntegrationInstallerService.js';
 import { IntegrationProbeService } from '../../../../src/domain/ecosystem/application/IntegrationProbeService.js';

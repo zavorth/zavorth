@@ -7,7 +7,7 @@ import {
 import { SessionSearchFts5Tool } from '../domain/ecosystem/tools/SessionSearchFts5Tool.js';
 import { ZavorthSessionSearchTool } from '../domain/ecosystem/tools/ZavorthSessionSearchTool.js';
 import { ZavorthMemoryGraphTool } from '../domain/ecosystem/tools/ZavorthMemoryGraphTool.js';
-import { config as runtimeConfig } from '../config/index.js';
+import { config as runtimeConfig } from '../shared/config/index.js';
 
 /**
  * Session-continuum search. Both search tools share one continuum store, so

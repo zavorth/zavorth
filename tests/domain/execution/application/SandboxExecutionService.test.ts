@@ -1,4 +1,4 @@
-﻿import { config } from '../../../../src/config/index';
+﻿import { config } from '../../../../src/shared/config/index';
 import type { ZavorthCapabilityRunEnvelope } from '../../../../src/contracts/runtime/ZavorthMutationPlaneContract';
 import { SandboxExecutionService } from '../../../../src/domain/execution/application/SandboxExecutionService.js';
 

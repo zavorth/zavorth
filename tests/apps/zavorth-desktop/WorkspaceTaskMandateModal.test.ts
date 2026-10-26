@@ -7,7 +7,7 @@ import { WorkspaceTaskMandateService } from '../../../src/domain/execution/appli
 import { ZavorthControlCoreRouteService } from '../../../src/domain/gateway/application/ZavorthControlCoreRouteService.js';
 import { WorkspaceResolver } from '../../../src/domain/security/WorkspaceResolver.ts.js';
 import { TrustedWorkspaceService } from '../../../src/domain/security/application/TrustedWorkspaceService.js';
-import { config } from '../../../src/config/index.js';
+import { config } from '../../../src/shared/config/index.js';
 
 describe('WorkspaceTaskMandate Endpoint Integration Tests', () => {
   let tempDir: string;

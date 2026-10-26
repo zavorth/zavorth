@@ -5,7 +5,7 @@ import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastru
 import { RuntimeRouteResolver } from '../../../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 import { ProviderHotPathCircuitBreaker } from '../../../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import { classifyRuntimeFailure } from '../../../../../src/contracts/runtime/model/index.js';
-import { config } from '../../../../../src/config/index.js';
+import { config } from '../../../../../src/shared/config/index.js';
 import { defaultLlmRuntimeTelemetryService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
 import type { ChatMessage, LlmResponse } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 

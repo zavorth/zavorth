@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import * as http from 'http';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { ApiResponse, ForbiddenError, NotFoundError, UnauthorizedError } from '../../contracts/public/errors';
 import type { PublicErrorDetail } from '../../contracts/public/errors';
 import { isWeakZavorthControlToken } from '../../application/services/ZavorthControlTokenService.js';

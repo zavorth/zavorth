@@ -1,5 +1,5 @@
 import path from 'path';
-import { config } from '../src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 import { SkillImportService } from '../src/domain/ecosystem/skills/SkillImportService.ts.js';
 import { SkillTrustPolicyService } from '../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.ts.js';
 

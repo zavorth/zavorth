@@ -1,4 +1,4 @@
-import { config } from '../config/index.js';
+import { config } from '../shared/config/index.js';
 import { logger } from '../logger.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import { SessionContinuumService, resolveSessionContinuumStorePath } from '../domain/sessions/application/SessionContinuumService.js';

@@ -7,7 +7,7 @@
 
 import { collapseWhitespace, replaceAllCaseInsensitive } from '../../../i18n/caseInsensitiveReplace.js';
 import * as path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type { ZavorthCliFlags } from '../ZavorthCliContract.js';
 import type { ZavorthGatewaySnapshot } from '../../../domain/gateway/application/ZavorthGatewayService.js';
 import { CLI_REPL_HISTORY_FILE } from '../ZavorthCliReplConfig.js';

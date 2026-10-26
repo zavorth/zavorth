@@ -7,7 +7,7 @@ import { ModelToolCallingCapabilityTracker } from '../../../../../src/domain/pro
 import { DialectLearningService } from '../../../../../src/domain/providers/infrastructure/llm/emulation/DialectLearningService.js';
 import { ProviderHotPathCircuitBreaker } from '../../../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import { defaultLlmRuntimeTelemetryService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
-import { config } from '../../../../../src/config/index.js';
+import { config } from '../../../../../src/shared/config/index.js';
 import type { RegisteredProvider } from '../../../../../src/domain/providers/catalog/ProviderCatalogRegistry.js';
 import {
   NORMALIZED_MODEL_REQUEST_CONTRACT_VERSION,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-26T20:05:04.700Z",
+  "generatedAt": "2026-10-26T20:16:29.827Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/adapters/codex/index.ts": [
@@ -128,22 +128,6 @@
       "INTEGRATION_CAPABILITIES",
       "RESEARCH_CAPABILITIES",
       "WORKFLOW_CAPABILITIES"
-    ],
-    "src/config/index.ts": [
-      "LiveProviderDefaults",
-      "LiveProviderFamily",
-      "ProviderSettings",
-      "ProviderSettingsSchema",
-      "ZavorthConfig",
-      "ZavorthYamlConfig",
-      "config",
-      "getAnthropicRouteIdsSet",
-      "getDefaultChannelTarget",
-      "getFirstClassProvidersSet",
-      "getLiveProviderDefaults",
-      "getModelForProvider",
-      "getOpenAiCompatibleRouteIdsSet",
-      "loadZavorthYaml"
     ],
     "src/contracts/approval/ApprovalPersistenceContract.ts": [
       "ApprovalSnapshotStore"

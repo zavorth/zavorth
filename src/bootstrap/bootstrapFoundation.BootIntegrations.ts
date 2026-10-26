@@ -1,4 +1,4 @@
-import { config } from '../config/index.js';
+import { config } from '../shared/config/index.js';
 import { ZavorthComposeParserService } from '../domain/surface/application/services/compose/ZavorthComposeParserService.js';
 import { AutonomousMemorySessionLifecycleBridge } from '../domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
 import { getSentinelHarness } from '../domain/security/sentinel/SentinelHarnessComposition.js';

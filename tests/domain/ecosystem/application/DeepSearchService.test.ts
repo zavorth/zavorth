@@ -6,7 +6,7 @@ jest.mock('duck-duck-scrape', () => ({
 
 
 import { DeepSearchService } from '../../../../src/domain/ecosystem/application/DeepSearchService.js';
-import { config } from '../../../../src/config/index';
+import { config } from '../../../../src/shared/config/index';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

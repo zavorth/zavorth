@@ -2,7 +2,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../../../src/config/index';
+import { config } from '../../../../src/shared/config/index';
 import { ConfigureLlmProfileTool } from '../../../../src/domain/ecosystem/tools/ConfigureLlmProfileTool';
 import { ProviderFactory } from '../../../../src/domain/providers/infrastructure/adapters/ProviderFactory';
 import { providerCatalogRegistry } from '../../../../src/domain/providers/catalog/ProviderCatalogRegistry';

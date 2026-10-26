@@ -20,7 +20,7 @@ import { ZavorthChartGeneratorTool } from '../domain/ecosystem/tools/ZavorthChar
 import { SandboxServeTool } from '../domain/ecosystem/tools/SandboxServeTool.js';
 import { WebCaptureTool } from '../domain/ecosystem/tools/WebCaptureTool.js';
 import { registerDesignTools } from './bootstrapToolRuntime.Media.Design.js';
-import { config as runtimeConfig } from '../config/index.js';
+import { config as runtimeConfig } from '../shared/config/index.js';
 import { adapterFabric } from '../domain/providers/infrastructure/fabric/AdapterFabricRegistry.js';
 import {
   absorbMediaGenerationAdapters,

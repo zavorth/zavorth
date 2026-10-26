@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../../../src/config/index';
+import { config } from '../../../../src/shared/config/index';
 import { OperationsHealthService } from '../../../../src/domain/observability/application/OperationsHealthService.js';
 import { SandboxExecutionService } from '../../../../src/domain/execution/application/SandboxExecutionService.js';
 import { OperationalSecurityService } from '../../../../src/domain/security/application/OperationalSecurityService.js';

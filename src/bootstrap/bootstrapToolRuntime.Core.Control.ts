@@ -26,7 +26,7 @@ import { PhysicalProcessPreemptor } from '../infrastructure/execution/PhysicalPr
 import { RuntimeEventBusBridge } from '../infrastructure/execution/RuntimeEventBusBridge.js';
 import { WorkspaceBoundTerminalRuntime } from '../infrastructure/execution/WorkspaceBoundTerminalRuntime.js';
 import { WorkspaceCommandBarrierAdmitter } from '../domain/ecosystem/tools/workspace/WorkspaceCommandSessionGate.js';
-import { config as runtimeConfig } from '../config/index.js';
+import { config as runtimeConfig } from '../shared/config/index.js';
 
 export interface CoreControlToolChain {
   control: AgentTurnControl;

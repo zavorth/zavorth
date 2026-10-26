@@ -6,7 +6,7 @@ import { AgentConsensusTool, ConsensusWithFallbackTool } from '../domain/ecosyst
 import { AskUserTool, ReceiptAuditTool, CapabilityUpdateTool } from '../shared/runtime/agent/tools/InquiryAgentTools.js';
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { NaturalCapabilityDiscoveryService } from '../domain/execution/infrastructure/agent/NaturalCapabilityDiscoveryService.js';
-import { config as runtimeConfig } from '../config/index.js';
+import { config as runtimeConfig } from '../shared/config/index.js';
 
 /**
  * Multi-agent coordination. Consensus and fallback share one resolved LLM

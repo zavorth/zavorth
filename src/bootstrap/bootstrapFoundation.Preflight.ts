@@ -1,4 +1,4 @@
-import { config } from '../config/index.js';
+import { config } from '../shared/config/index.js';
 import { logger } from '../logger.js';
 import { DiscordBootPolicyService } from '../domain/channels/infrastructure/plugins/discord/DiscordBootPolicyService.js';
 import { PlatformCapabilityService } from '../domain/ecosystem/application/PlatformCapabilityService.js';

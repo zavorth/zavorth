@@ -5,7 +5,7 @@ import {
 } from '../../domain/surface/application/OperationsReportService.js';
 import { initializeZavorthControlService } from '../../domain/surface/presentation/zavorthControl/zavorthControl-service/ZavorthControlServiceComposition.js';
 
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { LogRepository } from '../../shared/infrastructure/storage/LogRepository.js';
 import type { BroadcastCapableGateway } from '../../domain/channels/application/services/ZavorthChannelActionService.js';
 import type {

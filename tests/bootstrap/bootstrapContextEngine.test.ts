@@ -1,6 +1,6 @@
 import { LegacyUnifiedGatewayAdapter } from '../../src/domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
 import { wireLegacyUnifiedGatewayAgentCallback } from '../../src/bootstrap/bootstrapContextEngine.js';
-import { config } from '../../src/config/index.js';
+import { config } from '../../src/shared/config/index.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

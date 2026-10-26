@@ -1,5 +1,5 @@
 ﻿import fs from 'fs';
-import { config } from '../../../../../src/config/index.js';
+import { config } from '../../../../../src/shared/config/index.js';
 import { CanonicalSkillLoader } from '../../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { FirstRunPersonalizationService, type FirstRunPersonalizationServiceStatus } from '../../../../../src/application/services/FirstRunPersonalizationService.js';
 import { ZavorthControlService } from '../../../../../src/application/services/ZavorthControlService.js';

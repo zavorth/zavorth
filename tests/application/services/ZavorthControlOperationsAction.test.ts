@@ -1,4 +1,4 @@
-import { config } from '../../../src/config/index.js';
+import { config } from '../../../src/shared/config/index.js';
 import { ZavorthControlService } from '../../../src/application/services/ZavorthControlService.js';
 import {
   createTestLogRepo,

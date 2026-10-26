@@ -1,7 +1,7 @@
 import { fork, spawn, type ChildProcess } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import { config } from './config/index.js';
+import { config } from './shared/config/index.js';
 import {
   clearAutoRepairTriggerState,
   persistAutoRepairTriggerState,

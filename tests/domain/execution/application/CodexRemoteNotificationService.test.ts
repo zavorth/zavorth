@@ -1,4 +1,4 @@
-import { config } from '../../../../src/config/index.js';
+import { config } from '../../../../src/shared/config/index.js';
 import { CodexRemoteNotificationService } from '../../../../src/domain/execution/application/CodexRemoteNotificationService.js';
 
 type AnyAsPartial = {

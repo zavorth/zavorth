@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
-import { config } from '../../../../src/config/index.js';
+import { config } from '../../../../src/shared/config/index.js';
 import { ZavorthControlAuthService } from '../../../../src/domain/security/application/ZavorthControlAuthService.js';
 import { TrustedDeviceAccessService } from '../../../../src/domain/security/application/TrustedDeviceAccessService.js';
 

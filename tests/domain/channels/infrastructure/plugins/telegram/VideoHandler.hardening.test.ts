@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../../../../../src/config/index';
+import { config } from '../../../../../../src/shared/config/index';
 import { VideoHandler } from '../../../../../../src/domain/channels/infrastructure/telegram/media/VideoHandler';
 import { VideoHandlerFetchSupport } from '../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerFetchSupport';
 import { VideoHandlerHelpers } from '../../../../../../src/domain/channels/infrastructure/telegram/media/video-handler/VideoHandlerHelpers';

@@ -6,7 +6,7 @@ import {
   SCHEDULER_RUN_HISTORY_CAP,
   SchedulerRunRepository,
 } from '../../src/shared/infrastructure/storage/SchedulerRunRepository.js';
-import { config } from '../../src/config/index.js';
+import { config } from '../../src/shared/config/index.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,6 +1,6 @@
 import { TelegramPermissionController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController';
 import { ZavorthBridgeWindowAutomator } from '../../../../../../../src/domain/execution/agents/ZavorthBridgeWindowAutomator';
-import { config } from '../../../../../../../src/config/index';
+import { config } from '../../../../../../../src/shared/config/index';
 import type { Context } from 'grammy';
 import type { Task } from '../../../../../../../src/contracts/core/TaskContract';
 import type { PermissionRequest } from '../../../../../../../src/contracts/core/PermissionRequest';

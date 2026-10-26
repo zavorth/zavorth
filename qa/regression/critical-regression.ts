@@ -1,4 +1,4 @@
-import { config } from '../../src/config/index.js';
+import { config } from '../../src/shared/config/index.js';
 import { runZavorthCli } from '../../src/cli/ZavorthCli.js';
 import { startGatewayHost } from '../../src/gateway/index.js';
 import { RemoteTransportDoctorService } from '../../src/services/RemoteTransportDoctorService.js';

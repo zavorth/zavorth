@@ -6,7 +6,7 @@ import type {
   ChannelGatewayDeliveryResult,
 } from './WebhookGateway.js';
 import { ChannelLiveTransportRegistry } from '../../../../domain/channels/infrastructure/gateway/ChannelLiveTransportRegistry.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 
 const DEFAULT_COMPLETENESS: ChannelGatewayCompletenessReport = {
   inbound: true,

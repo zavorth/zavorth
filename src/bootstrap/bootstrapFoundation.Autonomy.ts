@@ -14,7 +14,7 @@ import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/ag
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import { loadAutomationsYaml } from '../shared/config/automationsGate.js';
 import { yamlFirst } from '../shared/config/yamlPrecedence.js';
-import { config } from '../config/index.js';
+import { config } from '../shared/config/index.js';
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import { UserModelFactStore } from '../domain/memory/user-model/UserModelFactStore.js';
 import { UserModelLegacyMigrationService } from '../domain/memory/user-model/UserModelLegacyMigrationService.js';

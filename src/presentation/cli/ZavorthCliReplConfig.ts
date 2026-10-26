@@ -1,5 +1,5 @@
 import * as path from 'path';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 
 export const CLI_REPL_HISTORY_LIMIT = 200;
 export const CLI_REPL_HISTORY_FILE = path.resolve(

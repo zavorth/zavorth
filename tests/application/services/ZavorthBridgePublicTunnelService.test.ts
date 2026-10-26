@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../../src/config/index.js';
+import { config } from '../../../src/shared/config/index.js';
 import { ZavorthBridgePublicTunnelService } from '../../../src/application/services/ZavorthBridgePublicTunnelService.js';
 
 type AnyAsPartial = {

@@ -8,7 +8,7 @@
  * here rather than as a quietly inert safety control in production.
  */
 import { ConversationalAgent } from '../../src/domain/execution/agents/ConversationalAgent';
-import { config } from '../../src/config/index';
+import { config } from '../../src/shared/config/index';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -15,7 +15,7 @@ import { Database } from '../../../src/shared/infrastructure/storage/Database.js
 import { SchedulerRepository } from '../../../src/shared/infrastructure/storage/SchedulerRepository.js';
 import { SchedulerRunRepository } from '../../../src/shared/infrastructure/storage/SchedulerRunRepository.js';
 import { SchedulerService } from '../../../src/domain/execution/application/services/SchedulerService.js';
-import { config } from '../../../src/config/index.js';
+import { config } from '../../../src/shared/config/index.js';
 import { ZavorthPluginSdkTool } from '../../../src/domain/ecosystem/tools/ZavorthPluginSdkTool.js';
 import { ZavorthSchedulerTool } from '../../../src/domain/ecosystem/tools/ZavorthSchedulerTool.js';
 import { ZavorthWorktreeTool } from '../../../src/domain/ecosystem/tools/ZavorthWorktreeTool.js';

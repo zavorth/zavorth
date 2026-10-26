@@ -2,7 +2,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { config } from '../dist/src/config/index.js';
+import { config } from '../src/shared/config/index.js';
 import { AIGatewayProxyService } from '../dist/src/services/AIGatewayProxyService.js';
 
 function ensureGatewayOverlay() {

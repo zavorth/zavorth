@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { EventEmitter } from 'events';
-import { config } from '../../../../src/config/index.js';
+import { config } from '../../../../src/shared/config/index.js';
 import { CodexRemoteSessionStoreService } from '../../../../src/domain/sessions/application/CodexRemoteSessionStoreService.js';
 import { CodexRemoteSidecarService } from '../../../../src/domain/execution/application/CodexRemoteSidecarService.js';
 

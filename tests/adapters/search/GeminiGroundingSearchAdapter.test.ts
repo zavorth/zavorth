@@ -1,4 +1,4 @@
-import { config } from '../../../src/config/index';
+import { config } from '../../../src/shared/config/index';
 
 const { mockGetGenerativeModel, MockGoogleGenerativeAI } = (() => {
   const mockGetGenerativeModel = jest.fn();

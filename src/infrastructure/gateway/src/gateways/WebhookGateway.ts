@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { GatewayChannelAdapter } from '../../../../domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';
 import { GatewayEventBus } from './events/GatewayEventBus.js';
 import {

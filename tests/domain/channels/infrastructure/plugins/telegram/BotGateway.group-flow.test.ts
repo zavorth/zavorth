@@ -1,5 +1,5 @@
 import { BotGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/BotGateway';
-import { config } from '../../../../../../src/config/index';
+import { config } from '../../../../../../src/shared/config/index';
 import { TelegramCommandRoutingService } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramCommandRoutingService';
 
 type AnyAsPartial = {

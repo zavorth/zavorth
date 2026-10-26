@@ -1,4 +1,4 @@
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { Database } from '../../shared/infrastructure/storage/Database.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 

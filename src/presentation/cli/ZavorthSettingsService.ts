@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 
 export type ZavorthUserSettings = {
   theme: string;

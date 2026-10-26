@@ -1,4 +1,4 @@
-import { config } from '../../../../../../../src/config/index';
+import { config } from '../../../../../../../src/shared/config/index';
 import { TelegramAiStudioPermissionApprovalService } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramAiStudioPermissionApprovalService';
 
 type AnyAsPartial = {

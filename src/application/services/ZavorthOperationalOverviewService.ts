@@ -1,4 +1,4 @@
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { ZavorthDistributedRuntimeControlPlaneService } from '../../domain/infrastructure/application/ZavorthDistributedRuntimeControlPlaneService.js';
 import { ZavorthRuntimeStabilityControlPlaneService } from '../../domain/infrastructure/application/ZavorthRuntimeStabilityControlPlaneService.js';
 import { ZavorthReplayLearningControlPlaneService } from '../../domain/workspace/application/ZavorthReplayLearningControlPlaneService.js';

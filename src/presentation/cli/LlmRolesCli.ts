@@ -7,7 +7,7 @@ import { LlmRoleSurfaceCommands } from '../../../src/domain/providers/infrastruc
 import { getRuntimeCompositionRoot } from '../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { ProviderControlPlaneService } from '../../domain/providers/application/services/ProviderControlPlaneService.js';
 import { getDefaultModelForProvider } from './quickstart/ProviderAutoDetector.js';
-import { getModelForProvider } from '../../config/index.js';
+import { getModelForProvider } from '../../shared/config/index.js';
 
 function hasFlag(args: string[], name: string): boolean {
   return args.includes(name);

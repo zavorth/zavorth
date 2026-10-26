@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { config } from '../config/index.js';
+import { config } from '../shared/config/index.js';
 import { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
 import { WorkspaceOperationalMemoryService } from '../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
 import { ZavorthSessionToolsService } from '../domain/surface/infrastructure/session/ZavorthSessionToolsService.js';
