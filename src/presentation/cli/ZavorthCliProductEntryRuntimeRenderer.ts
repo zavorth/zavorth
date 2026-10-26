@@ -3,7 +3,7 @@ import {
   ProductEntryRuntimeService,
   type ProductEntryRuntimeSnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveProductEntryRuntimeCliText(args: string): string {
   return String(args || '')

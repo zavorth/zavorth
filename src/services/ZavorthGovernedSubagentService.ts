@@ -20,7 +20,7 @@ import {
   createSubagentBudget,
   createSubagentCapabilityScope,
   createSubagentResultReceipt,
-} from '../runtime/agent/subagents/index.js';
+} from '../domain/execution/infrastructure/agent/subagents/index.js';
 import { ZavorthNativeIntelligencePackService } from './ZavorthNativeIntelligencePackService.js';
 
 type DecideSecurityPolicy = (

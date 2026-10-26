@@ -1,7 +1,7 @@
 import type {
   UniversalAgentChannel,
   UniversalAgentRun,
-} from '../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 export type IntelligenceFabricPostDefaultHealthStatus = 'ready' | 'attention' | 'degraded';
 export type IntelligenceFabricPostDefaultHealthRecommendation = 'maintain_default' | 'observe' | 'auto_demote_controlled';

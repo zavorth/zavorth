@@ -3,7 +3,7 @@ import {
   SkillMcpQuarantineService,
   type SkillMcpQuarantineSnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveSkillMcpQuarantineCliText(args: string): string {
   return String(args || '')

@@ -8,7 +8,7 @@ import { DesignCritiqueTool } from '../domain/ecosystem/tools/DesignCritiqueTool
 import { DesignShareTool } from '../domain/ecosystem/tools/DesignShareTool.js';
 import { DesignPreviewTool } from '../domain/ecosystem/tools/DesignPreviewTool.js';
 import { DesignTokenTool } from '../domain/ecosystem/tools/DesignTokenTool.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 
 export function registerDesignTools(toolRegistry: ToolRegistry): void {
   const studioLlmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();

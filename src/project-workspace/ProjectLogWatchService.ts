@@ -14,11 +14,11 @@ import type {
   ResolvedProjectManifest,
 } from './ProjectManifestContract.js';
 import type { ProjectProcessLogEntry } from './ProjectProcessContract.js';
-import type { AgentRunExecutionOptions } from '../runtime/agent/AgentRunService.js';
+import type { AgentRunExecutionOptions } from '../domain/execution/infrastructure/agent/AgentRunService.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRunResult,
-} from '../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 export type ProjectLogWatchEventStatus =
   | 'recorded'
   | 'deduped'

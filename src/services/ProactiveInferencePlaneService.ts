@@ -5,7 +5,7 @@ import type { ToolCategory } from '../domain/ecosystem/tool-runtime/types/IZavor
 import { ZavorthProactivePermissionService } from './ZavorthProactivePermissionService.js';
 import { HybridMemoryService } from './HybridMemoryService.js';
 import { LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { EchoExecutionBoundaryService } from '../domain/execution/infrastructure/ExecutionBoundaryService.js';
 import { EchoPendingExecutionStoreService } from '../domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
 

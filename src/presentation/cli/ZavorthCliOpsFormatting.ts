@@ -1,6 +1,6 @@
-import type { RuntimeAccessReadinessReport } from '../../runtime/access/RuntimeAccessReadinessService.js';
-import type { RuntimeBootstrapReport } from '../../runtime/access/RuntimeBootstrapService.js';
-import type { RuntimeBootstrapRepairReport } from '../../runtime/access/RuntimeBootstrapRepairService.js';
+import type { RuntimeAccessReadinessReport } from '../../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
+import type { RuntimeBootstrapReport } from '../../domain/channels/infrastructure/runtime-access/RuntimeBootstrapService.js';
+import type { RuntimeBootstrapRepairReport } from '../../domain/channels/infrastructure/runtime-access/RuntimeBootstrapRepairService.js';
 import type { AutoRepairRunResult } from '../../services/AutoRepairService.js';
 import type { SupervisedReloadRequestResult } from '../../services/SupervisedRuntimeService.js';
 

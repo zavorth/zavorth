@@ -1,16 +1,16 @@
-import { PersonaRegistryService } from '../../../runtime/agent/roster/PersonaRegistryService.js';
-import { DynamicPersonaCompilerService } from '../../../runtime/agent/roster/DynamicPersonaCompilerService.js';
-import { EnsemblePersonaTaskRunner } from '../../../runtime/agent/roster/EnsemblePersonaTaskRunner.js';
-import { getRuntimeCompositionRoot } from '../../../runtime/agent/RuntimeCompositionRoot.js';
-import { PeerReviewAdvisoryService } from '../../../runtime/agent/advisory/PeerReviewAdvisoryService.js';
-import { LivingPersonaEntity } from '../../../runtime/agent/roster/LivingPersonaEntity.js';
-import { PersonaDiskMemoryProvider } from '../../../runtime/agent/roster/PersonaMemoryProvider.js';
-import { PersonaPipelineExecutor } from '../../../runtime/agent/roster/PersonaPipelineExecutor.js';
+import { PersonaRegistryService } from '../../../domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import { DynamicPersonaCompilerService } from '../../../domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
+import { EnsemblePersonaTaskRunner } from '../../../domain/execution/infrastructure/agent/roster/EnsemblePersonaTaskRunner.js';
+import { getRuntimeCompositionRoot } from '../../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
+import { PeerReviewAdvisoryService } from '../../../domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
+import { LivingPersonaEntity } from '../../../domain/execution/infrastructure/agent/roster/LivingPersonaEntity.js';
+import { PersonaDiskMemoryProvider } from '../../../domain/execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
+import { PersonaPipelineExecutor } from '../../../domain/execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
 import {
   parsePipelineCommand,
   parsePipelineChainWithPrompts,
 } from '../../../domain/surface/application/surface-projection/interaction/OmniMentionRouter.js';
-import type { PersonaTaskRunner } from '../../../runtime/agent/roster/PersonaTaskRunnerContract.js';
+import type { PersonaTaskRunner } from '../../../domain/execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
 import type { CliExecutionResult, CliWriter, ZavorthCliFlags } from '../ZavorthCliContract.js';
 import { logger } from '../../../logger.js';
 

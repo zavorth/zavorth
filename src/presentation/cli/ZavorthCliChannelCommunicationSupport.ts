@@ -26,7 +26,7 @@ import {
 } from './ZavorthCliCommunicationValues.js';
 import * as providerInference from './ZavorthCliProviderInferenceHelpers.js';
 import { getDefaultChannelTarget } from '../../config/zavorthYaml.js';
-import { CentralChannelRuntimeService } from '../../runtime/channel-core/CentralChannelRuntimeService.js';
+import { CentralChannelRuntimeService } from '../../domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import { defaultChannelGatewayRegistry } from '../../gateways/ChannelGatewayRegistry.js';
 import { ChannelLiveTransportRegistry, resolveLiveHttpSteps } from '../../gateways/ChannelLiveTransportRegistry.js';
 export type ChannelAdapterMode =

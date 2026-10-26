@@ -1,4 +1,4 @@
-import { ZavorthActionCatalog } from '../runtime/actions/ZavorthActionCatalog.js';
+import { ZavorthActionCatalog } from '../domain/execution/infrastructure/actions/ZavorthActionCatalog.js';
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -12,7 +12,7 @@ import {
   ZAVORTH_NATIVE_CONVERGENCE_CONTRACT_VERSION,
 } from '../contracts/ConvergenceReadinessContract.js';
 
-import { buildZavorthCliRuntimeTuiSnapshot } from '../cli/hud/ZavorthCliRuntimeTuiProjection.js';
+import { buildZavorthCliRuntimeTuiSnapshot } from '../presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
 import { ChannelLongTailActivationService } from '../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
 import { ProviderLongTailActivationService } from './ProviderLongTailActivationService.js';
 import { ZavorthAppsSatelliteNodesService } from './ZavorthAppsSatelliteNodesService.js';

@@ -20,8 +20,8 @@ import {
   type IntelligenceVerifierSnapshot,
 } from '../contracts/native/IntelligenceFabricContract.js';
 import type { CapabilityHubItem } from '../contracts/CapabilityHubContract.js';
-import { UniversalIntentService } from '../runtime/uni/UniversalIntentService.js';
-import type { UniversalIntentDecision } from '../runtime/uni/UniversalIntentContracts.js';
+import { UniversalIntentService } from '../shared/runtime/uni/UniversalIntentService.js';
+import type { UniversalIntentDecision } from '../shared/runtime/uni/UniversalIntentContracts.js';
 import { AiFirstRoutePlanContractService } from './AiFirstRoutePlanContractService.js';
 import { IntelligenceRiskGateService } from './IntelligenceRiskGateService.js';
 import {
@@ -281,8 +281,8 @@ export class ZavorthIntelligencePipelineService {
       userPreferences: 'AI-first, security as airbag, Portuguese operator UX, no external-root naming.',
       projectSummary: 'Zavorth is a governed local-first agent runtime with Capability Hub, Provider Mesh and Trust Plane.',
       relevantFiles: [
-        { path: 'src/runtime/agent/AgentRunService.ts', reason: 'canonical runtime entrypoint', tokenEstimate: 1200 },
-        { path: 'src/runtime/uni/UniversalIntentService.ts', reason: 'intent and trust baseline', tokenEstimate: 800 },
+        { path: 'src/domain/execution/infrastructure/agent/AgentRunService.ts', reason: 'canonical runtime entrypoint', tokenEstimate: 1200 },
+        { path: 'src/shared/runtime/uni/UniversalIntentService.ts', reason: 'intent and trust baseline', tokenEstimate: 800 },
         { path: 'src/services/ZavorthCapabilityHubService.ts', reason: 'capability discovery baseline', tokenEstimate: 800 },
       ].filter((file) => classification.taskKind !== 'casual_chat' || file.path.includes('UniversalIntent')),
       recentDecisions: [

@@ -10,8 +10,8 @@ import { ZavorthOperationalStateDbService } from '../../src/domain/execution/app
 import { registerLlmScheduleResolver } from '../../src/domain/execution/application/services/scheduling/NaturalScheduleParser.js';
 import { LlmScheduleResolverService } from '../../src/domain/execution/application/services/scheduling/LlmScheduleResolverService.js';
 import { resolveSchedulerEngineOnce } from '../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
-import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
+import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import { loadAutomationsYaml } from '../config/automationsGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
 import { config } from '../config/index.js';

@@ -20,7 +20,7 @@ import { defaultChannelGatewayRegistry } from '../domain/channels/infrastructure
 import { COMPANION_EVENT_CYCLE } from '../domain/channels/companion/contracts/CompanionVigilanceContracts.js';
 import { SwarmScalePlanePortAdapter } from '../infrastructure/companion/adapters/SwarmScalePlanePortAdapter.js';
 import { SwarmBoardReaderAdapter } from '../infrastructure/companion/adapters/SwarmBoardReaderAdapter.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { logger } from '../logger.js';
 
 /**

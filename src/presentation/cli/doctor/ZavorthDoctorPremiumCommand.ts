@@ -7,7 +7,7 @@ import {
   type ZavorthPremiumCliStatus,
 } from '../premium/index.js';
 import { buildZavorthDoctorPremiumSnapshot } from './ZavorthDoctorCheckRegistry.js';
-import { RuntimeBootstrapRepairService } from '../../../runtime/access/RuntimeBootstrapRepairService.js';
+import { RuntimeBootstrapRepairService } from '../../../domain/channels/infrastructure/runtime-access/RuntimeBootstrapRepairService.js';
 
 import type {
   ZavorthDoctorPremiumCheck,

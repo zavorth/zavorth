@@ -1,7 +1,7 @@
 import {
   AgentRunService,
   type UniversalPreviewModeSnapshot,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveUniversalPreviewCliText(args: string): string {
   return String(args || '')

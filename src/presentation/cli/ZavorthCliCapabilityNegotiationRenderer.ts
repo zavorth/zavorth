@@ -3,7 +3,7 @@ import {
   CapabilityNegotiationService,
   type CapabilityNegotiationSnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveCapabilityNegotiationCliText(args: string): string {
   return String(args || '')

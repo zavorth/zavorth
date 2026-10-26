@@ -1,4 +1,4 @@
-import type { AgentLLMRuntime } from "../../../../runtime/agent/AgentLLMRuntime.js";
+import type { AgentLLMRuntime } from "../../../../domain/execution/infrastructure/agent/AgentLLMRuntime.js";
 import type { ChatMessage } from "../../../../adapters/llm/LLMAdapterContract.js";
 import { logger } from "../../utils/logger";
 
@@ -104,7 +104,7 @@ export function createDefaultDiscoveryLlmPort(): LlmCompletionPort | null {
     // Static require: keeps cli-runtime free of a hard link to the agent
     // runtime graph; resolution happens only on this explicit path.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { AgentLLMRuntime: Runtime } = require("../../../../runtime/agent/AgentLLMRuntime.js") as typeof import("../../../../runtime/agent/AgentLLMRuntime.js");
+    const { AgentLLMRuntime: Runtime } = require("../../../../domain/execution/infrastructure/agent/AgentLLMRuntime.js") as typeof import("../../../../domain/execution/infrastructure/agent/AgentLLMRuntime.js");
     return new AgentRuntimeLlmPort(new Runtime(), model);
   } catch (error: unknown) {
     logger.warn("[Zavorth Discovery LLM] runtime unavailable, degrading to deterministic", error);

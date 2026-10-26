@@ -1,4 +1,4 @@
-import type { RuntimeAccessManifestService } from '../../runtime/access/RuntimeAccessManifestService.js';
+import type { RuntimeAccessManifestService } from '../../domain/channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
 import type { ChannelMeshSnapshot } from '../../contracts/ChannelMeshContract.js';
 import type { NodeMeshSnapshot } from '../../contracts/NodeMeshContract.js';
 import type { ZavorthRemoteTransportSnapshot, ZavorthRemoteTransportService } from '../ZavorthRemoteTransportService.js';

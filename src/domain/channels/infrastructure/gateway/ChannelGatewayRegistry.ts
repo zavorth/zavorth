@@ -4,7 +4,7 @@ import { BUILTIN_SURFACE_DESCRIPTORS } from './channelDescriptorCatalog.js';
 import {
   defaultChannelDeliveryLedgerService,
   type ChannelDeliveryLedgerService,
-} from '../../../../channels/ledger/ChannelDeliveryLedgerService.js';
+} from '../../application/ledger/ChannelDeliveryLedgerService';
 import type {
   RuntimeCapabilityDescriptor,
   RuntimeReadinessResult,

@@ -9,7 +9,7 @@ import type {
 import type { LegacyUnifiedGatewayAdapter } from '../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
 import {
   type UniversalAgentRunResult,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 import type { ZavorthResponseDecision } from '../../contracts/ZavorthResponseDecisionContract.js';
 import { SurfaceOperationalIntentService } from '../../services/SurfaceOperationalIntentService.js';
 import { resolveCliUniversalModelProfile } from './ZavorthCliModelPickerHelpers.js';

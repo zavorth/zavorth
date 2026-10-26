@@ -7,8 +7,8 @@ import type {
 } from './ProjectManifestContract.js';
 import { ProjectProcessSupervisorError, redactCommand } from './ProjectProcessSupervisor.js';
 
-import { SessionManager, type SessionManagerOptions, type SessionManagerProfile } from '../runtime/sessions/v2/SessionManager.js';
-import type { RegisterSessionOwnershipInput } from '../runtime/sessions/v2/SessionOwnershipContract.js';
+import { SessionManager, type SessionManagerOptions, type SessionManagerProfile } from '../domain/surface/infrastructure/session/v2/SessionManager.js';
+import type { RegisterSessionOwnershipInput } from '../domain/surface/infrastructure/session/v2/SessionOwnershipContract.js';
 
 export type ProjectPtySessionPolicy = {
   input: 'blocked' | 'operator-only';

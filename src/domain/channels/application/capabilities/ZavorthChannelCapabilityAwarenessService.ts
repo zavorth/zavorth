@@ -17,13 +17,13 @@ import {
   type SensoryMeshCapability,
   type SensoryModality,
 } from '../../../../contracts/ChannelCapabilityContract.js';
-import { BUILTIN_SURFACE_DESCRIPTORS } from '../../infrastructure/transports/channelDescriptorCatalog.js';
+import { BUILTIN_SURFACE_DESCRIPTORS } from '../../infrastructure/gateway/channelDescriptorCatalog.js';
 import { getSharedSurfaceCommandContract } from '../../domain/contracts/SharedSurfaceCommandContract.js';
 import {
   ChannelCapabilityEvidenceStore,
   type ChannelCapabilityDriftReport,
   type ResolvedChannelAffordance,
-} from '../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+} from './ChannelCapabilityEvidenceStore';
 
 type Runtime = {
   now?: () => Date;

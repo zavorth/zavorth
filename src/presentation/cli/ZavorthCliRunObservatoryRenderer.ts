@@ -1,7 +1,7 @@
 import type {
   UniversalAgentRunObservatoryQuery,
   UniversalAgentRunObservatorySnapshot,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 function normalizeText(value: unknown, fallback = ''): string {
   const text = String(value ?? '').trim();

@@ -1,4 +1,4 @@
-import type { CanonicalChannelPlatform } from '../../../../channels/contracts/ChannelMessageContract.js';
+import type { CanonicalChannelPlatform } from '../../domain/contracts/ChannelMessageContract';
 
 export type ParticipantRole = 'owner' | 'admin' | 'member' | 'guest' | 'bot';
 

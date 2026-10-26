@@ -1,11 +1,11 @@
 import { SourceAgentRuntimeToolPolicyService } from './SourceAgentRuntimeToolPolicyService.js';
 import {
   normalizeRuntimeAdapterGatewayHandshake,
-} from '../runtime/zavorth-runtime-adapters/RuntimeAdapterGatewayHandshakeBoundary.js';
+} from '../shared/runtime/adapters/RuntimeAdapterGatewayHandshakeBoundary.js';
 import {
   normalizeRuntimeAdapterGatewayProtocolFrame,
   type RuntimeAdapterGatewayProtocolFrame,
-} from '../runtime/zavorth-runtime-adapters/RuntimeAdapterGatewayProtocolBoundary.js';
+} from '../shared/runtime/adapters/RuntimeAdapterGatewayProtocolBoundary.js';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +22,7 @@ import {
 
 import type {
   RuntimeAdapterApprovalEnvelope,
-} from '../runtime/zavorth-runtime-adapters/contracts.js';
+} from '../shared/runtime/adapters/contracts.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
 type Runtime = {

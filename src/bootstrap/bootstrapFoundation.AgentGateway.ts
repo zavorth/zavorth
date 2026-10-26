@@ -1,12 +1,12 @@
 import { config, getModelForProvider } from '../config/index.js';
 import { resolveOperationSelection } from '../domain/providers/application/services/ProviderOperationSelection.js';
 import { ModelPickerContractService } from '../domain/providers/index.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import {
   ZavorthAgentGateway,
   createDefaultAgentRunStore,
   createDefaultAgentWorkflowQueueStore,
-} from '../runtime/agent/index.js';
+} from '../domain/execution/infrastructure/agent/index.js';
 import { ChannelProgressRuntimeBridgeService } from '../services/ChannelProgressRuntimeBridgeService.js';
 import { ChatStreamRuntimeBridgeService } from '../domain/surface/infrastructure/adapters/ChatStreamRuntimeBridgeService.js';
 import { LearnedKnowledgePlaneService } from '../domain/memory/learned-knowledge/index.js';

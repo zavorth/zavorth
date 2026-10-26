@@ -2,7 +2,7 @@
 import crypto from 'crypto';
 import type { ChatMessage, ToolDefinition } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { LlmRuntimeService, type LlmRuntimeResult } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import type {
   ZavorthSubagentRuntimeExecutionMode,
   ZavorthSubagentRuntimeMode,
@@ -23,7 +23,7 @@ import {
   wouldExceedToolCallBudget,
   type SubagentBudget,
   type SubagentBudgetDecision,
-} from '../runtime/agent/subagents/SubagentBudget.js';
+} from '../domain/execution/infrastructure/agent/subagents/SubagentBudget.js';
 import {
   OperatorContinuityKernel,
   resultFromToolOutcome,

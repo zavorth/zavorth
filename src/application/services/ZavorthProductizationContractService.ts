@@ -4,7 +4,7 @@ import type { WebsitePublicContractSnapshot } from '../contracts/WebsitePublicCo
 import type {
   UniversalAgentRun,
   ZavorthAgentGatewaySnapshot,
-} from '../runtime/agent/index.js';
+} from '../domain/execution/infrastructure/agent/index.js';
 import {
   buildZavorthProductModeSnapshot,
   type ZavorthProductModeSnapshot,

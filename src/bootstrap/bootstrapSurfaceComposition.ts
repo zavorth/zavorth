@@ -2,8 +2,8 @@ import { config } from '../config/index.js';
 import { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
 import { ToolRuntimeDecisionPort } from '../domain/channels/infrastructure/telegram/ports/ToolRuntimeDecisionPort.js';
 import { AgentRunDecisionPort } from '../domain/governance/infrastructure/approvals/ports/AgentRunDecisionPort.js';
-import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
-import type { IChannelGatewayAdapter } from '../runtime/channel-core/ChannelGatewayAdapterContract.js';
+import type { CentralChannelRuntimeContract } from '../domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
+import type { IChannelGatewayAdapter } from '../domain/channels/infrastructure/channel-core/ChannelGatewayAdapterContract.js';
 import type { BroadcastCapableGateway } from '../domain/channels/application/services/ZavorthChannelActionService.js';
 import { buildRuntimeChannelAdapters } from '../domain/channels/infrastructure/gateway/GatewayRuntimeChannelAdapters.js';
 import {

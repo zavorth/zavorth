@@ -9,15 +9,15 @@
  */
 
 import type { CapabilityDescriptor, PlatformCapabilityRuntime } from '../../../../domain/ecosystem/platform-capability/PlatformCapabilityTypes.js';
-import { describeTelegramCapability } from '../transports/telegram/telegramCapabilityDescriptor.js';
-import { describeDiscordCapability } from '../transports/discord/discordCapabilityDescriptor.js';
-import { describeWhatsAppCapability } from '../transports/whatsapp/whatsappCapabilityDescriptor.js';
-import { describeInstagramCapability } from '../transports/instagram/instagramCapabilityDescriptor.js';
-import { describeSlackCapability } from '../transports/slack/slackCapabilityDescriptor.js';
-import { describeSignalCapability } from '../transports/signal/signalCapabilityDescriptor.js';
-import { describeIMessageCapability } from '../transports/imessage/imessageCapabilityDescriptor.js';
-import { describeTeamsCapability } from '../transports/teams/teamsCapabilityDescriptor.js';
-import { describeEmailCapability } from '../transports/email/emailCapabilityDescriptor.js';
+import { describeTelegramCapability } from '../plugins/telegram/telegramCapabilityDescriptor';
+import { describeDiscordCapability } from '../plugins/discord/discordCapabilityDescriptor';
+import { describeWhatsAppCapability } from '../plugins/whatsapp/whatsappCapabilityDescriptor';
+import { describeInstagramCapability } from '../plugins/instagram/instagramCapabilityDescriptor';
+import { describeSlackCapability } from '../plugins/slack/slackCapabilityDescriptor';
+import { describeSignalCapability } from '../plugins/signal/signalCapabilityDescriptor';
+import { describeIMessageCapability } from '../plugins/imessage/imessageCapabilityDescriptor';
+import { describeTeamsCapability } from '../plugins/teams/teamsCapabilityDescriptor';
+import { describeEmailCapability } from '../plugins/email/emailCapabilityDescriptor';
 
 export type ChannelCapabilityDescriptor = {
   channelId: string;

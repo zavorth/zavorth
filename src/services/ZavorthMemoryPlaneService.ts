@@ -1,15 +1,15 @@
 import {
   WorkspaceOperationalMemoryService,
   type WorkspaceOperationalMemory,
-} from '../runtime/context/WorkspaceOperationalMemoryService.js';
-import type { GatewaySessionSnapshot } from '../runtime/sessions/GatewaySessionService.js';
-import { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';
+} from '../domain/execution/infrastructure/context/WorkspaceOperationalMemoryService.js';
+import type { GatewaySessionSnapshot } from '../domain/surface/infrastructure/session/GatewaySessionService.js';
+import { GatewaySessionReadModelService } from '../domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
 import { MemoryService, type MemoryEntry } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { logger } from '../logger.js';
 import type {
   SessionReplayArtifactSnapshot,
   SessionReplaySnapshot,
-} from '../runtime/context/SessionReplayService.js';
+} from '../domain/execution/infrastructure/context/SessionReplayService.js';
 import path from 'node:path';
 import {
   type IMemoryRecallScorer,

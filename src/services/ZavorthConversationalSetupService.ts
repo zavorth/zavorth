@@ -2,7 +2,7 @@ import type { FirstRunPersonalizationAnswers } from './FirstRunPersonalizationSe
 import { logger } from '../logger.js';
 import { FirstRunPersonalizationService } from './FirstRunPersonalizationService.js';
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import {
   ZAVORTH_CONVERSATIONAL_SETUP_CONTRACT_VERSION,

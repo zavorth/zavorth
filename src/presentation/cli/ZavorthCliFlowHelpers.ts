@@ -16,7 +16,7 @@ import {
   type UniversalAgentChannel,
   type UniversalAgentExecutor,
   type UniversalAgentWorkflowJob,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 import { createDefaultSessionId } from './ZavorthCliReplHistoryHelpers.js';
 import {
   formatCliChatAssistantMessage,

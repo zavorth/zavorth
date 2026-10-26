@@ -8,7 +8,7 @@ import { AdapterRegistry } from '../../adapters/llm/AdapterRegistry.js';
 import { OpenAICompatibleAdapter } from '../../adapters/llm/../../domain/providers/infrastructure/adapters/OpenAICompatibleAdapter.ts';
 import { AnthropicAdapter } from '../../adapters/llm/../../domain/providers/infrastructure/adapters/AnthropicAdapter.ts';
 import { GoogleGenAiAdapter } from '../../adapters/llm/providers/GoogleGenAiAdapter.js';
-import { getRuntimeCompositionRoot } from '../../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { ServiceCompositionRoot } from '../../bootstrap/ServiceCompositionRoot.js';
 import { ensureProviderPluginsLoaded } from '../../providers/plugin/ProviderPluginDiscovery.js';
 import { ZavorthCli } from './ZavorthCli.js';

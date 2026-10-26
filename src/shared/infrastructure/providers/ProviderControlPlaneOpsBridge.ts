@@ -73,7 +73,7 @@ import { ChannelMeshConsistencyService } from '../../../domain/channels/applicat
 import { LiveReadinessService } from '../../../domain/governance/infrastructure/health/LiveReadinessService.js';
 import { ReleaseCertificationService } from '../../../domain/governance/infrastructure/release/ReleaseCertificationService.js';
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../../../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { CapabilityProbeEvidenceStore } from '../../../../src/domain/providers/infrastructure/llm/CapabilityProbeEvidenceStore.js';
 import {
   CapabilityNormalizationService,

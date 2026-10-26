@@ -15,7 +15,7 @@ import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.j
 import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
 import type { LegacyUnifiedGatewayAdapter } from '../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
-import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
+import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 

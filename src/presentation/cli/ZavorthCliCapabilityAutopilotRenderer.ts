@@ -3,7 +3,7 @@ import {
   CapabilityAutopilotService,
   type CapabilityAutopilotSnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 import { OPENAI_PROVIDER_ID } from '../../providers/ids.js';
 
 export function resolveCapabilityAutopilotCliText(args: string): string {

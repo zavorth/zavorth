@@ -14,8 +14,8 @@ import type {
 } from '../../../../contracts/ChannelMeshConsistencyContract.js';
 import { ZAVORTH_CHANNEL_MESH_CONSISTENCY_CONTRACT_VERSION } from '../../../../contracts/ChannelMeshConsistencyContract.js';
 
-import { normalizeChannelId } from '../../../../channels/normalizeChannelId.js';
-import { getChannelFeatureProfile } from '../../../../channels/ChannelFeatureProfile.js';
+import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
+import { getChannelFeatureProfile } from '../../domain/ChannelFeatureProfile.js';
 import { PLATFORM_KEYS } from '../../../../contracts/core/PlatformContract.js';
 import {
   readProviderControlPlaneOps,

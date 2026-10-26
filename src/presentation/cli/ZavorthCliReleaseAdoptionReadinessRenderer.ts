@@ -3,7 +3,7 @@ import {
   ReleaseAdoptionReadinessService,
   type ReleaseAdoptionReadinessSnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveReleaseAdoptionReadinessCliText(args: string): string {
   return String(args || '')

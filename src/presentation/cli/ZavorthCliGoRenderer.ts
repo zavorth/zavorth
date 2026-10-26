@@ -1,4 +1,4 @@
-import type { RuntimeOfficialAccessReport } from '../../runtime/access/RuntimeOfficialAccessService.js';
+import type { RuntimeOfficialAccessReport } from '../../domain/channels/infrastructure/runtime-access/RuntimeOfficialAccessService.js';
 import {
   ZAVORTH_CLI_BRAND_NAME,
   formatZavorthMascotBlock,

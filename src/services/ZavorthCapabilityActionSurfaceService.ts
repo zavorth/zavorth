@@ -2,7 +2,7 @@ import {
   ZAVORTH_CAPABILITY_ACTION_SURFACE_CONTRACT_VERSION,
   type ZavorthCapabilityActionSurfaceSnapshot,
 } from '../contracts/ZavorthCapabilityActionSurfaceContract.js';
-import { ZavorthActionCatalog, type ZavorthActionDefinition } from '../runtime/actions/index.js';
+import { ZavorthActionCatalog, type ZavorthActionDefinition } from '../domain/execution/infrastructure/actions/index.js';
 
 import { ZavorthCapabilityActionExposureService } from './ZavorthCapabilityActionExposureService.js';
 

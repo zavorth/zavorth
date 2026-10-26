@@ -7,7 +7,7 @@ import path from 'node:path';
 import type {
   UniversalAgentRequest,
   UniversalAgentRunResult,
-} from '../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 import { GoalLoopService } from '../../src/domain/execution/application/services/GoalLoopService.js';
 import { GoalLoopWorkerService, type GoalLoopAgentRunner } from '../../src/domain/execution/application/services/GoalLoopWorkerService.js';
@@ -128,7 +128,7 @@ const FEATURES: FeatureSpec[] = [
       'src/services/ZavorthSessionRecallService.ts',
       'src/services/SessionContinuumService.ts',
       'tests/services/ZavorthOperationalStateDbService.test.ts',
-      'tests/runtime/sessions/SessionContinuumService.test.ts',
+      'tests/domain/surface/infrastructure/session/SessionContinuumService.test.ts',
     ],
     notes: [
       'State is durable in SQLite with FTS fallback, sessions, messages, events, receipts, goals, tasks and locks.',
@@ -202,9 +202,9 @@ const FEATURES: FeatureSpec[] = [
     baselineFiles: ['cli.py', 'tui_gateway', 'ui-tui'],
     zavorthFiles: [
       'src/presentation/cli//ZavorthCliLiveNamespaces.ts',
-      'src/runtime/actions/ZavorthActionCatalog.ts',
+      'src/domain/execution/infrastructure/actions/ZavorthActionCatalog.ts',
       'src/domain/ecosystem/tools/ZavorthActionTool.ts',
-      'tests/runtime/actions/ZavorthActionHarness.test.ts',
+      'tests/domain/execution/infrastructure/actions/ZavorthActionHarness.test.ts',
       'tests/cli/ZavorthDailyOpsCommand.test.ts',
     ],
     notes: [

@@ -1,5 +1,5 @@
 import type { ModelPickerContract } from '../../contracts/ModelPickerContract.js';
-import type { UniversalAgentModelProfile } from '../../runtime/agent/index.js';
+import type { UniversalAgentModelProfile } from '../../domain/execution/infrastructure/agent/index.js';
 import {
   ModelPickerService,
   type ModelPickerServiceResult,

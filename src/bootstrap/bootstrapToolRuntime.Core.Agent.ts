@@ -3,9 +3,9 @@ import { AgentManagerTool } from '../domain/ecosystem/tools/AgentManagerTool.js'
 import { CapabilityDiscoveryTool } from '../domain/ecosystem/tools/CapabilityDiscoveryTool.js';
 import { ActivateCapabilitiesTool } from '../domain/ecosystem/tools/ActivateCapabilitiesTool.js';
 import { AgentConsensusTool, ConsensusWithFallbackTool } from '../domain/ecosystem/tools/AgentConsensusTool.js';
-import { AskUserTool, ReceiptAuditTool, CapabilityUpdateTool } from '../runtime/agent/tools/InquiryAgentTools.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
-import { NaturalCapabilityDiscoveryService } from '../runtime/agent/NaturalCapabilityDiscoveryService.js';
+import { AskUserTool, ReceiptAuditTool, CapabilityUpdateTool } from '../domain/execution/infrastructure/agent/tools/InquiryAgentTools.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
+import { NaturalCapabilityDiscoveryService } from '../domain/execution/infrastructure/agent/NaturalCapabilityDiscoveryService.js';
 import { config as runtimeConfig } from '../config/index.js';
 
 /**

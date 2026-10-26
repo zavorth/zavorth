@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'fs';
 import { loadSkillsYaml } from '../../../config/skillsGate.js';
 import { yamlFirst } from '../../../config/yamlPrecedence.js';
 import * as path from 'path';
-import { ZavorthActionGateway } from '../../../runtime/actions/index.js';
+import { ZavorthActionGateway } from '../../../domain/execution/infrastructure/actions/index.js';
 import { SkillCuratorPlaneService } from '../../../skills/SkillCuratorPlaneService.js';
 import {
   firstArg,

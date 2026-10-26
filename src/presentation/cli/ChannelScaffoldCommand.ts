@@ -193,7 +193,7 @@ export function scaffoldChannel(
     fs.writeFileSync(path.join(channelDir, 'capabilities.json'), capsContent);
 
     // Generate index file
-    const indexContent = `export { ${pascalName}ChannelAdapter } from '../../cli/${pascalName}ChannelAdapter.js';\nexport { ${pascalName}Gateway } from '../../cli/${pascalName}Gateway.js';\n`;
+    const indexContent = `export { ${pascalName}ChannelAdapter } from '../../presentation/cli/${pascalName}ChannelAdapter.js';\nexport { ${pascalName}Gateway } from '../../presentation/cli/${pascalName}Gateway.js';\n`;
     fs.writeFileSync(path.join(channelDir, 'index.ts'), indexContent);
 
     return {

@@ -5,7 +5,7 @@ import type { MessageTransportKind } from '../../../contracts/IMessageBroker.js'
 import type { TenantContext } from '../../../contracts/TenantContext.js';
 import type { LegacyUnifiedGatewayAdapter } from '../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { EchoOutputStageService } from '../../../services/EchoOutputStageService.js';
-import type { ParsedCommand } from '../../../channels/commands/ChannelCommandParser.js';
+import type { ParsedCommand } from '../../channels/application/commands/ChannelCommandParser';
 
 // Task object returned by the task manager
 export type SurfaceTask = {

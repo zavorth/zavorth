@@ -1,7 +1,7 @@
-import type { RuntimeAccessManifest } from '../runtime/access/RuntimeAccessManifestService.js';
-import { RuntimeAccessManifestService } from '../runtime/access/RuntimeAccessManifestService.js';
-import type { RuntimeAccessReadinessReport } from '../runtime/access/RuntimeAccessReadinessService.js';
-import { RuntimeAccessReadinessService } from '../runtime/access/RuntimeAccessReadinessService.js';
+import type { RuntimeAccessManifest } from '../domain/channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
+import { RuntimeAccessManifestService } from '../domain/channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
+import type { RuntimeAccessReadinessReport } from '../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
+import { RuntimeAccessReadinessService } from '../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import type { GatewayHealthRenewalReport } from '../domain/channels/infrastructure/runtime-access/GatewayHealthRenewalService.js';
 import { PathSafeProcessLauncherService } from './PathSafeProcessLauncherService.js';
 import { RuntimeRecoveryService } from './RuntimeRecoveryService.js';

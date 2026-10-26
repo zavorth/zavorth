@@ -3,7 +3,7 @@ import {
   ProviderMeshConsolidationService,
   type ProviderMeshConsolidationSnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveProviderMeshConsolidationCliText(args: string): string {
   return String(args || '')

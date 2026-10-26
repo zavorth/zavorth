@@ -1,5 +1,5 @@
 import { config } from '../config/index.js';
-import { RuntimeAccessManifestService } from '../runtime/access/RuntimeAccessManifestService.js';
+import { RuntimeAccessManifestService } from '../domain/channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
 import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';

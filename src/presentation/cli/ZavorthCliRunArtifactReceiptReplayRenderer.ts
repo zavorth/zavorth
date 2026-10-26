@@ -3,7 +3,7 @@ import {
   RunArtifactReceiptReplayService,
   type RunArtifactReceiptReplaySnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveRunArtifactReceiptReplayCliText(args: string): string {
   return String(args || '')

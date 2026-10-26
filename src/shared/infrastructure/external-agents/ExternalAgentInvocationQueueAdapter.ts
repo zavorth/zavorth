@@ -11,11 +11,11 @@
 import type {
   AgentWorkflowQueueStore,
   AgentWorkflowQueueHeartbeatOptions,
-} from '../../../runtime/agent/AgentWorkflowQueueStore.js';
+} from '../../../domain/execution/infrastructure/agent/AgentWorkflowQueueStore.js';
 import type {
   UniversalAgentWorkflowJob,
   UniversalAgentRequest,
-} from '../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ExternalAgentInvocationState,
   ExternalAgentLivenessRecord,

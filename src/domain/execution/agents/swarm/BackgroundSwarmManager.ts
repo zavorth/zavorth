@@ -4,7 +4,7 @@
  * to continue working while multi-agent specialists execute tasks in background daemon workers.
  */
 
-import { TerminalAudioNotifier } from '../../../../cli/presentation/TerminalAudioNotifier.js';
+import { TerminalAudioNotifier } from '../../../../presentation/cli/presentation/TerminalAudioNotifier.js';
 import { SystemPowerWakeLockService } from '../../../../../src/domain/execution/infrastructure/system/SystemPowerWakeLockService.js';
 import { GitWorktreeManager, type WorktreeInfo } from '../worktree/GitWorktreeManager.js';
 import { ZavorthComposeParserService } from '../../../../domain/execution/compose/ZavorthComposeParserService.js';

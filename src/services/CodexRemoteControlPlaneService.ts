@@ -3,7 +3,7 @@ import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.j
 import {
   GatewaySessionStoreService,
   type GatewaySessionSpawnSnapshot,
-} from '../runtime/sessions/GatewaySessionStoreService.js';
+} from '../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 import {
   CodexRemoteProfileRegistryService,
   type CodexRemoteExecutionProfile,

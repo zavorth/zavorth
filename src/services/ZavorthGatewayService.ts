@@ -33,7 +33,7 @@ import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.j
 import { ZavorthSecurityMeshService } from './ZavorthSecurityMeshService.js';
 import { ZavorthRuntimeModesService } from './ZavorthRuntimeModesService.js';
 import { ZavorthSessionPlaneService } from './ZavorthSessionPlaneService.js';
-import { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
+import { ZavorthSessionToolsService } from '../domain/surface/infrastructure/session/ZavorthSessionToolsService.js';
 import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
 import { ZavorthToolSurfaceService } from './ZavorthToolSurfaceService.js';
 import { ProviderControlPlaneService } from './ProviderControlPlaneService.js';

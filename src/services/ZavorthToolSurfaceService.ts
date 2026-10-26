@@ -5,7 +5,7 @@ import {
   ZavorthToolCatalogService,
   type ZavorthToolCatalogSnapshot,
 } from './ZavorthToolCatalogService.js';
-import { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
+import { ZavorthSessionToolsService } from '../domain/surface/infrastructure/session/ZavorthSessionToolsService.js';
 
 import { ZavorthHookPlaneService } from './ZavorthHookPlaneService.js';
 import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';

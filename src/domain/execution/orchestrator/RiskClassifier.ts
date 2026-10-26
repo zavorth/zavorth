@@ -1,5 +1,5 @@
 import { RouteIntent } from './IntentRouter.js';
-import { ParsedCommand } from '../../../channels/commands/ChannelCommandParser.js';
+import { ParsedCommand } from '../../channels/application/commands/ChannelCommandParser';
 
 export interface RiskClassification {
   risk_level: number;

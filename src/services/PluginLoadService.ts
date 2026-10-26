@@ -20,7 +20,7 @@ import {
   type ZavorthPluginProviderBinding,
   type ZavorthPluginRegistrationContext,
   type ZavorthPluginRuntimeHookEvent,
-} from '../contracts/shared/runtime/core/PluginRuntimeContract.js';
+} from '../contracts/core/PluginRuntimeContract.js';
 import type { PluginRuntimeHandler } from './PluginRegistryService.js';
 import {
   createChannelCapabilityHandler,

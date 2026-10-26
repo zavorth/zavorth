@@ -1,5 +1,5 @@
 import type { ZavorthCliFlags, ZavorthCliRuntime, CliExecutionResult, CliWriter } from './ZavorthCliContract.js';
-import type { UniversalAgentRun } from '../../runtime/agent/index.js';
+import type { UniversalAgentRun } from '../../domain/execution/infrastructure/agent/index.js';
 import {
   buildOperationalSecurityDoctorReport,
   formatOperationalSecurityDoctorReport,
@@ -24,7 +24,7 @@ import {
   formatNaturalCapabilityDiscoverySnapshot,
   resolveCapabilityDiscoveryCliText,
 } from './ZavorthCliCapabilityDiscoveryRenderer.js';
-import { NaturalCapabilityDiscoveryService } from '../../runtime/agent/index.js';
+import { NaturalCapabilityDiscoveryService } from '../../domain/execution/infrastructure/agent/index.js';
 import {
   buildSafetyNarrativeCliSnapshot,
   formatSafetyNarrativeSnapshot,

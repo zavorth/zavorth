@@ -6,13 +6,13 @@ import { HashlineAnchorPatcherService } from '../../../../domain/surface/editor/
 import { StagnationAndLoopBreakerService } from '../agent/StagnationAndLoopBreakerService.js';
 import { TerminalMermaidRendererService } from '../../../../domain/surface/application/domain/surface/tui/TerminalMermaidRendererService.js';
 import { SessionTimelineNavigatorService } from '../sessions/SessionTimelineNavigatorService.js';
-import { TerminalDiffViewerComponent } from '../../../../presentation/cli/components/TerminalDiffViewerComponent.js';
+import { TerminalDiffViewerComponent } from '../../../../presentation/presentation/cli/components/TerminalDiffViewerComponent.js';
 import { SkillLifecycleCuratorService } from '../../../../domain/ecosystem/skills/skills/SkillLifecycleCuratorService.js';
 import { ToolRuntimeCodeModeEngine } from '../../infrastructure/ToolRuntimeCodeModeEngine.js';
 import { CommandSecurityStaticScannerService } from '../../../security/domain/services/CommandSecurityStaticScannerService.js';
 import { PromptCachePrefixOptimizerService } from '../../../providers/domain/PromptCachePrefixOptimizerService.js';
-import { ZavorthCliPostureCommand, type ZavorthCliPostureOptions } from '../../../../cli/commands/ZavorthCliPostureCommand.js';
-import { ZavorthCliAgentOnboardingCommand, type ZavorthCliAgentOnboardingOptions } from '../../../../cli/commands/ZavorthCliAgentOnboardingCommand.js';
+import { ZavorthCliPostureCommand, type ZavorthCliPostureOptions } from '../../../../presentation/cli/commands/ZavorthCliPostureCommand.js';
+import { ZavorthCliAgentOnboardingCommand, type ZavorthCliAgentOnboardingOptions } from '../../../../presentation/cli/commands/ZavorthCliAgentOnboardingCommand.js';
 import { defaultRedeemCommandDescriptor } from './builtin/RedeemCommandDescriptor.js';
 import { defaultResourceBudgetCommandDescriptor } from './builtin/ResourceBudgetCommandDescriptor.js';
 import { defaultAutomationSchedulerCommandDescriptor } from './builtin/AutomationSchedulerCommandDescriptor.js';

@@ -1,7 +1,7 @@
 import { PluginCuratedMarketplaceService, type CuratedMarketplaceEntry } from './PluginCuratedMarketplaceService.js';
-import { capabilityRuntimeRegistry } from '../runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
-import type { ZavorthCapabilityRuntime } from '../runtime/capability/ZavorthCapabilityRuntime.js';
-import { buildNamespacedCapabilities } from '../runtime/capability/ZavorthCapabilityContract.js';
+import { capabilityRuntimeRegistry } from '../shared/runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
+import type { ZavorthCapabilityRuntime } from '../shared/runtime/capability/ZavorthCapabilityRuntime.js';
+import { buildNamespacedCapabilities } from '../shared/runtime/capability/ZavorthCapabilityContract.js';
 import type { SecureStorageService } from './SecureStorageService.js';
 
 /**

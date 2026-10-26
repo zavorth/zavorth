@@ -15,10 +15,10 @@ import type {
 
 import type { ZavorthPluginManifest, ZavorthPluginPermission } from '../contracts/PluginManifestContract.js';
 import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/PluginManifestContract.js';
-import { ArtifactMemoryService } from '../runtime/agent/ArtifactMemoryService.js';
-import { MemoryWithReceiptsService } from '../runtime/agent/MemoryWithReceiptsService.js';
-import { RunArtifactReceiptReplayService } from '../runtime/agent/RunArtifactReceiptReplayService.js';
-import type { UniversalAgentRun } from '../runtime/agent/UniversalAgentRuntimeTypes.js';
+import { ArtifactMemoryService } from '../domain/execution/infrastructure/agent/ArtifactMemoryService.js';
+import { MemoryWithReceiptsService } from '../domain/execution/infrastructure/agent/MemoryWithReceiptsService.js';
+import { RunArtifactReceiptReplayService } from '../domain/execution/infrastructure/agent/RunArtifactReceiptReplayService.js';
+import type { UniversalAgentRun } from '../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type MemoryArtifactConsistencyRuntime = {
   now?: () => Date;

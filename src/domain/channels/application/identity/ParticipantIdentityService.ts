@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../../../../logger.js';
-import type { CanonicalChannelPlatform } from '../../../../channels/contracts/ChannelMessageContract.js';
+import type { CanonicalChannelPlatform } from '../../domain/contracts/ChannelMessageContract';
 import type {
   ParticipantRecord,
   RegisterParticipantInput,
   TurnAttributionInput,
   TurnAttributionResult,
   GroupContextSnapshot,
-} from '../../../../channels/identity/ParticipantIdentityContracts.js';
+} from './ParticipantIdentityContracts.js';
 
 export interface ParticipantIdentityServiceOptions {
   storageDir?: string;

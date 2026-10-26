@@ -21,7 +21,7 @@ import {
 import {
   ChannelDeliveryLedgerService,
   defaultChannelDeliveryLedgerService,
-} from '../../../../channels/ledger/ChannelDeliveryLedgerService.js';
+} from '../../../channels/application/ledger/ChannelDeliveryLedgerService';
 
 const loaded = new Set<string>();
 

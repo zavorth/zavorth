@@ -5,7 +5,7 @@ import { ConfigAuditLedger } from './configAuditLedger.js';
 import { ConfigWatchService } from './configWatch.js';
 import { ConfigAutonomyStore } from './configApplyAutonomy.js';
 import { sharedGovernanceMetrics } from '../../observability/governanceMetrics.js';
-import { normalizeText } from '../../runtime/actions/ZavorthActionHandlersCore.js';
+import { normalizeText } from '../../domain/execution/infrastructure/actions/ZavorthActionHandlersCore.js';
 
 /**
  * Declarative registry of conversationally-manageable settings.

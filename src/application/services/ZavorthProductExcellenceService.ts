@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { buildZavorthCliRuntimeTuiSnapshot } from '../cli/hud/ZavorthCliRuntimeTuiProjection.js';
+import { buildZavorthCliRuntimeTuiSnapshot } from '../presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
 import { VoiceWakeDetectorSetupService } from './VoiceWakeDetectorSetupService.js';
 import { VoiceWakeRuntimeService } from './VoiceWakeRuntimeService.js';
 import { ZavorthA2UIService } from './ZavorthA2UIService.js';
@@ -451,7 +451,7 @@ export class ZavorthProductExcellenceService {
         && home.migration.writesPerformed === false
         && home.safety.noAutomaticMigration
         && Boolean(scripts['zavorth:home-clean-install:check'])
-        && this.exists('src/presentation/cli/setup-studio/ZavorthSetupStudioCommand.ts');
+        && this.exists('src/presentation/presentation/cli/setup-studio/ZavorthSetupStudioCommand.ts');
       return this.gate(
         'clean-install-ready',
         'Clean install and isolated home',

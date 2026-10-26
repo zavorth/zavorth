@@ -3,7 +3,7 @@ import {
   BlueprintCompletionGateService,
   type BlueprintCompletionGateSnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveBlueprintCompletionCliText(args: string): string {
   return String(args || '')

@@ -20,7 +20,7 @@ import { TerminalSidecarService } from '../../src/domain/surface/infrastructure/
 import {
   bindVoiceSteeringToAgentGateway,
 } from '../domain/channels/voice/VoiceSteeringBootstrap.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import path from 'node:path';
 import {
   getProductSurfaceRuntime,
@@ -30,7 +30,7 @@ import {
   ZavorthAgentGateway,
   createDefaultAgentRunStore,
   createDefaultAgentWorkflowQueueStore,
-} from '../runtime/agent/index.js';
+} from '../domain/execution/infrastructure/agent/index.js';
 import { Monitor } from '../monitoring/Monitor.js';
 import { RecoveryManager } from '../domain/execution/orchestrator/RecoveryManager.js';
 import { runCapabilityPreflightWiring } from './bootstrapFoundation.Preflight.js';

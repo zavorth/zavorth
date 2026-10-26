@@ -3,7 +3,7 @@ import {
   ProductizationEvidenceService,
   type ProductizationEvidenceSnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveProductizationEvidenceCliText(args: string): string {
   return String(args || '')

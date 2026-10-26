@@ -59,8 +59,8 @@ function shouldSuppressCliConsoleForInput(
 }
 
 import type { LLMAdapter } from '../../adapters/llm/LLMAdapterContract.js';
-import { AgentLLMRuntime } from '../../runtime/agent/AgentLLMRuntime.js';
-import { getRuntimeCompositionRoot } from '../../runtime/agent/RuntimeCompositionRoot.js';
+import { AgentLLMRuntime } from '../../domain/execution/infrastructure/agent/AgentLLMRuntime.js';
+import { getRuntimeCompositionRoot } from '../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 
 export class ZavorthCli {
   private readonly writer: CliWriter;

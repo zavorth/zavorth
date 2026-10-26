@@ -3,7 +3,7 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import { ToolHookPipelineService } from './ToolHookPipelineService.js';
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { logger } from '../logger.js';
 import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { asErrorLike } from '../utils/errorLike';

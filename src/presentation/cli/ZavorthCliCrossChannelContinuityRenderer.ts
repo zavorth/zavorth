@@ -3,7 +3,7 @@ import {
   CrossChannelContinuityService,
   type CrossChannelContinuitySnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveCrossChannelContinuityCliText(args: string): string {
   return String(args || '')

@@ -22,7 +22,7 @@ import type {
 } from './ZavorthMemoryPlaneService.js';
 
 import { MemoryVectorStore } from '../storage/MemoryVectorStore.js';
-import type { MemoryChunk } from '../runtime/sessions/v2/InfiniteMemoryCompressor.js';
+import type { MemoryChunk } from '../domain/surface/infrastructure/session/v2/InfiniteMemoryCompressor.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 

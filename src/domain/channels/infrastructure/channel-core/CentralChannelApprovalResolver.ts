@@ -13,7 +13,7 @@ import {
   type UnifiedApprovalHarnessService,
 } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { surfaceChoiceToUnified } from '../../../../domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
-import { defaultChannelDeliveryLedgerService } from '../../../../channels/ledger/ChannelDeliveryLedgerService.js';
+import { defaultChannelDeliveryLedgerService } from '../../application/ledger/ChannelDeliveryLedgerService';
 import type { ActorRegistryService } from '../../../../application/actors/ActorRegistryService.js';
 import type {
   ApprovalResolutionResult,

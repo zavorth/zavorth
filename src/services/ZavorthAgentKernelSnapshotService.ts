@@ -2,7 +2,7 @@ import { ZavorthProviderActivationService } from './ZavorthProviderActivationSer
 import path from 'node:path';
 import { ServiceRegistry } from '../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../bootstrap/ServiceTokens.js';
-import type { UniversalAgentModelProfile } from '../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentModelProfile } from '../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import {
   ZAVORTH_AGENT_KERNEL_SNAPSHOT_VERSION,
   type ZavorthAgentKernelSnapshot,

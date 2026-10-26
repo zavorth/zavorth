@@ -1,4 +1,4 @@
-import { ZavorthActionGateway, type ZavorthActionOperation } from '../../../runtime/actions/index.js';
+import { ZavorthActionGateway, type ZavorthActionOperation } from '../../../domain/execution/infrastructure/actions/index.js';
 import { ZavorthCapabilityLifecycleService } from '../../../services/ZavorthCapabilityLifecycleService.js';
 import { ZavorthCapabilityUsageSignalsService } from '../../../services/ZavorthCapabilityUsageSignalsService.js';
 import type {

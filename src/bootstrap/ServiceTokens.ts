@@ -4,7 +4,7 @@ import type { TelemetryRuntimeService } from '../observability/telemetry/Telemet
 import type { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
 import type { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import type { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
-import type { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import type { ChannelCapabilityEvidenceStore } from '../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore';
 import type { RuntimeCapabilityStateTracker } from '../domain/governance/infrastructure/lifecycle/RuntimeCapabilityStateTracker.js';
 import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
 import type { OperatorModeService } from '../services/OperatorModeService.js';
@@ -26,16 +26,16 @@ import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.j
 import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
 import type { LegacyUnifiedGatewayAdapter } from '../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
-import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
+import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
 import type { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
 import type { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
-import type { GatewaySessionStoreService } from '../runtime/sessions/GatewaySessionStoreService.js';
-import type { GatewaySessionService } from '../runtime/sessions/GatewaySessionService.js';
-import type { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';
-import type { GatewaySessionToolsService } from '../runtime/sessions/GatewaySessionToolsService.js';
-import type { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
+import type { GatewaySessionStoreService } from '../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
+import type { GatewaySessionService } from '../domain/surface/infrastructure/session/GatewaySessionService.js';
+import type { GatewaySessionReadModelService } from '../domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
+import type { GatewaySessionToolsService } from '../domain/surface/infrastructure/session/GatewaySessionToolsService.js';
+import type { ZavorthSessionToolsService } from '../domain/surface/infrastructure/session/ZavorthSessionToolsService.js';
 import type { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import type { GatewayChannelRouterService } from '../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
 import type { MemoryService } from '../domain/domain/memory/infrastructure/persistence/MemoryService.js';
@@ -55,7 +55,7 @@ import type {
   ActorAuditService,
   ActorCommandDispatcher,
 } from '../application/actors/index.js';
-import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
+import type { CentralChannelRuntimeContract } from '../domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import type { ProofLedgerService } from '../domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { SchedulerService } from '../domain/execution/application/services/SchedulerService.js';
 import type { ZavorthA2UIService } from '../services/ZavorthA2UIService.js';

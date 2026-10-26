@@ -1,6 +1,6 @@
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
-import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
+import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import { SessionContinuumService, resolveSessionContinuumStorePath } from '../services/SessionContinuumService.js';
 import { captureConversationTurn } from '../domain/memory/learned-knowledge/ConversationContinuumCapture.js';
 import {

@@ -241,7 +241,7 @@ export class PhysicalAdapterRegistry {
     }
     const { BaileysWhatsAppChannelAdapter } = await import('../../../../../domain/channels/infrastructure/plugins/whatsapp/BaileysWhatsAppChannelAdapter.js');
     const { GatewayEventBus } = await import('../../../../../gateways/events/GatewayEventBus.js');
-    const { ChannelPolicyManager } = await import('../../../../../channels/policies/ChannelPolicyManager.js');
+    const { ChannelPolicyManager } = await import('../../../../../domain/channels/application/policies/ChannelPolicyManager');
     const bus = new GatewayEventBus();
     const policy = new ChannelPolicyManager();
     const channel = new BaileysWhatsAppChannelAdapter(bus, policy, entry.config as never);

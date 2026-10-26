@@ -16,7 +16,7 @@ import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/c
 import { getI18nService } from '../../i18n/ZavorthI18nService.js';
 import type { TranslationOptions } from '../../i18n/types.js';
 
-import type { CanonicalActorIdentity } from '../../runtime/channel-core/CentralChannelRuntimeContract.js';
+import type { CanonicalActorIdentity } from '../../domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 
 export interface DispatchActorCommandInput {
   readonly text: string;

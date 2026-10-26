@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type {
   CanonicalChannelInboundMessage,
   CanonicalChannelPlatform,
-} from '../../../../channels/contracts/ChannelMessageContract.js';
+} from '../../domain/contracts/ChannelMessageContract';
 import type { ChannelIntentEnvelope, ChannelPolicyDecision } from '../../../../contracts/ChannelGovernanceContract.js';
 
 export interface ChannelActionCandidateLookup {

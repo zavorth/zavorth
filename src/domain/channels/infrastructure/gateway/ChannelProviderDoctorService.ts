@@ -2,7 +2,7 @@ import { logger } from '../../../..//logger.js';
 import fs from 'fs';
 import { config } from '../../../../config/index.js';
 import { ChannelGatewayFactory } from '../../../../gateways/ChannelGatewayFactory.js';
-import { normalizeChannelId } from '../../../../channels/normalizeChannelId.js';
+import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
 import {
   inspectDiscordChannel,
   inspectSlackChannel,

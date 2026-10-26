@@ -17,7 +17,7 @@ import type { ToolRegistry } from '../../domain/ecosystem/tools/ToolRegistry.js'
 import { logger } from '../../logger.js';
 import { CommandBackedTool, buildCommandSecurityDefinition } from '../../domain/commands/CommandBackedTool.js';
 import { initializeBuiltinCommands, bindWaveCommandMemoryConsolidator, globalCommandRegistry } from '../../domain/commands/index.js';
-import { capabilityRuntimeRegistry } from '../../runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
+import { capabilityRuntimeRegistry } from '../../shared/runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
 import { registerCapabilityTools } from '../../domain/ecosystem/tools/CapabilityToolFactory.js';
 import { TelemetryRuntimeService } from '../../observability/telemetry/TelemetryRuntimeService.js';
 import { ToolHookPipelineService } from '../../services/ToolHookPipelineService.js';

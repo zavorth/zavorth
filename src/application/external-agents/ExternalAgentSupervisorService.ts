@@ -1,5 +1,5 @@
 import path from 'path';
-import { InterjectionQueue } from '../../runtime/agent/InterjectionQueue.js';
+import { InterjectionQueue } from '../../domain/execution/infrastructure/agent/InterjectionQueue.js';
 import type {
   ExternalAgentHarnessAdapter,
   HarnessSessionEvent,

@@ -5,13 +5,13 @@ import {
   ToolDangerLevel,
   ToolExecutionResult,
 } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
-import { ParticipantIdentityService } from '../../../channels/identity/ParticipantIdentityService.js';
+import { ParticipantIdentityService } from '../../channels/application/identity/ParticipantIdentityService.js';
 import { ShareLinkGatewayService } from '../../../domain/workspace/sharing/ShareLinkGatewayService.js';
 import { TranscriptLibraryService } from '../../../domain/sessions/transcripts/TranscriptLibraryService.js';
 import { SafeUpgradeService } from '../../../domain/workspace/maintenance/SafeUpgradeService.js';
 import { EnvironmentDiscoveryService } from '../../../domain/workspace/onboarding/EnvironmentDiscoveryService.js';
 import { ContextPressureTelemetryService } from '../../../domain/observability/diagnostics/ContextPressureTelemetryService.js';
-import type { CanonicalChannelPlatform } from '../../../channels/contracts/ChannelMessageContract.js';
+import type { CanonicalChannelPlatform } from '../../channels/domain/contracts/ChannelMessageContract';
 
 // Singletons for runtime tools
 const participantService = new ParticipantIdentityService();

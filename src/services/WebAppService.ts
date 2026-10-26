@@ -14,7 +14,7 @@ import type { SharedSurfaceRuntime } from '../domain/execution/orchestrator/Surf
 import { WebAppConversationService } from './WebAppConversationService.js';
 import type { WebAppRealtimeInfrastructure } from '../domain/surface/presentation/web-app/WebAppRuntimeInfrastructureService.js';
 import type { WebAppSharedSurfaceFactorySource } from '../domain/surface/presentation/web-app/WebAppSharedSurfaceFactoryService.js';
-import type { UniversalAgentToolRuntime, ZavorthAgentGateway } from '../runtime/agent/index.js';
+import type { UniversalAgentToolRuntime, ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import {
   createWebAppServiceComposition,
   type WebAppServiceComposition,

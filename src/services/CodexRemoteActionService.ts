@@ -17,7 +17,7 @@ import type { PermissionRequest } from '../contracts/PermissionRequest.js';
 import {
   GatewaySessionStoreService,
   type GatewaySessionSpawnSnapshot,
-} from '../runtime/sessions/GatewaySessionStoreService.js';
+} from '../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 import type {
   CodexRemoteActionId,
   CodexRemoteActionExecution,

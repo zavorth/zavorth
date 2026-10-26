@@ -9,11 +9,11 @@ import type {
   ZavorthResponseDecisionTarget,
 } from '../contracts/ZavorthResponseDecisionContract.js';
 
-import { inferUniversalAgentRequestedTools } from '../runtime/agent/index.js';
-import { UniversalIntentService, type UniversalIntentDecision } from '../runtime/uni/index.js';
+import { inferUniversalAgentRequestedTools } from '../domain/execution/infrastructure/agent/index.js';
+import { UniversalIntentService, type UniversalIntentDecision } from '../shared/runtime/uni/index.js';
 
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../logger.js';
 import { UserExperienceIntentRouter, type UserExperienceIntentDecision } from './UserExperienceIntentRouter.js';

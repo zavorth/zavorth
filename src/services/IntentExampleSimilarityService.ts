@@ -5,7 +5,7 @@ import type {
   NaturalFirstIntentKind,
   NaturalFirstRiskLevel,
   NaturalFirstRoute,
-} from '../runtime/agent/NaturalFirstRunClassifier.js';
+} from '../domain/execution/infrastructure/agent/NaturalFirstRunClassifier.js';
 
 export type IntentExampleRecord = {
   text: string;

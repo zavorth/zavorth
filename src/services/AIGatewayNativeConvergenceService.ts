@@ -5,7 +5,7 @@ import type {
 import type {
   ZavorthAgentGatewaySnapshot,
   UniversalAgentRun,
-} from '../runtime/agent/index.js';
+} from '../domain/execution/infrastructure/agent/index.js';
 import type {
   GatewayControlApiOperationDescriptor,
   ZavorthGatewayRuntimeSnapshot,

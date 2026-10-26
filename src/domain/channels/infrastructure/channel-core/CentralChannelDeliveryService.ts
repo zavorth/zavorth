@@ -16,7 +16,7 @@ import {
   ChannelLiveTransportRegistry,
   resolveLiveHttpSteps,
 } from '../../../../gateways/ChannelLiveTransportRegistry.js';
-import { defaultChannelDeliveryLedgerService } from '../../../../channels/ledger/ChannelDeliveryLedgerService.js';
+import { defaultChannelDeliveryLedgerService } from '../../application/ledger/ChannelDeliveryLedgerService';
 import { defaultChannelGatewayRegistry } from '../../../../gateways/ChannelGatewayRegistry.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import type { IChannelGatewayAdapter } from './ChannelGatewayAdapterContract.js';

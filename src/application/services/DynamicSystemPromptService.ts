@@ -11,10 +11,10 @@
 import {
   resolveSurfaceCapabilityContext,
   type SurfaceCapabilityContext,
-} from '../../channels/capabilities/SurfaceCapabilityGate.js';
+} from '../../domain/channels/application/capabilities/SurfaceCapabilityGate';
 import { resolveSurfaceProfileForChannel } from '../../domain/surface/application/surface-affordance/index.js';
 import { PrismUIChannelDegradationService } from '../../domain/surface/application/services/PrismUIChannelDegradationService.js';
-import type { ChannelCapabilityEvidenceStore } from '../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import type { ChannelCapabilityEvidenceStore } from '../../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore';
 import { softInjectPluginOsPrompt } from '../../domain/ecosystem/application/PluginOsPromptInjectionService.js';
 import { SystemIntrospectionService } from '../../domain/observability/introspection/SystemIntrospectionService.js';
 import { logger } from '../../logger.js';

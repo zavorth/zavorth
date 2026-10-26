@@ -19,7 +19,7 @@ import { NexusFacadeService } from './ZavorthOperatorFacadeService.js';
 import type {
   NormalizedInboundMessage,
   UniversalAgentRunResult,
-} from '../runtime/agent/index.js';
+} from '../domain/execution/infrastructure/agent/index.js';
 import { asErrorLike } from '../utils/errorLike.js';
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 

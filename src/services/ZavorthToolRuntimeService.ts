@@ -19,7 +19,7 @@ import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabi
 import { InternalControlPlaneApiService } from '../api/internal/InternalControlPlaneApiService.js';
 import { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/domain/execution/orchestrator/ZavorthEchoOrchestrator.js';
 import { SmartDecisionAdvisor } from '../domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
-import { PeerReviewAdvisoryService } from '../runtime/agent/advisory/PeerReviewAdvisoryService.js';
+import { PeerReviewAdvisoryService } from '../domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
 import { getAgentPermissionService } from '../domain/governance/infrastructure/permissions/AgentPermissionService.js';
 import type {
   ProfileAccessGate,

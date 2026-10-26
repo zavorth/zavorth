@@ -12,7 +12,7 @@ export type { FirstRunPersonalizationService } from '../../services/FirstRunPers
 export type { ZavorthFirstRunHumanOnboardingService } from '../../services/ZavorthFirstRunHumanOnboardingService.js';
 export type { GatewayChannelAdapterRegistryService } from '../../domain/channels/infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
 export type { ChannelApprovalMessageKey } from '../../services/localization/channelApprovalStrings.js';
-export type { NormalizedInboundMessage } from '../../runtime/agent/contracts/index.js';
+export type { NormalizedInboundMessage } from '../../domain/execution/infrastructure/agent/contracts/index.js';
 export type { EchoVoiceTelemetryService } from '../../domain/observability/infrastructure/EchoVoiceTelemetryService.js';
 
 /** Raised when a lazily reached runtime module cannot be loaded. */

@@ -2,7 +2,7 @@ import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ReflectHarnessTool } from '../domain/agent-control/tools/ReflectHarnessTool.js';
 import { PermissionHarnessApproval } from '../domain/agent-control/harness-reflection/infrastructure/PermissionHarnessApproval.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 

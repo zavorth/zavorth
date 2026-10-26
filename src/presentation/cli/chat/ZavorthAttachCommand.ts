@@ -2,8 +2,8 @@ import type {
   CommandExecutionParams,
 } from '../descriptor/CommandDescriptorContract.js';
 import type { CliExecutionResult } from '../ZavorthCliContract.js';
-import { defaultChannelDeliveryLedgerService } from '../../../channels/ledger/ChannelDeliveryLedgerService.js';
-import type { ChannelDeliveryLedgerEntry } from '../../../channels/contracts/ChannelMessageContract.js';
+import { defaultChannelDeliveryLedgerService } from '../../../domain/channels/application/ledger/ChannelDeliveryLedgerService';
+import type { ChannelDeliveryLedgerEntry } from '../../../domain/channels/domain/contracts/ChannelMessageContract';
 import { TerminalPanel } from '../presentation/TerminalPanel.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { handleZavorthChatChannelCommand, getOrCreateCentralRuntime } from './ZavorthChatChannelCommand.js';

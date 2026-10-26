@@ -4,7 +4,7 @@ import {
   type AgentTeamCompilerLaunchResult,
   type AgentTeamCompilerSnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 function safeCliIdPart(value: string): string {
   return String(value || 'session')

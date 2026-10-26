@@ -7,13 +7,13 @@ import type { LegacyUnifiedGatewayAdapter } from '../../domain/execution/context
 import type { SupervisedRuntimeService } from '../../services/SupervisedRuntimeService.js';
 import type {
   RuntimeAccessReadinessService,
-} from '../../runtime/access/RuntimeAccessReadinessService.js';
+} from '../../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import type {
   RuntimeBootstrapService,
-} from '../../runtime/access/RuntimeBootstrapService.js';
+} from '../../domain/channels/infrastructure/runtime-access/RuntimeBootstrapService.js';
 import type {
   RuntimeBootstrapRepairService,
-} from '../../runtime/access/RuntimeBootstrapRepairService.js';
+} from '../../domain/channels/infrastructure/runtime-access/RuntimeBootstrapRepairService.js';
 import type { AutoRepairService } from '../../services/AutoRepairService.js';
 import type { ZavorthMemoryPlaneService } from '../../services/ZavorthMemoryPlaneService.js';
 import type { ZavorthLayeredMemoryService } from '../../services/ZavorthLayeredMemoryService.js';
@@ -45,7 +45,7 @@ import type { ZavorthSupervisorGraphService } from '../../services/ZavorthSuperv
 import type { ZavorthWorkspaceMemoryOsService } from '../../services/ZavorthWorkspaceMemoryOsService.js';
 import type { ZavorthSelfHealControlPlaneService } from '../../domain/governance/infrastructure/control-planes/ZavorthSelfHealControlPlaneService.js';
 import type { ZavorthReleasePresenceControlPlaneService } from '../../domain/governance/infrastructure/release/ZavorthReleasePresenceControlPlaneService.js';
-import type { ZavorthAgentGateway } from '../../runtime/agent/index.js';
+import type { ZavorthAgentGateway } from '../../domain/execution/infrastructure/agent/index.js';
 import type { ExperienceCoreService } from '../../domain/surface/experience/ExperienceCoreService.js';
 import type { ZavorthHeadlessApprovalMode } from './headless/ZavorthHeadlessCommand.js';
 
@@ -238,7 +238,7 @@ export type ZavorthCliServiceOverrides = {
 
 import type { ZavorthRootConfig } from '../../shared/runtime/core/config/index.js';
 import type { LLMAdapter } from '../../adapters/llm/LLMAdapterContract.js';
-import type { AgentLLMRuntime } from '../../runtime/agent/AgentLLMRuntime.js';
+import type { AgentLLMRuntime } from '../../domain/execution/infrastructure/agent/AgentLLMRuntime.js';
 
 export type ZavorthCliDeps = {
   writer?: CliWriter;

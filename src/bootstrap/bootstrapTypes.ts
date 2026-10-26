@@ -1,5 +1,5 @@
 import type { IBotGateway, ISurfaceGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
-import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
+import type { CentralChannelRuntimeContract } from '../domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import type { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
 import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
@@ -20,7 +20,7 @@ import type { TerminalSidecarService } from '../domain/surface/infrastructure/te
 import type { ToolCatalogService } from '../domain/ecosystem/tools/tools/ToolCatalogService.js';
 import type { SkillCuratorPlaneService } from '../skills/SkillCuratorPlaneService.js';
 import type { LogRepository } from '../storage/LogRepository.js';
-import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
+import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import type { ContextEngineRuntime } from './bootstrapContextEngine.js';
 
 export interface BootstrapSupervisor {

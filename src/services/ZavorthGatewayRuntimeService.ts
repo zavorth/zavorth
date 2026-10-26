@@ -21,9 +21,9 @@ import type { ZavorthToolSurfaceService } from './ZavorthToolSurfaceService.js';
 import { ZavorthControlAuthService } from './ZavorthControlAuthService.js';
 import type { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import type { GatewayChannelRouterService } from '../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
-import type { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';
-import type { GatewaySessionService } from '../runtime/sessions/GatewaySessionService.js';
-import type { GatewaySessionStoreService } from '../runtime/sessions/GatewaySessionStoreService.js';
+import type { GatewaySessionReadModelService } from '../domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
+import type { GatewaySessionService } from '../domain/surface/infrastructure/session/GatewaySessionService.js';
+import type { GatewaySessionStoreService } from '../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 import type { IntegrationHubService } from './IntegrationHubService.js';
 import type { OperationsHealthService } from '../observability/OperationsHealthService.js';
 import type {
@@ -41,7 +41,7 @@ import type {
 import type {
   ZavorthAgentGatewaySnapshot,
   ZavorthAgentGatewaySnapshotOptions,
-} from '../runtime/agent/index.js';
+} from '../domain/execution/infrastructure/agent/index.js';
 
 import type {
   AIGatewayProxyService,

@@ -3,7 +3,7 @@ import {
   ReleaseCandidatePreCanaryGateService,
   type ReleaseCandidatePreCanaryGateSnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveReleaseCandidatePreCanaryGateCliText(args: string): string {
   return String(args || '')

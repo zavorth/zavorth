@@ -6,8 +6,8 @@ import type {
 import {
   ChannelDeliveryLedgerService,
   defaultChannelDeliveryLedgerService,
-} from '../../../../channels/ledger/ChannelDeliveryLedgerService.js';
-import { ChannelCapabilityEvidenceStore } from '../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+} from '../ledger/ChannelDeliveryLedgerService';
+import { ChannelCapabilityEvidenceStore } from '../capabilities/ChannelCapabilityEvidenceStore';
 import { resolveChannelSurfaceOps } from '../surface-ports/ChannelSurfaceOpsResolver.js';
 import type {
   SurfaceAffordanceMap,

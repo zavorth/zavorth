@@ -3,7 +3,7 @@ import type { ToolExecutor } from '../domain/execution/infrastructure/executors/
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { GraphRuntimeService } from './graph/GraphRuntimeService.js';
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { MemoryRuntimeService } from '../domain/memory/infrastructure/persistence/MemoryRuntimeService.js';
 import { SandboxExecutionService } from './SandboxExecutionService.js';
 import { TelemetryRuntimeService } from '../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';

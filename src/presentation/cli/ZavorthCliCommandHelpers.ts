@@ -39,17 +39,17 @@ import {
   ZavorthAgentGateway,
   createDefaultAgentRunStore,
   createDefaultAgentWorkflowQueueStore,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 import { MemoryService } from '../../domain/domain/memory/infrastructure/persistence/MemoryService.js';
 import { normalizeTerminalComposerInput } from './ZavorthCliTerminalComposer.js';
 
 import { TaskLedgerService } from '../../services/TaskLedgerService.js';
 import { PermissionScopeLedgerService } from '../../domain/governance/application/services/PermissionScopeLedgerService.js';
 import { PermissionService } from '../../domain/security/application/services/PermissionService.js';
-import { RuntimeAccessReadinessService } from '../../runtime/access/RuntimeAccessReadinessService.js';
+import { RuntimeAccessReadinessService } from '../../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import { RuntimeDiagnosticsService } from '../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { SharedSurfaceCommandService } from '../../services/SharedSurfaceCommandService.js';
-import { getRuntimeCompositionRoot } from '../../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { InternalSurfaceApiService } from '../../api/internal/InternalSurfaceApiService.js';
 import { ZavorthPackagePublisher } from '../../platform/publish/ZavorthPackagePublisher.js';
 import { ExperienceCoreService } from '../../domain/surface/experience/ExperienceCoreService.js';

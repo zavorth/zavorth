@@ -8,7 +8,7 @@ import type {
 } from '../../domain/security/TokenEconomyContracts.js';
 import { TokenEfficientOutputFilterService } from '../../services/terminal/TokenEfficientOutputFilterService.js';
 import { ZavorthTokenEconomyCompressor } from '../../domain/providers/infrastructure/llm/ZavorthTokenEconomyCompressor.js';
-import { IntraTurnCompactor } from '../../runtime/agent/IntraTurnCompactor.js';
+import { IntraTurnCompactor } from '../../domain/execution/infrastructure/agent/IntraTurnCompactor.js';
 import {
   ContextCompactionService,
   type ContextCompactionMessage,

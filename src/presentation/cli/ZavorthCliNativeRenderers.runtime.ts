@@ -1,9 +1,9 @@
 import type { ZavorthLayeredMemoryService } from '../../services/ZavorthLayeredMemoryService.js';
 import { CanonicalPublicApiService } from '../../api/public/CanonicalPublicApiService.js';
 import type { ZavorthCliFlags, ZavorthCliRuntime } from './ZavorthCliContract.js';
-import type { RuntimeAccessReadinessReport, RuntimeAccessReadinessInput } from '../../runtime/access/RuntimeAccessReadinessService.js';
-import type { RuntimeBootstrapReport } from '../../runtime/access/RuntimeBootstrapService.js';
-import type { RuntimeBootstrapRepairReport } from '../../runtime/access/RuntimeBootstrapRepairService.js';
+import type { RuntimeAccessReadinessReport, RuntimeAccessReadinessInput } from '../../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
+import type { RuntimeBootstrapReport } from '../../domain/channels/infrastructure/runtime-access/RuntimeBootstrapService.js';
+import type { RuntimeBootstrapRepairReport } from '../../domain/channels/infrastructure/runtime-access/RuntimeBootstrapRepairService.js';
 import type { ZavorthPlatformRegistrySnapshot, ZavorthPlatformRegistryStatusSummarySnapshot, ZavorthPlatformRegistrySummarySnapshot } from '../../services/ZavorthPlatformRegistryService.js';
 import type { OperationsCockpitSnapshot } from '../../services/OperationsDashboardService.js';
 import type { OperationsActionExecution, OperationsActionService } from '../../../src/domain/execution/infrastructure/action/OperationsActionService.js';

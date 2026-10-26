@@ -2,13 +2,13 @@ import path from 'node:path';
 import { config } from '../config/index.js';
 import { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
 import { WorkspaceOperationalMemoryService } from '../runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
-import { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
-import { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';
-import { GatewaySessionService } from '../runtime/sessions/GatewaySessionService.js';
-import { GatewaySessionStoreService } from '../runtime/sessions/GatewaySessionStoreService.js';
-import { GatewaySessionToolsService } from '../runtime/sessions/GatewaySessionToolsService.js';
+import { ZavorthSessionToolsService } from '../domain/surface/infrastructure/session/ZavorthSessionToolsService.js';
+import { GatewaySessionReadModelService } from '../domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
+import { GatewaySessionService } from '../domain/surface/infrastructure/session/GatewaySessionService.js';
+import { GatewaySessionStoreService } from '../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
+import { GatewaySessionToolsService } from '../domain/surface/infrastructure/session/GatewaySessionToolsService.js';
 import { ZavorthGatewayService } from '../services/ZavorthGatewayService.js';
-import { CentralChannelRuntimeService } from '../runtime/channel-core/CentralChannelRuntimeService.js';
+import { CentralChannelRuntimeService } from '../domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import { ActorSqliteStore } from '../infrastructure/actors/ActorSqliteStore.js';
 import {
   ActorRegistryService,

@@ -3,8 +3,8 @@ import type { AIGatewayProxyStatus } from '../../services/AIGatewayProxyService.
 import type { AIGatewayUpstreamSyncReport } from '../../services/GatewayUpstreamSyncService.js';
 import type { ZavorthPlatformActionExecution } from '../../services/ZavorthPlatformActionService.js';
 import type { PublishResult as ZavorthPlatformPublishResult } from '../../platform/publish/ZavorthPackagePublisher.js';
-import type { GatewaySessionSendResult } from '../../runtime/sessions/GatewaySessionToolsService.js';
-import type { GatewaySessionSpawnSnapshot } from '../../runtime/sessions/GatewaySessionStoreService.js';
+import type { GatewaySessionSendResult } from '../../domain/surface/infrastructure/session/GatewaySessionToolsService.js';
+import type { GatewaySessionSpawnSnapshot } from '../../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 import type { ZavorthToolSurfaceSnapshot } from '../../services/ZavorthToolSurfaceService.js';
 import type { ZavorthHookPlaneSnapshot } from '../../services/ZavorthHookPlaneService.js';
 import { formatCliValue, formatCount, sanitizeHumanCliText } from './ZavorthCliText.js';

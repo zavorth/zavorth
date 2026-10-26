@@ -8,16 +8,16 @@ import type {
 import type { CliExecutionResult, ZavorthCliFlags } from '../ZavorthCliContract.js';
 import {
   CentralChannelRuntimeService,
-} from '../../../runtime/channel-core/CentralChannelRuntimeService.js';
+} from '../../../domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import type {
   CanonicalChannelEvent,
   CanonicalEventDispatchResult,
-} from '../../../runtime/channel-core/CentralChannelRuntimeContract.js';
+} from '../../../domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import { renderSurfaceResponseForTarget } from '../../../domain/surface/application/surface-response/SurfaceResponseRenderers.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { TerminalPanel } from '../presentation/TerminalPanel.js';
 import { buildZavorthCliFailureReport } from '../ZavorthCliFailureReport.js';
-import { CliChannelAdapter } from '../../../channels/infrastructure/adapters/CliChannelAdapter.js';
+import { CliChannelAdapter } from '../../../domain/channels/infrastructure/adapters/CliChannelAdapter.js';
 import { GatewayEventBus } from '../../../gateways/events/GatewayEventBus.js';
 
 let sharedCentralRuntime: CentralChannelRuntimeService | null = null;

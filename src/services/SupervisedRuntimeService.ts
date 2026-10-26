@@ -8,7 +8,7 @@ import { asErrorLike } from '../utils/errorLike.js';
 import {
 RuntimeAccessReadinessService,
   type RuntimeAccessReadinessReport,
-} from '../runtime/access/RuntimeAccessReadinessService.js';
+} from '../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 type LockSnapshot = {
   active: boolean;
   pid: number | null;

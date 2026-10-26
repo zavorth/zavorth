@@ -2,8 +2,8 @@ import { ZAVORTH_NATIVE_AUTONOMY_SPINE_VERSION } from '../contracts/native/Zavor
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { AgentRunStore } from '../runtime/agent/AgentRunStore.js';
-import type { UniversalAgentRun } from '../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { AgentRunStore } from '../domain/execution/infrastructure/agent/AgentRunStore.js';
+import type { UniversalAgentRun } from '../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ZavorthExperienceLearningCandidate,
   ZavorthNativeAutonomySpineSnapshot,

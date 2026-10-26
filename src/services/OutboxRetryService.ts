@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { ChannelGatewayRegistry } from '../gateways/ChannelGatewayRegistry.js';
-import type { CanonicalChannelOutboundEnvelope } from '../channels/contracts/ChannelMessageContract.js';
+import type { CanonicalChannelOutboundEnvelope } from '../domain/channels/domain/contracts/ChannelMessageContract';
 import { logger } from '../logger.js';
 
 export class OutboxRetryService {

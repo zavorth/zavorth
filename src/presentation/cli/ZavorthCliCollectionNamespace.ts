@@ -35,7 +35,7 @@ import { inferText, isProviderConfigured, redact, redactUrl } from './ZavorthCli
 import { redactCommand, findById } from './ZavorthCliMcpNamespace.js';
 import { ZavorthHomePathService } from '../../services/ZavorthHomePathService.js';
 import { TaskPlaneService } from '../../../src/domain/execution/application/services/TaskPlaneService.js';
-import { getRuntimeCompositionRoot } from '../../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { ChannelGatewayFactory } from '../../gateways/ChannelGatewayFactory.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { logger } from '../../logger.js';

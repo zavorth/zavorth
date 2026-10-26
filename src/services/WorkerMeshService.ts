@@ -21,7 +21,7 @@ import {
   type ZavorthExternalAgentRegisterInput,
 } from './ZavorthExternalAgentGatewayService.js';
 import type { ZavorthExternalAgentProfile } from '../contracts/ZavorthExternalAgentGatewayContract.js';
-import { AgentSwarmMeshService } from '../runtime/external-agents/AgentSwarmMeshService.js';
+import { AgentSwarmMeshService } from '../domain/ecosystem/infrastructure/external-agents/AgentSwarmMeshService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

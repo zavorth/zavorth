@@ -3,7 +3,7 @@ import {
   ToolRehearsalService,
   type ToolRehearsalSnapshot,
   type UniversalAgentRun,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveToolRehearsalCliText(args: string): string {
   return String(args || '')

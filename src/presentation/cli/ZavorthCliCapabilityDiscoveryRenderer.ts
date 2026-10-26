@@ -1,4 +1,4 @@
-import type { NaturalCapabilityDiscoverySnapshot } from '../../runtime/agent/index.js';
+import type { NaturalCapabilityDiscoverySnapshot } from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveCapabilityDiscoveryCliText(args: string): string {
   return String(args || '')

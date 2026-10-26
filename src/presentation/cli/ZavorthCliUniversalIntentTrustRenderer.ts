@@ -3,7 +3,7 @@ import {
   UniversalIntentTrustEnforcementService,
   type UniversalAgentRun,
   type UniversalIntentTrustEnforcementSnapshot,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveUniversalIntentTrustCliText(args: string): string {
   const tokens = splitCliWords(String(args || '').trim());

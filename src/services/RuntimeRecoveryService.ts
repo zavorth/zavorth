@@ -1,6 +1,6 @@
 import { DiscordGatewayRepairFlowService, type DiscordGatewayRepairFlowReport } from '../domain/channels/infrastructure/plugins/discord/DiscordGatewayRepairFlowService.js';
 import { GatewayHealthRenewalService, type GatewayHealthRenewalReport } from '../domain/channels/infrastructure/runtime-access/GatewayHealthRenewalService.js';
-import type { RuntimeAccessReadinessReport } from '../runtime/access/RuntimeAccessReadinessService.js';
+import type { RuntimeAccessReadinessReport } from '../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import { config } from '../config/index.js';
 
 export type RuntimeRecoveryAssessment = {

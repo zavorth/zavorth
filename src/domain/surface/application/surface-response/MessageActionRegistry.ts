@@ -9,7 +9,7 @@
 
 import {
   ChannelCapabilityEvidenceStore,
-} from '../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+} from '../../../channels/application/capabilities/ChannelCapabilityEvidenceStore';
 import {
   resolveSurfaceProfileForChannel,
   getAffordanceLimits,

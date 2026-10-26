@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { MemoryChunk } from '../../../runtime/sessions/v2/InfiniteMemoryCompressor.js';
+import type { MemoryChunk } from '../../../domain/surface/infrastructure/session/v2/InfiniteMemoryCompressor.js';
 import type { VectorEmbeddingService } from '../../../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
 
 /**

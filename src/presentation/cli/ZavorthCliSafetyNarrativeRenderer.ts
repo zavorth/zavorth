@@ -2,7 +2,7 @@ import {
   AgentRunService,
   SafetyNarrativeService,
   type SafetyNarrativeSnapshot,
-} from '../../runtime/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/index.js';
 
 export function resolveSafetyNarrativeCliText(args: string): string {
   return String(args || '')

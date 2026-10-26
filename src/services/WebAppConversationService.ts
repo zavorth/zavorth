@@ -1,7 +1,7 @@
 import {
   presentUniversalApprovalIntentDecision,
   renderUniversalApprovalIntentDecisionResult,
-} from '../runtime/agent/index.js';
+} from '../domain/execution/infrastructure/agent/index.js';
 import { config } from '../config/index.js';
 import { ZavorthEffortControlService } from './ZavorthEffortControlService.js';
 import { FirstRunPersonalizationService } from './FirstRunPersonalizationService.js';
@@ -10,7 +10,7 @@ import { ComposerActionService } from '../../src/domain/surface/application/doma
 import { ComposerCatalogService } from '../../src/domain/surface/application/domain/execution/compose/ComposerCatalogService.js';
 import { ComposerContextService } from '../../src/domain/surface/application/domain/execution/compose/ComposerContextService.js';
 import { ComposerPayloadService, type NormalizedComposerPayload } from '../../src/domain/surface/application/domain/execution/compose/ComposerPayloadService.js';
-import { GatewaySessionToolsService } from '../runtime/sessions/GatewaySessionToolsService.js';
+import { GatewaySessionToolsService } from '../domain/surface/infrastructure/session/GatewaySessionToolsService.js';
 import type { SharedSurfaceRuntime } from '../domain/execution/orchestrator/SurfaceRuntime.js';
 import { WebRealtimeService } from '../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { IMessageContext } from '../contracts/IMessageBroker.js';
@@ -28,7 +28,7 @@ import type {
   UniversalApprovalIntentDecisionResult,
   UniversalAgentExecutor,
   UniversalAgentRunResult,
-} from '../runtime/agent/index.js';
+} from '../domain/execution/infrastructure/agent/index.js';
 
 import { SurfaceOperationalIntentService } from './SurfaceOperationalIntentService.js';
 import { AttachmentIntelligenceService, type AttachmentTextProfile } from './AttachmentIntelligenceService.js';

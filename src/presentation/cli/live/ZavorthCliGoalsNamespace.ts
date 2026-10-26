@@ -6,7 +6,7 @@ import { GoalPlaneService } from '../../../../src/domain/execution/application/s
 import { TaskBoardPlaneService } from '../../../services/TaskBoardPlaneService.js';
 import { TaskPlaneService } from '../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthHomePathService } from '../../../services/ZavorthHomePathService.js';
-import { AgentRunService } from '../../../runtime/agent/AgentRunService.js';
+import { AgentRunService } from '../../../domain/execution/infrastructure/agent/AgentRunService.js';
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import {
   firstArg,

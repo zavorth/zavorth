@@ -3,8 +3,8 @@ import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadines
 import { ZavorthRuntimeGuidedFixesService, type ZavorthRuntimeGuidedFix } from './ZavorthRuntimeGuidedFixesService.js';
 import { ZavorthRuntimeReadinessService, type ZavorthRuntimeReadinessStatus } from '../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 import type { ZavorthProviderReadinessEntry, ZavorthProviderReadinessMatrixSnapshot } from '../contracts/ZavorthProviderReadinessMatrixContract.js';
-import { renderCliScreen, type CliVisualPanel } from '../cli/ZavorthCliVisualSystem.js';
-import { paintCliTone } from '../cli/ZavorthCliVisualTheme.js';
+import { renderCliScreen, type CliVisualPanel } from '../presentation/cli/ZavorthCliVisualSystem.js';
+import { paintCliTone } from '../presentation/cli/ZavorthCliVisualTheme.js';
 
 export const ZAVORTH_READY_TO_GO_CONTRACT_VERSION = 'zavorth-ready-to-go/1' as const;
 

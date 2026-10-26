@@ -1,4 +1,4 @@
-import type { ParsedCommand } from '../../../../channels/commands/ChannelCommandParser.js';
+import type { ParsedCommand } from '../../../channels/application/commands/ChannelCommandParser';
 import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
 import type {
   SurfaceDecisionChoice,

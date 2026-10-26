@@ -6,7 +6,7 @@ import {
   paintCliDivider,
   paintCliTone,
   stripCliAnsi,
-} from '../cli/ZavorthCliVisualTheme.js';
+} from '../presentation/cli/ZavorthCliVisualTheme.js';
 
 import { ZavorthRuntimeReadinessService, type ZavorthRuntimeReadinessSnapshot } from '../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 import { ZavorthRuntimeGuidedFixesService, type ZavorthRuntimeGuidedFix } from './ZavorthRuntimeGuidedFixesService.js';

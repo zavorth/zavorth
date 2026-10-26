@@ -7,8 +7,8 @@ import type {
 import { ChannelLiveTransportRegistry } from '../../../../gateways/ChannelLiveTransportRegistry.js';
 import { ChannelInstallScaffoldService } from '../../infrastructure/channel-core/ChannelInstallScaffoldService.js';
 import { GatewayEventBus } from '../../../../gateways/events/GatewayEventBus.js';
-import { ChannelPolicyManager } from '../../../../channels/policies/ChannelPolicyManager.js';
-import { normalizeChannelId } from '../../../../channels/normalizeChannelId.js';
+import { ChannelPolicyManager } from '../policies/ChannelPolicyManager';
+import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
 
 export const CHANNEL_COMPLETENESS_CONTRACT_VERSION = 'channel-completeness/1' as const;
 

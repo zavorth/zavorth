@@ -3,14 +3,14 @@ import { PlatformGatewayContract, PlatformKey, TaskSource } from '../../../contr
 import { LogRepository } from '../../../storage/LogRepository.js';
 import type { SurfaceTaskDispatcherLike, SurfaceControllerContext } from '../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { EchoOutputStageService } from '../../../services/EchoOutputStageService.js';
-import { ChannelCommandParser } from '../../../channels/commands/ChannelCommandParser.js';
+import { ChannelCommandParser } from '../../../domain/channels/application/commands/ChannelCommandParser';
 import {
   createInternalSurfaceCommandApi,
   type SurfaceCommandBoundary,
 } from '../../../api/internal/InternalSurfaceApiCompat.js';
 import { DiscordSurfacePolicyService } from '../../../services/DiscordSurfacePolicyService.js';
-import { ParticipantIdentityService } from '../../../channels/identity/ParticipantIdentityService.js';
-import type { CanonicalChannelPlatform } from '../../../channels/contracts/ChannelMessageContract.js';
+import { ParticipantIdentityService } from '../../../domain/channels/application/identity/ParticipantIdentityService.js';
+import type { CanonicalChannelPlatform } from '../../../domain/channels/domain/contracts/ChannelMessageContract';
 import { SurfaceOperationalIntentService } from '../../../services/SurfaceOperationalIntentService.js';
 import { randomUUID } from 'crypto';
 
@@ -37,7 +37,7 @@ import type {
   ZavorthAgentGateway,
 } from '../../../runtime/agent/index.js';
 import { UNIVERSAL_AGENT_CHANNELS } from '../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import { normalizeChannelId } from '../../../channels/normalizeChannelId.js';
+import { normalizeChannelId } from '../../../domain/channels/domain/normalizeChannelId.js';
 import { canActorWriteLearning } from '../../../services/ZavorthLearningWriteAuth.js';
 import { resolveSurfaceProfileForChannel } from '../../../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
 import { supportsUnifiedGatewayIngress } from '../../../domain/surface/application/surface-affordance/SurfaceCapabilityPredicates.js';

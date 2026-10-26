@@ -5,7 +5,7 @@ import { formatChannelApprovalStringViaPort } from '../../../../contracts/runtim
 import {
   ChannelCapabilityEvidenceStore,
   type ChannelCapabilityEvidenceSource,
-} from '../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+} from './ChannelCapabilityEvidenceStore';
 
 /**
  * Presentation contract enforced from declared capabilities: surfaces either
