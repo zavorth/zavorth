@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { IconPalette, IconTerminal, IconPuzzle, IconSearch } from '@tabler/icons-react';
+import { IconPalette, IconTerminal, IconPuzzle, IconSearch, IconX } from '@tabler/icons-react';
 import { CanvasWorkspaceClient } from './CanvasWorkspaceClient';
 import { ZavorthControlDeveloperWorkspace } from './ZavorthControlDeveloperWorkspace';
 import { ZavorthControlSkillCatalog, ZavorthControlContextRail } from './ZavorthControlContextRail';
@@ -223,7 +223,7 @@ export function ZavorthControlResizableSidebar({
               aria-label="Close Sidebar"
               onClick={onClose}
             >
-              ✕
+              <IconX size={14} />
             </button>
           </div>
         </header>

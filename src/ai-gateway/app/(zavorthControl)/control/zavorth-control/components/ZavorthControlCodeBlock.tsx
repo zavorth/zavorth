@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconFileText, IconCopy, IconCheck } from '@tabler/icons-react';
+import { IconFileText, IconCopy, IconCheck, IconX, IconPlayerPlay, IconLoader2 } from '@tabler/icons-react';
 
 export interface ZavorthControlCodeBlockProps {
   code: string;
@@ -159,13 +159,25 @@ export function ZavorthControlCodeBlock({
               title="Run code in terminal"
             >
               {currentStatus === 'running' ? (
-                <>⏳ Running...</>
+                <>
+                  <IconLoader2 size={13} className="zv-code-run-btn__icon" />
+                  Running…
+                </>
               ) : currentStatus === 'success' ? (
-                <>✓ Succeeded</>
+                <>
+                  <IconCheck size={13} className="zv-code-run-btn__icon" />
+                  Succeeded
+                </>
               ) : currentStatus === 'failed' || currentStatus === 'error' ? (
-                <>✕ Failed</>
+                <>
+                  <IconX size={13} className="zv-code-run-btn__icon" />
+                  Failed
+                </>
               ) : (
-                <>▶ Run in IconTerminal</>
+                <>
+                  <IconPlayerPlay size={13} className="zv-code-run-btn__icon" />
+                  Run in Terminal
+                </>
               )}
             </button>
           ) : null}
@@ -174,7 +186,7 @@ export function ZavorthControlCodeBlock({
             type="button"
             className={`zv-btn zv-btn--xs zv-btn--ghost zv-code-copy-btn ${copied ? 'zv-code-copy-btn--copied' : ''}`}
             onClick={handleCopy}
-            title={copied ? 'Copied to clipboard' : 'IconCopy code to clipboard'}
+            title={copied ? 'Copied to clipboard' : 'Copy code to clipboard'}
           >
             {copied ? (
               <>
@@ -184,7 +196,7 @@ export function ZavorthControlCodeBlock({
             ) : (
               <>
                 <IconCopy className="zv-code-copy-btn__icon" />
-                IconCopy
+                Copy
               </>
             )}
           </button>

@@ -23,7 +23,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
-import { CircleLetterA, Loader2, MessageQuestion } from '@/lib/icons'
+import { Check, CircleLetterA, Loader2, MessageQuestion } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
 import { visibleClarifyCard } from '@/lib/keybinds/composer-focus-keys'
 import { cn } from '@/lib/utils'
@@ -882,8 +882,9 @@ function BatchQuestionBlock({
           {question.question}
         </span>
         {locked ? (
-          <span className="shrink-0 rounded-sm bg-(--chrome-action-hover) px-1 py-px text-[0.625rem] text-(--ui-text-tertiary)">
-            ✓ {copy.answeredBadge}
+          <span className="shrink-0 inline-flex items-center gap-1 rounded-sm bg-(--chrome-action-hover) px-1 py-px text-[0.625rem] text-(--ui-text-tertiary)">
+            <Check aria-hidden className="size-3" />
+            {copy.answeredBadge}
           </span>
         ) : null}
       </div>

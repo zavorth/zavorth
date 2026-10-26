@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { Timer } from "lucide-react";
 "use client";
 
 
@@ -117,8 +118,9 @@ export default function SystemMonitor({ compact = false }) {
         <span title={`Memory: ${memPercent}%`}>
           <span className={`font-mono font-medium ${memColor}`}>{memPercent}%</span> mem
         </span>
-        <span title={`Uptime: ${formatUptime(metrics.uptime)}`}>
-          ⏱ {formatUptime(metrics.uptime)}
+        <span title={`Uptime: ${formatUptime(metrics.uptime)}`} className="inline-flex items-center gap-1">
+          <Timer size={12} className="inline-block align-text-bottom" aria-hidden />
+          {formatUptime(metrics.uptime)}
         </span>
       </div>
     );

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, type ComponentType } from 'react';
+import { AlertTriangle, Check, Info, X } from 'lucide-react';
 
 export type ToastType = 'info' | 'success' | 'warning' | 'error';
 export type ZavorthToastTone = ToastType | 'action';
@@ -36,17 +37,19 @@ function resolveToastTone(toast: ToastMessage): ToastType {
   return tone;
 }
 
-function resolveToastIcon(tone: ToastType): string {
+/** The tone's mark from the icon library - never a raw glyph character
+ *  (the front's no-emoji doctrine). */
+function resolveToastIcon(tone: ToastType): ComponentType<{ className?: string }> {
   switch (tone) {
     case 'success':
-      return '✓';
+      return Check;
     case 'warning':
-      return '⚠';
+      return AlertTriangle;
     case 'error':
-      return '✕';
+      return X;
     case 'info':
     default:
-      return 'ℹ';
+      return Info;
   }
 }
 
@@ -57,7 +60,7 @@ interface ToastItemProps {
 
 function ZavorthControlToastItem({ toast, onDismiss }: ToastItemProps) {
   const tone = resolveToastTone(toast);
-  const icon = resolveToastIcon(tone);
+  const ToastIcon = resolveToastIcon(tone);
   const description = toast.description || toast.message;
   const durationMs = toast.durationMs ?? 5000;
   const [isPaused, setIsPaused] = useState(false);
@@ -98,7 +101,7 @@ function ZavorthControlToastItem({ toast, onDismiss }: ToastItemProps) {
     >
       <div className="zv-toast__header">
         <span className={`zv-toast__icon zv-toast__icon--${tone}`} aria-hidden="true">
-          {icon}
+          <ToastIcon size={14} strokeWidth={2.25} />
         </span>
         <strong className="zv-toast__title">{toast.title}</strong>
         <button
@@ -107,7 +110,7 @@ function ZavorthControlToastItem({ toast, onDismiss }: ToastItemProps) {
           onClick={() => onDismiss(toast.id)}
           aria-label={`Dismiss notification: ${toast.title}`}
         >
-          ✕
+          <X size={13} />
         </button>
       </div>
 

@@ -9,6 +9,8 @@ import {
   IconGlobe,
   IconTerminal,
   IconEye,
+  IconX,
+  IconDownload,
 } from '@tabler/icons-react';
 
 export interface SessionArtifactItem {
@@ -261,7 +263,7 @@ export function ZavorthControlArtifactsDrawer({
             onClick={onClose}
             aria-label="Close artifacts drawer"
           >
-            ✕
+            <IconX size={14} />
           </button>
         </header>
 
@@ -285,7 +287,7 @@ export function ZavorthControlArtifactsDrawer({
               onClick={() => handleSearchChange('')}
               aria-label="Clear search"
             >
-              ✕
+              <IconX size={13} />
             </button>
           ) : null}
         </div>
@@ -376,7 +378,7 @@ export function ZavorthControlArtifactsDrawer({
                           title="Download artifact"
                           aria-label={`Download ${name}`}
                         >
-                          ⬇ Download
+                          <IconDownload size={13} /> Download
                         </button>
                       </div>
                     </li>
@@ -422,7 +424,7 @@ export function ZavorthControlArtifactsDrawer({
                         className="zv-btn zv-btn--xs zv-btn--primary"
                         onClick={() => handleDownload(selectedArtifact)}
                       >
-                        ⬇ Download
+                        <IconDownload size={13} /> Download
                       </button>
                       <button
                         type="button"
@@ -430,7 +432,7 @@ export function ZavorthControlArtifactsDrawer({
                         onClick={() => handleSelectArtifact(selectedArtifact.id)}
                         aria-label="Close preview"
                       >
-                        ✕
+                        <IconX size={14} />
                       </button>
                     </div>
                   </header>

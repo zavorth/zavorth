@@ -5,6 +5,7 @@ import { requestComposerSubmit } from '@/app/chat/composer/focus'
 import { useSessionView } from '@/app/chat/session-view'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
+import { Check } from '@/lib/icons'
 import { connectorTitle, latestConnectorPart } from '@/lib/connector-tools'
 import {
   $firstBuildConnections,
@@ -74,7 +75,7 @@ export function FirstBuildConnectorOffer({
           <span aria-live="polite" className="text-xs text-muted-foreground">
             {row.phase === 'connected' ? (
               <>
-                <span aria-hidden>✓ </span>
+                <Check aria-hidden className="inline size-3 align-text-bottom" />
                 {t.connectors.connected}
               </>
             ) : row.phase === 'timeout' ? (

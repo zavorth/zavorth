@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Maximize2, Minimize2, X } from 'lucide-react';
 
 export interface ZavorthPdfViewerProps {
   readonly url?: string;
@@ -225,7 +226,7 @@ export function ZavorthPdfViewer({
               title={isMaximized ? 'Restore Split View' : 'Maximize Full Surface'}
               aria-label="Toggle Maximize"
             >
-              {isMaximized ? '🗗' : '⛶'}
+              {isMaximized ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
             </button>
           )}
           {onClose && (
@@ -236,7 +237,7 @@ export function ZavorthPdfViewer({
               title="Close PDF Viewer"
               aria-label="Close PDF Viewer"
             >
-              ✕
+              <X size={14} />
             </button>
           )}
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { Check, Star } from "lucide-react";
 
 import PropTypes from "prop-types";
 import Modal from "./Modal";
@@ -389,9 +390,17 @@ export default function ModelSelectModal({
                       }
                     `}
                   >
-                    {isAdded && <span className="mr-0.5 opacity-70">✓</span>}
+                    {isAdded && (
+                      <span className="mr-0.5 inline-block opacity-70">
+                        <Check size={12} className="inline" />
+                      </span>
+                    )}
                     {model.name}
-                    {model.isCustom ? " ★" : ""}
+                    {model.isCustom ? (
+                      <span className="ml-0.5 inline-block text-amber-400">
+                        <Star size={12} className="inline" fill="currentColor" />
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}

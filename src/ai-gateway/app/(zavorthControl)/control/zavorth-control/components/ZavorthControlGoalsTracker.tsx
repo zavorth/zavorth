@@ -1,4 +1,14 @@
 import React, { useState } from 'react';
+import { IconCheck, IconCircle, IconLoader2, IconX } from '@tabler/icons-react';
+
+/** The subtask's status mark from the icon library - never a raw glyph
+ *  character (the front's no-emoji doctrine). */
+function subtaskStatusIcon(status: string): React.ComponentType<{ size?: number }> {
+  if (status === 'done') return IconCheck;
+  if (status === 'running') return IconLoader2;
+  if (status === 'failed') return IconX;
+  return IconCircle;
+}
 
 export interface ZavorthSubtaskItem {
   id: string;
@@ -91,7 +101,10 @@ export function ZavorthControlGoalsTracker({
               role="listitem"
             >
               <span className={`zv-subtask-status-icon zv-subtask-status-icon--${task.status}`}>
-                {task.status === 'done' ? '✓' : task.status === 'running' ? '⟳' : task.status === 'failed' ? '✕' : '○'}
+                {(() => {
+                  const StatusIcon = subtaskStatusIcon(task.status);
+                  return <StatusIcon size={13} />;
+                })()}
               </span>
               <span className="zv-goals-tracker__subtask-title">{task.title}</span>
               {task.agentRole ? (

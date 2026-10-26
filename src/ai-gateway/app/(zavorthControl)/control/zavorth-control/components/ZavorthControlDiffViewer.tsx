@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { IconFileText } from '@tabler/icons-react';
+import { IconCheck, IconFileText, IconX } from '@tabler/icons-react';
 
 export type ZavorthDiffHunkStatus = 'pending' | 'accepted' | 'rejected';
 export type DiffChangeType = 'add' | 'delete' | 'normal' | 'context';
@@ -427,7 +427,7 @@ export function ZavorthControlDiffViewer({
                 onClick={handleAcceptAll}
                 title="Accept all hunks"
               >
-                ✓ Accept All
+                <IconCheck size={13} /> Accept All
               </button>
               <button
                 type="button"
@@ -435,7 +435,7 @@ export function ZavorthControlDiffViewer({
                 onClick={handleRejectAll}
                 title="Reject all hunks"
               >
-                ✕ Reject All
+                <IconX size={13} /> Reject All
               </button>
             </div>
           ) : null}
@@ -461,7 +461,7 @@ export function ZavorthControlDiffViewer({
                   <code className="zv-diff-hunk__range">{hunk.header}</code>
                   {hunkStatus !== 'pending' ? (
                     <span className={`zv-hunk-status-badge zv-hunk-status-badge--${hunkStatus}`}>
-                      {hunkStatus === 'accepted' ? '✓ Accepted' : '✕ Rejected'}
+                      {hunkStatus === 'accepted' ? 'Accepted' : 'Rejected'}
                     </span>
                   ) : null}
                 </div>
@@ -474,7 +474,7 @@ export function ZavorthControlDiffViewer({
                       onClick={() => handleHunkStatusChange(hunk.id, 'accepted')}
                       title="Accept this hunk"
                     >
-                      ✓ Accept
+                      <IconCheck size={13} /> Accept
                     </button>
                     <button
                       type="button"
@@ -482,7 +482,7 @@ export function ZavorthControlDiffViewer({
                       onClick={() => handleHunkStatusChange(hunk.id, 'rejected')}
                       title="Reject this hunk"
                     >
-                      ✕ Reject
+                      <IconX size={13} /> Reject
                     </button>
                   </div>
                 ) : null}

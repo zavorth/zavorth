@@ -27,6 +27,7 @@ import {
   IconFileText,
   IconPackage,
   IconPaperclip,
+  IconX,
 } from '@tabler/icons-react';
 
 export type ComposerExecutionMode = 'chat' | 'goal' | 'swarm';
@@ -489,7 +490,7 @@ export function ZavorthControlChatComposer({
             <span className="zv-mode-pill__icon">
               <IconBolt className="zv-mode-pill__icon-svg" />
             </span>
-            <span className="zv-mode-pill__label">IconMessage</span>
+            <span className="zv-mode-pill__label">Chat</span>
           </button>
           <button
             type="button"
@@ -591,7 +592,7 @@ export function ZavorthControlChatComposer({
                     onClick={() => onRemoveAttachment(file.id)}
                     aria-label={`Remove attachment ${file.name}`}
                   >
-                    ✕
+                    <IconX size={12} />
                   </button>
                 ) : null}
               </div>
@@ -637,7 +638,7 @@ export function ZavorthControlChatComposer({
           onChange={handleTextChange}
           onKeyDown={handleKeyDown}
           rows={1}
-          aria-label="IconMessage prompt input"
+          aria-label="Chat prompt input"
         />
       </div>
 

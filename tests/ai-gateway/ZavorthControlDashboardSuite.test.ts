@@ -1,5 +1,9 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { IconRocket } from '@tabler/icons-react';
+// The popover's command icon is a component (the no-emoji doctrine); the
+// deploy command wears the library's rocket mark.
+const DeployIcon = IconRocket;
 import {
   ZavorthControlChatComposer,
   DEFAULT_AVAILABLE_MODELS,
@@ -55,11 +59,13 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
       expect(html).toContain('data-active-mode="chat"');
       expect(html).toContain('data-active-run-state="ready"');
       expect(html).toContain('aria-selected="true"');
-      expect(html).toContain('⚡');
+      // The mode pills wear icon-library marks now — emojis are forbidden in
+      // the front (project doctrine); the Tabler classes are the contract.
+      expect(html).toContain('tabler-icon-bolt');
       expect(html).toContain('Chat');
-      expect(html).toContain('🎯');
+      expect(html).toContain('tabler-icon-target');
       expect(html).toContain('Goal');
-      expect(html).toContain('🛠️');
+      expect(html).toContain('tabler-icon-tools');
       expect(html).toContain('Swarm');
       expect(html).toContain('Hello Zavorth agent');
       expect(html).toContain('Message for Zavorth... (type / for commands)');
@@ -115,7 +121,7 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
         }),
       );
 
-      expect(html).toContain('🧠');
+      expect(html).toContain('tabler-icon-brain');
       expect(html).toContain('GPT-5 (OpenAI)');
       expect(html).toContain('Claude Opus (Anthropic)');
       expect(html).toContain('Gemini 2.5 Pro (Google)');
@@ -179,27 +185,29 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
 
       expect(html).toContain('architecture.png');
       expect(html).toContain('240.0 KB');
-      expect(html).toContain('🖼️');
+      // The chips wear the composer's file-type icons (Tabler), not emojis -
+      // the front's no-emoji doctrine.
+      expect(html).toContain('tabler-icon-eye');
 
       expect(html).toContain('audio-note.mp3');
       expect(html).toContain('1.0 MB');
-      expect(html).toContain('🎵');
+      expect(html).toContain('tabler-icon-music');
 
       expect(html).toContain('screencast.mp4');
       expect(html).toContain('5.0 MB');
-      expect(html).toContain('🎬');
+      expect(html).toContain('tabler-icon-video');
 
       expect(html).toContain('server.ts');
       expect(html).toContain('4.0 KB');
-      expect(html).toContain('💻');
+      expect(html).toContain('tabler-icon-code');
 
       expect(html).toContain('report.pdf');
       expect(html).toContain('122.1 KB');
-      expect(html).toContain('📄');
+      expect(html).toContain('tabler-icon-file-text');
 
       expect(html).toContain('bundle.tar.gz');
       expect(html).toContain('8.0 MB');
-      expect(html).toContain('📦');
+      expect(html).toContain('tabler-icon-package');
 
       expect(html).toContain('aria-label="Remove attachment architecture.png"');
     });
@@ -455,7 +463,9 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
           command: '/deploy',
           title: 'Deploy Cluster',
           description: 'Deploy workloads to cluster',
-          icon: '🚀',
+          // The popover's icon contract is a component, never an emoji — the
+          // front's no-emoji doctrine.
+          icon: DeployIcon,
           badge: 'Cloud',
           category: 'system',
         },
@@ -472,7 +482,7 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
 
       expect(html).toContain('/deploy');
       expect(html).toContain('Deploy Cluster');
-      expect(html).toContain('🚀');
+      expect(html).toContain('tabler-icon-rocket');
       expect(html).toContain('Cloud');
       expect(html).not.toContain('/fork');
     });
@@ -503,7 +513,8 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
       expect(html).toContain('zv-code-line-number');
       expect(html).toContain('language-typescript');
       expect(html).toContain('calculateTotal');
-      expect(html).toContain('📋 Copy');
+      expect(html).toContain('Copy');
+      expect(html).toContain('tabler-icon-copy');
     });
 
     it('omits line numbers gutter when showLineNumbers is false', () => {
@@ -558,7 +569,8 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
       );
 
       expect(html).toContain('zv-code-run-btn');
-      expect(html).toContain('▶ Run in Terminal');
+      expect(html).toContain('Run in Terminal');
+      expect(html).toContain('tabler-icon-player-play');
     });
 
     it('hides Run in Terminal button when allowExecution is false', () => {
@@ -582,7 +594,8 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
           runStatus: 'running',
         }),
       );
-      expect(runningHtml).toContain('⏳ Running...');
+      expect(runningHtml).toContain('Running');
+      expect(runningHtml).toContain('tabler-icon-loader-2');
       expect(runningHtml).toContain('zv-code-run-btn--running');
 
       const successHtml = renderToStaticMarkup(
@@ -593,7 +606,8 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
           executionOutput: 'Build succeeded in 3.42s',
         }),
       );
-      expect(successHtml).toContain('✓ Succeeded');
+      expect(successHtml).toContain('Succeeded');
+      expect(successHtml).toContain('tabler-icon-check');
       expect(successHtml).toContain('zv-code-run-btn--success');
       expect(successHtml).toContain('Terminal Output');
       expect(successHtml).toContain('Build succeeded in 3.42s');
@@ -606,7 +620,8 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
           executionOutput: 'error[E0425]: cannot find value `foo` in this scope',
         }),
       );
-      expect(failedHtml).toContain('✕ Failed');
+      expect(failedHtml).toContain('Failed');
+      expect(failedHtml).toContain('tabler-icon-x');
       expect(failedHtml).toContain('zv-code-run-btn--failed');
       expect(failedHtml).toContain('error[E0425]');
     });
@@ -680,10 +695,12 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
         }),
       );
 
-      expect(html).toContain('✓ Accept All');
-      expect(html).toContain('✕ Reject All');
-      expect(html).toContain('✓ Accept');
-      expect(html).toContain('✕ Reject');
+      expect(html).toContain('Accept All');
+      expect(html).toContain('Reject All');
+      expect(html).toContain('Accept');
+      expect(html).toContain('Reject');
+      expect(html).toContain('tabler-icon-check');
+      expect(html).toContain('tabler-icon-x');
     });
 
     it('omits hunk action buttons when allowHunkActions is false', () => {
@@ -695,8 +712,8 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
         }),
       );
 
-      expect(html).not.toContain('✓ Accept All');
-      expect(html).not.toContain('✕ Reject All');
+      expect(html).not.toContain('Accept All');
+      expect(html).not.toContain('Reject All');
     });
 
     it('renders empty diff state when no changes detected', () => {
@@ -737,7 +754,7 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
       );
 
       expect(html).toContain('zv-diff-hunk--accepted');
-      expect(html).toContain('✓ Accepted');
+      expect(html).toContain('Accepted');
     });
   });
 
@@ -805,7 +822,8 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
       expect(html).toContain('4.0 KB');
       expect(html).toContain('1.0 MB');
       expect(html).toContain('Copy path');
-      expect(html).toContain('⬇ Download');
+      expect(html).toContain('Download');
+      expect(html).toContain('tabler-icon-download');
     });
 
     it('renders empty session state when artifacts array is empty', () => {
@@ -1128,7 +1146,8 @@ describe('ZavorthControl Dashboard UI/UX Component Suite (R1 - R7)', () => {
       expect(html).toContain('Can you inspect the pricing engine contracts?');
       expect(html).toContain('I found 3 contracts in the pricing subsystem.');
       expect(html).toContain('Lead Architect');
-      expect(html).toContain('🍴 Fork from here');
+      expect(html).toContain('Fork from here');
+      expect(html).toContain('tabler-icon-git-branch');
     });
 
     it('automatically parses in-message markdown code blocks and diffs', () => {
