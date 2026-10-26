@@ -40,10 +40,10 @@ if (failed.length > 0) process.exitCode = 1;
 function ruleFilesExist() {
   const files = [
     'src/contracts/native/ZavorthNativeIntelligencePackContract.ts',
-    'src/services/ZavorthNativeIntelligencePackService.ts',
+    'src/domain/platform-ecosystem/application/ZavorthNativeIntelligencePackService.ts',
     'scripts/zavorth-native-intelligence-pack.ts',
     'scripts/zavorth-native-intelligence-pack-check.mjs',
-    'tests/services/ZavorthNativeIntelligencePackService.test.ts',
+    'tests/domain/platform-ecosystem/application/ZavorthNativeIntelligencePackService.test.ts',
     'docs/capability-plugins.md',
     'config/skill-sources.json',
     'config/skill-allowlist.json',
@@ -68,7 +68,7 @@ function ruleContainsMarkers() {
       'noExecutionByDefault',
       'Preview engine - Governed Subagent Model',
     ]],
-    ['src/services/ZavorthNativeIntelligencePackService.ts', [
+    ['src/domain/platform-ecosystem/application/ZavorthNativeIntelligencePackService.ts', [
       'ZAVORTH_NATIVE_SKILL_DEFINITIONS',
       'large-skill-absorption',
       'agent-orchestrator',

@@ -5,7 +5,7 @@ import { ZavorthNativeIntelligencePackService } from '../../../../src/domain/pla
 
 
 describe('ZavorthNativeIntelligencePackService Intent model', () => {
-  const projectRoot = path.resolve(__dirname, '../../');
+  const projectRoot = path.resolve(__dirname, '../../../../');
 
   it('publishes the native intelligence pack with presets and no execution', () => {
     const snapshot = new ZavorthNativeIntelligencePackService({

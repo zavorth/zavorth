@@ -26,6 +26,8 @@ import { COMPANION_EVENT_CYCLE } from '../domain/channels/companion/contracts/Co
 import { SwarmScalePlanePortAdapter } from '../infrastructure/companion/adapters/SwarmScalePlanePortAdapter.js';
 import { SwarmBoardReaderAdapter } from '../infrastructure/companion/adapters/SwarmBoardReaderAdapter.js';
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
+import { CompanionSpendRecorder } from '../infrastructure/companion/adapters/CompanionSpendRecorder.js';
+import { TelemetryLedgerService } from '../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
 import { logger } from '../logger.js';
 
 /**
@@ -44,6 +46,7 @@ export const CompanionServiceTokens = {
   CompanionBoardService: registerDynamicToken<CompanionBoardService>('companion.CompanionBoardService'),
   CompanionModeService: CompanionModeServiceToken,
   ConnectorVigilanceOnConnect: registerDynamicToken<(serverId: string) => void>('companion.ConnectorVigilanceOnConnect'),
+  CompanionSpendRecorder: registerDynamicToken<CompanionSpendRecorder>('companion.CompanionSpendRecorder'),
 };
 
 /**
@@ -70,11 +73,29 @@ function resolveRuntimeBusPort(): CompanionEventBusPort {
 }
 
 export function registerCompanionServices(): void {
+  // One recorder for every companion LLM call. It filters the canonical
+  // telemetry ledger (actor 'thea' + the mode of the moment) instead of
+  // owning a second meter. The mode is resolved lazily on each stamp because
+  // the mode service is registered by this same function.
+  ServiceRegistry.registerOnce(CompanionServiceTokens.CompanionSpendRecorder, () =>
+    new CompanionSpendRecorder({
+      ledger: new TelemetryLedgerService(),
+      resolveMode: () => {
+        if (!ServiceRegistry.has(CompanionServiceTokens.CompanionModeService)) {
+          return 'unknown';
+        }
+        return ServiceRegistry.get(CompanionServiceTokens.CompanionModeService).snapshot().state;
+      },
+    }),
+  );
+
   ServiceRegistry.registerOnce(CompanionServiceTokens.CompanionVigilanceService, () => {
     let llm: RuntimeLlmPortAdapter | null = null;
     try {
       const llmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
-      llm = new RuntimeLlmPortAdapter(llmRuntime as never);
+      llm = new RuntimeLlmPortAdapter(llmRuntime as never, {
+        onUsage: ServiceRegistry.get(CompanionServiceTokens.CompanionSpendRecorder).onUsage,
+      });
     } catch (error: unknown) {
       logger.warn('[Companion] LLM runtime unavailable at composition; vigilance cycles will fail fast until a provider is configured.', {
         error: error instanceof Error ? error.message : String(error),
@@ -116,7 +137,9 @@ export function registerCompanionServices(): void {
     let llm: RuntimeLlmPortAdapter | null = null;
     try {
       const llmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
-      llm = new RuntimeLlmPortAdapter(llmRuntime as never);
+      llm = new RuntimeLlmPortAdapter(llmRuntime as never, {
+        onUsage: ServiceRegistry.get(CompanionServiceTokens.CompanionSpendRecorder).onUsage,
+      });
     } catch (error: unknown) {
       logger.warn('[Companion] LLM runtime unavailable at composition; brief will use factual list.', {
         error: error instanceof Error ? error.message : String(error),
