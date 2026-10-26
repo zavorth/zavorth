@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { textPart } from '@/lib/chat-messages';
 import { $sessionStates } from './session-states';
 import {
   $sessionSnapshots,
@@ -18,8 +19,8 @@ describe('session-snapshots store', () => {
       [sessionId]: {
         storedSessionId: sessionId,
         messages: [
-          { id: 'm1', role: 'user', parts: [{ text: 'Initialize project' }], timestamp: 100 },
-          { id: 'm2', role: 'assistant', parts: [{ text: 'Project initialized' }], timestamp: 200 },
+          { id: 'm1', role: 'user', parts: [textPart('Initialize project')], timestamp: 100 },
+          { id: 'm2', role: 'assistant', parts: [textPart('Project initialized')], timestamp: 200 },
         ],
         busy: false,
         awaitingResponse: false,
@@ -53,7 +54,7 @@ describe('session-snapshots store', () => {
         ...$sessionStates.get()[sessionId]!,
         messages: [
           ...$sessionStates.get()[sessionId]!.messages,
-          { id: 'm3', role: 'user', parts: [{ text: 'Dangerous modification' }], timestamp: 300 },
+          { id: 'm3', role: 'user', parts: [textPart('Dangerous modification')], timestamp: 300 },
         ],
       },
     });
