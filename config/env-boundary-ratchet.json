@@ -17,17 +17,19 @@
     "__tests__"
   ],
   "boundaryPaths": [
+    "src/shared/config/",
     "src/config/",
     "src/domain/providers/",
-    "src/ai-gateway/"
+    "src/ai-gateway/",
+    "src/shared/runtime/core/config/"
   ],
   "boundaryNote": "Env reads are legal only where the process environment is the input: the config layer, provider adapters (vendor SDK credentials) and the provider-facing gateway app. Core services, domain logic and CLI surfaces must receive resolved values.",
   "ceilings": {
     "behavioral": 289,
-    "secret": 84,
-    "runtime": 62,
-    "dynamic": 66
+    "secret": 82,
+    "runtime": 57,
+    "dynamic": 60
   },
   "metric": "files",
-  "updatedAt": "2026-10-23T15:19:20.787Z"
+  "updatedAt": "2026-10-26T20:45:26.265Z"
 }

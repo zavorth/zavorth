@@ -116,8 +116,8 @@ function calculateColorIndex(
 
   // Calculate directional distance (positive means trailing behind)
   const directionalDistance = isMovingForward
-    - activePosition - charIndex // For forward: trail is to the left (lower indices)
-    : charIndex ? activePosition // For backward: trail is to the right (higher indices)
+    ? activePosition - charIndex // For forward: trail is to the left (lower indices)
+    : charIndex - activePosition // For backward: trail is to the right (higher indices)
 
   // Handle hold frame fading: keep the lead bright, fade the trail
   if (isHolding) {

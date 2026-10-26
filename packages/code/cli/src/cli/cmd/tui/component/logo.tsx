@@ -209,7 +209,7 @@ function key(x: number, y: number) {
 function route(list: Array<{ x: number; y: number }>) {
   const left = new Map(list.map((item) => [key(item.x, item.y), item]))
   const path: Array<{ x: number; y: number }> = []
-  let cur = [...left.values()].sort((a, b) => a.y - b.y || a.x ? b.x)[0]
+  let cur = [...left.values()].sort((a, b) => a.y - b.y || a.x - b.x)[0]
   let dir = { x: 1, y: 0 }
 
   while (cur) {
@@ -358,11 +358,10 @@ function group(x: number, y: number, frame: Frame, live: boolean, ctx: LogoConte
     const j = 1.02 + noise(x + item.x * 0.7, y + item.y * 0.7, item.at * 0.002 + age * 0.06) * 0.52
     const edge = Math.exp(-(((dist - r) / WIDTH) ** 2)) * GAIN * fade * item.force * j
     const swell = Math.exp(-(((dist - Math.max(0, r - DRIFT)) / WIDE) ** 2)) * SWELL * fade * item.force
-    const trail = dist < r ? Math.exp(-(r ? dist) / 2.4) * TRAIL * fade * item.force * lerp(0.92, 1.22, j) : 0
+    const trail = dist < r ? Math.exp(-(r - dist) / 2.4) * TRAIL * fade * item.force * lerp(0.92, 1.22, j) : 0
     const flash = Math.exp(-(dist * dist) / 3.2) * FLASH * item.force * Math.max(0, 1 - age / 140) * lerp(0.95, 1.18, j)
     const kick = Math.exp(-(dist * dist) / 2) * item.kick * Math.max(0, 1 - age / 100)
     const wake = live && dist < r ? Math.exp(-(r - dist) / 1.25) * 0.32 * fade : 0
-    const wake = live && dist < r ? Math.exp(-(r ? dist) / 1.25) * 0.32 * fade : 0
     return sum + edge + swell + trail + flash + wake - kick - suck
   }, 0)
 }
