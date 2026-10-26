@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createTwoFilesPatch } from 'diff';
-import { ExecutionEngineRegistryService } from '../src/services/ExecutionEngineRegistryService.js';
-import { ExecutionEngineRouterService } from '../src/services/ExecutionEngineRouterService.js';
-import { GlassBoxTraceService } from '../src/services/GlassBoxTraceService.js';
-import { InteractiveDiffReviewService } from '../src/services/InteractiveDiffReviewService.js';
+import { ExecutionEngineRegistryService } from '../src/domain/execution/application/ExecutionEngineRegistryService.js';
+import { ExecutionEngineRouterService } from '../src/domain/execution/application/ExecutionEngineRouterService.js';
+import { GlassBoxTraceService } from '../src/domain/observability/application/GlassBoxTraceService.js';
+import { InteractiveDiffReviewService } from '../src/domain/workspace/application/InteractiveDiffReviewService.js';
 import { TrustedWorkspacePolicyService } from '../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
 
 function assert(condition: unknown, message: string): void {

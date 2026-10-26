@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { requireAutopilotCapabilityId } from '../src/services/CapabilityAutopilotSelection.js';
-import { CapabilityAutopilotMemoryReplayService } from '../src/services/CapabilityAutopilotMemoryReplayService.js';
-import { CapabilityAutopilotReceiptService } from '../src/services/CapabilityAutopilotReceiptService.js';
+import { requireAutopilotCapabilityId } from '../src/domain/ecosystem/application/CapabilityAutopilotSelection.js';
+import { CapabilityAutopilotMemoryReplayService } from '../src/domain/memory/application/CapabilityAutopilotMemoryReplayService.js';
+import { CapabilityAutopilotReceiptService } from '../src/domain/ecosystem/application/CapabilityAutopilotReceiptService.js';
 import type {
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,

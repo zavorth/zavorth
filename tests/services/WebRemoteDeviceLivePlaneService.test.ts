@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { WebRemoteDeviceLivePlaneService as SatelliteDeviceLivePlaneService } from '../../src/services/WebRemoteDeviceLivePlaneService.js';
+import { WebRemoteDeviceLivePlaneService as SatelliteDeviceLivePlaneService } from '../../src/application/services/WebRemoteDeviceLivePlaneService.js';
 import { SatelliteDeviceLiveService } from '../../src/application/services/SatelliteDeviceLiveService.js';
 
 describe('SatelliteDeviceLivePlaneService Intent model1', () => {

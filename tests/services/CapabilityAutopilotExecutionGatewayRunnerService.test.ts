@@ -1,4 +1,4 @@
-import { CapabilityAutopilotExecutionGatewayRunnerService } from '../../src/services/CapabilityAutopilotExecutionGatewayRunnerService';
+import { CapabilityAutopilotExecutionGatewayRunnerService } from '../../src/domain/execution/application/CapabilityAutopilotExecutionGatewayRunnerService.js';
 import type {
   CapabilityRepairPlan,
   CapabilityRepairStep,

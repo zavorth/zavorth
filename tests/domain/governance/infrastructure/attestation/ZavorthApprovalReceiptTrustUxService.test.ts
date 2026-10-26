@@ -1,6 +1,6 @@
 import { ZavorthApprovalActionCardsUxService } from '../../../../../src/domain/security/application/ZavorthApprovalActionCardsUxService.js';
 import { ZavorthApprovalReceiptTrustUxService } from '../../../../../src/domain/governance/infrastructure/attestation/ZavorthApprovalReceiptTrustUxService';
-import { ZavorthVisualReceiptUxService } from '../../../../../src/services/ZavorthVisualReceiptUxService.js';
+import { ZavorthVisualReceiptUxService } from '../../../../../src/application/services/ZavorthVisualReceiptUxService.js';
 
 describe('ZavorthApprovalReceiptTrustUxService', () => {
   it('joins approvals and receipts into a simple trust decision surface', () => {

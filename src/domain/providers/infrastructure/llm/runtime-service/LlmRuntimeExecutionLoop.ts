@@ -15,7 +15,7 @@ import {
   sanitizeLlmEgressPayload,
 } from '../../../../../domain/security/LlmEgressGuard.js';
 import { createMiddlewareBudget } from '../../../../../contracts/middleware/ZavorthMiddlewareChainContract.js';
-import { runPluginOsHook } from '../../../../../services/PluginOsHookPipelineAccess.js';
+import { runPluginOsHook } from '../../../../ecosystem/application/PluginOsHookPipelineAccess.js';
 import { uniqueProvidersFromHops } from '../UserStackProviderChain.js';
 import { ProviderHotPathCircuitBreaker } from '../ProviderHotPathCircuitBreaker.js';
 import { getFabricResilienceRuntime } from '../../fabric/FabricResilienceRuntime.js';

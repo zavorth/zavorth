@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { HostActionLedgerService } from '../../src/services/HostActionLedgerService.js';
+import { HostActionLedgerService } from '../../src/application/services/HostActionLedgerService.js';
 import type { SystemOverlordActionRecord } from '../../src/contracts/core/SystemSupervisorContract.js';
 
 describe('HostActionLedgerService', () => {

@@ -1,4 +1,4 @@
-import { PublicRuntimeEventService } from '../../src/services/PublicRuntimeEventService.js';
+import { PublicRuntimeEventService } from '../../src/domain/infrastructure/application/PublicRuntimeEventService.js';
 import type { WebRealtimeEvent } from '../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 
 describe('PublicRuntimeEventService', () => {

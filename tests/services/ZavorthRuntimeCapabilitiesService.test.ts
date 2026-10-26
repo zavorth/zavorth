@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ZavorthRuntimeCapabilitiesService } from '../../src/domain/infrastructure/application/ZavorthRuntimeCapabilitiesService.js';
-import { ZavorthRuntimeStateBusService } from '../../src/services/ZavorthRuntimeStateBusService.js';
+import { ZavorthRuntimeStateBusService } from '../../src/domain/infrastructure/application/ZavorthRuntimeStateBusService.js';
 
 function makeRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-runtime-capabilities-'));

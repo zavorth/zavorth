@@ -1,4 +1,4 @@
-import { PluginStateService } from '../../src/services/PluginStateService.js';
+import { PluginStateService } from '../../src/domain/ecosystem/application/PluginStateService.js';
 
 describe('PluginStateService', () => {
   it('resolves defaults when there is no persisted state', () => {

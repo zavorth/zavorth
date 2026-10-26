@@ -8,8 +8,8 @@
  * resolver. The re-exported types ARE the originals (no drift is possible).
  */
 
-export type { FirstRunPersonalizationService } from '../../services/FirstRunPersonalizationService.js';
-export type { ZavorthFirstRunHumanOnboardingService } from '../../services/ZavorthFirstRunHumanOnboardingService.js';
+export type { FirstRunPersonalizationService } from '../../application/services/FirstRunPersonalizationService.js';
+export type { ZavorthFirstRunHumanOnboardingService } from '../../domain/workspace/application/ZavorthFirstRunHumanOnboardingService.js';
 export type { GatewayChannelAdapterRegistryService } from '../../domain/channels/infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
 export type { ChannelApprovalMessageKey } from '../../i18n/localization/channelApprovalStrings.js';
 export type { NormalizedInboundMessage } from '../../domain/execution/infrastructure/agent/contracts/index.js';
@@ -23,27 +23,27 @@ export class ChannelsRuntimePortUnavailableError extends Error {
   }
 }
 
-type FirstRunPersonalizationModule = typeof import('../../services/FirstRunPersonalizationService.js');
+type FirstRunPersonalizationModule = typeof import('../../application/services/FirstRunPersonalizationService.js');
 
 /** Creates the first-run personalization service used by the mesh onboarding gate. */
 export function createFirstRunPersonalizationService(
   ...args: ConstructorParameters<FirstRunPersonalizationModule['FirstRunPersonalizationService']>
 ): InstanceType<FirstRunPersonalizationModule['FirstRunPersonalizationService']> {
   const module = lazyRequire(
-    '../../services/FirstRunPersonalizationService.js',
+    '../../application/services/FirstRunPersonalizationService.js',
     'FirstRunPersonalizationService',
   ) as FirstRunPersonalizationModule;
   return new module.FirstRunPersonalizationService(...args);
 }
 
-type FirstRunHumanOnboardingModule = typeof import('../../services/ZavorthFirstRunHumanOnboardingService.js');
+type FirstRunHumanOnboardingModule = typeof import('../../domain/workspace/application/ZavorthFirstRunHumanOnboardingService.js');
 
 /** Creates the first-run human onboarding service used by the mesh onboarding gate. */
 export function createZavorthFirstRunHumanOnboardingService(
   ...args: ConstructorParameters<FirstRunHumanOnboardingModule['ZavorthFirstRunHumanOnboardingService']>
 ): InstanceType<FirstRunHumanOnboardingModule['ZavorthFirstRunHumanOnboardingService']> {
   const module = lazyRequire(
-    '../../services/ZavorthFirstRunHumanOnboardingService.js',
+    '../../domain/workspace/application/ZavorthFirstRunHumanOnboardingService.js',
     'ZavorthFirstRunHumanOnboardingService',
   ) as FirstRunHumanOnboardingModule;
   return new module.ZavorthFirstRunHumanOnboardingService(...args);
@@ -62,14 +62,14 @@ export function createGatewayChannelAdapterRegistryService(
   return new module.GatewayChannelAdapterRegistryService(...args);
 }
 
-type ChannelApprovalStringsModule = typeof import('../../services/localization/channelApprovalStrings.js');
+type ChannelApprovalStringsModule = typeof import('../../i18n/localization/channelApprovalStrings.js');
 
 /** Formats a channel approval string with locale cascade (call-through). */
 export function formatChannelApprovalStringViaPort(
   ...args: Parameters<ChannelApprovalStringsModule['formatChannelApprovalString']>
 ): ReturnType<ChannelApprovalStringsModule['formatChannelApprovalString']> {
   const module = lazyRequire(
-    '../../services/localization/channelApprovalStrings.js',
+    '../../i18n/localization/channelApprovalStrings.js',
     'formatChannelApprovalString',
   ) as ChannelApprovalStringsModule;
   return module.formatChannelApprovalString(...args);

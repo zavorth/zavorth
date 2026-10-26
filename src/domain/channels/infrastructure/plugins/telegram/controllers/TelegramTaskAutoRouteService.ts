@@ -10,7 +10,7 @@ import {
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
-} from '../../../../../../services/WorkflowRunService.js';
+} from '../../../../../execution/application/WorkflowRunService.js';
 import { telegramLegacySurfacePolicyService } from './TelegramLegacySurfacePolicyService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 

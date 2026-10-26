@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthAutomationHookService } from '../../src/services/ZavorthAutomationHookService.js';
+import { ZavorthAutomationHookService } from '../../src/application/services/ZavorthAutomationHookService.js';
 
 describe('ZavorthAutomationHookService', () => {
   const tempDirs: string[] = [];

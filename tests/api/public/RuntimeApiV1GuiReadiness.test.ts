@@ -2,7 +2,7 @@ import { EventEmitter } from 'events';
 import { configureCanonicalPublicApi } from '../../../src/api/public/endpoints';
 import { PublicApiRouter } from '../../../src/api/public/PublicApiRouter';
 import { CanonicalPublicApiService } from '../../../src/api/public/CanonicalPublicApiService';
-import { PublicRuntimeEventService } from '../../../src/services/PublicRuntimeEventService';
+import { PublicRuntimeEventService } from '../../../src/domain/infrastructure/application/PublicRuntimeEventService.js';
 import type { WebRealtimeEvent } from '../../../src/domain/surface/infrastructure/session/WebRealtimeService';
 
 type AnyAsPartial = {

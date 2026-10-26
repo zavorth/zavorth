@@ -2,9 +2,9 @@
 import path from 'node:path';
 import type { CapabilityHubItem } from '../../src/contracts/capability/CapabilityHubContract';
 import { INTELLIGENCE_FABRIC_CONTRACT_VERSION } from '../../src/contracts/native/IntelligenceFabricContract';
-import { ZavorthIntelligenceFabricApiService } from '../../src/services/ZavorthIntelligenceFabricApiService';
-import { ZavorthIntelligenceFabricLearningService } from '../../src/services/ZavorthIntelligenceFabricLearningService';
-import { ZavorthIntelligencePipelineService as ZavorthIntelligenceFabricService } from '../../src/services/ZavorthIntelligencePipelineService';
+import { ZavorthIntelligenceFabricApiService } from '../../src/domain/gateway/application/ZavorthIntelligenceFabricApiService.js';
+import { ZavorthIntelligenceFabricLearningService } from '../../src/domain/ecosystem/application/ZavorthIntelligenceFabricLearningService.js';
+import { ZavorthIntelligencePipelineService as ZavorthIntelligenceFabricService } from '../../src/domain/workspace/application/ZavorthIntelligencePipelineService.js';
 
 
 describe('ZavorthIntelligenceFabricService', () => {

@@ -3,10 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 
-import { ZavorthCapabilityAdapterDraftService } from '../../src/services/ZavorthCapabilityAdapterDraftService.js';
-import { ZavorthCapabilityCandidateRegistryService } from '../../src/services/ZavorthCapabilityCandidateRegistryService.js';
-import { ZavorthCapabilityPrototypeSandboxService } from '../../src/services/ZavorthCapabilityPrototypeSandboxService.js';
-import { ZavorthInnovationRadarService } from '../../src/services/ZavorthInnovationRadarService.js';
+import { ZavorthCapabilityAdapterDraftService } from '../../src/domain/ecosystem/application/ZavorthCapabilityAdapterDraftService.js';
+import { ZavorthCapabilityCandidateRegistryService } from '../../src/domain/ecosystem/application/ZavorthCapabilityCandidateRegistryService.js';
+import { ZavorthCapabilityPrototypeSandboxService } from '../../src/domain/ecosystem/application/ZavorthCapabilityPrototypeSandboxService.js';
+import { ZavorthInnovationRadarService } from '../../src/application/services/ZavorthInnovationRadarService.js';
 
 describe('ZavorthCapabilityAdapterDraftService', () => {
   it('creates a disabled Zavorth-native adapter draft from a simulated prototype', async () => {

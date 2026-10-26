@@ -1,4 +1,4 @@
-import { AgentMeshOrchestrationService } from '../../../../src/services/AgentMeshOrchestrationService';
+import { AgentMeshOrchestrationService } from '../../../../src/domain/execution/application/AgentMeshOrchestrationService.js';
 import { AgentMeshDriverRegistryService } from '../../../../src/domain/execution/application/AgentMeshDriverRegistryService.js';
 import * as os from 'os';
 import * as path from 'path';

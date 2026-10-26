@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthAgentCapabilityAssimilationService } from '../src/services/ZavorthAgentCapabilityAssimilationService.js';
+import { ZavorthAgentCapabilityAssimilationService } from '../src/domain/execution/application/ZavorthAgentCapabilityAssimilationService.js';
 import type {
   ZavorthAgentCapabilityAssimilationCategory,
   ZavorthAgentCapabilityAssimilationStatus,

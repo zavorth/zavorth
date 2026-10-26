@@ -1,4 +1,4 @@
-import { ZavorthNativeEngineAbsorptionService } from '../src/services/ZavorthNativeEngineAbsorptionService.js';
+import { ZavorthNativeEngineAbsorptionService } from '../src/domain/platform-ecosystem/application/ZavorthNativeEngineAbsorptionService.js';
 import type { ZavorthExternalContractLayerStatus } from '../src/contracts/external/ZavorthExternalContractLayerContract.ts.js';
 
 type CliOptions = {

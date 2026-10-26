@@ -1,4 +1,4 @@
-import { ZavorthBridgeMobileAccessVerificationService } from '../../src/services/ZavorthBridgeMobileAccessVerificationService.js';
+import { ZavorthBridgeMobileAccessVerificationService } from '../../src/domain/platform-ecosystem/application/ZavorthBridgeMobileAccessVerificationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

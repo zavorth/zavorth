@@ -2,8 +2,8 @@ import { execFile } from 'child_process';
 import crypto from 'crypto';
 import { promisify } from 'util';
 import { logger } from '../../../logger.js';
-import { RuntimeEphemeralShellAdapter } from '../../../services/RuntimeEphemeralShellAdapter.js';
-import { RuntimeIsolatedShellSidecarService } from '../../../services/RuntimeIsolatedShellSidecarService.js';
+import { RuntimeEphemeralShellAdapter } from '../../infrastructure/application/RuntimeEphemeralShellAdapter.js';
+import { RuntimeIsolatedShellSidecarService } from '../../infrastructure/application/RuntimeIsolatedShellSidecarService.js';
 import { RuntimeIsolationGuardService } from '../../infrastructure/application/RuntimeIsolationGuardService.js';
 import { BaseTool } from './BaseTool.js';
 

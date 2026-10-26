@@ -1,4 +1,4 @@
-import { ZavorthReplayLearningControlPlaneService } from '../../src/services/ZavorthReplayLearningControlPlaneService.js';
+import { ZavorthReplayLearningControlPlaneService } from '../../src/domain/workspace/application/ZavorthReplayLearningControlPlaneService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

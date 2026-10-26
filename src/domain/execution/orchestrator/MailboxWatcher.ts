@@ -10,7 +10,7 @@ import { config } from '../../../shared/config/index.js';
 import { ExecutionGateway } from '../infrastructure/gateway/ExecutionGateway.js';
 import { LocalExecutor } from '../infrastructure/executors/LocalExecutor.js';
 import { ExternalAgentGatewayExecutorAdapter } from '../infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';
-import type { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentGatewayService } from '../application/ZavorthExternalAgentGatewayService.js';
 import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
 import { SwarmExecutor } from '../infrastructure/executors/SwarmExecutor.js';

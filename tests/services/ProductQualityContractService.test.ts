@@ -1,4 +1,4 @@
-import { ProductQualityContractService } from '../../src/services/ProductQualityContractService';
+import { ProductQualityContractService } from '../../src/domain/governance/application/ProductQualityContractService.js';
 
 describe('ProductQualityContractService', () => {
   it('passes against the current repository product contract', () => {

@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthHandoffPreviewEngine } from '../../src/services/ZavorthHandoffPreviewEngine';
-import { ZavorthMnemosCompilerService } from '../../src/services/ZavorthMnemosCompilerService';
+import { ZavorthHandoffPreviewEngine } from '../../src/application/services/ZavorthHandoffPreviewEngine.js';
+import { ZavorthMnemosCompilerService } from '../../src/domain/memory/application/ZavorthMnemosCompilerService.js';
 import type { WebRealtimeEvent } from '../../src/domain/surface/infrastructure/session/WebRealtimeService';
 
 describe('ZavorthHandoffPreviewEngine', () => {

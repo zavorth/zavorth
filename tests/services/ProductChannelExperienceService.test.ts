@@ -1,5 +1,5 @@
 import { ProductChannelExperienceService } from '../../src/domain/channels/application/services/ProductChannelExperienceService.js';
-import { buildZavorthProductModeSnapshot } from '../../src/services/ProductModeService';
+import { buildZavorthProductModeSnapshot } from '../../src/application/services/ProductModeService.js';
 
 describe('ProductChannelExperienceService', () => {
   it('keeps chat mode focused on control plus telegram and hides secondary channels', () => {

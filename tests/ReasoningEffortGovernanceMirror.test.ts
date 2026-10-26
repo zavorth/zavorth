@@ -1,7 +1,7 @@
 import {
   decideReasoningEffort as decideRuntime,
   reasoningEffortRank as rankRuntime,
-} from '../src/services/ZavorthEffortGovernanceService.js';
+} from '../src/domain/governance/application/ZavorthEffortGovernanceService.js';
 import {
   decideReasoningEffort as decideShared,
   reasoningEffortRank as rankShared,

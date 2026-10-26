@@ -1,10 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { IntegrationHealthService } from '../../../../../src/services/IntegrationHealthService';
-import { IntegrationInstallerService } from '../../../../../src/services/IntegrationInstallerService';
-import { IntegrationProbeService } from '../../../../../src/services/IntegrationProbeService';
-import { IntegrationRegistryService } from '../../../../../src/services/IntegrationRegistryService';
+import { IntegrationHealthService } from '../../../../../src/domain/ecosystem/application/IntegrationHealthService.js';
+import { IntegrationInstallerService } from '../../../../../src/domain/ecosystem/application/IntegrationInstallerService.js';
+import { IntegrationProbeService } from '../../../../../src/domain/ecosystem/application/IntegrationProbeService.js';
+import { IntegrationRegistryService } from '../../../../../src/domain/ecosystem/application/IntegrationRegistryService.js';
 import { IntegrationActionRecipeService } from '../../../../../src/domain/ecosystem/infrastructure/integration-actions/IntegrationActionRecipeService';
 
 type AnyAsPartial = {

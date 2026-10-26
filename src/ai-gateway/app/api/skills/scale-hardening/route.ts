@@ -3,7 +3,7 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
   UniversalSkillApprovedZavorthControlCanaryService,
   type UniversalSkillApprovedZavorthControlCanaryInput,
-} from "../../../../../services/UniversalSkillApprovedZavorthControlCanaryService.js";
+} from "../../../../../domain/ecosystem/application/UniversalSkillApprovedZavorthControlCanaryService.js";
 import type { ZavorthUniversalSkillZavorthControlCanaryMode } from "../../../../../contracts/skill/ZavorthUniversalSkillApprovedZavorthControlCanaryContract.js";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../utils/errorLike';

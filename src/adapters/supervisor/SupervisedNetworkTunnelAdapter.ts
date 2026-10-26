@@ -14,7 +14,7 @@ import {
 import {
   ZavorthPublicTunnelService,
   type ZavorthPublicTunnelStatus,
-} from '../../services/ZavorthPublicTunnelService.js';
+} from '../../application/services/ZavorthPublicTunnelService.js';
 
 
 type TunnelAction = 'inspect' | 'start' | 'stop' | 'restart';

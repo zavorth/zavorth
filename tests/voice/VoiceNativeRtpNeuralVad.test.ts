@@ -1,4 +1,4 @@
-import { AudioTranscriptionService } from '../../src/services/AudioTranscriptionService.js';
+import { AudioTranscriptionService } from '../../src/domain/channels/application/AudioTranscriptionService.js';
 import {
   VoiceNativeRtpBridge,
   resetVoiceNativeRtpBridgeForTests,

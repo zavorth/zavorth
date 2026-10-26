@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { config } from '../src/config/index.js';
-import { ZavorthBridgeRemoteDoctorHistoryService } from '../src/services/ZavorthBridgeRemoteDoctorHistoryService.js';
+import { ZavorthBridgeRemoteDoctorHistoryService } from '../src/application/services/ZavorthBridgeRemoteDoctorHistoryService.js';
 
 function parseLimit(argv: string[]): number {
   const raw = argv.find((entry) => entry.startsWith('--limit='));

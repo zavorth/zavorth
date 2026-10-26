@@ -5,7 +5,7 @@ import path from 'path';
 import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { ErrorNormalizationService } from '../../../../application/services/ErrorNormalizationService.js';
 
-import { AgentWorkspaceConfigService } from '../../../../services/AgentWorkspaceConfigService.js';
+import { AgentWorkspaceConfigService } from '../../../execution/application/AgentWorkspaceConfigService.js';
 import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
 import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
 import { ProviderConfigService } from '../../../providers/application/services/ProviderConfigService.js';
@@ -14,12 +14,12 @@ import { ProviderConnectionTestService } from '../../../providers/application/se
 import { WorkspaceRuntimeReadinessService } from '../health/WorkspaceRuntimeReadinessService.js';
 import { WorkspacePolicyPreviewService } from '../policy/WorkspacePolicyPreviewService.js';
 import { InternalBetaDiagnosticsService } from '../health/InternalBetaDiagnosticsService.js';
-import { InternalBetaChecklistService } from '../../../../services/InternalBetaChecklistService.js';
+import { InternalBetaChecklistService } from '../../../../application/services/InternalBetaChecklistService.js';
 import * as schemas from '../../../../contracts/controlSchemas.js';
 
 import { randomUUID } from 'node:crypto';
-import type { ZavorthControlCoreRouteDeps } from '../../../../services/ZavorthControlCoreRouteService.js';
-import { handleControlHostPowerRoutes } from '../../../../services/ZavorthControlHostPowerRoutes.js';
+import type { ZavorthControlCoreRouteDeps } from '../../../gateway/application/ZavorthControlCoreRouteService.js';
+import { handleControlHostPowerRoutes } from '../../../gateway/application/ZavorthControlHostPowerRoutes.js';
 
 export type ZavorthControlRouteInput = {
   req: http.IncomingMessage;

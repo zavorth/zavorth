@@ -1,7 +1,7 @@
 import {
   ZavorthLiveSubagentExecutionService,
   type ZavorthLiveSubagentBackend,
-} from '../../../src/services/ZavorthLiveSubagentExecutionService.js';
+} from '../../../src/domain/execution/application/ZavorthLiveSubagentExecutionService.js';
 import type { ZavorthGovernedSubagentProfile } from '../../../src/contracts/runtime/ZavorthGovernedSubagentContract.js';
 
 type AnyAsPartial = {

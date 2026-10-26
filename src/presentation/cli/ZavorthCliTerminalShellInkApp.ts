@@ -39,7 +39,7 @@ import {
 import { TerminalWorkspaceTreePanel } from './components/TerminalWorkspaceTreeComponent.js';
 import { ZavorthEditorBridgeService } from '../../domain/surface/editor/ZavorthEditorBridgeService.js';
 import { InterruptSteeringController } from '../../domain/channels/infrastructure/channel-core/InterruptSteeringController.js';
-import { SessionEffortLadderService } from '../../services/SessionEffortLadderService.js';
+import { SessionEffortLadderService } from '../../domain/sessions/application/SessionEffortLadderService.js';
 
 import { logger } from '../../logger.js';
 import { asErrorLike, errorMessage } from '../../utils/errorLike.js';

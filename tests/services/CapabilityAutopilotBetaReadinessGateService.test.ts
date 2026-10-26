@@ -5,7 +5,7 @@ import {
 import type {
   CapabilityPreflightPostRunRollbackLedgerEntry,
   CapabilityPreflightPostRunRollbackLedgerSnapshot,
-} from '../../src/services/CapabilityAutopilotPreflightPostRunRollbackLedgerService';
+} from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightPostRunRollbackLedgerService.js';
 
 const FIXED_NOW = new Date('2026-04-26T08:00:00.000Z');
 

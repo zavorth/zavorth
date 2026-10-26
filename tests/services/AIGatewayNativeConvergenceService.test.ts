@@ -1,6 +1,6 @@
 import {
   AIGatewayNativeConvergenceService,
-} from '../../src/services/AIGatewayNativeConvergenceService.js';
+} from '../../src/domain/gateway/application/AIGatewayNativeConvergenceService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

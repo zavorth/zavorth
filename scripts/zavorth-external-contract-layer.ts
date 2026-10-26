@@ -1,4 +1,4 @@
-import { ZavorthExternalContractLayerService } from '../src/services/ZavorthExternalContractLayerService.js';
+import { ZavorthExternalContractLayerService } from '../src/application/services/ZavorthExternalContractLayerService.js';
 import type { ZavorthExternalCapabilityInventoryStatus } from '../src/contracts/external/ZavorthExternalCapabilityInventoryContract.ts.js';
 
 type CliOptions = {

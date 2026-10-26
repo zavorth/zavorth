@@ -1,7 +1,7 @@
 import os from 'os';
 import path from 'path';
-import { ZavorthSelfHealingReceiptService } from '../../src/services/ZavorthSelfHealingReceiptService.js';
-import { ZavorthSelfHealingUxService } from '../../src/services/ZavorthSelfHealingUxService.js';
+import { ZavorthSelfHealingReceiptService } from '../../src/application/services/ZavorthSelfHealingReceiptService.js';
+import { ZavorthSelfHealingUxService } from '../../src/application/services/ZavorthSelfHealingUxService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

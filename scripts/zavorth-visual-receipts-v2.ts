@@ -1,4 +1,4 @@
-import { ZavorthVisualReceiptsV2Service } from '../src/services/ZavorthVisualReceiptsV2Service.js';
+import { ZavorthVisualReceiptsV2Service } from '../src/application/services/ZavorthVisualReceiptsV2Service.js';
 
 const args = process.argv.slice(2);
 const service = new ZavorthVisualReceiptsV2Service();

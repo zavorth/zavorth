@@ -1,4 +1,4 @@
-import { ZavorthCodeDailyLoopService } from '../src/services/ZavorthCodeDailyLoopService.js';
+import { ZavorthCodeDailyLoopService } from '../src/domain/execution/application/ZavorthCodeDailyLoopService.js';
 
 function main(): void {
   const asJson = process.argv.includes('--json');

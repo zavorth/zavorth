@@ -5,7 +5,7 @@ import {
   VoicePreferenceService,
   resetVoicePreferenceServiceForTests,
 } from '../../src/domain/channels/voice/VoicePreferenceService.js';
-import { AudioTranscriptionService } from '../../src/services/AudioTranscriptionService.js';
+import { AudioTranscriptionService } from '../../src/domain/channels/application/AudioTranscriptionService.js';
 import { isVoiceSttConfigured } from '../../src/contracts/voice/VoicePreferenceContract.js';
 
 describe('VoicePreferenceService sovereignty', () => {

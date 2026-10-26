@@ -1,7 +1,7 @@
 import {
   ZavorthCloudSandboxAdapterService,
   type ZavorthCloudSandboxProviderId,
-} from '../../src/services/ZavorthCloudSandboxAdapterService';
+} from '../../src/domain/security/application/ZavorthCloudSandboxAdapterService.js';
 
 describe('ZavorthCloudSandboxAdapterService', () => {
   it('declares local, docker, cloud and external provider ids with cloud providers disabled by default', () => {

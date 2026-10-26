@@ -5,8 +5,8 @@ import {
   RemoteMeshSandboxLiveProbeExecutorService,
   type RemoteMeshLiveProbeTransport,
   type RemoteMeshLiveProbeTransportInvocation,
-} from '../../src/services/RemoteMeshSandboxLiveProbeExecutorService.js';
-import { RemoteMeshSandboxLiveActivationService } from '../../src/services/RemoteMeshSandboxLiveActivationService.js';
+} from '../../src/domain/execution/application/RemoteMeshSandboxLiveProbeExecutorService.js';
+import { RemoteMeshSandboxLiveActivationService } from '../../src/domain/governance/application/RemoteMeshSandboxLiveActivationService.js';
 
 import type { RemoteMeshLiveProbeTransportResult } from '../../src/contracts/sandbox/RemoteMeshSandboxLiveProbeContract.js';
 import type { RemoteMeshSandboxLiveActivationSnapshot } from '../../src/contracts/sandbox/RemoteMeshSandboxLiveActivationContract.js';

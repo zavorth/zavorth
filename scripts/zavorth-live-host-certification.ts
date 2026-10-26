@@ -1,4 +1,4 @@
-import { ZavorthHostLiveCertificationService } from '../src/services/ZavorthHostLiveCertificationService.js';
+import { ZavorthHostLiveCertificationService } from '../src/application/services/ZavorthHostLiveCertificationService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

@@ -3,7 +3,7 @@ import path from 'path';
 import {
   UniversalSkillApprovedZavorthControlCanaryService,
   type UniversalSkillApprovedZavorthControlCanaryInput,
-} from '../src/services/UniversalSkillApprovedZavorthControlCanaryService.js';
+} from '../src/domain/ecosystem/application/UniversalSkillApprovedZavorthControlCanaryService.js';
 import type {
   ZavorthUniversalSkillExpansionPresetId,
   ZavorthUniversalSkillExpansionSourceInput,

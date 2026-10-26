@@ -8,7 +8,7 @@ import {
   RuntimeAccessManifestService,
   type RuntimeAccessManifest,
 } from './RuntimeAccessManifestService.js';
-import { RuntimeStartupService, type RuntimeStartupResult } from '../../../../services/RuntimeStartupService.js';
+import { RuntimeStartupService, type RuntimeStartupResult } from '../../../infrastructure/application/RuntimeStartupService.js';
 import { config } from '../../../../shared/config/index.js';
 
 
@@ -16,7 +16,7 @@ import {
   ChannelInstallScaffoldService,
 } from '../../../../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
 
-import { buildZavorthProductModeSnapshot, type ZavorthProductModeSnapshot } from '../../../../services/ProductModeService.js';
+import { buildZavorthProductModeSnapshot, type ZavorthProductModeSnapshot } from '../../../../application/services/ProductModeService.js';
 import { ProductChannelExperienceService } from '../../../../domain/channels/application/services/ProductChannelExperienceService.js';
 
 export type RuntimeInstallJourneyPhase = {

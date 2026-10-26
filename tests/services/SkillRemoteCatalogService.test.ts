@@ -6,7 +6,7 @@ import {
   SkillRemoteCatalogService,
   assertSafeRemoteCatalogUrl,
   normalizeSkillCatalogEntry,
-} from '../../src/services/SkillRemoteCatalogService.js';
+} from '../../src/domain/ecosystem/application/SkillRemoteCatalogService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

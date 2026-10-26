@@ -2,7 +2,7 @@ import { DelegatingCapabilityTool } from '../../../../src/domain/orchestration/c
 import type { IsolationPreparationOutcome } from '../../../../src/domain/orchestration/capabilities/DelegatingCapabilityTool.js';
 import { manifest } from './DelegatedCapabilityManifest.fixture.js';
 import { AgentContextTaintTracker } from '../../../../src/domain/security/sentinel/AgentContextTaintTracker.js';
-import type { ZavorthExternalAgentGatewayService } from '../../../../src/services/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentGatewayService } from '../../../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
 
 const MANIFEST = manifest();
 const CAPABILITY_ID = 'external:discovery-demo-cli:tool.search';

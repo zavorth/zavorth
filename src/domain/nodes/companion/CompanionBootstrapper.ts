@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { resolveZavorthLocalStateFile } from '../../../shared/config/localStatePaths.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
-import { NodeHostCapabilityService } from '../../../services/NodeHostCapabilityService.js';
+import { NodeHostCapabilityService } from '../../ecosystem/application/NodeHostCapabilityService.js';
 import { NodeCredentials, NodePairingManager } from '../pairing/NodePairingManager.js';
 import { CapabilityId, DeviceCapabilityPolicy } from '../policy/DeviceCapabilityPolicy.js';
 type CompanionFetchResponse = {

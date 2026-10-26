@@ -1,4 +1,4 @@
-import { WebAppRuntimeSessionMutationService } from '../../src/services/WebAppRuntimeSessionMutationService';
+import { WebAppRuntimeSessionMutationService } from '../../src/domain/sessions/application/WebAppRuntimeSessionMutationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

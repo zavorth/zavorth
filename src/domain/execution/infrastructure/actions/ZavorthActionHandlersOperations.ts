@@ -1,10 +1,10 @@
 import path from 'path';
 import { MemoryService } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { ChannelProgressSurfaceService } from '../../../../domain/channels/application/surface-ports/ChannelProgressSurfaceService.js';
-import { IntegrationConnectorMeshService } from '../../../../services/IntegrationConnectorMeshService.js';
-import { TaskBoardPlaneService } from '../../../../services/TaskBoardPlaneService.js';
-import { ZavorthMnemosQueryService } from '../../../../services/ZavorthMnemosQueryService.js';
-import { ZavorthXaiRuntimeService } from '../../../../services/ZavorthXaiRuntimeService.js';
+import { IntegrationConnectorMeshService } from '../../../ecosystem/application/IntegrationConnectorMeshService.js';
+import { TaskBoardPlaneService } from '../../application/TaskBoardPlaneService.js';
+import { ZavorthMnemosQueryService } from '../../../memory/application/ZavorthMnemosQueryService.js';
+import { ZavorthXaiRuntimeService } from '../../../infrastructure/application/ZavorthXaiRuntimeService.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

@@ -1,10 +1,10 @@
 import * as http from 'http';
 import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
-import { ZavorthLayeredMemoryService } from '../../../../services/ZavorthLayeredMemoryService.js';
-import { ZavorthLearningPlaneService } from '../../../../services/ZavorthLearningPlaneService.js';
-import { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
-import { ZavorthSessionPlaneService } from '../../../../services/ZavorthSessionPlaneService.js';
-import { HybridMemoryService } from '../../../../services/HybridMemoryService.js';
+import { ZavorthLayeredMemoryService } from '../../../memory/application/ZavorthLayeredMemoryService.js';
+import { ZavorthLearningPlaneService } from '../../../../application/services/ZavorthLearningPlaneService.js';
+import { ZavorthMemoryPlaneService } from '../../../memory/application/ZavorthMemoryPlaneService.js';
+import { ZavorthSessionPlaneService } from '../../../sessions/application/ZavorthSessionPlaneService.js';
+import { HybridMemoryService } from '../../../memory/application/HybridMemoryService.js';
 import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type { WebAppRealtimeTransportService } from './WebAppRealtimeTransportService.js';
 import type { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';

@@ -1,4 +1,4 @@
-import { AgentWorkspaceConfigService } from '../../src/services/AgentWorkspaceConfigService.js';
+import { AgentWorkspaceConfigService } from '../../src/domain/execution/application/AgentWorkspaceConfigService.js';
 import { Database } from '../../src/shared/infrastructure/storage/Database.js';
 
 describe('AgentWorkspaceConfigService', () => {

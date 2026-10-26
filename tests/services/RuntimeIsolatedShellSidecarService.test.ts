@@ -1,4 +1,4 @@
-import { RuntimeIsolatedShellSidecarService } from '../../src/services/RuntimeIsolatedShellSidecarService';
+import { RuntimeIsolatedShellSidecarService } from '../../src/domain/infrastructure/application/RuntimeIsolatedShellSidecarService.js';
 
 describe('RuntimeIsolatedShellSidecarService', () => {
   const originalRequireMicrovm = process.env.ZAVORTH_REMOTE_SHELL_SIDECAR_REQUIRE_MICROVM;

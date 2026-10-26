@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthMnemosQueryService } from '../../src/services/ZavorthMnemosQueryService';
+import { ZavorthMnemosQueryService } from '../../src/domain/memory/application/ZavorthMnemosQueryService.js';
 
 function makeTempWiki(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mnemos-query-'));

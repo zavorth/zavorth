@@ -15,9 +15,9 @@ import { TelemetryRuntimeService } from '../../../governance/infrastructure/tele
 import { RiskClassification } from '../../../../domain/execution/orchestrator/RiskClassifier.js';
 import { ZavorthCorrelationTraceService } from '../../../observability/application/ZavorthCorrelationTraceService.js';
 import { ExecutorRecoveryService } from '../../application/ExecutorRecoveryService.js';
-import { HostIdentityService } from '../../../../services/HostIdentityService.js';
-import { SelfHealingService } from '../../../../services/SelfHealingService.js';
-import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
+import { HostIdentityService } from '../../../../application/services/HostIdentityService.js';
+import { SelfHealingService } from '../../../../application/services/SelfHealingService.js';
+import { ToolHookPipelineService } from '../../../workspace/application/ToolHookPipelineService.js';
 import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { ModeManager, OperationalMode } from '../../../../domain/security/OperationalMode.js';
 import { PolicyEngine, type PolicyEvaluation } from '../../../../domain/security/PolicyEngine.js';

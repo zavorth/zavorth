@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ProactivityPolicyService } from '../../src/services/ProactivityPolicyService';
+import { ProactivityPolicyService } from '../../src/domain/governance/application/ProactivityPolicyService.js';
 
 describe('ProactivityPolicyService', () => {
   let tempDir = '';

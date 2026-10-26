@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { NodeHostCapabilityService } from '../../src/services/NodeHostCapabilityService.js';
+import { NodeHostCapabilityService } from '../../src/domain/ecosystem/application/NodeHostCapabilityService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

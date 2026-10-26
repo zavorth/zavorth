@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { execSync } from 'child_process';
-import { WorkspaceTaskMandateService } from '../../src/services/WorkspaceTaskMandateService';
+import { WorkspaceTaskMandateService } from '../../src/domain/execution/application/WorkspaceTaskMandateService.js';
 import {
   GitReversibilityProvider,
   ReversibilityProviderRegistry,

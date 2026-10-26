@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { TaskRouteStoreService } from '../../src/domain/providers/infrastructure/llm/TaskRouteStoreService';
 import { TaskRouteService } from '../../src/domain/providers/infrastructure/llm/TaskRouteService';
-import { resolveWorkspaceLlmStrategy } from '../../src/services/WorkspaceLlmProfile';
+import { resolveWorkspaceLlmStrategy } from '../../src/domain/providers/application/WorkspaceLlmProfile.js';
 
 describe('resolveWorkspaceLlmStrategy task routes', () => {
   let tmp: string;

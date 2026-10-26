@@ -9,10 +9,10 @@ import {
   type SkillTrustPolicyDefault,
   type SkillTrustPolicyDocument,
 } from '../../../ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
-import { ZavorthTrustPlaneService, type ZavorthTrustPlaneSnapshot } from '../../../../services/ZavorthTrustPlaneService.js';
+import { ZavorthTrustPlaneService, type ZavorthTrustPlaneSnapshot } from '../../../security/application/ZavorthTrustPlaneService.js';
 
 
-import { McpToolPolicyFileService } from '../../../../services/McpToolPolicyFileService.js';
+import { McpToolPolicyFileService } from '../../../workspace/application/McpToolPolicyFileService.js';
 import { ZavorthMutationPlaneService } from '../../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { TrustDecisionService, type TrustDecision } from '../../../security/application/services/TrustDecisionService.js';
 import type { ZavorthMutationPlan } from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';

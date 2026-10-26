@@ -1,7 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { BaseTool } from './BaseTool.js';
-import { WorkspaceWriteApprovalPayloadCache } from '../../../services/WorkspaceWriteApprovalPayloadCache.js';
+import { WorkspaceWriteApprovalPayloadCache } from '../../security/application/WorkspaceWriteApprovalPayloadCache.js';
 import {
   decideSecurityPolicy,
   formatSecurityPolicyReceipt,

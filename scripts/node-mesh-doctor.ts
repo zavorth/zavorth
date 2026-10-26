@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
 import type { NodeMeshDoctorIssue, NodeMeshRecoveryAction } from '../src/contracts/core/NodeMeshContract.ts.js';
-import { ZavorthNodeMeshService } from '../src/services/ZavorthNodeMeshService.js';
-import { NodeCapabilityService } from '../src/services/NodeCapabilityService.js';
-import { NodeInvokeService } from '../src/services/NodeInvokeService.js';
-import { NodeInvocationStoreService } from '../src/services/NodeInvocationStoreService.js';
-import { NodePairingService } from '../src/services/NodePairingService.js';
-import { NodeRegistryService } from '../src/services/NodeRegistryService.js';
-import { NodeMeshRecoveryService } from '../src/services/NodeMeshRecoveryService.js';
+import { ZavorthNodeMeshService } from '../src/application/services/ZavorthNodeMeshService.js';
+import { NodeCapabilityService } from '../src/domain/ecosystem/application/NodeCapabilityService.js';
+import { NodeInvokeService } from '../src/application/services/NodeInvokeService.js';
+import { NodeInvocationStoreService } from '../src/application/services/NodeInvocationStoreService.js';
+import { NodePairingService } from '../src/application/services/NodePairingService.js';
+import { NodeRegistryService } from '../src/application/services/NodeRegistryService.js';
+import { NodeMeshRecoveryService } from '../src/application/services/NodeMeshRecoveryService.js';
 
 function getOptionValue(argv: string[], name: string): string | null {
   const directPrefix = `${name}=`;

@@ -1,4 +1,4 @@
-import { ZavorthPerceptionDeviceControlCompletionService } from '../src/services/ZavorthPerceptionDeviceControlCompletionService.js';
+import { ZavorthPerceptionDeviceControlCompletionService } from '../src/application/services/ZavorthPerceptionDeviceControlCompletionService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

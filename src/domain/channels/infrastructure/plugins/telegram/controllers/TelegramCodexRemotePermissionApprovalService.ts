@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
 import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
-import { CodexRemoteActionService } from '../../../../../../services/CodexRemoteActionService.js';
+import { CodexRemoteActionService } from '../../../../../execution/application/CodexRemoteActionService.js';
 import {
   createSurfaceResponse,
   type SurfaceReceiptStatus,

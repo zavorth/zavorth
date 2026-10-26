@@ -8,7 +8,7 @@ import {
   type SelfmodCentralPermissionRequest,
 } from '../../../../../src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { SelfModificationPathPolicyService } from '../../../../../src/domain/governance/infrastructure/self-modification/SelfModificationPathPolicyService';
-import { SafeModificationService } from '../../../../../src/services/SafeModificationService.js';
+import { SafeModificationService } from '../../../../../src/application/services/SafeModificationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

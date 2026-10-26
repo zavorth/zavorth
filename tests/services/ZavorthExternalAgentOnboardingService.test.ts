@@ -4,7 +4,7 @@ import path from 'node:path';
 import {
   ZAVORTH_EXTERNAL_AGENT_ONBOARDING_CONTRACT_VERSION,
 } from '../../src/contracts/external/ZavorthExternalAgentOnboardingContract.js';
-import { ZavorthExternalAgentOnboardingService } from '../../src/services/ZavorthExternalAgentOnboardingService.js';
+import { ZavorthExternalAgentOnboardingService } from '../../src/domain/execution/application/ZavorthExternalAgentOnboardingService.js';
 
 describe('ZavorthExternalAgentOnboardingService', () => {
   it('asks for a user hint before any discovery runs', () => {

@@ -10,7 +10,7 @@ import type {
 import type {
   CapabilityManifest,
   CapabilityStateSnapshot,
-} from '../../src/services/CapabilityLifecycleService';
+} from '../../src/domain/ecosystem/application/CapabilityLifecycleService.js';
 
 const FIXED_NOW = new Date('2026-04-25T12:00:00.000Z');
 

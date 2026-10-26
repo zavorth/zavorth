@@ -1,6 +1,6 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
-import type { ZavorthLayeredMemoryService } from '../../../../services/ZavorthLayeredMemoryService.js';
-import type { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
+import type { ZavorthLayeredMemoryService } from '../../../memory/application/ZavorthLayeredMemoryService.js';
+import type { ZavorthMemoryPlaneService } from '../../../memory/application/ZavorthMemoryPlaneService.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { tSurface } from '../../../../i18n/surface.js';
 type SharedSurfaceMemoryCommandPackDeps = {

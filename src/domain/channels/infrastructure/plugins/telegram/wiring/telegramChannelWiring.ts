@@ -38,8 +38,8 @@ import {
 import type { BotGatewayRuntimeOptions } from '../bot-gateway/BotGatewayBootstrapTypes.js';
 import type { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import type { AgentRunRuntimeEventType } from '../../../../../../runtime/agent/index.js';
-import { ChannelProgressRuntimeBridgeService } from '../../../../../../services/ChannelProgressRuntimeBridgeService.js';
-import type { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
+import { ChannelProgressRuntimeBridgeService } from '../../../../application/ChannelProgressRuntimeBridgeService.js';
+import type { RuntimeCompositionService } from '../../../../../infrastructure/application/RuntimeCompositionService.js';
 import type { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';

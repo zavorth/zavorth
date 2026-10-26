@@ -1,19 +1,19 @@
 import type { ZavorthBridgePreferenceStore } from '../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
-import type { AIGatewayProxyService } from '../../../../services/AIGatewayProxyService.js';
-import type { ZavorthGatewayLauncherService } from '../../../../services/ZavorthGatewayLauncherService.js';
-import type { ZavorthGatewayService } from '../../../../services/ZavorthGatewayService.js';
-import type { ZavorthHookPlaneService } from '../../../../services/ZavorthHookPlaneService.js';
-import type { ZavorthToolSurfaceService } from '../../../../services/ZavorthToolSurfaceService.js';
-import type { DiscordSurfacePolicyService } from '../../../../services/DiscordSurfacePolicyService.js';
+import type { AIGatewayProxyService } from '../../../gateway/application/AIGatewayProxyService.js';
+import type { ZavorthGatewayLauncherService } from '../../../gateway/application/ZavorthGatewayLauncherService.js';
+import type { ZavorthGatewayService } from '../../../gateway/application/ZavorthGatewayService.js';
+import type { ZavorthHookPlaneService } from '../../../../application/services/ZavorthHookPlaneService.js';
+import type { ZavorthToolSurfaceService } from '../../application/ZavorthToolSurfaceService.js';
+import type { DiscordSurfacePolicyService } from '../../../channels/application/DiscordSurfacePolicyService.js';
 import type {
   GatewayCompatibilityDoctorService,
   AIGatewayCompatibilityDoctorReport,
-} from '../../../../services/GatewayCompatibilityDoctorService.js';
+} from '../../../gateway/application/GatewayCompatibilityDoctorService.js';
 import type {
   GatewayUpstreamSyncService,
   AIGatewayUpstreamSyncReport,
-} from '../../../../services/GatewayUpstreamSyncService.js';
+} from '../../../gateway/application/GatewayUpstreamSyncService.js';
 import type { ProviderControlPlaneService } from '../../../providers/application/services/ProviderControlPlaneService.js';
 import type { ProviderDoctorService } from '../../../providers/application/services/ProviderDoctorService.js';
 import {

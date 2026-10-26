@@ -1,4 +1,4 @@
-import { ZavorthContextRecoveryAssimilationService } from '../../../src/services/ZavorthContextRecoveryAssimilationService.js';
+import { ZavorthContextRecoveryAssimilationService } from '../../../src/application/services/ZavorthContextRecoveryAssimilationService.js';
 
 describe('ZavorthContextRecoveryAssimilationService', () => {
   it('builds compact hot, warm and cold context without raw memory', () => {

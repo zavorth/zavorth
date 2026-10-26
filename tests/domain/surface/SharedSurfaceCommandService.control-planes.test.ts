@@ -1,4 +1,4 @@
-import { SharedSurfaceCommandService } from '../../../src/services/SharedSurfaceCommandService';
+import { SharedSurfaceCommandService } from '../../../src/domain/workspace/application/SharedSurfaceCommandService.js';
 import { config } from '../../../src/config/index';
 
 type AnyAsPartial = {

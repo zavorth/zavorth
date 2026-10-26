@@ -1,8 +1,8 @@
 import { ChannelMeshConsistencyService } from '../../src/domain/channels/application/mesh/ChannelMeshConsistencyService.js';
-import { MemoryArtifactConsistencyService } from '../../src/services/MemoryArtifactConsistencyService.js';
+import { MemoryArtifactConsistencyService } from '../../src/domain/memory/application/MemoryArtifactConsistencyService.js';
 import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
-import { RemainingRuntimeDecisionsService } from '../../src/services/RemainingRuntimeDecisionsService.js';
-import { WebRemoteAppConsistencyService as SatelliteAppConsistencyService } from '../../src/services/WebRemoteAppConsistencyService.js';
+import { RemainingRuntimeDecisionsService } from '../../src/domain/governance/application/RemainingRuntimeDecisionsService.js';
+import { WebRemoteAppConsistencyService as SatelliteAppConsistencyService } from '../../src/domain/surface/application/WebRemoteAppConsistencyService.js';
 
 describe('RemainingRuntimeDecisionsService Intent model3', () => {
   it('closes the four remaining runtime decisions and reaches certification-ready consistency', () => {

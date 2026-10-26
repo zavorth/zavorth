@@ -1,8 +1,8 @@
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
-import type { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
+import type { ToolHookPipelineService } from '../domain/workspace/application/ToolHookPipelineService.js';
 import { logger } from '../logger.js';
-import { PluginRuntimeService } from '../services/PluginRuntimeService.js';
-import { PluginRegistryService } from '../services/PluginRegistryService.js';
+import { PluginRuntimeService } from '../domain/ecosystem/application/PluginRuntimeService.js';
+import { PluginRegistryService } from '../domain/ecosystem/application/PluginRegistryService.js';
 import { PluginStateBridgeService } from '../domain/ecosystem/application/PluginStateBridgeService.js';
 import { PluginOsBootstrapCatalogService } from '../domain/ecosystem/application/PluginOsBootstrapCatalogService.js';
 import { createPluginOsWireAdapterStores } from '../domain/ecosystem/application/PluginOsWireAdapterStores.js';
@@ -13,7 +13,7 @@ import {
 import { PluginOsObservabilityService } from '../domain/ecosystem/application/PluginOsObservabilityService.js';
 import { PluginOsRuntimeWatchService } from '../domain/ecosystem/application/PluginOsRuntimeWatchService.js';
 import { PluginOsTelemetryService } from '../domain/ecosystem/application/PluginOsTelemetryService.js';
-import * as bridge from '../services/SkillToolRegistryBridge.js';
+import * as bridge from '../domain/ecosystem/application/SkillToolRegistryBridge.js';
 import { config as runtimeConfig } from '../config/index.js';
 import { KanbanSQLiteDispatcherService } from '../domain/workspace/KanbanSQLiteDispatcherService.js';
 

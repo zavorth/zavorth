@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthExternalAgentOnboardingService } from '../src/services/ZavorthExternalAgentOnboardingService.js';
+import { ZavorthExternalAgentOnboardingService } from '../src/domain/execution/application/ZavorthExternalAgentOnboardingService.js';
 
 type CliOptions = {
   json: boolean;

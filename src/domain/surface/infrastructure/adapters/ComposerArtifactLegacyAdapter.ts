@@ -2,9 +2,9 @@
  * Binds the composer runtime ports to the legacy services-root concretes
  * until their owning drains land.
  */
-import { ArtifactPipelineService } from '../../../../services/ArtifactPipelineService.js';
-import { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
-import { RecentTaskResolver } from '../../../../services/RecentTaskResolver.js';
+import { ArtifactPipelineService } from '../../../workspace/application/ArtifactPipelineService.js';
+import { WorkflowRunService } from '../../../execution/application/WorkflowRunService.js';
+import { RecentTaskResolver } from '../../../execution/application/RecentTaskResolver.js';
 import type {
   IComposerArtifactRuntimePort,
   IComposerTaskStatusFormatterPort,

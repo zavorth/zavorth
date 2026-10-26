@@ -4,8 +4,8 @@ import { createRequire } from 'node:module';
 
 import type { ZavorthPluginManifest } from '../../../../src/contracts/core/PluginManifestContract.js';
 import type { ZavorthDiscoveredPlugin } from '../../../../src/contracts/core/PluginRuntimeContract.js';
-import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
-import { PluginLoadService } from '../../../../src/services/PluginLoadService.js';
+import { PluginRegistryService } from '../../../../src/domain/ecosystem/application/PluginRegistryService.js';
+import { PluginLoadService } from '../../../../src/domain/ecosystem/application/PluginLoadService.js';
 
 
 const PLUGINS_ROOT = path.resolve(__dirname, '../../../../plugins/');

@@ -1,7 +1,7 @@
 
 import { config } from '../../../../shared/config/index.js';
-import { ZavorthBridgeRemoteDoctorService } from '../../../../services/ZavorthBridgeRemoteDoctorService.js';
-import { SidecarStatusService } from '../../../../services/SidecarStatusService.js';
+import { ZavorthBridgeRemoteDoctorService } from '../../../../application/services/ZavorthBridgeRemoteDoctorService.js';
+import { SidecarStatusService } from '../../../../application/services/SidecarStatusService.js';
 import { asErrorLike, errorMessage } from '../../../../utils/errorLike.js';
 export type ExternalServiceSmokeStep = {
   label: string;

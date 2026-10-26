@@ -1,5 +1,5 @@
 import { logger } from '../../../logger.js';
-import { SecureStorageService } from '../../../services/SecureStorageService.js';
+import { SecureStorageService } from '../../../application/services/SecureStorageService.js';
 import { globalSurrogateTokenService } from '../../../domain/security/sentinel/SurrogateTokenService.js';
 import {
   ZavorthCapabilityOAuthService,

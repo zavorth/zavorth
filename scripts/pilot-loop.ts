@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'fs';
 import path from 'path';
-import { PilotLoopService } from '../src/services/PilotLoopService.js';
+import { PilotLoopService } from '../src/domain/execution/application/PilotLoopService.js';
 import {
   PILOT_ZAVORTH_CONTROL_METRICS,
   PILOT_FEEDBACK_TEMPLATES,

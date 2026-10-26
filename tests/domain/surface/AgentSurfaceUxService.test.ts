@@ -1,5 +1,5 @@
 import { renderSurfaceResponseForTarget } from '../../../src/domain/surface/application/surface-response';
-import { ZavorthAgentSurfaceUxService } from '../../../src/services/ZavorthAgentSurfaceUxService';
+import { ZavorthAgentSurfaceUxService } from '../../../src/domain/execution/application/ZavorthAgentSurfaceUxService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

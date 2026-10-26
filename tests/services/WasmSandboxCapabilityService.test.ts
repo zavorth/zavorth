@@ -1,5 +1,5 @@
 import { config } from '../../src/config/index';
-import { WasmSandboxCapabilityService } from '../../src/services/WasmSandboxCapabilityService';
+import { WasmSandboxCapabilityService } from '../../src/domain/ecosystem/application/WasmSandboxCapabilityService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

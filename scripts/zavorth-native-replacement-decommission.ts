@@ -1,4 +1,4 @@
-import { ZavorthNativeReplacementDecommissionService } from '../src/services/ZavorthNativeReplacementDecommissionService.js';
+import { ZavorthNativeReplacementDecommissionService } from '../src/domain/execution/application/ZavorthNativeReplacementDecommissionService.js';
 import type {
   ZavorthDelegatedWorkerBridgeStatus,
 } from '../src/contracts/external/ZavorthDelegatedWorkerBridgeContract.ts.js';

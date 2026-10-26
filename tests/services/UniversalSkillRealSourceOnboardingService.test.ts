@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { UniversalSkillRealSourceOnboardingService } from '../../src/services/UniversalSkillRealSourceOnboardingService.js';
+import { UniversalSkillRealSourceOnboardingService } from '../../src/domain/workspace/application/UniversalSkillRealSourceOnboardingService.js';
 
 function writeSkill(root: string, input: {
   dirName: string;

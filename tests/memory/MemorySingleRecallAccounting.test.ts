@@ -1,4 +1,4 @@
-import { ZavorthMemoryPlaneService } from '../../src/services/ZavorthMemoryPlaneService.js';
+import { ZavorthMemoryPlaneService } from '../../src/domain/memory/application/ZavorthMemoryPlaneService.js';
 import { MemoryRecallScorer } from '../../src/domain/memory/application/scoring/MemoryRecallScorer.js';
 import { MemoryTrustLedger } from '../../src/domain/memory/infrastructure/persistence/MemoryTrustLedger.js';
 import type { MemoryCandidate } from '../../src/contracts/memory/MemoryRecallScorerContract.js';

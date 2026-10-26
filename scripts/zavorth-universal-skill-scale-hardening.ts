@@ -3,7 +3,7 @@ import path from 'path';
 import {
   UniversalSkillScaleHardeningService,
   type UniversalSkillScaleHardeningInput,
-} from '../src/services/UniversalSkillScaleHardeningService.js';
+} from '../src/domain/ecosystem/application/UniversalSkillScaleHardeningService.js';
 import type {
   ZavorthUniversalSkillExpansionPresetId,
   ZavorthUniversalSkillExpansionSourceInput,

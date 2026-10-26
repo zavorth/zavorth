@@ -1,5 +1,5 @@
 import type { CapabilityPackCategory } from '../src/contracts/capability/CapabilityPackCatalogContract.ts.js';
-import { ZavorthCapabilityPackCatalogApiService } from '../src/services/ZavorthCapabilityPackCatalogApiService.js';
+import { ZavorthCapabilityPackCatalogApiService } from '../src/domain/ecosystem/application/ZavorthCapabilityPackCatalogApiService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

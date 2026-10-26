@@ -1,5 +1,5 @@
 import path from 'path';
-import { UniversalSkillBridgeActivationService } from '../src/services/UniversalSkillBridgeActivationService.js';
+import { UniversalSkillBridgeActivationService } from '../src/domain/ecosystem/application/UniversalSkillBridgeActivationService.js';
 import { UniversalSkillBridgeRegistryService } from '../src/domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.ts.js';
 import { SkillCatalogService } from '../src/domain/ecosystem/skills/SkillCatalogService.ts.js';
 import { CanonicalSkillLoader as SkillLoader } from '../src/domain/ecosystem/skills/CanonicalSkillLoader.js';

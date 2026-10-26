@@ -3,10 +3,10 @@ import type {
   CapabilityReadinessSnapshot,
   CapabilityReceipt,
 } from '../../src/contracts/capability/CapabilityAutopilotContract';
-import { CapabilityAutopilotPreflightEntrypointService } from '../../src/services/CapabilityAutopilotPreflightEntrypointService';
+import { CapabilityAutopilotPreflightEntrypointService } from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightEntrypointService.js';
 
-import { CapabilityAutopilotPreflightSurfaceService } from '../../src/services/CapabilityAutopilotPreflightSurfaceService';
-import type { CapabilityPreflightHintResult } from '../../src/services/CapabilityAutopilotPreflightHintService';
+import { CapabilityAutopilotPreflightSurfaceService } from '../../src/domain/surface/application/CapabilityAutopilotPreflightSurfaceService.js';
+import type { CapabilityPreflightHintResult } from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightHintService.js';
 
 const FIXED_NOW = new Date('2026-04-26T03:00:00.000Z');
 

@@ -37,8 +37,18 @@ export interface CompanionLlmMessage {
   readonly content: string;
 }
 
+/**
+ * Token spend for one companion LLM call, surfaced so telemetry can record it.
+ * Values are provider-reported when the runtime exposes them; the adapter
+ * estimates only the sides the runtime leaves blank.
+ */
+export interface CompanionLlmUsage {
+  readonly promptTokens: number;
+  readonly completionTokens: number;
+}
+
 export interface ICompanionLlmPort {
-  chat(messages: readonly CompanionLlmMessage[]): Promise<{ content: string | null }>;
+  chat(messages: readonly CompanionLlmMessage[]): Promise<{ content: string | null; usage?: CompanionLlmUsage }>;
 }
 
 export interface CompanionApprovalRequest {

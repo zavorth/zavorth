@@ -12,7 +12,7 @@ import {
 import {
   GATEWAY_CONTROL_API_CONTRACT_VERSION,
   type ZavorthGatewayControlApiSnapshot,
-} from '../../src/services/ZavorthGatewayRuntimeService';
+} from '../../src/domain/gateway/application/ZavorthGatewayRuntimeService.js';
 
 describe('Gateway Control read routes', () => {
   const projectRoot = process.cwd();

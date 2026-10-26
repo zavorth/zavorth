@@ -2,7 +2,7 @@ import path from 'node:path';
 import { ProfileManifestService } from '../../../src/domain/workspace/application/ProfileManifestService.js';
 import { ProfileSelectionService } from '../../../src/domain/surface/experience/ProfileSelectionService';
 import { SurfaceRenderingService } from '../../../src/domain/surface/experience/SurfaceRenderingService';
-import { SurfaceExperienceProjectionService } from '../../../src/services/SurfaceExperienceProjectionService';
+import { SurfaceExperienceProjectionService } from '../../../src/domain/surface/application/SurfaceExperienceProjectionService.js';
 
 
 const profileService = () => new ProfileManifestService({

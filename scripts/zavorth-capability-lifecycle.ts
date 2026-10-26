@@ -1,4 +1,4 @@
-import { ZavorthCapabilityLifecycleService } from '../src/services/ZavorthCapabilityLifecycleService.js';
+import { ZavorthCapabilityLifecycleService } from '../src/domain/ecosystem/application/ZavorthCapabilityLifecycleService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

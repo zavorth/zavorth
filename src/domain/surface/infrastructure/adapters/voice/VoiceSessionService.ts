@@ -5,7 +5,7 @@ import type {
 import { VOICE_SESSION_CONTRACT_VERSION } from '../../../../../contracts/core/VoiceSessionContract.js';
 
 import type { SpeechArtifactRef, SpeechProviderEvidence } from '../../../../../contracts/core/SpeechContract.js';
-import { SpeechRuntimeService } from '../../../../../services/SpeechRuntimeService.js';
+import { SpeechRuntimeService } from '../../../../infrastructure/application/SpeechRuntimeService.js';
 
 type VoiceSessionServiceOptions = {
   now?: () => Date;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { ZavorthDoItWithMeService } from '../../src/services/ZavorthDoItWithMeService';
+import { ZavorthDoItWithMeService } from '../../src/application/services/ZavorthDoItWithMeService.js';
 
 describe('ZavorthDoItWithMeService', () => {
   it('builds a guided setup flow for a communication capability', () => {

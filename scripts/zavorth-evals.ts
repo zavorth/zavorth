@@ -6,10 +6,10 @@ import { PermissionRepository } from '../src/shared/infrastructure/storage/Permi
 import { TaskRepository } from '../src/shared/infrastructure/storage/TaskRepository.js';
 import { PermissionService } from '../src/domain/security/application/services/PermissionService.js';
 import { ProductObservabilityService } from '../src/domain/observability/application/ProductObservabilityService.js';
-import { ZavorthEvalControlPlaneService } from '../src/services/ZavorthEvalControlPlaneService.js';
-import { ZavorthEvalHistoryFileService } from '../src/services/ZavorthEvalHistoryFileService.js';
-import { ZavorthTelemetryLedgerService } from '../src/services/ZavorthTelemetryLedgerService.js';
-import { WorkflowRunService } from '../src/services/WorkflowRunService.js';
+import { ZavorthEvalControlPlaneService } from '../src/domain/governance/application/ZavorthEvalControlPlaneService.js';
+import { ZavorthEvalHistoryFileService } from '../src/domain/workspace/application/ZavorthEvalHistoryFileService.js';
+import { ZavorthTelemetryLedgerService } from '../src/domain/observability/application/ZavorthTelemetryLedgerService.js';
+import { WorkflowRunService } from '../src/domain/execution/application/WorkflowRunService.js';
 
 type CliScope = {
   workspace: string | null;

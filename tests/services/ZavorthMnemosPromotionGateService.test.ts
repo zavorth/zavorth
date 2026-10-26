@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthMnemosPromotionGateService } from '../../src/services/ZavorthMnemosPromotionGateService';
+import { ZavorthMnemosPromotionGateService } from '../../src/domain/memory/application/ZavorthMnemosPromotionGateService.js';
 import type { ZavorthMnemosPromotionCandidate } from '../../src/contracts/memory/ZavorthMnemosPromotionGateContract';
 
 describe('ZavorthMnemosPromotionGateService', () => {

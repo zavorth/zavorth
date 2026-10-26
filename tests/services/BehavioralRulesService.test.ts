@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { BehavioralRulesService } from '../../src/services/BehavioralRulesService';
+import { BehavioralRulesService } from '../../src/domain/governance/application/BehavioralRulesService.js';
 
 describe('BehavioralRulesService', () => {
   let tempDir = '';

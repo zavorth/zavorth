@@ -1,4 +1,4 @@
-import { ZavorthCapabilityStoreService } from '../src/services/ZavorthCapabilityStoreService.js';
+import { ZavorthCapabilityStoreService } from '../src/domain/ecosystem/application/ZavorthCapabilityStoreService.js';
 
 const args = process.argv.slice(2);
 

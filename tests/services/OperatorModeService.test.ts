@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { OperatorModeService } from '../../src/services/OperatorModeService';
+import { OperatorModeService } from '../../src/application/services/OperatorModeService.js';
 
 describe('OperatorModeService', () => {
   it('persists operator mode state across instances', () => {

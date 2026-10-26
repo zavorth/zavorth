@@ -1,4 +1,4 @@
-import { ZavorthBridgeRemoteIncidentService } from '../../src/services/ZavorthBridgeRemoteIncidentService';
+import { ZavorthBridgeRemoteIncidentService } from '../../src/application/services/ZavorthBridgeRemoteIncidentService.js';
 
 describe('ZavorthBridgeRemoteIncidentService', () => {
   it('classifies healthy remote status as info without repair actions', () => {

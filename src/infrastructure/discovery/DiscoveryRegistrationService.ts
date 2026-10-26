@@ -1,7 +1,7 @@
 import type { DiscoveredAgentCandidate } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
-import type { ZavorthExternalAgentGatewayService } from '../../services/ZavorthExternalAgentGatewayService.js';
-import { ZavorthExternalAgentGatewayService as DefaultGateway } from '../../services/ZavorthExternalAgentGatewayService.js';
-import type { ZavorthExternalAgentRegisterInput } from '../../services/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentGatewayService } from '../../domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import { ZavorthExternalAgentGatewayService as DefaultGateway } from '../../domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentRegisterInput } from '../../domain/execution/application/ZavorthExternalAgentGatewayService.js';
 import type { TriageApproved } from './BatchDiscoveryTriageService.js';
 
 export interface DiscoveryRegistrationRuntime {

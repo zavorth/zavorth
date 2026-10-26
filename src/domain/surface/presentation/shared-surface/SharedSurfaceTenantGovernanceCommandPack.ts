@@ -1,13 +1,13 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
-import type { ZavorthMemoryPlaneSnapshot } from '../../../../services/ZavorthMemoryPlaneService.js';
+import type { ZavorthMemoryPlaneSnapshot } from '../../../memory/application/ZavorthMemoryPlaneService.js';
 import type { ZavorthChannelMeshService } from '../../../../domain/channels/application/services/ZavorthChannelMeshService.js';
-import type { ZavorthSessionPlaneSnapshot } from '../../../../services/ZavorthSessionPlaneService.js';
-import type { ZavorthTeamCatalogService } from '../../../../services/ZavorthTeamCatalogService.js';
+import type { ZavorthSessionPlaneSnapshot } from '../../../sessions/application/ZavorthSessionPlaneService.js';
+import type { ZavorthTeamCatalogService } from '../../../ecosystem/application/ZavorthTeamCatalogService.js';
 import type {
   ZavorthTenantGovernanceActionService,
   ZavorthTenantGovernanceGuidedActionId,
-} from '../../../../services/ZavorthTenantGovernanceActionService.js';
-import type { ZavorthTenantGovernanceService } from '../../../../services/ZavorthTenantGovernanceService.js';
+} from '../../../governance/application/ZavorthTenantGovernanceActionService.js';
+import type { ZavorthTenantGovernanceService } from '../../../governance/application/ZavorthTenantGovernanceService.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { tSurface } from '../../../../i18n/surface.js';
 import { resolveSurfaceProfileForChannel } from '../../application/surface-affordance/SurfaceProfileRegistry.js';

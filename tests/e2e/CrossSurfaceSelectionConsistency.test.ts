@@ -22,7 +22,7 @@ import {
   writeChannelPreference,
   readProviderPreference,
   type UserProviderSelection,
-} from '../../src/services/UserSelectionResolver';
+} from '../../src/domain/ecosystem/application/UserSelectionResolver.js';
 
 // ── Helpers ──────────────────────────────────────────────────
 

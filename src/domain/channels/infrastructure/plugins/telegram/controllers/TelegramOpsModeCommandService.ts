@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
-import { DailyReportService } from '../../../../../../services/DailyReportService.js';
-import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
+import { DailyReportService } from '../../../../../surface/application/DailyReportService.js';
+import { OperatorModeService } from '../../../../../../application/services/OperatorModeService.js';
 import { TelegramOpsDailyReportCommandService } from './TelegramOpsDailyReportCommandService.js';
 import { TelegramOpsSurfaceModeCommandService } from './TelegramOpsSurfaceModeCommandService.js';
 

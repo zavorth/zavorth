@@ -1,6 +1,6 @@
 import * as http from 'http';
 
-import { ZavorthCapabilityMeshService } from '../../../../services/ZavorthCapabilityMeshService.js';
+import { ZavorthCapabilityMeshService } from '../../../ecosystem/application/ZavorthCapabilityMeshService.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import type { WebAppRuntimeStateRouteService } from './WebAppRuntimeStateRouteService.js';

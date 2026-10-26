@@ -6,7 +6,7 @@ import type { ZavorthBridgeCompanionBridge } from '../../agents/ZavorthBridgeCom
 import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type {
   ZavorthBridgeUiCaptureService,
-} from '../../../../services/ZavorthBridgeUiCaptureService.js';
+} from '../../../../application/services/ZavorthBridgeUiCaptureService.js';
 import type { FinalResponseFormattingService } from '../../../surface/application/FinalResponseFormattingService.js';
 
 export type BroadcastClient = {

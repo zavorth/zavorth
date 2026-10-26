@@ -1,4 +1,4 @@
-import { ZavorthNativeCapabilityCertificationService } from '../src/services/ZavorthNativeCapabilityCertificationService.js';
+import { ZavorthNativeCapabilityCertificationService } from '../src/domain/ecosystem/application/ZavorthNativeCapabilityCertificationService.js';
 
 const json = process.argv.includes('--json');
 const strict = process.argv.includes('--strict') || process.argv.includes('--require-ready');

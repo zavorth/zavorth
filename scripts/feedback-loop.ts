@@ -3,7 +3,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { FeedbackTelemetryContractService } from '../src/services/FeedbackTelemetryContractService.js';
+import { FeedbackTelemetryContractService } from '../src/domain/observability/application/FeedbackTelemetryContractService.js';
 import {
   FEEDBACK_TELEMETRY_SCREENSHOTS,
   type FeedbackTelemetryScreenshotSpec,

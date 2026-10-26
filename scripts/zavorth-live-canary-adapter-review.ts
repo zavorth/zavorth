@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthLiveCanaryExecutionAdapterReviewService } from '../src/services/ZavorthLiveCanaryExecutionAdapterReviewService.js';
+import { ZavorthLiveCanaryExecutionAdapterReviewService } from '../src/domain/execution/application/ZavorthLiveCanaryExecutionAdapterReviewService.js';
 import type {
   ZavorthLiveCanaryAdapterActionKind,
   ZavorthLiveCanaryAdapterInput,

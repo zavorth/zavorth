@@ -1,15 +1,15 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type { SnapshotRequest } from '../../../../contracts/core/InternalBoundaryContract.js';
 import { InternalControlPlaneApiService } from '../../../../api/internal/InternalControlPlaneApiService.js';
-import type { ZavorthEvalControlPlaneService } from '../../../../services/ZavorthEvalControlPlaneService.js';
-import type { ZavorthQaControlPlaneService } from '../../../../services/ZavorthQaControlPlaneService.js';
-import type { ZavorthGovernanceControlPlaneService } from '../../../../services/ZavorthGovernanceControlPlaneService.js';
-import type { ZavorthReplayLearningControlPlaneService } from '../../../../services/ZavorthReplayLearningControlPlaneService.js';
-import type { ZavorthEcosystemControlPlaneService } from '../../../../services/ZavorthEcosystemControlPlaneService.js';
-import type { ZavorthDistributedRuntimeControlPlaneService } from '../../../../services/ZavorthDistributedRuntimeControlPlaneService.js';
-import type { ZavorthRuntimeStabilityControlPlaneService } from '../../../../services/ZavorthRuntimeStabilityControlPlaneService.js';
+import type { ZavorthEvalControlPlaneService } from '../../../governance/application/ZavorthEvalControlPlaneService.js';
+import type { ZavorthQaControlPlaneService } from '../../../../application/services/ZavorthQaControlPlaneService.js';
+import type { ZavorthGovernanceControlPlaneService } from '../../../governance/application/ZavorthGovernanceControlPlaneService.js';
+import type { ZavorthReplayLearningControlPlaneService } from '../../../workspace/application/ZavorthReplayLearningControlPlaneService.js';
+import type { ZavorthEcosystemControlPlaneService } from '../../../ecosystem/application/ZavorthEcosystemControlPlaneService.js';
+import type { ZavorthDistributedRuntimeControlPlaneService } from '../../../infrastructure/application/ZavorthDistributedRuntimeControlPlaneService.js';
+import type { ZavorthRuntimeStabilityControlPlaneService } from '../../../infrastructure/application/ZavorthRuntimeStabilityControlPlaneService.js';
 import type { ZavorthRolloutReadinessControlPlaneService } from '../../../../domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
-import type { ZavorthNaturalSetupControlPlaneService } from '../../../../services/ZavorthNaturalSetupControlPlaneService.js';
+import type { ZavorthNaturalSetupControlPlaneService } from '../../../infrastructure/application/ZavorthNaturalSetupControlPlaneService.js';
 import {
   buildReportSurfaceResponse,
   renderPlainSurfaceResponse,

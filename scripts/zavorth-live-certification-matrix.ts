@@ -1,4 +1,4 @@
-import { ZavorthLiveCertificationMatrixService } from '../src/services/ZavorthLiveCertificationMatrixService.js';
+import { ZavorthLiveCertificationMatrixService } from '../src/application/services/ZavorthLiveCertificationMatrixService.js';
 
 async function main() {
   const asJson = process.argv.includes('--json');

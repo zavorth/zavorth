@@ -1,4 +1,4 @@
-import { ZavorthGatewayService } from '../../src/services/ZavorthGatewayService.js';
+import { ZavorthGatewayService } from '../../src/domain/gateway/application/ZavorthGatewayService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

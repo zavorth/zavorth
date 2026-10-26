@@ -1,4 +1,4 @@
-import { ZavorthNaturalRuntimeQuestionsService } from '../src/services/ZavorthNaturalRuntimeQuestionsService.js';
+import { ZavorthNaturalRuntimeQuestionsService } from '../src/domain/infrastructure/application/ZavorthNaturalRuntimeQuestionsService.js';
 
 const args = process.argv.slice(2);
 const question = readFlag('question') || args.filter((arg) => !arg.startsWith('--')).join(' ').trim();

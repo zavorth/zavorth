@@ -4,7 +4,7 @@ import {
 } from '../../../src/contracts/release/ZavorthLiveCanaryApplyGateRollbackDrillContract.js';
 import type { ZavorthLiveCanaryAdapterInput } from '../../../src/contracts/release/ZavorthLiveCanaryExecutionAdapterReviewContract.js';
 import type { ZavorthUxRolloutEvidenceInput } from '../../../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.js';
-import { ZavorthLiveCanaryApplyGateRollbackDrillService } from '../../../src/services/ZavorthLiveCanaryApplyGateRollbackDrillService.js';
+import { ZavorthLiveCanaryApplyGateRollbackDrillService } from '../../../src/domain/governance/application/ZavorthLiveCanaryApplyGateRollbackDrillService.js';
 
 describe('ZavorthLiveCanaryApplyGateRollbackDrillService', () => {
   const service = new ZavorthLiveCanaryApplyGateRollbackDrillService({

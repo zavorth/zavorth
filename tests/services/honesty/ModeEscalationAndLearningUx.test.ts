@@ -1,4 +1,4 @@
-import { buildModeEscalationPendingCard } from '../../../src/services/ModeEscalationPresentation.js';
+import { buildModeEscalationPendingCard } from '../../../src/domain/surface/application/ModeEscalationPresentation.js';
 import {
   buildPermissionApprovalCardSpec,
   permissionApprovalCardEngine,

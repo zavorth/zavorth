@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { ZavorthIntentDecisionService } from '../../src/services/ZavorthIntentDecisionService.js';
+import { ZavorthIntentDecisionService } from '../../src/domain/governance/application/ZavorthIntentDecisionService.js';
 
 describe('ZavorthIntentDecisionService', () => {
   const service = new ZavorthIntentDecisionService({

@@ -20,7 +20,7 @@ import {
 import type {
   ZavorthLiveSubagentExecutionResult,
   ZavorthLiveSubagentExecutionService,
-} from '../../../services/ZavorthLiveSubagentExecutionService.js';
+} from '../application/ZavorthLiveSubagentExecutionService.js';
 import type { ZavorthSubagentRuntimeCommandInput } from './ZavorthSubagentRuntimeService.js';
 
 export function pickSubagentProfiles(

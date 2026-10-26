@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import path from 'path';
-import { PublicAdoptionReadinessService } from '../src/services/PublicAdoptionReadinessService.js';
+import { PublicAdoptionReadinessService } from '../src/application/services/PublicAdoptionReadinessService.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

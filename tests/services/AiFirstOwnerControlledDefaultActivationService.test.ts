@@ -5,7 +5,7 @@ import {
   AI_FIRST_FINAL_ACTIVATION_GATE_CONTRACT_VERSION,
   type AiFirstFinalActivationGateSnapshot,
 } from '../../src/contracts/core/AiFirstFinalActivationGateContract.js';
-import { AiFirstOwnerControlledDefaultActivationService } from '../../src/services/AiFirstOwnerControlledDefaultActivationService.js';
+import { AiFirstOwnerControlledDefaultActivationService } from '../../src/domain/governance/application/AiFirstOwnerControlledDefaultActivationService.js';
 
 function tempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ai-first-default-'));

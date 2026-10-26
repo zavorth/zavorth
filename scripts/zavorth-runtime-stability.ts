@@ -1,4 +1,4 @@
-import { ZavorthRuntimeStabilityControlPlaneService } from '../src/services/ZavorthRuntimeStabilityControlPlaneService.js';
+import { ZavorthRuntimeStabilityControlPlaneService } from '../src/domain/infrastructure/application/ZavorthRuntimeStabilityControlPlaneService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

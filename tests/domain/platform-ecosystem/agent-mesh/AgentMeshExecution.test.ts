@@ -1,6 +1,6 @@
-import { AgentMeshOrchestrationService } from '../../../../src/services/AgentMeshOrchestrationService';
-import { AgentMeshExecutionService } from '../../../../src/services/AgentMeshExecutionService';
-import { AgentMeshLedgerService } from '../../../../src/services/AgentMeshLedgerService';
+import { AgentMeshOrchestrationService } from '../../../../src/domain/execution/application/AgentMeshOrchestrationService.js';
+import { AgentMeshExecutionService } from '../../../../src/domain/execution/application/AgentMeshExecutionService.js';
+import { AgentMeshLedgerService } from '../../../../src/domain/execution/application/AgentMeshLedgerService.js';
 import { AgentMeshDriverRegistryService } from '../../../../src/domain/execution/application/AgentMeshDriverRegistryService.js';
 import type { AgentMeshProtocolDriver } from '../../../../src/domain/execution/application/AgentMeshDriverRegistryService.js';
 import * as os from 'os';

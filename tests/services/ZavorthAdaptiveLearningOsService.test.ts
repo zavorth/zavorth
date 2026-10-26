@@ -1,5 +1,5 @@
-import { ZavorthAdaptiveLearningOsService } from '../../src/services/ZavorthAdaptiveLearningOsService.js';
-import { ZavorthMemoryLearningLoopService } from '../../src/services/ZavorthMemoryLearningLoopService.js';
+import { ZavorthAdaptiveLearningOsService } from '../../src/application/services/ZavorthAdaptiveLearningOsService.js';
+import { ZavorthMemoryLearningLoopService } from '../../src/domain/memory/application/ZavorthMemoryLearningLoopService.js';
 import type {
   ZavorthAdaptiveSemanticClassifier,
   ZavorthAdaptiveSemanticLlmGate,

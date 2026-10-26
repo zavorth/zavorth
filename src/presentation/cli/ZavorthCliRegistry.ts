@@ -1,4 +1,4 @@
-import { LoopEngineeringService } from '../../services/LoopEngineeringService.js';
+import { LoopEngineeringService } from '../../domain/execution/application/LoopEngineeringService.js';
 import { loadObservabilityYaml, resolveDebugEnabled } from '../../shared/config/observabilityGate.js';
 import { globalSpinner } from './presentation/TerminalSpinner.js';
 import type { IMessageContext } from '../../contracts/core/IMessageBroker.js';
@@ -49,8 +49,8 @@ import {
   formatExperienceHome,
 } from './ZavorthCliExperienceRenderer.js';
 
-import { ZavorthSelfHealingUxService } from '../../services/ZavorthSelfHealingUxService.js';
-import { ZavorthSmartCommandSurfaceService } from '../../services/ZavorthSmartCommandSurfaceService.js';
+import { ZavorthSelfHealingUxService } from '../../application/services/ZavorthSelfHealingUxService.js';
+import { ZavorthSmartCommandSurfaceService } from '../../domain/surface/application/ZavorthSmartCommandSurfaceService.js';
 import {
   formatCliChatReplyEventCard,
   formatCliSuccessEventCard} from './ZavorthCliEventCards.js';

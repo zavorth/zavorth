@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { PublishHistoryService } from '../../src/services/PublishHistoryService';
+import { PublishHistoryService } from '../../src/application/services/PublishHistoryService.js';
 
 function writeFile(root: string, relativePath: string, content: string) {
   const fullPath = path.join(root, relativePath);

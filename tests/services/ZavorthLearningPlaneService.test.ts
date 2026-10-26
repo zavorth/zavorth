@@ -1,4 +1,4 @@
-import { ZavorthLearningPlaneService } from '../../src/services/ZavorthLearningPlaneService.js';
+import { ZavorthLearningPlaneService } from '../../src/application/services/ZavorthLearningPlaneService.js';
 import type { UniversalAgentRun } from '../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type AnyAsPartial = {

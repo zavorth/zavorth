@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { WorkspaceTaskMandateService } from '../../src/services/WorkspaceTaskMandateService';
-import { TrustedWorkspaceService } from '../../src/services/TrustedWorkspaceService';
+import { WorkspaceTaskMandateService } from '../../src/domain/execution/application/WorkspaceTaskMandateService.js';
+import { TrustedWorkspaceService } from '../../src/domain/security/application/TrustedWorkspaceService.js';
 import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';
 import { LogRepository } from '../../src/shared/infrastructure/storage/LogRepository';
 import { Database } from '../../src/shared/infrastructure/storage/Database';

@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
-import { GatewayCompatibilityDoctorService } from '../../src/services/GatewayCompatibilityDoctorService';
+import { GatewayCompatibilityDoctorService } from '../../src/domain/gateway/application/GatewayCompatibilityDoctorService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

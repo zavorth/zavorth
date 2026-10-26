@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { MultiModalPreferencesService } from '../../src/services/MultiModalPreferencesService';
+import { MultiModalPreferencesService } from '../../src/application/services/MultiModalPreferencesService.js';
 
 describe('MultiModalPreferencesService', () => {
   let tempDir = '';

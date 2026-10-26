@@ -1,4 +1,4 @@
-import { ZavorthAgentPracticalityCompletionService } from '../../../src/services/ZavorthAgentPracticalityCompletionService.js';
+import { ZavorthAgentPracticalityCompletionService } from '../../../src/domain/execution/application/ZavorthAgentPracticalityCompletionService.js';
 
 describe('ZavorthAgentPracticalityCompletionService Runtime gateway', () => {
   it('certifies channel-neutral agent practicality without visual mutation', async () => {

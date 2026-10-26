@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ComputerUseWatchModePolicyFileService } from '../../src/services/ComputerUseWatchModePolicyFileService.js';
+import { ComputerUseWatchModePolicyFileService } from '../../src/domain/workspace/application/ComputerUseWatchModePolicyFileService.js';
 
 describe('ComputerUseWatchModePolicyFileService', () => {
   it('normalizes and persists watch mode policy documents', () => {

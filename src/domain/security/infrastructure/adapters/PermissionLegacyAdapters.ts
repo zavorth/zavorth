@@ -2,7 +2,7 @@
  * Binds the permission collaborator seams to the legacy services-root
  * concretes until their owning drains land.
  */
-import { ConfigVersioningService } from '../../../../services/ConfigVersioningService.js';
+import { ConfigVersioningService } from '../../../infrastructure/application/ConfigVersioningService.js';
 import { HighRiskConfirmationService } from '../../application/HighRiskConfirmationService.js';
 import {
   getUnifiedApprovalHarness,

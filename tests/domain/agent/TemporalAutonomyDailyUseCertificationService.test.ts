@@ -1,4 +1,4 @@
-import { ZavorthTemporalAutonomyDailyUseCertificationService } from '../../../src/services/ZavorthTemporalAutonomyDailyUseCertificationService';
+import { ZavorthTemporalAutonomyDailyUseCertificationService } from '../../../src/domain/governance/application/ZavorthTemporalAutonomyDailyUseCertificationService.js';
 
 describe('ZavorthTemporalAutonomyDailyUseCertificationService', () => {
   const now = () => new Date('2026-05-12T10:00:00.000Z');

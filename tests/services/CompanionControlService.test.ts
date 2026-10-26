@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { CompanionControlService } from '../../src/services/CompanionControlService.js';
+import { CompanionControlService } from '../../src/domain/channels/application/CompanionControlService.js';
 import type { DesktopResourceSnapshot } from '../../src/contracts/external/DesktopResourceContract.js';
 
 type AnyAsPartial = {

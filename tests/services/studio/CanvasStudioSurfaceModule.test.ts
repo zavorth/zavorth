@@ -1,4 +1,4 @@
-import type { CanvasAttemptCreateInput, CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
+import type { CanvasAttemptCreateInput, CanvasSessionService } from '../../../src/domain/sessions/application/CanvasSessionService.js';
 import type { CanvasAttemptSnapshot, CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
 import {
   StudioProposalApplyRequestSchema,

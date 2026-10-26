@@ -1,4 +1,4 @@
-import { PlatformCapabilityService } from '../../src/services/PlatformCapabilityService.js';
+import { PlatformCapabilityService } from '../../src/domain/ecosystem/application/PlatformCapabilityService.js';
 
 describe('PlatformCapabilityService local surfaces', () => {
   it('always reports in-process surfaces as ready without credentials', () => {

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { SkillSearchIndexService } from '../../src/services/SkillSearchIndexService.js';
+import { SkillSearchIndexService } from '../../src/domain/ecosystem/application/SkillSearchIndexService.js';
 
 describe('SkillSearchIndexService', () => {
   let tempRoot: string;

@@ -17,10 +17,10 @@ import { PluginNewService } from '../../../domain/ecosystem/application/PluginNe
 import { PluginRouterService } from '../../../domain/ecosystem/application/PluginRouterService.js';
 import { PluginForgeService } from '../../../domain/ecosystem/application/PluginForgeService.js';
 import { PluginMcpBridgeService } from '../../../domain/ecosystem/application/PluginMcpBridgeService.js';
-import { ExperienceSkillLearningLoopService } from '../../../services/ExperienceSkillLearningLoopService.js';
-import { PluginOsOnboardingService } from '../../../services/PluginOsOnboardingService.js';
-import { PluginOsOnboardingWizardService } from '../../../services/PluginOsOnboardingWizardService.js';
-import { PluginOsSuggestService } from '../../../services/PluginOsSuggestService.js';
+import { ExperienceSkillLearningLoopService } from '../../../domain/execution/application/ExperienceSkillLearningLoopService.js';
+import { PluginOsOnboardingService } from '../../../domain/workspace/application/PluginOsOnboardingService.js';
+import { PluginOsOnboardingWizardService } from '../../../domain/workspace/application/PluginOsOnboardingWizardService.js';
+import { PluginOsSuggestService } from '../../../domain/ecosystem/application/PluginOsSuggestService.js';
 import {
   resolveScaffoldOptions,
   scaffoldPlugin,

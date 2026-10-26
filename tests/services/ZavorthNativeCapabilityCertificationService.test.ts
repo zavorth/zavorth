@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ZavorthNativeCapabilityCertificationService } from '../../src/services/ZavorthNativeCapabilityCertificationService.js';
-import { ZavorthXaiRuntimeService } from '../../src/services/ZavorthXaiRuntimeService.js';
+import { ZavorthNativeCapabilityCertificationService } from '../../src/domain/ecosystem/application/ZavorthNativeCapabilityCertificationService.js';
+import { ZavorthXaiRuntimeService } from '../../src/domain/infrastructure/application/ZavorthXaiRuntimeService.js';
 
 
 describe('ZavorthNativeCapabilityCertificationService', () => {

@@ -1,5 +1,5 @@
 import { ProofLedgerService } from '../../execution/infrastructure/proof/ProofLedgerService.js';
-import { WorkspaceTaskMandateService } from '../../../services/WorkspaceTaskMandateService.js';
+import { WorkspaceTaskMandateService } from '../../execution/application/WorkspaceTaskMandateService.js';
 import type { ApprovalPostureAgentLineage } from '../../governance/posture/ApprovalPostureContract.js';
 import { AgentContextTaintTracker } from './AgentContextTaintTracker.js';
 import { ContainedSessionRegistry, type ContainmentLevel } from './ContainedSessionRegistry.js';

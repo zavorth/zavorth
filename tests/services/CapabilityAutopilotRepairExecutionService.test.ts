@@ -1,4 +1,4 @@
-import { CapabilityAutopilotRepairExecutionService } from '../../src/services/CapabilityAutopilotRepairExecutionService';
+import { CapabilityAutopilotRepairExecutionService } from '../../src/domain/execution/application/CapabilityAutopilotRepairExecutionService.js';
 import type {
   CapabilityRepairPlan,
   CapabilityRepairStep,
@@ -6,7 +6,7 @@ import type {
   OriginalIntentEnvelope,
 } from '../../src/contracts/capability/CapabilityAutopilotContract';
 import type { PermissionRequest } from '../../src/contracts/core/PermissionRequest';
-import type { CapabilityAutopilotValidationResumeResult } from '../../src/services/CapabilityAutopilotValidationResumeService';
+import type { CapabilityAutopilotValidationResumeResult } from '../../src/domain/sessions/application/CapabilityAutopilotValidationResumeService.js';
 
 const FIXED_NOW = new Date('2026-04-25T19:00:00.000Z');
 

@@ -1,6 +1,6 @@
 import type { ZavorthVisualReceiptContract } from '../../src/contracts/ui/ZavorthVisualReceiptContract.js';
 import { ZAVORTH_VISUAL_RECEIPT_UX_CONTRACT_VERSION } from '../../src/contracts/ui/ZavorthVisualReceiptUxContract.js';
-import { ZavorthVisualReceiptUxService } from '../../src/services/ZavorthVisualReceiptUxService.js';
+import { ZavorthVisualReceiptUxService } from '../../src/application/services/ZavorthVisualReceiptUxService.js';
 
 describe('ZavorthVisualReceiptUxService', () => {
   it('builds simple and advanced receipt cards without leaking secrets or execution authority', () => {

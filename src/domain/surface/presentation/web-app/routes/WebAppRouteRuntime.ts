@@ -3,13 +3,13 @@ import { config } from '../../../../../shared/config/index.js';
 
 import type { WebAppRuntimeRouteDeps } from '../WebAppRuntimeRouteService.js';
 import { ZavorthRuntimeReadinessService } from '../../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
-import { ZavorthRuntimeGuidedFixesService } from '../../../../../services/ZavorthRuntimeGuidedFixesService.js';
+import { ZavorthRuntimeGuidedFixesService } from '../../../../infrastructure/application/ZavorthRuntimeGuidedFixesService.js';
 import { ZavorthRuntimeReadinessUxService } from '../../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.js';
-import { ZavorthReadyToGoService } from '../../../../../services/ZavorthReadyToGoService.js';
+import { ZavorthReadyToGoService } from '../../../../../application/services/ZavorthReadyToGoService.js';
 import { ZavorthStayOnlineService } from '../../../../../application/services/ZavorthStayOnlineService.js';
-import { ZavorthExternalAgentOnboardingService } from '../../../../../services/ZavorthExternalAgentOnboardingService.js';
+import { ZavorthExternalAgentOnboardingService } from '../../../../execution/application/ZavorthExternalAgentOnboardingService.js';
 import { getSharedExternalAgentGateway } from '../../../../execution/application/ExternalAgentGatewayCompositionRoot.js';
-import { ZavorthCapabilityMeshService } from '../../../../../services/ZavorthCapabilityMeshService.js';
+import { ZavorthCapabilityMeshService } from '../../../../ecosystem/application/ZavorthCapabilityMeshService.js';
 import type { WebAppRuntimeStateRouteService, WebAppRuntimeStateRouteHelpers } from '../WebAppRuntimeStateRouteService.js';
 import {
   asRecord,

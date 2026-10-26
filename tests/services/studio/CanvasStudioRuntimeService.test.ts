@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
-import type { CanvasAttemptCreateInput, CanvasSessionCreateInput, CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
-import { CanvasSessionService as PersistentCanvasSessionService } from '../../../src/services/CanvasSessionService.js';
+import type { CanvasAttemptCreateInput, CanvasSessionCreateInput, CanvasSessionService } from '../../../src/domain/sessions/application/CanvasSessionService.js';
+import { CanvasSessionService as PersistentCanvasSessionService } from '../../../src/domain/sessions/application/CanvasSessionService.js';
 import type { CanvasPreviewServer } from '../../../src/domain/surface/application/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../../src/domain/observability/application/GlassBoxTraceService.js';
 import type { CanvasAttemptSnapshot, CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';

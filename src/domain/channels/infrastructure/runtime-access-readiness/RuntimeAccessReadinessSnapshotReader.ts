@@ -3,9 +3,9 @@ import { config } from "../../../../shared/config/index.js";
 import {
   HostIdentityService,
   type HostIdentityStatus,
-} from "../../../../services/HostIdentityService.js";
+} from "../../../../application/services/HostIdentityService.js";
 import type { ProviderDoctorReport } from "../../../providers/application/services/ProviderDoctorService.js";
-import { TenantRegistryService } from "../../../../services/TenantRegistryService.js";
+import { TenantRegistryService } from "../../../../application/services/TenantRegistryService.js";
 import {
   buildRuntimeAccessLayeredMemorySnapshot,
   buildRuntimeAccessLearningSnapshot,

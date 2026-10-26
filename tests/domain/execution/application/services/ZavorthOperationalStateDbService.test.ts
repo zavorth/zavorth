@@ -3,10 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { GoalPlaneService } from '../../../../../src/domain/execution/application/services/GoalPlaneService.js';
-import { TaskBoardPlaneService } from '../../../../../src/services/TaskBoardPlaneService.js';
+import { TaskBoardPlaneService } from '../../../../../src/domain/execution/application/TaskBoardPlaneService.js';
 import { TaskPlaneService } from '../../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthOperationalStateDbService } from '../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
-import { ZavorthSessionRecallService } from '../../../../../src/services/ZavorthSessionRecallService.js';
+import { ZavorthSessionRecallService } from '../../../../../src/domain/sessions/application/ZavorthSessionRecallService.js';
 
 describe('ZavorthOperationalStateDbService', () => {
   let root: string;

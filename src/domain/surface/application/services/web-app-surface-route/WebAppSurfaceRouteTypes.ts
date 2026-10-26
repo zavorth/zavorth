@@ -186,7 +186,7 @@ export interface RolloutReadinessControlPlane {
 // Natural setup control plane
 export // Natural setup control plane — mirrors the concrete service contract
 type NaturalSetupControlPlane = Pick<
-  import('../../../../../services/ZavorthNaturalSetupControlPlaneService.js').ZavorthNaturalSetupControlPlaneService,
+  import('../../../../infrastructure/application/ZavorthNaturalSetupControlPlaneService.js').ZavorthNaturalSetupControlPlaneService,
   'buildSnapshot'
 >;
 

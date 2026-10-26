@@ -1,4 +1,4 @@
-import { ZavorthCapabilityAtlasService } from '../../src/services/ZavorthCapabilityAtlasService.js';
+import { ZavorthCapabilityAtlasService } from '../../src/domain/ecosystem/application/ZavorthCapabilityAtlasService.js';
 import path from 'node:path';
 
 

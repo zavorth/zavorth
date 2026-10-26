@@ -5,7 +5,7 @@ import type {
   GovernedTerminalReceipt,
   ShellSafetyReceipt,
 } from '../../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
-import { ShellSafetyClassifier } from '../../../../services/ShellSafetyClassifier.js';
+import { ShellSafetyClassifier } from '../../../../application/services/ShellSafetyClassifier.js';
 
 import { logger } from '../../../../logger.js';
 

@@ -2,7 +2,7 @@ import { EventEmitter } from 'events';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SpeechRuntimeService } from '../../src/services/SpeechRuntimeService.js';
+import { SpeechRuntimeService } from '../../src/domain/infrastructure/application/SpeechRuntimeService.js';
 
 import {
   HttpSpeechSynthesisLiveAdapter,
@@ -10,7 +10,7 @@ import {
   LocalCliSpeechSynthesisLiveAdapter,
 } from '../../src/adapters/speech/SpeechVoiceLiveAdapters.js';
 
-import { SpeechVoiceLivePlaneService } from '../../src/services/SpeechVoiceLivePlaneService.js';
+import { SpeechVoiceLivePlaneService } from '../../src/domain/channels/application/SpeechVoiceLivePlaneService.js';
 import { VoiceSessionService } from '../../src/domain/surface/infrastructure/adapters/voice/VoiceSessionService.js';
 
 type AnyAsPartial = {

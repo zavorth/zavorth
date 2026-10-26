@@ -3,7 +3,7 @@ import { MultiAgentPipeline } from '../../../telegram/pipeline/MultiAgentPipelin
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
-} from '../../../../../../services/WorkflowRunService.js';
+} from '../../../../../execution/application/WorkflowRunService.js';
 
 type PipelineFactory = () => Pick<MultiAgentPipeline, 'runReviewPipeline' | 'runWorkflow' | 'resumeWorkflow' | 'closeWorkflowRun' | 'runSddLoop'>;
 type WorkspaceResolver = (commandType: string) => string;

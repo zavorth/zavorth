@@ -5,7 +5,7 @@ import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infras
 import { loadChannelGatewayModules } from '../../../../../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 import { PLATFORM_KEYS } from '../../../../../src/contracts/core/PlatformContract.js';
 import { GatewayRuntime } from '../../../../../src/infrastructure/gateway/src/gateways/core/GatewayRuntime';
-import { ZavorthPresentationAdapterService } from '../../../../../src/services/ZavorthPresentationAdapterService.js';
+import { ZavorthPresentationAdapterService } from '../../../../../src/domain/surface/application/ZavorthPresentationAdapterService.js';
 import { getChannelCapabilitiesService } from '../../../../../src/domain/channels/application/capabilities/ZavorthChannelCapabilitiesService.js';
 
 type AnyAsPartial = {

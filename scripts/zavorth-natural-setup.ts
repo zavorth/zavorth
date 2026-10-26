@@ -1,5 +1,5 @@
-import { ZavorthNaturalSetupControlPlaneService } from '../src/services/ZavorthNaturalSetupControlPlaneService.js';
-import { NaturalSetupMutationPlannerService } from '../src/services/NaturalSetupMutationPlannerService.js';
+import { ZavorthNaturalSetupControlPlaneService } from '../src/domain/infrastructure/application/ZavorthNaturalSetupControlPlaneService.js';
+import { NaturalSetupMutationPlannerService } from '../src/domain/infrastructure/application/NaturalSetupMutationPlannerService.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const normalizedName = name.replace(/^--/, '');

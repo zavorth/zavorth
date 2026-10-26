@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthBridgeRemoteDoctorService } from '../src/services/ZavorthBridgeRemoteDoctorService.js';
+import { ZavorthBridgeRemoteDoctorService } from '../src/application/services/ZavorthBridgeRemoteDoctorService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

@@ -1,12 +1,12 @@
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
-import { SessionContinuumService, resolveSessionContinuumStorePath } from '../services/SessionContinuumService.js';
+import { SessionContinuumService, resolveSessionContinuumStorePath } from '../domain/sessions/application/SessionContinuumService.js';
 import { captureConversationTurn } from '../domain/memory/learned-knowledge/ConversationContinuumCapture.js';
 import {
   getProductSurfaceRuntime,
   type ProductSurfaceToolExecution,
-} from '../services/ZavorthProductSurfaceRuntimeService.js';
+} from '../domain/surface/application/ZavorthProductSurfaceRuntimeService.js';
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 
 type AgentRunCompletedRequest = {

@@ -6,7 +6,7 @@ import {
   computeReuseScore,
   computeSuccessRate,
   isExperienceSkillLearningLoopEnabled,
-} from '../../src/services/ExperienceSkillLearningLoopService';
+} from '../../src/domain/execution/application/ExperienceSkillLearningLoopService.js';
 import { CanonicalSkillLoader } from '../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { SkillSourceRegistryService } from '../../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from '../../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';

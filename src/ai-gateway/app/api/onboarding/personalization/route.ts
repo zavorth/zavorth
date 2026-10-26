@@ -4,7 +4,7 @@ import { logger } from '@/shared/utils/logger';
 import {
 FirstRunPersonalizationService,
   type FirstRunPersonalizationAnswers,
-} from "../../../../../services/FirstRunPersonalizationService";
+} from "../../../../../application/services/FirstRunPersonalizationService.js";
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 function createService() {

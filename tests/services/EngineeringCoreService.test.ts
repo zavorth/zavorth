@@ -1,11 +1,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { EngineeringCoreService } from '../../src/services/EngineeringCoreService.js';
-import { EngineeringContextService } from '../../src/services/EngineeringContextService.js';
-import { EngineeringRunLedgerService } from '../../src/services/EngineeringRunLedgerService.js';
+import { EngineeringCoreService } from '../../src/application/services/EngineeringCoreService.js';
+import { EngineeringContextService } from '../../src/application/services/EngineeringContextService.js';
+import { EngineeringRunLedgerService } from '../../src/application/services/EngineeringRunLedgerService.js';
 import { EngineeringSessionService } from '../../src/domain/sessions/application/EngineeringSessionService.js';
-import { RequirementGapService } from '../../src/services/RequirementGapService.js';
+import { RequirementGapService } from '../../src/application/services/RequirementGapService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

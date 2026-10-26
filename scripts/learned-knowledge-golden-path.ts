@@ -36,8 +36,8 @@ import {
   scoreLearnedKnowledgeIntent,
   wrapUntrustedLearnedKnowledge,
 } from '../src/domain/memory/learned-knowledge';
-import { ExperienceSkillLearningLoopService } from '../src/services/ExperienceSkillLearningLoopService.js';
-import { UserExperienceIntentRouter } from '../src/services/UserExperienceIntentRouter.js';
+import { ExperienceSkillLearningLoopService } from '../src/domain/execution/application/ExperienceSkillLearningLoopService.js';
+import { UserExperienceIntentRouter } from '../src/domain/gateway/application/UserExperienceIntentRouter.js';
 
 type Step = { name: string; ok: boolean; detail: string; ms: number };
 

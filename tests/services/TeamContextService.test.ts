@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { TeamContextService } from '../../src/services/TeamContextService';
+import { TeamContextService } from '../../src/application/services/TeamContextService.js';
 
 describe('TeamContextService', () => {
   let tempDir = '';

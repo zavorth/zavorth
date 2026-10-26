@@ -1,7 +1,7 @@
 import { Context, InlineKeyboard } from 'grammy';
 import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import { Task } from '../../../../../../contracts/core/TaskContract.js';
-import { FileInspectionPlan, FileInspectionService } from '../../../../../../services/FileInspectionService.js';
+import { FileInspectionPlan, FileInspectionService } from '../../../../../workspace/application/FileInspectionService.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { config } from '../../../../../../shared/config/index.js';

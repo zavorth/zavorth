@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthControlAccessService, parseZavorthControlAccessAction } from '../../src/services/ZavorthControlAccessService';
+import { ZavorthControlAccessService, parseZavorthControlAccessAction } from '../../src/application/services/ZavorthControlAccessService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

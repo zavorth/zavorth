@@ -1,4 +1,4 @@
-import { ProfileTieredAutonomyService } from '../../src/services/ProfileTieredAutonomyService';
+import { ProfileTieredAutonomyService } from '../../src/domain/workspace/application/ProfileTieredAutonomyService.js';
 
 describe('ProfileTieredAutonomyService', () => {
   const service = new ProfileTieredAutonomyService();

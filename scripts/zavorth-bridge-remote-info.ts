@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthBridgeRemoteNativeService } from '../src/services/ZavorthBridgeRemoteNativeService.js';
+import { ZavorthBridgeRemoteNativeService } from '../src/domain/platform-ecosystem/application/ZavorthBridgeRemoteNativeService.js';
 
 function main() {
   const argv = process.argv.slice(2);

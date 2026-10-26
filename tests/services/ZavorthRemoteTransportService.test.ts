@@ -1,4 +1,4 @@
-import { ZavorthRemoteTransportService } from '../../src/services/ZavorthRemoteTransportService.js';
+import { ZavorthRemoteTransportService } from '../../src/application/services/ZavorthRemoteTransportService.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

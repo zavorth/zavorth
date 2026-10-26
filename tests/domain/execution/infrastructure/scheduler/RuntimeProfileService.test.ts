@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { RuntimeProfileService } from '../../../../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService';
-import { CapabilityLifecycleService } from '../../../../../src/services/CapabilityLifecycleService';
+import { CapabilityLifecycleService } from '../../../../../src/domain/ecosystem/application/CapabilityLifecycleService.js';
 
 describe('RuntimeProfileService', () => {
   const originalEnv = process.env;

@@ -1,4 +1,4 @@
-import { ZavorthConversationalSetupService } from '../src/services/ZavorthConversationalSetupService.js';
+import { ZavorthConversationalSetupService } from '../src/domain/infrastructure/application/ZavorthConversationalSetupService.js';
 
 const args = process.argv.slice(2);
 

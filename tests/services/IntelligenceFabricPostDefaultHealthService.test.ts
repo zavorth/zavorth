@@ -1,4 +1,4 @@
-import { IntelligenceFabricPostDefaultHealthService } from '../../src/services/IntelligenceFabricPostDefaultHealthService';
+import { IntelligenceFabricPostDefaultHealthService } from '../../src/domain/observability/application/IntelligenceFabricPostDefaultHealthService.js';
 import type {
   UniversalAgentChannel,
   UniversalAgentRun,

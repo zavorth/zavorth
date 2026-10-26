@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { OracleCloudflareRolloutService } from '../src/services/OracleCloudflareRolloutService.js';
+import { OracleCloudflareRolloutService } from '../src/application/services/OracleCloudflareRolloutService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

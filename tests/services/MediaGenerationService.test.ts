@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { MediaGenerationService } from '../../src/services/MediaGenerationService';
+import { MediaGenerationService } from '../../src/domain/channels/application/MediaGenerationService.js';
 
 import type {
   AdapterGenerationOutput,

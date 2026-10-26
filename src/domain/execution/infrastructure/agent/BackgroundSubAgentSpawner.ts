@@ -1,4 +1,4 @@
-import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../../../workspace/application/ToolHookPipelineService.js';
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,

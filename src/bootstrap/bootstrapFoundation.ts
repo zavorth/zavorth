@@ -9,12 +9,12 @@ import { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
 import { Database } from '../shared/infrastructure/storage/Database.js';
 import { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import { TaskRepository } from '../shared/infrastructure/storage/TaskRepository.js';
-import { AIGatewayProxyService } from '../services/AIGatewayProxyService.js';
-import { AIGatewaySidecarService } from '../services/AIGatewaySidecarService.js';
-import { CapabilityLifecycleService } from '../services/CapabilityLifecycleService.js';
-import { ConfigVersioningService } from '../services/ConfigVersioningService.js';
-import { RuntimeArtifactMaintenanceService } from '../services/RuntimeArtifactMaintenanceService.js';
-import { RuntimeLogMaintenanceService } from '../services/RuntimeLogMaintenanceService.js';
+import { AIGatewayProxyService } from '../domain/gateway/application/AIGatewayProxyService.js';
+import { AIGatewaySidecarService } from '../domain/gateway/application/AIGatewaySidecarService.js';
+import { CapabilityLifecycleService } from '../domain/ecosystem/application/CapabilityLifecycleService.js';
+import { ConfigVersioningService } from '../domain/infrastructure/application/ConfigVersioningService.js';
+import { RuntimeArtifactMaintenanceService } from '../domain/workspace/application/RuntimeArtifactMaintenanceService.js';
+import { RuntimeLogMaintenanceService } from '../domain/infrastructure/application/RuntimeLogMaintenanceService.js';
 import { RuntimeProfileService } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import { TerminalSidecarService } from '../../src/domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import {
@@ -25,7 +25,7 @@ import path from 'node:path';
 import {
   getProductSurfaceRuntime,
   type ProductSurfaceToolExecution,
-} from '../services/ZavorthProductSurfaceRuntimeService.js';
+} from '../domain/surface/application/ZavorthProductSurfaceRuntimeService.js';
 import {
   ZavorthAgentGateway,
   createDefaultAgentRunStore,

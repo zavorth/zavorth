@@ -132,7 +132,7 @@ describe('SelfRefiningExecutionLoopService (F18.6 - Self-Refining Loop & Continu
   it('integrates cleanly into SelfModificationService', () => {
     // Intentionally lazy require: keeps the self-modification import out of module load.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { SelfModificationService } = require('../../../src/services/SelfModificationService.js');
+    const { SelfModificationService } = require('../../../src/application/services/SelfModificationService.js');
     const modService = new SelfModificationService({
       selfRefiningLoop: evolutionService,
     });

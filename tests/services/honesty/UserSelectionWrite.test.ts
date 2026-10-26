@@ -7,15 +7,15 @@ import {
   writeChannelPreference,
   writeProviderPreference,
   resolveUserSelectionBundle,
-} from '../../../src/services/UserSelectionResolver.js';
+} from '../../../src/domain/ecosystem/application/UserSelectionResolver.js';
 import {
   listUserSelectionChannels,
   listUserSelectionProviders,
   onboardingProviderToRuntimeId,
 } from '../../../src/domain/ecosystem/selection/UserSelectionCatalog.js';
 import { DailyReturnContinuityService } from '../../../src/domain/sessions/application/DailyReturnContinuityService.js';
-import { KillerMissionExecuteService } from '../../../src/services/KillerMissionExecuteService.js';
-import { ZavorthCodeDailyLoopService } from '../../../src/services/ZavorthCodeDailyLoopService.js';
+import { KillerMissionExecuteService } from '../../../src/domain/execution/application/KillerMissionExecuteService.js';
+import { ZavorthCodeDailyLoopService } from '../../../src/domain/execution/application/ZavorthCodeDailyLoopService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

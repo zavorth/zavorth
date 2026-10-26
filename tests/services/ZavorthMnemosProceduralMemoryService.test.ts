@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthMnemosProceduralMemoryService } from '../../src/services/ZavorthMnemosProceduralMemoryService';
+import { ZavorthMnemosProceduralMemoryService } from '../../src/domain/memory/application/ZavorthMnemosProceduralMemoryService.js';
 
 function makeRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mnemos-procedural-'));

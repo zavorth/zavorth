@@ -1,7 +1,7 @@
 import { HostCommandRunTool } from '../../../../../src/domain/ecosystem/tools/workspace/HostCommandRunTool.js';
 import { Database } from '../../../../../src/shared/infrastructure/storage/Database.js';
 import type { HostCommandApprovalService } from '../../../../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService.js';
-import type { HostCommandRunnerService } from '../../../../../src/services/HostCommandRunnerService.js';
+import type { HostCommandRunnerService } from '../../../../../src/application/services/HostCommandRunnerService.js';
 import type { HostCommandPayloadCache } from '../../../../../src/application/services/HostCommandPayloadCache.js';
 
 function createDependencyStubs(): {

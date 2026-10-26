@@ -1,5 +1,5 @@
 ﻿import { Context, Api } from 'grammy';
-import { FunGamesService } from '../../../../../../services/FunGamesService.js';
+import { FunGamesService } from '../../../../../../application/services/FunGamesService.js';
 import { safeParseInt } from '../../../../../../ai-gateway/shared/utils/safeParseInt.js';
 
 export class TelegramFunController {

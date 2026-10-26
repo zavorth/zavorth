@@ -13,7 +13,7 @@ import {
 
 export async function runCliExperienceConsistency(rawArgs: string[] = []): Promise<number> {
   if (!rawArgs.includes('--legacy')) {
-    const { ZavorthCliTuiPolishService } = await import('../../services/ZavorthCliTuiPolishService.js');
+    const { ZavorthCliTuiPolishService } = await import('../../domain/surface/application/ZavorthCliTuiPolishService.js');
     const service = new ZavorthCliTuiPolishService();
     const snapshot = await service.buildSnapshot({
       refreshProviders: rawArgs.includes('--refresh-providers') || rawArgs.includes('--live'),
@@ -44,7 +44,7 @@ export async function runCliExperienceConsistency(rawArgs: string[] = []): Promi
 }
 
 export async function runExperienceLayerDailyUseCertification(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthExperienceLayerDailyUseCertificationService } = await import('../../services/ZavorthExperienceLayerDailyUseCertificationService.js');
+  const { ZavorthExperienceLayerDailyUseCertificationService } = await import('../../application/services/ZavorthExperienceLayerDailyUseCertificationService.js');
   const service = new ZavorthExperienceLayerDailyUseCertificationService();
   const snapshot = service.buildSnapshot();
 
@@ -133,8 +133,8 @@ export async function runGatewaySpine(rawArgs: string[] = []): Promise<number> {
 }
 
 export async function runUnifiedOnboarding(rawArgs: string[] = []): Promise<number> {
-  const { ProviderDoctorService } = await import('../../services/ProviderDoctorService.js');
-  const { ZavorthUnifiedOnboardingService } = await import('../../services/ZavorthUnifiedOnboardingService.js');
+  const { ProviderDoctorService } = await import('../../domain/providers/application/services/ProviderDoctorService.js');
+  const { ZavorthUnifiedOnboardingService } = await import('../../domain/workspace/application/ZavorthUnifiedOnboardingService.js');
   const service = new ZavorthUnifiedOnboardingService({
     providerDoctor: new ProviderDoctorService(),
   });
@@ -220,7 +220,7 @@ export async function runProviderReadiness(rawArgs: string[] = []): Promise<numb
     .trim()
     .toLowerCase();
   if (action === 'cockpit' || action === 'zavorthControl') {
-    const { ZavorthControlProviderCockpitService } = await import('../../services/ZavorthControlProviderCockpitService.js');
+    const { ZavorthControlProviderCockpitService } = await import('../../domain/providers/application/ZavorthControlProviderCockpitService.js');
     const service = new ZavorthControlProviderCockpitService();
     const projection = await service.buildProjection({
       includeAdvanced: rawArgs.includes('--advanced'),
@@ -237,7 +237,7 @@ export async function runProviderReadiness(rawArgs: string[] = []): Promise<numb
     return 0;
   }
   if (action === 'select' || action === 'use' || action === 'choose' || action === 'switch') {
-    const { ZavorthProviderSelectionUxService } = await import('../../services/ZavorthProviderSelectionUxService.js');
+    const { ZavorthProviderSelectionUxService } = await import('../../domain/providers/application/services/ZavorthProviderSelectionUxService.js');
     const service = new ZavorthProviderSelectionUxService();
     const target = readFlexibleStringFlag(rawArgs, 'provider') || readFlexibleStringFlag(rawArgs, 'target') || rawArgs[1];
     const snapshot = await service.buildSnapshot({
@@ -256,7 +256,7 @@ export async function runProviderReadiness(rawArgs: string[] = []): Promise<numb
     return 0;
   }
   if (action === 'apply' || action === 'persist' || action === 'save') {
-    const { ZavorthProviderPreferencePersistenceService } = await import('../../services/ZavorthProviderPreferencePersistenceService.js');
+    const { ZavorthProviderPreferencePersistenceService } = await import('../../domain/providers/application/services/ZavorthProviderPreferencePersistenceService.js');
     const service = new ZavorthProviderPreferencePersistenceService();
     const target = readFlexibleStringFlag(rawArgs, 'provider') || readFlexibleStringFlag(rawArgs, 'target') || rawArgs[1];
     const snapshot = await service.apply({
@@ -279,7 +279,7 @@ export async function runProviderReadiness(rawArgs: string[] = []): Promise<numb
     return snapshot.status === 'denied' ? 2 : 0;
   }
   if (action === 'preference' || action === 'current') {
-    const { ZavorthProviderPreferencePersistenceService } = await import('../../services/ZavorthProviderPreferencePersistenceService.js');
+    const { ZavorthProviderPreferencePersistenceService } = await import('../../domain/providers/application/services/ZavorthProviderPreferencePersistenceService.js');
     const service = new ZavorthProviderPreferencePersistenceService();
     const preference = await service.readPreference();
     if (rawArgs.includes('--json')) {
@@ -303,7 +303,7 @@ export async function runProviderReadiness(rawArgs: string[] = []): Promise<numb
     return 0;
   }
   if (action === 'rollback') {
-    const { ZavorthProviderPreferencePersistenceService } = await import('../../services/ZavorthProviderPreferencePersistenceService.js');
+    const { ZavorthProviderPreferencePersistenceService } = await import('../../domain/providers/application/services/ZavorthProviderPreferencePersistenceService.js');
     const service = new ZavorthProviderPreferencePersistenceService();
     const snapshot = await service.rollback({
       receiptId: readFlexibleStringFlag(rawArgs, 'receipt') || rawArgs[1],
@@ -319,7 +319,7 @@ export async function runProviderReadiness(rawArgs: string[] = []): Promise<numb
     return snapshot.status === 'denied' ? 2 : 0;
   }
   if (action === 'visual-approval' || action === 'visual-pack' || action === 'approval-pack') {
-    const { ZavorthControlVisualApprovalPackService } = await import('../../services/ZavorthControlVisualApprovalPackService.js');
+    const { ZavorthControlVisualApprovalPackService } = await import('../../domain/security/application/ZavorthControlVisualApprovalPackService.js');
     const service = new ZavorthControlVisualApprovalPackService();
     const pack = await service.buildPack({
       includeAdvanced: rawArgs.includes('--advanced'),
@@ -334,7 +334,7 @@ export async function runProviderReadiness(rawArgs: string[] = []): Promise<numb
     }
     return 0;
   }
-  const { ZavorthProviderReadinessMatrixService } = await import('../../services/ZavorthProviderReadinessMatrixService.js');
+  const { ZavorthProviderReadinessMatrixService } = await import('../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js');
   const { ZavorthProviderLiveProofStoreService } = await import('../../domain/providers/application/services/ZavorthProviderLiveProofStoreService.js');
   const providerId = readFlexibleStringFlag(rawArgs, 'provider') || (action === 'test' ? rawArgs[1] : rawArgs.find((arg) => !arg.startsWith('--') && arg !== 'matrix' && arg !== 'live'));
   const live = rawArgs.includes('--live') || action === 'live';
@@ -381,7 +381,7 @@ export async function runDynamicWorkflows(rawArgs: string[] = []): Promise<numbe
       'info',
     );
   }
-  const { ZavorthDynamicWorkflowService } = await import('../../services/ZavorthDynamicWorkflowService.js');
+  const { ZavorthDynamicWorkflowService } = await import('../../domain/execution/application/ZavorthDynamicWorkflowService.js');
   const service = new ZavorthDynamicWorkflowService({
     storageDir: readFlexibleStringFlag(rawArgs, 'storage-dir'),
   });
@@ -510,7 +510,7 @@ export function resolveProductizationView(rawArgs: string[]): 'all' | 'journey' 
 }
 
 export async function runInstanceCommand(rawArgs: string[]): Promise<number> {
-  const { listInstances, createInstance, deleteInstance, getInstanceName, instanceExists } = await import('../../services/ZavorthInstanceService.js');
+  const { listInstances, createInstance, deleteInstance, getInstanceName, instanceExists } = await import('../../application/services/ZavorthInstanceService.js');
   const { tCli, tCommon } = await import('../../i18n/cli.js');
   const action = String(rawArgs[0] || 'list')
     .trim()

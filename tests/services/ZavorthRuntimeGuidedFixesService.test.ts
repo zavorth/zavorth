@@ -1,4 +1,4 @@
-﻿import { ZavorthRuntimeGuidedFixesService } from '../../src/services/ZavorthRuntimeGuidedFixesService.js';
+﻿import { ZavorthRuntimeGuidedFixesService } from '../../src/domain/infrastructure/application/ZavorthRuntimeGuidedFixesService.js';
 import type { ZavorthRuntimeReadinessSnapshot } from '../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService';
 
 type AnyAsPartial = {

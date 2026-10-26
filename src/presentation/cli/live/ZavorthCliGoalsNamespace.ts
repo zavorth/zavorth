@@ -3,7 +3,7 @@ import { GoalLoopService } from '../../../../src/domain/execution/application/se
 import { GoalLoopDaemonService } from '../../../../src/domain/execution/infrastructure/goal-loop/GoalLoopDaemonService.js';
 import { GoalLoopWorkerService } from '../../../../src/domain/execution/application/services/GoalLoopWorkerService.js';
 import { GoalPlaneService } from '../../../../src/domain/execution/application/services/GoalPlaneService.js';
-import { TaskBoardPlaneService } from '../../../services/TaskBoardPlaneService.js';
+import { TaskBoardPlaneService } from '../../../domain/execution/application/TaskBoardPlaneService.js';
 import { TaskPlaneService } from '../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
 import { AgentRunService } from '../../../domain/execution/infrastructure/agent/AgentRunService.js';

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthFirstRunHumanOnboardingService } from '../../../src/services/ZavorthFirstRunHumanOnboardingService.js';
-import { resolveLearningRuntimePolicy } from '../../../src/services/ZavorthLearningRuntimePolicy.js';
+import { ZavorthFirstRunHumanOnboardingService } from '../../../src/domain/workspace/application/ZavorthFirstRunHumanOnboardingService.js';
+import { resolveLearningRuntimePolicy } from '../../../src/domain/governance/application/ZavorthLearningRuntimePolicy.js';
 
 describe('ZavorthFirstRunHumanOnboardingService', () => {
   let tempDir: string;

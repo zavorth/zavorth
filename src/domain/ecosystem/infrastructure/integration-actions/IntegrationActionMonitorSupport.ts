@@ -4,9 +4,9 @@ import type {
   IntegrationActionMonitorSnapshot,
   IntegrationGuidedAction,
 } from '../../../../contracts/core/IntegrationHubContract.js';
-import type { IntegrationHealthService } from '../../../../services/IntegrationHealthService.js';
-import type { IntegrationInstallerService } from '../../../../services/IntegrationInstallerService.js';
-import type { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
+import type { IntegrationHealthService } from '../../application/IntegrationHealthService.js';
+import type { IntegrationInstallerService } from '../../application/IntegrationInstallerService.js';
+import type { ToolHookPipelineService } from '../../../workspace/application/ToolHookPipelineService.js';
 import type { IntegrationActionLedgerService } from './IntegrationActionLedgerService.js';
 import { logger } from '../../../../logger';
 import type {

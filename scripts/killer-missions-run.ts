@@ -1,5 +1,5 @@
-import { KillerMissionCatalogService, type KillerAudience } from '../src/services/KillerMissionCatalogService.js';
-import { KillerMissionExecuteService } from '../src/services/KillerMissionExecuteService.js';
+import { KillerMissionCatalogService, type KillerAudience } from '../src/domain/execution/application/KillerMissionCatalogService.js';
+import { KillerMissionExecuteService } from '../src/domain/execution/application/KillerMissionExecuteService.js';
 
 async function main(): Promise<void> {
   const asJson = process.argv.includes('--json');

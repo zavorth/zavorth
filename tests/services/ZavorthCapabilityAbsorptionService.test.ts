@@ -1,4 +1,4 @@
-import { ZavorthCapabilityAbsorptionService } from '../../src/services/ZavorthCapabilityAbsorptionService.js';
+import { ZavorthCapabilityAbsorptionService } from '../../src/domain/ecosystem/application/ZavorthCapabilityAbsorptionService.js';
 
 describe('ZavorthCapabilityAbsorptionService', () => {
   it('builds an honest absorption map for external, Zavorth-native and Zavorth-native capabilities', () => {

@@ -1,4 +1,4 @@
-import { ZavorthSkillMarketplaceService } from '../src/services/ZavorthSkillMarketplaceService.js';
+import { ZavorthSkillMarketplaceService } from '../src/domain/providers/application/ZavorthSkillMarketplaceService.js';
 import type { ZavorthMarketplaceSortMode } from '../src/contracts/skill/ZavorthSkillMarketplaceContract.ts.js';
 
 type CliOptions = {

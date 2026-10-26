@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthDailyCapabilityFlowService } from '../../src/services/ZavorthDailyCapabilityFlowService.js';
+import { ZavorthDailyCapabilityFlowService } from '../../src/domain/ecosystem/application/ZavorthDailyCapabilityFlowService.js';
 
 describe('ZavorthDailyCapabilityFlowService', () => {
   const now = () => new Date('2026-06-04T12:00:00.000Z');

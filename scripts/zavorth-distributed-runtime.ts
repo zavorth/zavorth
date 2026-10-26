@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthDistributedRuntimeControlPlaneService } from '../src/services/ZavorthDistributedRuntimeControlPlaneService.js';
+import { ZavorthDistributedRuntimeControlPlaneService } from '../src/domain/infrastructure/application/ZavorthDistributedRuntimeControlPlaneService.js';
 
 function readFlag(argv: string[], names: string[]): string | null {
   for (let index = 0; index < argv.length; index += 1) {

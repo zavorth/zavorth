@@ -4,7 +4,7 @@ import {
 } from '../../../../../contracts/runtime/ZavorthResponseDecisionContract.js';
 import { applyAgentRunLlmRuntimeRouteReceipt } from './AgentRunLlmRouteReceipt.js';
 import { promoteIntelligenceFabricDraftWorkspaceWrites } from './AgentRunIntelligenceFabricDraftPromotion.js';
-import { getProductSurfaceRuntime } from '../../../../../services/ZavorthProductSurfaceRuntimeService.js';
+import { getProductSurfaceRuntime } from '../../../../surface/application/ZavorthProductSurfaceRuntimeService.js';
 
 
 

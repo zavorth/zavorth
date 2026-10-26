@@ -6,7 +6,7 @@ import { readRecord, readString } from '../../../../../../utils/metadataAccess.j
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
-} from '../../../../../../services/WorkflowRunService.js';
+} from '../../../../../execution/application/WorkflowRunService.js';
 import { TaskWorkflowRouteOutcomeService } from '../../../../../execution/infrastructure/context/TaskWorkflowRouteOutcomeService.js';
 
 import { TelegramTaskWorkflowWorkspaceContextBuilder } from './TelegramTaskWorkflowWorkspaceContextBuilder.js';

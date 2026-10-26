@@ -3,12 +3,12 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import { BaseTool } from './BaseTool.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
-import type { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentGatewayService } from '../../execution/application/ZavorthExternalAgentGatewayService.js';
 import { getSharedExternalAgentGateway } from '../../execution/application/ExternalAgentGatewayCompositionRoot.js';
 import type { ZavorthExternalAgentAdapterKind } from '../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
-import { WorkerMeshService } from '../../../services/WorkerMeshService.js';
-import { WorkerDelegationRouterService } from '../../../services/WorkerDelegationRouterService.js';
-import { SkillWorkerDiscoveryService } from '../../../services/SkillWorkerDiscoveryService.js';
+import { WorkerMeshService } from '../../../application/services/WorkerMeshService.js';
+import { WorkerDelegationRouterService } from '../../gateway/application/WorkerDelegationRouterService.js';
+import { SkillWorkerDiscoveryService } from '../application/SkillWorkerDiscoveryService.js';
 import { logger } from '../../../logger.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 

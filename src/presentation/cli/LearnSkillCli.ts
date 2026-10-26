@@ -6,7 +6,7 @@
  */
 
 import path from 'node:path';
-import { ZavorthLearnSkillService } from '../../services/ZavorthLearnSkillService.js';
+import { ZavorthLearnSkillService } from '../../domain/ecosystem/application/ZavorthLearnSkillService.js';
 import {
   AbsorbRiskReportService,
   redactSecretLikeText,

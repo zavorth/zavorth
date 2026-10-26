@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthMnemosMemoryUxService } from '../src/services/ZavorthMnemosMemoryUxService.js';
+import { ZavorthMnemosMemoryUxService } from '../src/domain/memory/application/ZavorthMnemosMemoryUxService.js';
 
 const json = process.argv.includes('--json');
 const telegram = process.argv.includes('--telegram');

@@ -1,5 +1,5 @@
 import type { EngineeringContextSnapshot, EngineeringIntent } from '../../src/contracts/core/EngineeringCoreContract.js';
-import { RequirementGapService } from '../../src/services/RequirementGapService.js';
+import { RequirementGapService } from '../../src/application/services/RequirementGapService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

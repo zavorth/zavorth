@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
-import { ZavorthGitConflictResolverService } from '../../src/services/ZavorthGitConflictResolverService.js';
+import { ZavorthGitConflictResolverService } from '../../src/application/services/ZavorthGitConflictResolverService.js';
 
 describe('ZavorthGitConflictResolverService', () => {
   let tempRepoDir = '';

@@ -1,4 +1,4 @@
-import { TenantRegistryService } from '../../src/services/TenantRegistryService';
+import { TenantRegistryService } from '../../src/application/services/TenantRegistryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

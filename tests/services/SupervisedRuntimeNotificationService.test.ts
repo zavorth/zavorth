@@ -4,7 +4,7 @@ import path from 'path';
 import {
   SupervisedRuntimeNotificationService,
   type PendingSupervisedRuntimeNotification,
-} from '../../src/services/SupervisedRuntimeNotificationService';
+} from '../../src/domain/execution/application/SupervisedRuntimeNotificationService.js';
 
 describe('SupervisedRuntimeNotificationService', () => {
   const tempDirs: string[] = [];

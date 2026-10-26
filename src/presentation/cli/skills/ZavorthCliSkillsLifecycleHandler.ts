@@ -15,7 +15,7 @@ import { SkillDependencyResolver } from '../../../domain/ecosystem/skills/market
 import { SkillUpdateChecker } from '../../../domain/ecosystem/skills/marketplace/SkillUpdateChecker.js';
 import { detectConflicts } from '../../../domain/ecosystem/skills/marketplace/SkillConflictDetector.js';
 import { asErrorLike } from '../../../utils/errorLike';
-import { SkillInstallPipelineService } from '../../../services/SkillInstallPipelineService.js';
+import { SkillInstallPipelineService } from '../../../domain/ecosystem/application/SkillInstallPipelineService.js';
 
 function cleanup(dir: string): void {
   try {

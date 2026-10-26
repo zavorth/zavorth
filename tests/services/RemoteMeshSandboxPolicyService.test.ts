@@ -1,5 +1,5 @@
 import { RemoteMeshSandboxContractService } from '../../src/domain/security/application/RemoteMeshSandboxContractService.js';
-import { RemoteMeshSandboxPolicyService } from '../../src/services/RemoteMeshSandboxPolicyService.js';
+import { RemoteMeshSandboxPolicyService } from '../../src/domain/governance/application/RemoteMeshSandboxPolicyService.js';
 
 describe('RemoteMeshSandboxPolicyService R2', () => {
   it('builds a policy-ready snapshot without remote execution or raw shell exposure', () => {

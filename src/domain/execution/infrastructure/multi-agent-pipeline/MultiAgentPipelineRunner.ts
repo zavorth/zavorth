@@ -1,8 +1,8 @@
 import type { Context } from 'grammy';
 import type { ExecutionResult } from '../../../../contracts/runtime/ExecutionContract.js';
 import type { Task } from '../../../../contracts/core/TaskContract.js';
-import type { SddAgentRole } from '../../../../services/SddFeatureWorkspaceService.js';
-import type { WorkflowRunSnapshot, WorkflowWorkspaceContext } from '../../../../services/WorkflowRunService.js';
+import type { SddAgentRole } from '../../../workspace/application/SddFeatureWorkspaceService.js';
+import type { WorkflowRunSnapshot, WorkflowWorkspaceContext } from '../../application/WorkflowRunService.js';
 import type {
   PipelineGateway,
   PipelineSddOrchestrator,

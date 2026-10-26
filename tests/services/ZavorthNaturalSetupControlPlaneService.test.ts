@@ -1,4 +1,4 @@
-import { ZavorthNaturalSetupControlPlaneService } from '../../src/services/ZavorthNaturalSetupControlPlaneService.js';
+import { ZavorthNaturalSetupControlPlaneService } from '../../src/domain/infrastructure/application/ZavorthNaturalSetupControlPlaneService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

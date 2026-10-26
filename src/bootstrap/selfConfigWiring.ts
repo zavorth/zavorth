@@ -23,10 +23,10 @@ import {
 } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleJournal.js';
 import { AutonomousSelfHealingCoordinator } from '../domain/governance/infrastructure/control-planes/AutonomousSelfHealingCoordinator.js';
 import { createDefaultCognitiveSelfHealingSynthesizer } from '../domain/governance/infrastructure/control-planes/LlmCognitiveSelfHealingSynthesizer.js';
-import { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../domain/workspace/application/ToolHookPipelineService.js';
 import { PrismTemplateRegistrationService } from '../domain/surface/application/services/PrismTemplateRegistrationService.js';
 import { EcosystemExtensionsSubsystem } from '../domain/governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
-import { ZavorthMemoryConsolidator } from '../services/ZavorthMemoryConsolidator.js';
+import { ZavorthMemoryConsolidator } from '../domain/memory/application/ZavorthMemoryConsolidator.js';
 import { SelfHealingMemoryBridge } from '../domain/governance/infrastructure/control-planes/SelfHealingMemoryBridge.js';
 import { BackgroundSubAgentSpawner } from '../domain/execution/infrastructure/agent/BackgroundSubAgentSpawner.js';
 

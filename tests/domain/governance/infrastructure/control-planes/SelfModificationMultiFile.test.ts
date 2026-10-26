@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { SelfModificationCommandService } from '../../../../../src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
-import { SafeModificationService } from '../../../../../src/services/SafeModificationService.js';
+import { SafeModificationService } from '../../../../../src/application/services/SafeModificationService.js';
 import { SelfModificationPathPolicyService } from '../../../../../src/domain/governance/infrastructure/self-modification/SelfModificationPathPolicyService';
 
 type AnyAsPartial = {

@@ -1,5 +1,5 @@
 import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor';
-import { RuntimeCompositionService } from '../../src/services/RuntimeCompositionService';
+import { RuntimeCompositionService } from '../../src/domain/infrastructure/application/RuntimeCompositionService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -2,7 +2,7 @@ import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.
 import type { Task } from '../../../../contracts/core/TaskContract.js';
 import { StateMachine } from '../../../../domain/execution/orchestrator/StateMachine.js';
 import type { SurfaceControllerContext, SurfaceTaskDispatcherLike } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
-import { RecentTaskResolver } from '../../../../services/RecentTaskResolver.js';
+import { RecentTaskResolver } from '../../../execution/application/RecentTaskResolver.js';
 
 import type { SharedSurfaceWorkflowGovernanceCommandPack } from './SharedSurfaceWorkflowGovernanceCommandPack.js';
 import { extractRecentTaskContextKeywords, normalizeNaturalTaskText } from './SharedSurfaceTaskNaturalLanguage.js';

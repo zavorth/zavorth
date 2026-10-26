@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { ZavorthNativeConvergenceService } from '../../src/services/ZavorthNativeConvergenceService';
+import { ZavorthNativeConvergenceService } from '../../src/domain/platform-ecosystem/application/ZavorthNativeConvergenceService.js';
 
 
 import {

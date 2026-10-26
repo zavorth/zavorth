@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthTemporalAutonomyDailyUseCertificationService } from '../src/services/ZavorthTemporalAutonomyDailyUseCertificationService.js';
+import { ZavorthTemporalAutonomyDailyUseCertificationService } from '../src/domain/governance/application/ZavorthTemporalAutonomyDailyUseCertificationService.js';
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));

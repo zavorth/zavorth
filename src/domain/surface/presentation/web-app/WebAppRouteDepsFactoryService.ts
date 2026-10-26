@@ -2,24 +2,24 @@ import * as http from 'http';
 import { createDefaultDesignExportRendererRegistry } from '../../../../domain/ecosystem/application/services/design-export/DefaultDesignExportRendererRegistry.js';
 import { DesignConnectorsService } from '../../../../domain/ecosystem/application/services/design-export/DesignConnectorsService.js';
 import { ZavorthEvalControlPlaneService } from '../../../governance/application/ZavorthEvalControlPlaneService.js';
-import { ZavorthEvalHistoryFileService } from '../../../../services/ZavorthEvalHistoryFileService.js';
-import { ZavorthTelemetryLedgerService } from '../../../../services/ZavorthTelemetryLedgerService.js';
+import { ZavorthEvalHistoryFileService } from '../../../workspace/application/ZavorthEvalHistoryFileService.js';
+import { ZavorthTelemetryLedgerService } from '../../../observability/application/ZavorthTelemetryLedgerService.js';
 import { ZavorthTrustPlaneActionService } from '../../../../domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js';
-import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
+import { ZavorthTrustPlaneService } from '../../../security/application/ZavorthTrustPlaneService.js';
 import { McpToolPolicy } from '../../../../domain/ecosystem/mcp/McpToolPolicy.js';
-import { McpToolPolicyFileService } from '../../../../services/McpToolPolicyFileService.js';
+import { McpToolPolicyFileService } from '../../../workspace/application/McpToolPolicyFileService.js';
 import { NaturalChannelSetupTurnService } from '../../../../domain/channels/application/setup-guidance/NaturalChannelSetupTurnService.js';
 import { SkillTrustPolicyService } from '../../../ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
-import type { GatewayControlSocketDeps } from '../../../../services/ZavorthGatewayControlSocketService.js';
-import type { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
+import type { GatewayControlSocketDeps } from '../../../gateway/application/ZavorthGatewayControlSocketService.js';
+import type { ZavorthGatewayRuntimeService } from '../../../gateway/application/ZavorthGatewayRuntimeService.js';
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { WebRealtimeService, WebRealtimeEvent } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
-import type { WebAppConversationService } from '../../../../services/WebAppConversationService.js';
+import type { WebAppConversationService } from '../../application/WebAppConversationService.js';
 import type { WebAppGatewayControlService } from './WebAppGatewayControlService.js';
-import type { WebAppNodeRouteDeps } from '../../../../services/WebAppNodeRouteService.js';
+import type { WebAppNodeRouteDeps } from '../../application/WebAppNodeRouteService.js';
 import type { WebAppRuntimeRouteDeps, WebAppRuntimeRouteService } from './WebAppRuntimeRouteService.js';
-import type { WebAppSurfaceRouteDeps } from '../../../../services/WebAppSurfaceRouteService.js';
+import type { WebAppSurfaceRouteDeps } from '../../application/WebAppSurfaceRouteService.js';
 import type {
   HubControlPlane,
   HubActions,
@@ -38,7 +38,7 @@ import type {
 import type { WebAppRuntimeContextBridge } from './WebAppRuntimeContextBridge.js';
 import type { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import { createInternalSurfaceCommandApi } from '../../../../api/internal/InternalSurfaceApiCompat.js';
-import type { SharedSurfaceCommandService } from '../../../../services/SharedSurfaceCommandService.js';
+import type { SharedSurfaceCommandService } from '../../../workspace/application/SharedSurfaceCommandService.js';
 
 type SharedSurfaceCommandServiceLike = Pick<SharedSurfaceCommandService, 'maybeHandle'>;
 import type { WebAppOperationsState, WebAppRuntimeServiceState } from './WebAppServiceState.js';

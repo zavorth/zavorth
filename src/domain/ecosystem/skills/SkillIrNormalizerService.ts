@@ -36,7 +36,7 @@ export class SkillIrNormalizerService {
     try {
       const { getSkillHotPathCache } =
         // eslint-disable-next-line @typescript-eslint/no-var-requires
-        require('../../../services/SkillHotPathCacheService.js') as typeof import('../../../services/SkillHotPathCacheService.js');
+        require('../application/SkillHotPathCacheService.js') as typeof import('../application/SkillHotPathCacheService.js');
       const cache = getSkillHotPathCache();
       if (cache.isEnabled() && !input.now) {
         const cached = cache.getOrNormalizeIr(skillDir, () => this.normalizeFromDirUncached(input));

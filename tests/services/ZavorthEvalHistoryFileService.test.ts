@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthEvalHistoryFileService } from '../../src/services/ZavorthEvalHistoryFileService.js';
+import { ZavorthEvalHistoryFileService } from '../../src/domain/workspace/application/ZavorthEvalHistoryFileService.js';
 
 describe('ZavorthEvalHistoryFileService', () => {
   it('captures eval windows and exposes trend deltas', () => {

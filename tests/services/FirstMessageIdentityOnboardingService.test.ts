@@ -5,7 +5,7 @@ import {
   FirstMessageIdentityOnboardingService,
   extractUserFacingText,
 } from '../../src/domain/workspace/onboarding/FirstMessageIdentityOnboardingService.js';
-import { FirstRunPersonalizationService } from '../../src/services/FirstRunPersonalizationService.js';
+import { FirstRunPersonalizationService } from '../../src/application/services/FirstRunPersonalizationService.js';
 
 function createPendingWorkspace(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-first-msg-id-'));

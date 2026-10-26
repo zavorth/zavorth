@@ -1,6 +1,6 @@
 import * as http from 'http';
 
-import { ZavorthExternalAgentOnboardingService } from '../../../../services/ZavorthExternalAgentOnboardingService.js';
+import { ZavorthExternalAgentOnboardingService } from '../../../execution/application/ZavorthExternalAgentOnboardingService.js';
 import { getSharedExternalAgentGateway } from '../../../execution/application/ExternalAgentGatewayCompositionRoot.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';

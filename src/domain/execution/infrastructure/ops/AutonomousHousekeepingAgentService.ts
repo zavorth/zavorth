@@ -1,6 +1,6 @@
 import { CanonicalExecutionPipelineService } from '../../../../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
-import { RuntimeArtifactMaintenanceService } from '../../../../services/RuntimeArtifactMaintenanceService.js';
-import { RuntimeLogMaintenanceService } from '../../../../services/RuntimeLogMaintenanceService.js';
+import { RuntimeArtifactMaintenanceService } from '../../../workspace/application/RuntimeArtifactMaintenanceService.js';
+import { RuntimeLogMaintenanceService } from '../../../infrastructure/application/RuntimeLogMaintenanceService.js';
 import { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import {

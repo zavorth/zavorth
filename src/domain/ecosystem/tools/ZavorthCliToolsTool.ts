@@ -14,9 +14,9 @@ function buildDefaultMeshTransport(): FederatedDiscoveryTransport | null {
   try {
     // Static require: the mesh graph loads only on this explicit path.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { NodeInvokeService } = require("../../../services/NodeInvokeService.js") as typeof import("../../../services/NodeInvokeService.js");
+    const { NodeInvokeService } = require("../../../application/services/NodeInvokeService.js") as typeof import("../../../application/services/NodeInvokeService.js");
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { NodeRegistryService } = require("../../../services/NodeRegistryService.js") as typeof import("../../../services/NodeRegistryService.js");
+    const { NodeRegistryService } = require("../../../application/services/NodeRegistryService.js") as typeof import("../../../application/services/NodeRegistryService.js");
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { MeshDiscoveryTransport } = require("../../../ai-gateway/shared/services/cli-runtime/cliDiscoveryFederation.js") as typeof import("../../../ai-gateway/shared/services/cli-runtime/cliDiscoveryFederation.js");
     return new MeshDiscoveryTransport({

@@ -1,4 +1,4 @@
-import { AutoRepairService } from '../../src/services/AutoRepairService';
+import { AutoRepairService } from '../../src/domain/governance/application/AutoRepairService.js';
 
 describe('AutoRepairService extractStructuredFailure parser', () => {
   it('returns null for empty or success stdout logs', () => {

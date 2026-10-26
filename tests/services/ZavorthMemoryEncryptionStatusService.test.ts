@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { SqliteVecMemoryBackend } from '../../src/domain/memory/infrastructure/persistence/SqliteVecMemoryBackend.js';
-import { ZavorthMemoryEncryptionStatusService } from '../../src/services/ZavorthMemoryEncryptionStatusService.js';
+import { ZavorthMemoryEncryptionStatusService } from '../../src/domain/memory/application/ZavorthMemoryEncryptionStatusService.js';
 
 describe('ZavorthMemoryEncryptionStatusService', () => {
   const now = () => new Date('2026-06-07T12:00:00.000Z');

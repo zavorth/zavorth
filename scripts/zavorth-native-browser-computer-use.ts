@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthNativeBrowserComputerUseService } from '../src/services/ZavorthNativeBrowserComputerUseService.js';
+import { ZavorthNativeBrowserComputerUseService } from '../src/domain/channels/application/ZavorthNativeBrowserComputerUseService.js';
 import type {
   ZavorthNativeBrowserComputerUseAction,
   ZavorthNativeBrowserComputerUseInput,

@@ -1,5 +1,5 @@
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { ZavorthMemoryEncryptionStatusService, type ZavorthMemoryEncryptionMode } from "../../../../../../services/ZavorthMemoryEncryptionStatusService";
+import { ZavorthMemoryEncryptionStatusService, type ZavorthMemoryEncryptionMode } from "../../../../../../domain/memory/application/ZavorthMemoryEncryptionStatusService.js";
 import { readJsonBody } from "../../experienceRouteSupport";
 
 export async function GET(request: Request) {

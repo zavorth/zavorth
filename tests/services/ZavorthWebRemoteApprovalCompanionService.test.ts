@@ -1,4 +1,4 @@
-﻿import { ZavorthWebRemoteApprovalCompanionService } from '../../src/services/ZavorthWebRemoteApprovalCompanionService';
+﻿import { ZavorthWebRemoteApprovalCompanionService } from '../../src/domain/channels/application/ZavorthWebRemoteApprovalCompanionService.js';
 
 describe('ZavorthWebRemoteApprovalCompanionService', () => {
   it('projects scoped approvals for Satellite without target execution authority', () => {

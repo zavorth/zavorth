@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ExperienceCoreService } from '../../src/domain/surface/experience/ExperienceCoreService.js';
-import { ZavorthRuntimeStateBusService } from '../../src/services/ZavorthRuntimeStateBusService.js';
+import { ZavorthRuntimeStateBusService } from '../../src/domain/infrastructure/application/ZavorthRuntimeStateBusService.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,

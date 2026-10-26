@@ -1,10 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthKnowledgeDistillerService } from '../../src/services/ZavorthKnowledgeDistillerService.js';
-import { ExternalAiRelayService } from '../../src/services/ExternalAiRelayService.js';
+import { ZavorthKnowledgeDistillerService } from '../../src/domain/memory/application/ZavorthKnowledgeDistillerService.js';
+import { ExternalAiRelayService } from '../../src/application/services/ExternalAiRelayService.js';
 
-jest.mock('../../src/services/ExternalAiRelayService.js');
+jest.mock('../../src/application/services/ExternalAiRelayService.js');
 
 describe('ZavorthKnowledgeDistillerService', () => {
   let tempDir = '';

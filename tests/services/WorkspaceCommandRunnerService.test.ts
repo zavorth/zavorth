@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { WorkspaceCommandRunnerService } from '../../src/services/WorkspaceCommandRunnerService';
+import { WorkspaceCommandRunnerService } from '../../src/domain/workspace/application/WorkspaceCommandRunnerService.js';
 
 describe('WorkspaceCommandRunnerService', () => {
   const runner = new WorkspaceCommandRunnerService();

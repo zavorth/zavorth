@@ -1,5 +1,5 @@
 import path from 'path';
-import { WorkspaceCommandRiskClassifier } from '../../src/services/WorkspaceCommandRiskClassifier';
+import { WorkspaceCommandRiskClassifier } from '../../src/domain/security/application/WorkspaceCommandRiskClassifier.js';
 
 describe('WorkspaceCommandRiskClassifier', () => {
   const classifier = new WorkspaceCommandRiskClassifier();

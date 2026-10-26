@@ -1,5 +1,5 @@
 import { PtyInputPolicyService } from '../../../../../src/domain/surface/infrastructure/terminal/PtyInputPolicyService';
-import { WorkspaceTaskMandateService } from '../../../../../src/services/WorkspaceTaskMandateService';
+import { WorkspaceTaskMandateService } from '../../../../../src/domain/execution/application/WorkspaceTaskMandateService.js';
 import { Database } from '../../../../../src/shared/infrastructure/storage/Database';
 
 describe('PtyInputPolicyService', () => {

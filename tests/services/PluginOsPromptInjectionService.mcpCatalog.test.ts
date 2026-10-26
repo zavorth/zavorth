@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { PluginOsPromptInjectionService } from '../../src/services/PluginOsPromptInjectionService.js';
-import { CapabilityDiscoveryService } from '../../src/services/CapabilityDiscoveryService.js';
+import { PluginOsPromptInjectionService } from '../../src/domain/ecosystem/application/PluginOsPromptInjectionService.js';
+import { CapabilityDiscoveryService } from '../../src/domain/ecosystem/application/CapabilityDiscoveryService.js';
 
 
 describe('PluginOsPromptInjectionService MCP catalog', () => {

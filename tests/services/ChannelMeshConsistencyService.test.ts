@@ -1,6 +1,6 @@
 import type { ChannelAdapterStatus, ChannelFeatureSet } from '../../src/contracts/channel/ChannelMeshContract.js';
 import { ChannelMeshConsistencyService } from '../../src/domain/channels/application/mesh/ChannelMeshConsistencyService.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
+import { PluginRegistryService } from '../../src/domain/ecosystem/application/PluginRegistryService.js';
 
 const features = (overrides: Partial<ChannelFeatureSet> = {}): ChannelFeatureSet => ({
   inbound: true,

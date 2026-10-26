@@ -5,7 +5,7 @@ import type { LogRepository } from '../shared/infrastructure/storage/LogReposito
 import { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import { McpCostEstimateRegistry } from '../domain/ecosystem/mcp/McpCostEstimateRegistry.js';
 import type { McpCostEstimateData } from '../domain/ecosystem/mcp/McpCostEstimateRegistry.js';
-import { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
+import { McpCapabilityControlPlaneService } from '../domain/ecosystem/application/McpCapabilityControlPlaneService.js';
 import { ZavorthMcpDoctorTool } from '../domain/ecosystem/tools/ZavorthMcpDoctorTool.js';
 import { ZavorthMcpMarketplaceTool } from '../domain/ecosystem/tools/ZavorthMcpMarketplaceTool.js';
 import { setPluginOsMcpRuntime } from '../domain/ecosystem/application/PluginOsMcpRuntimeAccess.js';

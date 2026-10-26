@@ -4,7 +4,7 @@ import { BaseTool } from '../BaseTool.js';
 import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { WorkspacePathGuard } from '../../mcp/workspace/WorkspacePathGuard.js';
 import { WorkspaceSessionGrantCache } from '../../../sessions/application/WorkspaceSessionGrantCache.js';
-import { WorkspaceCommandRiskClassifier } from '../../../../services/WorkspaceCommandRiskClassifier.js';
+import { WorkspaceCommandRiskClassifier } from '../../../security/application/WorkspaceCommandRiskClassifier.js';
 import { WorkspaceCommandApprovalService } from '../../../../domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService.js';
 import { logger } from '../../../../logger.js';
 
@@ -80,7 +80,7 @@ export class WorkspaceCommandProposeTool extends BaseTool {
       }
 
       // 3. Revalidate and load persistent trust if configured
-      const { TrustedWorkspaceService } = await import('../../../../services/TrustedWorkspaceService.js');
+      const { TrustedWorkspaceService } = await import('../../../security/application/TrustedWorkspaceService.js');
       const trustService = await TrustedWorkspaceService.getInstance();
       trustService.loadTrust(workspaceId, workspaceRoot);
 
@@ -88,7 +88,7 @@ export class WorkspaceCommandProposeTool extends BaseTool {
       let approved = false;
       let reason = 'Safe Mode active (requires manual approval)';
 
-      const { WorkspaceTaskMandateService } = await import('../../../../services/WorkspaceTaskMandateService.js');
+      const { WorkspaceTaskMandateService } = await import('../../../execution/application/WorkspaceTaskMandateService.js');
       const mandateService = WorkspaceTaskMandateService.getInstance();
       const activeMandate = mandateService.getActiveMandate(workspaceId);
 

@@ -1,4 +1,4 @@
-import { ZavorthControlVisualApprovalPackService } from '../src/services/ZavorthControlVisualApprovalPackService.js';
+import { ZavorthControlVisualApprovalPackService } from '../src/domain/security/application/ZavorthControlVisualApprovalPackService.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const prefix = `--${name}=`;

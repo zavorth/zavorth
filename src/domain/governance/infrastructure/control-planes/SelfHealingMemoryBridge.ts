@@ -3,7 +3,7 @@ import {
   getSystemLifecycleBus,
   type SystemLifecycleEventHandler,
 } from '../lifecycle/SystemLifecycleBus.js';
-import type { ZavorthMemoryConsolidator } from '../../../../services/ZavorthMemoryConsolidator.js';
+import type { ZavorthMemoryConsolidator } from '../../../memory/application/ZavorthMemoryConsolidator.js';
 import type { LearnedSelfHealingLesson } from './AutonomousSelfHealingCoordinator.js';
 import { logger } from '../../../../logger.js';
 

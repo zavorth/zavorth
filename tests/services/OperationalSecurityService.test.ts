@@ -1,6 +1,6 @@
 import path from 'path';
 import { config } from '../../src/config/index.js';
-import { OperationalSecurityService } from '../../src/services/OperationalSecurityService.js';
+import { OperationalSecurityService } from '../../src/domain/security/application/OperationalSecurityService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

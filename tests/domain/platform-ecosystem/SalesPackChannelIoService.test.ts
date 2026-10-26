@@ -1,6 +1,6 @@
 import {
   SalesPackChannelIoService,
-} from '../../../src/services/SalesPackChannelIoService.js';
+} from '../../../src/domain/channels/application/SalesPackChannelIoService.js';
 
 function deterministicIdFactory(): (prefix: string) => string {
   let next = 0;

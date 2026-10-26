@@ -1,7 +1,7 @@
 import {
   IntegrationShowcaseService,
   type IntegrationShowcaseServiceOptions,
-} from '../../src/services/IntegrationShowcaseService';
+} from '../../src/domain/ecosystem/application/IntegrationShowcaseService.js';
 import {
   INTEGRATION_SHOWCASE_ITEMS,
   INTEGRATION_SHOWCASE_REQUIRED_CORE_SCRIPTS,

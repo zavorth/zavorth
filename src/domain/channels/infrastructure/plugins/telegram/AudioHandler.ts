@@ -9,12 +9,12 @@ import { createVoiceTelemetryService } from '../../../../../contracts/runtime/Ch
 import type {
   AudioSynthesisOptions,
   MsEdgeTTSModule,
-} from '../../../../../services/AudioSynthesisService.js';
-import { AudioSynthesisService } from '../../../../../services/AudioSynthesisService.js';
+} from '../../../application/AudioSynthesisService.js';
+import { AudioSynthesisService } from '../../../application/AudioSynthesisService.js';
 import { logEchoTrace } from './ToolRuntimeTrace.js';
 
-import { AudioTranscriptionService } from '../../../../../services/AudioTranscriptionService.js';
-import type { AudioTranscriptionResult as SharedAudioTranscriptionResult } from '../../../../../services/AudioTranscriptionService.js';
+import { AudioTranscriptionService } from '../../../application/AudioTranscriptionService.js';
+import type { AudioTranscriptionResult as SharedAudioTranscriptionResult } from '../../../application/AudioTranscriptionService.js';
 
 export interface TranscriptionOptions {
   language?: string;

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthGovernedSubagentService } from '../src/services/ZavorthGovernedSubagentService.js';
+import { ZavorthGovernedSubagentService } from '../src/domain/execution/application/ZavorthGovernedSubagentService.js';
 
 type Args = {
   json: boolean;

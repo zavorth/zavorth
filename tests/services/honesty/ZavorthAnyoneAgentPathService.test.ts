@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthAnyoneAgentPathService } from '../../../src/services/ZavorthAnyoneAgentPathService.js';
-import { ZavorthAutonomousLearningWriteService } from '../../../src/services/ZavorthAutonomousLearningWriteService.js';
+import { ZavorthAnyoneAgentPathService } from '../../../src/domain/execution/application/ZavorthAnyoneAgentPathService.js';
+import { ZavorthAutonomousLearningWriteService } from '../../../src/domain/governance/application/ZavorthAutonomousLearningWriteService.js';
 
 describe('ZavorthAnyoneAgentPathService', () => {
   let tempDir: string;

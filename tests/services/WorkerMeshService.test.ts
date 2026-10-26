@@ -4,8 +4,8 @@ import path from 'node:path';
 import {
   ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION,
 } from '../../src/contracts/skill/ZavorthSkillWorkerMeshContract.js';
-import { WorkerMeshService } from '../../src/services/WorkerMeshService.js';
-import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
+import { WorkerMeshService } from '../../src/application/services/WorkerMeshService.js';
+import { ZavorthExternalAgentGatewayService } from '../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
 import { AgentManagerTool } from '../../src/domain/ecosystem/tools/AgentManagerTool.js';
 
 describe('W4 WorkerMeshService', () => {

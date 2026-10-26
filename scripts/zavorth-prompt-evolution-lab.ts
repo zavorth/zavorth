@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { PromptEvolutionLabService } from '../src/services/PromptEvolutionLabService.js';
+import { PromptEvolutionLabService } from '../src/application/services/PromptEvolutionLabService.js';
 
 const args = process.argv.slice(2);
 const service = new PromptEvolutionLabService();

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { IntegrationInstallerService } from '../../src/services/IntegrationInstallerService';
+import { IntegrationInstallerService } from '../../src/domain/ecosystem/application/IntegrationInstallerService.js';
 
 describe('IntegrationInstallerService', () => {
   function createService() {

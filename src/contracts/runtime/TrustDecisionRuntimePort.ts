@@ -8,7 +8,7 @@
  * the factories take the concrete constructor signatures via typeof import.
  */
 
-export type { CapabilityLifecycleService } from '../../services/CapabilityLifecycleService.js';
+export type { CapabilityLifecycleService } from '../../domain/ecosystem/application/CapabilityLifecycleService.js';
 export type { PermissionService, PermissionMetadataValue } from '../../../src/domain/security/application/services/PermissionService.js';
 export type { ApprovalDecisionCacheService } from '../../domain/governance/infrastructure/approvals/ApprovalDecisionCacheService.js';
 export type { RuntimeProfileService } from '../../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
@@ -21,14 +21,14 @@ export class TrustDecisionRuntimePortUnavailableError extends Error {
   }
 }
 
-type CapabilityLifecycleModule = typeof import('../../services/CapabilityLifecycleService.js');
+type CapabilityLifecycleModule = typeof import('../../domain/ecosystem/application/CapabilityLifecycleService.js');
 
 /** Creates the capability lifecycle service used by the trust decision engine. */
 export function createCapabilityLifecycleService(
   ...args: ConstructorParameters<CapabilityLifecycleModule['CapabilityLifecycleService']>
 ): InstanceType<CapabilityLifecycleModule['CapabilityLifecycleService']> {
   const module = lazyRequire(
-    '../../services/CapabilityLifecycleService.js',
+    '../../domain/ecosystem/application/CapabilityLifecycleService.js',
     'CapabilityLifecycleService',
   ) as CapabilityLifecycleModule;
   return new module.CapabilityLifecycleService(...args);

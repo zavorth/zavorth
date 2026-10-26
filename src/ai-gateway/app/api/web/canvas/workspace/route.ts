@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { CanvasWorkspaceService } from "../../../../../../services/CanvasWorkspaceService.js";
-import { ZavorthSandboxActionService } from "../../../../../../services/ZavorthSandboxActionService.js";
-import { SandboxExecutionService } from "../../../../../../services/SandboxExecutionService.js";
-import { getRuntimeEngineApiState } from "../../../../../../services/RuntimeEngineApiStateService.js";
+import { CanvasWorkspaceService } from "../../../../../../domain/workspace/application/CanvasWorkspaceService.js";
+import { ZavorthSandboxActionService } from "../../../../../../domain/security/application/ZavorthSandboxActionService.js";
+import { SandboxExecutionService } from "../../../../../../domain/execution/application/SandboxExecutionService.js";
+import { getRuntimeEngineApiState } from "../../../../../../domain/gateway/application/RuntimeEngineApiStateService.js";
 import { DesignCritiqueService } from "../../../../../../domain/surface/design/DesignCritiqueService.js";
 import { DesignDirectEditService } from "../../../../../../domain/surface/design/DesignDirectEditService.js";
 import {

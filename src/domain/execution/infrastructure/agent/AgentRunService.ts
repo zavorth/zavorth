@@ -83,7 +83,7 @@ import type {
   TrustSliderPolicyDecision,
 } from '../../../../shared/runtime/uni/UniversalIntentContracts.js';
 import type { SelfModificationPreviewResult } from '../../../../domain/governance/infrastructure/self-modification/SelfModificationCommandTypes.js';
-import type { WatchModeRunSnapshot } from '../../../../services/ComputerUseWatchModeService.js';
+import type { WatchModeRunSnapshot } from '../../../../application/services/ComputerUseWatchModeService.js';
 import type { SelfModificationActionOperation, SelfModificationActionRequest, WatchModeVisualRequest } from './flows/AgentRunSpecializedFlowUtils.js';
 import type { ExecutionEscalationDecision } from './ExecutionEscalationPolicy.js';
 import type { DynamicHierarchyLaunchResult } from '../DynamicHierarchySwarmService.js';
@@ -102,8 +102,8 @@ import {
   ZavorthLlmBrainService,
 } from '../../../providers/application/services/ZavorthLlmBrainService.js';
 import type { ZavorthLlmBrainSnapshot } from '../../../../contracts/runtime/ZavorthLlmBrainContract.js';
-import type { ZavorthNativeAutonomySpineService } from '../../../../services/ZavorthNativeAutonomySpineService.js';
-import { SkillPromotionGate } from '../../../../services/SkillPromotionGate.js';
+import type { ZavorthNativeAutonomySpineService } from '../../../platform-ecosystem/application/ZavorthNativeAutonomySpineService.js';
+import { SkillPromotionGate } from '../../../ecosystem/application/SkillPromotionGate.js';
 import { CapabilityAutopilotService } from './CapabilityAutopilotService.js';
 import { AgentTeamCompilerService } from './AgentTeamCompilerService.js';
 import { CrossChannelContinuityService } from './CrossChannelContinuityService.js';
@@ -476,7 +476,7 @@ export class AgentRunService {
       || (() => {
         try {
           // eslint-disable-next-line @typescript-eslint/no-var-requires
-          const { ZavorthNativeAutonomySpineService } = require('../../../../services/ZavorthNativeAutonomySpineService.js');
+          const { ZavorthNativeAutonomySpineService } = require('../../../platform-ecosystem/application/ZavorthNativeAutonomySpineService.js');
           return new ZavorthNativeAutonomySpineService({ projectRoot: process.cwd() });
         } catch (err) {
           logger.debug(`ZavorthNativeAutonomySpineService initialization skipped: ${asErrorLike(err).message}`);

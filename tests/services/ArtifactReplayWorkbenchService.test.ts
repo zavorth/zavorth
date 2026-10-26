@@ -1,4 +1,4 @@
-import { ArtifactReplayWorkbenchService } from '../../src/services/ArtifactReplayWorkbenchService';
+import { ArtifactReplayWorkbenchService } from '../../src/domain/workspace/application/ArtifactReplayWorkbenchService.js';
 import { buildRuntimeShellHtml } from '../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml';
 
 type AnyAsPartial = {

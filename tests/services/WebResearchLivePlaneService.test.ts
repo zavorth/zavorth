@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SearchQueryService } from '../../src/services/SearchQueryService.js';
+import { SearchQueryService } from '../../src/domain/ecosystem/application/SearchQueryService.js';
 
 import {
   BrowserCaptureWebExtractLiveAdapter,
@@ -10,8 +10,8 @@ import {
   SearchProviderLiveAdapter,
 } from '../../src/adapters/web/WebResearchLiveAdapters.js';
 
-import { WebExtractService } from '../../src/services/WebExtractService.js';
-import { WebResearchLivePlaneService } from '../../src/services/WebResearchLivePlaneService.js';
+import { WebExtractService } from '../../src/application/services/WebExtractService.js';
+import { WebResearchLivePlaneService } from '../../src/domain/ecosystem/application/WebResearchLivePlaneService.js';
 
 const jsonResponse = (payload: Record<string, unknown>, init: { status?: number } = {}) =>
   new Response(JSON.stringify(payload), {

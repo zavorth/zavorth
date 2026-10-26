@@ -1,7 +1,7 @@
 import {
   ZavorthProductizationProtectedRuntimeService,
   type ZavorthProductizationProtectedRuntimeView,
-} from '../src/services/ZavorthProductizationProtectedRuntimeService.js';
+} from '../src/domain/infrastructure/application/ZavorthProductizationProtectedRuntimeService.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const prefix = `--${name}=`;

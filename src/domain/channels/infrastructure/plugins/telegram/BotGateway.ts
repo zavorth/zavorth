@@ -6,8 +6,8 @@ import type { PermissionService } from '../../../../../../src/domain/security/ap
 import type { PermissionRequest } from '../../../../../contracts/core/PermissionRequest.js';
 import type { IMessageContext, SurfacePolicyContext } from '../../../../../contracts/core/IMessageBroker.js';
 import type { LiveChannelBroadcastGatewayContract } from '../../../../../contracts/core/PlatformContract.js';
-import type { ChannelIngressGateways } from '../../../../../services/ZavorthControlService.js';
-import type { RuntimeCompositionService } from '../../../../../services/RuntimeCompositionService.js';
+import type { ChannelIngressGateways } from '../../../../../application/services/ZavorthControlService.js';
+import type { RuntimeCompositionService } from '../../../../infrastructure/application/RuntimeCompositionService.js';
 import type { BroadcastCapableGateway } from '../../../../../domain/channels/application/services/ZavorthChannelActionService.js';
 import type { TelegramPermissionController } from './controllers/TelegramPermissionController.js';
 import type { TelegramEchoApprovalController } from './controllers/TelegramToolRuntimeApprovalController.js';
@@ -18,10 +18,10 @@ import type { SurfaceTaskDispatchService } from '../../../../../domain/execution
 import type { SurfaceDecisionSpine } from '../../../../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import type { ChannelCommandParser } from '../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import type { TelegramTaskOrchestrationController } from './controllers/TelegramTaskOrchestrationController.js';
-import type { HostIdentityService } from '../../../../../services/HostIdentityService.js';
+import type { HostIdentityService } from '../../../../../application/services/HostIdentityService.js';
 import type { SurfaceCommandBoundary } from '../../../../../api/internal/InternalSurfaceApiCompat.js';
 import type { BotGatewaySupport } from './bot-gateway/BotGatewaySupport.js';
-import type { OutputStageService } from '../../../../../services/OutputStageService.js';
+import type { OutputStageService } from '../../../../surface/application/OutputStageService.js';
 import { BotGatewayState } from './bot-gateway/BotGatewayState.js';
 import { initializeBotGateway, type BotGatewayRuntimeOptions } from './bot-gateway/BotGatewayBootstrap.js';
 import type { NaturalConversationIngressMetadata } from './bot-gateway/support/BotGatewayMessageProcessing.js';

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ZavorthSubagentRuntimeService } from '../../../../src/domain/execution/agents/ZavorthSubagentRuntimeService.ts.js';
-import { ZavorthLiveSubagentExecutionService } from '../../../../src/services/ZavorthLiveSubagentExecutionService.js';
+import { ZavorthLiveSubagentExecutionService } from '../../../../src/domain/execution/application/ZavorthLiveSubagentExecutionService.js';
 import { SubagentStepLedger } from '../../../../src/domain/governance/policy/subagentStepLedger.js';
 
 type AnyAsPartial = {

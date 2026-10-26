@@ -1,4 +1,4 @@
-import { ZavorthProductHardeningService } from '../src/services/ZavorthProductHardeningService.js';
+import { ZavorthProductHardeningService } from '../src/application/services/ZavorthProductHardeningService.js';
 
 const json = process.argv.includes('--json');
 const strict = process.argv.includes('--strict') || process.argv.includes('--require-pass');

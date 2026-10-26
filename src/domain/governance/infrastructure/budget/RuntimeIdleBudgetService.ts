@@ -10,8 +10,8 @@ import {
   type RuntimeIdleBudgetSnapshot,
 } from '../../../../contracts/runtime/RuntimeIdleBudgetContract.js';
 import type { DesktopResourceSnapshot } from '../../../../contracts/external/DesktopResourceContract.js';
-import { DesktopResourcePlaneService } from '../../../../services/DesktopResourcePlaneService.js';
-import { DeterministicQaMatrixService } from '../../../../services/DeterministicQaMatrixService.js';
+import { DesktopResourcePlaneService } from '../../../platform-ecosystem/application/DesktopResourcePlaneService.js';
+import { DeterministicQaMatrixService } from '../../../../application/services/DeterministicQaMatrixService.js';
 import { logger } from '../../../../logger.js';
 
 type PackageLike = {

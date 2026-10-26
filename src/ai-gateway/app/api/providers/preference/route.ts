@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       "../../../../../services/ZavorthProviderPreferencePersistenceService.js"
     );
     const { resolveUserSelectionBundle } = await import(
-      '../../../../../services/UserSelectionResolver.js'
+      '../../../../../domain/ecosystem/application/UserSelectionResolver.js'
     );
     const { listUserSelectionProviders, listUserSelectionChannels } = await import(
       '../../../../../domain/ecosystem/selection/UserSelectionCatalog.js'
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
         writeProviderPreference,
         writeChannelPreference,
         resolveUserSelectionBundle,
-      } = await import('../../../../../services/UserSelectionResolver.js');
+      } = await import('../../../../../domain/ecosystem/application/UserSelectionResolver.js');
       const savedProvider = writeProviderPreference({
         providerId: normalizedProviderId,
         modelId: typeof modelId === "string" ? modelId : null,
@@ -153,7 +153,7 @@ export async function POST(request: NextRequest) {
       && typeof channelId === 'string'
       && channelId.trim()
     ) {
-      const { writeChannelPreference } = await import('../../../../../services/UserSelectionResolver.js');
+      const { writeChannelPreference } = await import('../../../../../domain/ecosystem/application/UserSelectionResolver.js');
       writeChannelPreference(channelId);
     }
 

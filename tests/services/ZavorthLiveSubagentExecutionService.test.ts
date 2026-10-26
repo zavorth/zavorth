@@ -1,4 +1,4 @@
-﻿import { ZavorthLiveSubagentExecutionService } from '../../src/services/ZavorthLiveSubagentExecutionService.js';
+﻿import { ZavorthLiveSubagentExecutionService } from '../../src/domain/execution/application/ZavorthLiveSubagentExecutionService.js';
 import type { ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 type AnyAsPartial = {

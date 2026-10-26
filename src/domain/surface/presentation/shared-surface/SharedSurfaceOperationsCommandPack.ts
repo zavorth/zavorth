@@ -1,10 +1,10 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type { ZavorthAutomationActionService } from '../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationActionService.js';
 import type { ZavorthAutomationControlPlaneService } from '../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js';
-import type { ZavorthHubActionService } from '../../../../services/ZavorthHubActionService.js';
-import type { ZavorthHubControlPlaneService } from '../../../../services/ZavorthHubControlPlaneService.js';
+import type { ZavorthHubActionService } from '../../../../application/services/ZavorthHubActionService.js';
+import type { ZavorthHubControlPlaneService } from '../../../../application/services/ZavorthHubControlPlaneService.js';
 import type { ZavorthTrustPlaneActionService } from '../../../../domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js';
-import type { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
+import type { ZavorthTrustPlaneService } from '../../../security/application/ZavorthTrustPlaneService.js';
 import { tSurface } from '../../../../i18n/surface.js';
 import { tService } from '../../../../i18n/services.js';
 import {

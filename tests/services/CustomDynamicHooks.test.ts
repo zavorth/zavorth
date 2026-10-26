@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { ToolHookPipelineService } from '../../src/services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../../src/domain/workspace/application/ToolHookPipelineService.js';
 import { EcosystemExtensionsSubsystem } from '../../src/domain/governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
 
 describe('Custom Dynamic Hooks (#28+) Architecture Suite', () => {

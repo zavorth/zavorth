@@ -3,7 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { PublishComparisonService, type PublishSnapshotDescriptor } from '../src/services/PublishComparisonService.js';
+import { PublishComparisonService, type PublishSnapshotDescriptor } from '../src/application/services/PublishComparisonService.js';
 
 type PublishHistoryEntry = {
   publishedAt?: string;

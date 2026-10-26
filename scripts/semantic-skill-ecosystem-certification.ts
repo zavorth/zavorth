@@ -1,4 +1,4 @@
-import { ZavorthSemanticSkillEcosystemCertificationService } from '../src/services/ZavorthSemanticSkillEcosystemCertificationService.js';
+import { ZavorthSemanticSkillEcosystemCertificationService } from '../src/domain/ecosystem/application/ZavorthSemanticSkillEcosystemCertificationService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

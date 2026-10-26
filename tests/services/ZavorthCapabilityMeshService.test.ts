@@ -3,7 +3,7 @@ import type { ZavorthExternalAgentGatewayRegistrySnapshot } from '../../src/cont
 import {
   ZAVORTH_CAPABILITY_MESH_CONTRACT_VERSION,
 } from '../../src/contracts/capability/ZavorthCapabilityMeshContract.js';
-import { ZavorthCapabilityMeshService } from '../../src/services/ZavorthCapabilityMeshService.js';
+import { ZavorthCapabilityMeshService } from '../../src/domain/ecosystem/application/ZavorthCapabilityMeshService.js';
 
 
 describe('ZavorthCapabilityMeshService', () => {

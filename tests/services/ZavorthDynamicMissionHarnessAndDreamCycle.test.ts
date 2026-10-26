@@ -1,7 +1,7 @@
 ﻿import { MnemosDreamCycleService } from '../../src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.js';
-import { ZavorthDepthModeService } from '../../src/services/ZavorthDepthModeService.js';
-import { ZavorthDynamicMissionHarnessService } from '../../src/services/ZavorthDynamicMissionHarnessService.js';
-import { WorkflowRunService } from '../../src/services/WorkflowRunService.js';
+import { ZavorthDepthModeService } from '../../src/application/services/ZavorthDepthModeService.js';
+import { ZavorthDynamicMissionHarnessService } from '../../src/domain/execution/application/ZavorthDynamicMissionHarnessService.js';
+import { WorkflowRunService } from '../../src/domain/execution/application/WorkflowRunService.js';
 
 describe('Zavorth dynamic mission harness and Mnemos dream cycle', () => {
   const now = () => new Date('2026-06-05T12:00:00.000Z');

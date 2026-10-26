@@ -1,4 +1,4 @@
-import { ZavorthCliExperienceCertificationService } from '../src/services/ZavorthCliExperienceCertificationService.js';
+import { ZavorthCliExperienceCertificationService } from '../src/application/services/ZavorthCliExperienceCertificationService.js';
 
 const args = process.argv.slice(2);
 const service = new ZavorthCliExperienceCertificationService();

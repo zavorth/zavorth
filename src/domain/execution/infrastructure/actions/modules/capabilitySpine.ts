@@ -11,12 +11,12 @@ import type {
   ZavorthActionResult,
   ZavorthActionSchema,
 } from '../ZavorthActionContracts.js';
-import { ZavorthHiddenCapabilitySpineService } from '../../../../../services/ZavorthHiddenCapabilitySpineService.js';
+import { ZavorthHiddenCapabilitySpineService } from '../../../../ecosystem/application/ZavorthHiddenCapabilitySpineService.js';
 
 import { UniversalSkillExpansionService } from '../../../../ecosystem/application/services/UniversalSkillExpansionService.js';
-import { ZavorthExternalAgentGatewayService } from '../../../../../services/ZavorthExternalAgentGatewayService.js';
-import { UniversalCapabilityFabricService } from '../../../../../services/UniversalCapabilitySubsystemService.js';
-import { UniversalWorkspaceImportService } from '../../../../../services/UniversalWorkspaceImportService.js';
+import { ZavorthExternalAgentGatewayService } from '../../../application/ZavorthExternalAgentGatewayService.js';
+import { UniversalCapabilityFabricService } from '../../../../ecosystem/application/UniversalCapabilitySubsystemService.js';
+import { UniversalWorkspaceImportService } from '../../../../workspace/application/UniversalWorkspaceImportService.js';
 import type { CapabilityFabricKind } from '../../../../../contracts/capability/UniversalCapabilityFabricContract.js';const SURFACE: ZavorthActionDefinition['surface'] = ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'];
 const TEST_REFS = [
   'tests/services/ZavorthHiddenCapabilitySpineService.test.ts',

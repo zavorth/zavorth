@@ -1,10 +1,10 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import type { SafeModificationService } from '../../../../services/SafeModificationService.js';
-import type { SelfModificationService } from '../../../../services/SelfModificationService.js';
-import type { SelfmodImpactAnalyzer } from '../../../../services/SelfmodImpactAnalyzer.js';
-import type { SelfmodPatternMemory } from '../../../../services/SelfmodPatternMemory.js';
+import type { SafeModificationService } from '../../../../application/services/SafeModificationService.js';
+import type { SelfModificationService } from '../../../../application/services/SelfModificationService.js';
+import type { SelfmodImpactAnalyzer } from '../../../../application/services/SelfmodImpactAnalyzer.js';
+import type { SelfmodPatternMemory } from '../../../memory/application/SelfmodPatternMemory.js';
 import { logger } from '../../../../logger.js';
 import { tService } from '../../../../i18n/services.js';
 import type {

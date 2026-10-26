@@ -23,7 +23,7 @@ import {
 } from '../src/presentation/cli/ZavorthProviderLiveValidationService.ts.js';
 import {
   FirstRunWorkspaceBootstrapProfileService,
-} from '../src/services/FirstRunWorkspaceBootstrapProfileService.js';
+} from '../src/domain/workspace/application/FirstRunWorkspaceBootstrapProfileService.js';
 import { buildZavorthSetupStudioDryRunScreen } from '../src/presentation/cli/setup-studio/ZavorthSetupStudioFlow.js';
 import type {
   ZavorthFirstRunBootstrapAnswers,

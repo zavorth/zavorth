@@ -1,11 +1,11 @@
-import type { CapabilityAutopilotPreflightSnapshot } from '../../src/services/CapabilityAutopilotPreflightEntrypointService';
-import { CapabilityAutopilotPreflightActionHandlerService } from '../../src/services/CapabilityAutopilotPreflightActionHandlerService';
-import { CapabilityAutopilotPreflightSurfaceService } from '../../src/services/CapabilityAutopilotPreflightSurfaceService';
-import type { CapabilityPreflightSurfaceAction } from '../../src/services/CapabilityAutopilotPreflightSurfaceService';
+import type { CapabilityAutopilotPreflightSnapshot } from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightEntrypointService.js';
+import { CapabilityAutopilotPreflightActionHandlerService } from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightActionHandlerService.js';
+import { CapabilityAutopilotPreflightSurfaceService } from '../../src/domain/surface/application/CapabilityAutopilotPreflightSurfaceService.js';
+import type { CapabilityPreflightSurfaceAction } from '../../src/domain/surface/application/CapabilityAutopilotPreflightSurfaceService.js';
 import type {
   CapabilityPreflightHintKind,
   CapabilityPreflightHintResult,
-} from '../../src/services/CapabilityAutopilotPreflightHintService';
+} from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightHintService.js';
 import type {
   CapabilityMemoryOutcome,
   CapabilityReadinessSnapshot,

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthSmartCommandSurfaceService } from '../src/services/ZavorthSmartCommandSurfaceService.js';
+import { ZavorthSmartCommandSurfaceService } from '../src/domain/surface/application/ZavorthSmartCommandSurfaceService.js';
 
 type CliOptions = {
   json: boolean;

@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { NodeCapabilityReapprovalService } from '../../../../../src/domain/governance/infrastructure/approvals/NodeCapabilityReapprovalService';
-import { NodeRegistryService } from '../../../../../src/services/NodeRegistryService.js';
+import { NodeRegistryService } from '../../../../../src/application/services/NodeRegistryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -2,7 +2,7 @@ import {
   validateSatelliteEnvelope,
   type SatelliteEnvelope,
 } from '../../src/contracts/external/WebRemoteContract.ts.js';
-import { WebRemoteTransportService as SatelliteTransportService } from '../../src/services/WebRemoteTransportService.js';
+import { WebRemoteTransportService as SatelliteTransportService } from '../../src/application/services/WebRemoteTransportService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

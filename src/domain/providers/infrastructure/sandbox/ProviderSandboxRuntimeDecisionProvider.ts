@@ -10,8 +10,8 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ZavorthSandboxLifecycleManager } from '../../../../services/ZavorthSandboxLifecycleManager.js';
-import { ZavorthSandboxControlPlaneService } from '../../../../services/ZavorthSandboxControlPlaneService.js';
+import { ZavorthSandboxLifecycleManager } from '../../../infrastructure/application/ZavorthSandboxLifecycleManager.js';
+import { ZavorthSandboxControlPlaneService } from '../../../security/application/ZavorthSandboxControlPlaneService.js';
 import { getUnifiedApprovalHarness } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { GrantVaultSqliteStore } from '../../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { logger } from '../../../../logger.js';

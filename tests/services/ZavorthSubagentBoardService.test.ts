@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ZavorthSubagentBoardService } from '../../src/services/ZavorthSubagentBoardService.js';
+import { ZavorthSubagentBoardService } from '../../src/domain/execution/application/ZavorthSubagentBoardService.js';
 
 describe('ZavorthSubagentBoardService', () => {
   let root: string;

@@ -9,17 +9,17 @@ import { sanitizeTrustPlaneText } from '../../../../../contracts/security/TrustP
 
 import { isNaturalFirstLlmReplyRun } from '../NaturalFirstLlmFallbackService.js';
 import { planProviderNativeTools } from '../../../../../../src/domain/providers/infrastructure/llm/ProviderNativeToolPlanner.js';
-import { ZavorthAgentMaturityService } from '../../../../../services/ZavorthAgentMaturityService.js';
-import { ZavorthEffortGovernanceService } from '../../../../../services/ZavorthEffortGovernanceService.js';
+import { ZavorthAgentMaturityService } from '../../../application/ZavorthAgentMaturityService.js';
+import { ZavorthEffortGovernanceService } from '../../../../governance/application/ZavorthEffortGovernanceService.js';
 import {
   applyCostEffortRouteToLlmOptions,
   classifyAgentRunCostEffortRoute,
 } from '../AgentRunCostEffortRouting.js';
 import { SessionModelRouteService } from '../../../../sessions/application/SessionModelRouteService.js';
-import { softInjectPluginOsPrompt } from '../../../../../services/PluginOsPromptInjectionService.js';
+import { softInjectPluginOsPrompt } from '../../../../ecosystem/application/PluginOsPromptInjectionService.js';
 import { formatCredentialReadinessBlock } from '../../../application/AgentHarnessCredentialHints.js';
-import { formatAgentToolModelGuidance } from '../../../../../services/AgentToolModelGuidance.js';
-import { getProductSurfaceRuntime } from '../../../../../services/ZavorthProductSurfaceRuntimeService.js';
+import { formatAgentToolModelGuidance } from '../../../application/AgentToolModelGuidance.js';
+import { getProductSurfaceRuntime } from '../../../../surface/application/ZavorthProductSurfaceRuntimeService.js';
 import { ZavorthUniversalToolCallingAdapterService } from '../../../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
 import { ModelToolCallingCapabilityTracker } from '../../../../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
 import { resolveSurfaceCapabilityContext } from '../../../../channels/application/capabilities/SurfaceCapabilityGate';

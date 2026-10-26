@@ -1,5 +1,5 @@
 import type { ZavorthControlProviderCockpitProjection } from '../../src/domain/ecosystem/application/contracts/ZavorthControlProviderDashboardContract.js';
-import { ZavorthControlVisualApprovalPackService } from '../../src/services/ZavorthControlVisualApprovalPackService.js';
+import { ZavorthControlVisualApprovalPackService } from '../../src/domain/security/application/ZavorthControlVisualApprovalPackService.js';
 
 describe('ZavorthControlVisualApprovalPackService', () => {
   it('builds an owner-gated visual proposal without mutating the zavorthControl', async () => {

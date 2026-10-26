@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-import { requireAutopilotCapabilityId } from '../src/services/CapabilityAutopilotSelection.js';
+import { requireAutopilotCapabilityId } from '../src/domain/ecosystem/application/CapabilityAutopilotSelection.js';
 import type {
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,
 } from '../src/contracts/capability/CapabilityAutopilotContract.ts.js';
-import { CapabilityAutopilotPreflightEntrypointService } from '../src/services/CapabilityAutopilotPreflightEntrypointService.js';
+import { CapabilityAutopilotPreflightEntrypointService } from '../src/domain/ecosystem/application/CapabilityAutopilotPreflightEntrypointService.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

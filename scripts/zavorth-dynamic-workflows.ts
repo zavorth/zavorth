@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ZavorthDynamicWorkflowService } from '../src/services/ZavorthDynamicWorkflowService.js';
+import { ZavorthDynamicWorkflowService } from '../src/domain/execution/application/ZavorthDynamicWorkflowService.js';
 
 const args = process.argv.slice(2);
 

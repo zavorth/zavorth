@@ -1,4 +1,4 @@
-import { IntegrationHubService } from '../../src/services/IntegrationHubService.js';
+import { IntegrationHubService } from '../../src/domain/ecosystem/application/IntegrationHubService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

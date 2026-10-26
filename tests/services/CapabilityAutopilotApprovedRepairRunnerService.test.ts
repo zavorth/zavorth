@@ -1,4 +1,4 @@
-import { CapabilityAutopilotApprovedRepairRunnerService } from '../../src/services/CapabilityAutopilotApprovedRepairRunnerService';
+import { CapabilityAutopilotApprovedRepairRunnerService } from '../../src/domain/ecosystem/application/CapabilityAutopilotApprovedRepairRunnerService.js';
 import type {
   CapabilityRepairPlan,
   CapabilityRepairStep,

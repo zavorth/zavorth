@@ -1,4 +1,4 @@
-import type { OperationsCockpitService } from '../../../../services/OperationsDashboardService.js';
+import type { OperationsCockpitService } from '../../../surface/application/OperationsDashboardService.js';
 
 type OperationsCockpitSnapshot = Awaited<ReturnType<OperationsCockpitService['readSnapshot']>>;
 

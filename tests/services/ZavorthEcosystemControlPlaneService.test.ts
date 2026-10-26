@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthEcosystemControlPlaneService } from '../../src/services/ZavorthEcosystemControlPlaneService.js';
+import { ZavorthEcosystemControlPlaneService } from '../../src/domain/ecosystem/application/ZavorthEcosystemControlPlaneService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

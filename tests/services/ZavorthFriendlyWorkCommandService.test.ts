@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ZavorthFriendlyWorkCommandService } from '../../src/services/ZavorthFriendlyWorkCommandService.js';
+import { ZavorthFriendlyWorkCommandService } from '../../src/application/services/ZavorthFriendlyWorkCommandService.js';
 
 describe('ZavorthFriendlyWorkCommandService', () => {
   let root: string;

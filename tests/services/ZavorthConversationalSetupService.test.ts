@@ -3,8 +3,8 @@ import os from 'os';
 import path from 'path';
 import { describe, expect, it, jest } from '@jest/globals';
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { FirstRunPersonalizationService } from '../../src/services/FirstRunPersonalizationService.js';
-import { ZavorthConversationalSetupService } from '../../src/services/ZavorthConversationalSetupService.js';
+import { FirstRunPersonalizationService } from '../../src/application/services/FirstRunPersonalizationService.js';
+import { ZavorthConversationalSetupService } from '../../src/domain/infrastructure/application/ZavorthConversationalSetupService.js';
 import { ConversationalSetupStateStore } from '../../src/domain/workspace/onboarding/ConversationalSetupStateStore.js';
 
 function makeService(projectRoot?: string): ZavorthConversationalSetupService {

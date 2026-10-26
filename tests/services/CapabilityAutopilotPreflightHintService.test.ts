@@ -1,5 +1,5 @@
 import { CapabilityAutopilotMemoryReplayService } from '../../src/domain/memory/application/CapabilityAutopilotMemoryReplayService.js';
-import { CapabilityAutopilotPreflightHintService } from '../../src/services/CapabilityAutopilotPreflightHintService';
+import { CapabilityAutopilotPreflightHintService } from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightHintService.js';
 import type {
   CapabilityReadinessSnapshot,
   CapabilityReceipt,

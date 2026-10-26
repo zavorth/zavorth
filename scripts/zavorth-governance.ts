@@ -1,4 +1,4 @@
-import { ZavorthGovernanceControlPlaneService } from '../src/services/ZavorthGovernanceControlPlaneService.js';
+import { ZavorthGovernanceControlPlaneService } from '../src/domain/governance/application/ZavorthGovernanceControlPlaneService.js';
 
 function readFlag(name: string): string | null {
   const argv = process.argv.slice(2);

@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
 import { Task } from '../../../../../../contracts/core/TaskContract.js';
-import { ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
+import { ZavorthBridgeControlService } from '../../../../../../application/services/ZavorthBridgeControlService.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';

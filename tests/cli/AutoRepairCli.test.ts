@@ -2,7 +2,7 @@ import { parseAutoRepairCliFlags, runAutoRepairCli } from '../../src/presentatio
 import { logger } from '../../src/logger';
 const runMock = jest.fn();
 
-jest.mock('../../src/services/AutoRepairService', () => {
+jest.mock('../../src/domain/governance/application/AutoRepairService.js', () => {
   return {
     AutoRepairService: jest.fn().mockImplementation(() => ({
       run: runMock,

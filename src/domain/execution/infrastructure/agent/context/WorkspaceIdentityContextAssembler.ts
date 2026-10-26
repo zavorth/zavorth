@@ -2,10 +2,10 @@ import {
   ContextResolverService,
   type ContextResolverLayer,
   type ContextResolverSnapshot,
-} from '../../../../../services/ContextResolverService.js';
+} from '../../../../../application/services/ContextResolverService.js';
 import {
   FirstRunWorkspaceBootstrapProfileService,
-} from '../../../../../services/FirstRunWorkspaceBootstrapProfileService.js';
+} from '../../../../workspace/application/FirstRunWorkspaceBootstrapProfileService.js';
 
 import type {
   ZavorthWorkspaceIdentityProfileSnapshot,

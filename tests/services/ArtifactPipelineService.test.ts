@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ArtifactPipelineService } from '../../src/services/ArtifactPipelineService';
+import { ArtifactPipelineService } from '../../src/domain/workspace/application/ArtifactPipelineService.js';
 
 describe('ArtifactPipelineService', () => {
   it('normalizes local and remote artifacts into a stable manifest', () => {

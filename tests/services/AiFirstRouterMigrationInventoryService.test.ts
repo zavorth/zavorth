@@ -1,4 +1,4 @@
-import { AiFirstRouterMigrationInventoryService } from '../../src/services/AiFirstRouterMigrationInventoryService.js';
+import { AiFirstRouterMigrationInventoryService } from '../../src/domain/workspace/application/AiFirstRouterMigrationInventoryService.js';
 
 describe('AiFirstRouterMigrationInventoryService', () => {
   it('inventories router surfaces without changing runtime behavior', () => {

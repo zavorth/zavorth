@@ -3,7 +3,7 @@
  * Free text is not handled here; the agent gateway owns natural language.
  */
 
-import { ZavorthPresentationAdapterService, type UniversalResponse } from '../../../../services/ZavorthPresentationAdapterService.js';
+import { ZavorthPresentationAdapterService, type UniversalResponse } from '../../../surface/application/ZavorthPresentationAdapterService.js';
 import { ZavorthChannelCapabilitiesService } from '../../application/capabilities/ZavorthChannelCapabilitiesService.js';
 import { getChannelPairingService } from '../security/ZavorthChannelPairingService.js';
 import { ZavorthUserLocalePreferenceService } from '../../../../i18n/localization/ZavorthUserLocalePreferenceService.js';

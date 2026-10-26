@@ -1,4 +1,4 @@
-import { ZavorthCapabilityAbsorptionService } from '../src/services/ZavorthCapabilityAbsorptionService.js';
+import { ZavorthCapabilityAbsorptionService } from '../src/domain/ecosystem/application/ZavorthCapabilityAbsorptionService.js';
 
 async function main() {
   const asJson = process.argv.includes('--json');

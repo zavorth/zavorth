@@ -1,10 +1,10 @@
 import { config } from '../../../../shared/config/index.js';
-import type { ZavorthGovernanceControlPlaneSnapshot } from '../../../../services/ZavorthGovernanceControlPlaneService.js';
-import { ZavorthGovernanceControlPlaneService } from '../../../../services/ZavorthGovernanceControlPlaneService.js';
-import type { ZavorthTenantGovernanceEntry, ZavorthTenantGovernanceSnapshot } from '../../../../services/ZavorthTenantGovernanceService.js';
-import { ZavorthTenantGovernanceService } from '../../../../services/ZavorthTenantGovernanceService.js';
-import type { ZavorthTrustPlaneSnapshot } from '../../../../services/ZavorthTrustPlaneService.js';
-import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
+import type { ZavorthGovernanceControlPlaneSnapshot } from '../../application/ZavorthGovernanceControlPlaneService.js';
+import { ZavorthGovernanceControlPlaneService } from '../../application/ZavorthGovernanceControlPlaneService.js';
+import type { ZavorthTenantGovernanceEntry, ZavorthTenantGovernanceSnapshot } from '../../application/ZavorthTenantGovernanceService.js';
+import { ZavorthTenantGovernanceService } from '../../application/ZavorthTenantGovernanceService.js';
+import type { ZavorthTrustPlaneSnapshot } from '../../../security/application/ZavorthTrustPlaneService.js';
+import { ZavorthTrustPlaneService } from '../../../security/application/ZavorthTrustPlaneService.js';
 import {
   buildOverviewCard,
   buildOverviewNarrative,

@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
-import { ZavorthBridgePublicTunnelService } from '../../src/services/ZavorthBridgePublicTunnelService.js';
+import { ZavorthBridgePublicTunnelService } from '../../src/application/services/ZavorthBridgePublicTunnelService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

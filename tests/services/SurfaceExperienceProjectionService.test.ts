@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { ProfileManifestService } from '../../src/domain/workspace/application/ProfileManifestService.js';
-import { SurfaceExperienceProjectionService } from '../../src/services/SurfaceExperienceProjectionService';
+import { SurfaceExperienceProjectionService } from '../../src/domain/surface/application/SurfaceExperienceProjectionService.js';
 
 
 describe('SurfaceExperienceProjectionService', () => {

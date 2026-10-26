@@ -11,7 +11,7 @@
  * - A negotiation with zero reachable transports fails without registering.
  */
 
-import { ZavorthExternalAgentGatewayService } from '../../services/ZavorthExternalAgentGatewayService.js';
+import { ZavorthExternalAgentGatewayService } from '../../domain/execution/application/ZavorthExternalAgentGatewayService.js';
 import type { ZavorthExternalAgentGatewayReceipt } from '../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { TransportNegotiationService } from './TransportNegotiationService.js';
 import { TransportProbeService } from './TransportProbeService.js';

@@ -4,14 +4,14 @@ import os from 'node:os';
 import {
   getSharedExternalAgentDiscoveryComposition,
   resetSharedExternalAgentDiscoveryCompositionForTests,
-} from '../../src/services/ExternalAgentDiscoveryCompositionRoot.js';
-import type { ExternalAgentDiscoveryCompositionRootRuntime } from '../../src/services/ExternalAgentDiscoveryCompositionRoot.js';
+} from '../../src/domain/execution/application/ExternalAgentDiscoveryCompositionRoot.js';
+import type { ExternalAgentDiscoveryCompositionRootRuntime } from '../../src/domain/execution/application/ExternalAgentDiscoveryCompositionRoot.js';
 import {
   getSharedComposedCapabilitySearchAdapter,
   resetSharedComposedCapabilitySearchAdapterForTests,
 } from '../../src/domain/ecosystem/infrastructure/retrieval/SharedComposedCapabilitySearchAdapter.js';
-import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
-import type { GatewayCompositionPort } from '../../src/services/ExternalAgentDiscoveryCompositionRoot.js';
+import { ZavorthExternalAgentGatewayService } from '../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import type { GatewayCompositionPort } from '../../src/domain/execution/application/ExternalAgentDiscoveryCompositionRoot.js';
 import { buildCandidateDiscoveryBatch } from '../../src/domain/external-agents/discovery/CandidateDiscoveryBatch.js';
 import type { DiscoveryTriageChat } from '../../src/infrastructure/discovery/BatchDiscoveryTriageService.js';
 import type { ISemanticEnrichmentPort } from '../../src/domain/ecosystem/domain/contracts/ISemanticEnrichmentPort.js';

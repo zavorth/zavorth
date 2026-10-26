@@ -43,7 +43,7 @@ export async function runAcp(rawArgs: string[] = []): Promise<number> {
       .trim()
       .toLowerCase();
     const channelArgs = ['status', 'list', 'inspect'].includes(channelAction) ? nextArgs.slice(1) : nextArgs;
-    const { AcpGenericChannelAdapterService } = await import('../../services/AcpGenericChannelAdapterService.js');
+    const { AcpGenericChannelAdapterService } = await import('../../domain/channels/application/AcpGenericChannelAdapterService.js');
     const service = new AcpGenericChannelAdapterService();
     if (channelAction === 'status' || channelAction === 'list' || channelAction === 'inspect') {
       const snapshot = service.buildSnapshot();
@@ -74,7 +74,7 @@ export async function runAcp(rawArgs: string[] = []): Promise<number> {
 
   if (action === 'session' || action === 'run') {
     const nextArgs = rawArgs.slice(1);
-    const { AcpLiveSessionService } = await import('../../services/AcpLiveSessionService.js');
+    const { AcpLiveSessionService } = await import('../../domain/sessions/application/AcpLiveSessionService.js');
     const service = new AcpLiveSessionService();
     const receipt = await service.run({
       prompt: readFlexibleStringFlag(nextArgs, 'prompt') || nextArgs.find((arg) => !arg.startsWith('--')) || 'ping',
@@ -151,7 +151,7 @@ export function buildAcpGenericChannelFrame(rawArgs: string[]): Record<string, u
 }
 
 export async function runRuntimeGuidedFixes(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthRuntimeGuidedFixesService } = await import('../../services/ZavorthRuntimeGuidedFixesService.js');
+  const { ZavorthRuntimeGuidedFixesService } = await import('../../domain/infrastructure/application/ZavorthRuntimeGuidedFixesService.js');
   const { ZavorthRuntimeReadinessService } = await import('../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js');
   const readiness = await new ZavorthRuntimeReadinessService().buildSnapshot({
     userId: readFlexibleStringFlag(rawArgs, 'user-id') || 'local-user',

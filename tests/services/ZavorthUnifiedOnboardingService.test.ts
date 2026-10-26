@@ -1,7 +1,7 @@
 import { buildDefaultZavorthGuidedMissionTemplates } from '../../src/contracts/release/ZavorthFirstRunProductJourneyContract.js';
 import { buildZavorthProductModeContract } from '../../src/contracts/release/ZavorthProductModeContract.js';
-import { ZavorthUnifiedOnboardingService } from '../../src/services/ZavorthUnifiedOnboardingService.js';
-import type { ZavorthProductizationProtectedRuntimeSnapshot } from '../../src/services/ZavorthProductizationProtectedRuntimeService.js';
+import { ZavorthUnifiedOnboardingService } from '../../src/domain/workspace/application/ZavorthUnifiedOnboardingService.js';
+import type { ZavorthProductizationProtectedRuntimeSnapshot } from '../../src/domain/infrastructure/application/ZavorthProductizationProtectedRuntimeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

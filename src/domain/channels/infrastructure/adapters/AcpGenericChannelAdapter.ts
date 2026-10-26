@@ -2,7 +2,7 @@ import type { GatewayChannelAdapter } from '../gateway/GatewayChannelAdapter';
 import type { GatewayEventBus } from '../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import {
   AcpGenericChannelAdapterService,
-} from '../../../../services/AcpGenericChannelAdapterService.js';
+} from '../../application/AcpGenericChannelAdapterService.js';
 import type {
   AcpGenericChannelAdapterReceipt,
 } from '../../../../contracts/core/AcpGenericChannelAdapterContract.js';

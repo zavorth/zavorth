@@ -3,7 +3,7 @@ import { getSharedComposedCapabilitySearchAdapter } from '../../../../ecosystem/
 import { AgentRunToolResolver, MAX_EXPOSED_NATIVE_TOOLS } from './AgentRunToolResolver.js';
 import { AgentRunSpeculativeExecutor } from './AgentRunSpeculativeExecutor.js';
 import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { ContextCompactionService } from '../../../../../services/ContextCompactionService.js';
+import { ContextCompactionService } from '../../../../../application/services/ContextCompactionService.js';
 import type { LlmRunOptions, LlmRuntimeResult } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { UniversalAgentEvent, UniversalAgentRun, UniversalAgentRequest } from '../UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentLlmRuntime } from './AgentRunLlmRuntimeExecutor.js';
@@ -32,7 +32,7 @@ import {
   syncSpeculativeAutonomyToCanvas,
   type CanvasSpeculativeAutonomySyncService,
   type CanvasSpeculativeAutonomySyncSnapshot,
-} from '../../../../../services/CanvasRuntimeSyncService.js';
+} from '../../../../surface/application/CanvasRuntimeSyncService.js';
 import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { buildStructuredToolFailurePlan } from './StructuredToolFailurePlan.js';
 import {
@@ -63,7 +63,7 @@ import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../domain
 import {
   applyDynamicSchemaOverrides,
   isToolAvailable,
-} from '../../../../../services/ToolAvailabilityService.js';
+} from '../../../../../application/services/ToolAvailabilityService.js';
 import { filterToolsByPolicy } from '../../../../governance/infrastructure/policy/ToolPolicyPipeline.js';
 import { withLlmAbortSource } from './LlmAbortSource.js';
 import { matchesIntentTools, resolveIntentToolNames } from '../../../../../shared/runtime/agent/tools/IntentDrivenExposure.js';
@@ -1038,10 +1038,10 @@ export class AgentRunNativeToolLoopService {
         toolName: m.toolName || null,
         toolCallId: m.toolCallId || null,
         toolCalls: m.toolCalls || null,
-      })) as import('../../../../../services/ContextCompactionService.js').ContextCompactionMessage[];
+      })) as import('../../../../../application/services/ContextCompactionService.js').ContextCompactionMessage[];
 
     const applyCompactionMessages = (
-      compacted: import('../../../../../services/ContextCompactionService.js').ContextCompactionMessage[],
+      compacted: import('../../../../../application/services/ContextCompactionService.js').ContextCompactionMessage[],
     ) => {
       const originalsByToolCallId = new Map<string, ChatMessage>();
       for (const original of messages) {

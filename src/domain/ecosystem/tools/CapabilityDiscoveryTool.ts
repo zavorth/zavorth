@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import { CapabilityDiscoveryService } from '../../../services/CapabilityDiscoveryService.js';
+import { CapabilityDiscoveryService } from '../application/CapabilityDiscoveryService.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 export class CapabilityDiscoveryTool extends BaseTool {

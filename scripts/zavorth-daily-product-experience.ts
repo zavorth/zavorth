@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ZavorthDailyProductExperienceService } from '../src/services/ZavorthDailyProductExperienceService.js';
+import { ZavorthDailyProductExperienceService } from '../src/application/services/ZavorthDailyProductExperienceService.js';
 
 const args = process.argv.slice(2);
 

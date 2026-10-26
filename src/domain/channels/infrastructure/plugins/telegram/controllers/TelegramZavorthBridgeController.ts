@@ -2,7 +2,7 @@ import { Context, InlineKeyboard, type Api } from 'grammy';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
-import { ZavorthBridgeControlAction, ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
+import { ZavorthBridgeControlAction, ZavorthBridgeControlService } from '../../../../../../application/services/ZavorthBridgeControlService.js';
 import {
   ZavorthBridgePromptCompletionResult,
   ZavorthBridgePromptService,
@@ -12,7 +12,7 @@ import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution
 import { TelegramZavorthBridgeControlService } from './TelegramZavorthBridgeControlService.js';
 
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
-import { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
+import { CapabilityLifecycleService } from '../../../../../ecosystem/application/CapabilityLifecycleService.js';
 import {
   AgentBridgeManagerLike,
   ZavorthBridgeCompanionBridgeLike,

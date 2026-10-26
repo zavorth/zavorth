@@ -1,5 +1,5 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
-import type { IntegrationHubService } from '../../../../services/IntegrationHubService.js';
+import type { IntegrationHubService } from '../../../ecosystem/application/IntegrationHubService.js';
 
 type SharedSurfaceIntegrationHubCommandPackDeps = {
   integrationHubService: Pick<

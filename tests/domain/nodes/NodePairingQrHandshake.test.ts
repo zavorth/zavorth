@@ -6,7 +6,7 @@ import {
   createCompanionSurfaceDescriptor,
 } from '../../../src/domain/nodes/pairing/NodePairingManager.js';
 import { ChannelGatewayRegistry } from '../../../src/domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
-import { NodePairingService } from '../../../src/services/NodePairingService.js';
+import { NodePairingService } from '../../../src/application/services/NodePairingService.js';
 
 describe('16.3.1 Companion Device Pairing QR & Handshake Protocol', () => {
   const tempDirs: string[] = [];

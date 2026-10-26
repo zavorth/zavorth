@@ -2,8 +2,8 @@ import crypto from 'crypto';
 import {
   ZavorthPlatformCatalogSourceService,
   type ZavorthPlatformCatalogEntry,
-} from '../../../../services/ZavorthPlatformCatalogSourceService.js';
-import { PluginStateService } from '../../../../services/PluginStateService.js';
+} from '../../../ecosystem/application/ZavorthPlatformCatalogSourceService.js';
+import { PluginStateService } from '../../../ecosystem/application/PluginStateService.js';
 
 import {
   decideSecurityPolicy,

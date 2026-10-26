@@ -167,7 +167,7 @@ void runSimpleCommandPlan(simpleCommandPlan)
 
     if (isTTY) {
       try {
-        const { ZavorthSelfHealingUxService } = await import('./services/ZavorthSelfHealingUxService.js');
+        const { ZavorthSelfHealingUxService } = await import('./application/services/ZavorthSelfHealingUxService.js');
         const { formatZavorthSelfHealingProjection } = await import('./cli/ZavorthCliSelfHealingRenderer.js');
         const projection = new ZavorthSelfHealingUxService().buildProjection({
           attempted: `Run ${args.join(' ') || 'zavorth'}`,

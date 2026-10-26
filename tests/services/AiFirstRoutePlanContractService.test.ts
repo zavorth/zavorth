@@ -1,5 +1,5 @@
 import { AI_FIRST_ROUTE_PLAN_CONTRACT_VERSION } from '../../src/contracts/core/AiFirstRoutePlanContract.js';
-import { AiFirstRoutePlanContractService } from '../../src/services/AiFirstRoutePlanContractService.js';
+import { AiFirstRoutePlanContractService } from '../../src/domain/gateway/application/AiFirstRoutePlanContractService.js';
 
 function createService(): AiFirstRoutePlanContractService {
   let counter = 0;

@@ -3,7 +3,7 @@ import path from 'path';
 import {
   UniversalSkillRealSourceOnboardingService,
   type UniversalSkillRealSourceOnboardingInput,
-} from '../src/services/UniversalSkillRealSourceOnboardingService.js';
+} from '../src/domain/workspace/application/UniversalSkillRealSourceOnboardingService.js';
 import type {
   ZavorthUniversalSkillExpansionPresetId,
   ZavorthUniversalSkillExpansionSourceInput,

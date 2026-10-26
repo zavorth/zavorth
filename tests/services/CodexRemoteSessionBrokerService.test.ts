@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { CodexRemoteSessionStoreService } from '../../src/services/CodexRemoteSessionStoreService';
-import { CodexRemoteSessionBrokerService } from '../../src/services/CodexRemoteSessionBrokerService';
+import { CodexRemoteSessionStoreService } from '../../src/domain/sessions/application/CodexRemoteSessionStoreService.js';
+import { CodexRemoteSessionBrokerService } from '../../src/domain/sessions/application/CodexRemoteSessionBrokerService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

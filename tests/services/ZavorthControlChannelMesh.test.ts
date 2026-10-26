@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
-import { ZavorthControlService } from '../../src/services/ZavorthControlService';
+import { ZavorthControlService } from '../../src/application/services/ZavorthControlService.js';
 import { createTestLogRepo, fetchZavorthControlJson } from '../helpers/zavorthControlWebTestUtils.js';
 
 type AnyAsPartial = {

@@ -1,7 +1,7 @@
 import {
   ZavorthAgentReviewService,
   type ZavorthAgentReviewRequest,
-} from '../../src/services/ZavorthAgentReviewService';
+} from '../../src/domain/execution/application/ZavorthAgentReviewService.js';
 import type { GovernedReviewGitHubCommandRunner } from '../../src/runtime/review';
 
 function createRunner(files: Record<string, string> = {}): jest.MockedFunction<GovernedReviewGitHubCommandRunner> {

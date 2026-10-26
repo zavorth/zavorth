@@ -1,5 +1,5 @@
 import { config } from '../../src/config/index.js';
-import { DashboardService } from '../../src/services/DashboardService';
+import { DashboardService } from '../../src/domain/surface/application/DashboardService.js';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
 type AnyAsPartial = {

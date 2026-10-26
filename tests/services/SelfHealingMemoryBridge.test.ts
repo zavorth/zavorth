@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthMemoryConsolidator } from '../../src/services/ZavorthMemoryConsolidator.js';
-import { ToolHookPipelineService } from '../../src/services/ToolHookPipelineService.js';
+import { ZavorthMemoryConsolidator } from '../../src/domain/memory/application/ZavorthMemoryConsolidator.js';
+import { ToolHookPipelineService } from '../../src/domain/workspace/application/ToolHookPipelineService.js';
 import { SystemLifecycleBus } from '../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import { SelfHealingMemoryBridge } from '../../src/domain/governance/infrastructure/control-planes/SelfHealingMemoryBridge.js';
 

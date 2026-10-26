@@ -4,7 +4,7 @@ import path from 'path';
 import { Readable } from 'stream';
 
 import { config } from '../../src/config/index';
-import { AudioSynthesisService, type MsEdgeTTSModule } from '../../src/services/AudioSynthesisService';
+import { AudioSynthesisService, type MsEdgeTTSModule } from '../../src/domain/channels/application/AudioSynthesisService.js';
 import { CapabilityUnavailableError } from '../../src/domain/ecosystem/application/OptionalCapabilityGuard.js';
 import { TtsBackendRegistry } from '../../src/adapters/speech/tts/TtsBackendRegistry';
 import type { ISpeechSynthesisAdapter } from '../../src/adapters/speech/tts/SpeechSynthesisContract';

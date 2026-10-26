@@ -5,7 +5,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
-import type { SessionContinuumService } from '../../../services/SessionContinuumService.js';
+import type { SessionContinuumService } from '../../sessions/application/SessionContinuumService.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 interface SearchResult {

@@ -1,6 +1,6 @@
 import { config } from '../../src/config/index.js';
-import { ZavorthControlAuthService } from '../../src/services/ZavorthControlAuthService.js';
-import { WebAppSecurityService } from '../../src/services/WebAppSecurityService.js';
+import { ZavorthControlAuthService } from '../../src/domain/security/application/ZavorthControlAuthService.js';
+import { WebAppSecurityService } from '../../src/domain/security/application/WebAppSecurityService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

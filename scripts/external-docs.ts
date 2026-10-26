@@ -3,7 +3,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { ExternalDocsContractService } from '../src/services/ExternalDocsContractService.js';
+import { ExternalDocsContractService } from '../src/application/services/ExternalDocsContractService.js';
 import {
   EXTERNAL_DOCS_SCREENSHOTS,
   type ExternalDocsScreenshotSpec,

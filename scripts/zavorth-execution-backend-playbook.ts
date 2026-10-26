@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ExecutionBackendPlaybookService } from '../src/services/ExecutionBackendPlaybookService.js';
+import { ExecutionBackendPlaybookService } from '../src/domain/execution/application/ExecutionBackendPlaybookService.js';
 
 const args = process.argv.slice(2);
 const service = new ExecutionBackendPlaybookService();

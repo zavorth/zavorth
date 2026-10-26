@@ -1,4 +1,4 @@
-import { CapabilityAutopilotFallbackResumeRunService } from '../../src/services/CapabilityAutopilotFallbackResumeRunService';
+import { CapabilityAutopilotFallbackResumeRunService } from '../../src/domain/sessions/application/CapabilityAutopilotFallbackResumeRunService.js';
 import type {
   CapabilityFallbackOption,
   CapabilityReceipt,
@@ -9,8 +9,8 @@ import type {
 import type { ExecutionResult } from '../../src/contracts/runtime/ExecutionContract';
 import type { GatewayDecision } from '../../src/domain/execution/infrastructure/gateway/ExecutionGateway';
 import type { CapabilityFallbackSelectionResult } from '../../src/domain/ecosystem/application/CapabilityAutopilotFallbackSelectionService.js';
-import type { CapabilityFallbackHandoffResult } from '../../src/services/CapabilityAutopilotFallbackHandoffService';
-import type { CapabilityAutopilotValidationResumeResult } from '../../src/services/CapabilityAutopilotValidationResumeService';
+import type { CapabilityFallbackHandoffResult } from '../../src/domain/ecosystem/application/CapabilityAutopilotFallbackHandoffService.js';
+import type { CapabilityAutopilotValidationResumeResult } from '../../src/domain/sessions/application/CapabilityAutopilotValidationResumeService.js';
 
 const FIXED_NOW = new Date('2026-04-26T00:30:00.000Z');
 

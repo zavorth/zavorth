@@ -1,4 +1,4 @@
-import { ZavorthDocumentationRepoFinalService } from '../src/services/ZavorthDocumentationRepoFinalService.js';
+import { ZavorthDocumentationRepoFinalService } from '../src/domain/workspace/application/ZavorthDocumentationRepoFinalService.js';
 
 function main() {
   const asJson = process.argv.includes('--json');

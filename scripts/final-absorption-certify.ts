@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { FinalAbsorptionCertificationService } from '../src/services/FinalAbsorptionCertificationService.js';
+import { FinalAbsorptionCertificationService } from '../src/application/services/FinalAbsorptionCertificationService.js';
 
 const asJson = process.argv.includes('--json');
 const requireCertified = process.argv.includes('--require-certified');

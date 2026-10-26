@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events';
-import { GatewayUpstreamSyncService } from '../../src/services/GatewayUpstreamSyncService';
+import { GatewayUpstreamSyncService } from '../../src/domain/gateway/application/GatewayUpstreamSyncService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

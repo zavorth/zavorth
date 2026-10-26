@@ -1,5 +1,5 @@
-import { ZavorthProductExcellenceService } from '../../../services/ZavorthProductExcellenceService.js';
-import { ZavorthNativeCapabilityCertificationService } from '../../../services/ZavorthNativeCapabilityCertificationService.js';
+import { ZavorthProductExcellenceService } from '../../../application/services/ZavorthProductExcellenceService.js';
+import { ZavorthNativeCapabilityCertificationService } from '../../../domain/ecosystem/application/ZavorthNativeCapabilityCertificationService.js';
 import { ZavorthOperationalReadinessService } from '../../../domain/governance/infrastructure/health/ZavorthOperationalReadinessService.js';
 import { firstArg, readFlag } from '../ZavorthCliSharedHelpers.js';
 

@@ -1,11 +1,11 @@
 import { Context } from 'grammy';
-import { SddOrchestratorService } from '../../../../../../src/services/SddOrchestratorService.js';
+import { SddOrchestratorService } from '../../../../execution/application/SddOrchestratorService.js';
 import {
   WorkflowRunService,
   type WorkflowRunCreateOptions,
   type WorkflowKind,
   type WorkflowWorkspaceContext,
-} from '../../../../../../src/services/WorkflowRunService.js';
+} from '../../../../execution/application/WorkflowRunService.js';
 import { createMultiAgentExecutionGateway } from '../../../../../../src/domain/execution/infrastructure/multi-agent-pipeline/MultiAgentPipelineGateway.js';
 import { MultiAgentWorkflowPlannerService } from '../../../../../../src/domain/execution/infrastructure/multi-agent-pipeline/MultiAgentWorkflowPlannerService.js';
 

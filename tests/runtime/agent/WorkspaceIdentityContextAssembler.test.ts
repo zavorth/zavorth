@@ -2,7 +2,7 @@ import {
   CanonicalSessionContextAssembler,
   WorkspaceIdentityContextAssembler,
 } from '../../../src/runtime/agent/index.js';
-import type { ContextResolverSnapshot } from '../../../src/services/ContextResolverService.js';
+import type { ContextResolverSnapshot } from '../../../src/application/services/ContextResolverService.js';
 
 function createResolverSnapshot(overrides: Partial<ContextResolverSnapshot> = {}): ContextResolverSnapshot {
   return {

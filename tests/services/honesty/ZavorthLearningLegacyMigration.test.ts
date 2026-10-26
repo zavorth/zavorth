@@ -4,10 +4,10 @@ import path from 'node:path';
 import {
   migrateLegacyLearningPreferencesToKnownUsers,
   readLegacyHostLearningPreferences,
-} from '../../../src/services/ZavorthLearningLegacyMigration.js';
-import { getProductSurfaceRuntime } from '../../../src/services/ZavorthProductSurfaceRuntimeService.js';
-import { ZavorthLearningRuntimeHubService } from '../../../src/services/ZavorthLearningRuntimeHubService.js';
-import { setLearningRuntimeMode } from '../../../src/services/ZavorthLearningRuntimePolicy.js';
+} from '../../../src/domain/workspace/application/ZavorthLearningLegacyMigration.js';
+import { getProductSurfaceRuntime } from '../../../src/domain/surface/application/ZavorthProductSurfaceRuntimeService.js';
+import { ZavorthLearningRuntimeHubService } from '../../../src/domain/infrastructure/application/ZavorthLearningRuntimeHubService.js';
+import { setLearningRuntimeMode } from '../../../src/domain/governance/application/ZavorthLearningRuntimePolicy.js';
 
 jest.mock('../../../src/config/index.js', () => ({
   config: {

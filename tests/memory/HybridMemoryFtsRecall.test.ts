@@ -1,4 +1,4 @@
-import { HybridMemoryService } from '../../src/services/HybridMemoryService.js';
+import { HybridMemoryService } from '../../src/domain/memory/application/HybridMemoryService.js';
 import { SqliteFtsMemoryBackend } from '../../src/domain/memory/infrastructure/persistence/SqliteFtsMemoryAdapter.js';
 
 describe('HybridMemoryService FTS lexical recall', () => {

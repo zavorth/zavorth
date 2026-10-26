@@ -12,7 +12,7 @@
  * the after_turn hook in the finally block.
  */
 
-import { runPluginOsHook } from '../../../../../services/PluginOsHookPipelineAccess.js';
+import { runPluginOsHook } from '../../../../ecosystem/application/PluginOsHookPipelineAccess.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { normalizeText, recordOrNull } from './AgentRunValueHelpers.js';
 import type {

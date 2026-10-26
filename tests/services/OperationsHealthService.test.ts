@@ -2,11 +2,11 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index';
-import { OperationsHealthService } from '../../src/services/OperationsHealthService';
-import { SandboxExecutionService } from '../../src/services/SandboxExecutionService';
-import { OperationalSecurityService } from '../../src/services/OperationalSecurityService';
+import { OperationsHealthService } from '../../src/domain/observability/application/OperationsHealthService.js';
+import { SandboxExecutionService } from '../../src/domain/execution/application/SandboxExecutionService.js';
+import { OperationalSecurityService } from '../../src/domain/security/application/OperationalSecurityService.js';
 import { OperationsHealthOpsSnapshotSupport } from '../../src/domain/observability/operations-health/OperationsHealthOpsSnapshotSupport';
-import { SidecarStatusService } from '../../src/services/SidecarStatusService';
+import { SidecarStatusService } from '../../src/application/services/SidecarStatusService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

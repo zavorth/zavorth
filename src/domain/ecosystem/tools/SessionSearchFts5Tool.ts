@@ -7,7 +7,7 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import type { SessionContinuumService } from '../../../services/SessionContinuumService.js';
+import type { SessionContinuumService } from '../../sessions/application/SessionContinuumService.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 export interface SessionEntry {

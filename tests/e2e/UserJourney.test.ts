@@ -18,11 +18,11 @@ import {
   ToolResultCache,
   ContextAwareInjector,
 } from '../../src/domain/security/cognitive-firewall';
-import { TieredAutonomyClassifier, TieredApplier } from '../../src/services/TieredAutonomyService';
+import { TieredAutonomyClassifier, TieredApplier } from '../../src/domain/governance/application/TieredAutonomyService.js';
 import { ProfileOnboardingService } from '../../src/domain/workspace/application/ProfileOnboardingService.js';
 import { SmartDefaultsService } from '../../src/application/services/SmartDefaultsService.js';
-import { ProgressiveDisclosureService } from '../../src/services/ProgressiveDisclosureService';
-import { ProfileTieredAutonomyService } from '../../src/services/ProfileTieredAutonomyService';
+import { ProgressiveDisclosureService } from '../../src/domain/sessions/application/ProgressiveDisclosureService.js';
+import { ProfileTieredAutonomyService } from '../../src/domain/workspace/application/ProfileTieredAutonomyService.js';
 import type { ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { ZavorthNativeLearningLoopCandidate } from '../../src/contracts/native/ZavorthNativeLearningLoopContract';
 

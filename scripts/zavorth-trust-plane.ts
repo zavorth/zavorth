@@ -1,5 +1,5 @@
 import { ZavorthTrustPlaneActionService } from '../src/domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js';
-import { ZavorthTrustPlaneService } from '../src/services/ZavorthTrustPlaneService.js';
+import { ZavorthTrustPlaneService } from '../src/domain/security/application/ZavorthTrustPlaneService.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const inline = argv.find((entry) => entry.startsWith(`${name}=`));

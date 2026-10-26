@@ -5,11 +5,11 @@ import path from 'node:path';
 
 import { runPlugins } from '../../../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
 import { PluginDiscoveryService } from '../../../../src/domain/ecosystem/application/PluginDiscoveryService.js';
-import { runPluginOsHook, setPluginOsHookPipeline } from '../../../../src/services/PluginOsHookPipelineAccess.js';
-import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
-import { PluginRuntimeService } from '../../../../src/services/PluginRuntimeService.js';
+import { runPluginOsHook, setPluginOsHookPipeline } from '../../../../src/domain/ecosystem/application/PluginOsHookPipelineAccess.js';
+import { PluginRegistryService } from '../../../../src/domain/ecosystem/application/PluginRegistryService.js';
+import { PluginRuntimeService } from '../../../../src/domain/ecosystem/application/PluginRuntimeService.js';
 import { PluginStateBridgeService } from '../../../../src/domain/ecosystem/application/PluginStateBridgeService.js';
-import { ToolHookPipelineService } from '../../../../src/services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../../../../src/domain/workspace/application/ToolHookPipelineService.js';
 
 
 const requireFromTest = createRequire(__filename);

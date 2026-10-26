@@ -2,8 +2,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { PromptEvolutionLabService } from '../../src/application/services/PromptEvolutionLabService.js';
-import { RuntimeProfilePlaybookService } from '../../src/services/RuntimeProfilePlaybookService.js';
-import { McpEcosystemIntakeService } from '../../src/services/McpEcosystemIntakeService.js';
+import { RuntimeProfilePlaybookService } from '../../src/domain/workspace/application/RuntimeProfilePlaybookService.js';
+import { McpEcosystemIntakeService } from '../../src/domain/ecosystem/application/McpEcosystemIntakeService.js';
 
 describe('Zavorth native evolution, runtime and MCP surfaces', () => {
   const now = () => new Date('2026-06-04T12:00:00.000Z');

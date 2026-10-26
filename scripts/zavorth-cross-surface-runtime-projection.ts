@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import {
   ZavorthCrossSurfaceRuntimeProjectionService,
-} from '../src/services/ZavorthCrossSurfaceRuntimeProjectionService.js';
+} from '../src/domain/surface/application/ZavorthCrossSurfaceRuntimeProjectionService.js';
 import type {
   ZavorthCrossSurfaceProjectionSurface,
   ZavorthCrossSurfaceRuntimeProjectionInput,

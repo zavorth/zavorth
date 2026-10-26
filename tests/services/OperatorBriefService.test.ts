@@ -1,4 +1,4 @@
-import { OperatorBriefService } from '../../src/services/OperatorBriefService';
+import { OperatorBriefService } from '../../src/application/services/OperatorBriefService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

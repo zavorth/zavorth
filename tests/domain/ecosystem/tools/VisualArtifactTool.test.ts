@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { VisualArtifactTool } from '../../../../src/domain/ecosystem/tools/VisualArtifactTool.js';
-import { CanvasSessionService } from '../../../../src/services/CanvasSessionService.js';
+import { CanvasSessionService } from '../../../../src/domain/sessions/application/CanvasSessionService.js';
 import { CanvasPreviewServer } from '../../../../src/domain/surface/application/CanvasPreviewServer.js';
 import { GlassBoxTraceService } from '../../../../src/domain/observability/application/GlassBoxTraceService.js';
 import { ToolEffectRegistry } from '../../../../src/domain/ecosystem/tools/governance/ToolEffectRegistry.js';

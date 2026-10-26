@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthReasoningActionPatternService } from '../src/services/ZavorthReasoningActionPatternService.js';
+import { ZavorthReasoningActionPatternService } from '../src/domain/providers/application/ZavorthReasoningActionPatternService.js';
 import type { ZavorthReasoningActionPatternInput } from '../src/contracts/runtime/ZavorthReasoningActionPatternContract.ts.js';
 
 type Args = {

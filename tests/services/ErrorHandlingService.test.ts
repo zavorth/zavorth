@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ErrorHandlingService } from '../../src/services/ErrorHandlingService';
+import { ErrorHandlingService } from '../../src/application/services/ErrorHandlingService.js';
 
 describe('ErrorHandlingService', () => {
   let tempDir = '';

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { WebAppHostRouteService } from '../../../../../src/domain/surface/presentation/web-app/WebAppHostRouteService.js';
-import { AcpGenericChannelAdapterService } from '../../../../../src/services/AcpGenericChannelAdapterService.js';
+import { AcpGenericChannelAdapterService } from '../../../../../src/domain/channels/application/AcpGenericChannelAdapterService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

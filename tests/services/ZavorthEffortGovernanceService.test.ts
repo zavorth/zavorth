@@ -2,7 +2,7 @@ import {
   decideReasoningEffort,
   reasoningEffortRank,
   ZavorthEffortGovernanceService,
-} from '../../src/services/ZavorthEffortGovernanceService';
+} from '../../src/domain/governance/application/ZavorthEffortGovernanceService.js';
 import type { ProofEvent } from '../../src/contracts/proof/ProofLedgerContract.js';
 
 function createLedgerSpy() {

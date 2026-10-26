@@ -2,8 +2,8 @@ import { describe, expect, it, beforeEach, afterEach } from '@jest/globals';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { SkillRegistryOpsService } from '../../../src/services/SkillRegistryOpsService.js';
-import { SkillRegistryOpsHttpApiService } from '../../../src/services/SkillRegistryOpsHttpApiService.js';
+import { SkillRegistryOpsService } from '../../../src/domain/ecosystem/application/SkillRegistryOpsService.js';
+import { SkillRegistryOpsHttpApiService } from '../../../src/domain/ecosystem/application/SkillRegistryOpsHttpApiService.js';
 
 describe('SkillRegistry Author Groups & Catalog Aggregation', () => {
   let tempSkillsDir: string;

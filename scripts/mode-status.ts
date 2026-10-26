@@ -1,4 +1,4 @@
-import { CapabilityLifecycleService } from '../src/services/CapabilityLifecycleService.js';
+import { CapabilityLifecycleService } from '../src/domain/ecosystem/application/CapabilityLifecycleService.js';
 
 async function main(): Promise<void> {
   const jsonOutput = process.argv.slice(2).includes('--json');

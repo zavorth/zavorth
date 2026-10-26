@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { AcpLiveSessionService } from '../src/services/AcpLiveSessionService.js';
+import { AcpLiveSessionService } from '../src/domain/sessions/application/AcpLiveSessionService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

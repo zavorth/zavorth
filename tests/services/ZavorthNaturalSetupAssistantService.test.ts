@@ -7,9 +7,9 @@ import type {
 import { NATURAL_SETUP_ASSISTANT_CONTRACT_VERSION } from '../../src/contracts/runtime/NaturalSetupAssistantContract';
 
 import type { CapabilityHubApiListInput } from '../../src/domain/ecosystem/application/ZavorthCapabilityHubApiService.js';
-import type { GovernanceRecipePlanInput } from '../../src/services/ZavorthGovernanceRecipeService';
-import { ZavorthNaturalSetupAssistantApiService } from '../../src/services/ZavorthNaturalSetupAssistantApiService';
-import { ZavorthNaturalSetupAssistantService } from '../../src/services/ZavorthNaturalSetupAssistantService';
+import type { GovernanceRecipePlanInput } from '../../src/domain/governance/application/ZavorthGovernanceRecipeService.js';
+import { ZavorthNaturalSetupAssistantApiService } from '../../src/domain/gateway/application/ZavorthNaturalSetupAssistantApiService.js';
+import { ZavorthNaturalSetupAssistantService } from '../../src/domain/infrastructure/application/ZavorthNaturalSetupAssistantService.js';
 
 describe('ZavorthNaturalSetupAssistantService', () => {
   it('keeps free text neutral: no action/kind/capability from keywords, but redacts secrets', () => {

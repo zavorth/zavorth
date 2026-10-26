@@ -1,4 +1,4 @@
-import type { ZavorthCapabilityOsRouteDecision } from '../../../../services/ZavorthCapabilityOsService.js';
+import type { ZavorthCapabilityOsRouteDecision } from '../../../ecosystem/application/ZavorthCapabilityOsService.js';
 import { IntentRouterV2, type IntentRouterV2Options } from '../../../../domain/execution/orchestrator/IntentRouterV2.js';
 
 export type ExecutionGatewayV2FallbackPlan = {

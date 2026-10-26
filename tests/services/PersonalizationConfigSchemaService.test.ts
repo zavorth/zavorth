@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { PersonalizationConfigSchemaService } from '../../src/services/PersonalizationConfigSchemaService';
+import { PersonalizationConfigSchemaService } from '../../src/domain/infrastructure/application/PersonalizationConfigSchemaService.js';
 
 describe('PersonalizationConfigSchemaService', () => {
   it('validates required identity, user and soul fields with .zavorth/profile preference', () => {

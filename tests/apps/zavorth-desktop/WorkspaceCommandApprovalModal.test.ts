@@ -5,7 +5,7 @@ import * as http from 'http';
 import { Database } from '../../../src/shared/infrastructure/storage/Database.js';
 import { WorkspaceCommandApprovalService } from '../../../src/domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService';;
 import { WorkspaceSessionGrantCache } from '../../../src/domain/sessions/application/WorkspaceSessionGrantCache.js';
-import { ZavorthControlCoreRouteService } from '../../../src/services/ZavorthControlCoreRouteService.js';
+import { ZavorthControlCoreRouteService } from '../../../src/domain/gateway/application/ZavorthControlCoreRouteService.js';
 import { SecurityAuditLogger } from '../../../src/domain/security/application/services/SecurityAuditLogger';;
 import { LogRepository } from '../../../src/shared/infrastructure/storage/LogRepository.js';
 

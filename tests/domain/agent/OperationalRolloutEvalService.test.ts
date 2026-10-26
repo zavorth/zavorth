@@ -1,7 +1,7 @@
 import {
   ZAVORTH_OPERATIONAL_ROLLOUT_EVAL_CONTRACT_VERSION,
 } from '../../../src/contracts/release/ZavorthOperationalRolloutEvalContract.js';
-import { ZavorthOperationalRolloutEvalService } from '../../../src/services/ZavorthOperationalRolloutEvalService.js';
+import { ZavorthOperationalRolloutEvalService } from '../../../src/domain/governance/application/ZavorthOperationalRolloutEvalService.js';
 
 describe('ZavorthOperationalRolloutEvalService', () => {
   const service = new ZavorthOperationalRolloutEvalService({

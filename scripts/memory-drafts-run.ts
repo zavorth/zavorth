@@ -1,7 +1,7 @@
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
-import { MemoryDraftStoreService } from '../src/services/MemoryDraftStoreService.js';
+import { MemoryDraftStoreService } from '../src/domain/memory/application/MemoryDraftStoreService.js';
 import { MemoryService } from '../src/domain/memory/infrastructure/persistence/MemoryService.js';
 
 async function main(): Promise<void> {

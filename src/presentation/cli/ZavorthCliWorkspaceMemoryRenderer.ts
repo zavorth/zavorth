@@ -3,7 +3,7 @@ import type {
   ZavorthMemoryReviewActionResult,
   ZavorthWorkspaceMemoryOsSnapshot,
   ZavorthWorkspaceMemoryReviewEntry,
-} from '../../services/ZavorthWorkspaceMemoryOsService.js';
+} from '../../domain/memory/application/ZavorthWorkspaceMemoryOsService.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { formatCliValue, sanitizeHumanCliText } from './ZavorthCliText.js';
 

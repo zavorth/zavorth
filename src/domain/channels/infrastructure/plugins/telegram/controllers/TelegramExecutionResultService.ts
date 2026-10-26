@@ -1,7 +1,7 @@
 import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { ArtifactRecord } from '../../../../../../contracts/core/ArtifactContract.js';
 import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
-import { ArtifactPipelineService } from '../../../../../../services/ArtifactPipelineService.js';
+import { ArtifactPipelineService } from '../../../../../workspace/application/ArtifactPipelineService.js';
 import { TaskResponseEnvelopeService } from '../../../../../execution/application/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../../../application/services/UserFacingResponseService.js';
 import { asRecordLike, readRecord, readString } from '../../../../../../utils/metadataAccess.js';

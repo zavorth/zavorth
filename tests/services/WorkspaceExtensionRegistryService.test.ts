@@ -1,4 +1,4 @@
-import { WorkspaceExtensionRegistryService } from '../../src/services/WorkspaceExtensionRegistryService';
+import { WorkspaceExtensionRegistryService } from '../../src/domain/workspace/application/WorkspaceExtensionRegistryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

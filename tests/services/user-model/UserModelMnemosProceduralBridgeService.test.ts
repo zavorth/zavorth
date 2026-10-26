@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { UserModelFactStore } from '../../../src/domain/memory/user-model/UserModelFactStore.js';
 import { UserModelContextInjectionService } from '../../../src/domain/memory/user-model/UserModelContextInjectionService.js';
 import { UserModelMnemosProceduralBridgeService } from '../../../src/domain/memory/user-model/UserModelMnemosProceduralBridgeService.js';
-import { ZavorthMnemosProceduralMemoryService } from '../../../src/services/ZavorthMnemosProceduralMemoryService.js';
+import { ZavorthMnemosProceduralMemoryService } from '../../../src/domain/memory/application/ZavorthMnemosProceduralMemoryService.js';
 import { resolveUserModelConfig } from '../../../src/contracts/user-model/UserModelConfigContract.js';
 import type { UserModelFact } from '../../../src/contracts/user-model/UserModelFactContract.js';
 

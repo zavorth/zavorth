@@ -5,7 +5,7 @@ import type { ChatMessage } from '../../../src/contracts/runtime/ExecutionEngine
 import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { TelemetryRuntimeService } from '../../../src/domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import type { ProviderStrategyDecision } from '../../../src/domain/providers/application/services/ProviderStrategyService.js';
-import type { SkillCatalogEntry } from '../../../src/services/SkillRemoteCatalogService.js';
+import type { SkillCatalogEntry } from '../../../src/domain/ecosystem/application/SkillRemoteCatalogService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

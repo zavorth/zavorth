@@ -6,7 +6,7 @@ import type {
   RuntimeChannelDescriptorContract,
 } from '../../../../contracts/channel/ChannelMeshContract.js';
 import type { PlatformCapability, PlatformKey, PlatformTransport } from '../../../../contracts/core/PlatformContract.js';
-import { PlatformCapabilityService } from '../../../../services/PlatformCapabilityService.js';
+import { PlatformCapabilityService } from '../../../ecosystem/application/PlatformCapabilityService.js';
 import { WebRuntimeChannelAdapter } from './GatewayRuntimeChannelAdapters.js';
 import { ChannelLongTailActivationService } from '../runtime-access/ChannelLongTailActivationService.js';
 import { getChannelFeatureProfile } from '../../domain/ChannelFeatureProfile.js';

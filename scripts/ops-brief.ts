@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 import { LogRepository } from '../src/shared/infrastructure/storage/LogRepository.js';
-import { OperationsCockpitService } from '../src/services/OperationsDashboardService.js';
-import { OperatorBriefService } from '../src/services/OperatorBriefService.js';
+import { OperationsCockpitService } from '../src/domain/surface/application/OperationsDashboardService.js';
+import { OperatorBriefService } from '../src/application/services/OperatorBriefService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

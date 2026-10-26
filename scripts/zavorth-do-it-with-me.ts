@@ -1,4 +1,4 @@
-import { ZavorthDoItWithMeService } from '../src/services/ZavorthDoItWithMeService.js';
+import { ZavorthDoItWithMeService } from '../src/application/services/ZavorthDoItWithMeService.js';
 
 const args = process.argv.slice(2);
 

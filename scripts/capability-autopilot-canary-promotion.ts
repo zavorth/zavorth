@@ -3,7 +3,7 @@ import {
   readNestedJsonFromTsxScript,
   readNumberArg,
 } from './lib/capability-autopilot-script-utils.js';
-import { CapabilityAutopilotCanaryMonitoringPromotionGateService } from '../src/services/CapabilityAutopilotCanaryMonitoringPromotionGateService.js';
+import { CapabilityAutopilotCanaryMonitoringPromotionGateService } from '../src/domain/ecosystem/application/CapabilityAutopilotCanaryMonitoringPromotionGateService.js';
 import type { CapabilityAutopilotReleaseExecutionSnapshot } from '../src/domain/governance/infrastructure/release/CapabilityAutopilotReleaseExecutionGateService.js';
 
 const argv = process.argv.slice(2);

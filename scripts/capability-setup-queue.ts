@@ -5,7 +5,7 @@ import type {
   CapabilitySetupQueueUpdateInput,
   CapabilitySetupQueueTicketStatus,
 } from '../src/contracts/capability/CapabilitySetupQueueContract.ts.js';
-import { ZavorthCapabilitySetupQueueApiService } from '../src/services/ZavorthCapabilitySetupQueueApiService.js';
+import { ZavorthCapabilitySetupQueueApiService } from '../src/domain/ecosystem/application/ZavorthCapabilitySetupQueueApiService.js';
 
 const args = process.argv.slice(2);
 const api = new ZavorthCapabilitySetupQueueApiService();

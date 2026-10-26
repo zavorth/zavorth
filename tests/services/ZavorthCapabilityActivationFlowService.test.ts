@@ -1,7 +1,7 @@
 import type { CapabilityImportManifest } from '../../src/contracts/capability/CapabilityImportContract';
 import { CAPABILITY_ACTIVATION_FLOW_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityActivationFlowContract';
 import { ZavorthCapabilityActivationFlowApiService } from '../../src/domain/ecosystem/application/ZavorthCapabilityActivationFlowApiService.js';
-import { ZavorthCapabilityActivationFlowService } from '../../src/services/ZavorthCapabilityActivationFlowService';
+import { ZavorthCapabilityActivationFlowService } from '../../src/domain/ecosystem/application/ZavorthCapabilityActivationFlowService.js';
 
 describe('ZavorthCapabilityActivationFlowService', () => {
   it('connects import, setup and governance while waiting for secure secret input', () => {

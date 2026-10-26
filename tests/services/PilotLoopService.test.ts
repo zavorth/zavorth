@@ -1,7 +1,7 @@
 import {
   PilotLoopService,
   type PilotLoopServiceOptions,
-} from '../../src/services/PilotLoopService';
+} from '../../src/domain/execution/application/PilotLoopService.js';
 import {
   PILOT_ZAVORTH_CONTROL_METRICS,
   PILOT_LEDGER_ENTRIES,

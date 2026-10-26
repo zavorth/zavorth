@@ -1,5 +1,5 @@
-import { CapabilityLifecycleService } from '../services/CapabilityLifecycleService.js';
-import { ConfigVersioningService } from '../services/ConfigVersioningService.js';
+import { CapabilityLifecycleService } from '../domain/ecosystem/application/CapabilityLifecycleService.js';
+import { ConfigVersioningService } from '../domain/infrastructure/application/ConfigVersioningService.js';
 import { MaintenanceAutomationService } from '../../src/domain/execution/infrastructure/action/MaintenanceAutomationService.js';
 import { OperationsActionService } from '../../src/domain/execution/infrastructure/action/OperationsActionService.js';
 import { RuntimeProfileService } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';

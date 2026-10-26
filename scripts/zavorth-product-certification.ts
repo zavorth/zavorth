@@ -1,4 +1,4 @@
-import { ZavorthProductCertificationService } from '../src/services/ZavorthProductCertificationService.js';
+import { ZavorthProductCertificationService } from '../src/application/services/ZavorthProductCertificationService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

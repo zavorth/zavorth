@@ -1,7 +1,7 @@
 import {
   PublicDocsRecipesService,
   type PublicDocsRecipesServiceOptions,
-} from '../../src/services/PublicDocsRecipesService';
+} from '../../src/domain/governance/application/PublicDocsRecipesService.js';
 import {
   PUBLIC_DOCS_RECIPES,
   PUBLIC_DOCS_RECIPES_REQUIRED_CORE_SCRIPTS,

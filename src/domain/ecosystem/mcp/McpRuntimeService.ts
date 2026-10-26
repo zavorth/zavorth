@@ -14,7 +14,7 @@ import {
 } from './McpManifest.js';
 import { McpCostCapService } from './McpCostCapService.js';
 import { McpCostEstimateRegistry } from './McpCostEstimateRegistry.js';
-import { McpToolPolicyFileService } from '../../../services/McpToolPolicyFileService.js';
+import { McpToolPolicyFileService } from '../../workspace/application/McpToolPolicyFileService.js';
 
 import { SecurityAuditLogger } from '../../../domain/security/application/services/SecurityAuditLogger.js';
 import { type AgentToolSecurityDefinition } from '../../../domain/security/AgentSecurityPolicyEngine.js';

@@ -1,4 +1,4 @@
-import { ZavorthExternalSidecarAdapterService } from '../src/services/ZavorthExternalSidecarAdapterService.js';
+import { ZavorthExternalSidecarAdapterService } from '../src/application/services/ZavorthExternalSidecarAdapterService.js';
 import type {
   ZavorthExternalSidecarProbeMode,
 } from '../src/contracts/external/ZavorthExternalSidecarAdapterContract.ts.js';

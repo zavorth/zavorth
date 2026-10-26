@@ -23,7 +23,7 @@ import {
 import {
   AiFirstRoutePlanContractService,
   redactSensitiveText,
-} from '../../../../services/AiFirstRoutePlanContractService.js';
+} from '../../../gateway/application/AiFirstRoutePlanContractService.js';
 import { AiFirstShadowRouterService } from '../../../gateway/application/AiFirstShadowRouterService.js';
 
 import type { AiFirstShadowRouterSnapshot } from '../../../../contracts/core/AiFirstShadowRouterContract.js';

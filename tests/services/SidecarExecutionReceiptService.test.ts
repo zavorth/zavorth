@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SidecarExecutionReceiptService } from '../../src/services/SidecarExecutionReceiptService';
+import { SidecarExecutionReceiptService } from '../../src/domain/execution/application/SidecarExecutionReceiptService.js';
 
 describe('SidecarExecutionReceiptService', () => {
   it('persists append-only sidecar receipts and builds a compact snapshot', () => {

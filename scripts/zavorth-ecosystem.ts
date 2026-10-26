@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthEcosystemControlPlaneService } from '../src/services/ZavorthEcosystemControlPlaneService.js';
+import { ZavorthEcosystemControlPlaneService } from '../src/domain/ecosystem/application/ZavorthEcosystemControlPlaneService.js';
 
 function readFlag(argv: string[], names: string[]): string | null {
   for (let index = 0; index < argv.length; index += 1) {

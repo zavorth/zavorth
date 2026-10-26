@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { PluginForgeService } from '../../src/domain/ecosystem/application/PluginForgeService.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
+import { PluginRegistryService } from '../../src/domain/ecosystem/application/PluginRegistryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

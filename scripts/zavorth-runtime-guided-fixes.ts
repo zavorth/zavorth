@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthRuntimeGuidedFixesService } from '../src/services/ZavorthRuntimeGuidedFixesService.js';
+import { ZavorthRuntimeGuidedFixesService } from '../src/domain/infrastructure/application/ZavorthRuntimeGuidedFixesService.js';
 import { ZavorthRuntimeReadinessService } from '../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 
 async function main(): Promise<void> {

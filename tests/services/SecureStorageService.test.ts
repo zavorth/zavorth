@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index';
-import { SecureStorageService } from '../../src/services/SecureStorageService';
+import { SecureStorageService } from '../../src/application/services/SecureStorageService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

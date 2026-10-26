@@ -1,4 +1,4 @@
-import { ZavorthComputerControlPlaneService } from '../../../src/services/ZavorthComputerControlPlaneService';
+import { ZavorthComputerControlPlaneService } from '../../../src/application/services/ZavorthComputerControlPlaneService.js';
 import { DEFAULT_POSTURES } from '../../../src/domain/security/RiskPolicyEngine';
 import { RiskPolicyPostureService } from '../../../src/domain/security/RiskPolicyPostureService';
 import fs from 'node:fs';

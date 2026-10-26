@@ -1,11 +1,11 @@
 import {
   SkillCatalogApiService,
   type SkillCatalogApiSnapshot,
-} from '../../../../services/SkillCatalogApiService.js';
+} from '../../../ecosystem/application/SkillCatalogApiService.js';
 import {
   SkillMcpSidecarService,
   type SkillMcpSidecarSnapshot,
-} from '../../../../services/SkillMcpSidecarService.js';
+} from '../../../providers/application/SkillMcpSidecarService.js';
 
 export type SkillCatalogReleaseSnapshot = {
   generatedAt: string;

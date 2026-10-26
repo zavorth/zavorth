@@ -1,4 +1,4 @@
-import { DeterministicQaMatrixService } from '../../src/services/DeterministicQaMatrixService';
+import { DeterministicQaMatrixService } from '../../src/application/services/DeterministicQaMatrixService.js';
 import type { DeterministicQaGateSpec } from '../../src/contracts/core/DeterministicQaContract';
 
 describe('DeterministicQaMatrixService', () => {

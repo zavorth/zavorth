@@ -1,4 +1,4 @@
-import { AiFirstOwnerControlledDefaultActivationService } from '../src/services/AiFirstOwnerControlledDefaultActivationService.js';
+import { AiFirstOwnerControlledDefaultActivationService } from '../src/domain/governance/application/AiFirstOwnerControlledDefaultActivationService.js';
 
 const args = process.argv.slice(2);
 const action = String(args[0] || 'status').trim().toLowerCase();

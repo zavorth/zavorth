@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events';
-import { WorkspaceHookService } from '../../src/services/WorkspaceHookService';
+import { WorkspaceHookService } from '../../src/domain/workspace/application/WorkspaceHookService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

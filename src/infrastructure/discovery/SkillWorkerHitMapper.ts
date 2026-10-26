@@ -1,7 +1,7 @@
 import type { DiscoveredAgentCandidate } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
 import { computeDiscoveredAgentFingerprint } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
 import type { DiscoverySourceKind } from '../../domain/external-agents/discovery/DiscoverySourceKind.js';
-import type { WorkerDiscoveryHit } from '../../services/SkillWorkerDiscoveryService.js';
+import type { WorkerDiscoveryHit } from '../../domain/ecosystem/application/SkillWorkerDiscoveryService.js';
 
 /**
  * Structural label the existing SkillWorkerDiscoveryService stamps on hits

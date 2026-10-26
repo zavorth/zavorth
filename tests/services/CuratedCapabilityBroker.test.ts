@@ -1,4 +1,4 @@
-import { CuratedCapabilityBroker } from '../../src/services/CuratedCapabilityBroker.js';
+import { CuratedCapabilityBroker } from '../../src/domain/ecosystem/application/CuratedCapabilityBroker.js';
 import { capabilityRuntimeRegistry } from '../../src/shared/runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
 import { ZavorthCapabilityRuntime } from '../../src/shared/runtime/capability/ZavorthCapabilityRuntime.js';
 import { buildCapabilityTools } from '../../src/domain/ecosystem/tools/CapabilityToolFactory.js';

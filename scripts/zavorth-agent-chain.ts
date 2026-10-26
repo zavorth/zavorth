@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { asErrorLike } from '../src/utils/errorLike';
 
-import { ZavorthExternalAgentGatewayService } from '../src/services/ZavorthExternalAgentGatewayService.js';
+import { ZavorthExternalAgentGatewayService } from '../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
 import { AgentChainBuilder } from '../src/domain/execution/agents/AgentChainBuilder.ts.js';
 import { logger } from '../src/logger.js';
 

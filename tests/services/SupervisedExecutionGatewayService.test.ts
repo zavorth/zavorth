@@ -1,5 +1,5 @@
-﻿import { SupervisedExecutionGatewayService } from '../../src/services/SupervisedExecutionGatewayService.js';
-import { HostActionLedgerService } from '../../src/services/HostActionLedgerService.js';
+﻿import { SupervisedExecutionGatewayService } from '../../src/domain/execution/application/SupervisedExecutionGatewayService.js';
+import { HostActionLedgerService } from '../../src/application/services/HostActionLedgerService.js';
 import type { ExecutionRequest, ExecutionResult } from '../../src/contracts/runtime/ExecutionContract.js';
 
 type AnyAsPartial = {

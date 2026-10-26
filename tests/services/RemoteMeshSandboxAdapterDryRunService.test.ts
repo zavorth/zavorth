@@ -1,6 +1,6 @@
-import { RemoteMeshSandboxAdapterDryRunService } from '../../src/services/RemoteMeshSandboxAdapterDryRunService.js';
+import { RemoteMeshSandboxAdapterDryRunService } from '../../src/domain/security/application/RemoteMeshSandboxAdapterDryRunService.js';
 import { RemoteMeshSandboxContractService } from '../../src/domain/security/application/RemoteMeshSandboxContractService.js';
-import { RemoteMeshSandboxPolicyService } from '../../src/services/RemoteMeshSandboxPolicyService.js';
+import { RemoteMeshSandboxPolicyService } from '../../src/domain/governance/application/RemoteMeshSandboxPolicyService.js';
 
 describe('RemoteMeshSandboxAdapterDryRunService R3', () => {
   it('builds dry-run bindings for MCP, SSH wrapper, Termux/PRoot, and policy blocks', () => {

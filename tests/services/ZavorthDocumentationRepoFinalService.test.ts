@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { ZavorthDocumentationRepoFinalService } from '../../src/services/ZavorthDocumentationRepoFinalService.js';
+import { ZavorthDocumentationRepoFinalService } from '../../src/domain/workspace/application/ZavorthDocumentationRepoFinalService.js';
 
 describe('ZavorthDocumentationRepoFinalService', () => {
   it('builds a final repo/docs closure snapshot without granting execution authority', () => {

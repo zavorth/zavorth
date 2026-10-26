@@ -4,7 +4,7 @@ import * as http from 'http';
 import path from 'path';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
 import { WorkspaceCommandApprovalService } from '../approvals/WorkspaceCommandApprovalService.js';
-import { WorkspaceTaskMandateService } from '../../../../services/WorkspaceTaskMandateService.js';
+import { WorkspaceTaskMandateService } from '../../../execution/application/WorkspaceTaskMandateService.js';
 import { TemporaryDirectoryTrustService } from './TemporaryDirectoryTrustService.js';
 import { PtySessionService } from '../../../surface/infrastructure/terminal/PtySessionService.js';
 import { PtySessionApprovalService } from '../../../surface/infrastructure/terminal/PtySessionApprovalService.js';
@@ -17,7 +17,7 @@ import { GrantVaultSqliteStore } from '../approvals/GrantVaultSqliteStore.js';
 import { TrustLedgerService } from '../trust/TrustLedgerService.js';
 import { getUnifiedApprovalHarness } from '../approvals/UnifiedApprovalHarnessService.js';
 
-import type { ZavorthControlCoreRouteDeps } from '../../../../services/ZavorthControlCoreRouteService.js';
+import type { ZavorthControlCoreRouteDeps } from '../../../gateway/application/ZavorthControlCoreRouteService.js';
 
 export type ZavorthControlRouteInput = {
   req: http.IncomingMessage;

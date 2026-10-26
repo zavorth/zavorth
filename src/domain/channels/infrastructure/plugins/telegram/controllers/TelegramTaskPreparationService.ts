@@ -5,7 +5,7 @@ import { RouteIntent } from '../../../../../../domain/execution/orchestrator/Int
 import { RiskClassification } from '../../../../../../domain/execution/orchestrator/RiskClassifier.js';
 import type { TenantContext } from '../../../../../../contracts/core/TenantContext.js';
 import { resolveSurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
-import { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
+import { WorkspaceProfileService } from '../../../../../workspace/application/WorkspaceProfileService.js';
 import { WorkspaceOperationalMemoryService } from '../../../../../memory/application/services/WorkspaceOperationalMemoryService.js';
 import {
   WorkspaceRoutingAdvisor,
@@ -113,7 +113,7 @@ export class TelegramTaskPreparationService {
     task.intent = route.intent;
     task.workspace = route.workspace_hint || task.workspace || this.deps.getDefaultWorkspace(parsed.command_type);
 
-    const { AgentWorkspaceConfigService } = await import('../../../../../../services/AgentWorkspaceConfigService.js');
+    const { AgentWorkspaceConfigService } = await import('../../../../../execution/application/AgentWorkspaceConfigService.js');
 
     const config = await AgentWorkspaceConfigService.getInstance().getConfig(task.workspace);
     task.metadata = {

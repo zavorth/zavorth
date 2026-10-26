@@ -17,11 +17,11 @@ import {
 import {
   ZavorthOperationalOverviewService,
   type ZavorthOperationalOverviewSnapshot,
-} from '../../../../services/ZavorthOperationalOverviewService.js';
+} from '../../../../application/services/ZavorthOperationalOverviewService.js';
 import {
   ZavorthProductOverviewService,
   type ZavorthProductOverviewSnapshot,
-} from '../../../../services/ZavorthProductOverviewService.js';
+} from '../../../../application/services/ZavorthProductOverviewService.js';
 import {
   ZavorthTrustOverviewService,
   type ZavorthTrustOverviewSnapshot,

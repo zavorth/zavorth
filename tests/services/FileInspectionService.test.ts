@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { FileInspectionService } from '../../src/services/FileInspectionService';
+import { FileInspectionService } from '../../src/domain/workspace/application/FileInspectionService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

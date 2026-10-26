@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ZavorthCapabilityLifecycleService } from '../../src/services/ZavorthCapabilityLifecycleService.js';
+import { ZavorthCapabilityLifecycleService } from '../../src/domain/ecosystem/application/ZavorthCapabilityLifecycleService.js';
 import type { ZavorthCapabilityUsageSignalsSnapshot } from '../../src/contracts/capability/ZavorthCapabilityUsageSignalsContract.js';
 
 describe('ZavorthCapabilityLifecycleService', () => {

@@ -1,4 +1,4 @@
-import { ZavorthCapabilityCatalogService } from '../../src/services/ZavorthCapabilityCatalogService';
+import { ZavorthCapabilityCatalogService } from '../../src/domain/ecosystem/application/ZavorthCapabilityCatalogService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

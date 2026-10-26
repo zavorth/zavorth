@@ -21,8 +21,8 @@ import type {
   SecurityPolicyBrokerDecision,
   SecurityPolicyBrokerRequest,
 } from '../../../../domain/security/SecurityPolicyBroker.js';
-import type { ZavorthGovernedSubagentService } from '../../../../services/ZavorthGovernedSubagentService.js';
-import type { ZavorthLiveSubagentExecutionService } from '../../../../services/ZavorthLiveSubagentExecutionService.js';
+import type { ZavorthGovernedSubagentService } from '../../application/ZavorthGovernedSubagentService.js';
+import type { ZavorthLiveSubagentExecutionService } from '../../application/ZavorthLiveSubagentExecutionService.js';
 import type { SubagentStepLedger } from '../../../../domain/governance/policy/subagentStepLedger.js';
 import type { SecurityProfileId } from '../../../../domain/security/SecurityProfile.js';
 import type { ZavorthSubagentRuntimeStateService } from '../ZavorthSubagentRuntimeStateService.js';

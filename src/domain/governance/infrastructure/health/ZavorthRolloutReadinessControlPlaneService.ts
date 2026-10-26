@@ -1,10 +1,10 @@
 import fs from 'fs';
 import { config } from '../../../../shared/config/index.js';
-import { ZavorthDistributedRuntimeControlPlaneService } from '../../../../services/ZavorthDistributedRuntimeControlPlaneService.js';
-import { ZavorthQaControlPlaneService, type ZavorthQaProfile } from '../../../../services/ZavorthQaControlPlaneService.js';
-import { KeepaliveStatusService, type KeepaliveStatusSnapshot } from '../../../../services/KeepaliveStatusService.js';
-import { PublishHistoryService } from '../../../../services/PublishHistoryService.js';
-import { ZavorthRuntimeStabilityControlPlaneService } from '../../../../services/ZavorthRuntimeStabilityControlPlaneService.js';
+import { ZavorthDistributedRuntimeControlPlaneService } from '../../../infrastructure/application/ZavorthDistributedRuntimeControlPlaneService.js';
+import { ZavorthQaControlPlaneService, type ZavorthQaProfile } from '../../../../application/services/ZavorthQaControlPlaneService.js';
+import { KeepaliveStatusService, type KeepaliveStatusSnapshot } from '../../../../application/services/KeepaliveStatusService.js';
+import { PublishHistoryService } from '../../../../application/services/PublishHistoryService.js';
+import { ZavorthRuntimeStabilityControlPlaneService } from '../../../infrastructure/application/ZavorthRuntimeStabilityControlPlaneService.js';
 import type { ZavorthReadinessGate } from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { logger } from '../../../../logger.js';
 

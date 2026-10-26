@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { RuntimeEphemeralShellAdapter } from '../../src/services/RuntimeEphemeralShellAdapter';
+import { RuntimeEphemeralShellAdapter } from '../../src/domain/infrastructure/application/RuntimeEphemeralShellAdapter.js';
 
 
 describe('RuntimeEphemeralShellAdapter', () => {

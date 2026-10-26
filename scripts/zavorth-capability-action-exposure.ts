@@ -1,6 +1,6 @@
 import {
   ZavorthCapabilityActionExposureService,
-} from '../src/services/ZavorthCapabilityActionExposureService.js';
+} from '../src/domain/ecosystem/application/ZavorthCapabilityActionExposureService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

@@ -6,10 +6,10 @@ import {
   ZavorthChannelActionService,
   type BroadcastCapableGateway,
 } from "../../../../application/services/ZavorthChannelActionService.js";
-import { ZavorthControlService } from "../../../../../../services/ZavorthControlService.js";
+import { ZavorthControlService } from "../../../../../../application/services/ZavorthControlService.js";
 
-import { DailyReportService } from "../../../../../../services/DailyReportService.js";
-import { OperationsDashboardService as OperationsCockpitService } from "../../../../../../services/OperationsDashboardService.js";
+import { DailyReportService } from "../../../../../surface/application/DailyReportService.js";
+import { OperationsDashboardService as OperationsCockpitService } from "../../../../../surface/application/OperationsDashboardService.js";
 import { OperationsHealthService } from "../../../../../observability/application/OperationsHealthService.js";
 import { ServiceRegistry } from "../../../../../../bootstrap/ServiceRegistry.js";
 import { ServiceTokens } from "../../../../../../bootstrap/ServiceTokens.js";
@@ -17,17 +17,17 @@ import { OperatorBriefService } from "../../../../../../application/services/Ope
 import { OperationsReportService } from "../../../../../surface/application/OperationsReportService.js";
 import { ProductObservabilityService } from "../../../../../observability/application/ProductObservabilityService.js";
 import { SessionContinuityService } from "../../../../../surface/application/services/session/SessionContinuityService.js";
-import { WorkflowRunService } from "../../../../../../services/WorkflowRunService.js";
+import { WorkflowRunService } from "../../../../../execution/application/WorkflowRunService.js";
 import type { LegacyUnifiedGatewayAdapter } from "../../../../../memory/application/context-engine/LegacyUnifiedGatewayAdapter.js";
 import type { ZavorthAgentGateway } from "../../../../../../runtime/agent/index.js";
 import type { McpRuntimeService } from "../../../../../../domain/ecosystem/mcp/McpRuntimeService.js";
-import type { McpCapabilityControlPlaneService } from "../../../../../../services/McpCapabilityControlPlaneService.js";
+import type { McpCapabilityControlPlaneService } from "../../../../../ecosystem/application/McpCapabilityControlPlaneService.js";
 import type { PermissionService } from "../../../../../../domain/security/application/services/PermissionService.js";
 import type { RuntimeDiagnosticsService } from "../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js";
-import type { OutputStageService } from "../../../../../../services/OutputStageService.js";
+import type { OutputStageService } from "../../../../../surface/application/OutputStageService.js";
 import type { SecurityLockService } from "../../../../../../domain/governance/application/services/SecurityLockService.js";
 import type { AuditLogger } from "../../../../../observability/monitoring/AuditLogger.js";
-import type { WslControlService } from "../../../../../../services/WslControlService.js";
+import type { WslControlService } from "../../../../../../application/services/WslControlService.js";
 import type { ExecutionGateway } from "../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js";
 
 type TelegramOperationsRuntimeOptions = {

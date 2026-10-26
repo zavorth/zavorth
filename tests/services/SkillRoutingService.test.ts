@@ -1,4 +1,4 @@
-import { SkillRoutingService } from '../../src/services/SkillRoutingService';
+import { SkillRoutingService } from '../../src/domain/ecosystem/application/SkillRoutingService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

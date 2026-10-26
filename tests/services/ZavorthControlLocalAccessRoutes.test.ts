@@ -2,8 +2,8 @@ import * as http from 'http';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService.js';
-import { TrustedDeviceAccessService } from '../../src/services/TrustedDeviceAccessService.js';
+import { ZavorthControlCoreRouteService } from '../../src/domain/gateway/application/ZavorthControlCoreRouteService.js';
+import { TrustedDeviceAccessService } from '../../src/domain/security/application/TrustedDeviceAccessService.js';
 
 describe('ZavorthControl local access routes', () => {
   const tempDirs: string[] = [];

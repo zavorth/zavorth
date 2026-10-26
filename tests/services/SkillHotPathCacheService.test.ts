@@ -5,10 +5,10 @@ import path from 'node:path';
 import {
   resetSkillHotPathCacheForTests,
   SkillHotPathCacheService,
-} from '../../src/services/SkillHotPathCacheService.js';
+} from '../../src/domain/ecosystem/application/SkillHotPathCacheService.js';
 import { SkillIrNormalizerService } from '../../src/domain/ecosystem/skills/SkillIrNormalizerService.js';
-import { bindSkillDeclaredTools } from '../../src/services/SkillExecutorBindingService.js';
-import { SkillInstallPipelineService } from '../../src/services/SkillInstallPipelineService.js';
+import { bindSkillDeclaredTools } from '../../src/domain/execution/application/SkillExecutorBindingService.js';
+import { SkillInstallPipelineService } from '../../src/domain/ecosystem/application/SkillInstallPipelineService.js';
 
 
 describe('SkillHotPathCacheService', () => {

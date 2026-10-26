@@ -1,4 +1,4 @@
-import { ZavorthMaturityService } from '../src/services/ZavorthMaturityService.js';
+import { ZavorthMaturityService } from '../src/application/services/ZavorthMaturityService.js';
 
 const args = new Set(process.argv.slice(2));
 const asJson = args.has('--json');

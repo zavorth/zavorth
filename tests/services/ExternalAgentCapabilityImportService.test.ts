@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ExternalAgentCapabilityImportService } from '../../src/services/ExternalAgentCapabilityImportService.js';
-import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
-import { SkillSearchIndexService } from '../../src/services/SkillSearchIndexService.js';
+import { ExternalAgentCapabilityImportService } from '../../src/domain/execution/application/ExternalAgentCapabilityImportService.js';
+import { ZavorthExternalAgentGatewayService } from '../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import { SkillSearchIndexService } from '../../src/domain/ecosystem/application/SkillSearchIndexService.js';
 
 describe('ExternalAgentCapabilityImportService', () => {
   let root: string;

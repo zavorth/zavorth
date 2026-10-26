@@ -20,8 +20,8 @@ import { initializeBuiltinCommands, bindWaveCommandMemoryConsolidator, globalCom
 import { capabilityRuntimeRegistry } from '../../shared/runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
 import { registerCapabilityTools } from '../../domain/ecosystem/tools/CapabilityToolFactory.js';
 import { TelemetryRuntimeService } from '../../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
-import { ToolHookPipelineService } from '../../services/ToolHookPipelineService.js';
-import { ZavorthMemoryConsolidator } from '../../services/ZavorthMemoryConsolidator.js';
+import { ToolHookPipelineService } from '../../domain/workspace/application/ToolHookPipelineService.js';
+import { ZavorthMemoryConsolidator } from '../../domain/memory/application/ZavorthMemoryConsolidator.js';
 import { ServiceRegistry } from '../ServiceRegistry.js';
 import { ServiceTokens } from '../ServiceTokens.js';
 import { AutonomousMemoryConsolidationService } from '../../domain/memory/application/services/AutonomousMemoryConsolidationService.js';

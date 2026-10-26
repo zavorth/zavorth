@@ -1,5 +1,5 @@
-import { ZavorthEchoService } from '../../../src/services/ZavorthToolRuntimeService.ts.js';
-import { ZavorthProactivePermissionService } from '../../../src/services/ZavorthProactivePermissionService.js';
+import { ZavorthEchoService } from '../../../src/domain/execution/application/ZavorthToolRuntimeService.js';
+import { ZavorthProactivePermissionService } from '../../../src/domain/execution/application/ZavorthProactivePermissionService.js';
 import type { PendingExecutionStoreService } from '../../../src/domain/execution/infrastructure/PendingExecutionStoreService.js';
 import type {
   SmartDecisionAdvisor,

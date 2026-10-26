@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthContextRecoveryAssimilationService } from '../src/services/ZavorthContextRecoveryAssimilationService.js';
+import { ZavorthContextRecoveryAssimilationService } from '../src/application/services/ZavorthContextRecoveryAssimilationService.js';
 import type {
   ZavorthContextRecoveryInput,
   ZavorthContextRecoveryMemoryFact,

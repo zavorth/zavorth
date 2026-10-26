@@ -12,7 +12,7 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import { ZavorthSandboxControlPlaneService } from '../../../../../src/services/ZavorthSandboxControlPlaneService.js';
+import { ZavorthSandboxControlPlaneService } from '../../../../../src/domain/security/application/ZavorthSandboxControlPlaneService.js';
 import {
   buildExecutorsFromControlPlane,
 } from '../../../../../src/domain/providers/infrastructure/sandbox/ProviderSandboxRuntimeDecisionProvider.js';

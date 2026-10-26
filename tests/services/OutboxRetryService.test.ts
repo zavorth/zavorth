@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { OutboxRetryService } from '../../src/services/OutboxRetryService';
+import { OutboxRetryService } from '../../src/application/services/OutboxRetryService.js';
 import { ChannelGatewayRegistry } from '../../src/domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 
 type AnyAsPartial = {

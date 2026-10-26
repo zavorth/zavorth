@@ -1,4 +1,4 @@
-import { ZavorthSkillEcosystemPackService } from '../src/services/ZavorthSkillEcosystemPackService.js';
+import { ZavorthSkillEcosystemPackService } from '../src/domain/ecosystem/application/ZavorthSkillEcosystemPackService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

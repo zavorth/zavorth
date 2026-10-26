@@ -1,5 +1,5 @@
 import { ZavorthGovernanceRecipeApiService } from '../../src/domain/governance/application/ZavorthGovernanceRecipeApiService.js';
-import { ZavorthGovernanceRecipeService } from '../../src/services/ZavorthGovernanceRecipeService';
+import { ZavorthGovernanceRecipeService } from '../../src/domain/governance/application/ZavorthGovernanceRecipeService.js';
 import { GOVERNANCE_RECIPE_CONTRACT_VERSION } from '../../src/contracts/core/GovernanceRecipeContract';
 
 type AnyAsPartial = {

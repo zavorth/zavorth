@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SkillPromotionGate } from '../../src/services/SkillPromotionGate';
-import { ZavorthSkillEvolutionService } from '../../src/services/ZavorthSkillEvolutionService';
-import { ZavorthSkillEvolutionRegistryService } from '../../src/services/ZavorthSkillEvolutionRegistryService';
+import { SkillPromotionGate } from '../../src/domain/ecosystem/application/SkillPromotionGate.js';
+import { ZavorthSkillEvolutionService } from '../../src/domain/ecosystem/application/ZavorthSkillEvolutionService.js';
+import { ZavorthSkillEvolutionRegistryService } from '../../src/domain/ecosystem/application/ZavorthSkillEvolutionRegistryService.js';
 import type { ZavorthCapabilityRunEnvelope } from '../../src/contracts/runtime/ZavorthMutationPlaneContract';
 
 type AnyAsPartial = {

@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { Database } from '../../src/shared/infrastructure/storage/Database';
-import { TrustedWorkspaceService } from '../../src/services/TrustedWorkspaceService';
+import { TrustedWorkspaceService } from '../../src/domain/security/application/TrustedWorkspaceService.js';
 import { WorkspaceSessionGrantCache } from '../../src/domain/sessions/application/WorkspaceSessionGrantCache.js';
 import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';
 import { LogRepository } from '../../src/shared/infrastructure/storage/LogRepository';

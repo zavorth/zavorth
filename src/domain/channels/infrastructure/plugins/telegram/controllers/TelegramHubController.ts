@@ -2,12 +2,12 @@ import { Context, InlineKeyboard } from 'grammy';
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { PermissionRequest, PermissionStatus } from '../../../../../../contracts/core/PermissionRequest.js';
-import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';
-import { SkillInstallPlanPresentationService } from '../../../../../../services/SkillInstallPlanPresentationService.js';
-import { SkillMcpSidecarService } from '../../../../../../services/SkillMcpSidecarService.js';
+import { SkillLibraryPresentationService } from '../../../../../surface/application/SkillLibraryPresentationService.js';
+import { SkillInstallPlanPresentationService } from '../../../../../surface/application/SkillInstallPlanPresentationService.js';
+import { SkillMcpSidecarService } from '../../../../../providers/application/SkillMcpSidecarService.js';
 import { TelegramHubActionService } from './TelegramHubActionService.js';
 import { HubSection, TelegramHubRenderService } from './TelegramHubRenderService.js';
-import { ZavorthFirstRunHumanOnboardingService } from '../../../../../../services/ZavorthFirstRunHumanOnboardingService.js';
+import { ZavorthFirstRunHumanOnboardingService } from '../../../../../workspace/application/ZavorthFirstRunHumanOnboardingService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike';
 
 export type TelegramHubControllerDeps = {

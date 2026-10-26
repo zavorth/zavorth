@@ -1,4 +1,4 @@
-import { OperationsReportService } from '../../src/services/OperationsReportService.js';
+import { OperationsReportService } from '../../src/domain/surface/application/OperationsReportService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

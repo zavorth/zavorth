@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { PluginMcpBridgeService } from '../../src/domain/ecosystem/application/PluginMcpBridgeService.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
+import { PluginRegistryService } from '../../src/domain/ecosystem/application/PluginRegistryService.js';
 
 describe('PluginMcpBridgeService', () => {
   const tempRoots: string[] = [];

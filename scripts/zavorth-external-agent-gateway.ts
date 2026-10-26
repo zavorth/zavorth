@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthExternalAgentGatewayService } from '../src/services/ZavorthExternalAgentGatewayService.js';
+import { ZavorthExternalAgentGatewayService } from '../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
 import type {
   ZavorthExternalAgentAdapterKind,
   ZavorthExternalAgentIsolationKind,

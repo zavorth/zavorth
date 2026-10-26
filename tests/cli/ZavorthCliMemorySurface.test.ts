@@ -1,5 +1,5 @@
 import { formatMemoryPlaneSnapshot } from '../../src/presentation/cli/ZavorthCliSurfaceHelpers.js';
-import type { ZavorthMemoryPlaneSnapshot } from '../../src/services/ZavorthMemoryPlaneService.js';
+import type { ZavorthMemoryPlaneSnapshot } from '../../src/domain/memory/application/ZavorthMemoryPlaneService.js';
 
 describe('ZavorthCliMemorySurface', () => {
   const createBaseSnapshot = (overrides?: Partial<ZavorthMemoryPlaneSnapshot>): ZavorthMemoryPlaneSnapshot => ({

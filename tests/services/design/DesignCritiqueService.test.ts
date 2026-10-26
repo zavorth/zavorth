@@ -5,7 +5,7 @@ import {
   parseColor,
   sRgbChannelLuminance,
 } from '../../../src/domain/surface/design/DesignCritiqueService.js';
-import type { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
+import type { CanvasSessionService } from '../../../src/domain/sessions/application/CanvasSessionService.js';
 import type { CanvasScreenshotService } from '../../../src/domain/surface/design/CanvasScreenshotService.js';
 import type { CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
 

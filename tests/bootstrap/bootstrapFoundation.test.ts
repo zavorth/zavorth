@@ -21,11 +21,11 @@ describe('bootstrapFoundation', () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     foundation = require('../../src/bootstrap/bootstrapFoundation.js') as FoundationModule;
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const artifacts = require('../../src/services/RuntimeArtifactMaintenanceService.js') as {
+    const artifacts = require('../../src/domain/workspace/application/RuntimeArtifactMaintenanceService.js') as {
       RuntimeArtifactMaintenanceService: new () => unknown;
     };
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const logs = require('../../src/services/RuntimeLogMaintenanceService.js') as {
+    const logs = require('../../src/domain/infrastructure/application/RuntimeLogMaintenanceService.js') as {
       RuntimeLogMaintenanceService: new () => unknown;
     };
     artifactService = new artifacts.RuntimeArtifactMaintenanceService();

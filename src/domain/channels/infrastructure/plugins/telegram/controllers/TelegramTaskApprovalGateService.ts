@@ -2,7 +2,7 @@ import { Context } from 'grammy';
 import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { RiskClassification } from '../../../../../../domain/execution/orchestrator/RiskClassifier.js';
 import { HighRiskConfirmationService } from '../../../../../security/application/HighRiskConfirmationService.js';
-import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
+import { OperatorModeService } from '../../../../../../application/services/OperatorModeService.js';
 import { TaskResponseEnvelopeService } from '../../../../../execution/application/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../../../application/services/UserFacingResponseService.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';

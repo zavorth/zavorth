@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { NodePairingService } from '../../src/services/NodePairingService.js';
-import { NodeRegistryService } from '../../src/services/NodeRegistryService.js';
+import { NodePairingService } from '../../src/application/services/NodePairingService.js';
+import { NodeRegistryService } from '../../src/application/services/NodeRegistryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

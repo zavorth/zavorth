@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthRuntimeSecureIntegrationService } from '../../src/services/ZavorthRuntimeSecureIntegrationService.js';
-import { ZavorthRuntimeStateBusService } from '../../src/services/ZavorthRuntimeStateBusService.js';
+import { ZavorthRuntimeSecureIntegrationService } from '../../src/domain/ecosystem/application/ZavorthRuntimeSecureIntegrationService.js';
+import { ZavorthRuntimeStateBusService } from '../../src/domain/infrastructure/application/ZavorthRuntimeStateBusService.js';
 import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
-import { McpToolPolicyFileService } from '../../src/services/McpToolPolicyFileService.js';
+import { McpToolPolicyFileService } from '../../src/domain/workspace/application/McpToolPolicyFileService.js';
 
 
 class MemorySecureStorage {

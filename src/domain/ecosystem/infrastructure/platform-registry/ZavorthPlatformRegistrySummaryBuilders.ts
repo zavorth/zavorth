@@ -4,7 +4,7 @@ import type {
   ZavorthPlatformRegistryRecipe,
   ZavorthPlatformRegistrySnapshot,
   ZavorthPlatformRegistryStatusSummarySnapshot,
-} from '../../../../services/ZavorthPlatformRegistryService.js';
+} from '../../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
 
 export function buildPlatformRegistrySummary(
   entries: ZavorthPlatformRegistryEntry[],

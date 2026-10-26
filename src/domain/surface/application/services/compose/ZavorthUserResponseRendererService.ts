@@ -91,7 +91,7 @@ export class ZavorthUserResponseRendererService {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { ZavorthPresentationAdapterService } =
         // eslint-disable-next-line @typescript-eslint/no-var-requires
-        require('../../../../../services/ZavorthPresentationAdapterService.js') as typeof import('../../../../../services/ZavorthPresentationAdapterService.js');
+        require('../../ZavorthPresentationAdapterService.js') as typeof import('../../ZavorthPresentationAdapterService.js');
       return new ZavorthPresentationAdapterService().adaptMarkdownForChannel(text, String(channel || 'web'));
     } catch {
       return text;

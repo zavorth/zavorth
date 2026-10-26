@@ -1,4 +1,4 @@
-import { ZavorthBatchWorkloadService } from '../src/services/ZavorthBatchWorkloadService.js';
+import { ZavorthBatchWorkloadService } from '../src/application/services/ZavorthBatchWorkloadService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

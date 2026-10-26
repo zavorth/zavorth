@@ -9,7 +9,7 @@ import {
 import {
   ZavorthMnemosFtsIndexService,
   type HistoricalPromptRecord,
-} from '../../../src/services/ZavorthMnemosFtsIndexService.js';
+} from '../../../src/domain/memory/application/ZavorthMnemosFtsIndexService.js';
 
 describe('OrderedApprovalQueue & Historical Prompt FTS (F17.2)', () => {
   let queueService: OrderedApprovalQueueService;

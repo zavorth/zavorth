@@ -3,11 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 
-import { ZavorthCapabilityAdapterDraftService } from '../../src/services/ZavorthCapabilityAdapterDraftService.js';
-import { ZavorthCapabilityAdapterVerificationService } from '../../src/services/ZavorthCapabilityAdapterVerificationService.js';
-import { ZavorthCapabilityCandidateRegistryService } from '../../src/services/ZavorthCapabilityCandidateRegistryService.js';
-import { ZavorthCapabilityPrototypeSandboxService } from '../../src/services/ZavorthCapabilityPrototypeSandboxService.js';
-import { ZavorthInnovationRadarService } from '../../src/services/ZavorthInnovationRadarService.js';
+import { ZavorthCapabilityAdapterDraftService } from '../../src/domain/ecosystem/application/ZavorthCapabilityAdapterDraftService.js';
+import { ZavorthCapabilityAdapterVerificationService } from '../../src/domain/ecosystem/application/ZavorthCapabilityAdapterVerificationService.js';
+import { ZavorthCapabilityCandidateRegistryService } from '../../src/domain/ecosystem/application/ZavorthCapabilityCandidateRegistryService.js';
+import { ZavorthCapabilityPrototypeSandboxService } from '../../src/domain/ecosystem/application/ZavorthCapabilityPrototypeSandboxService.js';
+import { ZavorthInnovationRadarService } from '../../src/application/services/ZavorthInnovationRadarService.js';
 
 describe('ZavorthCapabilityAdapterVerificationService', () => {
   it('verifies a draft-ready adapter with deterministic eval, local canary and security checks', async () => {

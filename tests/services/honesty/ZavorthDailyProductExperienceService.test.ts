@@ -6,7 +6,7 @@ import {
   ZAVORTH_DAILY_CAPABILITY_FLOW_VERSION,
   type ZavorthDailyCapabilityFlowSnapshot,
 } from '../../../src/contracts/ui/ZavorthDailyCapabilityFlowContract.js';
-import { ZavorthDailyProductExperienceService } from '../../../src/services/ZavorthDailyProductExperienceService.js';
+import { ZavorthDailyProductExperienceService } from '../../../src/application/services/ZavorthDailyProductExperienceService.js';
 
 describe('ZavorthDailyProductExperienceService', () => {
   const now = () => new Date('2026-06-04T12:00:00.000Z');

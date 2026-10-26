@@ -35,6 +35,7 @@ const SHIM_CEILINGS: Record<string, number> = {
   'src/patch/': 0,
   'src/monitoring/': 0,
   'src/project-workspace/': 0,
+  'src/services/': 0,
 };
 
 describe('DDD: deprecated shim directories never grow', () => {

@@ -1,7 +1,7 @@
 import type { AiFirstRoutePlanNormalizationResult } from '../../../../../src/contracts/core/AiFirstRoutePlanContract.js';
 import type { ZavorthResponseDecision } from '../../../../../src/contracts/runtime/ZavorthResponseDecisionContract.js';
 import { AiFirstPolicyGuardrailService } from '../../../../../src/domain/governance/infrastructure/policy/AiFirstPolicyGuardrailService';
-import { AiFirstRoutePlanContractService } from '../../../../../src/services/AiFirstRoutePlanContractService.js';
+import { AiFirstRoutePlanContractService } from '../../../../../src/domain/gateway/application/AiFirstRoutePlanContractService.js';
 
 function createService(): AiFirstPolicyGuardrailService {
   let counter = 0;

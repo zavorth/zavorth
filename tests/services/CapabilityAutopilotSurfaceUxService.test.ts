@@ -1,4 +1,4 @@
-import { CapabilityAutopilotSurfaceUxService } from '../../src/services/CapabilityAutopilotSurfaceUxService';
+import { CapabilityAutopilotSurfaceUxService } from '../../src/domain/surface/application/CapabilityAutopilotSurfaceUxService.js';
 import type {
   CapabilityReceipt,
   CapabilityRepairPlan,

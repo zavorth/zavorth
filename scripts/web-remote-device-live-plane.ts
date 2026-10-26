@@ -1,8 +1,8 @@
 import os from 'node:os';
 import path from 'node:path';
 import type { SatelliteDeviceLiveEntry } from '../src/contracts/SatelliteDeviceLivePlaneContract.js';
-import { WebRemoteDeviceLivePlaneService } from '../src/services/WebRemoteDeviceLivePlaneService.js';
-import { SatelliteDeviceLiveService } from '../src/services/SatelliteDeviceLiveService.js';
+import { WebRemoteDeviceLivePlaneService } from '../src/application/services/WebRemoteDeviceLivePlaneService.js';
+import { SatelliteDeviceLiveService } from '../src/application/services/SatelliteDeviceLiveService.js';
 
 type Profile = 'configured' | 'staging-live';
 

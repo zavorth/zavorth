@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { AudioTranscriptionService } from '../../../services/AudioTranscriptionService.js';
+import { AudioTranscriptionService } from '../../channels/application/AudioTranscriptionService.js';
 import { getVoicePreferenceService } from '../../../domain/channels/voice/VoicePreferenceService.js';
 import type { SpeechToTextAdapter, SpeechToTextResult } from '../application/surface-projection/interaction/VoiceReplyPipeline.js';
 

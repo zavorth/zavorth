@@ -6,7 +6,7 @@
 import {
   resolveUserProviderSelection,
   type UserProviderSelection,
-} from '../../../../services/UserSelectionResolver.js';
+} from '../../../ecosystem/application/UserSelectionResolver.js';
 
 export type UserStackProviderHop = {
   providerName: string;

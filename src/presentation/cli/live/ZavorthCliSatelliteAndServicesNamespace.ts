@@ -1,8 +1,8 @@
 import { existsSync } from 'fs';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { ZavorthCapabilityAtlasService } from '../../../services/ZavorthCapabilityAtlasService.js';
-import { ZavorthDailyProductQuietAutonomyService } from '../../../services/ZavorthDailyProductQuietAutonomyService.js';
+import { ZavorthCapabilityAtlasService } from '../../../domain/ecosystem/application/ZavorthCapabilityAtlasService.js';
+import { ZavorthDailyProductQuietAutonomyService } from '../../../domain/governance/application/ZavorthDailyProductQuietAutonomyService.js';
 import { ZavorthOperationalReadinessService } from '../../../domain/governance/infrastructure/health/ZavorthOperationalReadinessService.js';
 import type { ZavorthCapabilityAtlasCategory } from '../../../contracts/capability/ZavorthCapabilityAtlasContract.js';
 import type {
@@ -47,7 +47,7 @@ export async function runCapabilityAtlas(root: string, args: string[]): Promise<
 
 async function resolveProviderActivationRoutes() {
   try {
-    const { ZavorthProviderActivationService } = await import('../../../services/ZavorthProviderActivationService.js');
+    const { ZavorthProviderActivationService } = await import('../../../domain/providers/application/services/ZavorthProviderActivationService.js');
     const snapshot = await new ZavorthProviderActivationService().buildSnapshot();
     return snapshot.routes;
   } catch {

@@ -1,10 +1,10 @@
 import { config } from '../../../../../../shared/config/index.js';
-import type { SidecarStatusCard } from '../../../../../../services/SidecarStatusService.js';
+import type { SidecarStatusCard } from '../../../../../../application/services/SidecarStatusService.js';
 import { type ProductObservabilitySnapshot } from '../../../../../observability/application/ProductObservabilityService.js';
-import { SharedSurfaceConsistencyService } from '../../../../../../services/SharedSurfaceConsistencyService.js';
+import { SharedSurfaceConsistencyService } from '../../../../../workspace/application/SharedSurfaceConsistencyService.js';
 import { logger } from '../../../../../../logger';
 
-import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';
+import { SkillLibraryPresentationService } from '../../../../../surface/application/SkillLibraryPresentationService.js';
 import { getDefaultCapabilityRegistry } from '../../../../../../capabilities/CapabilityRegistry.js';
 import {
   createSurfaceResponse,
@@ -16,7 +16,7 @@ import type {
   CapabilityApprovalRequest,
   CapabilityManifest,
   CapabilityStateSnapshot,
-} from '../../../../../../services/CapabilityLifecycleService.js';
+} from '../../../../../ecosystem/application/CapabilityLifecycleService.js';
 export type TelegramOpsSystemStatusSnapshot = {
   process: {
     uptimeSeconds: number;

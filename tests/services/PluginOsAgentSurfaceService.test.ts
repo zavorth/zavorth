@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginOsAgentSurfaceService } from '../../src/services/PluginOsAgentSurfaceService.js';
+import { PluginOsAgentSurfaceService } from '../../src/domain/execution/application/PluginOsAgentSurfaceService.js';
 import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsAgentSurfaceService', () => {

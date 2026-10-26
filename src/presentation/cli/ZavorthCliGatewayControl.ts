@@ -1,4 +1,4 @@
-import type { ZavorthGatewayControlApiSnapshot } from '../../services/ZavorthGatewayRuntimeService.js';
+import type { ZavorthGatewayControlApiSnapshot } from '../../domain/gateway/application/ZavorthGatewayRuntimeService.js';
 
 type GatewayControlCliMode =
   | 'status'

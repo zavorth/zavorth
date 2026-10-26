@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { PlatformCapabilityService } from '../../src/services/PlatformCapabilityService';
+import { PlatformCapabilityService } from '../../src/domain/ecosystem/application/PlatformCapabilityService.js';
 
 describe('PlatformCapabilityService', () => {
   const originalEnv = process.env;
@@ -11,7 +11,7 @@ describe('PlatformCapabilityService', () => {
     // Intentionally lazy require: keeps service init out of the module-load path.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    return require('../../src/services/PlatformCapabilityService').PlatformCapabilityService as typeof PlatformCapabilityService;
+    return require('../../src/domain/ecosystem/application/PlatformCapabilityService.js').PlatformCapabilityService as typeof PlatformCapabilityService;
   }
 
   beforeEach(() => {

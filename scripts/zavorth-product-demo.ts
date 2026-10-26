@@ -1,4 +1,4 @@
-import { ZavorthProductDemoService } from '../src/services/ZavorthProductDemoService.js';
+import { ZavorthProductDemoService } from '../src/application/services/ZavorthProductDemoService.js';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 

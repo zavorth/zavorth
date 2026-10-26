@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'fs';
 import path from 'path';
-import { IntegrationShowcaseService } from '../src/services/IntegrationShowcaseService.js';
+import { IntegrationShowcaseService } from '../src/domain/ecosystem/application/IntegrationShowcaseService.js';
 import {
   INTEGRATION_CAPABILITY_MATRIX,
   INTEGRATION_SHOWCASE_ITEMS,

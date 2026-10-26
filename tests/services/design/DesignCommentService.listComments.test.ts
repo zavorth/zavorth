@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DesignCommentService } from '../../../src/domain/surface/design/DesignCommentService.js';
 import { DesignSelectionBridge } from '../../../src/domain/surface/design/DesignSelectionBridge.js';
-import { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
+import { CanvasSessionService } from '../../../src/domain/sessions/application/CanvasSessionService.js';
 import type { CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
 import type { CanvasPreviewServer } from '../../../src/domain/surface/application/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../../src/domain/observability/application/GlassBoxTraceService.js';

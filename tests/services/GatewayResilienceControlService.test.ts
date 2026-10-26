@@ -1,4 +1,4 @@
-import { GatewayResilienceControlService } from '../../src/services/GatewayResilienceControlService';
+import { GatewayResilienceControlService } from '../../src/domain/gateway/application/GatewayResilienceControlService.js';
 
 describe('GatewayResilienceControlService', () => {
   it('builds a redacted snapshot with policy, configured providers, budget and receipts', async () => {

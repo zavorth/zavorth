@@ -1,4 +1,4 @@
-import { ZavorthSubagentInvocationGatewayService } from '../../src/services/ZavorthSubagentInvocationGatewayService.js';
+import { ZavorthSubagentInvocationGatewayService } from '../../src/domain/execution/application/ZavorthSubagentInvocationGatewayService.js';
 import type { ZavorthSubagentRuntimeSnapshot } from '../../src/contracts/runtime/ZavorthSubagentRuntimeContract.js';
 
 describe('ZavorthSubagentInvocationGatewayService', () => {

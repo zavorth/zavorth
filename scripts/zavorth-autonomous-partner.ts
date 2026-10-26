@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
-import { ZavorthAutonomousEngineeringPartnerService } from '../src/services/ZavorthAutonomousEngineeringPartnerService.js';
+import { ZavorthAutonomousEngineeringPartnerService } from '../src/domain/governance/application/ZavorthAutonomousEngineeringPartnerService.js';
 import type {
   ZavorthAutonomyLevel,
   AutonomousMissionEvidenceKind,
-} from '../src/services/ZavorthAutonomousEngineeringPartnerService.js';
+} from '../src/domain/governance/application/ZavorthAutonomousEngineeringPartnerService.js';
 import type { ZavorthMutationRiskLevel } from '../src/contracts/runtime/ZavorthMutationPlaneContract.ts.js';
 
 function readFlag(argv: string[], names: string[]): string | null {

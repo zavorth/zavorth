@@ -6,7 +6,7 @@ import { RuntimeAccessLaunchService } from '../../src/domain/channels/infrastruc
 import {
   RuntimeLauncherInstallService,
   type RuntimeLauncherInstallMode,
-} from '../../src/services/RuntimeLauncherInstallService.js';
+} from '../../src/domain/infrastructure/application/RuntimeLauncherInstallService.js';
 import { renderCliScreen, type CliVisualPanel } from '../../src/presentation/cli/ZavorthCliVisualSystem.js';
 
 export type OfficialInstallArgs = {

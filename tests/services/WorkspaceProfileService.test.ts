@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { WorkspaceProfileService } from '../../src/services/WorkspaceProfileService';
+import { WorkspaceProfileService } from '../../src/domain/workspace/application/WorkspaceProfileService.js';
 
 describe('WorkspaceProfileService', () => {
   it('detects stack, scripts and important paths for a node/typescript workspace', async () => {

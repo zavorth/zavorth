@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { RuntimeLogMaintenanceService } from '../../src/services/RuntimeLogMaintenanceService';
+import { RuntimeLogMaintenanceService } from '../../src/domain/infrastructure/application/RuntimeLogMaintenanceService.js';
 
 describe('RuntimeLogMaintenanceService', () => {
   const tempRoots: string[] = [];

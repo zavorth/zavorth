@@ -1,4 +1,4 @@
-import { ZavorthAutonomySliderService } from '../src/services/ZavorthAutonomySliderService.js';
+import { ZavorthAutonomySliderService } from '../src/domain/governance/application/ZavorthAutonomySliderService.js';
 
 const args = process.argv.slice(2);
 

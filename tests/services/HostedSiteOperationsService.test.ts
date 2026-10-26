@@ -1,7 +1,7 @@
 import {
   HostedSiteOperationsService,
   type HostedSiteOperationsServiceOptions,
-} from '../../src/services/HostedSiteOperationsService';
+} from '../../src/application/services/HostedSiteOperationsService.js';
 import { HOSTED_SITE_REQUIRED_CORE_SCRIPTS } from '../../src/contracts/core/HostedSiteOperationsContract';
 
 describe('HostedSiteOperationsService', () => {

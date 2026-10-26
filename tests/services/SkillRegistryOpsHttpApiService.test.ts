@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SkillRegistryOpsHttpApiService } from '../../src/services/SkillRegistryOpsHttpApiService.js';
+import { SkillRegistryOpsHttpApiService } from '../../src/domain/ecosystem/application/SkillRegistryOpsHttpApiService.js';
 import { signSkillPackage } from '../../src/domain/ecosystem/skills/marketplace/SkillMarketplaceSecurity.js';
 
 const SIGNING_KEY = 'zavorth-test-signing-key-32chars!!';

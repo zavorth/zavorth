@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { NodeHostCapabilityService } from '../../../src/services/NodeHostCapabilityService.js';
+import { NodeHostCapabilityService } from '../../../src/domain/ecosystem/application/NodeHostCapabilityService.js';
 import { recordIntegrityPin } from '../../../src/ai-gateway/shared/services/cli-runtime/cliIntegrity.js';
 
 const registryOverrideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-p6-routing-'));

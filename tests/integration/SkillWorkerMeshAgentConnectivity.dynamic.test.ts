@@ -11,13 +11,13 @@ import {
   resolveExposureProfileName,
   type ToolExposureSubject,
 } from '../../src/shared/runtime/agent/tools/ToolExposureProfile.js';
-import { formatAgentToolModelGuidance } from '../../src/services/AgentToolModelGuidance.js';
+import { formatAgentToolModelGuidance } from '../../src/domain/execution/application/AgentToolModelGuidance.js';
 import { preDispatchSharedSurfaceCommand } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceCommandDispatch.js';
 import {
   resetSurfaceAgentFirstMetrics,
   getSurfaceAgentFirstMetrics,
 } from '../../src/domain/surface/presentation/shared-surface/SurfaceAgentFirstMode.js';
-import { SkillInstallPipelineService } from '../../src/services/SkillInstallPipelineService.js';
+import { SkillInstallPipelineService } from '../../src/domain/ecosystem/application/SkillInstallPipelineService.js';
 import { AgentManagerTool } from '../../src/domain/ecosystem/tools/AgentManagerTool.js';
 import { ZavorthSkillMarketplaceTool } from '../../src/domain/ecosystem/tools/ZavorthSkillMarketplaceTool.js';
 import { assertTrustedGitSource } from '../../src/domain/ecosystem/skills/marketplace/SkillGitRegistry.js';

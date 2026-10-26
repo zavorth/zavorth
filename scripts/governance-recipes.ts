@@ -1,4 +1,4 @@
-import { ZavorthGovernanceRecipeApiService } from '../src/services/ZavorthGovernanceRecipeApiService.js';
+import { ZavorthGovernanceRecipeApiService } from '../src/domain/governance/application/ZavorthGovernanceRecipeApiService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

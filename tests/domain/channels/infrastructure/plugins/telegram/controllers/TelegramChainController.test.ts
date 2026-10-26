@@ -4,7 +4,7 @@ import path from 'path';
 import { config } from '../../../../../../../src/config/index';
 import { Database } from '../../../../../../../src/shared/infrastructure/storage/Database';
 import { MemoryService } from '../../../../../../../src/domain/memory/infrastructure/persistence/MemoryService';
-import { SnippetService } from '../../../../../../../src/services/SnippetService';
+import { SnippetService } from '../../../../../../../src/application/services/SnippetService.js';
 import { ChannelCommandParser } from '../../../../../../../src/domain/channels/application/commands/ChannelCommandParser';
 import { TelegramChainController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramChainController';
 

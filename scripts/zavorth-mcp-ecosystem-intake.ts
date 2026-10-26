@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { McpEcosystemIntakeService } from '../src/services/McpEcosystemIntakeService.js';
+import { McpEcosystemIntakeService } from '../src/domain/ecosystem/application/McpEcosystemIntakeService.js';
 
 const args = process.argv.slice(2);
 const sourcePath = readFlag('--source') || readPositional();

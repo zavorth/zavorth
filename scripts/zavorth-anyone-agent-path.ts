@@ -1,4 +1,4 @@
-import { ZavorthAnyoneAgentPathService } from '../src/services/ZavorthAnyoneAgentPathService.js';
+import { ZavorthAnyoneAgentPathService } from '../src/domain/execution/application/ZavorthAnyoneAgentPathService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');
@@ -104,7 +104,7 @@ async function main(): Promise<void> {
   }
 
   if (command === 'reach' || command === 'canais' || command === 'where') {
-    const { ZavorthHumanReachService } = await import('../src/services/ZavorthHumanReachService.js');
+    const { ZavorthHumanReachService } = await import('../src/application/services/ZavorthHumanReachService.js');
     const reach = new ZavorthHumanReachService({ projectRoot: process.cwd() });
     const guideArg = positional[1];
     if (guideArg && /telegram|whatsapp|desktop|web|cli|baileys/i.test(guideArg)) {

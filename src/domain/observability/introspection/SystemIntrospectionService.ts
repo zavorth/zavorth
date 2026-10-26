@@ -16,7 +16,7 @@ import { GrantVaultSqliteStore } from '../../governance/infrastructure/approvals
 import { TrustLedgerService } from '../../governance/infrastructure/trust/TrustLedgerService.js';
 import { SelfModificationPathPolicyService } from '../../governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
 import { EcosystemExtensionsSubsystem } from '../../governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
-import { ToolHookPipelineService } from '../../../services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../../workspace/application/ToolHookPipelineService.js';
 import { PluginDiscoveryService } from '../../ecosystem/application/PluginDiscoveryService.js';
 import { UiExtensionRegistry } from '../../surface/ui-extensions/UiExtensionRegistry.js';
 import { config } from '../../../shared/config/index.js';

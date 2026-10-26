@@ -2,8 +2,8 @@ import type { CapabilityConsoleView } from '../src/contracts/capability/Capabili
 import type { CapabilityNaturalOperatorResult } from '../src/contracts/capability/CapabilityNaturalOperatorContract.ts.js';
 import type { CapabilityPackCategory } from '../src/contracts/capability/CapabilityPackCatalogContract.ts.js';
 import type { CapabilitySetupQueueTicketStatus } from '../src/contracts/capability/CapabilitySetupQueueContract.ts.js';
-import { ZavorthCapabilityConsoleApiService } from '../src/services/ZavorthCapabilityConsoleApiService.js';
-import { ZavorthCapabilityNaturalOperatorApiService } from '../src/services/ZavorthCapabilityNaturalOperatorApiService.js';
+import { ZavorthCapabilityConsoleApiService } from '../src/domain/surface/application/ZavorthCapabilityConsoleApiService.js';
+import { ZavorthCapabilityNaturalOperatorApiService } from '../src/domain/ecosystem/application/ZavorthCapabilityNaturalOperatorApiService.js';
 
 const args = process.argv.slice(2);
 const api = new ZavorthCapabilityConsoleApiService();

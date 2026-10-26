@@ -1,5 +1,5 @@
-import { SharedSurfaceCommandService } from '../../../src/services/SharedSurfaceCommandService';
-import { ZavorthSmartCommandSurfaceService } from '../../../src/services/ZavorthSmartCommandSurfaceService';
+import { SharedSurfaceCommandService } from '../../../src/domain/workspace/application/SharedSurfaceCommandService.js';
+import { ZavorthSmartCommandSurfaceService } from '../../../src/domain/surface/application/ZavorthSmartCommandSurfaceService.js';
 import { config } from '../../../src/config/index';
 
 type AnyAsPartial = {

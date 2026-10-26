@@ -8,10 +8,10 @@ import type {
 } from '../../../../contracts/channel/ChannelMeshContract.js';
 import type { ZavorthChannelActionService } from '../../../../domain/channels/application/services/ZavorthChannelActionService.js';
 import type { ZavorthChannelMeshService } from '../../../../domain/channels/application/services/ZavorthChannelMeshService.js';
-import type { ZavorthPluginActionService } from '../../../../services/ZavorthPluginActionService.js';
-import type { ZavorthPluginRegistryService } from '../../../../services/ZavorthPluginRegistryService.js';
-import type { ZavorthRemoteTransportActionService } from '../../../../services/ZavorthRemoteTransportActionService.js';
-import type { ZavorthRemoteTransportService } from '../../../../services/ZavorthRemoteTransportService.js';
+import type { ZavorthPluginActionService } from '../../../ecosystem/application/ZavorthPluginActionService.js';
+import type { ZavorthPluginRegistryService } from '../../../ecosystem/application/ZavorthPluginRegistryService.js';
+import type { ZavorthRemoteTransportActionService } from '../../../../application/services/ZavorthRemoteTransportActionService.js';
+import type { ZavorthRemoteTransportService } from '../../../../application/services/ZavorthRemoteTransportService.js';
 import {
   ChannelExperienceConsistencyService,
   type ChannelExperienceConsistencySnapshot,

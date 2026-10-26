@@ -21,7 +21,7 @@ import { SelfModCanaryMonitor } from '../../src/domain/governance/infrastructure
 import { SelfModificationValidationSandbox } from '../../src/domain/governance/infrastructure/self-modification/SelfModificationValidationSandbox.js';
 import { DynamicModuleHotLoader } from '../../src/domain/governance/infrastructure/control-planes/DynamicModuleHotLoader.js';
 import { UiExtensionRegistry } from '../../src/domain/surface/ui-extensions/UiExtensionRegistry.js';
-import { ToolHookPipelineService, HookVetoError } from '../../src/services/ToolHookPipelineService.js';
+import { ToolHookPipelineService, HookVetoError } from '../../src/domain/workspace/application/ToolHookPipelineService.js';
 import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor.js';
 import { replyWithSharedSurfaceResponse } from '../../src/infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 import type { DynamicModRecord } from '../../src/domain/governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
@@ -35,7 +35,7 @@ import { SystemIntrospectTool } from '../../src/domain/ecosystem/tools/SystemInt
 import { DynamicComponentCompiler } from '../../src/domain/surface/ui-extensions/DynamicComponentCompiler.js';
 import { AutonomousSelfHealingCoordinator } from '../../src/domain/governance/infrastructure/control-planes/AutonomousSelfHealingCoordinator.js';
 import { SelfHealingMemoryBridge } from '../../src/domain/governance/infrastructure/control-planes/SelfHealingMemoryBridge.js';
-import { ZavorthMemoryConsolidator } from '../../src/services/ZavorthMemoryConsolidator.js';
+import { ZavorthMemoryConsolidator } from '../../src/domain/memory/application/ZavorthMemoryConsolidator.js';
 import { BackgroundSubAgentSpawner } from '../../src/domain/execution/infrastructure/agent/BackgroundSubAgentSpawner.js';
 
 describe('Four Pillars Exhaustive Production Integration Suite', () => {

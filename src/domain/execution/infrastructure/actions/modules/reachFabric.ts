@@ -5,7 +5,7 @@ import type {
   ZavorthActionResult,
   ZavorthActionSchema,
 } from '../ZavorthActionContracts.js';
-import { UniversalReachFabricService } from '../../../../../services/UniversalReachSubsystemService.js';
+import { UniversalReachFabricService } from '../../../../../application/services/UniversalReachSubsystemService.js';
 
 const SURFACE: ZavorthActionDefinition['surface'] = ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'];
 const TEST_REFS = ['tests/services/UniversalReachFabricService.test.ts'];

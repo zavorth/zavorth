@@ -1,4 +1,4 @@
-import { WebAppConversationService } from '../../src/services/WebAppConversationService';
+import { WebAppConversationService } from '../../src/domain/surface/application/WebAppConversationService.js';
 import { ChannelCommandParser } from '../../src/domain/channels/application/commands/ChannelCommandParser.js';
 
 /**

@@ -4,12 +4,12 @@ import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 
 import { ZavorthActionGateway } from '../../src/domain/execution/infrastructure/actions/ZavorthActionGateway.js';
-import { ZavorthCapabilityActionExposureService } from '../../src/services/ZavorthCapabilityActionExposureService.js';
-import { ZavorthCapabilityAdapterDraftService } from '../../src/services/ZavorthCapabilityAdapterDraftService.js';
-import { ZavorthCapabilityAdapterVerificationService } from '../../src/services/ZavorthCapabilityAdapterVerificationService.js';
-import { ZavorthCapabilityCandidateRegistryService } from '../../src/services/ZavorthCapabilityCandidateRegistryService.js';
-import { ZavorthCapabilityPrototypeSandboxService } from '../../src/services/ZavorthCapabilityPrototypeSandboxService.js';
-import { ZavorthInnovationRadarService } from '../../src/services/ZavorthInnovationRadarService.js';
+import { ZavorthCapabilityActionExposureService } from '../../src/domain/ecosystem/application/ZavorthCapabilityActionExposureService.js';
+import { ZavorthCapabilityAdapterDraftService } from '../../src/domain/ecosystem/application/ZavorthCapabilityAdapterDraftService.js';
+import { ZavorthCapabilityAdapterVerificationService } from '../../src/domain/ecosystem/application/ZavorthCapabilityAdapterVerificationService.js';
+import { ZavorthCapabilityCandidateRegistryService } from '../../src/domain/ecosystem/application/ZavorthCapabilityCandidateRegistryService.js';
+import { ZavorthCapabilityPrototypeSandboxService } from '../../src/domain/ecosystem/application/ZavorthCapabilityPrototypeSandboxService.js';
+import { ZavorthInnovationRadarService } from '../../src/application/services/ZavorthInnovationRadarService.js';
 
 describe('ZavorthCapabilityActionExposureService', () => {
   it('previews verified capability action exposure without writing the exposure store', async () => {

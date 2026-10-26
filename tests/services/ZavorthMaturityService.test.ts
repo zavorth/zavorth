@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { ZavorthMaturityService } from '../../src/services/ZavorthMaturityService';
+import { ZavorthMaturityService } from '../../src/application/services/ZavorthMaturityService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,4 +1,4 @@
-import { ZavorthAgentOperatingSystemService } from '../../src/services/ZavorthAgentOperatingSystemService';
+import { ZavorthAgentOperatingSystemService } from '../../src/domain/execution/application/ZavorthAgentOperatingSystemService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

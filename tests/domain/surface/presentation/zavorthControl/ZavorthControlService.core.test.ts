@@ -1,7 +1,7 @@
 ﻿import fs from 'fs';
 import { config } from '../../../../../src/config/index.js';
 import { CanonicalSkillLoader } from '../../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { ZavorthControlService } from '../../../../../src/services/ZavorthControlService';
+import { ZavorthControlService } from '../../../../../src/application/services/ZavorthControlService.js';
 import { RuntimeInstallJourneyService } from '../../../../../src/domain/channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
 import { RuntimeOfficialRemoteAccessService } from '../../../../../src/domain/channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
 import { RuntimeRemoteAccessService } from '../../../../../src/domain/channels/infrastructure/runtime-access/RuntimeRemoteAccessService.js';

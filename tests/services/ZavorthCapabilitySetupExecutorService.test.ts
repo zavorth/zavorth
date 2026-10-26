@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CAPABILITY_SETUP_EXECUTOR_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilitySetupExecutorContract';
 import { ZavorthCapabilitySetupExecutorApiService } from '../../src/domain/execution/application/ZavorthCapabilitySetupExecutorApiService.js';
-import { ZavorthCapabilitySetupQueueService } from '../../src/services/ZavorthCapabilitySetupQueueService';
-import { ZavorthCapabilitySetupExecutorService } from '../../src/services/ZavorthCapabilitySetupExecutorService';
+import { ZavorthCapabilitySetupQueueService } from '../../src/domain/ecosystem/application/ZavorthCapabilitySetupQueueService.js';
+import { ZavorthCapabilitySetupExecutorService } from '../../src/domain/execution/application/ZavorthCapabilitySetupExecutorService.js';
 
 
 describe('ZavorthCapabilitySetupExecutorService', () => {

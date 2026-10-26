@@ -1,4 +1,4 @@
-import { ZavorthWebRemoteApprovalCompanionService } from '../src/services/ZavorthWebRemoteApprovalCompanionService.js';
+import { ZavorthWebRemoteApprovalCompanionService } from '../src/domain/channels/application/ZavorthWebRemoteApprovalCompanionService.js';
 
 const args = process.argv.slice(2);
 const service = new ZavorthWebRemoteApprovalCompanionService();

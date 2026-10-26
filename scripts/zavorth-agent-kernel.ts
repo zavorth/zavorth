@@ -1,4 +1,4 @@
-import { ZavorthAgentKernelSnapshotService } from '../src/services/ZavorthAgentKernelSnapshotService.js';
+import { ZavorthAgentKernelSnapshotService } from '../src/domain/execution/application/ZavorthAgentKernelSnapshotService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

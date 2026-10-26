@@ -1,5 +1,5 @@
 import { ProviderDoctorService } from '../src/domain/providers/application/services/ProviderDoctorService.ts.js';
-import { ZavorthUnifiedOnboardingService } from '../src/services/ZavorthUnifiedOnboardingService.js';
+import { ZavorthUnifiedOnboardingService } from '../src/domain/workspace/application/ZavorthUnifiedOnboardingService.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const prefix = `--${name}=`;

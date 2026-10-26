@@ -1,4 +1,4 @@
-import { ZavorthSelfHealingUxService, sanitize } from '../../src/services/ZavorthSelfHealingUxService.js';
+import { ZavorthSelfHealingUxService, sanitize } from '../../src/application/services/ZavorthSelfHealingUxService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

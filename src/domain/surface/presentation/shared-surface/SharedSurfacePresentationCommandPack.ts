@@ -1,8 +1,8 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type { RuntimeDiagnosticsSnapshot } from '../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
-import type { ZavorthSecurityMeshService } from '../../../../services/ZavorthSecurityMeshService.js';
-import type { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
-import type { DiscordSurfacePolicyService } from '../../../../services/DiscordSurfacePolicyService.js';
+import type { ZavorthSecurityMeshService } from '../../../security/application/ZavorthSecurityMeshService.js';
+import type { ZavorthTrustPlaneService } from '../../../security/application/ZavorthTrustPlaneService.js';
+import type { DiscordSurfacePolicyService } from '../../../channels/application/DiscordSurfacePolicyService.js';
 import { getSharedSurfaceCommandContract } from '../../../channels/domain/contracts/SharedSurfaceCommandContract.js';
 import type { RuntimeMaintenanceIntent } from './SharedSurfaceRuntimeMaintenanceCommandPack.js';
 import { createSurfaceResponse } from '../../application/approval-card/index.js';

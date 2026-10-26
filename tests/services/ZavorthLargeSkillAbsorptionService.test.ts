@@ -4,7 +4,7 @@ import path from 'path';
 import {
   ZAVORTH_LARGE_SKILL_ABSORPTION_CONTRACT_VERSION,
 } from '../../src/contracts/native/ZavorthLargeSkillAbsorptionContract.js';
-import { ZavorthLargeSkillAbsorptionService } from '../../src/services/ZavorthLargeSkillAbsorptionService.js';
+import { ZavorthLargeSkillAbsorptionService } from '../../src/domain/ecosystem/application/ZavorthLargeSkillAbsorptionService.js';
 
 describe('ZavorthLargeSkillAbsorptionService Approval gate', () => {
   it('indexes, chunks and batches a clean library without import or execution', async () => {

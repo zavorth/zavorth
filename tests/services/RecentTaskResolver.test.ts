@@ -1,4 +1,4 @@
-import { RecentTaskResolver } from '../../src/services/RecentTaskResolver';
+import { RecentTaskResolver } from '../../src/domain/execution/application/RecentTaskResolver.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

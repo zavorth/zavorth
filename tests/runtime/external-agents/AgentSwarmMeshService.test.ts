@@ -142,7 +142,7 @@ describe('AgentSwarmMeshService (F18.4 - A2A Mesh & Marketplace)', () => {
   it('is accessible and integrated with WorkerMeshService', () => {
     // Intentionally lazy require: keeps the mesh service import out of module load.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { WorkerMeshService } = require('../../../src/services/WorkerMeshService.js');
+    const { WorkerMeshService } = require('../../../src/application/services/WorkerMeshService.js');
     const workerMesh = new WorkerMeshService({
       swarmMesh: swarm,
     });

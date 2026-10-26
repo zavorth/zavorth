@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ZavorthPatchRiskLedgerService } from '../../src/domain/security/application/ZavorthPatchRiskLedgerService.js';
-import { ZavorthQaScenarioImporterService } from '../../src/services/ZavorthQaScenarioImporterService.js';
-import { ZavorthQaSecurityReleaseCertificationPackService } from '../../src/services/ZavorthQaSecurityReleaseCertificationPackService.js';
+import { ZavorthQaScenarioImporterService } from '../../src/application/services/ZavorthQaScenarioImporterService.js';
+import { ZavorthQaSecurityReleaseCertificationPackService } from '../../src/domain/security/application/ZavorthQaSecurityReleaseCertificationPackService.js';
 import { ZavorthReleaseAcceptanceCheckService } from '../../src/domain/governance/infrastructure/release/ZavorthReleaseAcceptanceCheckService';
-import { ZavorthSecurityCertificationCheckService } from '../../src/services/ZavorthSecurityCertificationCheckService.js';
-import { ZavorthWorkflowSemanticCheckService } from '../../src/services/ZavorthWorkflowSemanticCheckService.js';
+import { ZavorthSecurityCertificationCheckService } from '../../src/domain/security/application/ZavorthSecurityCertificationCheckService.js';
+import { ZavorthWorkflowSemanticCheckService } from '../../src/domain/execution/application/ZavorthWorkflowSemanticCheckService.js';
 
 describe('ZavorthQaSecurityReleaseCertificationPackService Surface controls', () => {
   const now = () => new Date('2026-05-05T19:00:00.000Z');

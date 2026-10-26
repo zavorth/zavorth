@@ -1,4 +1,4 @@
-import { ZavorthNativeIntelligencePackService } from '../src/services/ZavorthNativeIntelligencePackService.js';
+import { ZavorthNativeIntelligencePackService } from '../src/domain/platform-ecosystem/application/ZavorthNativeIntelligencePackService.js';
 import type { ZavorthNativeSkillPresetId } from '../src/contracts/native/ZavorthNativeIntelligencePackContract.ts.js';
 
 type CliOptions = {

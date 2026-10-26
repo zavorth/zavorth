@@ -5,7 +5,7 @@ import {
   resolveConsensusPanel,
   writeConsensusProfile,
   readConsensusProfile,
-} from '../../../src/services/ConsensusPanelResolver.js';
+} from '../../../src/domain/governance/application/ConsensusPanelResolver.js';
 
 describe('ConsensusPanelResolver (user-owned)', () => {
   let root: string;

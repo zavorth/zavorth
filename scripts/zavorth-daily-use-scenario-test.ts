@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthDailyUseScenarioTestService } from '../src/services/ZavorthDailyUseScenarioTestService.js';
+import { ZavorthDailyUseScenarioTestService } from '../src/application/services/ZavorthDailyUseScenarioTestService.js';
 
 const args = process.argv.slice(2);
 const service = new ZavorthDailyUseScenarioTestService();

@@ -1,4 +1,4 @@
-import { FunGamesService } from '../../src/services/FunGamesService';
+import { FunGamesService } from '../../src/application/services/FunGamesService.js';
 
 describe('FunGamesService', () => {
   it('can be created without initializing Gemini eagerly', () => {

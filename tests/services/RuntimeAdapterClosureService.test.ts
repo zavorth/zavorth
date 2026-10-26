@@ -1,6 +1,6 @@
 import { ChannelMeshConsistencyService } from '../../src/domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import { ProviderMeshReadinessService } from '../../src/domain/providers/application/services/ProviderMeshReadinessService.js';
-import { RuntimeAdapterClosureService } from '../../src/services/RuntimeAdapterClosureService.js';
+import { RuntimeAdapterClosureService } from '../../src/domain/infrastructure/application/RuntimeAdapterClosureService.js';
 
 describe('RuntimeAdapterClosureService Intent model1', () => {
   it('closes provider and channel template runtimes without live IO', () => {

@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { UniversalSkillBridgeRuntimeService } from '../../../../src/domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.js';
 import { UniversalSkillTrustImportService } from '../../../../src/domain/ecosystem/skills/UniversalSkillTrustImportService.js';
-import { ZavorthRuntimeStateBusService } from '../../../../src/services/ZavorthRuntimeStateBusService.js';
+import { ZavorthRuntimeStateBusService } from '../../../../src/domain/infrastructure/application/ZavorthRuntimeStateBusService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

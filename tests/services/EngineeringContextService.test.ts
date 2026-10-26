@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { EngineeringContextService } from '../../src/services/EngineeringContextService.js';
+import { EngineeringContextService } from '../../src/application/services/EngineeringContextService.js';
 
 describe('EngineeringContextService', () => {
   const tempDirs: string[] = [];

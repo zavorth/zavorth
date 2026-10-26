@@ -1,4 +1,4 @@
-import { AttachmentIntelligenceService } from '../../src/services/AttachmentIntelligenceService';
+import { AttachmentIntelligenceService } from '../../src/domain/ecosystem/application/AttachmentIntelligenceService.js';
 
 describe('AttachmentIntelligenceService', () => {
   it('profiles encoded token-like text without relying on prompt word lists', () => {

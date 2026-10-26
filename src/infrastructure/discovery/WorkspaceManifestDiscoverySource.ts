@@ -1,8 +1,8 @@
 import type { DiscoveryCollectionResult, DiscoverySource } from '../../domain/external-agents/discovery/DiscoverySource.js';
 import type { DiscoveredAgentCandidate } from '../../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
 import { MCP_WORKER_LABEL, mapSkillWorkerHitToCandidate } from './SkillWorkerHitMapper.js';
-import type { SkillWorkerDiscoveryService } from '../../services/SkillWorkerDiscoveryService.js';
-import { SkillWorkerDiscoveryService as DefaultSkillWorkerDiscoveryService } from '../../services/SkillWorkerDiscoveryService.js';
+import type { SkillWorkerDiscoveryService } from '../../domain/ecosystem/application/SkillWorkerDiscoveryService.js';
+import { SkillWorkerDiscoveryService as DefaultSkillWorkerDiscoveryService } from '../../domain/ecosystem/application/SkillWorkerDiscoveryService.js';
 
 type SkillWorkerDiscoveryPort = Pick<SkillWorkerDiscoveryService, 'scanWorkerCandidates'>;
 

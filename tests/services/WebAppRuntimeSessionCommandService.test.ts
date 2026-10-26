@@ -1,7 +1,7 @@
-import { WebAppRuntimeSessionCommandService } from '../../src/services/WebAppRuntimeSessionCommandService';
+import { WebAppRuntimeSessionCommandService } from '../../src/domain/sessions/application/WebAppRuntimeSessionCommandService.js';
 import { renderSessionCommandMarkdown } from '../../src/domain/sessions/application/WebAppRuntimeSessionCommandMarkdown.js';
 import type { WebAppRuntimeRouteDeps } from '../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService';
-import type { WebAppRuntimeSessionMutationHelpers } from '../../src/services/WebAppRuntimeSessionMutationService';
+import type { WebAppRuntimeSessionMutationHelpers } from '../../src/domain/sessions/application/WebAppRuntimeSessionMutationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,4 +1,4 @@
-import { LoopEngineeringService } from '../../src/services/LoopEngineeringService.js';
+import { LoopEngineeringService } from '../../src/domain/execution/application/LoopEngineeringService.js';
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 describe('LoopEngineeringService', () => {

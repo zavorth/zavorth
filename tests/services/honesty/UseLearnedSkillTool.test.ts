@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ExperienceSkillLearningLoopService } from '../../../src/services/ExperienceSkillLearningLoopService';
+import { ExperienceSkillLearningLoopService } from '../../../src/domain/execution/application/ExperienceSkillLearningLoopService.js';
 import { UseLearnedSkillTool } from '../../../src/domain/ecosystem/tools/UseLearnedSkillTool';
 
 describe('UseLearnedSkillTool', () => {

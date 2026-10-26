@@ -5,7 +5,7 @@ import path from 'node:path';
 import {
   PluginOsPromptInjectionService,
   softInjectPluginOsPrompt,
-} from '../../src/services/PluginOsPromptInjectionService.js';
+} from '../../src/domain/ecosystem/application/PluginOsPromptInjectionService.js';
 import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsPromptInjectionService', () => {

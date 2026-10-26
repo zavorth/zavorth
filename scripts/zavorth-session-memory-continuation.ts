@@ -1,4 +1,4 @@
-import { ZavorthSessionMemoryContinuationService } from '../src/services/ZavorthSessionMemoryContinuationService.js';
+import { ZavorthSessionMemoryContinuationService } from '../src/domain/memory/application/ZavorthSessionMemoryContinuationService.js';
 import type {
   ZavorthChannelMessagingBridgeStatus,
 } from '../src/contracts/channel/ZavorthChannelMessagingBridgeContract.ts.js';

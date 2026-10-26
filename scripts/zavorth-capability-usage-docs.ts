@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { ZavorthCapabilityUsageDocsService } from '../src/services/ZavorthCapabilityUsageDocsService.js';
+import { ZavorthCapabilityUsageDocsService } from '../src/domain/ecosystem/application/ZavorthCapabilityUsageDocsService.js';
 
 const args = new Set(process.argv.slice(2));
 const service = new ZavorthCapabilityUsageDocsService({

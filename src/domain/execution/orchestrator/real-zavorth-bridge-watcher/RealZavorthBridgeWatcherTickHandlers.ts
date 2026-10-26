@@ -3,7 +3,7 @@ import path from 'path';
 import { config } from '../../../../shared/config/index.js';
 import type { PendingZavorthBridgeSession } from '../AgentBridgeManager.js';
 import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
-import type { ZavorthBridgeUiCaptureService } from '../../../../services/ZavorthBridgeUiCaptureService.js';
+import type { ZavorthBridgeUiCaptureService } from '../../../../application/services/ZavorthBridgeUiCaptureService.js';
 import type { ZavorthBridgeLogEvent } from './RealZavorthBridgeWatcherArtifactLogHelpers.js';
 import type { ScopedCompanionUiTarget } from './RealZavorthBridgeWatcherWorkflowTypes.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

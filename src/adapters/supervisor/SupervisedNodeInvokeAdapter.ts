@@ -7,7 +7,7 @@ import type {
   SystemOverlordCapabilityDecision,
 } from '../../contracts/core/SystemSupervisorContract.js';
 import type { NodeInvocationRequest, NodeInvocationResult } from '../../contracts/core/NodeMeshContract.js';
-import { NodeInvokeService } from '../../services/NodeInvokeService.js';
+import { NodeInvokeService } from '../../application/services/NodeInvokeService.js';
 import {
   objectField,
   readStructuredInput,

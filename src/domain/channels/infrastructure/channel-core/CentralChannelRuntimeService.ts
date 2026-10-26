@@ -47,8 +47,8 @@ import {
   tryDispatchIngressPersona,
   type IngressAudioTranscriptionPort,
 } from './CentralChannelIngressPipeline.js';
-import { AudioTranscriptionService } from '../../../../services/AudioTranscriptionService.js';
-import { AudioSynthesisService } from '../../../../services/AudioSynthesisService.js';
+import { AudioTranscriptionService } from '../../application/AudioTranscriptionService.js';
+import { AudioSynthesisService } from '../../application/AudioSynthesisService.js';
 import type { UniversalAudioSynthesisPort } from './CentralChannelDeliveryService.js';
 
 export interface CentralAgentOrchestratorPort {

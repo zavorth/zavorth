@@ -3,7 +3,7 @@ import {
   type ZavorthLiveCanaryAdapterInput,
 } from '../../../src/contracts/release/ZavorthLiveCanaryExecutionAdapterReviewContract.js';
 import type { ZavorthUxRolloutEvidenceInput } from '../../../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.js';
-import { ZavorthLiveCanaryExecutionAdapterReviewService } from '../../../src/services/ZavorthLiveCanaryExecutionAdapterReviewService.js';
+import { ZavorthLiveCanaryExecutionAdapterReviewService } from '../../../src/domain/execution/application/ZavorthLiveCanaryExecutionAdapterReviewService.js';
 import { ZavorthUxRolloutEvidenceCanaryService } from '../../../src/domain/governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService';;
 import type { ZavorthOperationalRolloutEvalSnapshot } from '../../../src/contracts/release/ZavorthOperationalRolloutEvalContract.js';
 

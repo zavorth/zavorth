@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthSubagentSkillLiveCompletionService } from '../src/services/ZavorthSubagentSkillLiveCompletionService.js';
+import { ZavorthSubagentSkillLiveCompletionService } from '../src/domain/execution/application/ZavorthSubagentSkillLiveCompletionService.js';
 
 const args = parseArgs(process.argv.slice(2));
 

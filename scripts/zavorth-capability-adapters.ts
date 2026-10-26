@@ -1,6 +1,6 @@
 import {
   ZavorthCapabilityAdapterDraftService,
-} from '../src/services/ZavorthCapabilityAdapterDraftService.js';
+} from '../src/domain/ecosystem/application/ZavorthCapabilityAdapterDraftService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

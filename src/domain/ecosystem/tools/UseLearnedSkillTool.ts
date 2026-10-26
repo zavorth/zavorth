@@ -3,7 +3,7 @@ import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILan
 import {
   ExperienceSkillLearningLoopService,
   type ExperienceSkillDraftSummary,
-} from '../../../services/ExperienceSkillLearningLoopService.js';
+} from '../../execution/application/ExperienceSkillLearningLoopService.js';
 
 const GOVERNED_PREFIX = 'Governed procedure only — does not execute tools.';
 const MAX_OUTPUT_CHARS = 6000;

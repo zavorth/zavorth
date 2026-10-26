@@ -5,7 +5,7 @@ import zlib from 'node:zlib';
 
 import { PluginArchiveExtractService } from '../../src/domain/ecosystem/application/PluginArchiveExtractService.js';
 import { PluginSignatureService } from '../../src/domain/ecosystem/application/PluginSignatureService.js';
-import { PluginUrlInstallService } from '../../src/services/PluginUrlInstallService.js';
+import { PluginUrlInstallService } from '../../src/domain/ecosystem/application/PluginUrlInstallService.js';
 
 function buildStoreZip(entries: Array<{ name: string; content: string }>): Buffer {
   const parts: Buffer[] = [];

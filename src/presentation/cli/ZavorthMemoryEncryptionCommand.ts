@@ -1,4 +1,4 @@
-import { ZavorthMemoryEncryptionStatusService, type ZavorthMemoryEncryptionMode } from '../../services/ZavorthMemoryEncryptionStatusService.js';
+import { ZavorthMemoryEncryptionStatusService, type ZavorthMemoryEncryptionMode } from '../../domain/memory/application/ZavorthMemoryEncryptionStatusService.js';
 
 export async function runZavorthMemoryEncryptionCommand(rawArgs: string[]): Promise<number> {
   const args = rawArgs.filter(Boolean);

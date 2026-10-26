@@ -2,7 +2,7 @@ import * as http from 'http';
 import {
   ZavorthControlLegacyRouteService,
   type ZavorthControlLegacyRouteDeps,
-} from '../../src/services/ZavorthControlLegacyRouteService.js';
+} from '../../src/domain/gateway/application/ZavorthControlLegacyRouteService.js';
 
 describe('ZavorthControl skill catalog routes', () => {
   function createDeps(overrides: Partial<ZavorthControlLegacyRouteDeps> = {}): ZavorthControlLegacyRouteDeps {

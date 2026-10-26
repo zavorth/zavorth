@@ -9,7 +9,7 @@
  * gateway dependency is a structural port (Pick) for testability.
  */
 import { getSharedExternalAgentGateway } from '../../domain/execution/application/ExternalAgentGatewayCompositionRoot.js';
-import type { ZavorthExternalAgentGatewayService } from '../../services/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentGatewayService } from '../../domain/execution/application/ZavorthExternalAgentGatewayService.js';
 
 export const EXTERNAL_AGENT_OPS_ACTIONS = ['list', 'health', 'invoke', 'inspect'] as const;
 export type ExternalAgentOpsAction = (typeof EXTERNAL_AGENT_OPS_ACTIONS)[number];

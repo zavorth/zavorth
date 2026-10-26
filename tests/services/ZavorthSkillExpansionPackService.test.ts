@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ZavorthSkillExpansionPackService } from '../../src/services/ZavorthSkillExpansionPackService.js';
+import { ZavorthSkillExpansionPackService } from '../../src/domain/ecosystem/application/ZavorthSkillExpansionPackService.js';
 
 describe('ZavorthSkillExpansionPackService', () => {
   let root: string;

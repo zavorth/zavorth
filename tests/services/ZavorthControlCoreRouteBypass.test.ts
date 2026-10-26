@@ -1,4 +1,4 @@
-import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService';
+import { ZavorthControlCoreRouteService } from '../../src/domain/gateway/application/ZavorthControlCoreRouteService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

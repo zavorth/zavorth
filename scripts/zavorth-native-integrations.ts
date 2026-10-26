@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ZavorthNativeIntegrationService } from '../src/services/ZavorthNativeIntegrationService.js';
+import { ZavorthNativeIntegrationService } from '../src/domain/ecosystem/application/ZavorthNativeIntegrationService.js';
 
 const json = process.argv.includes('--json');
 const service = new ZavorthNativeIntegrationService();

@@ -1,5 +1,5 @@
 ﻿import type { SkillMetadata } from '../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { ZavorthSubagentSkillLiveCompletionService } from '../../src/services/ZavorthSubagentSkillLiveCompletionService.js';
+import { ZavorthSubagentSkillLiveCompletionService } from '../../src/domain/execution/application/ZavorthSubagentSkillLiveCompletionService.js';
 
 describe('ZavorthSubagentSkillLiveCompletionService Runtime gateway', () => {
   it('certifies live-ready subagents and governed instruction-only skills', async () => {

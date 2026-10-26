@@ -1,4 +1,4 @@
-import { ZavorthNaturalSetupAssistantApiService } from '../src/services/ZavorthNaturalSetupAssistantApiService.js';
+import { ZavorthNaturalSetupAssistantApiService } from '../src/domain/gateway/application/ZavorthNaturalSetupAssistantApiService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

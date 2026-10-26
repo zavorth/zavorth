@@ -36,7 +36,7 @@ async function main() {
 }
 
 async function renderGuidedFixes(args: string[]): Promise<void> {
-  const { ZavorthRuntimeGuidedFixesService } = await import('../src/services/ZavorthRuntimeGuidedFixesService.js');
+  const { ZavorthRuntimeGuidedFixesService } = await import('../src/domain/infrastructure/application/ZavorthRuntimeGuidedFixesService.js');
   const readiness = await new ZavorthRuntimeReadinessService().buildSnapshot({
     userId: readFlexibleStringFlag(args, 'user-id') || 'operator',
     sessionId: readFlexibleStringFlag(args, 'session-id') || 'runtime-guided-fixes',

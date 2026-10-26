@@ -9,7 +9,7 @@ import { collapseWhitespace, replaceAllCaseInsensitive } from '../../../i18n/cas
 import * as path from 'path';
 import { config } from '../../../config/index.js';
 import type { ZavorthCliFlags } from '../ZavorthCliContract.js';
-import type { ZavorthGatewaySnapshot } from '../../../services/ZavorthGatewayService.js';
+import type { ZavorthGatewaySnapshot } from '../../../domain/gateway/application/ZavorthGatewayService.js';
 import { CLI_REPL_HISTORY_FILE } from '../ZavorthCliReplConfig.js';
 import { sanitizeHumanCliText } from '../ZavorthCliText.js';
 import { paintCliTone, stripCliAnsi } from '../ZavorthCliVisualTheme.js';

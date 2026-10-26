@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthOneCommandOperatorCheckService } from '../src/services/ZavorthOneCommandOperatorCheckService.js';
+import { ZavorthOneCommandOperatorCheckService } from '../src/application/services/ZavorthOneCommandOperatorCheckService.js';
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);

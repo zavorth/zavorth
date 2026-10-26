@@ -1,4 +1,4 @@
-import { ZavorthRuntimeModesService } from '../../src/services/ZavorthRuntimeModesService.js';
+import { ZavorthRuntimeModesService } from '../../src/domain/infrastructure/application/ZavorthRuntimeModesService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

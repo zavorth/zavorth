@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index';
-import { AutoRepairService } from '../../src/services/AutoRepairService';
+import { AutoRepairService } from '../../src/domain/governance/application/AutoRepairService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

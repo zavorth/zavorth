@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { WorkflowRunService } from '../../src/services/WorkflowRunService';
+import { WorkflowRunService } from '../../src/domain/execution/application/WorkflowRunService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

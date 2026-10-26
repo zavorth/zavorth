@@ -15,15 +15,15 @@ import { ZAVORTH_LIVE_READINESS_CERTIFICATION_CONTRACT_VERSION } from '../../../
 import { ChannelLiveActivationService } from '../../../../domain/channels/infrastructure/runtime-access/ChannelLiveActivationService.js';
 import { ChannelLongTailActivationService } from '../../../../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
 import { DiagnosticsQaMigrationLivePlaneService } from './DiagnosticsQaMigrationLivePlaneService.js';
-import { FileDocumentDiffLivePlaneService } from '../../../../services/FileDocumentDiffLivePlaneService.js';
+import { FileDocumentDiffLivePlaneService } from '../../../workspace/application/FileDocumentDiffLivePlaneService.js';
 import { LiveReadinessService } from './LiveReadinessService.js';
-import { MediaGenerationLivePlaneService } from '../../../../services/MediaGenerationLivePlaneService.js';
-import { MemoryArtifactsRuntimeLiveClosureService } from '../../../../services/MemoryArtifactsRuntimeLiveClosureService.js';
+import { MediaGenerationLivePlaneService } from '../../../channels/application/MediaGenerationLivePlaneService.js';
+import { MemoryArtifactsRuntimeLiveClosureService } from '../../../memory/application/MemoryArtifactsRuntimeLiveClosureService.js';
 import { ProviderLongTailActivationService } from '../../../providers/application/services/ProviderLongTailActivationService.js';
 import { ProviderRuntimeActivationService } from '../../../providers/application/services/ProviderRuntimeActivationService.js';
-import { SatelliteDeviceLivePlaneService } from '../../../../services/WebRemoteDeviceLivePlaneService.js';
-import { SpeechVoiceLivePlaneService } from '../../../../services/SpeechVoiceLivePlaneService.js';
-import { WebResearchLivePlaneService } from '../../../../services/WebResearchLivePlaneService.js';
+import { SatelliteDeviceLivePlaneService } from '../../../../application/services/WebRemoteDeviceLivePlaneService.js';
+import { SpeechVoiceLivePlaneService } from '../../../channels/application/SpeechVoiceLivePlaneService.js';
+import { WebResearchLivePlaneService } from '../../../ecosystem/application/WebResearchLivePlaneService.js';
 
 type LiveReadinessCertificationRuntime = {
   now?: () => Date;

@@ -3,11 +3,11 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { PluginDiscoveryService } from '../../../../src/domain/ecosystem/application/PluginDiscoveryService.js';
-import { PluginRuntimeService } from '../../../../src/services/PluginRuntimeService.js';
+import { PluginRuntimeService } from '../../../../src/domain/ecosystem/application/PluginRuntimeService.js';
 import { PluginStateBridgeService } from '../../../../src/domain/ecosystem/application/PluginStateBridgeService.js';
-import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
-import { ToolHookPipelineService } from '../../../../src/services/ToolHookPipelineService.js';
-import { setPluginOsHookPipeline, runPluginOsHook } from '../../../../src/services/PluginOsHookPipelineAccess.js';
+import { PluginRegistryService } from '../../../../src/domain/ecosystem/application/PluginRegistryService.js';
+import { ToolHookPipelineService } from '../../../../src/domain/workspace/application/ToolHookPipelineService.js';
+import { setPluginOsHookPipeline, runPluginOsHook } from '../../../../src/domain/ecosystem/application/PluginOsHookPipelineAccess.js';
 
 
 const requireFromTest = createRequire(__filename);

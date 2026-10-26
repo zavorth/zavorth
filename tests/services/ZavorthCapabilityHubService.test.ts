@@ -1,5 +1,5 @@
 import { ZavorthCapabilityHubApiService } from '../../src/domain/ecosystem/application/ZavorthCapabilityHubApiService.js';
-import { ZavorthCapabilityHubService } from '../../src/services/ZavorthCapabilityHubService';
+import { ZavorthCapabilityHubService } from '../../src/domain/ecosystem/application/ZavorthCapabilityHubService.js';
 import { CAPABILITY_HUB_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityHubContract';
 
 type AnyAsPartial = {

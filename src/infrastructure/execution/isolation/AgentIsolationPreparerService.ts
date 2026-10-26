@@ -1,4 +1,4 @@
-import type { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentGatewayService } from '../../../domain/execution/application/ZavorthExternalAgentGatewayService.js';
 import type { IsolationPlaneKind } from '../../../domain/execution/isolation/IsolationPlaneKind.js';
 import { mapProfileIsolationToPlaneKind } from '../../../domain/execution/isolation/IsolationPlaneKind.js';
 import type { IsolationHandle } from '../../../domain/execution/isolation/IIsolationRuntimeAdapter.js';

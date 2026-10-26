@@ -2,7 +2,7 @@ import type { ParsedCommand } from '../../channels/application/commands/ChannelC
 import {
   ZavorthCapabilityOsService,
   type ZavorthCapabilityOsRouteDecision,
-} from '../../../services/ZavorthCapabilityOsService.js';
+} from '../../ecosystem/application/ZavorthCapabilityOsService.js';
 
 type IntentRouterV2Runtime = {
   capabilityOsService?: Pick<ZavorthCapabilityOsService, 'explainRoute'>;

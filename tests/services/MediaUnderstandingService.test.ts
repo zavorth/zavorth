@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { MediaUnderstandingService } from '../../src/services/MediaUnderstandingService';
+import { MediaUnderstandingService } from '../../src/domain/channels/application/MediaUnderstandingService.js';
 
 import type {
   AdapterAnalysisInput,

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ZavorthSessionTranscriptExportService } from '../../../src/services/ZavorthSessionTranscriptExportService.js';
+import { ZavorthSessionTranscriptExportService } from '../../../src/domain/sessions/application/ZavorthSessionTranscriptExportService.js';
 
 describe('ZavorthSessionTranscriptExportService', () => {
   let root: string;

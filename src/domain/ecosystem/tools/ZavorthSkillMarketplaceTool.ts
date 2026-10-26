@@ -17,10 +17,10 @@ import { setAuthToken, removeAuthToken } from '../skills/marketplace/SkillAuth.j
 import { asErrorLike } from '../../../utils/errorLike';
 import { loadSkillsYaml } from '../../../shared/config/skillsGate.js';
 import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
-import { SkillInstallPipelineService } from '../../../services/SkillInstallPipelineService.js';
-import { SkillWorkerDiscoveryService } from '../../../services/SkillWorkerDiscoveryService.js';
-import { WorkerMeshService } from '../../../services/WorkerMeshService.js';
-import { SkillRegistryOpsService } from '../../../services/SkillRegistryOpsService.js';
+import { SkillInstallPipelineService } from '../application/SkillInstallPipelineService.js';
+import { SkillWorkerDiscoveryService } from '../application/SkillWorkerDiscoveryService.js';
+import { WorkerMeshService } from '../../../application/services/WorkerMeshService.js';
+import { SkillRegistryOpsService } from '../application/SkillRegistryOpsService.js';
 import { getTrustedSkillGitDomains } from '../skills/marketplace/SkillGitRegistry.js';
 
 export class ZavorthSkillMarketplaceTool extends BaseTool {

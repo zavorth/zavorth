@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ZavorthCapabilityHubCompletionApiService } from '../src/services/ZavorthCapabilityHubCompletionApiService.js';
+import { ZavorthCapabilityHubCompletionApiService } from '../src/domain/ecosystem/application/ZavorthCapabilityHubCompletionApiService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

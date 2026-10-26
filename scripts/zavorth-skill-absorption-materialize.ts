@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import fs from 'fs';
-import { ZavorthSkillAbsorptionMaterializationService } from '../src/services/ZavorthSkillAbsorptionMaterializationService.js';
+import { ZavorthSkillAbsorptionMaterializationService } from '../src/domain/ecosystem/application/ZavorthSkillAbsorptionMaterializationService.js';
 import type { ZavorthLargeSkillAbsorptionSourceInput } from '../src/contracts/native/ZavorthLargeSkillAbsorptionContract.ts.js';
 
 type Args = {

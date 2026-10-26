@@ -1,4 +1,4 @@
-import { ZavorthPerceptionCrossSurfaceCertificationService } from '../../../src/services/ZavorthPerceptionCrossSurfaceCertificationService.js';
+import { ZavorthPerceptionCrossSurfaceCertificationService } from '../../../src/domain/surface/application/ZavorthPerceptionCrossSurfaceCertificationService.js';
 import { ZAVORTH_PERCEPTION_CROSS_SURFACE_CERTIFICATION_VERSION } from '../../../src/contracts/core/ZavorthPerceptionCrossSurfaceCertificationContract.js';
 
 describe('ZavorthPerceptionCrossSurfaceCertificationService', () => {

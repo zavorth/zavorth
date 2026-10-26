@@ -2,9 +2,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
-import { ZavorthBridgeMobileAccessService } from '../../src/services/ZavorthBridgeMobileAccessService.js';
+import { ZavorthBridgeMobileAccessService } from '../../src/domain/platform-ecosystem/application/ZavorthBridgeMobileAccessService.js';
 import { ZavorthBridgeAccessLeaseService } from '../../src/domain/governance/infrastructure/lease/ZavorthBridgeAccessLeaseService';
-import { ZavorthBridgeTunnelBrokerService } from '../../src/services/ZavorthBridgeTunnelBrokerService.js';
+import { ZavorthBridgeTunnelBrokerService } from '../../src/application/services/ZavorthBridgeTunnelBrokerService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

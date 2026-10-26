@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ZavorthAgentPracticalityCompletionService } from '../src/services/ZavorthAgentPracticalityCompletionService.js';
+import { ZavorthAgentPracticalityCompletionService } from '../src/domain/execution/application/ZavorthAgentPracticalityCompletionService.js';
 
 async function main(): Promise<void> {
   const json = process.argv.includes('--json');

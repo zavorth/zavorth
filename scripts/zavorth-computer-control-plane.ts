@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthComputerControlPlaneService } from '../src/services/ZavorthComputerControlPlaneService.js';
+import { ZavorthComputerControlPlaneService } from '../src/application/services/ZavorthComputerControlPlaneService.js';
 import type {
   ZavorthComputerControlAction,
   ZavorthComputerControlInput,

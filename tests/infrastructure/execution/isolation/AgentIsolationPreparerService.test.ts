@@ -6,7 +6,7 @@ import type {
   IsolatedExecutionInput,
 } from '../../../../src/domain/execution/isolation/IIsolationRuntimeAdapter.js';
 import type { IsolationMountSpec } from '../../../../src/domain/execution/isolation/IsolationMountSpec.js';
-import type { ZavorthExternalAgentGatewayService } from '../../../../src/services/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentGatewayService } from '../../../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
 
 function recordingAdapter(
   kind: IIsolationRuntimeAdapter['kind'],

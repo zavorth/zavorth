@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { AcpLiveBridgeService } from '../src/services/AcpLiveBridgeService.js';
+import { AcpLiveBridgeService } from '../src/domain/execution/application/AcpLiveBridgeService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

@@ -1,4 +1,4 @@
-import { IdentityContainmentService } from '../../src/services/IdentityContainmentService';
+import { IdentityContainmentService } from '../../src/domain/security/application/IdentityContainmentService.js';
 
 describe('IdentityContainmentService', () => {
   it('keeps Zavorth-native launch-facing names stable', () => {

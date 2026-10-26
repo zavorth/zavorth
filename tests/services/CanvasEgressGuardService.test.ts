@@ -1,4 +1,4 @@
-import { CanvasEgressGuardService } from '../../src/services/CanvasEgressGuardService.js';
+import { CanvasEgressGuardService } from '../../src/domain/surface/application/CanvasEgressGuardService.js';
 import vm from 'node:vm';
 
 describe('CanvasEgressGuardService & Script Syntax Verification', () => {

@@ -1,4 +1,4 @@
-import { ZavorthInnovationRadarService } from '../src/services/ZavorthInnovationRadarService.js';
+import { ZavorthInnovationRadarService } from '../src/application/services/ZavorthInnovationRadarService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

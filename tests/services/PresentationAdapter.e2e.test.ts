@@ -2,7 +2,7 @@ import { ZavorthChannelCapabilitiesService } from '../../src/domain/channels/app
 import {
   ZavorthPresentationAdapterService,
   type UniversalResponse,
-} from '../../src/services/ZavorthPresentationAdapterService';
+} from '../../src/domain/surface/application/ZavorthPresentationAdapterService.js';
 
 describe('PresentationAdapter — Real-world simulation across channels', () => {
   let caps: ZavorthChannelCapabilitiesService;

@@ -1,4 +1,4 @@
-import { ZavorthHandoffEnvelopeService } from '../src/services/ZavorthHandoffEnvelopeService.js';
+import { ZavorthHandoffEnvelopeService } from '../src/application/services/ZavorthHandoffEnvelopeService.js';
 
 const json = process.argv.includes('--json');
 

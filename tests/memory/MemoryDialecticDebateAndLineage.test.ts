@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { PeerReviewAdvisoryService } from '../../src/domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
 import { MemoryRecallScorer } from '../../src/domain/memory/application/scoring/MemoryRecallScorer.js';
-import { ZavorthMemoryPlaneService } from '../../src/services/ZavorthMemoryPlaneService.js';
+import { ZavorthMemoryPlaneService } from '../../src/domain/memory/application/ZavorthMemoryPlaneService.js';
 import type { MemoryCandidate } from '../../src/contracts/memory/MemoryRecallScorerContract.js';
 
 describe('Dialectic Candidate Debate & Causal Recall Lineage (F21.5 & F21.5b)', () => {

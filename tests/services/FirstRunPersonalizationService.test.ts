@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { FirstRunPersonalizationService } from '../../src/services/FirstRunPersonalizationService';
+import { FirstRunPersonalizationService } from '../../src/application/services/FirstRunPersonalizationService.js';
 
 describe('FirstRunPersonalizationService', () => {
   let tempDir = '';

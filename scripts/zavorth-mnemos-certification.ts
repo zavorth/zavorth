@@ -1,8 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ZavorthMnemosLintService } from '../src/services/ZavorthMnemosLintService.js';
-import { ZavorthMnemosMemoryUxService } from '../src/services/ZavorthMnemosMemoryUxService.js';
+import { ZavorthMnemosLintService } from '../src/domain/memory/application/ZavorthMnemosLintService.js';
+import { ZavorthMnemosMemoryUxService } from '../src/domain/memory/application/ZavorthMnemosMemoryUxService.js';
 
 type CheckStatus = 'passed' | 'failed';
 

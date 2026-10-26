@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthMnemosIngestService } from '../../src/services/ZavorthMnemosIngestService';
+import { ZavorthMnemosIngestService } from '../../src/domain/memory/application/ZavorthMnemosIngestService.js';
 
 function makeTempWorkspace(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mnemos-ingest-'));

@@ -1,7 +1,7 @@
 import {
   ZavorthCapabilityHubApiService,
   type CapabilityHubApiListInput,
-} from '../src/services/ZavorthCapabilityHubApiService.js';
+} from '../src/domain/ecosystem/application/ZavorthCapabilityHubApiService.js';
 import type {
   CapabilityHubItemKind,
   CapabilityHubReadiness,

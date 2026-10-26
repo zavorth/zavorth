@@ -1,4 +1,4 @@
-import { CapabilityAutopilotFallbackHandoffService } from '../../src/services/CapabilityAutopilotFallbackHandoffService';
+import { CapabilityAutopilotFallbackHandoffService } from '../../src/domain/ecosystem/application/CapabilityAutopilotFallbackHandoffService.js';
 import { CapabilityAutopilotFallbackSelectionService } from '../../src/domain/ecosystem/application/CapabilityAutopilotFallbackSelectionService.js';
 import type {
   CapabilityReceipt,
@@ -7,8 +7,8 @@ import type {
   OriginalIntentEnvelope,
 } from '../../src/contracts/capability/CapabilityAutopilotContract';
 import type { PermissionRequest } from '../../src/contracts/core/PermissionRequest';
-import type { CapabilityAutopilotPermissionRequestResult } from '../../src/services/CapabilityAutopilotPermissionService';
-import type { CapabilityAutopilotValidationResumeResult } from '../../src/services/CapabilityAutopilotValidationResumeService';
+import type { CapabilityAutopilotPermissionRequestResult } from '../../src/domain/execution/application/CapabilityAutopilotPermissionService.js';
+import type { CapabilityAutopilotValidationResumeResult } from '../../src/domain/sessions/application/CapabilityAutopilotValidationResumeService.js';
 
 const FIXED_NOW = new Date('2026-04-26T00:00:00.000Z');
 

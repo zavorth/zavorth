@@ -17,7 +17,7 @@ import {
   resolveLearnedKnowledgeFlags,
   LearnedKnowledgePlaneService,
 } from '../../domain/memory/learned-knowledge/index.js';
-import { isExperienceSkillLearningLoopEnabled } from '../../services/ExperienceSkillLearningLoopService.js';
+import { isExperienceSkillLearningLoopEnabled } from '../../domain/execution/application/ExperienceSkillLearningLoopService.js';
 
 function printHelp(): void {
   console.log(

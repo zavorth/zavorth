@@ -1,4 +1,4 @@
-import { ZavorthEndToEndMissionFlowPublicRuntimeCertificationService } from '../../src/services/ZavorthEndToEndMissionFlowPublicRuntimeCertificationService.js';
+import { ZavorthEndToEndMissionFlowPublicRuntimeCertificationService } from '../../src/domain/execution/application/ZavorthEndToEndMissionFlowPublicRuntimeCertificationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

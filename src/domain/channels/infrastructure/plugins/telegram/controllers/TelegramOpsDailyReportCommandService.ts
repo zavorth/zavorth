@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { DailyReportService } from '../../../../../../services/DailyReportService.js';
+import { DailyReportService } from '../../../../../surface/application/DailyReportService.js';
 
 export type TelegramOpsDailyReportCommandServiceDeps = {
   dailyReportService: DailyReportService;

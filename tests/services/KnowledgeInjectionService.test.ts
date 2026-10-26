@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { KnowledgeInjectionService } from '../../src/services/KnowledgeInjectionService';
+import { KnowledgeInjectionService } from '../../src/domain/memory/application/KnowledgeInjectionService.js';
 
 describe('KnowledgeInjectionService', () => {
   let tempDir = '';

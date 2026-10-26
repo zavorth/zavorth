@@ -1,7 +1,7 @@
 import type {
   ZavorthSupervisorGraphNode,
   ZavorthSupervisorGraphSnapshot,
-} from '../../services/ZavorthSupervisorGraphService.js';
+} from '../../domain/memory/application/ZavorthSupervisorGraphService.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { formatCliValue, sanitizeHumanCliText } from './ZavorthCliText.js';
 

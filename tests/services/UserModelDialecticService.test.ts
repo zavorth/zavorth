@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { UserModelDialecticService } from '../../src/services/UserModelDialecticService.js';
+import { UserModelDialecticService } from '../../src/domain/memory/application/UserModelDialecticService.js';
 
 function makeTmpDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-dialectic-test-'));

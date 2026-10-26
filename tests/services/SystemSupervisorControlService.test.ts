@@ -1,4 +1,4 @@
-import { SystemSupervisorControlService } from '../../src/services/SystemSupervisorControlService.js';
+import { SystemSupervisorControlService } from '../../src/domain/execution/application/SystemSupervisorControlService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

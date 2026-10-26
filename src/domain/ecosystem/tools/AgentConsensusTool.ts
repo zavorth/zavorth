@@ -24,7 +24,7 @@ import {
   writeConsensusProfile,
   readConsensusProfile,
   type ConsensusReviewerSpec,
-} from '../../../services/ConsensusPanelResolver.js';
+} from '../../governance/application/ConsensusPanelResolver.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type AgentConsensusToolDeps = {

@@ -89,7 +89,7 @@ function materializeMessages(cacheDir: string, locale: Locale, messages: Gateway
 }
 
 async function resolveThroughLocalizationSystem(locale: Locale): Promise<GatewayMessages | null> {
-  const { resolveGatewayMessages } = await import("../../services/localization/gatewaySupport.js");
+  const { resolveGatewayMessages } = await import("../../i18n/localization/gatewaySupport.js");
   return resolveGatewayMessages(locale);
 }
 

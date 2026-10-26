@@ -2,13 +2,13 @@ import type { PermissionRequest } from './core/PermissionRequest.js';
 import type { GatewaySessionSpawnSnapshot } from '../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 import type {
   CodexRemoteControlPlaneSnapshot,
-} from '../services/CodexRemoteControlPlaneService.js';
+} from '../domain/execution/application/CodexRemoteControlPlaneService.js';
 import type {
   CodexRemoteExecutionProfile,
-} from '../services/CodexRemoteProfileRegistryService.js';
+} from '../domain/workspace/application/CodexRemoteProfileRegistryService.js';
 import type {
   CodexRemoteBrokerSessionDetail,
-} from '../services/CodexRemoteSessionBrokerService.js';
+} from '../domain/sessions/application/CodexRemoteSessionBrokerService.js';
 
 export type CodexRemoteActionId =
   | 'inspect'

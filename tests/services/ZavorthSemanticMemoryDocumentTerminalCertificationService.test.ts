@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ShellSafetyClassifier } from '../../src/services/ShellSafetyClassifier.js';
-import { SourceMemoryDocumentTerminalPackService } from '../../src/services/SourceMemoryDocumentTerminalPackService.js';
-import { ZavorthSemanticMemoryDocumentTerminalCertificationService } from '../../src/services/ZavorthSemanticMemoryDocumentTerminalCertificationService.js';
+import { ShellSafetyClassifier } from '../../src/application/services/ShellSafetyClassifier.js';
+import { SourceMemoryDocumentTerminalPackService } from '../../src/domain/memory/application/SourceMemoryDocumentTerminalPackService.js';
+import { ZavorthSemanticMemoryDocumentTerminalCertificationService } from '../../src/domain/memory/application/ZavorthSemanticMemoryDocumentTerminalCertificationService.js';
 
 describe('ZavorthSemanticMemoryDocumentTerminalCertificationService S5', () => {
   const now = () => new Date('2026-05-05T18:00:00.000Z');

@@ -1,7 +1,7 @@
 import {
   CostSavingsDashboardService,
   type CostSavingsDashboardSnapshot,
-} from '../../../../../services/CostSavingsDashboardService.js';
+} from '../../../application/CostSavingsDashboardService.js';
 
 export interface DesktopUsageAnalytics {
   readonly days: number;

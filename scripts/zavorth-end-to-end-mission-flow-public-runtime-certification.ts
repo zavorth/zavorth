@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthEndToEndMissionFlowPublicRuntimeCertificationService } from '../src/services/ZavorthEndToEndMissionFlowPublicRuntimeCertificationService.js';
+import { ZavorthEndToEndMissionFlowPublicRuntimeCertificationService } from '../src/domain/execution/application/ZavorthEndToEndMissionFlowPublicRuntimeCertificationService.js';
 
 const args = parseArgs(process.argv.slice(2));
 

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { ZavorthProductHardeningService } from '../../src/services/ZavorthProductHardeningService';
+import { ZavorthProductHardeningService } from '../../src/application/services/ZavorthProductHardeningService.js';
 
 
 import {

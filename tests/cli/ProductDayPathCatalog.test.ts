@@ -7,7 +7,7 @@ import {
   runProductDayPathCli,
 } from '../../src/presentation/cli/ProductDayPathCli.js';
 import { PUBLIC_COMMANDS } from '../../src/presentation/cli/ZavorthCliCommonInfrastructure.js';
-import { CapabilityDiscoveryService } from '../../src/services/CapabilityDiscoveryService.js';
+import { CapabilityDiscoveryService } from '../../src/domain/ecosystem/application/CapabilityDiscoveryService.js';
 import { CapabilityDiscoveryTool } from '../../src/domain/ecosystem/tools/CapabilityDiscoveryTool.js';
 
 
@@ -91,7 +91,7 @@ jest.mock('../../src/presentation/cli/ProductDayPathCli.js', () => ({
   },
 }));
 
-jest.mock('../../src/services/CapabilityDiscoveryService.js', () => ({
+jest.mock('../../src/domain/ecosystem/application/CapabilityDiscoveryService.js', () => ({
   CapabilityDiscoveryService: class {
     constructor() {}
     discover() {

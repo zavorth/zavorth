@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthReadyToGoService } from '../src/services/ZavorthReadyToGoService.js';
+import { ZavorthReadyToGoService } from '../src/application/services/ZavorthReadyToGoService.js';
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);

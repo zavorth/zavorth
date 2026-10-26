@@ -1,4 +1,4 @@
-import { CapabilityPolicyService } from '../../src/services/CapabilityPolicyService.js';
+import { CapabilityPolicyService } from '../../src/domain/governance/application/CapabilityPolicyService.js';
 
 describe('CapabilityPolicyService', () => {
   it('allows read-only host diagnostics in safe profile', () => {

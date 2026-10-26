@@ -1,4 +1,4 @@
-import { RuntimeLauncherInstallService } from '../../src/services/RuntimeLauncherInstallService';
+import { RuntimeLauncherInstallService } from '../../src/domain/infrastructure/application/RuntimeLauncherInstallService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,7 +1,7 @@
 import { config } from '../../src/config/index.js';
-import { ZavorthControlAuthService } from '../../src/services/ZavorthControlAuthService.js';
-import { WebAppService } from '../../src/services/WebAppService.js';
-import { WebAppSecurityService } from '../../src/services/WebAppSecurityService.js';
+import { ZavorthControlAuthService } from '../../src/domain/security/application/ZavorthControlAuthService.js';
+import { WebAppService } from '../../src/domain/surface/application/WebAppService.js';
+import { WebAppSecurityService } from '../../src/domain/security/application/WebAppSecurityService.js';
 
 describe('WebAppService security hardening', () => {
   const originalWebAuthToken = config.zavorthWebAuthToken;

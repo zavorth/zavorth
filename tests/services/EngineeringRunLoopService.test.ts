@@ -1,4 +1,4 @@
-import { EngineeringRunLoopService } from '../../src/services/EngineeringRunLoopService.js';
+import { EngineeringRunLoopService } from '../../src/domain/execution/application/EngineeringRunLoopService.js';
 import type { EngineeringRunSnapshot } from '../../src/contracts/core/EngineeringCoreContract.js';
 import type { SystemOverlordActionRecord } from '../../src/contracts/core/SystemSupervisorContract.js';
 

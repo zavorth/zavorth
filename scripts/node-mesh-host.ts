@@ -4,7 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import process from 'process';
-import { NodeHostCapabilityService } from '../src/services/NodeHostCapabilityService.js';
+import { NodeHostCapabilityService } from '../src/domain/ecosystem/application/NodeHostCapabilityService.js';
 
 export type NodeMeshHostOptions = {
   baseUrl: string;

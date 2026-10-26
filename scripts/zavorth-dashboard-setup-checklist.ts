@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ZavorthControlSetupChecklistService } from '../src/services/ZavorthControlSetupChecklistService.js';
+import { ZavorthControlSetupChecklistService } from '../src/domain/infrastructure/application/ZavorthControlSetupChecklistService.js';
 
 const args = process.argv.slice(2);
 const service = new ZavorthControlSetupChecklistService();

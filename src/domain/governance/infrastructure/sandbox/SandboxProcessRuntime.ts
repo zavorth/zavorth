@@ -3,7 +3,7 @@ import { spawn, execSync, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { logger } from '../../../../logger.js';
 import { config } from '../../../../shared/config/index.js';
-import { CanvasEgressGuardService } from '../../../../services/CanvasEgressGuardService.js';
+import { CanvasEgressGuardService } from '../../../surface/application/CanvasEgressGuardService.js';
 import { GlassBoxTraceService } from '../../../observability/application/GlassBoxTraceService.js';
 import { SandboxPolicyService } from './SandboxPolicyService.js';
 import { SandboxPortHuntingService } from './SandboxPortHuntingService.js';

@@ -1,9 +1,9 @@
 import { ExecutionLifecycleReadModelService, type ExecutionLifecycleReadModelSnapshot } from '../../../execution/application/ExecutionLifecycleReadModelService.js';
 import type { SessionContinuitySnapshot } from '../../application/services/session/SessionContinuityService.js';
-import type { ZavorthMemoryPlaneSnapshot } from '../../../../services/ZavorthMemoryPlaneService.js';
+import type { ZavorthMemoryPlaneSnapshot } from '../../../memory/application/ZavorthMemoryPlaneService.js';
 import type { SessionReplaySnapshot } from '../../application/services/session/SessionReplayService.js';
 import type { SessionHandoffSnapshot } from '../../application/services/session/SessionHandoffService.js';
-import type { WorkflowRunSnapshot } from '../../../../services/WorkflowRunService.js';
+import type { WorkflowRunSnapshot } from '../../../execution/application/WorkflowRunService.js';
 import type { Task } from '../../../../contracts/core/TaskContract.js';
 import type { SystemOverlordActionRecord } from '../../../../contracts/core/SystemSupervisorContract.js';
 import { logger } from '../../../../logger';

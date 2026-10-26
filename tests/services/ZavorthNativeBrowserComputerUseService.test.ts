@@ -1,4 +1,4 @@
-import { ZavorthNativeBrowserComputerUseService } from '../../src/services/ZavorthNativeBrowserComputerUseService.js';
+import { ZavorthNativeBrowserComputerUseService } from '../../src/domain/channels/application/ZavorthNativeBrowserComputerUseService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

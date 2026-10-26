@@ -1,18 +1,18 @@
-import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService';
+import { ZavorthControlCoreRouteService } from '../../src/domain/gateway/application/ZavorthControlCoreRouteService.js';
 import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';
-import { WorkspaceTaskMandateService } from '../../src/services/WorkspaceTaskMandateService';
+import { WorkspaceTaskMandateService } from '../../src/domain/execution/application/WorkspaceTaskMandateService.js';
 import { TemporaryDirectoryTrustService } from '../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService';
 import { PtySessionApprovalService } from '../../src/domain/surface/infrastructure/terminal/PtySessionApprovalService';
 import { PtyInputApprovalService } from '../../src/domain/surface/infrastructure/terminal/PtyInputApprovalService';
 import { PtySessionService } from '../../src/domain/surface/infrastructure/terminal/PtySessionService';
 import { WorkspaceWriteApprovalService } from '../../src/domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService';
 import { WorkspaceSessionGrantCache } from '../../src/domain/sessions/application/WorkspaceSessionGrantCache.js';
-import { TrustedWorkspaceService } from '../../src/services/TrustedWorkspaceService';
+import { TrustedWorkspaceService } from '../../src/domain/security/application/TrustedWorkspaceService.js';
 import { Database } from '../../src/shared/infrastructure/storage/Database';
 import { HostCommandApprovalService } from '../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService';
-import { HostPowerModeService } from '../../src/services/HostPowerModeService';
+import { HostPowerModeService } from '../../src/application/services/HostPowerModeService.js';
 import { HostCommandPayloadCache } from '../../src/application/services/HostCommandPayloadCache.js';
-import { HostCommandRunnerService } from '../../src/services/HostCommandRunnerService';
+import { HostCommandRunnerService } from '../../src/application/services/HostCommandRunnerService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -25,19 +25,19 @@ jest.mock('../../src/domain/providers/application/services/ProviderConfigService
 jest.mock('../../src/domain/providers/application/services/ProviderSecretStore');
 jest.mock('../../src/domain/security/WorkspaceResolver');
 jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
-jest.mock('../../src/services/WorkspaceTaskMandateService');
+jest.mock('../../src/domain/execution/application/WorkspaceTaskMandateService.js');
 jest.mock('../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService');
 jest.mock('../../src/domain/surface/infrastructure/terminal/PtySessionApprovalService');
 jest.mock('../../src/domain/surface/infrastructure/terminal/PtyInputApprovalService');
 jest.mock('../../src/domain/surface/infrastructure/terminal/PtySessionService');
 jest.mock('../../src/domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService');
 jest.mock('../../src/domain/sessions/application/WorkspaceSessionGrantCache.js');
-jest.mock('../../src/services/TrustedWorkspaceService');
+jest.mock('../../src/domain/security/application/TrustedWorkspaceService.js');
 jest.mock('../../src/shared/infrastructure/storage/Database');
 jest.mock('../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService');
-jest.mock('../../src/services/HostPowerModeService');
+jest.mock('../../src/application/services/HostPowerModeService.js');
 jest.mock('../../src/application/services/HostCommandPayloadCache.js');
-jest.mock('../../src/services/HostCommandRunnerService');
+jest.mock('../../src/application/services/HostCommandRunnerService.js');
 
 describe('ZavorthControlCoreRouteService Schema Validation Tests', () => {
   let service: ZavorthControlCoreRouteService;

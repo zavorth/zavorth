@@ -1,7 +1,7 @@
 import type {
   ZavorthProductizationContractSnapshot,
   ZavorthProductizationStatus,
-} from '../../services/ZavorthProductizationContractService.js';
+} from '../../application/services/ZavorthProductizationContractService.js';
 import { formatCliValue } from './ZavorthCliText.js';
 
 import { renderCliScreen, type CliVisualPanel } from './ZavorthCliVisualSystem.js';

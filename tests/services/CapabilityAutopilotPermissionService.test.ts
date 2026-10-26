@@ -1,4 +1,4 @@
-import { CapabilityAutopilotPermissionService } from '../../src/services/CapabilityAutopilotPermissionService';
+import { CapabilityAutopilotPermissionService } from '../../src/domain/execution/application/CapabilityAutopilotPermissionService.js';
 import type {
   CapabilityReceipt,
   CapabilityRepairPlan,

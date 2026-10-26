@@ -2,8 +2,8 @@ import { mkdtempSync, writeFileSync } from 'fs';
 import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
-import { ZavorthInspectService } from '../../src/services/ZavorthInspectService.js';
-import { ZavorthManagedConfigService } from '../../src/services/ZavorthManagedConfigService.js';
+import { ZavorthInspectService } from '../../src/application/services/ZavorthInspectService.js';
+import { ZavorthManagedConfigService } from '../../src/domain/infrastructure/application/ZavorthManagedConfigService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

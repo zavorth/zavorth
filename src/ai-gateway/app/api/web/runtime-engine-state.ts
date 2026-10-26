@@ -7,7 +7,7 @@ import { logger } from '@/shared/utils/logger';
 import {
 getRuntimeEngineApiState as getSharedRuntimeEngineApiState,
   type RuntimeEngineApiState,
-} from "../../../../services/RuntimeEngineApiStateService";export function getRuntimeEngineApiState(): RuntimeEngineApiState {
+} from "../../../../domain/gateway/application/RuntimeEngineApiStateService.js";export function getRuntimeEngineApiState(): RuntimeEngineApiState {
   return getSharedRuntimeEngineApiState();
 }
 

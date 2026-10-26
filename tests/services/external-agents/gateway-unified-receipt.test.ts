@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthExternalAgentGatewayService } from '../../../src/services/ZavorthExternalAgentGatewayService.js';
-import type { AcpLiveSessionService } from '../../../src/services/AcpLiveSessionService.js';
+import { ZavorthExternalAgentGatewayService } from '../../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import type { AcpLiveSessionService } from '../../../src/domain/sessions/application/AcpLiveSessionService.js';
 
 describe('ZavorthExternalAgentGatewayService unified receipt fields (T4)', () => {
   let tmpDir: string;

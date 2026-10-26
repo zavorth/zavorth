@@ -1,4 +1,4 @@
-import type { CapabilityAutopilotCanaryPromotionSnapshot } from '../../../../services/CapabilityAutopilotCanaryMonitoringPromotionGateService.js';
+import type { CapabilityAutopilotCanaryPromotionSnapshot } from '../../../ecosystem/application/CapabilityAutopilotCanaryMonitoringPromotionGateService.js';
 import type { CapabilityAutopilotReleaseDecisionSnapshot } from '../../../../domain/governance/infrastructure/release/CapabilityAutopilotReleaseDecisionService.js';
 import type { CapabilityAutopilotReleaseExecutionSnapshot } from '../../../../domain/governance/infrastructure/release/CapabilityAutopilotReleaseExecutionGateService.js';
 import type { CapabilityAutopilotReleaseRolloutPlanSnapshot } from '../../../../domain/governance/infrastructure/release/CapabilityAutopilotReleaseRolloutPlanService.js';

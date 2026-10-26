@@ -1,4 +1,4 @@
-import { ZavorthCloudWorkspaceBackendsService } from '../src/services/ZavorthCloudWorkspaceBackendsService.js';
+import { ZavorthCloudWorkspaceBackendsService } from '../src/domain/workspace/application/ZavorthCloudWorkspaceBackendsService.js';
 
 const json = process.argv.includes('--json');
 const snapshot = new ZavorthCloudWorkspaceBackendsService().buildSnapshot();

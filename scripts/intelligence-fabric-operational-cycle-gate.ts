@@ -2,7 +2,7 @@ import * as http from 'http';
 import {
   IntelligenceFabricPostDefaultHealthService,
   type IntelligenceFabricPostDefaultHealthSnapshot,
-} from '../src/services/IntelligenceFabricPostDefaultHealthService.js';
+} from '../src/domain/observability/application/IntelligenceFabricPostDefaultHealthService.js';
 import { WebAppRuntimeInteractionRouteService } from '../src/domain/surface/presentation/web-app/WebAppRuntimeInteractionRouteService.js';
 import type { WebAppRuntimeRouteDeps } from '../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 import type {

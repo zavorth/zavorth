@@ -3,19 +3,19 @@ import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution
 import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
-import { ZavorthControlService } from '../../../../../../services/ZavorthControlService.js';
-import { DailyReportService } from '../../../../../../services/DailyReportService.js';
-import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
+import { ZavorthControlService } from '../../../../../../application/services/ZavorthControlService.js';
+import { DailyReportService } from '../../../../../surface/application/DailyReportService.js';
+import { OperatorModeService } from '../../../../../../application/services/OperatorModeService.js';
 import { RuntimeDiagnosticsService } from '../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { RuntimeAccessManifestService } from '../../../runtime-access/RuntimeAccessManifestService.js';
 import { RuntimeBootstrapService } from '../../../../../infrastructure/application/RuntimeBootstrapService.js';
 import { RuntimeOfficialRemoteAccessService } from '../../../runtime-access/RuntimeOfficialRemoteAccessService.js';
-import type { SidecarStatusCard } from '../../../../../../services/SidecarStatusService.js';
-import { AutoRepairService } from '../../../../../../services/AutoRepairService.js';
-import { SupervisedRuntimeService } from '../../../../../../services/SupervisedRuntimeService.js';
-import { WslControlService } from '../../../../../../services/WslControlService.js';
-import { IntegrationHubService } from '../../../../../../services/IntegrationHubService.js';
-import { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
+import type { SidecarStatusCard } from '../../../../../../application/services/SidecarStatusService.js';
+import { AutoRepairService } from '../../../../../governance/application/AutoRepairService.js';
+import { SupervisedRuntimeService } from '../../../../../execution/application/SupervisedRuntimeService.js';
+import { WslControlService } from '../../../../../../application/services/WslControlService.js';
+import { IntegrationHubService } from '../../../../../ecosystem/application/IntegrationHubService.js';
+import { CapabilityLifecycleService } from '../../../../../ecosystem/application/CapabilityLifecycleService.js';
 import {
   ProductObservabilityService,
   type ProductObservabilitySnapshot,
@@ -30,12 +30,12 @@ import {
   type TelegramOpsRuntimeMaintenanceCommand,
 } from './TelegramOpsRuntimeCommandService.js';
 
-import { ZavorthRuntimeGuidedFixesService } from '../../../../../../services/ZavorthRuntimeGuidedFixesService.js';
+import { ZavorthRuntimeGuidedFixesService } from '../../../../../infrastructure/application/ZavorthRuntimeGuidedFixesService.js';
 import { ZavorthRuntimeReadinessUxService } from '../../../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.js';
-import { ZavorthReadyToGoService } from '../../../../../../services/ZavorthReadyToGoService.js';
+import { ZavorthReadyToGoService } from '../../../../../../application/services/ZavorthReadyToGoService.js';
 import { ZavorthStayOnlineService } from '../../../../../../application/services/ZavorthStayOnlineService.js';
-import { ZavorthExternalAgentOnboardingService } from '../../../../../../services/ZavorthExternalAgentOnboardingService.js';
-import { ZavorthExternalAgentMigrationPackService } from '../../../../../../services/ZavorthExternalAgentMigrationPackService.js';
+import { ZavorthExternalAgentOnboardingService } from '../../../../../execution/application/ZavorthExternalAgentOnboardingService.js';
+import { ZavorthExternalAgentMigrationPackService } from '../../../../../execution/application/ZavorthExternalAgentMigrationPackService.js';
 import { ExternalAgentOpsCommandService } from '../../../../../../application/external-agents/ExternalAgentOpsCommandService.js';
 import type { ZavorthExternalAgentMigrationPreset } from '../../../../../../contracts/external/ZavorthExternalAgentMigrationPackContract.js';
 import type { ModeCommandAdapter } from '../../../../../modes/integration/ModeCommandAdapter.js';

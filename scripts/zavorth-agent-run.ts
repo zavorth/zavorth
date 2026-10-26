@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthExternalAgentGatewayService } from '../src/services/ZavorthExternalAgentGatewayService.js';
+import { ZavorthExternalAgentGatewayService } from '../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);

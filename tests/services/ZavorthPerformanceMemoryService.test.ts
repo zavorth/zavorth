@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
-import { ZavorthPerformanceMemoryService } from '../../src/services/ZavorthPerformanceMemoryService.js';
+import { ZavorthPerformanceMemoryService } from '../../src/domain/memory/application/ZavorthPerformanceMemoryService.js';
 
 describe('ZavorthPerformanceMemoryService', () => {
   let root: string;

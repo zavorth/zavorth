@@ -208,7 +208,7 @@ export async function runBuiltinLauncher(rawArgs: string[]): Promise<number | nu
     || command === 'cost-dashboard'
     || command === 'savings'
   ) {
-    const { CostSavingsDashboardService } = await import('../../services/CostSavingsDashboardService.js');
+    const { CostSavingsDashboardService } = await import('../../domain/surface/application/CostSavingsDashboardService.js');
     const snap = new CostSavingsDashboardService().buildSnapshot();
     if (restArgs.includes('--json')) {
       console.log(JSON.stringify(snap, null, 2));

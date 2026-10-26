@@ -1,4 +1,4 @@
-import { ZavorthCapabilityActionSurfaceService } from '../../src/services/ZavorthCapabilityActionSurfaceService.js';
+import { ZavorthCapabilityActionSurfaceService } from '../../src/domain/surface/application/ZavorthCapabilityActionSurfaceService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

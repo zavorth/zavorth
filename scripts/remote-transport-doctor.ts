@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { RemoteTransportDoctorService } from '../src/services/RemoteTransportDoctorService.js';
+import { RemoteTransportDoctorService } from '../src/application/services/RemoteTransportDoctorService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

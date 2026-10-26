@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { IntegrationHubService } from '../src/services/IntegrationHubService.js';
+import { IntegrationHubService } from '../src/domain/ecosystem/application/IntegrationHubService.js';
 
 function getOptionValue(argv: string[], name: string): string | null {
   const prefix = `${name}=`;

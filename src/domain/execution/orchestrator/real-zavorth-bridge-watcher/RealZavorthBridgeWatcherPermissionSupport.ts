@@ -5,7 +5,7 @@ import { config } from '../../../../shared/config/index.js';
 import type {
   ZavorthBridgeUiCaptureService,
   ZavorthBridgeUiSnapshot,
-} from '../../../../services/ZavorthBridgeUiCaptureService.js';
+} from '../../../../application/services/ZavorthBridgeUiCaptureService.js';
 import type { PendingZavorthBridgeSession } from '../AgentBridgeManager.js';
 import type { AgentBridgeManager } from '../AgentBridgeManager.js';
 import type { ZavorthBridgeWindowAutomator } from '../../agents/ZavorthBridgeWindowAutomator.js';

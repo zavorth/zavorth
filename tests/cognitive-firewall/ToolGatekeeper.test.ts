@@ -5,7 +5,7 @@ import {
   ToolGatekeeper,
 } from '../../src/domain/security/cognitive-firewall';
 import type { ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { PluginStateService, type StoredPluginState } from '../../src/services/PluginStateService';
+import { PluginStateService, type StoredPluginState } from '../../src/domain/ecosystem/application/PluginStateService.js';
 
 function buildPluginState(entries: Record<string, Partial<StoredPluginState>> = {}): PluginStateService {
   const normalizedEntries = Object.fromEntries(

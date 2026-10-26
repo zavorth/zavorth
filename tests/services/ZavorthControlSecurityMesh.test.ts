@@ -1,4 +1,4 @@
-import { ZavorthControlService } from '../../src/services/ZavorthControlService';
+import { ZavorthControlService } from '../../src/application/services/ZavorthControlService.js';
 import {
   createTestLogRepo,
   fetchZavorthControlJson,

@@ -1,4 +1,4 @@
-import type { AgentWorkspaceConfig } from '../../../../services/AgentWorkspaceConfigService.js';
+import type { AgentWorkspaceConfig } from '../../../execution/application/AgentWorkspaceConfigService.js';
 import type { WorkspaceRuntimeReadinessIssue } from '../health/WorkspaceRuntimeReadinessService.js';
 import { ProviderConfigService } from '../../../providers/application/services/ProviderConfigService.js';
 import { ProviderModelRegistry, type ProviderCapability } from '../../../providers/application/services/ProviderModelRegistry.js';

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ZavorthControlVisualQaService } from '../src/services/ZavorthControlVisualQaService.js';
+import { ZavorthControlVisualQaService } from '../src/application/services/ZavorthControlVisualQaService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

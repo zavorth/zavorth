@@ -1,10 +1,10 @@
 import type { AiFirstShadowBatchRecorderSnapshot } from '../../src/contracts/core/AiFirstShadowBatchRecorderContract.js';
 import type { ZavorthResponseDecision } from '../../src/contracts/runtime/ZavorthResponseDecisionContract.js';
-import { AiFirstPromotionCandidateRegistryService } from '../../src/services/AiFirstPromotionCandidateRegistryService.js';
+import { AiFirstPromotionCandidateRegistryService } from '../../src/domain/governance/application/AiFirstPromotionCandidateRegistryService.js';
 import {
   AiFirstShadowBatchRecorderService,
   type AiFirstShadowBatchRecorderSampleInput,
-} from '../../src/services/AiFirstShadowBatchRecorderService.js';
+} from '../../src/domain/governance/application/AiFirstShadowBatchRecorderService.js';
 
 function createRegistryService(): AiFirstPromotionCandidateRegistryService {
   let counter = 0;

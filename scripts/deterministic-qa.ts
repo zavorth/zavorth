@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { DeterministicQaMatrixService } from '../src/services/DeterministicQaMatrixService.js';
+import { DeterministicQaMatrixService } from '../src/application/services/DeterministicQaMatrixService.js';
 import type { DeterministicQaTier } from '../src/contracts/core/DeterministicQaContract.ts.js';
 
 function readFlag(name: string): string | null {

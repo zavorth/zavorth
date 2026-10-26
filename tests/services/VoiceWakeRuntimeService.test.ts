@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { VoiceWakeRuntimeService } from '../../src/services/VoiceWakeRuntimeService.js';
+import { VoiceWakeRuntimeService } from '../../src/domain/channels/application/VoiceWakeRuntimeService.js';
 
 describe('VoiceWakeRuntimeService', () => {
   let root: string;

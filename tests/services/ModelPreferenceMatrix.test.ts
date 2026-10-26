@@ -1,4 +1,4 @@
-import { MultiModalPreferencesService } from '../../src/services/MultiModalPreferencesService';
+import { MultiModalPreferencesService } from '../../src/application/services/MultiModalPreferencesService.js';
 import type { ZavorthModality } from '../../src/contracts/core/MultiModalPreferencesContract';
 
 describe('MultiModalPreferencesService - Combinatorial Matrix Tests', () => {

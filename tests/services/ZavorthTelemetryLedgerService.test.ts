@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthTelemetryLedgerService } from '../../src/services/ZavorthTelemetryLedgerService.js';
+import { ZavorthTelemetryLedgerService } from '../../src/domain/observability/application/ZavorthTelemetryLedgerService.js';
 
 describe('ZavorthTelemetryLedgerService', () => {
   it('summarizes telemetry events into traces, sources and sink posture', () => {

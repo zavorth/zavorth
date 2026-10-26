@@ -1,5 +1,5 @@
 import { logger } from '../../logger.js';
-import { AutoRepairService, type AutoRepairGoal } from '../../services/AutoRepairService.js';
+import { AutoRepairService, type AutoRepairGoal } from '../../domain/governance/application/AutoRepairService.js';
 
 export type AutoRepairCliFlags = {
   dryRun: boolean;

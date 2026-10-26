@@ -1,4 +1,4 @@
-import { ZavorthExperienceProfileService } from '../src/services/ZavorthExperienceProfileService.js';
+import { ZavorthExperienceProfileService } from '../src/domain/workspace/application/ZavorthExperienceProfileService.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const prefix = `--${name}=`;

@@ -1,5 +1,5 @@
-import type { OperationsCockpitSnapshot } from '../../services/OperationsDashboardService.js';
-import type { OperatorBriefSnapshot } from '../../services/OperatorBriefService.js';
+import type { OperationsCockpitSnapshot } from '../../domain/surface/application/OperationsDashboardService.js';
+import type { OperatorBriefSnapshot } from '../../application/services/OperatorBriefService.js';
 import type { ZavorthCliFlags, ZavorthCliRuntime } from './ZavorthCliContract.js';
 import type { CliStatusSnapshot } from './ZavorthCliSurfaceHelpers.js';
 import { buildCliStatusSnapshot } from './ZavorthCliNativeRenderers.status.js';

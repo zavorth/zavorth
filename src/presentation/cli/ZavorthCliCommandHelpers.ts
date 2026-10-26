@@ -3,36 +3,36 @@ import { TaskManager } from '../../domain/execution/orchestrator/TaskManager.js'
 import { Database } from '../../shared/infrastructure/storage/Database.js';
 import { LogRepository } from '../../shared/infrastructure/storage/LogRepository.js';
 import { TaskRepository } from '../../shared/infrastructure/storage/TaskRepository.js';
-import { ZavorthGatewayService } from '../../services/ZavorthGatewayService.js';
-import { ZavorthMemoryPlaneService } from '../../services/ZavorthMemoryPlaneService.js';
-import { ZavorthLayeredMemoryService } from '../../services/ZavorthLayeredMemoryService.js';
-import { ZavorthLearningPlaneService } from '../../services/ZavorthLearningPlaneService.js';
-import { ZavorthNodeMeshService } from '../../services/ZavorthNodeMeshService.js';
-import { NodePairingService } from '../../services/NodePairingService.js';
-import { NodeInvokeService } from '../../services/NodeInvokeService.js';
+import { ZavorthGatewayService } from '../../domain/gateway/application/ZavorthGatewayService.js';
+import { ZavorthMemoryPlaneService } from '../../domain/memory/application/ZavorthMemoryPlaneService.js';
+import { ZavorthLayeredMemoryService } from '../../domain/memory/application/ZavorthLayeredMemoryService.js';
+import { ZavorthLearningPlaneService } from '../../application/services/ZavorthLearningPlaneService.js';
+import { ZavorthNodeMeshService } from '../../application/services/ZavorthNodeMeshService.js';
+import { NodePairingService } from '../../application/services/NodePairingService.js';
+import { NodeInvokeService } from '../../application/services/NodeInvokeService.js';
 import { NodeDeviceProfileService } from '../../domain/workspace/application/NodeDeviceProfileService.js';
 import { NodeCapabilityService } from '../../domain/ecosystem/application/NodeCapabilityService.js';
-import { ZavorthPlatformRegistryService } from '../../services/ZavorthPlatformRegistryService.js';
-import { ZavorthPlatformCatalogSyncService } from '../../services/ZavorthPlatformCatalogSyncService.js';
-import { ZavorthPlatformActionService } from '../../services/ZavorthPlatformActionService.js';
-import { ZavorthToolSurfaceService } from '../../services/ZavorthToolSurfaceService.js';
-import { ZavorthHookPlaneService } from '../../services/ZavorthHookPlaneService.js';
-import { ZavorthSessionPlaneService } from '../../services/ZavorthSessionPlaneService.js';
-import { AIGatewayProxyService } from '../../services/AIGatewayProxyService.js';
-import { ZavorthGatewayRuntimeService } from '../../services/ZavorthGatewayRuntimeService.js';
-import { ZavorthGatewayLauncherService } from '../../services/ZavorthGatewayLauncherService.js';
-import { GatewayCompatibilityDoctorService } from '../../services/GatewayCompatibilityDoctorService.js';
-import { GatewayUpstreamSyncService } from '../../services/GatewayUpstreamSyncService.js';
+import { ZavorthPlatformRegistryService } from '../../domain/platform-ecosystem/application/ZavorthPlatformRegistryService.js';
+import { ZavorthPlatformCatalogSyncService } from '../../domain/ecosystem/application/ZavorthPlatformCatalogSyncService.js';
+import { ZavorthPlatformActionService } from '../../domain/platform-ecosystem/application/ZavorthPlatformActionService.js';
+import { ZavorthToolSurfaceService } from '../../domain/surface/application/ZavorthToolSurfaceService.js';
+import { ZavorthHookPlaneService } from '../../application/services/ZavorthHookPlaneService.js';
+import { ZavorthSessionPlaneService } from '../../domain/sessions/application/ZavorthSessionPlaneService.js';
+import { AIGatewayProxyService } from '../../domain/gateway/application/AIGatewayProxyService.js';
+import { ZavorthGatewayRuntimeService } from '../../domain/gateway/application/ZavorthGatewayRuntimeService.js';
+import { ZavorthGatewayLauncherService } from '../../domain/gateway/application/ZavorthGatewayLauncherService.js';
+import { GatewayCompatibilityDoctorService } from '../../domain/gateway/application/GatewayCompatibilityDoctorService.js';
+import { GatewayUpstreamSyncService } from '../../domain/gateway/application/GatewayUpstreamSyncService.js';
 import { ProviderControlPlaneService } from '../../domain/providers/application/services/ProviderControlPlaneService.js';
 import { ModelPickerContractService } from '../../domain/providers/ProvidersFacade.js';
-import { OperationsCockpitService } from '../../services/OperationsDashboardService.js';
-import { OperationsHealthService } from '../../services/OperationsHealthService.js';
-import { OperatorBriefService } from '../../services/OperatorBriefService.js';
-import { AutoRepairService } from '../../services/AutoRepairService.js';
-import { ZavorthCapabilityOsService } from '../../services/ZavorthCapabilityOsService.js';
-import { ZavorthTaskOperatingSystemService } from '../../services/ZavorthTaskOperatingSystemService.js';
-import { ZavorthSupervisorGraphService } from '../../services/ZavorthSupervisorGraphService.js';
-import { ZavorthWorkspaceMemoryOsService } from '../../services/ZavorthWorkspaceMemoryOsService.js';
+import { OperationsCockpitService } from '../../domain/surface/application/OperationsDashboardService.js';
+import { OperationsHealthService } from '../../domain/observability/application/OperationsHealthService.js';
+import { OperatorBriefService } from '../../application/services/OperatorBriefService.js';
+import { AutoRepairService } from '../../domain/governance/application/AutoRepairService.js';
+import { ZavorthCapabilityOsService } from '../../domain/ecosystem/application/ZavorthCapabilityOsService.js';
+import { ZavorthTaskOperatingSystemService } from '../../domain/execution/application/ZavorthTaskOperatingSystemService.js';
+import { ZavorthSupervisorGraphService } from '../../domain/memory/application/ZavorthSupervisorGraphService.js';
+import { ZavorthWorkspaceMemoryOsService } from '../../domain/memory/application/ZavorthWorkspaceMemoryOsService.js';
 import { ZavorthSelfHealControlPlaneService } from '../../domain/governance/infrastructure/control-planes/ZavorthSelfHealControlPlaneService.js';
 import { ZavorthReleasePresenceControlPlaneService } from '../../domain/governance/infrastructure/release/ZavorthReleasePresenceControlPlaneService.js';
 import {
@@ -43,12 +43,12 @@ import {
 import { MemoryService } from '../../domain/memory/infrastructure/persistence/MemoryService.js';
 import { normalizeTerminalComposerInput } from './ZavorthCliTerminalComposer.js';
 
-import { TaskLedgerService } from '../../services/TaskLedgerService.js';
+import { TaskLedgerService } from '../../domain/execution/application/TaskLedgerService.js';
 import { PermissionScopeLedgerService } from '../../domain/governance/application/services/PermissionScopeLedgerService.js';
 import { PermissionService } from '../../domain/security/application/services/PermissionService.js';
 import { RuntimeAccessReadinessService } from '../../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import { RuntimeDiagnosticsService } from '../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
-import { SharedSurfaceCommandService } from '../../services/SharedSurfaceCommandService.js';
+import { SharedSurfaceCommandService } from '../../domain/workspace/application/SharedSurfaceCommandService.js';
 import { getRuntimeCompositionRoot } from '../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { InternalSurfaceApiService } from '../../api/internal/InternalSurfaceApiService.js';
 import { ZavorthPackagePublisher } from '../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
@@ -718,7 +718,7 @@ async function buildDefaultCliRuntime(options: {
   // P2: reconcile skill firewall tool maps with the live registry.
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { reconcileSkillToolsWithRegistry } = require('../../services/SkillToolRegistryBridge.js');
+    const { reconcileSkillToolsWithRegistry } = require('../../domain/ecosystem/application/SkillToolRegistryBridge.js');
     const runtime = toolRuntimeServices.toolRuntime as {
       hasTool?(name: string): boolean;
       getToolDefinitions?(): Array<{ name: string }>;

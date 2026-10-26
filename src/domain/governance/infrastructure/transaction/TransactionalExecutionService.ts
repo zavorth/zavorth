@@ -11,9 +11,9 @@ import type { ZavorthMutationPlan } from '../../../../contracts/runtime/ZavorthM
 import fs from 'fs';
 import path from 'path';
 import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
-import { AgentOsRollbackManagerService } from '../../../../services/AgentOsRollbackManagerService.js';
+import { AgentOsRollbackManagerService } from '../../../execution/application/AgentOsRollbackManagerService.js';
 import { ZavorthMutationPlaneService } from '../../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { agentOsHash, isAgentOsSensitivePath, looksLikeAgentOsSecret, truncateAgentOsText } from '../../../../services/AgentOsTextSafety.js';
+import { agentOsHash, isAgentOsSensitivePath, looksLikeAgentOsSecret, truncateAgentOsText } from '../../../execution/application/AgentOsTextSafety.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type TransactionRuntime = {

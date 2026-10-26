@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { ExecutionLedgerService } from '../../../src/domain/execution/infrastructure/ExecutionLedgerService.js';
 import { PendingExecutionStoreService } from '../../../src/domain/execution/infrastructure/PendingExecutionStoreService.js';
-import { ZavorthProactivePermissionService } from '../../../src/services/ZavorthProactivePermissionService.js';
+import { ZavorthProactivePermissionService } from '../../../src/domain/execution/application/ZavorthProactivePermissionService.js';
 import type { EchoExecutionEntry } from '../../../src/domain/ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 
 describe('Echo execution persistence', () => {

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { WorkspaceApplyPatchTool } from '../../../ecosystem/tools/workspace/WorkspaceApplyPatchTool.js';
-import { ZavorthSubagentInvocationGatewayService } from '../../../../services/ZavorthSubagentInvocationGatewayService.js';
+import { ZavorthSubagentInvocationGatewayService } from '../../application/ZavorthSubagentInvocationGatewayService.js';
 import type {
   ZavorthSubagentRuntimeSnapshot,
 } from '../../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';

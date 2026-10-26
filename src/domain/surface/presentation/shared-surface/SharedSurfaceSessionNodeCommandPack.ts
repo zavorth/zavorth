@@ -1,11 +1,11 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type { NodeMeshNodeKind } from '../../../../contracts/core/NodeMeshContract.js';
-import type { ZavorthSessionPlaneService } from '../../../../services/ZavorthSessionPlaneService.js';
-import type { ZavorthNodeMeshService } from '../../../../services/ZavorthNodeMeshService.js';
+import type { ZavorthSessionPlaneService } from '../../../sessions/application/ZavorthSessionPlaneService.js';
+import type { ZavorthNodeMeshService } from '../../../../application/services/ZavorthNodeMeshService.js';
 import type { NodeCapabilityService } from '../../../ecosystem/application/NodeCapabilityService.js';
 import type { NodeDeviceProfileService } from '../../../workspace/application/NodeDeviceProfileService.js';
-import type { NodeInvokeService } from '../../../../services/NodeInvokeService.js';
-import type { NodePairingService } from '../../../../services/NodePairingService.js';
+import type { NodeInvokeService } from '../../../../application/services/NodeInvokeService.js';
+import type { NodePairingService } from '../../../../application/services/NodePairingService.js';
 import { logger } from '../../../../logger';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { tSurface } from '../../../../i18n/surface.js';

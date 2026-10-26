@@ -3,8 +3,8 @@ import os from 'os';
 import path from 'path';
 import { EventEmitter } from 'events';
 import { config } from '../../src/config/index.js';
-import { CodexRemoteSessionStoreService } from '../../src/services/CodexRemoteSessionStoreService';
-import { CodexRemoteSidecarService } from '../../src/services/CodexRemoteSidecarService';
+import { CodexRemoteSessionStoreService } from '../../src/domain/sessions/application/CodexRemoteSessionStoreService.js';
+import { CodexRemoteSidecarService } from '../../src/domain/execution/application/CodexRemoteSidecarService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

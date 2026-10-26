@@ -7,7 +7,7 @@ import { WorkspaceRoutingAdvice } from '@zavorth/runtime/domain/domain/memory/co
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
-} from '../../../../../../services/WorkflowRunService.js';
+} from '../../../../../execution/application/WorkflowRunService.js';
 import { telegramLegacySurfacePolicyService } from './TelegramLegacySurfacePolicyService.js';
 
 import { buildTaskEventSurfaceResponse } from '../../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';

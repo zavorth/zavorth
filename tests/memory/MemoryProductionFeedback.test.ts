@@ -1,4 +1,4 @@
-import { ZavorthMemoryPlaneService } from '../../src/services/ZavorthMemoryPlaneService.js';
+import { ZavorthMemoryPlaneService } from '../../src/domain/memory/application/ZavorthMemoryPlaneService.js';
 import { MemoryTrustLedger } from '../../src/domain/memory/infrastructure/persistence/MemoryTrustLedger.js';
 import { SharedSurfaceMemoryCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceMemoryCommandPack.js';
 import { AgentRunLlmRuntimeExecutor } from '../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRuntimeExecutor.js';

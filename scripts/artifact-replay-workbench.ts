@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ArtifactReplayWorkbenchService } from '../src/services/ArtifactReplayWorkbenchService.js';
+import { ArtifactReplayWorkbenchService } from '../src/domain/workspace/application/ArtifactReplayWorkbenchService.js';
 
 function readFlag(name: string): string | null {
   const argv = process.argv.slice(2);

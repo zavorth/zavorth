@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthProductQaLiveService } from '../src/services/ZavorthProductQaLiveService.js';
+import { ZavorthProductQaLiveService } from '../src/application/services/ZavorthProductQaLiveService.js';
 
 type Args = Record<string, string | boolean>;
 

@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events';
-import { ZavorthBridgeRemoteUpstreamSyncService } from '../../src/services/ZavorthBridgeRemoteUpstreamSyncService';
+import { ZavorthBridgeRemoteUpstreamSyncService } from '../../src/application/services/ZavorthBridgeRemoteUpstreamSyncService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,4 +1,4 @@
-import { ZavorthLiveCertificationMatrixService } from '../../src/services/ZavorthLiveCertificationMatrixService.js';
+import { ZavorthLiveCertificationMatrixService } from '../../src/application/services/ZavorthLiveCertificationMatrixService.js';
 
 describe('ZavorthLiveCertificationMatrixService', () => {
   it('builds the Intent model3 daily runtime certification matrix', async () => {

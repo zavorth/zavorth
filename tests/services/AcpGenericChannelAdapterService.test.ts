@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AcpGenericChannelAdapterService } from '../../src/services/AcpGenericChannelAdapterService.js';
+import { AcpGenericChannelAdapterService } from '../../src/domain/channels/application/AcpGenericChannelAdapterService.js';
 import { AcpGenericChannelAdapter } from '../../src/domain/channels/infrastructure/adapters/AcpGenericChannelAdapter.js';
 import { GatewayEventBus } from '../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
 

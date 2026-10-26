@@ -4,8 +4,8 @@ import { config } from '../../../../../shared/config/index.js';
 import { AuthGuard } from './AuthGuard.js';
 import { parseTelegramCommand } from './BotGatewayHelpers.js';
 import { TelegramChannelContractService } from './TelegramChannelContractService.js';
-import { DndService } from '../../../../../services/DndService.js';
-import { HostIdentityService } from '../../../../../services/HostIdentityService.js';
+import { DndService } from '../../../../../application/services/DndService.js';
+import { HostIdentityService } from '../../../../../application/services/HostIdentityService.js';
 
 interface TelegramPayloadWithMarkup {
   reply_markup?: InlineKeyboardMarkup | InlineKeyboard;

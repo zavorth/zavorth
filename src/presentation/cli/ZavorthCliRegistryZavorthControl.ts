@@ -4,7 +4,7 @@ import {
   parseZavorthControlAccessAction,
   type ZavorthControlAccessDoctorSnapshot,
   type ZavorthControlAccessSnapshot,
-} from '../../services/ZavorthControlAccessService.js';
+} from '../../application/services/ZavorthControlAccessService.js';
 
 type RegistryCommandParams = {
   runtime: ZavorthCliRuntime;

@@ -1,5 +1,5 @@
-import { MemoryArtifactConsistencyService } from '../../src/services/MemoryArtifactConsistencyService.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
+import { MemoryArtifactConsistencyService } from '../../src/domain/memory/application/MemoryArtifactConsistencyService.js';
+import { PluginRegistryService } from '../../src/domain/ecosystem/application/PluginRegistryService.js';
 
 describe('MemoryArtifactConsistencyService Surface controls', () => {
   it('builds Memory/Artifact consistency over the current Zavorth memory plane without writes', () => {

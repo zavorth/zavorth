@@ -6,9 +6,9 @@ import type {
   IntegrationActionPlan,
   IntegrationGuidedAction,
 } from '../../../../contracts/core/IntegrationHubContract.js';
-import type { IntegrationHealthService } from '../../../../services/IntegrationHealthService.js';
-import type { IntegrationInstallerService } from '../../../../services/IntegrationInstallerService.js';
-import type { IntegrationProbeService } from '../../../../services/IntegrationProbeService.js';
+import type { IntegrationHealthService } from '../../application/IntegrationHealthService.js';
+import type { IntegrationInstallerService } from '../../application/IntegrationInstallerService.js';
+import type { IntegrationProbeService } from '../../application/IntegrationProbeService.js';
 import type { IntegrationActionLedgerService } from './IntegrationActionLedgerService.js';
 import type { IntegrationActionMonitorSupport } from './IntegrationActionMonitorSupport.js';
 import type { IntegrationActionRecipeService } from './IntegrationActionRecipeService.js';

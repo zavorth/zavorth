@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import { RuntimeBootstrapRepairService } from '../src/services/RuntimeBootstrapRepairService.js';
-import { RuntimeBootstrapService } from '../src/services/RuntimeBootstrapService.js';
+import { RuntimeBootstrapRepairService } from '../src/domain/infrastructure/application/RuntimeBootstrapRepairService.js';
+import { RuntimeBootstrapService } from '../src/domain/infrastructure/application/RuntimeBootstrapService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

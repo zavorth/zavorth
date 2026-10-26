@@ -1,4 +1,4 @@
-import { ZavorthReplayLearningService } from '../src/services/ZavorthReplayLearningService.js';
+import { ZavorthReplayLearningService } from '../src/domain/workspace/application/ZavorthReplayLearningService.js';
 
 function readFlag(argv: string[], names: string[]): string | null {
   for (const name of names) {

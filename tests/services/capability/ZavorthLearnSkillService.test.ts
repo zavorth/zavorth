@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ZavorthLearnSkillService } from '../../../src/services/ZavorthLearnSkillService.js';
+import { ZavorthLearnSkillService } from '../../../src/domain/ecosystem/application/ZavorthLearnSkillService.js';
 
 function makeTempRoot(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

@@ -3,7 +3,7 @@ import {
   CapabilityAutopilotProviderExpansionService,
   type CapabilityProviderExpansionSnapshot,
   type CapabilityProviderExpansionTarget,
-} from '../src/services/CapabilityAutopilotProviderExpansionService.js';
+} from '../src/domain/providers/application/CapabilityAutopilotProviderExpansionService.js';
 
 type CapabilityAutopilotProvidersCheck = {
   id: string;

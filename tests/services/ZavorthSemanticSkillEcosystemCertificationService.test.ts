@@ -1,7 +1,7 @@
 import type { SkillCatalogEntry } from '../../src/domain/ecosystem/skills/SkillCatalogContract.js';
 import { ZavorthSemanticSkillEcosystemCertificationService } from '../../src/domain/ecosystem/application/ZavorthSemanticSkillEcosystemCertificationService.js';
-import { ZavorthSkillEcosystemImporterService } from '../../src/services/ZavorthSkillEcosystemImporterService.js';
-import { ZavorthSkillEcosystemPackService } from '../../src/services/ZavorthSkillEcosystemPackService.js';
+import { ZavorthSkillEcosystemImporterService } from '../../src/domain/ecosystem/application/ZavorthSkillEcosystemImporterService.js';
+import { ZavorthSkillEcosystemPackService } from '../../src/domain/ecosystem/application/ZavorthSkillEcosystemPackService.js';
 
 describe('ZavorthSemanticSkillEcosystemCertificationService S8', () => {
   const now = () => new Date('2026-05-05T21:00:00.000Z');

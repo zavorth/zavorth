@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { WorkflowTemplateService } from '../../src/services/WorkflowTemplateService';
+import { WorkflowTemplateService } from '../../src/domain/execution/application/WorkflowTemplateService.js';
 
 describe('WorkflowTemplateService', () => {
   let tempDir = '';

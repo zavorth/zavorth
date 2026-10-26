@@ -1,5 +1,5 @@
-import { WasmSandboxCapabilityService } from '../src/services/WasmSandboxCapabilityService.js';
-import { SandboxExecutionService } from '../src/services/SandboxExecutionService.js';
+import { WasmSandboxCapabilityService } from '../src/domain/ecosystem/application/WasmSandboxCapabilityService.js';
+import { SandboxExecutionService } from '../src/domain/execution/application/SandboxExecutionService.js';
 
 const ADD_WASM_BASE64 = 'AGFzbQEAAAABBwFgAn9/AX8DAgEABwcBA2FkZAAACgkBBwAgACABags=';
 

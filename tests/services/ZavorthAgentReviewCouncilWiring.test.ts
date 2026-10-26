@@ -1,4 +1,4 @@
-import { ZavorthAgentReviewService } from '../../src/services/ZavorthAgentReviewService.js';
+import { ZavorthAgentReviewService } from '../../src/domain/execution/application/ZavorthAgentReviewService.js';
 import { GovernedReviewService } from '../../src/domain/execution/infrastructure/review/GovernedReviewService.js';
 import type { ReviewCouncilModelCatalog } from '../../src/domain/execution/infrastructure/review/ReviewCouncilTypes.js';
 

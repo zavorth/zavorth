@@ -1,4 +1,4 @@
-import { ZavorthPluginActionService } from '../../src/services/ZavorthPluginActionService.js';
+import { ZavorthPluginActionService } from '../../src/domain/ecosystem/application/ZavorthPluginActionService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

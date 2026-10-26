@@ -11,12 +11,12 @@ import type {
   ZavorthActionResult,
   ZavorthActionSchema,
 } from '../ZavorthActionContracts.js';
-import { ZavorthExtensionPluginSdkService } from '../../../../../services/ZavorthExtensionPluginSdkService.js';
+import { ZavorthExtensionPluginSdkService } from '../../../../ecosystem/application/ZavorthExtensionPluginSdkService.js';
 
 import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { ZavorthSubagentRuntimeService } from '../../../../../domain/execution/agents/ZavorthSubagentRuntimeService.js';
 import { HttpSpeechSynthesisLiveAdapter } from '../../../../../adapters/speech/SpeechVoiceLiveAdapters.js';
-import { SpeechRuntimeService } from '../../../../../services/SpeechRuntimeService.js';
+import { SpeechRuntimeService } from '../../../../infrastructure/application/SpeechRuntimeService.js';
 import { GeminiVoiceService } from '../../../../../domain/providers/infrastructure/adapters/GeminiVoiceService.ts';
 import { config } from '../../../../../shared/config/index.js';
 import { getProviderSettings } from '../../../../../shared/config/sections/providerConfig.js';

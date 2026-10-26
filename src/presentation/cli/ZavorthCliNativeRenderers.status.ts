@@ -1,5 +1,5 @@
-import type { ZavorthPlatformRegistrySnapshot, ZavorthPlatformRegistryStatusSummarySnapshot, ZavorthPlatformRegistrySummarySnapshot } from '../../services/ZavorthPlatformRegistryService.js';
-import type { ZavorthSessionPlaneSnapshot, ZavorthSessionPlaneStatusSummarySnapshot } from '../../services/ZavorthSessionPlaneService.js';
+import type { ZavorthPlatformRegistrySnapshot, ZavorthPlatformRegistryStatusSummarySnapshot, ZavorthPlatformRegistrySummarySnapshot } from '../../domain/platform-ecosystem/application/ZavorthPlatformRegistryService.js';
+import type { ZavorthSessionPlaneSnapshot, ZavorthSessionPlaneStatusSummarySnapshot } from '../../domain/sessions/application/ZavorthSessionPlaneService.js';
 import type { ZavorthCliFlags, ZavorthCliRuntime } from './ZavorthCliContract.js';
 import type { CliDomainsSnapshot, CliStatusSnapshot } from './ZavorthCliSurfaceHelpers.js';
 import { readCliBriefSnapshot, readCliCockpitSnapshot } from './ZavorthCliNativeRenderers.runtime.js';

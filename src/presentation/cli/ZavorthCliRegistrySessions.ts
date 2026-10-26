@@ -38,10 +38,10 @@ import { ZavorthMnemosMemoryUxService } from '../../domain/memory/application/Za
 
 
 
-import { ZavorthMnemosProceduralMemoryService } from '../../services/ZavorthMnemosProceduralMemoryService.js';
-import { ZavorthMnemosQueryService } from '../../services/ZavorthMnemosQueryService.js';
+import { ZavorthMnemosProceduralMemoryService } from '../../domain/memory/application/ZavorthMnemosProceduralMemoryService.js';
+import { ZavorthMnemosQueryService } from '../../domain/memory/application/ZavorthMnemosQueryService.js';
 import type { ZavorthAgentGateway } from '../../domain/execution/infrastructure/agent/index.js';
-import type { LearningPlaneActionId } from '../../services/ZavorthLearningPlaneService.js';
+import type { LearningPlaneActionId } from '../../application/services/ZavorthLearningPlaneService.js';
 import { UserModelFactStore } from '../../domain/memory/user-model/UserModelFactStore.js';
 import { UserModelMnemosProceduralBridgeService } from '../../domain/memory/user-model/UserModelMnemosProceduralBridgeService.js';
 

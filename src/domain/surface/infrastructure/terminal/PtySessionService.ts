@@ -1,8 +1,8 @@
 import { logger } from '../../../../logger.js';
-import { HostPowerModeService } from '../../../../services/HostPowerModeService.js';
+import { HostPowerModeService } from '../../../../application/services/HostPowerModeService.js';
 import { PtySessionApprovalService } from './PtySessionApprovalService.js';
 import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
-import { WorkspaceTaskMandateService } from '../../../../services/WorkspaceTaskMandateService.js';
+import { WorkspaceTaskMandateService } from '../../../execution/application/WorkspaceTaskMandateService.js';
 import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import fs from 'fs';
 import { platform } from 'os';

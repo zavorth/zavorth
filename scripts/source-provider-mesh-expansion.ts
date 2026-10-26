@@ -1,5 +1,5 @@
 import { LlmRuntimeService } from '../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { SourceProviderMeshExpansionService } from '../src/services/SourceProviderMeshExpansionService.js';
+import { SourceProviderMeshExpansionService } from '../src/domain/providers/application/SourceProviderMeshExpansionService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

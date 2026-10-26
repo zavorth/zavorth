@@ -2,7 +2,7 @@
 import process from 'node:process';
 
 import type { RemoteMeshSandboxPolicySnapshot } from '../src/contracts/sandbox/RemoteMeshSandboxPolicyContract.ts.js';
-import { RemoteMeshSandboxPolicyService } from '../src/services/RemoteMeshSandboxPolicyService.js';
+import { RemoteMeshSandboxPolicyService } from '../src/domain/governance/application/RemoteMeshSandboxPolicyService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

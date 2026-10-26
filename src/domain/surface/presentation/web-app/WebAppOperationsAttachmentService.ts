@@ -1,7 +1,7 @@
 import type { ChannelAdapterContract } from '../../../../contracts/channel/ChannelMeshContract.js';
-import { ZavorthPlatformActionService } from '../../../../services/ZavorthPlatformActionService.js';
-import { ZavorthPluginActionService } from '../../../../services/ZavorthPluginActionService.js';
-import type { WebAppOperationsDeps } from '../../../../services/WebAppService.js';
+import { ZavorthPlatformActionService } from '../../../platform-ecosystem/application/ZavorthPlatformActionService.js';
+import { ZavorthPluginActionService } from '../../../ecosystem/application/ZavorthPluginActionService.js';
+import type { WebAppOperationsDeps } from '../../application/WebAppService.js';
 
 type RuntimeChannelAdapters = Exclude<WebAppOperationsDeps['runtimeChannelAdapters'], null | undefined>;
 

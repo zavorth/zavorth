@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { MediaUnderstandingService } from '../../../services/MediaUnderstandingService.js';
+import { MediaUnderstandingService } from '../../channels/application/MediaUnderstandingService.js';
 import type {
   MediaUnderstandingRequest,
   MediaUnderstandingResult,

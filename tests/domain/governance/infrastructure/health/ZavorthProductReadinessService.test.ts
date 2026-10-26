@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ZavorthProductReadinessService } from '../../../../../src/domain/governance/infrastructure/health/ZavorthProductReadinessService';
-import { setLearningRuntimeMode } from '../../../../../src/services/ZavorthLearningRuntimePolicy.js';
+import { setLearningRuntimeMode } from '../../../../../src/domain/governance/application/ZavorthLearningRuntimePolicy.js';
 
 describe('ZavorthProductReadinessService', () => {
   let tempDir: string;

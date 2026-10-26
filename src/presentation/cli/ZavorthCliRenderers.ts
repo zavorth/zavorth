@@ -1,4 +1,4 @@
-import type { ZavorthLayeredMemoryService } from '../../services/ZavorthLayeredMemoryService.js';
+import type { ZavorthLayeredMemoryService } from '../../domain/memory/application/ZavorthLayeredMemoryService.js';
 import { formatCount } from './ZavorthCliText.js';
 
 export function formatLayeredMemoryMetrics(

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 
-import { ZavorthInnovationRadarService } from '../../src/services/ZavorthInnovationRadarService.js';
+import { ZavorthInnovationRadarService } from '../../src/application/services/ZavorthInnovationRadarService.js';
 
 describe('ZavorthInnovationRadarService', () => {
   it('detects new market signals, recognizes known capabilities and persists only an observational report', async () => {

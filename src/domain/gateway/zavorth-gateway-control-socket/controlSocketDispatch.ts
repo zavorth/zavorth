@@ -8,7 +8,7 @@ import type {
   GatewayControlSocketSendError,
   GatewayControlSocketSendResponse,
 } from './controlSocketTypes.js';
-import type { ZavorthGatewayRuntimeSnapshot } from '../../../services/ZavorthGatewayRuntimeService.js';
+import type { ZavorthGatewayRuntimeSnapshot } from '../application/ZavorthGatewayRuntimeService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { DesktopSessionResumeCompactionService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopSessionResumeCompactionService.js';
 import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopConfigBridgeService.js';

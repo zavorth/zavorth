@@ -8,7 +8,7 @@ import {
 import {
   CapabilityLifecycleService,
   type CapabilityApprovalScope,
-} from '../src/services/CapabilityLifecycleService.js';
+} from '../src/domain/ecosystem/application/CapabilityLifecycleService.js';
 import { RuntimeProfileService } from '../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 
 type PackAction = 'add' | 'remove' | 'status';

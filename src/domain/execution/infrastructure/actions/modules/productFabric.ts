@@ -5,7 +5,7 @@ import type {
   ZavorthActionResult,
   ZavorthActionSchema,
 } from '../ZavorthActionContracts.js';
-import { UniversalProductFabricService } from '../../../../../services/UniversalProductSubsystemService.js';
+import { UniversalProductFabricService } from '../../../../../application/services/UniversalProductSubsystemService.js';
 import type { ProductCertificationCheck, ProductPublicCommand } from '../../../../../contracts/capability/UniversalProductFabricContract.js';
 
 const SURFACE: ZavorthActionDefinition['surface'] = ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'];

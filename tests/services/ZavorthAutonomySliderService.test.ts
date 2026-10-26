@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { ZavorthAutonomySliderService } from '../../src/services/ZavorthAutonomySliderService';
+import { ZavorthAutonomySliderService } from '../../src/domain/governance/application/ZavorthAutonomySliderService.js';
 
 describe('ZavorthAutonomySliderService', () => {
   it('builds a safe slider projection without applying runtime authority', () => {

@@ -1,6 +1,6 @@
-import { ZavorthActiveMissionUxService } from '../src/services/ZavorthActiveMissionUxService.js';
-import { ZavorthSensitiveActionFlowUxService } from '../src/services/ZavorthSensitiveActionFlowUxService.js';
-import { ZavorthVisualReceiptUxService } from '../src/services/ZavorthVisualReceiptUxService.js';
+import { ZavorthActiveMissionUxService } from '../src/domain/execution/application/ZavorthActiveMissionUxService.js';
+import { ZavorthSensitiveActionFlowUxService } from '../src/application/services/ZavorthSensitiveActionFlowUxService.js';
+import { ZavorthVisualReceiptUxService } from '../src/application/services/ZavorthVisualReceiptUxService.js';
 import { ZavorthProviderSelectionUxService } from '../src/domain/providers/application/services/ZavorthProviderSelectionUxService.ts.js';
 import type { ZavorthSensitiveActionFlowDecision } from '../src/contracts/core/ZavorthSensitiveActionFlowContract.ts.js';
 

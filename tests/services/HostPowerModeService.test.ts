@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
 import { Database } from '../../src/shared/infrastructure/storage/Database';
-import { HostPowerModeService } from '../../src/services/HostPowerModeService';
+import { HostPowerModeService } from '../../src/application/services/HostPowerModeService.js';
 import { HostCommandPayloadCache } from '../../src/application/services/HostCommandPayloadCache.js';
 
 type AnyAsPartial = {

@@ -1,8 +1,8 @@
 import { ZavorthChannelLiveCertificationService } from '../../src/domain/channels/application/services/ZavorthChannelLiveCertificationService.js';
-import { ZavorthExecutionBackendProviderService } from '../../src/services/ZavorthExecutionBackendProviderService.js';
-import { ZavorthExperienceLearningDaemonService } from '../../src/services/ZavorthExperienceLearningDaemonService.js';
-import { ZavorthNativeAutonomySpineService } from '../../src/services/ZavorthNativeAutonomySpineService.js';
-import { ZavorthSkillForgeRuntimeService } from '../../src/services/ZavorthSkillForgeRuntimeService.js';
+import { ZavorthExecutionBackendProviderService } from '../../src/domain/execution/application/ZavorthExecutionBackendProviderService.js';
+import { ZavorthExperienceLearningDaemonService } from '../../src/application/services/ZavorthExperienceLearningDaemonService.js';
+import { ZavorthNativeAutonomySpineService } from '../../src/domain/platform-ecosystem/application/ZavorthNativeAutonomySpineService.js';
+import { ZavorthSkillForgeRuntimeService } from '../../src/domain/ecosystem/application/ZavorthSkillForgeRuntimeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

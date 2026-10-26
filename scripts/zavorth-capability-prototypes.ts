@@ -1,6 +1,6 @@
 import {
   ZavorthCapabilityPrototypeSandboxService,
-} from '../src/services/ZavorthCapabilityPrototypeSandboxService.js';
+} from '../src/domain/ecosystem/application/ZavorthCapabilityPrototypeSandboxService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

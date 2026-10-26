@@ -4,7 +4,7 @@ import type {
   SearchQueryMode,
   SearchQueryRequest,
 } from '../../src/contracts/core/SearchQueryContract';
-import { SearchQueryService } from '../../src/services/SearchQueryService';
+import { SearchQueryService } from '../../src/domain/ecosystem/application/SearchQueryService.js';
 
 describe('SearchQueryService', () => {
   function createAdapter(

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { WorkflowExternalizedStateService } from '../../src/services/WorkflowExternalizedStateService';
+import { WorkflowExternalizedStateService } from '../../src/domain/execution/application/WorkflowExternalizedStateService.js';
 
 describe('WorkflowExternalizedStateService', () => {
   it('persists a resumable hash-chained state ledger for workflow runs', () => {

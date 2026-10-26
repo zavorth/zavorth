@@ -1,5 +1,5 @@
 import * as http from 'http';
-import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService.js';
+import { ZavorthControlCoreRouteService } from '../../src/domain/gateway/application/ZavorthControlCoreRouteService.js';
 
 type WriteCall = {
   body: unknown;

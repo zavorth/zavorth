@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginScaffoldService } from '../../src/services/PluginScaffoldService.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
+import { PluginScaffoldService } from '../../src/domain/ecosystem/application/PluginScaffoldService.js';
+import { PluginRegistryService } from '../../src/domain/ecosystem/application/PluginRegistryService.js';
 import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/core/PluginManifestContract.js';
 
 describe('PluginScaffoldService', () => {

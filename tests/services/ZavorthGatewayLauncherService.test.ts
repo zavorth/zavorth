@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
-import { ZavorthGatewayLauncherService } from '../../src/services/ZavorthGatewayLauncherService.js';
+import { ZavorthGatewayLauncherService } from '../../src/domain/gateway/application/ZavorthGatewayLauncherService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

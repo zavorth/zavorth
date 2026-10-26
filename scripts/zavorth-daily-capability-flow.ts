@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ZavorthDailyCapabilityFlowService } from '../src/services/ZavorthDailyCapabilityFlowService.js';
+import { ZavorthDailyCapabilityFlowService } from '../src/domain/ecosystem/application/ZavorthDailyCapabilityFlowService.js';
 
 const args = process.argv.slice(2);
 

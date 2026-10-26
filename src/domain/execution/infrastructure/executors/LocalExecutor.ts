@@ -19,7 +19,7 @@ import {
 } from '../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 
 import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
-import { SandboxExecutionService } from '../../../../services/SandboxExecutionService.js';
+import { SandboxExecutionService } from '../../application/SandboxExecutionService.js';
 import { linkAbortToKill } from '../../../../shared/runtime/core/CommandSpawn.js';
 import { asErrorLike } from '../../../../utils/errorLike';
 

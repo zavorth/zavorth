@@ -3,7 +3,7 @@ import {
   CapabilityNormalizationService,
   DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES,
 } from '../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
+import { PluginRegistryService } from '../../src/domain/ecosystem/application/PluginRegistryService.js';
 
 describe('CapabilityNormalizationService Approval gate', () => {
   it('normalizes the private module inventory into Zavorth primitives with no unmapped defaults', () => {

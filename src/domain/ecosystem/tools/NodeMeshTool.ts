@@ -1,9 +1,9 @@
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { BaseTool } from './BaseTool.js';
-import { globalLiveNodeRegistry, LiveNodeRegistryService } from '../../../services/LiveNodeRegistryService.js';
-import { NodeInvokeService } from '../../../services/NodeInvokeService.js';
-import { NodeRegistryService } from '../../../services/NodeRegistryService.js';
-import { ZavorthNodeMeshService } from '../../../services/ZavorthNodeMeshService.js';
+import { globalLiveNodeRegistry, LiveNodeRegistryService } from '../../../application/services/LiveNodeRegistryService.js';
+import { NodeInvokeService } from '../../../application/services/NodeInvokeService.js';
+import { NodeRegistryService } from '../../../application/services/NodeRegistryService.js';
+import { ZavorthNodeMeshService } from '../../../application/services/ZavorthNodeMeshService.js';
 import { logger } from '../../../logger.js';
 
 type Runtime = {

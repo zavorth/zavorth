@@ -3,7 +3,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { FirstRunOnboardingContractService } from '../src/services/FirstRunOnboardingContractService.js';
+import { FirstRunOnboardingContractService } from '../src/domain/workspace/application/FirstRunOnboardingContractService.js';
 import {
   FIRST_RUN_SCREENSHOTS,
   type FirstRunOnboardingScreenshotSpec,

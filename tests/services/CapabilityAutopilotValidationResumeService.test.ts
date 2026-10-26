@@ -1,5 +1,5 @@
 import { CapabilityAutopilotReceiptService } from '../../src/domain/ecosystem/application/CapabilityAutopilotReceiptService.js';
-import { CapabilityAutopilotValidationResumeService } from '../../src/services/CapabilityAutopilotValidationResumeService';
+import { CapabilityAutopilotValidationResumeService } from '../../src/domain/sessions/application/CapabilityAutopilotValidationResumeService.js';
 import type {
   CapabilityDiagnosis,
   CapabilityOperationalDescriptor,

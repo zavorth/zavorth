@@ -23,7 +23,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { SearchQueryService } from '../../../services/SearchQueryService.js';
+import { SearchQueryService } from '../application/SearchQueryService.js';
 import type {
   SearchQueryRequest,
   SearchQueryResult,

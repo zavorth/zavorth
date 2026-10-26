@@ -3,7 +3,7 @@ import { CHANNEL_MESH_ROUTE_PATHS } from '../../src/contracts/channel/ChannelMes
 import {
   WebAppSurfaceRouteService,
   type WebAppSurfaceRouteDeps,
-} from '../../src/services/WebAppSurfaceRouteService.js';
+} from '../../src/domain/surface/application/WebAppSurfaceRouteService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

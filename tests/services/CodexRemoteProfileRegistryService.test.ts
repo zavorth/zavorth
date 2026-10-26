@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { CodexRemoteProfileRegistryService } from '../../src/services/CodexRemoteProfileRegistryService';
+import { CodexRemoteProfileRegistryService } from '../../src/domain/workspace/application/CodexRemoteProfileRegistryService.js';
 import { config } from '../../src/config/index.js';
 
 describe('CodexRemoteProfileRegistryService', () => {

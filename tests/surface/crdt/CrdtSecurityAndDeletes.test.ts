@@ -14,9 +14,9 @@ import {
   type ArtifactNode,
 } from '../../../src/domain/surface/application/contracts/artifact/ArtifactTreeContract.js';
 import { DesignCommentService } from '../../../src/domain/surface/design/DesignCommentService.js';
-import { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
+import { CanvasSessionService } from '../../../src/domain/sessions/application/CanvasSessionService.js';
 import { CanvasPreviewServer } from '../../../src/domain/surface/application/CanvasPreviewServer.js';
-import { CanvasEgressGuardService } from '../../../src/services/CanvasEgressGuardService.js';
+import { CanvasEgressGuardService } from '../../../src/domain/surface/application/CanvasEgressGuardService.js';
 import { DesignSelectionBridge } from '../../../src/domain/surface/design/DesignSelectionBridge.js';
 
 describe('Frente 2 (Passo 3) — CrdtSecurityAndDeletes Suite', () => {

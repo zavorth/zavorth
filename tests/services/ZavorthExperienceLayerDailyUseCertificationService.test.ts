@@ -1,4 +1,4 @@
-import { ZavorthExperienceLayerDailyUseCertificationService } from '../../src/services/ZavorthExperienceLayerDailyUseCertificationService';
+import { ZavorthExperienceLayerDailyUseCertificationService } from '../../src/application/services/ZavorthExperienceLayerDailyUseCertificationService.js';
 
 describe('ZavorthExperienceLayerDailyUseCertificationService', () => {
   it('certifies every Experience Layer phase for daily use', () => {

@@ -2,7 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
-import { DistributionHardeningService } from '../src/services/DistributionHardeningService.js';
+import { DistributionHardeningService } from '../src/application/services/DistributionHardeningService.js';
 import {
   DISTRIBUTION_HARDENING_CHANNELS,
   DISTRIBUTION_HARDENING_INSTALLER_PREVIEW_STEPS,

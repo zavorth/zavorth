@@ -1,4 +1,4 @@
-import { CodexRemoteReadModelService } from '../../src/services/CodexRemoteReadModelService';
+import { CodexRemoteReadModelService } from '../../src/domain/execution/application/CodexRemoteReadModelService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

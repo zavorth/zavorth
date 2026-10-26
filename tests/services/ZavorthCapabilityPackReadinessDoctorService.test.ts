@@ -1,5 +1,5 @@
 import { CAPABILITY_PACK_READINESS_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityPackReadinessContract';
-import { ZavorthCapabilityActivationFlowService } from '../../src/services/ZavorthCapabilityActivationFlowService';
+import { ZavorthCapabilityActivationFlowService } from '../../src/domain/ecosystem/application/ZavorthCapabilityActivationFlowService.js';
 import { ZavorthCapabilityPackReadinessDoctorApiService } from '../../src/domain/ecosystem/application/ZavorthCapabilityPackReadinessDoctorApiService.js';
 import { ZavorthCapabilityPackReadinessDoctorService } from '../../src/domain/ecosystem/application/ZavorthCapabilityPackReadinessDoctorService.js';
 

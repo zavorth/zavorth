@@ -1,4 +1,4 @@
-import { ZavorthDailyUseScenarioTestService } from '../../src/services/ZavorthDailyUseScenarioTestService.js';
+import { ZavorthDailyUseScenarioTestService } from '../../src/application/services/ZavorthDailyUseScenarioTestService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

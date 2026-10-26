@@ -5,17 +5,17 @@
  * renderers plus the small private formatting helpers they share.
  */
 
-import { ZavorthMemoryPlaneService } from '../../../services/ZavorthMemoryPlaneService.js';
+import { ZavorthMemoryPlaneService } from '../../../domain/memory/application/ZavorthMemoryPlaneService.js';
 import {
   ZavorthLearningPlaneService,
   type LearningPlaneActionExecution,
   type LearningPlaneSnapshot,
-} from '../../../services/ZavorthLearningPlaneService.js';
-import type { ZavorthLayeredMemoryService } from '../../../services/ZavorthLayeredMemoryService.js';
+} from '../../../application/services/ZavorthLearningPlaneService.js';
+import type { ZavorthLayeredMemoryService } from '../../../domain/memory/application/ZavorthLayeredMemoryService.js';
 import type {
   ZavorthPlatformRegistrySnapshot,
-} from '../../../services/ZavorthPlatformRegistryService.js';
-import type { ZavorthPlatformCatalogSyncService } from '../../../services/ZavorthPlatformCatalogSyncService.js';
+} from '../../../domain/platform-ecosystem/application/ZavorthPlatformRegistryService.js';
+import type { ZavorthPlatformCatalogSyncService } from '../../../domain/ecosystem/application/ZavorthPlatformCatalogSyncService.js';
 
 import { formatAdditionalCount, formatCliValue, formatCount, sanitizeHumanCliText } from '../ZavorthCliText.js';
 

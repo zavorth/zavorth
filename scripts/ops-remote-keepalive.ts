@@ -5,7 +5,7 @@ import { execFileSync, spawn } from 'child_process';
 import * as fs from 'fs';
 import path from 'path';
 import { config } from '../src/config/index.js';
-import { NodeRegistryService } from '../src/services/NodeRegistryService.js';
+import { NodeRegistryService } from '../src/application/services/NodeRegistryService.js';
 
 type ManagedProcess = {
   name: string;

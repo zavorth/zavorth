@@ -4,7 +4,7 @@ import type {
   IntegrationGuidedAction,
   IntegrationManifest,
 } from '../../../../contracts/core/IntegrationHubContract.js';
-import type { IntegrationHealthService } from '../../../../services/IntegrationHealthService.js';
+import type { IntegrationHealthService } from '../../application/IntegrationHealthService.js';
 import type { IntegrationActionRecipeService } from './IntegrationActionRecipeService.js';
 import type { IntegrationActionRuntimeBindingSupport } from './IntegrationActionRuntimeBindingSupport.js';
 

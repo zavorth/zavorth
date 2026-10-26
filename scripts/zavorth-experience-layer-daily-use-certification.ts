@@ -1,4 +1,4 @@
-import { ZavorthExperienceLayerDailyUseCertificationService } from '../src/services/ZavorthExperienceLayerDailyUseCertificationService.js';
+import { ZavorthExperienceLayerDailyUseCertificationService } from '../src/application/services/ZavorthExperienceLayerDailyUseCertificationService.js';
 
 const args = process.argv.slice(2);
 const service = new ZavorthExperienceLayerDailyUseCertificationService();

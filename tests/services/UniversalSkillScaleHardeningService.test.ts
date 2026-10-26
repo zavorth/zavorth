@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { UniversalSkillScaleHardeningService } from '../../src/services/UniversalSkillScaleHardeningService.js';
+import { UniversalSkillScaleHardeningService } from '../../src/domain/ecosystem/application/UniversalSkillScaleHardeningService.js';
 
 function writeSkill(root: string, input: {
   dirName: string;

@@ -1,4 +1,4 @@
-import { ZavorthSemanticMemoryDocumentTerminalCertificationService } from '../src/services/ZavorthSemanticMemoryDocumentTerminalCertificationService.js';
+import { ZavorthSemanticMemoryDocumentTerminalCertificationService } from '../src/domain/memory/application/ZavorthSemanticMemoryDocumentTerminalCertificationService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

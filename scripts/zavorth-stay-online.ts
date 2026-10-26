@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { ZavorthStayOnlineService, type ZavorthStayOnlineSnapshot } from '../src/services/ZavorthStayOnlineService.js';
+import { ZavorthStayOnlineService, type ZavorthStayOnlineSnapshot } from '../src/application/services/ZavorthStayOnlineService.js';
 
 type NotifyChannel = 'terminal' | 'telegram';
 

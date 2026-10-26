@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { HostCommandRunnerService } from '../../src/services/HostCommandRunnerService';
+import { HostCommandRunnerService } from '../../src/application/services/HostCommandRunnerService.js';
 
 
 describe('HostCommandRunnerService', () => {

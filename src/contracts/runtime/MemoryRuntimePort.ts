@@ -223,7 +223,7 @@ type WorkflowRunServiceModule = { WorkflowRunService: new () => WorkflowRunListe
 /** Creates the workflow run lister used by the operational memory service. */
 export function createWorkflowRunLister(): WorkflowRunListerPort {
   const module = lazyRequire(
-    '../../services/WorkflowRunService.js',
+    '../../domain/execution/application/WorkflowRunService.js',
     'WorkflowRunService',
   ) as WorkflowRunServiceModule;
   return new module.WorkflowRunService();

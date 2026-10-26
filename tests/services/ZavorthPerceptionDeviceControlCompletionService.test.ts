@@ -1,4 +1,4 @@
-import { ZavorthPerceptionDeviceControlCompletionService } from '../../src/services/ZavorthPerceptionDeviceControlCompletionService.js';
+import { ZavorthPerceptionDeviceControlCompletionService } from '../../src/application/services/ZavorthPerceptionDeviceControlCompletionService.js';
 
 describe('ZavorthPerceptionDeviceControlCompletionService Intent model0', () => {
   it('certifies PC, browser and Android perception/dashboard without unsafe defaults', async () => {

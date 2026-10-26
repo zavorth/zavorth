@@ -1,4 +1,4 @@
-import { ZavorthAdaptiveSemanticClassifierService } from '../../src/services/ZavorthAdaptiveSemanticClassifierService.js';
+import { ZavorthAdaptiveSemanticClassifierService } from '../../src/application/services/ZavorthAdaptiveSemanticClassifierService.js';
 import type { ZavorthAdaptiveSemanticLlmGate } from '../../src/contracts/native/ZavorthAdaptiveLearningSemanticContract.js';
 
 describe('ZavorthAdaptiveSemanticClassifierService', () => {

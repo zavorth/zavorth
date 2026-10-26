@@ -3,7 +3,7 @@ import net from 'net';
 import os from 'os';
 import path from 'path';
 import { config } from '../../../../../src/config/index';
-import { ZavorthControlService } from '../../../../../src/services/ZavorthControlService';
+import { ZavorthControlService } from '../../../../../src/application/services/ZavorthControlService.js';
 import {
   createTestLogRepo,
   fetchNoKeepAlive,

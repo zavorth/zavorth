@@ -1,4 +1,4 @@
-import { ZavorthModelCostGuardService } from '../src/services/ZavorthModelCostGuardService.js';
+import { ZavorthModelCostGuardService } from '../src/domain/governance/application/ZavorthModelCostGuardService.js';
 
 const args = process.argv.slice(2);
 

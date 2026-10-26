@@ -5,7 +5,7 @@ import readline from 'readline';
 import os from 'os';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
-import { type EnvFileEntry, EnvFileService } from '../src/services/EnvFileService.js';
+import { type EnvFileEntry, EnvFileService } from '../src/domain/workspace/application/EnvFileService.js';
 import { ChannelInstallScaffoldService } from '../src/domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
 
 const ENV_PATH = path.resolve(__dirname, '..', '.env');

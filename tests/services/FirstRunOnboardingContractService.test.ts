@@ -1,4 +1,4 @@
-import { FirstRunOnboardingContractService } from '../../src/services/FirstRunOnboardingContractService';
+import { FirstRunOnboardingContractService } from '../../src/domain/workspace/application/FirstRunOnboardingContractService.js';
 
 describe('FirstRunOnboardingContractService', () => {
   it('builds an ok Connector registry8 snapshot from the first-run fixture contract', () => {

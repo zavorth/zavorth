@@ -40,7 +40,7 @@ import type {
 import { CanonicalSkillLoader } from './CanonicalSkillLoader.js';
 import { ZavorthSkillPreprocessorService } from './ZavorthSkillPreprocessorService.js';
 import { ZavorthPathCompactor } from './ZavorthPathCompactor.js';
-import { ZavorthRuntimeStateBusService } from '../../../services/ZavorthRuntimeStateBusService.js';type Runtime = {
+import { ZavorthRuntimeStateBusService } from '../../infrastructure/application/ZavorthRuntimeStateBusService.js';type Runtime = {
   now?: () => Date;
   projectRoot?: string;
   runtimeStateBus?: Pick<ZavorthRuntimeStateBusService, 'dispatch'> | null;

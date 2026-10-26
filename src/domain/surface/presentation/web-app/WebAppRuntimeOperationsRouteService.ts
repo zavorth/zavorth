@@ -11,8 +11,8 @@ import type { IDECompanionPresetId } from '../../../../contracts/core/WorkspaceO
 import {
   buildZavorthProductModeSnapshot,
   listZavorthProductModeSnapshots,
-} from '../../../../services/ProductModeService.js';
-import type { ZavorthProductModeSnapshot } from '../../../../services/ProductModeService.js';
+} from '../../../../application/services/ProductModeService.js';
+import type { ZavorthProductModeSnapshot } from '../../../../application/services/ProductModeService.js';
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 function extractErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;

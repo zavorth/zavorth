@@ -1,4 +1,4 @@
-import { LiveNodeRegistryService } from '../../src/services/LiveNodeRegistryService.js';
+import { LiveNodeRegistryService } from '../../src/application/services/LiveNodeRegistryService.js';
 import type { NodeMeshRegistryEntry } from '../../src/contracts/core/NodeMeshContract.js';
 
 describe('LiveNodeRegistryService', () => {

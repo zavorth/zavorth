@@ -4,8 +4,8 @@ import type {
 } from '../../../../contracts/core/NodeMeshContract.js';
 import { NodeCapabilityService } from '../../../ecosystem/application/NodeCapabilityService.js';
 
-import { NodeRegistryService } from '../../../../services/NodeRegistryService.js';
-import type { LiveNodeCapabilityDelta } from '../../../../services/LiveNodeRegistryService.js';
+import { NodeRegistryService } from '../../../../application/services/NodeRegistryService.js';
+import type { LiveNodeCapabilityDelta } from '../../../../application/services/LiveNodeRegistryService.js';
 
 export type NodeCapabilityReapprovalDecision =
   | {

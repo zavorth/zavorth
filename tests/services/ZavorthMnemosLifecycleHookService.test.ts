@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthMnemosCompilerService } from '../../src/services/ZavorthMnemosCompilerService';
-import { ZavorthMnemosLifecycleHookService } from '../../src/services/ZavorthMnemosLifecycleHookService';
+import { ZavorthMnemosCompilerService } from '../../src/domain/memory/application/ZavorthMnemosCompilerService.js';
+import { ZavorthMnemosLifecycleHookService } from '../../src/domain/memory/application/ZavorthMnemosLifecycleHookService.js';
 
 describe('ZavorthMnemosLifecycleHookService', () => {
   it('captures universal lifecycle hooks as raw non-semantic memory events', () => {

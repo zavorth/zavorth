@@ -2,7 +2,7 @@ import type {
   ZavorthCapabilityOsManifest,
   ZavorthCapabilityOsRouteDecision,
   ZavorthCapabilityOsSnapshot,
-} from '../../services/ZavorthCapabilityOsService.js';
+} from '../../domain/ecosystem/application/ZavorthCapabilityOsService.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { formatCliValue, formatCount, sanitizeHumanCliText } from './ZavorthCliText.js';
 

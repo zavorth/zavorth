@@ -13,7 +13,7 @@ import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/runt
 import type { ZavorthOperationalRolloutScenarioInput } from '../src/contracts/release/ZavorthOperationalRolloutEvalContract.ts.js';
 import type { ZavorthToolOrchestrationVerificationStatus } from '../src/contracts/runtime/ZavorthToolOrchestrationVerificationContract.ts.js';
 import type { ZavorthUxEvidenceKind, ZavorthUxRolloutEvidenceInput } from '../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.ts.js';
-import { ZavorthLiveCanaryApplyGateRollbackDrillService } from '../src/services/ZavorthLiveCanaryApplyGateRollbackDrillService.js';
+import { ZavorthLiveCanaryApplyGateRollbackDrillService } from '../src/domain/governance/application/ZavorthLiveCanaryApplyGateRollbackDrillService.js';
 
 type Args = {
   json: boolean;

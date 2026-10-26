@@ -239,8 +239,8 @@ export function writeZavorthHomeEnvSelection(root: string, homeRoot: string): { 
 }
 
 export async function runZavorthEchoWakeCommand(rawArgs: string[]): Promise<number> {
-  const { VoiceWakeRuntimeService } = await import('../../../services/VoiceWakeRuntimeService.js');
-  const { VoiceWakeDetectorSetupService } = await import('../../../services/VoiceWakeDetectorSetupService.js');
+  const { VoiceWakeRuntimeService } = await import('../../../domain/channels/application/VoiceWakeRuntimeService.js');
+  const { VoiceWakeDetectorSetupService } = await import('../../../domain/channels/application/VoiceWakeDetectorSetupService.js');
   const { ZavorthHomePathService } = await import('../../../application/services/ZavorthHomePathService.js');
   const subcommand = String(rawArgs[0] || 'status').trim().toLowerCase();
   if (subcommand === 'setup' || subcommand === 'configure') {
@@ -342,7 +342,7 @@ export async function runZavorthFriendlyWorkCommand(
   command: 'todo' | 'later' | 'work' | 'done' | 'retry' | 'cancel',
   rawArgs: string[],
 ): Promise<number> {
-  const { ZavorthFriendlyWorkCommandService } = await import('../../../services/ZavorthFriendlyWorkCommandService.js');
+  const { ZavorthFriendlyWorkCommandService } = await import('../../../application/services/ZavorthFriendlyWorkCommandService.js');
   const service = new ZavorthFriendlyWorkCommandService({
     projectRoot,
     explicitHome: readFlexibleStringFlag(rawArgs, 'home'),
@@ -487,7 +487,7 @@ export async function runGitWorkflowCommand(
   action: 'status' | 'branch' | 'commit' | 'pr',
   rawArgs: string[],
 ): Promise<number> {
-  const { ZavorthGitWorkflowService } = await import('../../../services/ZavorthGitWorkflowService.js');
+  const { ZavorthGitWorkflowService } = await import('../../../domain/execution/application/ZavorthGitWorkflowService.js');
   const service = new ZavorthGitWorkflowService();
   const asJson = rawArgs.includes('--json');
   const workspaceRoot = readFlexibleStringFlag(rawArgs, 'workspace') || readFlexibleStringFlag(rawArgs, 'workspaceRoot') || process.cwd();
@@ -673,7 +673,7 @@ export async function runMinimalKernel(rawArgs: string[]): Promise<number> {
 }
 
 export async function runAiFirstOwnerControlledDefault(rawArgs: string[]): Promise<number> {
-  const { AiFirstOwnerControlledDefaultActivationService } = await import('../../../services/AiFirstOwnerControlledDefaultActivationService.js');
+  const { AiFirstOwnerControlledDefaultActivationService } = await import('../../../domain/governance/application/AiFirstOwnerControlledDefaultActivationService.js');
   const action = String(rawArgs[0] || 'status').trim().toLowerCase();
   if (action === 'prepare') {
     const { AiFirstActivationPreparationService } = await import('../../../domain/governance/application/AiFirstActivationPreparationService.js');

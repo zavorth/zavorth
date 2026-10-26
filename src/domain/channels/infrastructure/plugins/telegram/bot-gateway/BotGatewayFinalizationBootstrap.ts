@@ -14,8 +14,8 @@ import { initializeTelegramTaskRuntime } from './BotGatewayTaskRuntimeBootstrap.
 import type { BotGatewayRuntimeOptions } from './BotGatewayBootstrapTypes.js';
 import { processTextMessage } from './support/BotGatewayMessageProcessing.js';
 import type { BotGateway } from '../BotGateway.js';
-import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
-import type { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
+import type { WorkflowRunService } from '../../../../../execution/application/WorkflowRunService.js';
+import type { RuntimeCompositionService } from '../../../../../infrastructure/application/RuntimeCompositionService.js';
 import type { SecurityLockService } from '../../../../../../domain/governance/application/services/SecurityLockService.js';
 import type { SchedulerService } from '../../../../../../domain/execution/application/services/SchedulerService.js';
 import type { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';

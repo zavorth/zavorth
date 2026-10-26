@@ -8,7 +8,7 @@
  * Must NEVER appear in any production output, audit, REST response, or tool result.
  */
 
-import { AgentWorkspaceConfigService } from '../../src/services/AgentWorkspaceConfigService';
+import { AgentWorkspaceConfigService } from '../../src/domain/execution/application/AgentWorkspaceConfigService.js';
 import { WorkspaceRuntimeReadinessService } from '../../src/domain/governance/infrastructure/health/WorkspaceRuntimeReadinessService';
 import { WorkspacePolicyPreviewService } from '../../src/domain/governance/infrastructure/policy/WorkspacePolicyPreviewService';
 import { ProviderRuntimeRouter } from '../../src/domain/providers/application/services/ProviderRuntimeRouter';

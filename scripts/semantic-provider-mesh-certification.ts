@@ -1,4 +1,4 @@
-import { ZavorthSemanticProviderMeshCertificationService } from '../src/services/ZavorthSemanticProviderMeshCertificationService.js';
+import { ZavorthSemanticProviderMeshCertificationService } from '../src/domain/providers/application/ZavorthSemanticProviderMeshCertificationService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

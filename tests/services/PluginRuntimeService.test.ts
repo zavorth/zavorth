@@ -1,10 +1,10 @@
 import type { ZavorthPluginManifest } from '../../src/contracts/core/PluginManifestContract.js';
 import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/core/PluginManifestContract.js';
 import type { ZavorthDiscoveredPlugin } from '../../src/contracts/core/PluginRuntimeContract.js';
-import { PluginLoadService } from '../../src/services/PluginLoadService.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
-import { PluginRuntimeService } from '../../src/services/PluginRuntimeService.js';
-import { ToolHookPipelineService } from '../../src/services/ToolHookPipelineService.js';
+import { PluginLoadService } from '../../src/domain/ecosystem/application/PluginLoadService.js';
+import { PluginRegistryService } from '../../src/domain/ecosystem/application/PluginRegistryService.js';
+import { PluginRuntimeService } from '../../src/domain/ecosystem/application/PluginRuntimeService.js';
+import { ToolHookPipelineService } from '../../src/domain/workspace/application/ToolHookPipelineService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

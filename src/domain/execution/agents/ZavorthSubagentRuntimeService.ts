@@ -19,14 +19,14 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../../../shared/config/index.js';
 import { decideSecurityPolicy } from '../../../domain/security/SecurityPolicyBroker.js';
-import { ZavorthGovernedSubagentService } from '../../../services/ZavorthGovernedSubagentService.js';
+import { ZavorthGovernedSubagentService } from '../application/ZavorthGovernedSubagentService.js';
 import { formatSubagentRuntimeSnapshotText } from '../application/ZavorthSubagentRuntimePresenter.js';
 import { ZavorthSubagentRuntimeSnapshotService } from './ZavorthSubagentRuntimeSnapshotService.js';
 import { ZavorthSubagentRuntimeStateService } from './ZavorthSubagentRuntimeStateService.js';
 import { normalizeAction } from './ZavorthSubagentRuntimeHelpers.js';
 import {
   ZavorthLiveSubagentExecutionService,
-} from '../../../services/ZavorthLiveSubagentExecutionService.js';
+} from '../application/ZavorthLiveSubagentExecutionService.js';
 import { sharedSubagentStepLedger, type SubagentStepLedger } from '../../../domain/governance/policy/subagentStepLedger.js';
 import type {
   ZavorthSubagentRuntimeAction,

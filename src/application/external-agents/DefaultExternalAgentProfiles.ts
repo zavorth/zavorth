@@ -6,7 +6,7 @@
  * Adding a new external agent = adding an entry here (data), not writing
  * a new executor class.
  */
-import type { ZavorthExternalAgentRegisterInput } from '../../services/ZavorthExternalAgentGatewaySanitization.js';
+import type { ZavorthExternalAgentRegisterInput } from '../../domain/execution/application/ZavorthExternalAgentGatewaySanitization.js';
 
 function profile(input: Partial<ZavorthExternalAgentRegisterInput> & { id: string; label: string }): ZavorthExternalAgentRegisterInput {
   return {

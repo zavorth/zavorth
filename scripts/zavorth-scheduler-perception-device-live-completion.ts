@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthSchedulerPerceptionDeviceLiveCompletionService } from '../src/services/ZavorthSchedulerPerceptionDeviceLiveCompletionService.js';
+import { ZavorthSchedulerPerceptionDeviceLiveCompletionService } from '../src/application/services/ZavorthSchedulerPerceptionDeviceLiveCompletionService.js';
 
 const args = parseArgs(process.argv.slice(2));
 

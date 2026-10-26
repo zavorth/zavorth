@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { UniversalPowerSubsystemService as UniversalPowerFabricService } from '../../src/services/UniversalPowerSubsystemService.js';
+import { UniversalPowerSubsystemService as UniversalPowerFabricService } from '../../src/application/services/UniversalPowerSubsystemService.js';
 import { TrustedOperatorModeService } from '../../src/domain/governance/infrastructure/telemetry/TrustedOperatorModeService';
 import { LearningPromoteService } from '../../src/domain/governance/infrastructure/telemetry/LearningPromoteService';
 import { ExternalHarnessRegistryService } from '../../src/domain/governance/infrastructure/telemetry/ExternalHarnessRegistryService';

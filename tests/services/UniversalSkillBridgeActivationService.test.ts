@@ -1,4 +1,4 @@
-import { UniversalSkillBridgeActivationService } from '../../src/services/UniversalSkillBridgeActivationService.js';
+import { UniversalSkillBridgeActivationService } from '../../src/domain/ecosystem/application/UniversalSkillBridgeActivationService.js';
 
 function buildRegistrySnapshot(overrides: Record<string, unknown> = {}) {
   const selected = overrides.selected === undefined

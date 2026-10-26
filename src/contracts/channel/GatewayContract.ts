@@ -1,8 +1,8 @@
-import type { ZavorthGatewaySnapshot } from '../../services/ZavorthGatewayService.js';
+import type { ZavorthGatewaySnapshot } from '../../domain/gateway/application/ZavorthGatewayService.js';
 import type {
   ZavorthSessionPlaneSnapshot,
   ZavorthSessionPlaneStatusSummarySnapshot,
-} from '../../services/ZavorthSessionPlaneService.js';
+} from '../../domain/sessions/application/ZavorthSessionPlaneService.js';
 import type {
   GatewaySessionListSnapshot,
   GatewaySessionListSummarySnapshot,
@@ -13,7 +13,7 @@ import type {
   GatewaySessionSpawnResult,
   GatewaySessionToolDescriptor,
 } from '../../domain/surface/infrastructure/session/GatewaySessionToolsService.js';
-import type { ZavorthProductModeSnapshot } from '../../services/ProductModeService.js';
+import type { ZavorthProductModeSnapshot } from '../../application/services/ProductModeService.js';
 import type { ProductChannelExperienceSnapshot } from '../../domain/channels/application/services/ProductChannelExperienceService.js';
 import type { ModeEscalationSnapshot } from '../core/ModeEscalationContract.js';
 import type { HybridMemoryRecallResult } from '../memory/HybridMemoryContract.js';

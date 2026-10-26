@@ -1,7 +1,7 @@
 ﻿import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { ZavorthSandboxCapabilityProvisioner } from '../../src/services/ZavorthSandboxCapabilityProvisioner.js';
+import { ZavorthSandboxCapabilityProvisioner } from '../../src/domain/ecosystem/application/ZavorthSandboxCapabilityProvisioner.js';
 import type { SkillMetadata } from '../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { ZavorthPathCompactor } from '../../src/domain/ecosystem/skills/ZavorthPathCompactor.js';
 

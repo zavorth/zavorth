@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron';
-import { UiExtensionRegistry } from '../../../src/services/ui-extensions/UiExtensionRegistry.js';
+import { UiExtensionRegistry } from '../../../src/domain/surface/ui-extensions/UiExtensionRegistry.js';
 import type { UiExtensionDescriptor, UiExtensionSlot } from '../../../src/contracts/ui/UiExtensionContract.js';
 
 export function registerUiExtensionIpc(): void {

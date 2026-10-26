@@ -19,8 +19,8 @@ type TaskPlaneService = import('../../../../../src/domain/execution/application/
 type ZavorthOperationalStateDbModule = typeof import('../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js');
 type ZavorthOperationalStateDbService = import('../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js').ZavorthOperationalStateDbService;
 type ZavorthOperationalReceipt = import('../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js').ZavorthOperationalReceipt;
-type DesktopResourcePlaneService = import('../../../../services/DesktopResourcePlaneService.js').DesktopResourcePlaneService;
-type CapabilityLifecycleService = import('../../../../services/CapabilityLifecycleService.js').CapabilityLifecycleService;
+type DesktopResourcePlaneService = import('../../../platform-ecosystem/application/DesktopResourcePlaneService.js').DesktopResourcePlaneService;
+type CapabilityLifecycleService = import('../../../ecosystem/application/CapabilityLifecycleService.js').CapabilityLifecycleService;
 
 export type { TaskPlaneService, ZavorthOperationalStateDbService, ZavorthOperationalReceipt, DesktopResourcePlaneService, CapabilityLifecycleService };
 

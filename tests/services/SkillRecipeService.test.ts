@@ -1,5 +1,5 @@
 import type { SkillCatalogEntry } from '../../src/domain/ecosystem/skills/SkillCatalogContract.js';
-import { SkillRecipeService } from '../../src/services/SkillRecipeService.js';
+import { SkillRecipeService } from '../../src/domain/ecosystem/application/SkillRecipeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

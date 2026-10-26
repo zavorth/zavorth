@@ -4,7 +4,7 @@ import path from 'path';
 
 import { DiagnosticsQaMigrationLivePlaneService } from '../../../../../src/domain/governance/infrastructure/health/DiagnosticsQaMigrationLivePlaneService';
 import { DiagnosticsTraceService } from '../../../../../src/domain/governance/infrastructure/health/DiagnosticsTraceService';
-import { MigrationImportService } from '../../../../../src/services/MigrationImportService.js';
+import { MigrationImportService } from '../../../../../src/domain/workspace/application/MigrationImportService.js';
 import { QaSmokeMatrixService } from '../../../../../src/domain/governance/infrastructure/health/QaSmokeMatrixService';
 
 describe('DiagnosticsQaMigrationLivePlaneService Intent model0', () => {

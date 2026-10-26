@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthPredictiveCostService } from '../../src/services/ZavorthPredictiveCostService.js';
+import { ZavorthPredictiveCostService } from '../../src/domain/governance/application/ZavorthPredictiveCostService.js';
 
 describe('ZavorthPredictiveCostService', () => {
   let tempDir = '';

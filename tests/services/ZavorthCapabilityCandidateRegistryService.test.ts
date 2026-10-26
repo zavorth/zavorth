@@ -4,8 +4,8 @@ import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 
 import type { ZavorthInnovationRadarSnapshot } from '../../src/contracts/native/ZavorthInnovationRadarContract.js';
-import { ZavorthCapabilityCandidateRegistryService } from '../../src/services/ZavorthCapabilityCandidateRegistryService.js';
-import { ZavorthInnovationRadarService } from '../../src/services/ZavorthInnovationRadarService.js';
+import { ZavorthCapabilityCandidateRegistryService } from '../../src/domain/ecosystem/application/ZavorthCapabilityCandidateRegistryService.js';
+import { ZavorthInnovationRadarService } from '../../src/application/services/ZavorthInnovationRadarService.js';
 
 describe('ZavorthCapabilityCandidateRegistryService', () => {
   it('registers only explicit new radar candidates and keeps the registry non-executing', async () => {

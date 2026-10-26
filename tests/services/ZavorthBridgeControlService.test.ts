@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { ZavorthBridgeControlService } from '../../src/services/ZavorthBridgeControlService';
+import { ZavorthBridgeControlService } from '../../src/application/services/ZavorthBridgeControlService.js';
 import { config } from '../../src/config/index.js';
 
 type AnyAsPartial = {

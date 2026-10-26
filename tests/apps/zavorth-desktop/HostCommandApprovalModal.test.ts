@@ -3,10 +3,10 @@ import os from 'os';
 import path from 'path';
 import * as http from 'http';
 import { Database } from '../../../src/shared/infrastructure/storage/Database.js';
-import { HostPowerModeService } from '../../../src/services/HostPowerModeService.js';
+import { HostPowerModeService } from '../../../src/application/services/HostPowerModeService.js';
 import { HostCommandApprovalService } from '../../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService';;
 import { HostCommandPayloadCache } from '../../../src/application/services/HostCommandPayloadCache.js';
-import { ZavorthControlCoreRouteService } from '../../../src/services/ZavorthControlCoreRouteService.js';
+import { ZavorthControlCoreRouteService } from '../../../src/domain/gateway/application/ZavorthControlCoreRouteService.js';
 import { config } from '../../../src/config/index.js';
 
 describe('HostCommandApproval Integration Tests', () => {

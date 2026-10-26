@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginOsMarketplaceService } from '../../src/services/PluginOsMarketplaceService.js';
+import { PluginOsMarketplaceService } from '../../src/domain/ecosystem/application/PluginOsMarketplaceService.js';
 
 
 const ROOT = path.resolve(__dirname, '../..');

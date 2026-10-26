@@ -588,7 +588,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       const service = await getApprovalService();
 
-      const { WorkspaceTaskMandateService } = await import('../../../../services/WorkspaceTaskMandateService.js');
+      const { WorkspaceTaskMandateService } = await import('../../../execution/application/WorkspaceTaskMandateService.js');
       const mandateService = WorkspaceTaskMandateService.getInstance();
       const activeMandate = mandateService.getActiveMandate(sessionId);
       let bypassApproval = trustBypass;
@@ -692,7 +692,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       const service = await getApprovalService();
 
-      const { WorkspaceTaskMandateService } = await import('../../../../services/WorkspaceTaskMandateService.js');
+      const { WorkspaceTaskMandateService } = await import('../../../execution/application/WorkspaceTaskMandateService.js');
       const mandateService = WorkspaceTaskMandateService.getInstance();
       const activeMandate = mandateService.getActiveMandate(sessionId);
       let bypassApproval = trustBypass;

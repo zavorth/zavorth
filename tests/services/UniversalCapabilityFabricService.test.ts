@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { UniversalCapabilitySubsystemService as UniversalCapabilityFabricService } from '../../src/services/UniversalCapabilitySubsystemService.js';
-import { UniversalWorkspaceImportService } from '../../src/services/UniversalWorkspaceImportService.js';
+import { UniversalCapabilitySubsystemService as UniversalCapabilityFabricService } from '../../src/domain/ecosystem/application/UniversalCapabilitySubsystemService.js';
+import { UniversalWorkspaceImportService } from '../../src/domain/workspace/application/UniversalWorkspaceImportService.js';
 
 function makeTempRoot(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

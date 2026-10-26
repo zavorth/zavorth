@@ -21,7 +21,7 @@ import { resolveChannelSurfaceOps } from '../../application/surface-ports/Channe
 import type { ChannelRuntimeEventBusPort } from '../../domain/ports/ChannelRuntimeEventBusPort.js';
 import type { CentralChannelRuntimeContract } from '../channel-core/CentralChannelRuntimeContract.js';
 import type { AgentRunRuntimeEventType } from '../../../../runtime/agent/index.js';
-import { ChannelProgressRuntimeBridgeService } from '../../../../services/ChannelProgressRuntimeBridgeService.js';
+import { ChannelProgressRuntimeBridgeService } from '../../application/ChannelProgressRuntimeBridgeService.js';
 import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
 

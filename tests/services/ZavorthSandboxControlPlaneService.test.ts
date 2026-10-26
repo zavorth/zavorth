@@ -1,4 +1,4 @@
-import { ZavorthSandboxControlPlaneService } from '../../src/services/ZavorthSandboxControlPlaneService';
+import { ZavorthSandboxControlPlaneService } from '../../src/domain/security/application/ZavorthSandboxControlPlaneService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

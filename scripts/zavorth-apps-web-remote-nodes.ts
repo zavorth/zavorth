@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthAppsSatelliteNodesService } from '../src/services/ZavorthAppsWebRemoteNodesService.ts.js';
+import { ZavorthAppsSatelliteNodesService } from '../src/application/services/ZavorthAppsWebRemoteNodesService.js';
 
 type Args = Record<string, string | boolean>;
 

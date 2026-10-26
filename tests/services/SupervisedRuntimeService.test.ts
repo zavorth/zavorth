@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index';
-import { SupervisedRuntimeService } from '../../src/services/SupervisedRuntimeService';
+import { SupervisedRuntimeService } from '../../src/domain/execution/application/SupervisedRuntimeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

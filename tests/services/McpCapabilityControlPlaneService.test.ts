@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { McpCapabilityControlPlaneService } from '../../src/services/McpCapabilityControlPlaneService.js';
+import { McpCapabilityControlPlaneService } from '../../src/domain/ecosystem/application/McpCapabilityControlPlaneService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

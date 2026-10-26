@@ -1,7 +1,7 @@
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
-import { ZavorthNativeIntelligencePackService } from '../../src/services/ZavorthNativeIntelligencePackService.js';
+import { ZavorthNativeIntelligencePackService } from '../../src/domain/platform-ecosystem/application/ZavorthNativeIntelligencePackService.js';
 
 
 describe('ZavorthNativeIntelligencePackService Intent model', () => {

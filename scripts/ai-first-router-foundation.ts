@@ -1,4 +1,4 @@
-import { AiFirstRoutePlanContractService } from '../src/services/AiFirstRoutePlanContractService.js';
+import { AiFirstRoutePlanContractService } from '../src/domain/gateway/application/AiFirstRoutePlanContractService.js';
 
 function hasFlag(name: string): boolean {
   return process.argv.slice(2).includes(name);

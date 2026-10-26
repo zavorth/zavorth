@@ -7,11 +7,11 @@ import type {
 } from '../../../../contracts/core/FirstRunWorkspaceBootstrapContract.js';
 import {
   FirstRunWorkspaceBootstrapProfileService,
-} from '../../../../services/FirstRunWorkspaceBootstrapProfileService.js';
+} from '../../../workspace/application/FirstRunWorkspaceBootstrapProfileService.js';
 import {
   FirstRunPersonalizationService,
   type FirstRunPersonalizationStatus,
-} from '../../../../services/FirstRunPersonalizationService.js';
+} from '../../../../application/services/FirstRunPersonalizationService.js';
 
 
 import type { ProductizationEvidenceSnapshot } from './ProductizationEvidenceService.js';

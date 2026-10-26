@@ -5,15 +5,15 @@
 
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import { SessionModelRouteService } from '../../../sessions/application/SessionModelRouteService.js';
-import { ZavorthSessionTranscriptExportService } from '../../../../services/ZavorthSessionTranscriptExportService.js';
-import { ZavorthLearnSkillService } from '../../../../services/ZavorthLearnSkillService.js';
-import { invokeConsensusSurface, formatConsensusHelp } from '../../../../services/ConsensusSurface.js';
+import { ZavorthSessionTranscriptExportService } from '../../../sessions/application/ZavorthSessionTranscriptExportService.js';
+import { ZavorthLearnSkillService } from '../../../ecosystem/application/ZavorthLearnSkillService.js';
+import { invokeConsensusSurface, formatConsensusHelp } from '../../application/ConsensusSurface.js';
 import { LlmRoleSurfaceCommands } from '../../../../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js';
 import { TaskRouteSurfaceCommands } from '../../../../../src/domain/providers/infrastructure/llm/TaskRouteSurfaceCommands.js';
 import { getRuntimeCompositionRoot } from '../../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { LlmRoleRoutingService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { ProviderControlPlaneService } from '../../../providers/application/services/ProviderControlPlaneService.js';
-import { ExperienceSkillLearningLoopService } from '../../../../services/ExperienceSkillLearningLoopService.js';
+import { ExperienceSkillLearningLoopService } from '../../../execution/application/ExperienceSkillLearningLoopService.js';
 import {
   AboutYouService,
   buildLearnedKnowledgeAdvanced,

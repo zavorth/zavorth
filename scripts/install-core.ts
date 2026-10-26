@@ -1,7 +1,7 @@
 import path from 'path';
 import { cleanCapabilityArtifacts, resolveCapabilityProvisionSpec } from './capability-provision.js';
-import { CapabilityLifecycleService } from '../src/services/CapabilityLifecycleService.js';
-import { EnvFileService } from '../src/services/EnvFileService.js';
+import { CapabilityLifecycleService } from '../src/domain/ecosystem/application/CapabilityLifecycleService.js';
+import { EnvFileService } from '../src/domain/workspace/application/EnvFileService.js';
 import { RuntimeProfileService } from '../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 
 type CliOptions = {

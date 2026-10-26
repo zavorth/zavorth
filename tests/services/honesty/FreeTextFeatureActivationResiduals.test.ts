@@ -15,7 +15,7 @@ type TelegramZavorthBridgeControlServiceModule = typeof import(
 type TelegramZavorthBridgeControlService = TelegramZavorthBridgeControlServiceModule['TelegramZavorthBridgeControlService'];
 let TelegramZavorthBridgeControlServiceClass: TelegramZavorthBridgeControlService;
 import { SharedSurfacePresentationCommandPack } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfacePresentationCommandPack.js';
-import { SurfaceOperationalIntentService } from '../../../src/services/SurfaceOperationalIntentService.js';
+import { SurfaceOperationalIntentService } from '../../../src/domain/surface/application/SurfaceOperationalIntentService.js';
 import { UserExperienceIntentRouter } from '../../../src/domain/gateway/application/UserExperienceIntentRouter.js';
 import {
   equalPillarWeights,

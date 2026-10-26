@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { ZavorthLocalProfilePreferenceService } from '../../src/services/ZavorthLocalProfilePreferenceService.js';
+import { ZavorthLocalProfilePreferenceService } from '../../src/domain/workspace/application/ZavorthLocalProfilePreferenceService.js';
 
 
 function tempStateFile(name: string): string {

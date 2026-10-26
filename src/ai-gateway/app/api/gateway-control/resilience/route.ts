@@ -4,7 +4,7 @@ import {
   isUnsafeCrossSiteMutation,
   readJsonBody,
 } from "../../web/runtime-engine-state.js";
-import { GatewayResilienceControlService } from "../../../../../services/GatewayResilienceControlService.js";
+import { GatewayResilienceControlService } from "../../../../../domain/gateway/application/GatewayResilienceControlService.js";
 
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../utils/errorLike.js';

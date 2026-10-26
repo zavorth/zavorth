@@ -1,4 +1,4 @@
-import { ZavorthBrowserVisionBridgeService } from '../../../src/services/ZavorthBrowserVisionBridgeService';
+import { ZavorthBrowserVisionBridgeService } from '../../../src/domain/channels/application/ZavorthBrowserVisionBridgeService.js';
 
 function allowPublic(url: string): Promise<URL> {
   return Promise.resolve(new URL(url));

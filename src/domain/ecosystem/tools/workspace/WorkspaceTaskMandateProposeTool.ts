@@ -6,7 +6,7 @@ import { WorkspacePathGuard } from '../../mcp/workspace/WorkspacePathGuard.js';
 import {
   WorkspaceTaskMandateService,
   type WorkspaceTaskMandate,
-} from '../../../../services/WorkspaceTaskMandateService.js';
+} from '../../../execution/application/WorkspaceTaskMandateService.js';
 import { logger } from '../../../../logger.js';
 
 type MandateOperation = WorkspaceTaskMandate['allowedOperations'][number];

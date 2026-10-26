@@ -1,5 +1,5 @@
 import { resolveInvocationChain } from '../../../src/application/external-agents/TransportChainResolverService.js';
-import { ZavorthExternalAgentGatewayService } from '../../../src/services/ZavorthExternalAgentGatewayService.js';
+import { ZavorthExternalAgentGatewayService } from '../../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
 
 describe('Transport Elevation & Capability Notices (PLANO-5 L1-B / U7)', () => {
   it('automatically elevates invocation chain to richest transport (acp > http > cli > pty)', () => {

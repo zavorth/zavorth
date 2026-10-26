@@ -4,7 +4,7 @@ import path from 'path';
 import crypto from 'crypto';
 import {
   ZavorthPlatformCatalogSyncService,
-} from '../../src/services/ZavorthPlatformCatalogSyncService.js';
+} from '../../src/domain/ecosystem/application/ZavorthPlatformCatalogSyncService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

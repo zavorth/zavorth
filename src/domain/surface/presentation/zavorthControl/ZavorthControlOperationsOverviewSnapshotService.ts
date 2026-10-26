@@ -1,16 +1,16 @@
-import { ZavorthOperationalOverviewService } from '../../../../services/ZavorthOperationalOverviewService.js';
+import { ZavorthOperationalOverviewService } from '../../../../application/services/ZavorthOperationalOverviewService.js';
 import { ZavorthTrustOverviewService } from '../../../../domain/governance/infrastructure/attestation/ZavorthTrustOverviewService.js';
-import { ZavorthProductOverviewService } from '../../../../services/ZavorthProductOverviewService.js';
+import { ZavorthProductOverviewService } from '../../../../application/services/ZavorthProductOverviewService.js';
 import { InternalControlPlaneCatalogApiService } from '../../../../api/internal/InternalControlPlaneCatalogApiService.js';
-import { ZavorthDistributedRuntimeControlPlaneService } from '../../../../services/ZavorthDistributedRuntimeControlPlaneService.js';
-import { ZavorthRuntimeStabilityControlPlaneService } from '../../../../services/ZavorthRuntimeStabilityControlPlaneService.js';
-import { ZavorthReplayLearningControlPlaneService } from '../../../../services/ZavorthReplayLearningControlPlaneService.js';
-import { ZavorthGovernanceControlPlaneService } from '../../../../services/ZavorthGovernanceControlPlaneService.js';
-import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
-import type { ZavorthTenantGovernanceService } from '../../../../services/ZavorthTenantGovernanceService.js';
-import { ZavorthHubControlPlaneService } from '../../../../services/ZavorthHubControlPlaneService.js';
-import { ZavorthEcosystemControlPlaneService } from '../../../../services/ZavorthEcosystemControlPlaneService.js';
-import { ZavorthEvalControlPlaneService } from '../../../../services/ZavorthEvalControlPlaneService.js';
+import { ZavorthDistributedRuntimeControlPlaneService } from '../../../infrastructure/application/ZavorthDistributedRuntimeControlPlaneService.js';
+import { ZavorthRuntimeStabilityControlPlaneService } from '../../../infrastructure/application/ZavorthRuntimeStabilityControlPlaneService.js';
+import { ZavorthReplayLearningControlPlaneService } from '../../../workspace/application/ZavorthReplayLearningControlPlaneService.js';
+import { ZavorthGovernanceControlPlaneService } from '../../../governance/application/ZavorthGovernanceControlPlaneService.js';
+import { ZavorthTrustPlaneService } from '../../../security/application/ZavorthTrustPlaneService.js';
+import type { ZavorthTenantGovernanceService } from '../../../governance/application/ZavorthTenantGovernanceService.js';
+import { ZavorthHubControlPlaneService } from '../../../../application/services/ZavorthHubControlPlaneService.js';
+import { ZavorthEcosystemControlPlaneService } from '../../../ecosystem/application/ZavorthEcosystemControlPlaneService.js';
+import { ZavorthEvalControlPlaneService } from '../../../governance/application/ZavorthEvalControlPlaneService.js';
 import { ZavorthRolloutReadinessControlPlaneService } from '../../../../domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
 import { logger } from '../../../../logger';
 import type { ZavorthControlOperationsDepsBridgeSource } from './ZavorthControlOperationsDepsBridgeService.js';
@@ -133,7 +133,7 @@ export class ZavorthControlOperationsOverviewSnapshotService {
       ecosystemControlPlaneService: {
         buildSnapshot: (_input?: { workspace?: string | null; profile?: string | null; rolloutScope?: string | null }) => new ZavorthEcosystemControlPlaneService({
           workspaceRoot: deps.workspaceRoot,
-          platformRegistryService: asDomain<Pick<import('../../../../services/ZavorthPlatformRegistryService.js').ZavorthPlatformRegistryService, 'buildSnapshot'>>(deps.platformRegistry),
+          platformRegistryService: asDomain<Pick<import('../../../platform-ecosystem/application/ZavorthPlatformRegistryService.js').ZavorthPlatformRegistryService, 'buildSnapshot'>>(deps.platformRegistry),
         }).buildSnapshot({ selectedId: null, query: null }),
       },
       evalControlPlaneService: asDomain<ProductRuntime['evalControlPlaneService']>(evalControlPlane),

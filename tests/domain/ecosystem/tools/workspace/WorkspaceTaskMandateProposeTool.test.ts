@@ -2,7 +2,7 @@ import { WorkspaceTaskMandateProposeTool } from '../../../../../src/domain/ecosy
 import type {
   WorkspaceTaskMandate,
   WorkspaceTaskMandateService,
-} from '../../../../../src/services/WorkspaceTaskMandateService.js';
+} from '../../../../../src/domain/execution/application/WorkspaceTaskMandateService.js';
 
 function createStubService(proposeMandate: jest.Mock): WorkspaceTaskMandateService {
   return { proposeMandate } as unknown as WorkspaceTaskMandateService;

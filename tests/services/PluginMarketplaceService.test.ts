@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { PluginMarketplaceService, type Plugin } from '../../src/services/PluginMarketplaceService';
+import { PluginMarketplaceService, type Plugin } from '../../src/domain/ecosystem/application/PluginMarketplaceService.js';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'marketplace-svc-'));
 

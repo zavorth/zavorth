@@ -46,7 +46,7 @@ import {
   normalizeTelegramFriendlyText as normalizeTelegramFriendlyTextImpl,
 } from './RealZavorthBridgeWatcherFormattingHelpers.js';
 import type { PendingZavorthBridgeSession } from '../AgentBridgeManager.js';
-import type { ZavorthBridgeUiSnapshot } from '../../../../services/ZavorthBridgeUiCaptureService.js';
+import type { ZavorthBridgeUiSnapshot } from '../../../../application/services/ZavorthBridgeUiCaptureService.js';
 import type {
   RealZavorthBridgeWatcherWorkflowContext,
   ScopedCompanionUiTarget,

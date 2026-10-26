@@ -1,4 +1,4 @@
-import { SourceSearchFetchService } from '../../../src/services/SourceSearchFetchService.js';
+import { SourceSearchFetchService } from '../../../src/domain/ecosystem/application/SourceSearchFetchService.js';
 
 describe('SourceSearchFetchService.fetchAndExtract', () => {
   it('blocks without confirm-live-network', async () => {

@@ -1,6 +1,6 @@
 import type { ZavorthActionDefinition, ZavorthActionHandlerInput, ZavorthActionResult, ZavorthActionSchema } from '../infrastructure/actions/ZavorthActionContracts.js';
 import { AgentChainBuilder, type AgentChainConfig } from './AgentChainBuilder.js';
-import { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
+import { ZavorthExternalAgentGatewayService } from '../application/ZavorthExternalAgentGatewayService.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

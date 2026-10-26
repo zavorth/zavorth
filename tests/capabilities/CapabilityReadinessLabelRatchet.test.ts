@@ -1,7 +1,7 @@
 import {
   CapabilityDiscoveryService,
   type CapabilityReadinessBadge,
-} from '../../src/services/CapabilityDiscoveryService.js';
+} from '../../src/domain/ecosystem/application/CapabilityDiscoveryService.js';
 import { ZavorthTransactionConnectorRegistryService } from '../../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
 import { ZavorthPaperPaymentConnector } from '../../src/domain/governance/infrastructure/transaction/connectors/ZavorthPaperPaymentConnector.js';
 

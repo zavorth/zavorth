@@ -1,4 +1,4 @@
-import { ZavorthProductOverviewService } from '../../src/services/ZavorthProductOverviewService.js';
+import { ZavorthProductOverviewService } from '../../src/application/services/ZavorthProductOverviewService.js';
 
 describe('ZavorthProductOverviewService', () => {
   it('aggregates hub, ecosystem, evals and rollout into a product overview', async () => {

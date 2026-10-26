@@ -1,4 +1,4 @@
-import { ChannelProgressRuntimeBridgeService } from '../../src/services/ChannelProgressRuntimeBridgeService';
+import { ChannelProgressRuntimeBridgeService } from '../../src/domain/channels/application/ChannelProgressRuntimeBridgeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

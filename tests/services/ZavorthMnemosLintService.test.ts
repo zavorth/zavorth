@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthMnemosLintService } from '../../src/services/ZavorthMnemosLintService';
+import { ZavorthMnemosLintService } from '../../src/domain/memory/application/ZavorthMnemosLintService.js';
 
 const PAGE_SECTIONS = [
   '## Purpose',

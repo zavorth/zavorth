@@ -2,7 +2,7 @@ import type { ZavorthResponseDecision } from '../../src/contracts/runtime/Zavort
 import {
   AiFirstShadowBatchRecorderService,
   type AiFirstShadowBatchRecorderSampleInput,
-} from '../../src/services/AiFirstShadowBatchRecorderService.js';
+} from '../../src/domain/governance/application/AiFirstShadowBatchRecorderService.js';
 
 function createService(): AiFirstShadowBatchRecorderService {
   let counter = 0;

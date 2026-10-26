@@ -2,9 +2,9 @@ import { readFlag, render } from '../ZavorthCliSharedHelpers.js';
 import { PluginStateBridgeService } from '../../../domain/ecosystem/application/PluginStateBridgeService.js';
 import { PluginOsControlPlaneService } from '../../../domain/ecosystem/application/PluginOsControlPlaneService.js';
 import { PluginOsObservabilityService } from '../../../domain/ecosystem/application/PluginOsObservabilityService.js';
-import { PluginOsAgentSurfaceService } from '../../../services/PluginOsAgentSurfaceService.js';
+import { PluginOsAgentSurfaceService } from '../../../domain/execution/application/PluginOsAgentSurfaceService.js';
 import { PluginOsTelemetryService } from '../../../domain/ecosystem/application/PluginOsTelemetryService.js';
-import { PluginOsPromptInjectionService } from '../../../services/PluginOsPromptInjectionService.js';
+import { PluginOsPromptInjectionService } from '../../../domain/ecosystem/application/PluginOsPromptInjectionService.js';
 import { PluginOsReceiptTimelineService } from '../../../domain/ecosystem/application/PluginOsReceiptTimelineService.js';
 
 export function isPluginsControlPlaneAction(action: string): boolean {

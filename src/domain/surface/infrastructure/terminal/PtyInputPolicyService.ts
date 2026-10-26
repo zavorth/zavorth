@@ -1,4 +1,4 @@
-import { WorkspaceTaskMandateService } from '../../../../services/WorkspaceTaskMandateService.js';
+import { WorkspaceTaskMandateService } from '../../../execution/application/WorkspaceTaskMandateService.js';
 
 export interface PtyInputClassification {
   riskLevel: 'LOW' | 'HIGH' | 'CRITICAL';

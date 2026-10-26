@@ -1,4 +1,4 @@
-import { ZavorthReadyToGoService } from '../../src/services/ZavorthReadyToGoService.js';
+import { ZavorthReadyToGoService } from '../../src/application/services/ZavorthReadyToGoService.js';
 import type { ZavorthRuntimeReadinessSnapshot } from '../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService';
 
 type AnyAsPartial = {

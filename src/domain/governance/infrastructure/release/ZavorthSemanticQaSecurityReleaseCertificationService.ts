@@ -6,7 +6,7 @@ import type {
   ZavorthQaSecurityReleaseReceipt,
   ZavorthQaSecurityReleaseSeverity,
 } from '../../../../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
-import { ZavorthQaSecurityReleaseCertificationPackService } from '../../../../services/ZavorthQaSecurityReleaseCertificationPackService.js';
+import { ZavorthQaSecurityReleaseCertificationPackService } from '../../../security/application/ZavorthQaSecurityReleaseCertificationPackService.js';
 import { ZAVORTH_SEMANTIC_QA_SECURITY_RELEASE_CERTIFICATION_CONTRACT_VERSION } from '../../../../contracts/core/ZavorthSemanticQaSecurityReleaseCertificationContract.js';
 
 import type {

@@ -1,4 +1,4 @@
-import { CapabilityConnectionWizardService } from '../../src/services/CapabilityConnectionWizardService.js';
+import { CapabilityConnectionWizardService } from '../../src/domain/channels/application/CapabilityConnectionWizardService.js';
 describe('CapabilityConnectionWizardService (F26.2)', () => {
   it('drives a schema-first config wizard with secrets stored as vault refs', () => {
     const secrets = new Map<string, string>();

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { CodexRemoteSessionStoreService } from '../../src/services/CodexRemoteSessionStoreService';
+import { CodexRemoteSessionStoreService } from '../../src/domain/sessions/application/CodexRemoteSessionStoreService.js';
 
 describe('CodexRemoteSessionStoreService', () => {
   it('creates, updates and appends events for Codex Remote sessions with runtime metadata', () => {

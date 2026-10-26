@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { SalesPackBusinessModeService } from '../../../src/services/SalesPackBusinessModeService.js';
+import { SalesPackBusinessModeService } from '../../../src/domain/infrastructure/application/SalesPackBusinessModeService.js';
 
 
 function tempStateFile(name: string): string {

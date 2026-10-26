@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthRuntimeOperationalSpineService } from '../../src/services/ZavorthRuntimeOperationalSpineService.js';
-import { ZavorthRuntimeStateBusService } from '../../src/services/ZavorthRuntimeStateBusService.js';
+import { ZavorthRuntimeOperationalSpineService } from '../../src/domain/infrastructure/application/ZavorthRuntimeOperationalSpineService.js';
+import { ZavorthRuntimeStateBusService } from '../../src/domain/infrastructure/application/ZavorthRuntimeStateBusService.js';
 
 function makeRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-runtime-spine-'));

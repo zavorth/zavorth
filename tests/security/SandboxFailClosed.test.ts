@@ -4,7 +4,7 @@ import type {
   SandboxResult,
   SandboxSecurityLevel,
 } from '../../src/domain/governance/infrastructure/sandbox/ISandboxRuntime';
-import { SandboxExecutionService } from '../../src/services/SandboxExecutionService';
+import { SandboxExecutionService } from '../../src/domain/execution/application/SandboxExecutionService.js';
 import { SandboxPolicyService } from '../../src/domain/governance/infrastructure/sandbox/SandboxPolicyService';
 import { SecurityOrchestratorEngine } from '../../src/domain/governance/infrastructure/sandbox/SecurityOrchestratorEngine';
 

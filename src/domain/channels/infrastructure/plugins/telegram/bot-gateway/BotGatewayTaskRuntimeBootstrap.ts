@@ -6,7 +6,7 @@ import type { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { TrustedBoundary } from '../../../../../../domain/security/TrustedBoundary.js';
 import { WorkspaceOperationalMemoryService } from '../../../../../memory/application/services/WorkspaceOperationalMemoryService.js';
 import { SurfaceTaskDispatchService } from '../../../../../../domain/execution/orchestrator/SurfaceTaskDispatchService.js';
-import type { OutputStageService } from '../../../../../../services/OutputStageService.js';
+import type { OutputStageService } from '../../../../../surface/application/OutputStageService.js';
 import { TelegramTaskOrchestrationController } from '../controllers/TelegramTaskOrchestrationController.js';
 import type { TelegramTaskPreparationInput } from '../controllers/TelegramTaskPreparationService.js';
 import { TelegramSwarmController } from '../controllers/TelegramSwarmController.js';
@@ -24,10 +24,10 @@ import type {
   PermissionControllerLike,
   HostIdentityServiceLike,
 } from '../../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
-import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
+import type { WorkflowRunService } from '../../../../../execution/application/WorkflowRunService.js';
 import type { SecurityAuditLogger } from '../../../../../../domain/security/application/services/SecurityAuditLogger.js';
-import type { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
-import type { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
+import type { OperatorModeService } from '../../../../../../application/services/OperatorModeService.js';
+import type { WorkspaceProfileService } from '../../../../../workspace/application/WorkspaceProfileService.js';
 import {
   extractTaskPayload,
   getDefaultWorkspace,

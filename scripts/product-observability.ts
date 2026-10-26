@@ -6,7 +6,7 @@ import { PermissionRepository } from '../src/shared/infrastructure/storage/Permi
 import { TaskRepository } from '../src/shared/infrastructure/storage/TaskRepository.js';
 import { PermissionService } from '../src/domain/security/application/services/PermissionService.js';
 import { ProductObservabilityService } from '../src/domain/observability/application/ProductObservabilityService.js';
-import { WorkflowRunService } from '../src/services/WorkflowRunService.js';
+import { WorkflowRunService } from '../src/domain/execution/application/WorkflowRunService.js';
 
 type CliScope = {
   workspace: string | null;

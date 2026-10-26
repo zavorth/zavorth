@@ -1,8 +1,8 @@
 import type { RuntimeAccessReadinessReport } from '../../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import type { RuntimeBootstrapReport } from '../../domain/infrastructure/application/RuntimeBootstrapService.js';
 import type { RuntimeBootstrapRepairReport } from '../../domain/infrastructure/application/RuntimeBootstrapRepairService.js';
-import type { AutoRepairRunResult } from '../../services/AutoRepairService.js';
-import type { SupervisedReloadRequestResult } from '../../services/SupervisedRuntimeService.js';
+import type { AutoRepairRunResult } from '../../domain/governance/application/AutoRepairService.js';
+import type { SupervisedReloadRequestResult } from '../../domain/execution/application/SupervisedRuntimeService.js';
 
 export function formatRuntimeAccessReadinessReport(report: RuntimeAccessReadinessReport): string {
   const selectedModel = report.runtime.providers?.modelPicker?.selected || null;

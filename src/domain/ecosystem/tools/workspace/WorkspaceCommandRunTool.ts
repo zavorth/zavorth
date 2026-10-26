@@ -2,11 +2,11 @@
 import path from 'path';
 import { BaseTool } from '../BaseTool.js';
 import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
-import { WorkspaceCommandRiskClassifier } from '../../../../services/WorkspaceCommandRiskClassifier.js';
+import { WorkspaceCommandRiskClassifier } from '../../../security/application/WorkspaceCommandRiskClassifier.js';
 import { WorkspaceCommandApprovalService } from '../../../../domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService.js';
-import { WorkspaceCommandRunnerService } from '../../../../services/WorkspaceCommandRunnerService.js';
-import { TrustedWorkspaceService } from '../../../../services/TrustedWorkspaceService.js';
-import { WorkspaceTaskMandateService } from '../../../../services/WorkspaceTaskMandateService.js';
+import { WorkspaceCommandRunnerService } from '../../../workspace/application/WorkspaceCommandRunnerService.js';
+import { TrustedWorkspaceService } from '../../../security/application/TrustedWorkspaceService.js';
+import { WorkspaceTaskMandateService } from '../../../execution/application/WorkspaceTaskMandateService.js';
 import { WorkspaceCommandSessionGate } from './WorkspaceCommandSessionGate.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

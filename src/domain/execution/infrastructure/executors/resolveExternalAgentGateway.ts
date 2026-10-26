@@ -5,7 +5,7 @@
  */
 import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
-import type { ZavorthExternalAgentGatewayService } from '../../../../services/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentGatewayService } from '../../application/ZavorthExternalAgentGatewayService.js';
 
 export function resolveExternalAgentGateway(): ZavorthExternalAgentGatewayService | null {
   try {

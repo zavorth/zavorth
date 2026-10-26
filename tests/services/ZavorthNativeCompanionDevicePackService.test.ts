@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthDesktopCompanionBridgeService } from '../../src/services/ZavorthDesktopCompanionBridgeService.js';
+import { ZavorthDesktopCompanionBridgeService } from '../../src/domain/channels/application/ZavorthDesktopCompanionBridgeService.js';
 import { ZavorthMlxTtsRuntimeAdapter } from '../../src/domain/infrastructure/application/ZavorthMlxTtsRuntimeAdapter.js';
-import { ZavorthNativeCompanionDevicePackService } from '../../src/services/ZavorthNativeCompanionDevicePackService.js';
-import { ZavorthSatelliteCapabilityBridgeService } from '../../src/services/ZavorthWebRemoteCapabilityBridgeService.ts.js';
+import { ZavorthNativeCompanionDevicePackService } from '../../src/domain/channels/application/ZavorthNativeCompanionDevicePackService.js';
+import { ZavorthSatelliteCapabilityBridgeService } from '../../src/domain/ecosystem/application/ZavorthWebRemoteCapabilityBridgeService.js';
 
 describe('ZavorthNativeCompanionDevicePackService Runtime gateway', () => {
   const now = () => new Date('2026-05-05T18:00:00.000Z');

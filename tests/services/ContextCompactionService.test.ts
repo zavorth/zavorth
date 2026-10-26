@@ -5,7 +5,7 @@ import {
 import {
   ContextCompactionService,
   type ContextCompactionMessage,
-} from '../../src/services/ContextCompactionService';
+} from '../../src/application/services/ContextCompactionService.js';
 
 function bulkyToolOutput(): string {
   return Array.from({ length: 240 }, (_, index) => `stdout ${index}: repeated build line`).join('\n');

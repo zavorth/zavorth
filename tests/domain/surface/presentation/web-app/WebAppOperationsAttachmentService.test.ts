@@ -1,5 +1,5 @@
-import { ZavorthPlatformActionService } from '../../../../../src/services/ZavorthPlatformActionService.js';
-import { ZavorthPluginActionService } from '../../../../../src/services/ZavorthPluginActionService.js';
+import { ZavorthPlatformActionService } from '../../../../../src/domain/platform-ecosystem/application/ZavorthPlatformActionService.js';
+import { ZavorthPluginActionService } from '../../../../../src/domain/ecosystem/application/ZavorthPluginActionService.js';
 import { WebAppOperationsAttachmentService } from '../../../../../src/domain/surface/presentation/web-app/WebAppOperationsAttachmentService.js';
 
 type AnyAsPartial = {

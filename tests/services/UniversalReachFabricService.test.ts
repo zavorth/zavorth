@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { UniversalReachSubsystemService as UniversalReachFabricService } from '../../src/services/UniversalReachSubsystemService.js';
+import { UniversalReachSubsystemService as UniversalReachFabricService } from '../../src/application/services/UniversalReachSubsystemService.js';
 import { ChannelSynthesisService } from '../../src/domain/channels/reach/ChannelSynthesisService.js';
 import { buildProtocolPackDoctor, BUILTIN_PROTOCOL_PACKS } from '../../src/domain/channels/reach/ProtocolPackBase.js';
 

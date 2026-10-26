@@ -3,7 +3,7 @@ import type { RuntimeAccessManifestService } from '../../../channels/infrastruct
 import type { RuntimeBootstrapService } from '../../../infrastructure/application/RuntimeBootstrapService.js';
 import type { RuntimeInstallJourneyService } from '../../../channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
 import type { RuntimeOfficialRemoteAccessService } from '../../../channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
-import type { SharedSurfaceConsistencyService } from '../../../../services/SharedSurfaceConsistencyService.js';
+import type { SharedSurfaceConsistencyService } from '../../../workspace/application/SharedSurfaceConsistencyService.js';
 
 type SharedSurfaceAccessCommandPackDeps = {
   runtimeAccessManifestService: Pick<RuntimeAccessManifestService, 'buildManifest'>;

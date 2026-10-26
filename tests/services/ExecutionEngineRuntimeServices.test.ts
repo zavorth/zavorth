@@ -2,13 +2,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createTwoFilesPatch } from 'diff';
-import { CanvasEgressGuardService } from '../../src/services/CanvasEgressGuardService.js';
+import { CanvasEgressGuardService } from '../../src/domain/surface/application/CanvasEgressGuardService.js';
 import { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
-import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
+import { CanvasSessionService } from '../../src/domain/sessions/application/CanvasSessionService.js';
 import { ExecutionEngineRegistryService } from '../../src/domain/execution/application/ExecutionEngineRegistryService.js';
-import { ExecutionEngineRouterService } from '../../src/services/ExecutionEngineRouterService.js';
+import { ExecutionEngineRouterService } from '../../src/domain/execution/application/ExecutionEngineRouterService.js';
 import { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';
-import { InteractiveDiffReviewService } from '../../src/services/InteractiveDiffReviewService.js';
+import { InteractiveDiffReviewService } from '../../src/domain/workspace/application/InteractiveDiffReviewService.js';
 import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
 
 function makeRuntime() {

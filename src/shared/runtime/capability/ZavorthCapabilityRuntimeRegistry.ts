@@ -1,7 +1,7 @@
 import { ZavorthCapabilityRuntime, type CapabilityProvider } from './ZavorthCapabilityRuntime.js';
 import { GoogleMailCapabilityProvider, MsGraphCapabilityProvider } from './ZavorthCapabilityLiveAdapters.js';
 import { ZavorthCapabilityOAuthService } from './ZavorthCapabilityOAuthService.js';
-import { SecureStorageService } from '../../../services/SecureStorageService.js';
+import { SecureStorageService } from '../../../application/services/SecureStorageService.js';
 
 /**
  * Process-wide registry for the universal capability runtime.

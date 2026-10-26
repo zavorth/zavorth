@@ -1,4 +1,4 @@
-import { FeedbackTelemetryContractService } from '../../src/services/FeedbackTelemetryContractService';
+import { FeedbackTelemetryContractService } from '../../src/domain/observability/application/FeedbackTelemetryContractService.js';
 
 describe('FeedbackTelemetryContractService', () => {
   it('builds an ok Credential vault2 snapshot from the feedback fixture', () => {

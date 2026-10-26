@@ -5,7 +5,7 @@ import {
   DesignCritiqueService,
   calculateContrastRatio,
 } from '../../src/domain/surface/design/DesignCritiqueService.js';
-import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
+import { CanvasSessionService } from '../../src/domain/sessions/application/CanvasSessionService.js';
 import { CanvasScreenshotService } from '../../src/domain/surface/design/CanvasScreenshotService.js';
 import type { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';

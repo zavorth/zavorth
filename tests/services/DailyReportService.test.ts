@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { DailyReportService } from '../../src/services/DailyReportService';
+import { DailyReportService } from '../../src/domain/surface/application/DailyReportService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

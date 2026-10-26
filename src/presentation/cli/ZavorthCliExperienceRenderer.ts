@@ -1,4 +1,4 @@
-import { ZavorthSelfHealingUxService } from '../../services/ZavorthSelfHealingUxService.js';
+import { ZavorthSelfHealingUxService } from '../../application/services/ZavorthSelfHealingUxService.js';
 import { loadObservabilityYaml, resolveDebugEnabled } from '../../shared/config/observabilityGate.js';
 import type {
   ExperienceActionCard,

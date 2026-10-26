@@ -3,7 +3,7 @@ import {
   inferZavorthProductModeFromProfile,
   normalizeZavorthProductMode,
   resolveDefaultRuntimeProfileForProductMode,
-} from '../../src/services/ProductModeService';
+} from '../../src/application/services/ProductModeService.js';
 
 describe('ProductModeService', () => {
   it('maps product modes to the expected runtime defaults', () => {

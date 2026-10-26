@@ -15,7 +15,7 @@ import { WorkspaceOperationalMemoryService } from '@zavorth/runtime/domain/domai
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
-} from '../../../../../../services/WorkflowRunService.js';
+} from '../../../../../execution/application/WorkflowRunService.js';
 import type { TrustClassification } from '@zavorth/domain/security/TrustedBoundary.js';
 import { TelegramTaskApprovalGateService } from './TelegramTaskApprovalGateService.js';
 import { TelegramTaskAutoRouteService } from './TelegramTaskAutoRouteService.js';

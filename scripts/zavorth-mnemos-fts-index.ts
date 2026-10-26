@@ -1,4 +1,4 @@
-import { ZavorthMnemosFtsIndexService } from '../src/services/ZavorthMnemosFtsIndexService.js';
+import { ZavorthMnemosFtsIndexService } from '../src/domain/memory/application/ZavorthMnemosFtsIndexService.js';
 
 const json = process.argv.includes('--json');
 const service = new ZavorthMnemosFtsIndexService();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthConnectorExperienceService } from '../src/services/ZavorthConnectorExperienceService.js';
+import { ZavorthConnectorExperienceService } from '../src/application/services/ZavorthConnectorExperienceService.js';
 
 type ParsedArgs = {
   action: 'doctor' | 'setup';

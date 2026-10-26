@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'fs';
 import * as path from 'path';
-import { ZavorthNativeIntegrationService } from '../../../../services/ZavorthNativeIntegrationService.js';
+import { ZavorthNativeIntegrationService } from '../../../ecosystem/application/ZavorthNativeIntegrationService.js';
 
 export const ZAVORTH_OPERATIONAL_READINESS_CONTRACT_VERSION = 'zavorth-operational-consistency/1' as const;
 

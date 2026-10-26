@@ -1,7 +1,7 @@
 import { ZavorthActionGateway } from '../../../domain/execution/infrastructure/actions/ZavorthActionGateway.js';
 import type { ZavorthActionOperation } from '../../../domain/execution/infrastructure/actions/ZavorthActionContracts.js';
-import { ZavorthCapabilityLifecycleService } from '../../../services/ZavorthCapabilityLifecycleService.js';
-import { ZavorthCapabilityUsageSignalsService } from '../../../services/ZavorthCapabilityUsageSignalsService.js';
+import { ZavorthCapabilityLifecycleService } from '../../../domain/ecosystem/application/ZavorthCapabilityLifecycleService.js';
+import { ZavorthCapabilityUsageSignalsService } from '../../../domain/ecosystem/application/ZavorthCapabilityUsageSignalsService.js';
 import type {
   ZavorthCapabilityUsageEventKind,
   ZavorthCapabilityUsageSurface,

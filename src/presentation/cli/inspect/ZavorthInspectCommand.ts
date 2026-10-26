@@ -1,4 +1,4 @@
-import { ZavorthInspectService, type ZavorthInspectRuntimeOverlay, type ZavorthInspectSnapshot } from '../../../services/ZavorthInspectService.js';
+import { ZavorthInspectService, type ZavorthInspectRuntimeOverlay, type ZavorthInspectSnapshot } from '../../../application/services/ZavorthInspectService.js';
 import type { CliExecutionResult, CliWriter, ZavorthCliFlags, ZavorthCliRuntime } from '../ZavorthCliContract.js';
 import { renderCliScreen, type CliVisualPanel } from '../ZavorthCliVisualSystem.js';
 import { paintCliTone } from '../ZavorthCliVisualTheme.js';

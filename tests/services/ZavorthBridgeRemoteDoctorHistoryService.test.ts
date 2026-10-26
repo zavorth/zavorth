@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthBridgeRemoteDoctorHistoryService } from '../../src/services/ZavorthBridgeRemoteDoctorHistoryService';
+import { ZavorthBridgeRemoteDoctorHistoryService } from '../../src/application/services/ZavorthBridgeRemoteDoctorHistoryService.js';
 
 describe('ZavorthBridgeRemoteDoctorHistoryService', () => {
   it('appends reports and summarizes recent doctor history', async () => {

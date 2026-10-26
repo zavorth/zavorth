@@ -5,7 +5,7 @@ import { TaskRepository } from '../../../shared/infrastructure/storage/TaskRepos
 import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { StateMachine } from './StateMachine.js';
 import { DurableProgressCardService } from '../../../domain/sessions/progress/DurableProgressCardService.js';
-import { ArtifactPipelineService } from '../../../services/ArtifactPipelineService.js';
+import { ArtifactPipelineService } from '../../workspace/application/ArtifactPipelineService.js';
 import { TaskSecurityPostureService } from '../application/TaskSecurityPostureService.js';
 import { asRecordLike, readString } from '../../../utils/metadataAccess.js';
 import type { TaskLifecycleState } from '../../../contracts/runtime/SurfaceRuntimePort.js';

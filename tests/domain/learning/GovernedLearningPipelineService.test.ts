@@ -1,4 +1,4 @@
-import { GovernedLearningPipelineService } from '../../../src/services/GovernedLearningPipelineService.js';
+import { GovernedLearningPipelineService } from '../../../src/domain/workspace/application/GovernedLearningPipelineService.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

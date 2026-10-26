@@ -4,10 +4,10 @@ import type { CliExecutionResult, CliWriter } from '../ZavorthCliContract.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { SkillLocalRegistry } from '../../../domain/ecosystem/skills/marketplace/SkillLocalRegistry.js';
 import { SkillDependencyResolver } from '../../../domain/ecosystem/skills/marketplace/SkillDependencyResolver.js';
-import { SkillInstallPipelineService } from '../../../services/SkillInstallPipelineService.js';
-import { SkillWorkerDiscoveryService } from '../../../services/SkillWorkerDiscoveryService.js';
-import { SkillRemoteCatalogService } from '../../../services/SkillRemoteCatalogService.js';
-import { WorkerMeshService } from '../../../services/WorkerMeshService.js';
+import { SkillInstallPipelineService } from '../../../domain/ecosystem/application/SkillInstallPipelineService.js';
+import { SkillWorkerDiscoveryService } from '../../../domain/ecosystem/application/SkillWorkerDiscoveryService.js';
+import { SkillRemoteCatalogService } from '../../../domain/ecosystem/application/SkillRemoteCatalogService.js';
+import { WorkerMeshService } from '../../../application/services/WorkerMeshService.js';
 
 export async function handleSkillCatalog(rest: string[], writer: CliWriter): Promise<CliExecutionResult> {
   const action = String(rest[0] || 'list')
@@ -85,7 +85,7 @@ export async function handleSkillCatalog(rest: string[], writer: CliWriter): Pro
     let capabilityNote: string | null = null;
     if (installed.ok && installed.entry) {
       try {
-        const { CuratedCapabilityBroker } = await import('../../../services/CuratedCapabilityBroker.js');
+        const { CuratedCapabilityBroker } = await import('../../../domain/ecosystem/application/CuratedCapabilityBroker.js');
         const registration = new CuratedCapabilityBroker({ projectRoot: process.cwd() }).registerCuratedEntry(installed.entry);
         capabilityNote = `  registered as capability namespace: ${registration.namespace} (${registration.capabilityCount} capabilities)`;
       } catch (error: unknown) {

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { SelfModificationService } from '../../src/services/SelfModificationService';
+import { SelfModificationService } from '../../src/application/services/SelfModificationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

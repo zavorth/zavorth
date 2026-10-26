@@ -1,5 +1,5 @@
-import { ZavorthSandboxActionService } from '../../src/services/ZavorthSandboxActionService.js';
-import { SandboxExecutionService } from '../../src/services/SandboxExecutionService.js';
+import { ZavorthSandboxActionService } from '../../src/domain/security/application/ZavorthSandboxActionService.js';
+import { SandboxExecutionService } from '../../src/domain/execution/application/SandboxExecutionService.js';
 
 describe('Canvas governed sandbox execution', () => {
   it('previews and executes approved JavaScript when a sandbox profile is available', async () => {

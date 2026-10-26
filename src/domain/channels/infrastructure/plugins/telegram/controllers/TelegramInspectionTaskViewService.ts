@@ -2,7 +2,7 @@ import { Context } from 'grammy';
 import { Task } from '@zavorth/contracts/core/TaskContract.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { StateMachine } from '../../../../../../domain/execution/orchestrator/StateMachine.js';
-import { ArtifactPipelineService } from '../../../../../../services/ArtifactPipelineService.js';
+import { ArtifactPipelineService } from '../../../../../workspace/application/ArtifactPipelineService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { safeParseInt } from '../../../../../../ai-gateway/shared/utils/safeParseInt.js';
 import { asRecordLike, readRecord, readString } from '../../../../../../utils/metadataAccess.js';

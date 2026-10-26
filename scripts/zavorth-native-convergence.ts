@@ -1,4 +1,4 @@
-import { ZavorthNativeConvergenceService } from '../src/services/ZavorthNativeConvergenceService.js';
+import { ZavorthNativeConvergenceService } from '../src/domain/platform-ecosystem/application/ZavorthNativeConvergenceService.js';
 
 const json = process.argv.includes('--json');
 const strict = process.argv.includes('--strict') || process.argv.includes('--require-pass');

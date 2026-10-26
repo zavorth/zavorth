@@ -1,4 +1,4 @@
-import { ZavorthSchedulerPerceptionDeviceLiveCompletionService } from '../../src/services/ZavorthSchedulerPerceptionDeviceLiveCompletionService.js';
+import { ZavorthSchedulerPerceptionDeviceLiveCompletionService } from '../../src/application/services/ZavorthSchedulerPerceptionDeviceLiveCompletionService.js';
 
 describe('ZavorthSchedulerPerceptionDeviceLiveCompletionService Surface controls', () => {
   it('certifies scheduler, perception and device completion without unsafe defaults', async () => {

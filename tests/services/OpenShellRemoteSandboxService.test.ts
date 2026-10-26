@@ -3,7 +3,7 @@ import { OpenShellConfigAdapter } from '../../src/adapters/sandbox/OpenShellConf
 import { OpenShellSandboxLifecycleAdapter } from '../../src/adapters/sandbox/OpenShellSandboxLifecycleAdapter.js';
 import { OpenShellSshTransportAdapter } from '../../src/adapters/sandbox/OpenShellSshTransportAdapter.js';
 import { CapabilityNormalizationService } from '../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
-import { OpenShellRemoteSandboxService } from '../../src/services/OpenShellRemoteSandboxService.js';
+import { OpenShellRemoteSandboxService } from '../../src/domain/security/application/OpenShellRemoteSandboxService.js';
 import { OpenShellWorkspaceBridgeService } from '../../src/domain/workspace/application/OpenShellWorkspaceBridgeService.js';
 
 describe('OpenShellRemoteSandboxService Worker 3', () => {

@@ -1,4 +1,4 @@
-import { ZavorthDailyProductQuietAutonomyService } from '../src/services/ZavorthDailyProductQuietAutonomyService.js';
+import { ZavorthDailyProductQuietAutonomyService } from '../src/domain/governance/application/ZavorthDailyProductQuietAutonomyService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

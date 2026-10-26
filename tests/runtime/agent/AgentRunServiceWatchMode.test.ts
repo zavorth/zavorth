@@ -2,7 +2,7 @@ import {
   AgentRunService,
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
-import type { WatchModeRunSnapshot } from '../../../src/services/ComputerUseWatchModeService.js';
+import type { WatchModeRunSnapshot } from '../../../src/application/services/ComputerUseWatchModeService.js';
 
 function createIdFactory() {
   let index = 0;

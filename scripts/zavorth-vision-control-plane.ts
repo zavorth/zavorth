@@ -2,7 +2,7 @@
 import {
   ZavorthVisionControlPlaneService,
   type ZavorthVisionControlPlaneCommandInput,
-} from '../src/services/ZavorthVisionControlPlaneService.js';
+} from '../src/application/services/ZavorthVisionControlPlaneService.js';
 import type {
   ZavorthVisionControlPlaneAction,
   ZavorthVisionTargetKind,

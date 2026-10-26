@@ -1,4 +1,4 @@
-import { RemoteMeshNotebookMcpProxyService } from '../../src/services/RemoteMeshNotebookMcpProxyService.js';
+import { RemoteMeshNotebookMcpProxyService } from '../../src/domain/ecosystem/application/RemoteMeshNotebookMcpProxyService.js';
 
 const now = () => new Date('2026-05-05T20:00:00.000Z');
 const token = 'zavorth-dashboard-proxy-token';

@@ -1,7 +1,7 @@
 import {
   TieredAutonomyClassifier,
   TieredApplier,
-} from '../../src/services/TieredAutonomyService';
+} from '../../src/domain/governance/application/TieredAutonomyService.js';
 import type { ZavorthNativeLearningLoopCandidate } from '../../src/contracts/native/ZavorthNativeLearningLoopContract';
 
 function buildCandidate(overrides: Partial<ZavorthNativeLearningLoopCandidate> = {}): ZavorthNativeLearningLoopCandidate {

@@ -7,7 +7,7 @@ import {
 import { POST } from '../../../src/ai-gateway/app/api/web/canvas/workspace/route.js';
 import { getDefaultDesignCommentService } from '../../../src/domain/surface/design/DesignCommentService.js';
 import { getDefaultDesignSelectionBridge } from '../../../src/domain/surface/design/DesignSelectionBridge.js';
-import { getRuntimeEngineApiState } from '../../../src/services/RuntimeEngineApiStateService.js';
+import { getRuntimeEngineApiState } from '../../../src/domain/gateway/application/RuntimeEngineApiStateService.js';
 
 describe('Zavorth Studio: Figma-Style Visual Annotation Pins & Zero-Token Persistence', () => {
   const samplePins: CanvasDesignPin[] = [

@@ -30,7 +30,7 @@ import {
   UnifiedApprovalHarnessService,
   getUnifiedApprovalHarness,
 } from '../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
-import { ProfileTieredAutonomyService } from '../../../services/ProfileTieredAutonomyService.js';
+import { ProfileTieredAutonomyService } from '../../workspace/application/ProfileTieredAutonomyService.js';
 import type { ZavorthExperienceProfileId } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
 
 type Runtime = {

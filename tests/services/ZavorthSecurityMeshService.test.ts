@@ -1,4 +1,4 @@
-import { ZavorthSecurityMeshService } from '../../src/services/ZavorthSecurityMeshService.js';
+import { ZavorthSecurityMeshService } from '../../src/domain/security/application/ZavorthSecurityMeshService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

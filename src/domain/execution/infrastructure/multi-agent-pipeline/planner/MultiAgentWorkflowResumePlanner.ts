@@ -1,5 +1,5 @@
 import type { ExecutionResult } from '../../../../../contracts/runtime/ExecutionContract.js';
-import type { WorkflowKind, WorkflowRunSnapshot, WorkflowWorkspaceContext } from '../../../../../services/WorkflowRunService.js';
+import type { WorkflowKind, WorkflowRunSnapshot, WorkflowWorkspaceContext } from '../../../application/WorkflowRunService.js';
 import type {
   WorkflowAdaptiveRole,
   WorkflowStage,

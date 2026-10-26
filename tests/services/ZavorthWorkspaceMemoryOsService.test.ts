@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { MemoryEntry } from '../../src/domain/memory/infrastructure/persistence/MemoryService';
-import { ZavorthWorkspaceMemoryOsService } from '../../src/services/ZavorthWorkspaceMemoryOsService';
+import { ZavorthWorkspaceMemoryOsService } from '../../src/domain/memory/application/ZavorthWorkspaceMemoryOsService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

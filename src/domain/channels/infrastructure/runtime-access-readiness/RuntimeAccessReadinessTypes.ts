@@ -1,7 +1,7 @@
 import type { IntegrationHubMcpSnapshot } from '../../../../contracts/core/IntegrationHubContract.js';
 import type { ModelPickerContract } from '../../../../contracts/provider/ModelPickerContract.js';
-import type { HostIdentityStatus } from '../../../../services/HostIdentityService.js';
-import type { TenantRegistrySummary } from '../../../../services/TenantRegistryService.js';
+import type { HostIdentityStatus } from '../../../../application/services/HostIdentityService.js';
+import type { TenantRegistrySummary } from '../../../../application/services/TenantRegistryService.js';
 
 export type RuntimeAccessLockSnapshot = {
   active: boolean;

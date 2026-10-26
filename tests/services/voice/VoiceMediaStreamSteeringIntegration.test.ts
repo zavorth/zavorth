@@ -1,5 +1,5 @@
 import { VoiceMediaStreamDuplexService } from '../../../src/domain/channels/voice/VoiceMediaStreamDuplex';
-import type { AudioTranscriptionService } from '../../../src/services/AudioTranscriptionService';
+import type { AudioTranscriptionService } from '../../../src/domain/channels/application/AudioTranscriptionService.js';
 import {
   getVoiceRealtimeDuplexSessionService,
   resetVoiceRealtimeDuplexForTests,

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthMnemosLintService } from '../src/services/ZavorthMnemosLintService.js';
+import { ZavorthMnemosLintService } from '../src/domain/memory/application/ZavorthMnemosLintService.js';
 
 const args = new Set(process.argv.slice(2));
 const json = args.has('--json');

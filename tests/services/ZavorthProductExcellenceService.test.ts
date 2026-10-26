@@ -6,7 +6,7 @@ import path from 'node:path';
 import {
   ZAVORTH_PRODUCT_EXCELLENCE_CONTRACT_VERSION,
   ZavorthProductExcellenceService,
-} from '../../src/services/ZavorthProductExcellenceService.js';
+} from '../../src/application/services/ZavorthProductExcellenceService.js';
 
 describe('ZavorthProductExcellenceService', () => {
   let evidenceRoot: string;

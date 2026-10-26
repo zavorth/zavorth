@@ -1,6 +1,6 @@
 import path from 'path';
 import fs from 'fs';
-import { SafeModificationService } from '../../src/services/SafeModificationService';
+import { SafeModificationService } from '../../src/application/services/SafeModificationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

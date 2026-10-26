@@ -5,8 +5,8 @@ import { McpManifestLoader, type ResolvedMcpServerManifestEntry } from '../../..
 import {
   ZavorthPlatformCatalogSourceService,
   type ZavorthPlatformCatalogEntry,
-} from '../../../../services/ZavorthPlatformCatalogSourceService.js';
-import { ZavorthPluginRegistryService } from '../../../../services/ZavorthPluginRegistryService.js';
+} from '../../application/ZavorthPlatformCatalogSourceService.js';
+import { ZavorthPluginRegistryService } from '../../application/ZavorthPluginRegistryService.js';
 import {
   buildPlatformRegistryStatusNarrative,
   buildPlatformRegistrySummary,
@@ -15,9 +15,9 @@ import {
 import { ZavorthPlatformRegistryCollectionRecipeMapper } from './ZavorthPlatformRegistryCollectionRecipeMappers.js';
 import { logger } from '../../../../logger';
 
-import { PluginStateService } from '../../../../services/PluginStateService.js';
+import { PluginStateService } from '../../application/PluginStateService.js';
 import { SkillSourceRegistryService } from '../skills/SkillSourceRegistryService.js';
-import { ZavorthLearningPlaneService } from '../../../../services/ZavorthLearningPlaneService.js';
+import { ZavorthLearningPlaneService } from '../../../../application/services/ZavorthLearningPlaneService.js';
 import {
   buildPlatformRegistryFeaturedCollectionIds,
   buildPlatformRegistryFeaturedIds,
@@ -43,7 +43,7 @@ ZavorthPlatformRegistryEntry,
   ZavorthPlatformRegistrySnapshot,
   ZavorthPlatformRegistryStatusSummarySnapshot,
   ZavorthPlatformRegistrySummarySnapshot,
-} from '../../../../services/ZavorthPlatformRegistryService.js';export type { ZavorthPlatformRegistrySnapshotBuilderRuntime } from './ZavorthPlatformRegistrySnapshotBuilderTypes.js';
+} from '../../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';export type { ZavorthPlatformRegistrySnapshotBuilderRuntime } from './ZavorthPlatformRegistrySnapshotBuilderTypes.js';
 
 export class ZavorthPlatformRegistrySnapshotBuilderService {
   private readonly now: () => Date;

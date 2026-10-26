@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthExternalAgentMigrationPackService } from '../../src/services/ZavorthExternalAgentMigrationPackService.js';
+import { ZavorthExternalAgentMigrationPackService } from '../../src/domain/execution/application/ZavorthExternalAgentMigrationPackService.js';
 
 describe('ZavorthExternalAgentMigrationPackService', () => {
   it('asks for a user hint and never scans automatically', () => {

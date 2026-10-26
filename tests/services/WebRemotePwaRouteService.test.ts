@@ -1,7 +1,7 @@
 import path from 'path';
 import { config } from '../../src/config/index.js';
-import { WebRemotePwaRouteService as SatellitePwaRouteService } from '../../src/services/WebRemotePwaRouteService.js';
-import { ZavorthControlService as DashboardService } from '../../src/services/ZavorthControlService.js';
+import { WebRemotePwaRouteService as SatellitePwaRouteService } from '../../src/domain/gateway/application/WebRemotePwaRouteService.js';
+import { ZavorthControlService as DashboardService } from '../../src/application/services/ZavorthControlService.js';
 
 import {
   createTestLogRepo,

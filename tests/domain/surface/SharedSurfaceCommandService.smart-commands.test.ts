@@ -1,4 +1,4 @@
-import { SharedSurfaceCommandService } from '../../../src/services/SharedSurfaceCommandService';
+import { SharedSurfaceCommandService } from '../../../src/domain/workspace/application/SharedSurfaceCommandService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

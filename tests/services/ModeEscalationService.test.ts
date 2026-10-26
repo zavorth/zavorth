@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ModeEscalationService } from '../../src/services/ModeEscalationService';
+import { ModeEscalationService } from '../../src/application/services/ModeEscalationService.js';
 import type { TaskResourceImpact } from '../../src/contracts/core/TaskResourcePlannerContract';
-import { buildZavorthProductModeSnapshot } from '../../src/services/ProductModeService';
+import { buildZavorthProductModeSnapshot } from '../../src/application/services/ProductModeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

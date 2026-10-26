@@ -1,4 +1,4 @@
-import { ZavorthCapabilityUsageDocsService } from '../../src/services/ZavorthCapabilityUsageDocsService.js';
+import { ZavorthCapabilityUsageDocsService } from '../../src/domain/ecosystem/application/ZavorthCapabilityUsageDocsService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -3,7 +3,7 @@ import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import {
   SessionContinuumService,
   resolveSessionContinuumStorePath,
-} from '../services/SessionContinuumService.js';
+} from '../domain/sessions/application/SessionContinuumService.js';
 import { SessionSearchFts5Tool } from '../domain/ecosystem/tools/SessionSearchFts5Tool.js';
 import { ZavorthSessionSearchTool } from '../domain/ecosystem/tools/ZavorthSessionSearchTool.js';
 import { ZavorthMemoryGraphTool } from '../domain/ecosystem/tools/ZavorthMemoryGraphTool.js';

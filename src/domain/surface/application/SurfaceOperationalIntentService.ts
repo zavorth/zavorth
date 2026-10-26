@@ -9,8 +9,8 @@ import type {
   ZavorthResponseDecisionTarget,
 } from '../../../contracts/runtime/ZavorthResponseDecisionContract.js';
 
-import { inferUniversalAgentRequestedTools } from '../../../adapters/codex/index.js';
-import { UniversalIntentService, type UniversalIntentDecision } from '../../../adapters/codex/index.js';
+import { inferUniversalAgentRequestedTools } from '../../execution/infrastructure/agent/UniversalAgentRequestHeuristics.js';
+import { UniversalIntentService, type UniversalIntentDecision } from '../../../shared/runtime/uni/UniversalIntentService.js';
 
 import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../execution/infrastructure/agent/RuntimeCompositionRoot.js';

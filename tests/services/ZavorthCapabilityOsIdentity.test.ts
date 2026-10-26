@@ -1,5 +1,5 @@
 import type { CapabilityDefinition, CapabilitySummary } from '../../src/contracts/capability/CapabilityContract';
-import { ZavorthCapabilityOsService } from '../../src/services/ZavorthCapabilityOsService';
+import { ZavorthCapabilityOsService } from '../../src/domain/ecosystem/application/ZavorthCapabilityOsService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

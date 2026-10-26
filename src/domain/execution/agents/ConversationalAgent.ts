@@ -8,7 +8,7 @@ import type { ChatMessage, ILlmProvider, ToolDefinition } from '../../../domain/
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../infrastructure/agent/RuntimeCompositionRoot.js';
 import { type WorkspaceTaskKind, type WorkspaceTaskSubtype } from '../../../shared/kernel/contracts/WorkspaceTaskKind.js';
-import { resolveWorkspaceLlmStrategy, type WorkspaceLlmStrategy } from '../../../services/WorkspaceLlmProfile.js';
+import { resolveWorkspaceLlmStrategy, type WorkspaceLlmStrategy } from '../../providers/application/WorkspaceLlmProfile.js';
 import { normalizeRoleSurface, resolveLlmRoleScopeId } from '../../../contracts/runtime/LlmRoleRoutingContract.js';
 import { LlmRoleRoutingService } from '../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
@@ -45,9 +45,9 @@ import { ZavorthHallucinationMitigationService } from '../../../application/serv
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { authorizeHotPathToolCall, noteHotPathToolFailure } from '../../governance/infrastructure/policy/AgentHotPathBudgetGate.js';
 import { isLearningWriteAllowed } from '../../security/application/ZavorthLearningWriteAuth.js';
-import { ExperienceSkillLearningLoopService } from '../../../services/ExperienceSkillLearningLoopService.js';
+import { ExperienceSkillLearningLoopService } from '../application/ExperienceSkillLearningLoopService.js';
 import { ProceduralSkillSynthesizer } from '../../ecosystem/skills/ProceduralSkillSynthesizer.js';
-import { getProductSurfaceRuntime } from '../../../services/ZavorthProductSurfaceRuntimeService.js';
+import { getProductSurfaceRuntime } from '../../surface/application/ZavorthProductSurfaceRuntimeService.js';
 import { isLearnedKnowledgeEnabled, buildLearnedKnowledgeInject } from '../../../domain/memory/learned-knowledge/index.js';
 import { ToolResultPruningService } from '../../../infrastructure/compression/ToolResultPruningService.js';
 import { AutomaticTrajectoryCompactorService } from '../../../infrastructure/compression/AutomaticTrajectoryCompactorService.js';

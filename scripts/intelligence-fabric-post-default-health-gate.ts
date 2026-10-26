@@ -1,7 +1,7 @@
 import {
   IntelligenceFabricPostDefaultHealthService,
   type IntelligenceFabricPostDefaultHealthSnapshot,
-} from '../src/services/IntelligenceFabricPostDefaultHealthService.js';
+} from '../src/domain/observability/application/IntelligenceFabricPostDefaultHealthService.js';
 import type {
   UniversalAgentChannel,
   UniversalAgentRun,

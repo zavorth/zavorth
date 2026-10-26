@@ -2,7 +2,7 @@ jest.setTimeout(60000);
 
 import { search } from 'duck-duck-scrape';
 import { WebSearchTool } from '../../../../src/domain/ecosystem/tools/WebSearchTool';
-import { SearchQueryService } from '../../../../src/services/SearchQueryService';
+import { SearchQueryService } from '../../../../src/domain/ecosystem/application/SearchQueryService.js';
 import { NewsRssAdapter } from '../../../../src/adapters/search/NewsRssAdapter';
 import { DuckDuckGoSearchAdapter } from '../../../../src/adapters/search/DuckDuckGoSearchAdapter';
 import type { ISemanticIntentClassifier, IRelevanceScorer } from '../../../../src/contracts/search/SemanticIntentContract';
@@ -69,9 +69,9 @@ function makeTool(intent: SemanticIntent, fetcher?: typeof fetch, relevance: IRe
   const service = new SearchQueryService({
     intentClassifier: makeIntentClassifier(intent),
     relevanceScorer: relevance,
-    adapters: adapters as unknown as import('../../../../src/services/SearchQueryService').SearchQueryServiceOptions['adapters'],
+    adapters: adapters as unknown as import('../../../../src/domain/ecosystem/application/SearchQueryService.js').SearchQueryServiceOptions['adapters'],
   });
-  return new WebSearchTool({ service: service as unknown as import('../../../../src/services/SearchQueryService').SearchQueryService });
+  return new WebSearchTool({ service: service as unknown as import('../../../../src/domain/ecosystem/application/SearchQueryService.js').SearchQueryService });
 }
 
 function fixedDate(iso: string): void {

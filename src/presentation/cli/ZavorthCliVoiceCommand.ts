@@ -4,7 +4,7 @@ import { LocalVoiceTTS } from '../../domain/channels/voice/LocalVoiceTTS.js';
 import { LocalVoiceDictation } from '../../domain/channels/voice/LocalVoiceDictation.js';
 import { VoiceConsentService } from '../../domain/channels/voice/VoiceConsentService.js';
 import { VoiceStatusService } from '../../domain/channels/voice/VoiceStatusService.js';
-import { VoiceWakeRuntimeService } from '../../services/VoiceWakeRuntimeService.js';
+import { VoiceWakeRuntimeService } from '../../domain/channels/application/VoiceWakeRuntimeService.js';
 import path from 'node:path';
 import fs from 'node:fs';
 import { asErrorLike } from '../../utils/errorLike';

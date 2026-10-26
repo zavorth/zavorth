@@ -1,5 +1,5 @@
 import { resolveCheapUserStackHop } from '../../../src/domain/providers/infrastructure/llm/UserStackCostRoute.js';
-import type { UserProviderSelection } from '../../../src/services/UserSelectionResolver.js';
+import type { UserProviderSelection } from '../../../src/domain/ecosystem/application/UserSelectionResolver.js';
 
 describe('UserStackCostRoute', () => {
   const baseSelection: UserProviderSelection = {

@@ -1,4 +1,4 @@
-import { PublicDemoContractService } from '../../src/services/PublicDemoContractService';
+import { PublicDemoContractService } from '../../src/application/services/PublicDemoContractService.js';
 
 describe('PublicDemoContractService', () => {
   it('builds an ok Connector registry7 snapshot from the demo fixture contract', () => {

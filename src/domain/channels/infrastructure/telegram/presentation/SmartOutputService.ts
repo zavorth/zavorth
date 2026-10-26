@@ -2,7 +2,7 @@ import { Context, InputFile, InlineKeyboard } from 'grammy';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { DndService } from '../../../../../../src/services/DndService.js';
+import { DndService } from '../../../../../application/services/DndService.js';
 import { logger } from '../../../../../../src/logger.js';
 
 const SPLIT_THRESHOLD = 3800;

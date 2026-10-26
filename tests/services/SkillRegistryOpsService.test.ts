@@ -5,7 +5,7 @@ import {
   SkillRegistryOpsService,
   ZAVORTH_SKILL_REGISTRY_INDEX_SCHEMA,
   ZAVORTH_SKILL_PUBLISH_PLAN_SCHEMA,
-} from '../../src/services/SkillRegistryOpsService.js';
+} from '../../src/domain/ecosystem/application/SkillRegistryOpsService.js';
 import {
   signSkillPackage,
   verifySkillPackageSignature,

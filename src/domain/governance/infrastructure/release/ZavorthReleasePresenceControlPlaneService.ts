@@ -3,10 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../../../../shared/config/index.js';
 import { PublishComparisonService, type PublishComparisonReport, type PublishSnapshotDescriptor } from '../../../../application/services/PublishComparisonService.js';
-import { PublishHistoryService, type PublishHistoryEntry } from '../../../../services/PublishHistoryService.js';
-import type { OperationsHealthSnapshot, OperationsHealthService } from '../../../../services/OperationsHealthService.js';
-import { ZavorthRemoteTransportService, type ZavorthRemoteTransportSnapshot } from '../../../../services/ZavorthRemoteTransportService.js';
-import { ZavorthTelemetryLedgerService, type ZavorthTelemetryLedgerSnapshot } from '../../../../services/ZavorthTelemetryLedgerService.js';
+import { PublishHistoryService, type PublishHistoryEntry } from '../../../../application/services/PublishHistoryService.js';
+import type { OperationsHealthSnapshot, OperationsHealthService } from '../../../observability/application/OperationsHealthService.js';
+import { ZavorthRemoteTransportService, type ZavorthRemoteTransportSnapshot } from '../../../../application/services/ZavorthRemoteTransportService.js';
+import { ZavorthTelemetryLedgerService, type ZavorthTelemetryLedgerSnapshot } from '../../../observability/application/ZavorthTelemetryLedgerService.js';
 import { logger } from '../../../../logger.js';
 
 export type ZavorthReleasePresenceMode = 'status' | 'diff' | 'rollback-preview' | 'presence';

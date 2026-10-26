@@ -1,4 +1,4 @@
-import { SkillCatalogApiService } from '../../src/services/SkillCatalogApiService.js';
+import { SkillCatalogApiService } from '../../src/domain/ecosystem/application/SkillCatalogApiService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

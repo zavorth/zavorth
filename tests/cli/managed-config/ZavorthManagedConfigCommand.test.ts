@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
-import { ZavorthManagedConfigService } from '../../../src/services/ZavorthManagedConfigService.js';
+import { ZavorthManagedConfigService } from '../../../src/domain/infrastructure/application/ZavorthManagedConfigService.js';
 
 describe('ZavorthManagedConfigService', () => {
   it('previews and applies a checksum-verified managed config without raw secrets', async () => {

@@ -2,8 +2,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
-import { IntegrationProbeService } from '../../src/services/IntegrationProbeService';
-import { IntegrationRegistryService } from '../../src/services/IntegrationRegistryService';
+import { IntegrationProbeService } from '../../src/domain/ecosystem/application/IntegrationProbeService.js';
+import { IntegrationRegistryService } from '../../src/domain/ecosystem/application/IntegrationRegistryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

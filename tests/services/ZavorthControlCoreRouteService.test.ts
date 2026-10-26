@@ -1,4 +1,4 @@
-import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService';
+import { ZavorthControlCoreRouteService } from '../../src/domain/gateway/application/ZavorthControlCoreRouteService.js';
 import { ProviderConfigService } from '../../src/domain/providers/application/services/ProviderConfigService';
 import { LocalEncryptedProviderSecretStore } from '../../src/domain/providers/application/services/ProviderSecretStore';
 import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';

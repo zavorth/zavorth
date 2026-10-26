@@ -1,4 +1,4 @@
-import { ZavorthToolOrchestrationVerificationService } from '../../../src/services/ZavorthToolOrchestrationVerificationService.js';
+import { ZavorthToolOrchestrationVerificationService } from '../../../src/domain/execution/application/ZavorthToolOrchestrationVerificationService.js';
 
 describe('ZavorthToolOrchestrationVerificationService', () => {
   it('plans read-only subagent and skill routes but blocks completion until evidence is attached', () => {

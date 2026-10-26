@@ -1,4 +1,4 @@
-import { SkillMcpSidecarService } from '../../src/services/SkillMcpSidecarService.js';
+import { SkillMcpSidecarService } from '../../src/domain/providers/application/SkillMcpSidecarService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

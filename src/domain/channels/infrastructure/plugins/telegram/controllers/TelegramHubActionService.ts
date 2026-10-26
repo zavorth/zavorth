@@ -3,9 +3,9 @@ import { config, getModelForProvider } from '../../../../../../shared/config/ind
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { PermissionRequest, PermissionStatus } from '../../../../../../contracts/core/PermissionRequest.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
-import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';
-import { SkillInstallPlanPresentationService } from '../../../../../../services/SkillInstallPlanPresentationService.js';
-import { SkillMcpSidecarService } from '../../../../../../services/SkillMcpSidecarService.js';
+import { SkillLibraryPresentationService } from '../../../../../surface/application/SkillLibraryPresentationService.js';
+import { SkillInstallPlanPresentationService } from '../../../../../surface/application/SkillInstallPlanPresentationService.js';
+import { SkillMcpSidecarService } from '../../../../../providers/application/SkillMcpSidecarService.js';
 
 type HubRecipeKind = 'codex' | 'external_executor' | 'zavorthBridge' | 'permissions';
 

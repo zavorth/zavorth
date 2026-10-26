@@ -2,7 +2,7 @@ import { RuntimeIsolationGuardService } from '../../../infrastructure/applicatio
 import {
   RuntimeBrowserSidecarService,
   type RuntimeBrowserSidecarAction,
-} from '../../../../services/RuntimeBrowserSidecarService.js';
+} from '../../../channels/application/RuntimeBrowserSidecarService.js';
 import { asErrorLike } from '../../../../utils/errorLike';
 import { loadComputerUseYaml, selectBrowserIsolation } from '../../../../shared/config/computerUseGate.js';
 import { assertPublicHttpTargetAllowed } from '../../../../ai-gateway/lib/security/egressGuard.js';

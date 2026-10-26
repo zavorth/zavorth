@@ -1,6 +1,6 @@
 import type { ExecutionResult } from '../../../../contracts/runtime/ExecutionContract.js';
-import type { WorkflowKind, WorkflowRunSnapshot, WorkflowWorkspaceContext } from '../../../../services/WorkflowRunService.js';
-import type { SddWorkOrder } from '../../../../services/SddOrchestratorService.js';
+import type { WorkflowKind, WorkflowRunSnapshot, WorkflowWorkspaceContext } from '../../application/WorkflowRunService.js';
+import type { SddWorkOrder } from '../../application/SddOrchestratorService.js';
 import type { WorkflowStage } from './MultiAgentPipelineTypes.js';
 import { MultiAgentWorkflowResumePlanner } from './planner/MultiAgentWorkflowResumePlanner.js';
 import { MultiAgentWorkflowPlannerSupport } from './planner/MultiAgentWorkflowPlannerSupport.js';

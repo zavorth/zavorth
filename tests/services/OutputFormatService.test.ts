@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { OutputFormatService } from '../../src/services/OutputFormatService';
+import { OutputFormatService } from '../../src/domain/surface/application/OutputFormatService.js';
 
 describe('OutputFormatService', () => {
   let tempDir = '';

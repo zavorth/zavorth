@@ -1,4 +1,4 @@
-import { ZavorthCapabilityProviderRegistryService } from '../src/services/ZavorthCapabilityProviderRegistryService.js';
+import { ZavorthCapabilityProviderRegistryService } from '../src/domain/providers/application/ZavorthCapabilityProviderRegistryService.js';
 import type {
   ZavorthExternalSidecarAdapterStatus,
 } from '../src/contracts/external/ZavorthExternalSidecarAdapterContract.ts.js';

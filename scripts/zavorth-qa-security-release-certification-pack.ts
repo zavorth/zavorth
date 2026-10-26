@@ -1,4 +1,4 @@
-import { ZavorthQaSecurityReleaseCertificationPackService } from '../src/services/ZavorthQaSecurityReleaseCertificationPackService.js';
+import { ZavorthQaSecurityReleaseCertificationPackService } from '../src/domain/security/application/ZavorthQaSecurityReleaseCertificationPackService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

@@ -1,8 +1,8 @@
 import {
   WorkerDelegationRouterService,
   formatWorkerDelegationGuidance,
-} from '../../src/services/WorkerDelegationRouterService.js';
-import { formatAgentToolModelGuidance } from '../../src/services/AgentToolModelGuidance.js';
+} from '../../src/domain/gateway/application/WorkerDelegationRouterService.js';
+import { formatAgentToolModelGuidance } from '../../src/domain/execution/application/AgentToolModelGuidance.js';
 import type { WorkerProfile } from '../../src/contracts/skill/ZavorthSkillWorkerMeshContract.js';
 import { ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION } from '../../src/contracts/skill/ZavorthSkillWorkerMeshContract.js';
 

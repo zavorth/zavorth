@@ -44,7 +44,7 @@ export async function runSkills(root: string, args: string[]) {
     return runSkillsPromotion(root, args);
   }
   if (action === 'quarantine') {
-    const { SkillQuarantinePipelineService } = await import('../../../services/SkillQuarantinePipelineService.js');
+    const { SkillQuarantinePipelineService } = await import('../../../domain/ecosystem/application/SkillQuarantinePipelineService.js');
     const service = new SkillQuarantinePipelineService({ projectRoot: root });
     const subcommand = String(args[1] || 'preview').trim().toLowerCase();
     const skillId = String(args[2] || readFlag(args, 'skill-id') || 'learned-daily-procedure').trim();
@@ -194,7 +194,7 @@ export async function runSkillsGovernance(root: string, args: string[]) {
 }
 
 export async function runSkillsPromotion(root: string, args: string[]) {
-  const { SkillPromotionGate } = await import('../../../services/SkillPromotionGate.js');
+  const { SkillPromotionGate } = await import('../../../domain/ecosystem/application/SkillPromotionGate.js');
   const gate = new SkillPromotionGate({
     evolutionService: undefined,
     registryService: undefined,

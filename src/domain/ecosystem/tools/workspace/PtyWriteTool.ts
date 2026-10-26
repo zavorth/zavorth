@@ -5,7 +5,7 @@ import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver
 import { PtySessionService } from '../../../../../src/domain/surface/infrastructure/terminal/PtySessionService.js';
 import { PtyInputPolicyService } from '../../../../../src/domain/surface/infrastructure/terminal/PtyInputPolicyService.js';
 import { PtyInputApprovalService } from '../../../../../src/domain/surface/infrastructure/terminal/PtyInputApprovalService.js';
-import { HostPowerModeService } from '../../../../services/HostPowerModeService.js';
+import { HostPowerModeService } from '../../../../application/services/HostPowerModeService.js';
 import { logger } from '../../../../logger.js';
 
 export class PtyWriteTool extends BaseTool {

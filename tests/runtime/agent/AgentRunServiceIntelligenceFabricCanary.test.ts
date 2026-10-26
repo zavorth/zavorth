@@ -6,7 +6,7 @@ import {
   type UniversalAgentLlmRuntime,
   type UniversalAgentExecutor,
 } from '../../../src/runtime/agent/index';
-import { ZavorthIntelligenceFabricService } from '../../../src/services/ZavorthIntelligencePipelineService';
+import { ZavorthIntelligenceFabricService } from '../../../src/domain/workspace/application/ZavorthIntelligencePipelineService.js';
 
 function createIdFactory() {
   let index = 0;

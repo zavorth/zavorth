@@ -8,7 +8,7 @@ import { PermissionService } from '../../../security/application/services/Permis
 import type { SessionContinuitySnapshot } from '../../application/services/session/SessionContinuityService.js';
 import type { SessionReplaySnapshot } from '../../application/services/session/SessionReplayService.js';
 import type { SessionHandoffSnapshot } from '../../application/services/session/SessionHandoffService.js';
-import { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
+import { WorkflowRunService } from '../../../execution/application/WorkflowRunService.js';
 import type { WorkflowRunSnapshot } from '../../../../contracts/workflow/WorkflowRunTypesContract.js';
 import {
   GatewaySessionService,
@@ -22,7 +22,7 @@ import {
 import { GatewaySessionStoreService } from './GatewaySessionStoreService.js';
 import { GatewaySessionLedgerService } from './GatewaySessionLedgerService.js';
 import { config } from '../../../../shared/config/index.js';
-import { ZavorthMnemosCompilerService } from '../../../../services/ZavorthMnemosCompilerService.js';
+import { ZavorthMnemosCompilerService } from '../../../memory/application/ZavorthMnemosCompilerService.js';
 import { logger } from '../../../../logger.js';
 
 

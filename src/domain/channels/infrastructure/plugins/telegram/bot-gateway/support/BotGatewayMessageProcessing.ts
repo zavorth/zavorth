@@ -3,12 +3,12 @@ import { createInternalSurfaceCommandApi } from '../../../../../../../api/intern
 import type { IMessageContext } from '../../../../../../../contracts/core/IMessageBroker.js';
 import { getDefaultCapabilityRegistry } from '../../../../../../../capabilities/CapabilityRegistry.js';
 import { config } from '../../../../../../../shared/config/index.js';
-import { SurfaceOperationalIntentService } from '../../../../../../../services/SurfaceOperationalIntentService.js';
+import { SurfaceOperationalIntentService } from '../../../../../../surface/application/SurfaceOperationalIntentService.js';
 import { WorkspaceResolver } from '../../../../../../../domain/security/WorkspaceResolver.js';
 import { parseTelegramCommand } from '../../BotGatewayHelpers.js';
 import { TelegramChannelContractService } from '../../TelegramChannelContractService.js';
 import type { ParsedCommand } from '../../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
-import { OutputStageService } from '../../../../../../../services/OutputStageService.js';
+import { OutputStageService } from '../../../../../../surface/application/OutputStageService.js';
 import type { BotGatewaySupportRuntime } from '../BotGatewaySupportTypes.js';
 import { telegramLegacySurfacePolicyService } from '../../controllers/TelegramLegacySurfacePolicyService.js';
 import { TelegramDailyAssistantService } from '../../TelegramDailyAssistantService.js';

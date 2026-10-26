@@ -1,4 +1,4 @@
-import { ZavorthDailyProductExperienceService } from '../../../src/services/ZavorthDailyProductExperienceService';
+import { ZavorthDailyProductExperienceService } from '../../../src/application/services/ZavorthDailyProductExperienceService.js';
 import {
   ZAVORTH_CONTROL_SETUP_CHECKLIST_VERSION,
   type ZavorthControlSetupChecklistSnapshot,

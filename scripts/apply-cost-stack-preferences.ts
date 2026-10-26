@@ -7,7 +7,7 @@ import path from 'node:path';
 import {
   writeProviderPreference,
   resolveUserProviderSelection,
-} from '../src/services/UserSelectionResolver.js';
+} from '../src/domain/ecosystem/application/UserSelectionResolver.js';
 import { resolveUserStackProviderChain } from '../src/domain/providers/infrastructure/llm/UserStackProviderChain.js';
 import { resolveCheapUserStackHop } from '../src/domain/providers/infrastructure/llm/UserStackCostRoute.js';
 

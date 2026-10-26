@@ -8,7 +8,7 @@ import type {
   AiFirstRuntimeEntrypointSelectedPath,
   AiFirstRuntimeEntrypointStatus,
 } from '../../src/contracts/core/AiFirstRuntimeEntrypointAdapterContract.js';
-import { AiFirstHistoricalReplayGateService } from '../../src/services/AiFirstHistoricalReplayGateService.js';
+import { AiFirstHistoricalReplayGateService } from '../../src/domain/governance/application/AiFirstHistoricalReplayGateService.js';
 
 type EntrySpec = {
   requestId: string;

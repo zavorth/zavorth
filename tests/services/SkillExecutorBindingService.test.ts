@@ -5,8 +5,8 @@ import {
   reconcileSkillToolsWithExecutorBindings,
   formatSkillExecutorBindingsForPrompt,
   SKILL_TOOL_ALIASES,
-} from '../../src/services/SkillExecutorBindingService.js';
-import { reconcileSkillToolsWithRegistry } from '../../src/services/SkillToolRegistryBridge.js';
+} from '../../src/domain/execution/application/SkillExecutorBindingService.js';
+import { reconcileSkillToolsWithRegistry } from '../../src/domain/ecosystem/application/SkillToolRegistryBridge.js';
 
 describe('SkillExecutorBindingService', () => {
   afterEach(() => {

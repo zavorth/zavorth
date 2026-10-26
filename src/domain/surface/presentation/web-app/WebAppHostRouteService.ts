@@ -2,18 +2,18 @@ import * as fs from 'fs';
 import * as http from 'http';
 import * as path from 'path';
 import { config } from '../../../../shared/config/index.js';
-import type { HostIdentityStatus } from '../../../../services/HostIdentityService.js';
+import type { HostIdentityStatus } from '../../../../application/services/HostIdentityService.js';
 import { DiskMutationGateService } from '../../../../domain/governance/infrastructure/control-planes/DiskMutationGateService.js';
-import { ProjectConstitutionImportService } from '../../../../services/ProjectConstitutionImportService.js';
-import { AcpGenericChannelAdapterService } from '../../../../services/AcpGenericChannelAdapterService.js';
+import { ProjectConstitutionImportService } from '../../../../application/services/ProjectConstitutionImportService.js';
+import { AcpGenericChannelAdapterService } from '../../../channels/application/AcpGenericChannelAdapterService.js';
 import { getSharedExternalAgentGateway } from '../../../execution/application/ExternalAgentGatewayCompositionRoot.js';
-import { ZavorthAgentReviewService } from '../../../../services/ZavorthAgentReviewService.js';
-import { ZavorthGitWorkflowService, type ZavorthGitWorkflowAction } from '../../../../services/ZavorthGitWorkflowService.js';
+import { ZavorthAgentReviewService } from '../../../execution/application/ZavorthAgentReviewService.js';
+import { ZavorthGitWorkflowService, type ZavorthGitWorkflowAction } from '../../../execution/application/ZavorthGitWorkflowService.js';
 import type { RuntimeOfficialRemoteAccessAction } from '../../../channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
 import type { RuntimeAccessReadinessReport } from '../../../channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import type { RuntimeInstallJourneyReport } from '../../../channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
 import type { RuntimeBootstrapRepairReport } from '../../../infrastructure/application/RuntimeBootstrapRepairService.js';
-import type { RuntimeStartupResult } from '../../../../services/RuntimeStartupService.js';
+import type { RuntimeStartupResult } from '../../../infrastructure/application/RuntimeStartupService.js';
 import type {
   ZavorthExternalAgentAdapterKind,
   ZavorthExternalAgentIsolationKind,

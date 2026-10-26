@@ -13,8 +13,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   UniversalCapabilityFabricService,
-} from '../../services/UniversalCapabilitySubsystemService.js';
-import { UniversalWorkspaceImportService } from '../../services/UniversalWorkspaceImportService.js';
+} from '../../domain/ecosystem/application/UniversalCapabilitySubsystemService.js';
+import { UniversalWorkspaceImportService } from '../../domain/workspace/application/UniversalWorkspaceImportService.js';
 import {
   AbsorbRiskReportService,
   redactSecretLikeText,

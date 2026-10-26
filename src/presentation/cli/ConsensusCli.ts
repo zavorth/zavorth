@@ -6,7 +6,7 @@
 import {
   formatConsensusHelp,
   invokeConsensusSurface,
-} from '../../services/ConsensusSurface.js';
+} from '../../domain/surface/application/ConsensusSurface.js';
 
 export async function runConsensusCli(rawArgs: string[] = []): Promise<number> {
   if (rawArgs.includes('--help') || rawArgs.includes('-h') || rawArgs[0] === 'help') {

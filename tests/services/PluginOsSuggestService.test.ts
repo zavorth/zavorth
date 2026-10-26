@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginOsSuggestService } from '../../src/services/PluginOsSuggestService.js';
+import { PluginOsSuggestService } from '../../src/domain/ecosystem/application/PluginOsSuggestService.js';
 import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsSuggestService', () => {

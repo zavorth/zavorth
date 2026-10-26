@@ -1,8 +1,8 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
-import type { ZavorthSessionPlaneService } from '../../../../services/ZavorthSessionPlaneService.js';
-import type { CodexRemoteActionService } from '../../../../services/CodexRemoteActionService.js';
-import type { CodexRemoteControlPlaneService } from '../../../../services/CodexRemoteControlPlaneService.js';
+import type { ZavorthSessionPlaneService } from '../../../sessions/application/ZavorthSessionPlaneService.js';
+import type { CodexRemoteActionService } from '../../../execution/application/CodexRemoteActionService.js';
+import type { CodexRemoteControlPlaneService } from '../../../execution/application/CodexRemoteControlPlaneService.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { tService } from '../../../../i18n/services.js';
 

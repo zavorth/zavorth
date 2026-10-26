@@ -1,12 +1,12 @@
 import type { ZavorthPluginManifest } from '../../src/contracts/core/PluginManifestContract.js';
 import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/core/PluginManifestContract.js';
 import type { ZavorthDiscoveredPlugin } from '../../src/contracts/core/PluginRuntimeContract.js';
-import { PluginLoadService } from '../../src/services/PluginLoadService.js';
+import { PluginLoadService } from '../../src/domain/ecosystem/application/PluginLoadService.js';
 import {
   normalizeChannelBinding,
   normalizeToolBinding,
 } from '../../src/domain/ecosystem/application/PluginModuleKindAdapters.js';
-import { PluginRuntimeService } from '../../src/services/PluginRuntimeService.js';
+import { PluginRuntimeService } from '../../src/domain/ecosystem/application/PluginRuntimeService.js';
 
 const FIXED_NOW = () => new Date('2026-07-12T19:00:00.000Z');
 

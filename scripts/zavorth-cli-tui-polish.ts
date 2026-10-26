@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthCliTuiPolishService } from '../src/services/ZavorthCliTuiPolishService.js';
+import { ZavorthCliTuiPolishService } from '../src/domain/surface/application/ZavorthCliTuiPolishService.js';
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);

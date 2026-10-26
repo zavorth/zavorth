@@ -1,7 +1,7 @@
 import type { Context } from 'grammy';
 import { ZavorthMnemosMemoryUxService } from '../../../../../memory/application/ZavorthMnemosMemoryUxService.js';
-import { ZavorthMnemosProceduralMemoryService } from '../../../../../../services/ZavorthMnemosProceduralMemoryService.js';
-import { ZavorthMnemosQueryService } from '../../../../../../services/ZavorthMnemosQueryService.js';
+import { ZavorthMnemosProceduralMemoryService } from '../../../../../memory/application/ZavorthMnemosProceduralMemoryService.js';
+import { ZavorthMnemosQueryService } from '../../../../../memory/application/ZavorthMnemosQueryService.js';
 
 type TelegramMnemosMemoryUxControllerDeps = {
   memoryUxService?: ZavorthMnemosMemoryUxService;

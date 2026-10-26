@@ -1,4 +1,4 @@
-import { SourceSurfaceLedgerService } from '../src/services/SourceSurfaceLedgerService.js';
+import { SourceSurfaceLedgerService } from '../src/domain/surface/application/SourceSurfaceLedgerService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

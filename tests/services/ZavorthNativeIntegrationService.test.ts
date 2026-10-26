@@ -1,4 +1,4 @@
-import { ZavorthNativeIntegrationService } from '../../src/services/ZavorthNativeIntegrationService.js';
+import { ZavorthNativeIntegrationService } from '../../src/domain/ecosystem/application/ZavorthNativeIntegrationService.js';
 
 describe('ZavorthNativeIntegrationService', () => {
   it('builds a Zavorth-native catalog without requiring runtime adapter code at runtime', () => {

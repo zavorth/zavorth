@@ -1,4 +1,4 @@
-import { ZavorthOneCommandOperatorCheckService } from '../../src/services/ZavorthOneCommandOperatorCheckService.js';
+import { ZavorthOneCommandOperatorCheckService } from '../../src/application/services/ZavorthOneCommandOperatorCheckService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

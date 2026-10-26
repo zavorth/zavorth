@@ -1,6 +1,6 @@
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
-import { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
+import { RuntimeCompositionService } from '../../../../../infrastructure/application/RuntimeCompositionService.js';
 import { initializeBotGatewayControllers } from './BotGatewayControllerBootstrap.js';
 import { finalizeBotGatewayBootstrap } from './BotGatewayFinalizationBootstrap.js';
 import { initializeBotGatewayFoundation } from './BotGatewayFoundationBootstrap.js';

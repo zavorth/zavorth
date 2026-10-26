@@ -1,6 +1,6 @@
 import type { RemoteMeshSandboxReadinessSnapshot } from '../../src/contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
 import { ZAVORTH_REMOTE_MESH_SANDBOX_R0_CONTRACT_VERSION } from '../../src/contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
-import { RemoteMeshSandboxLiveActivationService } from '../../src/services/RemoteMeshSandboxLiveActivationService.js';
+import { RemoteMeshSandboxLiveActivationService } from '../../src/domain/governance/application/RemoteMeshSandboxLiveActivationService.js';
 
 const readiness = (input: {
   target?: string | null;

@@ -1,8 +1,8 @@
-import { ZavorthMemoryLearningLoopService } from '../../src/services/ZavorthMemoryLearningLoopService';
-import { ZavorthNativeLearningLoopService } from '../../src/services/ZavorthNativeLearningLoopService';
-import type { ZavorthReplayLearningSnapshot } from '../../src/services/ZavorthReplayLearningService';
+import { ZavorthMemoryLearningLoopService } from '../../src/domain/memory/application/ZavorthMemoryLearningLoopService.js';
+import { ZavorthNativeLearningLoopService } from '../../src/domain/execution/application/ZavorthNativeLearningLoopService.js';
+import type { ZavorthReplayLearningSnapshot } from '../../src/domain/workspace/application/ZavorthReplayLearningService.js';
 import type { ZavorthSkillEvolutionSnapshot } from '../../src/domain/ecosystem/application/ZavorthSkillEvolutionService.js';
-import { ZavorthAdaptiveLearningOsService } from '../../src/services/ZavorthAdaptiveLearningOsService.js';
+import { ZavorthAdaptiveLearningOsService } from '../../src/application/services/ZavorthAdaptiveLearningOsService.js';
 import type { ZavorthAdaptiveSemanticClassifier } from '../../src/contracts/native/ZavorthAdaptiveLearningSemanticContract.js';
 
 const greenSemanticClassifierStub = (): ZavorthAdaptiveSemanticClassifier => ({

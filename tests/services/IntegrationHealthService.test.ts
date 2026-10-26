@@ -2,9 +2,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index';
-import { IntegrationHealthService } from '../../src/services/IntegrationHealthService';
-import { IntegrationInstallerService } from '../../src/services/IntegrationInstallerService';
-import { IntegrationProbeService } from '../../src/services/IntegrationProbeService';
+import { IntegrationHealthService } from '../../src/domain/ecosystem/application/IntegrationHealthService.js';
+import { IntegrationInstallerService } from '../../src/domain/ecosystem/application/IntegrationInstallerService.js';
+import { IntegrationProbeService } from '../../src/domain/ecosystem/application/IntegrationProbeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

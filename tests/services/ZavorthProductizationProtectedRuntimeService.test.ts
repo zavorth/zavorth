@@ -1,4 +1,4 @@
-import { ZavorthProductizationProtectedRuntimeService } from '../../src/services/ZavorthProductizationProtectedRuntimeService.js';
+import { ZavorthProductizationProtectedRuntimeService } from '../../src/domain/infrastructure/application/ZavorthProductizationProtectedRuntimeService.js';
 import type { SandboxHostReadinessSnapshot } from '../../src/domain/governance/infrastructure/health/SandboxHostReadinessService';
 
 describe('ZavorthProductizationProtectedRuntimeService', () => {

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { NodeInvocationStoreService } from '../../src/services/NodeInvocationStoreService.js';
+import { NodeInvocationStoreService } from '../../src/application/services/NodeInvocationStoreService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,13 +1,13 @@
-import { ZavorthNativeLearningLoopService } from '../src/services/ZavorthNativeLearningLoopService.js';
+import { ZavorthNativeLearningLoopService } from '../src/domain/execution/application/ZavorthNativeLearningLoopService.js';
 import {
   ZavorthLearningPlaneService,
   type LearningPlaneActionId,
-} from '../src/services/ZavorthLearningPlaneService.js';
+} from '../src/application/services/ZavorthLearningPlaneService.js';
 import {
   resolveLearningRuntimePolicy,
   setLearningRuntimeMode,
-} from '../src/services/ZavorthLearningRuntimePolicy.js';
-import { ZavorthAutonomousLearningWriteService } from '../src/services/ZavorthAutonomousLearningWriteService.js';
+} from '../src/domain/governance/application/ZavorthLearningRuntimePolicy.js';
+import { ZavorthAutonomousLearningWriteService } from '../src/domain/governance/application/ZavorthAutonomousLearningWriteService.js';
 import { ZavorthProductReadinessService } from '../src/domain/governance/infrastructure/health/ZavorthProductReadinessService.js';
 
 const args = process.argv.slice(2);

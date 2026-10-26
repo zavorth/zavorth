@@ -9,7 +9,7 @@
  */
 
 import { ExternalAgentTransportAdapterRegistry } from '../application/external-agents/ExternalAgentTransportAdapterRegistry.js';
-import { ZavorthExternalAgentGatewayService } from '../services/ZavorthExternalAgentGatewayService.js';
+import { ZavorthExternalAgentGatewayService } from '../domain/execution/application/ZavorthExternalAgentGatewayService.js';
 import { DEFAULT_EXTERNAL_AGENT_PROFILES } from '../application/external-agents/DefaultExternalAgentProfiles.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';

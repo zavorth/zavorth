@@ -2,11 +2,11 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { ArtifactDiffService } from '../../src/services/ArtifactDiffService.js';
-import { DocumentExtractService } from '../../src/services/DocumentExtractService.js';
+import { ArtifactDiffService } from '../../src/domain/workspace/application/ArtifactDiffService.js';
+import { DocumentExtractService } from '../../src/domain/workspace/application/DocumentExtractService.js';
 import { DocumentWorkflowDecisionService } from '../../src/domain/execution/application/DocumentWorkflowDecisionService.js';
-import { FileDocumentDiffLivePlaneService } from '../../src/services/FileDocumentDiffLivePlaneService.js';
-import { FileTransferService } from '../../src/services/FileTransferService.js';
+import { FileDocumentDiffLivePlaneService } from '../../src/domain/workspace/application/FileDocumentDiffLivePlaneService.js';
+import { FileTransferService } from '../../src/domain/workspace/application/FileTransferService.js';
 
 describe('FileDocumentDiffLivePlaneService Certification matrix', () => {
   let workspaceRoot: string;

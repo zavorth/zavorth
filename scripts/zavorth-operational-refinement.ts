@@ -1,8 +1,8 @@
-import { ZavorthOperationalRefinementService } from '../src/services/ZavorthOperationalRefinementService.js';
-import { ZavorthMnemosUnifiedMemoryService } from '../src/services/ZavorthMnemosUnifiedMemoryService.js';
-import { VoiceWakeDetectorSetupService } from '../src/services/VoiceWakeDetectorSetupService.js';
-import { SkillQuarantinePipelineService } from '../src/services/SkillQuarantinePipelineService.js';
-import { ZavorthSatelliteApprovalDailyService } from '../src/services/ZavorthWebRemoteApprovalDailyService.ts.js';
+import { ZavorthOperationalRefinementService } from '../src/application/services/ZavorthOperationalRefinementService.js';
+import { ZavorthMnemosUnifiedMemoryService } from '../src/domain/memory/application/ZavorthMnemosUnifiedMemoryService.js';
+import { VoiceWakeDetectorSetupService } from '../src/domain/channels/application/VoiceWakeDetectorSetupService.js';
+import { SkillQuarantinePipelineService } from '../src/domain/ecosystem/application/SkillQuarantinePipelineService.js';
+import { ZavorthSatelliteApprovalDailyService } from '../src/domain/security/application/ZavorthWebRemoteApprovalDailyService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

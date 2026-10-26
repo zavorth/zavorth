@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ZavorthPerceptionCrossSurfaceCertificationService } from '../src/services/ZavorthPerceptionCrossSurfaceCertificationService.js';
+import { ZavorthPerceptionCrossSurfaceCertificationService } from '../src/domain/surface/application/ZavorthPerceptionCrossSurfaceCertificationService.js';
 
 async function main(): Promise<void> {
   const json = process.argv.includes('--json');

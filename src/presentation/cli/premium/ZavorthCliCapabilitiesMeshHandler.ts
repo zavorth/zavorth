@@ -113,7 +113,7 @@ export async function runProductizationProtectedRuntime(
   view: 'all' | 'journey' | 'templates' | 'missions' | 'receipts' | 'sandbox',
   rawArgs: string[] = [],
 ): Promise<number> {
-  const { ZavorthProductizationProtectedRuntimeService } = await import('../../../services/ZavorthProductizationProtectedRuntimeService.js');
+  const { ZavorthProductizationProtectedRuntimeService } = await import('../../../domain/infrastructure/application/ZavorthProductizationProtectedRuntimeService.js');
   const shouldProbeSandbox = rawArgs.includes('--advanced') || rawArgs.includes('--probe');
   const service = new ZavorthProductizationProtectedRuntimeService(
     shouldProbeSandbox ? {} : { sandboxHostReadiness: buildQuickSandboxHostReadiness() },
@@ -165,7 +165,7 @@ export async function runExperienceProfiles(rawArgs: string[] = []): Promise<num
 }
 
 export async function runConversationalSetup(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthConversationalSetupService } = await import('../../../services/ZavorthConversationalSetupService.js');
+  const { ZavorthConversationalSetupService } = await import('../../../domain/infrastructure/application/ZavorthConversationalSetupService.js');
   const service = new ZavorthConversationalSetupService();
   const positionalIntent = rawArgs.filter((arg) => !arg.startsWith('--')).join(' ').trim();
   const snapshot = service.buildSnapshot({
@@ -198,7 +198,7 @@ export async function runConversationalSetup(rawArgs: string[] = []): Promise<nu
 }
 
 export async function runGuidedMissions(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthGuidedMissionsService } = await import('../../../services/ZavorthGuidedMissionsService.js');
+  const { ZavorthGuidedMissionsService } = await import('../../../domain/execution/application/ZavorthGuidedMissionsService.js');
   const service = new ZavorthGuidedMissionsService();
   const positionalIntent = rawArgs.filter((arg) => !arg.startsWith('--')).join(' ').trim();
   const snapshot = service.buildContract({
@@ -237,7 +237,7 @@ export async function runCapabilityStore(rawArgs: string[] = []): Promise<number
 }
 
 export async function runDoItWithMe(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthDoItWithMeService } = await import('../../../services/ZavorthDoItWithMeService.js');
+  const { ZavorthDoItWithMeService } = await import('../../../application/services/ZavorthDoItWithMeService.js');
   const service = new ZavorthDoItWithMeService();
   const positionalRequest = rawArgs.filter((arg) => !arg.startsWith('--')).join(' ').trim();
   const snapshot = service.buildContract({
@@ -281,7 +281,7 @@ export async function runTrustApprovalUxFinal(rawArgs: string[] = []): Promise<n
 }
 
 export async function runAutonomySlider(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthAutonomySliderService } = await import('../../../services/ZavorthAutonomySliderService.js');
+  const { ZavorthAutonomySliderService } = await import('../../../domain/governance/application/ZavorthAutonomySliderService.js');
   const service = new ZavorthAutonomySliderService();
   const positionalIntent = rawArgs.filter((arg) => !arg.startsWith('--')).join(' ').trim();
   const snapshot = service.buildContract({
@@ -300,7 +300,7 @@ export async function runAutonomySlider(rawArgs: string[] = []): Promise<number>
 }
 
 export async function runModelCostGuard(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthModelCostGuardService } = await import('../../../services/ZavorthModelCostGuardService.js');
+  const { ZavorthModelCostGuardService } = await import('../../../domain/governance/application/ZavorthModelCostGuardService.js');
   const service = new ZavorthModelCostGuardService();
   const positionalRequest = rawArgs.filter((arg) => !arg.startsWith('--')).join(' ').trim();
   const snapshot = service.buildContract({
@@ -338,7 +338,7 @@ export async function runVisualReceiptsV2(rawArgs: string[] = []): Promise<numbe
 }
 
 export async function runSatelliteApprovalCompanion(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthWebRemoteApprovalCompanionService: ZavorthSatelliteApprovalCompanionService } = await import('../../../services/ZavorthWebRemoteApprovalCompanionService.js');
+  const { ZavorthWebRemoteApprovalCompanionService: ZavorthSatelliteApprovalCompanionService } = await import('../../../domain/channels/application/ZavorthWebRemoteApprovalCompanionService.js');
   const service = new ZavorthSatelliteApprovalCompanionService();
   const snapshot = service.buildSnapshot({
     user: readFlexibleStringFlag(rawArgs, 'user') || 'local-operator',
@@ -357,7 +357,7 @@ export async function runSatelliteApprovalCompanion(rawArgs: string[] = []): Pro
 }
 
 export async function runNaturalRuntimeQuestions(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthNaturalRuntimeQuestionsService } = await import('../../../services/ZavorthNaturalRuntimeQuestionsService.js');
+  const { ZavorthNaturalRuntimeQuestionsService } = await import('../../../domain/infrastructure/application/ZavorthNaturalRuntimeQuestionsService.js');
   const service = new ZavorthNaturalRuntimeQuestionsService();
   const positionalQuestion = rawArgs.filter((arg) => !arg.startsWith('--')).join(' ').trim();
   const snapshot = service.buildSnapshot({
@@ -424,7 +424,7 @@ export async function runReadyToGo(rawArgs: string[] = []): Promise<number> {
     return runStayOnline(rawArgs);
   }
   if (rawArgs.includes('--product') || rawArgs.includes('--certification') || rawArgs.includes('--final')) {
-    const { ZavorthProductCertificationService } = await import('../../../services/ZavorthProductCertificationService.js');
+    const { ZavorthProductCertificationService } = await import('../../../application/services/ZavorthProductCertificationService.js');
     const service = new ZavorthProductCertificationService({
       projectRoot,
       includeDeepProductCheck: rawArgs.includes('--deep'),
@@ -440,7 +440,7 @@ export async function runReadyToGo(rawArgs: string[] = []): Promise<number> {
       ? 1
       : 0;
   }
-  const { ZavorthReadyToGoService } = await import('../../../services/ZavorthReadyToGoService.js');
+  const { ZavorthReadyToGoService } = await import('../../../application/services/ZavorthReadyToGoService.js');
   const service = new ZavorthReadyToGoService();
   const snapshot = await service.buildSnapshot({
     refreshProviders: !rawArgs.includes('--offline') || rawArgs.includes('--refresh-providers'),
@@ -460,7 +460,7 @@ export async function runReadyToGo(rawArgs: string[] = []): Promise<number> {
 }
 
 export async function runOneCommandOperatorCheck(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthOneCommandOperatorCheckService } = await import('../../../services/ZavorthOneCommandOperatorCheckService.js');
+  const { ZavorthOneCommandOperatorCheckService } = await import('../../../application/services/ZavorthOneCommandOperatorCheckService.js');
   const service = new ZavorthOneCommandOperatorCheckService();
   const snapshot = await service.buildSnapshot({
     live: rawArgs.includes('--live'),
@@ -577,7 +577,7 @@ export async function runNativeLearningLoop(rawArgs: string[] = []): Promise<num
 }
 
 export async function runZavorthConvergenceDoctor(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthNativeConvergenceService } = await import('../../../services/ZavorthNativeConvergenceService.js');
+  const { ZavorthNativeConvergenceService } = await import('../../../domain/platform-ecosystem/application/ZavorthNativeConvergenceService.js');
   const restoreConsole = rawArgs.includes('--json') ? silenceConsoleLogToStderr() : () => undefined;
   const service = new ZavorthNativeConvergenceService({ projectRoot });
   const snapshot = await service.buildSnapshot();
@@ -591,7 +591,7 @@ export async function runZavorthConvergenceDoctor(rawArgs: string[] = []): Promi
 }
 
 export async function runZavorthProductHardeningDoctor(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthProductHardeningService } = await import('../../../services/ZavorthProductHardeningService.js');
+  const { ZavorthProductHardeningService } = await import('../../../application/services/ZavorthProductHardeningService.js');
   const restoreConsole = rawArgs.includes('--json') ? silenceConsoleLogToStderr() : () => undefined;
   const service = new ZavorthProductHardeningService({ projectRoot });
   const snapshot = await service.buildSnapshot();

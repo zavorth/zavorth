@@ -1,4 +1,4 @@
-import { ZavorthCliTuiPolishService } from '../../src/services/ZavorthCliTuiPolishService.js';
+import { ZavorthCliTuiPolishService } from '../../src/domain/surface/application/ZavorthCliTuiPolishService.js';
 import type { ZavorthRuntimeReadinessSnapshot } from '../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService';
 
 type AnyAsPartial = {

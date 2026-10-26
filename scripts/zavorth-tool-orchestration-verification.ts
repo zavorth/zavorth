@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthToolOrchestrationVerificationService } from '../src/services/ZavorthToolOrchestrationVerificationService.js';
+import { ZavorthToolOrchestrationVerificationService } from '../src/domain/execution/application/ZavorthToolOrchestrationVerificationService.js';
 import type {
   ZavorthToolOrchestrationVerificationInput,
   ZavorthToolVerificationEvidence,

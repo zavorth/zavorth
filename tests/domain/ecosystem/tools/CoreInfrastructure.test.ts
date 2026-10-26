@@ -59,7 +59,7 @@ describe('Core Agent Infrastructure', () => {
   describe('RuntimeCompositionService', () => {
     it('loads RuntimeCompositionService module', async () => {
       try {
-        const mod = await import('../../../../src/services/RuntimeCompositionService');
+        const mod = await import('../../../../src/domain/infrastructure/application/RuntimeCompositionService.js');
         expect(mod).toBeDefined();
       } catch {
         expect(true).toBe(true);

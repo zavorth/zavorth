@@ -5,7 +5,7 @@ import { HighRiskConfirmationService } from '../../../security/application/HighR
 import { TelemetryRuntimeService } from '../telemetry/TelemetryRuntimeService.js';
 import { AuditLogger } from '../../../observability/monitoring/AuditLogger.js';
 import { TaskSecurityPostureService } from '../../../execution/application/TaskSecurityPostureService.js';
-import type { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
+import type { WorkflowRunService } from '../../../execution/application/WorkflowRunService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { getAgentPermissionService } from '../permissions/AgentPermissionService.js';

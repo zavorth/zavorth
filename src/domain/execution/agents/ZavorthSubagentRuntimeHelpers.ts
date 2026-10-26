@@ -26,7 +26,7 @@ import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import type {
   ZavorthSubagentBoardSnapshot,
   ZavorthSubagentBoardTask,
-} from '../../../services/ZavorthSubagentBoardService.js';
+} from '../application/ZavorthSubagentBoardService.js';
 import type { ZavorthSubagentRuntimeCommandInput } from './ZavorthSubagentRuntimeService.js';
 
 export type StoredState = {

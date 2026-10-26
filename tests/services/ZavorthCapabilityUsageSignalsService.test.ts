@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ZavorthCapabilityUsageSignalsService } from '../../src/services/ZavorthCapabilityUsageSignalsService.js';
+import { ZavorthCapabilityUsageSignalsService } from '../../src/domain/ecosystem/application/ZavorthCapabilityUsageSignalsService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

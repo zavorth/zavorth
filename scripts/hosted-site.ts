@@ -3,7 +3,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { HostedSiteOperationsService } from '../src/services/HostedSiteOperationsService.js';
+import { HostedSiteOperationsService } from '../src/application/services/HostedSiteOperationsService.js';
 import {
   HOSTED_SITE_REQUIRED_ROUTES,
   HOSTED_SITE_SCREENSHOTS,

@@ -5,17 +5,17 @@ import type {
   ZavorthPlatformCatalogEntry,
   ZavorthPlatformCatalogRecipe,
   ZavorthPlatformCatalogSourceService,
-} from '../../../../services/ZavorthPlatformCatalogSourceService.js';
-import type { ZavorthPlatformCatalogSyncStatus } from '../../../../services/ZavorthPlatformCatalogSyncService.js';
-import type { ZavorthLearningPlaneService } from '../../../../services/ZavorthLearningPlaneService.js';
-import type { ZavorthPluginRegistryService } from '../../../../services/ZavorthPluginRegistryService.js';
-import type { PluginStateService } from '../../../../services/PluginStateService.js';
+} from '../../application/ZavorthPlatformCatalogSourceService.js';
+import type { ZavorthPlatformCatalogSyncStatus } from '../../application/ZavorthPlatformCatalogSyncService.js';
+import type { ZavorthLearningPlaneService } from '../../../../application/services/ZavorthLearningPlaneService.js';
+import type { ZavorthPluginRegistryService } from '../../application/ZavorthPluginRegistryService.js';
+import type { PluginStateService } from '../../application/PluginStateService.js';
 import type { SkillSourceRegistryService } from '../skills/SkillSourceRegistryService.js';
 import type {
   ZavorthPlatformRegistryCollection,
   ZavorthPlatformRegistryEntry,
   ZavorthPlatformRegistryRecipe,
-} from '../../../../services/ZavorthPlatformRegistryService.js';
+} from '../../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
 
 export type ZavorthPlatformRegistrySnapshotBuilderRuntime = {
   now?: () => Date;

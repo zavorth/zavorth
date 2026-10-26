@@ -3,7 +3,7 @@ import { describe, it, expect } from '@jest/globals';
 import {
   ZavorthFirstBootDetectionService,
   type WorkspaceHint,
-} from '../../src/services/ZavorthFirstBootDetectionService.js';
+} from '../../src/application/services/ZavorthFirstBootDetectionService.js';
 
 // Helpers
 

@@ -7,7 +7,7 @@ import { NaturalCommandRouterService } from '../../../src/domain/surface/experie
 import { ReasoningSummaryService } from '../../../src/domain/surface/experience/ReasoningSummaryService.js';
 import { ResponseProfilePreferenceService } from '../../../src/domain/surface/experience/ResponseProfilePreferenceService.js';
 import { TrustLensService } from '../../../src/domain/surface/experience/TrustLensService.js';
-import { ZavorthSelfHealingReceiptService } from '../../../src/services/ZavorthSelfHealingReceiptService.js';
+import { ZavorthSelfHealingReceiptService } from '../../../src/application/services/ZavorthSelfHealingReceiptService.js';
 import os from 'os';
 import path from 'path';
 import type {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import fs from 'node:fs';
-import { ZavorthAgentReviewService, type ZavorthAgentReviewTarget } from '../src/services/ZavorthAgentReviewService.js';
+import { ZavorthAgentReviewService, type ZavorthAgentReviewTarget } from '../src/domain/execution/application/ZavorthAgentReviewService.js';
 import type { GovernedReviewMode } from '../src/runtime/review/index.js';
 
 type CliOptions = {

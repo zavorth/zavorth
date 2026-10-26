@@ -20,7 +20,7 @@ import {
   appendMandateRevocationReceiptToLedger,
   buildSignedMandateRevocationReceipt,
 } from '../../domain/governance/infrastructure/attestation/MandateRevocationReceiptService.js';
-import { WorkspaceTaskMandateService } from '../../services/WorkspaceTaskMandateService.js';
+import { WorkspaceTaskMandateService } from '../../domain/execution/application/WorkspaceTaskMandateService.js';
 
 export interface MandateCliIO {
   ask(question: string): Promise<string>;

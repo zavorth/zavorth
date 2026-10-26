@@ -1,4 +1,4 @@
-import { ZavorthGuidedMissionsService } from '../src/services/ZavorthGuidedMissionsService.js';
+import { ZavorthGuidedMissionsService } from '../src/domain/execution/application/ZavorthGuidedMissionsService.js';
 
 const args = process.argv.slice(2);
 

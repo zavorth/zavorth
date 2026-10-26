@@ -1,4 +1,4 @@
-import { SurfaceOperationalIntentService } from '../../src/services/SurfaceOperationalIntentService';
+import { SurfaceOperationalIntentService } from '../../src/domain/surface/application/SurfaceOperationalIntentService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

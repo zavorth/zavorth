@@ -2,7 +2,7 @@
 
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { PublishHistoryService } from '../src/services/PublishHistoryService.js';
+import { PublishHistoryService } from '../src/application/services/PublishHistoryService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

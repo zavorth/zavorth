@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { MemoryRecallScorer } from '../../../../../src/domain/memory/application/scoring/MemoryRecallScorer.js';
 import { MemoryTrustLedger } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryTrustLedger.js';
-import { ZavorthMemoryPlaneService } from '../../../../../src/services/ZavorthMemoryPlaneService.js';
+import { ZavorthMemoryPlaneService } from '../../../../../src/domain/memory/application/ZavorthMemoryPlaneService.js';
 import type { MemoryCandidate } from '../../../../../src/contracts/memory/MemoryRecallScorerContract.js';
 
 describe('Memory Recall Calibration & Feature Flag', () => {

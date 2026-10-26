@@ -3,7 +3,7 @@ import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepo
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type ModelSelectionModule = typeof import('./ModelSelectionService.js');
-type AgentWorkspaceConfigModule = typeof import('../../../../services/AgentWorkspaceConfigService.js');
+type AgentWorkspaceConfigModule = typeof import('../../../execution/application/AgentWorkspaceConfigService.js');
 type SecurityAuditModule = typeof import('../../../../domain/security/application/services/SecurityAuditLogger.js');
 
 /**
@@ -29,7 +29,7 @@ function loadModelSelectionService(): ModelSelectionModule['ModelSelectionServic
 }
 
 function loadAgentWorkspaceConfigService(): AgentWorkspaceConfigModule['AgentWorkspaceConfigService'] {
-  return loadServicesModule<AgentWorkspaceConfigModule>('../../../../services/AgentWorkspaceConfigService.js')
+  return loadServicesModule<AgentWorkspaceConfigModule>('../../../execution/application/AgentWorkspaceConfigService.js')
     .AgentWorkspaceConfigService;
 }
 

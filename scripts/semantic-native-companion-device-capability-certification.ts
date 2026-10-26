@@ -1,4 +1,4 @@
-import { ZavorthSemanticNativeCompanionDeviceCapabilityCertificationService } from '../src/services/ZavorthSemanticNativeCompanionDeviceCapabilityCertificationService.js';
+import { ZavorthSemanticNativeCompanionDeviceCapabilityCertificationService } from '../src/domain/channels/application/ZavorthSemanticNativeCompanionDeviceCapabilityCertificationService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

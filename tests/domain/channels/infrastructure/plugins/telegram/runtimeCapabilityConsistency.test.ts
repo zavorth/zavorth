@@ -10,7 +10,7 @@ import { ZavorthChannelCapabilityAwarenessService } from '../../../../../../src/
 import { ServiceTokens } from '../../../../../../src/bootstrap/ServiceTokens.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { CapabilityManifest } from '../../../../../../src/services/CapabilityLifecycleService.js';
+import type { CapabilityManifest } from '../../../../../../src/domain/ecosystem/application/CapabilityLifecycleService.js';
 
 const WIRING_KEYS = ['telegram', 'discord', 'whatsapp', 'instagram', 'slack', 'signal', 'imessage', 'teams', 'email'];
 

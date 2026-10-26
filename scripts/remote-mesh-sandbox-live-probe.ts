@@ -5,7 +5,7 @@ import type { RemoteMeshSandboxLiveProbeSnapshot } from '../src/contracts/sandbo
 import {
   MockRemoteMeshLiveProbeTransport,
   RemoteMeshSandboxLiveProbeExecutorService,
-} from '../src/services/RemoteMeshSandboxLiveProbeExecutorService.js';
+} from '../src/domain/execution/application/RemoteMeshSandboxLiveProbeExecutorService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

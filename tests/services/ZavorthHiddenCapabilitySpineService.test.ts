@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { ZavorthHiddenCapabilitySpineService } from '../../src/services/ZavorthHiddenCapabilitySpineService';
+import { ZavorthHiddenCapabilitySpineService } from '../../src/domain/ecosystem/application/ZavorthHiddenCapabilitySpineService.js';
 
 function makeRoot(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-hidden-spine-'));

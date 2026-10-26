@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthExternalAgentMigrationPackService } from '../src/services/ZavorthExternalAgentMigrationPackService.js';
+import { ZavorthExternalAgentMigrationPackService } from '../src/domain/execution/application/ZavorthExternalAgentMigrationPackService.js';
 import type { ZavorthExternalAgentMigrationPreset } from '../src/contracts/external/ZavorthExternalAgentMigrationPackContract.ts.js';
 
 type CliOptions = {

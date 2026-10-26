@@ -1,6 +1,6 @@
 
 export async function runProjectConstitutionCommand(rawArgs: string[]): Promise<number> {
-  const { ProjectConstitutionImportService } = await import('../../../services/ProjectConstitutionImportService.js');
+  const { ProjectConstitutionImportService } = await import('../../../application/services/ProjectConstitutionImportService.js');
   const service = new ProjectConstitutionImportService();
   const asJson = rawArgs.includes('--json');
   const workspaceRoot = readFlexibleStringFlag(rawArgs, 'workspace') || readFlexibleStringFlag(rawArgs, 'workspaceRoot') || process.cwd();

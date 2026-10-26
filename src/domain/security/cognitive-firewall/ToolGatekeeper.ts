@@ -11,7 +11,7 @@
 
 import type { IntentCategory } from './IntentClassifier.js';
 import type { ToolDefinition, CompactToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { PluginStateService } from '../../../services/PluginStateService.js';
+import { PluginStateService } from '../../ecosystem/application/PluginStateService.js';
 import { toCompactBatch } from './LazyToolDefinition.js';
 import { ToolClusterRegistry } from './ToolClusterRegistry.js';
 import { ToolUsageTracker } from './ToolUsageTracker.js';

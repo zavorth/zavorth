@@ -2,8 +2,8 @@
  * Integration tests — Tiered Autonomy inside NativeLearningLoop.
  * Validates that candidates are classified and promoted/skipped based on tier.
  */
-import { ZavorthNativeLearningLoopService } from '../../src/services/ZavorthNativeLearningLoopService';
-import { TieredAutonomyClassifier } from '../../src/services/TieredAutonomyService';
+import { ZavorthNativeLearningLoopService } from '../../src/domain/execution/application/ZavorthNativeLearningLoopService.js';
+import { TieredAutonomyClassifier } from '../../src/domain/governance/application/TieredAutonomyService.js';
 
 // ── Stub services that return minimal valid snapshots ──────────
 

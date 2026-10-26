@@ -1,6 +1,6 @@
-import { SharedSurfaceCommandService } from '../../../src/services/SharedSurfaceCommandService';
-import { DiscordSurfacePolicyService } from '../../../src/services/DiscordSurfacePolicyService';
-import { ZavorthSmartCommandSurfaceService } from '../../../src/services/ZavorthSmartCommandSurfaceService';
+import { SharedSurfaceCommandService } from '../../../src/domain/workspace/application/SharedSurfaceCommandService.js';
+import { DiscordSurfacePolicyService } from '../../../src/domain/channels/application/DiscordSurfacePolicyService.js';
+import { ZavorthSmartCommandSurfaceService } from '../../../src/domain/surface/application/ZavorthSmartCommandSurfaceService.js';
 import { config } from '../../../src/config/index';
 
 type AnyAsPartial = {

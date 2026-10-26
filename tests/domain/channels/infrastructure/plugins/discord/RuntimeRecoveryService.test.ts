@@ -1,4 +1,4 @@
-import { RuntimeRecoveryService } from '../../../../../../src/services/RuntimeRecoveryService';
+import { RuntimeRecoveryService } from '../../../../../../src/domain/infrastructure/application/RuntimeRecoveryService.js';
 import { DiscordGatewayRepairFlowService } from '../../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordGatewayRepairFlowService.js';
 
 type AnyAsPartial = {

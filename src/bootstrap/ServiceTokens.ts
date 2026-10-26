@@ -1,5 +1,5 @@
 import type { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
-import type { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
+import type { ToolHookPipelineService } from '../domain/workspace/application/ToolHookPipelineService.js';
 import type { TelemetryRuntimeService } from '../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import type { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
 import type { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
@@ -7,29 +7,29 @@ import type { SurfaceAffordancePortRegistry } from '../domain/surface/applicatio
 import type { ChannelCapabilityEvidenceStore } from '../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore';
 import type { RuntimeCapabilityStateTracker } from '../domain/governance/infrastructure/lifecycle/RuntimeCapabilityStateTracker.js';
 import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
-import type { OperatorModeService } from '../services/OperatorModeService.js';
-import type { HostIdentityService } from '../services/HostIdentityService.js';
+import type { OperatorModeService } from '../application/services/OperatorModeService.js';
+import type { HostIdentityService } from '../application/services/HostIdentityService.js';
 import type { OutputStageService } from '../domain/surface/application/OutputStageService.js';
-import type { ZavorthControlService } from '../services/ZavorthControlService.js';
+import type { ZavorthControlService } from '../application/services/ZavorthControlService.js';
 import type { ZavorthChannelActionService } from '../domain/channels/application/services/ZavorthChannelActionService.js';
 import type { OperationsReportService } from '../domain/surface/application/OperationsReportService.js';
-import type { WorkflowRunService } from '../services/WorkflowRunService.js';
+import type { WorkflowRunService } from '../domain/execution/application/WorkflowRunService.js';
 import type { ProductObservabilityService } from '../domain/observability/application/ProductObservabilityService.js';
 import type { AuditLogger } from '../domain/observability/monitoring/AuditLogger.js';
 import type { SecurityLockService } from '../domain/governance/application/services/SecurityLockService.js';
-import type { WslControlService } from '../services/WslControlService.js';
+import type { WslControlService } from '../application/services/WslControlService.js';
 import type { SurfaceDecisionSpine } from '../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import type { SurfaceTaskDispatchService } from '../domain/execution/orchestrator/SurfaceTaskDispatchService.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
 import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
-import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
+import type { McpCapabilityControlPlaneService } from '../domain/ecosystem/application/McpCapabilityControlPlaneService.js';
 import type { LegacyUnifiedGatewayAdapter } from '../domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
-import type { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
+import type { DiscordSurfacePolicyService } from '../domain/channels/application/DiscordSurfacePolicyService.js';
 import type { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import type { GatewaySessionStoreService } from '../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 import type { GatewaySessionService } from '../domain/surface/infrastructure/session/GatewaySessionService.js';
@@ -39,12 +39,12 @@ import type { ZavorthSessionToolsService } from '../domain/surface/infrastructur
 import type { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import type { GatewayChannelRouterService } from '../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
 import type { MemoryService } from '../domain/memory/infrastructure/persistence/MemoryService.js';
-import type { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneService.js';
-import type { ZavorthMemoryPlaneService } from '../services/ZavorthMemoryPlaneService.js';
-import type { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService.js';
-import type { ZavorthGatewayService } from '../services/ZavorthGatewayService.js';
+import type { ZavorthSessionPlaneService } from '../domain/sessions/application/ZavorthSessionPlaneService.js';
+import type { ZavorthMemoryPlaneService } from '../domain/memory/application/ZavorthMemoryPlaneService.js';
+import type { ZavorthToolSurfaceService } from '../domain/surface/application/ZavorthToolSurfaceService.js';
+import type { ZavorthGatewayService } from '../domain/gateway/application/ZavorthGatewayService.js';
 import type { SelfModificationCommandService } from '../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
-import type { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
+import type { SharedSurfaceCommandService } from '../domain/workspace/application/SharedSurfaceCommandService.js';
 import type { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
 import type { ActorSqliteStore } from '../infrastructure/actors/ActorSqliteStore.js';
 import type { ActorRegistryService } from '../application/actors/ActorRegistryService.js';
@@ -71,7 +71,7 @@ import type { GenerativeUIReliabilityService } from '../domain/surface/applicati
 import type { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
 import type { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
 import type { AgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
-import type { ZavorthRuntimeStateBusService } from '../services/ZavorthRuntimeStateBusService.js';
+import type { ZavorthRuntimeStateBusService } from '../domain/infrastructure/application/ZavorthRuntimeStateBusService.js';
 
 export interface ServiceToken<_T> {
   readonly id: symbol;
@@ -393,7 +393,7 @@ export const ServiceTokens = {
   ExternalAgentGateway: {
     id: Symbol.for('zavorth.ExternalAgentGateway'),
     description: 'ZavorthExternalAgentGatewayService',
-  } as ServiceToken<import('../services/ZavorthExternalAgentGatewayService.js').ZavorthExternalAgentGatewayService>,
+  } as ServiceToken<import('../domain/execution/application/ZavorthExternalAgentGatewayService.js').ZavorthExternalAgentGatewayService>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();

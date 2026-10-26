@@ -1,17 +1,17 @@
 import {
   buildSessionRecallCite,
   formatHitsWithCites,
-} from '../../src/services/SessionContinuumService.js';
-import type { ZavorthSessionRecallHit } from '../../src/services/ZavorthSessionRecallService.js';
+} from '../../src/domain/sessions/application/SessionContinuumService.js';
+import type { ZavorthSessionRecallHit } from '../../src/domain/sessions/application/ZavorthSessionRecallService.js';
 import {
   mapPreferenceContestDecision,
   resolvePreferenceLifecycleStatus,
-} from '../../src/services/ZavorthAutonomousLearningWriteService.js';
-import { formatPreferenceHelp } from '../../src/services/ZavorthLearningRuntimeHubService.js';
+} from '../../src/domain/governance/application/ZavorthAutonomousLearningWriteService.js';
+import { formatPreferenceHelp } from '../../src/domain/infrastructure/application/ZavorthLearningRuntimeHubService.js';
 import { formatRecallHelp } from '../../src/presentation/cli/RecallCli.js';
 import { PUBLIC_COMMANDS } from '../../src/presentation/cli/ZavorthCliCommonInfrastructure.js';
 
-jest.mock('../../src/services/SessionContinuumService.js', () => ({
+jest.mock('../../src/domain/sessions/application/SessionContinuumService.js', () => ({
   buildSessionRecallCite(input: { sessionId: string; messageId: string | null }, index?: number) {
     if (input.messageId) {
       return `session:${input.sessionId}#msg:${input.messageId}`;
@@ -28,7 +28,7 @@ jest.mock('../../src/services/SessionContinuumService.js', () => ({
   },
 }));
 
-jest.mock('../../src/services/ZavorthAutonomousLearningWriteService.js', () => ({
+jest.mock('../../src/domain/governance/application/ZavorthAutonomousLearningWriteService.js', () => ({
   mapPreferenceContestDecision(input: { found: boolean; reason: string }) {
     if (!input.found) {
       return { ok: false, code: 'not_found', excludedFromInject: false };
@@ -46,7 +46,7 @@ jest.mock('../../src/services/ZavorthAutonomousLearningWriteService.js', () => (
   },
 }));
 
-jest.mock('../../src/services/ZavorthLearningRuntimeHubService.js', () => ({
+jest.mock('../../src/domain/infrastructure/application/ZavorthLearningRuntimeHubService.js', () => ({
   formatPreferenceHelp() {
     return 'zavorth preference list\ncontest\nforget\nactive | contested | forgotten\n--yes';
   },

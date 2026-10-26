@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthSandboxLifecycleManager } from '../src/services/ZavorthSandboxLifecycleManager.js';
+import { ZavorthSandboxLifecycleManager } from '../src/domain/infrastructure/application/ZavorthSandboxLifecycleManager.js';
 
 type Args = {
   json: boolean;

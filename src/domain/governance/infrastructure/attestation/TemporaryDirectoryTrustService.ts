@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
-import { WorkspaceTaskMandateService } from '../../../../services/WorkspaceTaskMandateService.js';
+import { WorkspaceTaskMandateService } from '../../../execution/application/WorkspaceTaskMandateService.js';
 import { logger } from '../../../../logger.js';
 
 export interface TemporaryDirectoryTrust {

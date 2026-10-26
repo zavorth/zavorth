@@ -1,4 +1,4 @@
-import type { SpeechVoiceLivePlaneService } from '../../../../../services/SpeechVoiceLivePlaneService.js';
+import type { SpeechVoiceLivePlaneService } from '../../../../channels/application/SpeechVoiceLivePlaneService.js';
 import {
   VoiceRealtimeDuplexSessionService,
   type VoiceDuplexSessionSnapshot,

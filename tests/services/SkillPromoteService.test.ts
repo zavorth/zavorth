@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ExperienceSkillLearningLoopService } from '../../src/services/ExperienceSkillLearningLoopService.js';
-import { SkillPromoteService, inferModuleKindFromTools } from '../../src/services/SkillPromoteService.js';
-import { SkillSearchIndexService } from '../../src/services/SkillSearchIndexService.js';
+import { ExperienceSkillLearningLoopService } from '../../src/domain/execution/application/ExperienceSkillLearningLoopService.js';
+import { SkillPromoteService, inferModuleKindFromTools } from '../../src/domain/ecosystem/application/SkillPromoteService.js';
+import { SkillSearchIndexService } from '../../src/domain/ecosystem/application/SkillSearchIndexService.js';
 
 describe('SkillPromoteService', () => {
   let root: string;

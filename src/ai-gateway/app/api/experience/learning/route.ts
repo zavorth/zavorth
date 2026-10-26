@@ -1,5 +1,5 @@
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { ZavorthLearningPlaneService } from "../../../../../services/ZavorthLearningPlaneService";
+import { ZavorthLearningPlaneService } from "../../../../../application/services/ZavorthLearningPlaneService.js";
 import { getExperienceCoreService, readExperienceQuery } from "../experienceRouteSupport";
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 

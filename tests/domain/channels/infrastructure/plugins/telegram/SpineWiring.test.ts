@@ -5,7 +5,7 @@ import type {
 } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController';
 import { config } from '../../../../../../src/config/index';
 import { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService';
-import { HostIdentityService } from '../../../../../../src/services/HostIdentityService';
+import { HostIdentityService } from '../../../../../../src/application/services/HostIdentityService.js';
 import type { Task, TaskStatus } from '../../../../../../src/contracts/core/TaskContract';
 import type { TaskManager } from '../../../../../../src/domain/execution/orchestrator/TaskManager';
 import { ApprovalCoordinator } from '../../../../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator';

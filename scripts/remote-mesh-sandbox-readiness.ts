@@ -10,7 +10,7 @@ import type {
   RemoteMeshSandboxReadinessInput,
   RemoteMeshSandboxReadinessSnapshot,
 } from '../src/contracts/sandbox/RemoteMeshSandboxReadinessContract.ts.js';
-import { RemoteMeshSandboxReadinessService } from '../src/services/RemoteMeshSandboxReadinessService.js';
+import { RemoteMeshSandboxReadinessService } from '../src/domain/security/application/RemoteMeshSandboxReadinessService.js';
 
 type CommandResult = {
   command: string;

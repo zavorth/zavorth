@@ -2,7 +2,7 @@
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
-import { DashboardService } from '../../src/services/DashboardService.js';
+import { DashboardService } from '../../src/domain/surface/application/DashboardService.js';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.

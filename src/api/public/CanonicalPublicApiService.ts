@@ -67,16 +67,16 @@ import { ZavorthChannelActionService } from '../../domain/channels/application/s
 import { PermissionService, formatPostApprovalEffectReply } from '../../../src/domain/security/application/services/PermissionService.js';
 import { ZavorthProviderReadinessMatrixService } from '../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
-import { ZavorthProductizationProtectedRuntimeService } from '../../services/ZavorthProductizationProtectedRuntimeService.js';
-import { ZavorthVisualReceiptUxService } from '../../services/ZavorthVisualReceiptUxService.js';
+import { ZavorthProductizationProtectedRuntimeService } from '../../domain/infrastructure/application/ZavorthProductizationProtectedRuntimeService.js';
+import { ZavorthVisualReceiptUxService } from '../../application/services/ZavorthVisualReceiptUxService.js';
 import { ZavorthApprovalActionCardsUxService } from '../../domain/security/application/ZavorthApprovalActionCardsUxService.js';
 import { ZavorthApprovalReceiptTrustUxService } from '../../domain/governance/infrastructure/attestation/ZavorthApprovalReceiptTrustUxService.js';
-import { ZavorthSubagentSkillLiveCompletionService } from '../../services/ZavorthSubagentSkillLiveCompletionService.js';
-import { PublicRuntimeEventService } from '../../services/PublicRuntimeEventService.js';
+import { ZavorthSubagentSkillLiveCompletionService } from '../../domain/execution/application/ZavorthSubagentSkillLiveCompletionService.js';
+import { PublicRuntimeEventService } from '../../domain/infrastructure/application/PublicRuntimeEventService.js';
 import type { PublicRuntimeEvent } from '../../contracts/public/events/sse.js';
 import { RuntimeMetricsRegistryService } from '../../domain/observability/application/RuntimeMetricsRegistryService.js';
-import { MnemosMemoryLifecycleService } from '../../services/MnemosMemoryLifecycleService.js';
-import { PersonalizationConfigSchemaService } from '../../services/PersonalizationConfigSchemaService.js';
+import { MnemosMemoryLifecycleService } from '../../domain/memory/application/MnemosMemoryLifecycleService.js';
+import { PersonalizationConfigSchemaService } from '../../domain/infrastructure/application/PersonalizationConfigSchemaService.js';
 
 export class CanonicalPublicApiService {
   private readonly version: string;

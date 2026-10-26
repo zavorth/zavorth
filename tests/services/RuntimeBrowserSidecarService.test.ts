@@ -1,4 +1,4 @@
-import { RuntimeBrowserSidecarService } from '../../src/services/RuntimeBrowserSidecarService';
+import { RuntimeBrowserSidecarService } from '../../src/domain/channels/application/RuntimeBrowserSidecarService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

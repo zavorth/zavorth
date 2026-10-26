@@ -6,7 +6,7 @@ import type {
 } from '../../../../contracts/core/IntegrationHubContract.js';
 import { config } from '../../../../shared/config/index.js';
 
-import type { IntegrationInstallerService } from '../../../../services/IntegrationInstallerService.js';
+import type { IntegrationInstallerService } from '../../application/IntegrationInstallerService.js';
 
 type IntegrationActionRuntimeBindingRuntime = {
   installerService: Pick<IntegrationInstallerService, 'getInstalled' | 'getStoredSecretValue'>;

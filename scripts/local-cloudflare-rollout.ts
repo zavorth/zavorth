@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { LocalCloudflareRolloutService } from '../src/services/LocalCloudflareRolloutService.js';
+import { LocalCloudflareRolloutService } from '../src/application/services/LocalCloudflareRolloutService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

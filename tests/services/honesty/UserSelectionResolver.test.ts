@@ -6,7 +6,7 @@ import {
   resolveUserChannelSelection,
   writeChannelPreference,
   requireConfiguredProviderName,
-} from '../../../src/services/UserSelectionResolver.js';
+} from '../../../src/domain/ecosystem/application/UserSelectionResolver.js';
 
 describe('UserSelectionResolver', () => {
   const prev = { ...process.env };

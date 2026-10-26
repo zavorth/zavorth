@@ -9,11 +9,11 @@ import { PermissionService } from '../../../../../../../src/domain/security/appl
 import { TelegramPermissionCommandService } from './TelegramPermissionCommandService.js';
 
 import type { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
-import { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
+import { HostIdentityService } from '../../../../../../application/services/HostIdentityService.js';
 import { TelemetryRuntimeService } from '../../../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import { TaskSecurityPostureService } from '../../../../../execution/application/TaskSecurityPostureService.js';
-import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
+import type { WorkflowRunService } from '../../../../../execution/application/WorkflowRunService.js';
 import { TelegramZavorthBridgeController } from './TelegramZavorthBridgeController.js';
 import {
   TelegramPermissionDecisionService,

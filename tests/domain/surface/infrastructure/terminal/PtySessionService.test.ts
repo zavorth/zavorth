@@ -1,5 +1,5 @@
 import { PtySessionService } from '../../../../../src/domain/surface/infrastructure/terminal/PtySessionService';
-import { HostPowerModeService } from '../../../../../src/services/HostPowerModeService';
+import { HostPowerModeService } from '../../../../../src/application/services/HostPowerModeService.js';
 import * as nodePty from 'node-pty';
 
 type AnyAsPartial = {

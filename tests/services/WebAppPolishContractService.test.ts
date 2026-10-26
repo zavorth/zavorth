@@ -1,4 +1,4 @@
-import { WebAppPolishContractService } from '../../src/services/WebAppPolishContractService';
+import { WebAppPolishContractService } from '../../src/domain/surface/application/WebAppPolishContractService.js';
 import { buildRuntimeShellHtml } from '../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml';
 import { buildRuntimeShellScript } from '../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellScript';
 import { buildRuntimeShellStyles } from '../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellStyles';

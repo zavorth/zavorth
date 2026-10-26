@@ -1,4 +1,4 @@
-import { ZavorthOperationalOverviewService } from '../../src/services/ZavorthOperationalOverviewService.js';
+import { ZavorthOperationalOverviewService } from '../../src/application/services/ZavorthOperationalOverviewService.js';
 
 describe('ZavorthOperationalOverviewService', () => {
   it('aggregates distributed runtime, stability and replay into one overview', async () => {

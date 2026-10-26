@@ -1,6 +1,6 @@
 import { RuntimeInstallJourneyService } from '../../src/domain/channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
 import type { RuntimeBootstrapRepairReport } from '../../src/domain/infrastructure/application/RuntimeBootstrapRepairService.js';
-import type { RuntimeStartupResult } from '../../src/services/RuntimeStartupService';
+import type { RuntimeStartupResult } from '../../src/domain/infrastructure/application/RuntimeStartupService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

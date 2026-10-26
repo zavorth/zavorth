@@ -1,7 +1,7 @@
 import os from 'os';
 import { logger } from '../logger.js';
-import { RuntimeArtifactMaintenanceService } from '../services/RuntimeArtifactMaintenanceService.js';
-import { RuntimeLogMaintenanceService } from '../services/RuntimeLogMaintenanceService.js';
+import { RuntimeArtifactMaintenanceService } from '../domain/workspace/application/RuntimeArtifactMaintenanceService.js';
+import { RuntimeLogMaintenanceService } from '../domain/infrastructure/application/RuntimeLogMaintenanceService.js';
 import type { BootstrapSupervisor } from './bootstrapTypes.js';export function printBootstrapBanner(): void {
   logger.info('===========================================');
   logger.info('  Zavorth v2.0 - Overhaul Arquitetural');

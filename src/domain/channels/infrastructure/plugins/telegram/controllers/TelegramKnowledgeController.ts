@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
 import { MemoryService } from '../../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
-import { SnippetService } from '../../../../../../services/SnippetService.js';
+import { SnippetService } from '../../../../../../application/services/SnippetService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 
 export class TelegramKnowledgeController {

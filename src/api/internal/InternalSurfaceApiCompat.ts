@@ -1,6 +1,6 @@
 import type { IMessageContext } from '../../contracts/core/IMessageBroker.js';
 import type { CommandRequest, CommandResult } from '../../contracts/core/InternalBoundaryContract.js';
-import type { SharedSurfaceCommandService } from '../../services/SharedSurfaceCommandService.js';
+import type { SharedSurfaceCommandService } from '../../domain/workspace/application/SharedSurfaceCommandService.js';
 import type { ParsedCommand } from '../../domain/channels/application/commands/ChannelCommandParser';
 import { InternalSurfaceApiService } from './InternalSurfaceApiService.js';
 

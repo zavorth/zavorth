@@ -6,7 +6,7 @@ import type {
   PlatformKey,
   PlatformReadiness,
 } from '../../../../contracts/core/PlatformContract.js';
-import { PlatformCapabilityService } from '../../../../services/PlatformCapabilityService.js';
+import { PlatformCapabilityService } from '../../../ecosystem/application/PlatformCapabilityService.js';
 
 import { EnvFileService, type EnvFileEntry, type EnvFileWriteReport } from '../../../workspace/application/EnvFileService.js';
 import { ChannelScaffoldStrategyRegistry } from './ChannelScaffoldStrategyRegistry.js';

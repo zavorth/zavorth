@@ -24,7 +24,7 @@ import { registerSelfmodPostApprovalEffects } from '../../src/bootstrap/surfaceR
 import { buildSelfmodApprovalCardSpec } from '../../src/domain/governance/infrastructure/self-modification/SelfmodApprovalCardSpec.js';
 import { ApprovalCardEngine } from '../../src/domain/surface/application/approval-card/index.js';
 import { SelfModificationPathPolicyService } from '../../src/domain/governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
-import { SafeModificationService } from '../../src/services/SafeModificationService.js';
+import { SafeModificationService } from '../../src/application/services/SafeModificationService.js';
 import type {
   PermissionRequest,
   PermissionStatus,

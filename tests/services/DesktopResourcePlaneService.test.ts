@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { DesktopResourcePlaneService } from '../../src/services/DesktopResourcePlaneService.js';
+import { DesktopResourcePlaneService } from '../../src/domain/platform-ecosystem/application/DesktopResourcePlaneService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

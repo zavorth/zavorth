@@ -1,4 +1,4 @@
-import { CapabilityAutopilotProviderExpansionService } from '../../src/services/CapabilityAutopilotProviderExpansionService';
+import { CapabilityAutopilotProviderExpansionService } from '../../src/domain/providers/application/CapabilityAutopilotProviderExpansionService.js';
 
 const FIXED_NOW = new Date('2026-04-26T00:00:00.000Z');
 

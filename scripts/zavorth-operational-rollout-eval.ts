@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthOperationalRolloutEvalService } from '../src/services/ZavorthOperationalRolloutEvalService.js';
+import { ZavorthOperationalRolloutEvalService } from '../src/domain/governance/application/ZavorthOperationalRolloutEvalService.js';
 import type {
   ZavorthOperationalRolloutEvalInput,
   ZavorthOperationalRolloutScenarioInput,

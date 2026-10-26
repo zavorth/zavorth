@@ -3,11 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { GoalPlaneService } from '../../src/domain/execution/application/services/GoalPlaneService.js';
-import { TaskBoardPlaneService } from '../../src/services/TaskBoardPlaneService.js';
+import { TaskBoardPlaneService } from '../../src/domain/execution/application/TaskBoardPlaneService.js';
 import { TaskPlaneService } from '../../src/domain/execution/application/services/TaskPlaneService.js';
-import { ZavorthBackgroundTaskService } from '../../src/services/ZavorthBackgroundTaskService.js';
-import { ZavorthSessionRecallService } from '../../src/services/ZavorthSessionRecallService.js';
-import { ZavorthXaiRuntimeService } from '../../src/services/ZavorthXaiRuntimeService.js';
+import { ZavorthBackgroundTaskService } from '../../src/domain/execution/application/ZavorthBackgroundTaskService.js';
+import { ZavorthSessionRecallService } from '../../src/domain/sessions/application/ZavorthSessionRecallService.js';
+import { ZavorthXaiRuntimeService } from '../../src/domain/infrastructure/application/ZavorthXaiRuntimeService.js';
 
 describe('Zavorth daily operations planes', () => {
   let root: string;

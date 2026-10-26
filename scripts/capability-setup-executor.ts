@@ -1,4 +1,4 @@
-import { ZavorthCapabilitySetupExecutorApiService } from '../src/services/ZavorthCapabilitySetupExecutorApiService.js';
+import { ZavorthCapabilitySetupExecutorApiService } from '../src/domain/execution/application/ZavorthCapabilitySetupExecutorApiService.js';
 
 const args = process.argv.slice(2);
 const api = new ZavorthCapabilitySetupExecutorApiService();

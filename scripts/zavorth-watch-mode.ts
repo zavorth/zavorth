@@ -1,6 +1,6 @@
-import { ZavorthWatchModeControlPlaneService } from '../src/services/ZavorthWatchModeControlPlaneService.js';
-import { ComputerUseWatchModePolicyFileService } from '../src/services/ComputerUseWatchModePolicyFileService.js';
-import { ComputerUseWatchModeService } from '../src/services/ComputerUseWatchModeService.js';
+import { ZavorthWatchModeControlPlaneService } from '../src/application/services/ZavorthWatchModeControlPlaneService.js';
+import { ComputerUseWatchModePolicyFileService } from '../src/domain/workspace/application/ComputerUseWatchModePolicyFileService.js';
+import { ComputerUseWatchModeService } from '../src/application/services/ComputerUseWatchModeService.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const inline = argv.find((entry) => entry.startsWith(`${name}=`));

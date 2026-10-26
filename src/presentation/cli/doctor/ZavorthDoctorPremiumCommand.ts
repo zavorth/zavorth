@@ -15,7 +15,7 @@ import type {
   ZavorthDoctorPremiumStatus,
 } from './ZavorthDoctorPremiumTypes.js';
 
-import { ZavorthControlAccessService } from '../../../services/ZavorthControlAccessService.js';
+import { ZavorthControlAccessService } from '../../../application/services/ZavorthControlAccessService.js';
 
 export type RunZavorthDoctorPremiumInput = {
   projectRoot: string;

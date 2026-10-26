@@ -1,5 +1,5 @@
 import type { ZavorthCliFlags, ZavorthCliRuntime, CliExecutionResult, CliWriter } from './ZavorthCliContract.js';
-import { ZavorthConnectorExperienceService } from '../../services/ZavorthConnectorExperienceService.js';
+import { ZavorthConnectorExperienceService } from '../../application/services/ZavorthConnectorExperienceService.js';
 import { ZavorthProductDemoService } from '../../application/services/ZavorthProductDemoService.js';
 
 type RegistryCommandParams = {

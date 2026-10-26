@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginOsOnboardingService } from '../../src/services/PluginOsOnboardingService.js';
+import { PluginOsOnboardingService } from '../../src/domain/workspace/application/PluginOsOnboardingService.js';
 import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsOnboardingService', () => {

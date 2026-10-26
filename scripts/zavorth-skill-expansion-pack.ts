@@ -2,7 +2,7 @@
 
 import path from 'node:path';
 
-import { ZavorthSkillExpansionPackService } from '../src/services/ZavorthSkillExpansionPackService.js';
+import { ZavorthSkillExpansionPackService } from '../src/domain/ecosystem/application/ZavorthSkillExpansionPackService.js';
 
 type CliOptions = {
   sourceRoot: string | null;

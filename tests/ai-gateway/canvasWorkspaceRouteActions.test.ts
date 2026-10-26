@@ -1,6 +1,6 @@
 import { GET, POST } from '../../src/ai-gateway/app/api/web/canvas/workspace/route.js';
-import { getRuntimeEngineApiState } from '../../src/services/RuntimeEngineApiStateService.js';
-import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
+import { getRuntimeEngineApiState } from '../../src/domain/gateway/application/RuntimeEngineApiStateService.js';
+import { CanvasSessionService } from '../../src/domain/sessions/application/CanvasSessionService.js';
 import type { CanvasSessionSnapshot } from '../../src/contracts/runtime/ExecutionEngineContract.js';
 import { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';
 

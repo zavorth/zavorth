@@ -3,12 +3,12 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
 import { ZavorthOperationalStateDbService } from '../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
-import { ZavorthXaiRuntimeService } from '../../../services/ZavorthXaiRuntimeService.js';
+import { ZavorthXaiRuntimeService } from '../../../domain/infrastructure/application/ZavorthXaiRuntimeService.js';
 import { ZavorthActionGateway } from '../../../domain/execution/infrastructure/actions/ZavorthActionGateway.js';
 import {
   SessionContinuumService,
   resolveSessionContinuumStorePath,
-} from '../../../services/SessionContinuumService.js';
+} from '../../../domain/sessions/application/SessionContinuumService.js';
 import { ProspectiveIntentionStore } from '../../../domain/memory/infrastructure/persistence/ProspectiveIntentionStore.js';
 import {
   firstArg,
@@ -73,7 +73,7 @@ export async function runMnemos(root: string, args: string[]): Promise<{ exitCod
   const action = firstArg(args, 'recall');
   const gateway = new ZavorthActionGateway({ root });
   if (action === 'unify' || action === 'unified' || action === 'index-all') {
-    const { ZavorthMnemosUnifiedMemoryService } = await import('../../../services/ZavorthMnemosUnifiedMemoryService.js');
+    const { ZavorthMnemosUnifiedMemoryService } = await import('../../../domain/memory/application/ZavorthMnemosUnifiedMemoryService.js');
     const service = new ZavorthMnemosUnifiedMemoryService({ projectRoot: root });
     const snapshot = service.buildSnapshot({ apply: args.includes('--apply') || args.includes('--yes') });
     return render(args, 'Zavorth Mnemos unified memory', [
@@ -154,7 +154,7 @@ export async function runMnemos(root: string, args: string[]): Promise<{ exitCod
     return render(args, 'Zavorth Mnemos forget', result.lines, result);
   }
   if (action === 'correct' || action === 'promote') {
-    const { ZavorthNativeLearningLoopService } = await import('../../../services/ZavorthNativeLearningLoopService.js');
+    const { ZavorthNativeLearningLoopService } = await import('../../../domain/execution/application/ZavorthNativeLearningLoopService.js');
     const observation = readFlag(args, 'observation')
       || readFlag(args, 'text')
       || args.slice(1).filter((arg) => !arg.startsWith('--')).join(' ')

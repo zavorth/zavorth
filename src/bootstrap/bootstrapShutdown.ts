@@ -23,7 +23,7 @@ export function registerShutdownHandlers(
     foundation.logRepo.log('info', 'System', `Encerrando Zavorth V2${signal ? ` (${signal})` : ''}...`);
 
     try {
-      const { runPluginOsHook } = await import('../services/PluginOsHookPipelineAccess.js');
+      const { runPluginOsHook } = await import('../domain/ecosystem/application/PluginOsHookPipelineAccess.js');
       await runPluginOsHook({
         event: 'shutdown.before',
         context: { signal: signal || null, source: 'bootstrapShutdown' },
@@ -143,7 +143,7 @@ export function registerShutdownHandlers(
     const db = await Database.getInstance();
     db.close();
     try {
-      const { runPluginOsHook } = await import('../services/PluginOsHookPipelineAccess.js');
+      const { runPluginOsHook } = await import('../domain/ecosystem/application/PluginOsHookPipelineAccess.js');
       await runPluginOsHook({
         event: 'shutdown.after',
         context: { signal: signal || null, source: 'bootstrapShutdown' },

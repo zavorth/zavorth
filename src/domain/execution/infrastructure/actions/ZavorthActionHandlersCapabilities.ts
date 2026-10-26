@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { ZavorthCapabilityActionExposureService } from '../../../../services/ZavorthCapabilityActionExposureService.js';
-import { ZavorthCapabilityAtlasService } from '../../../../services/ZavorthCapabilityAtlasService.js';
-import { ZavorthDailyProductQuietAutonomyService } from '../../../../services/ZavorthDailyProductQuietAutonomyService.js';
+import { ZavorthCapabilityActionExposureService } from '../../../ecosystem/application/ZavorthCapabilityActionExposureService.js';
+import { ZavorthCapabilityAtlasService } from '../../../ecosystem/application/ZavorthCapabilityAtlasService.js';
+import { ZavorthDailyProductQuietAutonomyService } from '../../../governance/application/ZavorthDailyProductQuietAutonomyService.js';
 import { type ZavorthActionDefinition, type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 
 import { normalizeText, normalizePositiveNumber, stateDir, envFile, redactSecrets, result, resolveHome, stateDbForHome, readJsonFile } from './ZavorthActionHandlersCore.js';

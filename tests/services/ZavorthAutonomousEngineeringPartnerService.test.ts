@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthAutonomousEngineeringPartnerService } from '../../src/services/ZavorthAutonomousEngineeringPartnerService';
+import { ZavorthAutonomousEngineeringPartnerService } from '../../src/domain/governance/application/ZavorthAutonomousEngineeringPartnerService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

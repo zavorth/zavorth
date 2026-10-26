@@ -1,4 +1,4 @@
-import { ZavorthAdaptiveLearningOsService } from '../src/services/ZavorthAdaptiveLearningOsService.js';
+import { ZavorthAdaptiveLearningOsService } from '../src/application/services/ZavorthAdaptiveLearningOsService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

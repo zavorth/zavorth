@@ -1,4 +1,4 @@
-import { SharedSurfaceConsistencyService } from '../../src/services/SharedSurfaceConsistencyService';
+import { SharedSurfaceConsistencyService } from '../../src/domain/workspace/application/SharedSurfaceConsistencyService.js';
 
 describe('SharedSurfaceConsistencyService', () => {
   it('builds a consistency manifest for web, Telegram and Discord', () => {

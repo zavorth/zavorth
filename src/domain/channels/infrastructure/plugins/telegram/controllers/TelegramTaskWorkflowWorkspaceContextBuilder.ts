@@ -3,7 +3,7 @@ import { asRecordLike, readList, readString } from '../../../../../../utils/meta
 import type {
   WorkflowKind,
   WorkflowWorkspaceContext,
-} from '../../../../../../services/WorkflowRunService.js';
+} from '../../../../../execution/application/WorkflowRunService.js';
 
 interface RawWorkflowExecutorEntry {
   workflow?: unknown;

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { WebAppPolishContractService } from '../src/services/WebAppPolishContractService.js';
+import { WebAppPolishContractService } from '../src/domain/surface/application/WebAppPolishContractService.js';
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);

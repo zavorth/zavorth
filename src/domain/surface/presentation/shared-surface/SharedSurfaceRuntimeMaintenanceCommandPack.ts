@@ -1,6 +1,6 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
-import type { AutoRepairService } from '../../../../services/AutoRepairService.js';
-import type { SupervisedRuntimeService } from '../../../../services/SupervisedRuntimeService.js';
+import type { AutoRepairService } from '../../../governance/application/AutoRepairService.js';
+import type { SupervisedRuntimeService } from '../../../execution/application/SupervisedRuntimeService.js';
 import {
   buildRuntimeSurfaceResponse,
   mapBooleanReceiptStatus,

@@ -1,5 +1,5 @@
-import { WebAppConversationService } from '../../../src/services/WebAppConversationService';
-import { SurfaceOperationalIntentService } from '../../../src/services/SurfaceOperationalIntentService';
+import { WebAppConversationService } from '../../../src/domain/surface/application/WebAppConversationService.js';
+import { SurfaceOperationalIntentService } from '../../../src/domain/surface/application/SurfaceOperationalIntentService.js';
 import { ZavorthAgentGateway } from '../../../src/runtime/agent/index.js';
 import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
 

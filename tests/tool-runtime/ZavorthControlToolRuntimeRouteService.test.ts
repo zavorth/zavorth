@@ -2,7 +2,7 @@ import * as http from 'http';
 import { PassThrough } from 'stream';
 import { EdgeHardeningService } from '../../src/domain/governance/infrastructure/trust/infrastructure/EdgeHardeningService.ts.js';
 import { getDefaultEchoVoiceAssetStore } from '../../src/domain/surface/infrastructure/VoiceAssetStoreService.js';
-import { ZavorthControlEchoRouteService } from '../../src/services/ZavorthControlToolRuntimeRouteService.js';
+import { ZavorthControlEchoRouteService } from '../../src/domain/execution/application/ZavorthControlToolRuntimeRouteService.js';
 
 type WriteCall = {
   body: unknown;

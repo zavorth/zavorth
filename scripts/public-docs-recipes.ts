@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'fs';
 import path from 'path';
-import { PublicDocsRecipesService } from '../src/services/PublicDocsRecipesService.js';
+import { PublicDocsRecipesService } from '../src/domain/governance/application/PublicDocsRecipesService.js';
 import {
   PUBLIC_DOCS_NO_SECRETS_MATRIX,
   PUBLIC_DOCS_RECIPES,

@@ -1,23 +1,23 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
 import type { ZavorthPackagePublisher } from '../../../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
-import type { ZavorthPlatformActionService } from '../../../../services/ZavorthPlatformActionService.js';
-import type { ZavorthPlatformCatalogSyncService } from '../../../../services/ZavorthPlatformCatalogSyncService.js';
-import type { ZavorthPlatformRegistryService } from '../../../../services/ZavorthPlatformRegistryService.js';
-import type { SkillInstallPlanPresentationService } from '../../../../services/SkillInstallPlanPresentationService.js';
-import type { SkillLibraryPresentationService } from '../../../../services/SkillLibraryPresentationService.js';
-import type { SkillMcpSidecarService } from '../../../../services/SkillMcpSidecarService.js';
-import type { UniversalSkillBridgeActivationService } from '../../../../services/UniversalSkillBridgeActivationService.js';
+import type { ZavorthPlatformActionService } from '../../../platform-ecosystem/application/ZavorthPlatformActionService.js';
+import type { ZavorthPlatformCatalogSyncService } from '../../../ecosystem/application/ZavorthPlatformCatalogSyncService.js';
+import type { ZavorthPlatformRegistryService } from '../../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
+import type { SkillInstallPlanPresentationService } from '../../application/SkillInstallPlanPresentationService.js';
+import type { SkillLibraryPresentationService } from '../../application/SkillLibraryPresentationService.js';
+import type { SkillMcpSidecarService } from '../../../providers/application/SkillMcpSidecarService.js';
+import type { UniversalSkillBridgeActivationService } from '../../../ecosystem/application/UniversalSkillBridgeActivationService.js';
 import {
   ZavorthNaturalInvocationRouter,
   type ZavorthNaturalInvocationInput,
-} from '../../../../services/ZavorthNaturalInvocationRouter.js';
+} from '../../../gateway/application/ZavorthNaturalInvocationRouter.js';
 import {
   ZavorthSubagentInvocationGatewayService,
   type ZavorthSubagentInvocationGatewayInput,
-} from '../../../../services/ZavorthSubagentInvocationGatewayService.js';
-import { ZavorthAgentSurfaceUxService } from '../../../../services/ZavorthAgentSurfaceUxService.js';
-import { ZavorthBrowserVisionBridgeService } from '../../../../services/ZavorthBrowserVisionBridgeService.js';
+} from '../../../execution/application/ZavorthSubagentInvocationGatewayService.js';
+import { ZavorthAgentSurfaceUxService } from '../../../execution/application/ZavorthAgentSurfaceUxService.js';
+import { ZavorthBrowserVisionBridgeService } from '../../../channels/application/ZavorthBrowserVisionBridgeService.js';
 
 import type { ZavorthSubagentRuntimeCommandInput } from '../../../../domain/execution/agents/ZavorthSubagentRuntimeService.js';
 import {
@@ -26,11 +26,11 @@ import {
 } from '../../../../application/services/ZavorthVisionControlPlaneService.js';
 
 import type { ZavorthBrowserVisionInput } from '../../../../contracts/external/ZavorthBrowserVisionBridgeContract.js';
-import { ZavorthComputerControlPlaneService } from '../../../../services/ZavorthComputerControlPlaneService.js';
+import { ZavorthComputerControlPlaneService } from '../../../../application/services/ZavorthComputerControlPlaneService.js';
 import type { ZavorthComputerControlInput } from '../../../../contracts/external/ZavorthComputerControlPlaneContract.js';
-import { ZavorthAndroidAdbBridgeService } from '../../../../services/ZavorthAndroidAdbBridgeService.js';
+import { ZavorthAndroidAdbBridgeService } from '../../../platform-ecosystem/application/ZavorthAndroidAdbBridgeService.js';
 import type { ZavorthAndroidAdbInput } from '../../../../contracts/external/ZavorthAndroidAdbBridgeContract.js';
-import { ZavorthPerceptionInvocationRouter } from '../../../../services/ZavorthPerceptionInvocationRouter.js';
+import { ZavorthPerceptionInvocationRouter } from '../../../gateway/application/ZavorthPerceptionInvocationRouter.js';
 import { replyWithSharedSurfaceResponse } from '../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 
 type SharedSurfaceEcosystemCommandPackDeps = {

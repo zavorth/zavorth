@@ -1,4 +1,4 @@
-import { ZavorthMemoryLearningLoopService } from '../src/services/ZavorthMemoryLearningLoopService.js';
+import { ZavorthMemoryLearningLoopService } from '../src/domain/memory/application/ZavorthMemoryLearningLoopService.js';
 
 const json = process.argv.includes('--json');
 

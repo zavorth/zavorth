@@ -7,7 +7,7 @@ import type { WorkflowRunSnapshot } from '../../../../contracts/workflow/Workflo
 import { asRecordLike, readList, readRecord, readString } from '../../../../utils/metadataAccess.js';
 import { SurfaceIdentityService } from './context/SurfaceIdentityService.js';
 import type { ExecutionLifecycleLinkService } from './context/ExecutionLifecycleLinkService.js';
-import type { ToolRunRecord } from '../../../../services/ToolRunRecordService.js';
+import type { ToolRunRecord } from '../../../execution/application/ToolRunRecordService.js';
 import type {
   GatewaySessionListEntry,
   GatewaySessionListSnapshot,

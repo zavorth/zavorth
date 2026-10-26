@@ -11,7 +11,7 @@ import {
   createInstance,
   deleteInstance,
   getInstancePath,
-} from '../../src/services/ZavorthInstanceService.js';
+} from '../../src/application/services/ZavorthInstanceService.js';
 
 function makeTmpDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-instance-test-'));

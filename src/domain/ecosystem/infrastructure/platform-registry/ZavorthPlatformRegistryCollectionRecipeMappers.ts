@@ -1,12 +1,12 @@
 import type {
   ZavorthPlatformCatalogCollection,
   ZavorthPlatformCatalogRecipe,
-} from '../../../../services/ZavorthPlatformCatalogSourceService.js';
+} from '../../application/ZavorthPlatformCatalogSourceService.js';
 import type {
   ZavorthPlatformRegistryCollection,
   ZavorthPlatformRegistryEntry,
   ZavorthPlatformRegistryRecipe,
-} from '../../../../services/ZavorthPlatformRegistryService.js';
+} from '../../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
 import {
   buildPlatformCollectionActions,
   buildPlatformRecipeActions,

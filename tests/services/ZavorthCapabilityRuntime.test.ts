@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { ZavorthCapabilityRuntime } from '../../src/shared/runtime/capability/ZavorthCapabilityRuntime.js';
-import { ZavorthRuntimeSecureIntegrationService } from '../../src/services/ZavorthRuntimeSecureIntegrationService.js';
-import { ZavorthRuntimeStateBusService } from '../../src/services/ZavorthRuntimeStateBusService.js';
+import { ZavorthRuntimeSecureIntegrationService } from '../../src/domain/ecosystem/application/ZavorthRuntimeSecureIntegrationService.js';
+import { ZavorthRuntimeStateBusService } from '../../src/domain/infrastructure/application/ZavorthRuntimeStateBusService.js';
 
 class MemorySecureStorage {
   public readonly secrets = new Map<string, string>();

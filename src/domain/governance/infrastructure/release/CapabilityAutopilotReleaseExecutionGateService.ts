@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import type { CapabilityAutopilotPreflightCheck } from '../../../../services/CapabilityAutopilotPreflightEntrypointService.js';
+import type { CapabilityAutopilotPreflightCheck } from '../../../ecosystem/application/CapabilityAutopilotPreflightEntrypointService.js';
 import type { CapabilityAutopilotReleaseRolloutPlanSnapshot } from './CapabilityAutopilotReleaseRolloutPlanService.js';
 
 export type CapabilityAutopilotReleaseExecutionStatus =

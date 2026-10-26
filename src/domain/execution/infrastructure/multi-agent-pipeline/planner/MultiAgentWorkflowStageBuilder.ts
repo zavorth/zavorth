@@ -1,4 +1,4 @@
-import type { WorkflowKind, WorkflowWorkspaceContext } from '../../../../../services/WorkflowRunService.js';
+import type { WorkflowKind, WorkflowWorkspaceContext } from '../../../application/WorkflowRunService.js';
 import type {
   WorkflowStage,
 } from '../MultiAgentPipelineTypes.js';

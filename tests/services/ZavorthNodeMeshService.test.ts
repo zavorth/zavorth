@@ -1,10 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthNodeMeshService } from '../../src/services/ZavorthNodeMeshService.js';
-import { NodeInvokeService } from '../../src/services/NodeInvokeService.js';
-import { NodeInvocationStoreService } from '../../src/services/NodeInvocationStoreService.js';
-import { NodeRegistryService } from '../../src/services/NodeRegistryService.js';
+import { ZavorthNodeMeshService } from '../../src/application/services/ZavorthNodeMeshService.js';
+import { NodeInvokeService } from '../../src/application/services/NodeInvokeService.js';
+import { NodeInvocationStoreService } from '../../src/application/services/NodeInvocationStoreService.js';
+import { NodeRegistryService } from '../../src/application/services/NodeRegistryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

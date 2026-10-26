@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { DesktopResourcePlaneService } from '../src/services/DesktopResourcePlaneService.js';
+import { DesktopResourcePlaneService } from '../src/domain/platform-ecosystem/application/DesktopResourcePlaneService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

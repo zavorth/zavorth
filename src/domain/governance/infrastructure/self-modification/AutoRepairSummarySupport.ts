@@ -1,4 +1,4 @@
-import type { AutoRepairIncidentMemoryService } from '../../../../services/AutoRepairIncidentMemoryService.js';
+import type { AutoRepairIncidentMemoryService } from '../../../memory/application/AutoRepairIncidentMemoryService.js';
 import {
   collectAutoRepairSmokeValidationStats,
   describeAutoRepairValidationStatus,

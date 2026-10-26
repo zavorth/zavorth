@@ -1,7 +1,7 @@
 import {
   resolveLearningRuntimePolicy,
   type LearningRuntimePolicySnapshot,
-} from '../../../../services/ZavorthLearningRuntimePolicy.js';
+} from '../../application/ZavorthLearningRuntimePolicy.js';
 import {
   listChannelProductTiers,
   type ChannelProductTierDefinition,

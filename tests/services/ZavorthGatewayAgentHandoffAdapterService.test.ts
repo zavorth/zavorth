@@ -3,7 +3,7 @@ import {
 } from '../../src/contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
 import {
   ZavorthGatewayAgentHandoffAdapterService,
-} from '../../src/services/ZavorthGatewayAgentHandoffAdapterService.js';
+} from '../../src/domain/execution/application/ZavorthGatewayAgentHandoffAdapterService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

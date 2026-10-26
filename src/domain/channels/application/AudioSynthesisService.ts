@@ -13,7 +13,7 @@ import { config } from '../../../shared/config/index.js';
 import {
   estimateGeminiTtsCostUsd,
   VoiceTelemetryService,
-} from '../domain/observability/infrastructure/VoiceTelemetryService.js';
+} from '../../observability/infrastructure/VoiceTelemetryService.js';
 import { GeminiVoiceService } from '../../providers/infrastructure/adapters/GeminiVoiceService.js';
 import {
   CapabilityUnavailableError,

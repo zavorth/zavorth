@@ -1,8 +1,8 @@
 import {
   ZavorthGatewayRuntimeService,
   type ZavorthGatewayControlApiSnapshot,
-} from "../../../../services/ZavorthGatewayRuntimeService.js";
-import { AIGatewayProxyService } from "../../../../services/AIGatewayProxyService.js";
+} from "../../../../domain/gateway/application/ZavorthGatewayRuntimeService.js";
+import { AIGatewayProxyService } from "../../../../domain/gateway/application/AIGatewayProxyService.js";
 
 import { ProviderControlPlaneService } from "../../../../domain/providers/application/services/ProviderControlPlaneService.js";
 import { PermissionService } from "../../../../domain/security/application/services/PermissionService.js";

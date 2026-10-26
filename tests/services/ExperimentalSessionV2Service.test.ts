@@ -8,7 +8,7 @@ import type { AgentState, SessionEventMap } from '../../src/domain/execution/inf
 import {
   ExperimentalSessionV2Service,
   type ExperimentalSessionV2Controller,
-} from '../../src/services/SessionV2Service.js';
+} from '../../src/domain/sessions/application/SessionV2Service.js';
 
 class FakeSessionController implements ExperimentalSessionV2Controller {
   private readonly events = new EventEmitter();

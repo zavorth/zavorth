@@ -1,4 +1,4 @@
-import { ZavorthTrustPlaneService } from '../../src/services/ZavorthTrustPlaneService.js';
+import { ZavorthTrustPlaneService } from '../../src/domain/security/application/ZavorthTrustPlaneService.js';
 import { McpToolPolicy } from '../../src/domain/ecosystem/mcp/McpToolPolicy.js';
 
 type AnyAsPartial = {

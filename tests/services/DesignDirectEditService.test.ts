@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DesignDirectEditService } from '../../src/domain/surface/design/DesignDirectEditService.js';
-import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
+import { CanvasSessionService } from '../../src/domain/sessions/application/CanvasSessionService.js';
 import { DesignSelectionBridge } from '../../src/domain/surface/design/DesignSelectionBridge.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';

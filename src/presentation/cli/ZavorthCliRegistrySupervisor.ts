@@ -1,5 +1,5 @@
 import type { ZavorthCliFlags, ZavorthCliRuntime, CliExecutionResult, CliWriter } from './ZavorthCliContract.js';
-import type { ZavorthSupervisorGraphPlanInput } from '../../services/ZavorthSupervisorGraphService.js';
+import type { ZavorthSupervisorGraphPlanInput } from '../../domain/memory/application/ZavorthSupervisorGraphService.js';
 import { formatSupervisorGraphSnapshot } from './ZavorthCliSupervisorGraphRenderer.js';
 
 type RegistryCommandParams = {

@@ -10,7 +10,7 @@ import type {
   WebExtractLiveAdapterInput,
   WebExtractLiveAdapterOutput,
   IWebExtractLiveAdapter,
-} from '../../services/WebExtractService.js';type FetchRuntime = {
+} from '../../application/services/WebExtractService.js';type FetchRuntime = {
   fetchImpl?: typeof fetch;
 };
 

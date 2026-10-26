@@ -1,6 +1,6 @@
 import type { AgentContextTaintTracker } from '../../security/sentinel/AgentContextTaintTracker.js';
 import { TaintViolationError, globalAgentContextTaintTracker } from '../../security/sentinel/AgentContextTaintTracker.js';
-import type { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentGatewayService } from '../../execution/application/ZavorthExternalAgentGatewayService.js';
 import { parseAgentIdFromProvenance } from './DelegatedCapabilityManifest.js';
 import type { DelegatedCapabilityArsenalService } from './DelegatedCapabilityArsenalService.js';
 import { DelegatedCapabilityArsenalService as DefaultArsenal } from './DelegatedCapabilityArsenalService.js';

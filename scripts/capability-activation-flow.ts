@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ZavorthCapabilityActivationFlowApiService } from '../src/services/ZavorthCapabilityActivationFlowApiService.js';
+import { ZavorthCapabilityActivationFlowApiService } from '../src/domain/ecosystem/application/ZavorthCapabilityActivationFlowApiService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

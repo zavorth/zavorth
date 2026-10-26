@@ -4,7 +4,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ZavorthControlProviderCockpitService } from "../src/services/ZavorthControlProviderCockpitService.js";
+import { ZavorthControlProviderCockpitService } from "../src/domain/providers/application/ZavorthControlProviderCockpitService.js";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultOutDir = path.join(rootDir, ".tmp", "zavorthControl-provider-cockpit-live-smoke");

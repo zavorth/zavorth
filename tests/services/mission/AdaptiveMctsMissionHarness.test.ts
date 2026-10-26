@@ -1,5 +1,5 @@
 import { AdaptiveMctsMissionHarness } from '../../../src/domain/execution/mission/AdaptiveMctsMissionHarness.js';
-import { ZavorthDynamicMissionHarnessService } from '../../../src/services/ZavorthDynamicMissionHarnessService.js';
+import { ZavorthDynamicMissionHarnessService } from '../../../src/domain/execution/application/ZavorthDynamicMissionHarnessService.js';
 import type { MctsActionCandidate } from '../../../src/contracts/mission/MctsTrajectoryPlannerContract.js';
 
 describe('AdaptiveMctsMissionHarness (MCTS Trajectory & Dynamic Topology)', () => {

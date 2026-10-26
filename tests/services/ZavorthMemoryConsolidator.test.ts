@@ -2,9 +2,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
-import { ToolHookPipelineService } from '../../src/services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../../src/domain/workspace/application/ToolHookPipelineService.js';
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { ZavorthMemoryConsolidator } from '../../src/services/ZavorthMemoryConsolidator.js';
+import { ZavorthMemoryConsolidator } from '../../src/domain/memory/application/ZavorthMemoryConsolidator.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

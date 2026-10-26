@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { execCommandSync } from '../../../../shared/runtime/core/CommandSpawn.js';
-import type { SafeModificationService } from '../../../../services/SafeModificationService.js';
+import type { SafeModificationService } from '../../../../application/services/SafeModificationService.js';
 import type { ExternalServiceSmokeService } from '../health/ExternalServiceSmokeService.js';
 import type { AutoRepairValidationStep } from './AutoRepairTypes.js';
 

@@ -1,6 +1,6 @@
 import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../../../../contracts/security/TrustPlaneTextContract.js';
-import { SecureStorageService } from '../../../../services/SecureStorageService.js';
+import { SecureStorageService } from '../../../../application/services/SecureStorageService.js';
 import { VectorEmbeddingService } from '../../../../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
 import { MemoryDraftStoreService } from '../../application/MemoryDraftStoreService.js';
 import { writeGovernedMemoryProvenance } from '../../application/AgentProvenanceMemoryBridge.js';

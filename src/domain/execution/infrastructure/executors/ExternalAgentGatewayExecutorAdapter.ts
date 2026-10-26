@@ -13,7 +13,7 @@ import type { IExecutor } from '../../../../contracts/core/IExecutor.js';
 import type {
   ZavorthExternalAgentGatewayService,
   ZavorthExternalAgentInvokeInput,
-} from '../../../../services/ZavorthExternalAgentGatewayService.js';
+} from '../../application/ZavorthExternalAgentGatewayService.js';
 
 export interface ExternalAgentGatewayExecutorAdapterOptions {
   readonly profileId: string;

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { PreCanaryGoNoGoAlignmentService } from '../src/services/PreCanaryGoNoGoAlignmentService.js';
+import { PreCanaryGoNoGoAlignmentService } from '../src/domain/governance/application/PreCanaryGoNoGoAlignmentService.js';
 
 const asJson = process.argv.includes('--json');
 const requireAligned = process.argv.includes('--require-aligned');

@@ -1,4 +1,4 @@
-import { ZavorthExternalRuntimeBridgeService } from '../src/services/ZavorthExternalRuntimeBridgeService.js';
+import { ZavorthExternalRuntimeBridgeService } from '../src/domain/infrastructure/application/ZavorthExternalRuntimeBridgeService.js';
 
 type CliOptions = {
   json: boolean;

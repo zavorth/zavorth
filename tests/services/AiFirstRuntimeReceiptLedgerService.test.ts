@@ -5,14 +5,14 @@ import type { AiFirstPromotionCandidateRegistrySnapshot } from '../../src/contra
 import type { AiFirstLimitedCanarySwitchboardSnapshot } from '../../src/contracts/core/AiFirstLimitedCanarySwitchboardContract.js';
 import type { AiFirstRuntimeEntrypointAdapterSnapshot } from '../../src/contracts/core/AiFirstRuntimeEntrypointAdapterContract.js';
 import type { ZavorthResponseDecision } from '../../src/contracts/runtime/ZavorthResponseDecisionContract.js';
-import { AiFirstLimitedCanarySwitchboardService } from '../../src/services/AiFirstLimitedCanarySwitchboardService.js';
-import { AiFirstPromotionCandidateRegistryService } from '../../src/services/AiFirstPromotionCandidateRegistryService.js';
-import { AiFirstRuntimeEntrypointAdapterService } from '../../src/services/AiFirstRuntimeEntrypointAdapterService.js';
-import { AiFirstRuntimeReceiptLedgerService } from '../../src/services/AiFirstRuntimeReceiptLedgerService.js';
+import { AiFirstLimitedCanarySwitchboardService } from '../../src/domain/governance/application/AiFirstLimitedCanarySwitchboardService.js';
+import { AiFirstPromotionCandidateRegistryService } from '../../src/domain/governance/application/AiFirstPromotionCandidateRegistryService.js';
+import { AiFirstRuntimeEntrypointAdapterService } from '../../src/domain/governance/application/AiFirstRuntimeEntrypointAdapterService.js';
+import { AiFirstRuntimeReceiptLedgerService } from '../../src/domain/governance/application/AiFirstRuntimeReceiptLedgerService.js';
 import {
   AiFirstShadowBatchRecorderService,
   type AiFirstShadowBatchRecorderSampleInput,
-} from '../../src/services/AiFirstShadowBatchRecorderService.js';
+} from '../../src/domain/governance/application/AiFirstShadowBatchRecorderService.js';
 
 function createLedgerService(): AiFirstRuntimeReceiptLedgerService {
   let counter = 0;

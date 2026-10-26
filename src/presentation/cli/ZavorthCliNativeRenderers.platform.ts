@@ -1,12 +1,12 @@
-import type { AIGatewayCompatibilityDoctorReport } from '../../services/GatewayCompatibilityDoctorService.js';
-import type { AIGatewayProxyStatus } from '../../services/AIGatewayProxyService.js';
-import type { AIGatewayUpstreamSyncReport } from '../../services/GatewayUpstreamSyncService.js';
-import type { ZavorthPlatformActionExecution } from '../../services/ZavorthPlatformActionService.js';
+import type { AIGatewayCompatibilityDoctorReport } from '../../domain/gateway/application/GatewayCompatibilityDoctorService.js';
+import type { AIGatewayProxyStatus } from '../../domain/gateway/application/AIGatewayProxyService.js';
+import type { AIGatewayUpstreamSyncReport } from '../../domain/gateway/application/GatewayUpstreamSyncService.js';
+import type { ZavorthPlatformActionExecution } from '../../domain/platform-ecosystem/application/ZavorthPlatformActionService.js';
 import type { PublishResult as ZavorthPlatformPublishResult } from '../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
 import type { GatewaySessionSendResult } from '../../domain/surface/infrastructure/session/GatewaySessionToolsService.js';
 import type { GatewaySessionSpawnSnapshot } from '../../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
-import type { ZavorthToolSurfaceSnapshot } from '../../services/ZavorthToolSurfaceService.js';
-import type { ZavorthHookPlaneSnapshot } from '../../services/ZavorthHookPlaneService.js';
+import type { ZavorthToolSurfaceSnapshot } from '../../domain/surface/application/ZavorthToolSurfaceService.js';
+import type { ZavorthHookPlaneSnapshot } from '../../application/services/ZavorthHookPlaneService.js';
 import { formatCliValue, formatCount, sanitizeHumanCliText } from './ZavorthCliText.js';
 import { renderCliScreen } from './ZavorthCliVisualSystem.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';

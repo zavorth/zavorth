@@ -3,7 +3,7 @@ import type {
   WorkflowKind,
   WorkflowStageExecutor,
   WorkflowWorkspaceContext,
-} from '../../../../../services/WorkflowRunService.js';
+} from '../../../application/WorkflowRunService.js';
 import type {
   WorkflowAdaptiveRole,
   WorkflowApprovalFrictionRecommendation,
@@ -13,7 +13,7 @@ import type {
   WorkflowStageExecutorRecommendation,
   WorkflowStageSelection,
 } from '../MultiAgentPipelineTypes.js';
-import type { SddAgentRole } from '../../../../../services/SddFeatureWorkspaceService.js';
+import type { SddAgentRole } from '../../../../workspace/application/SddFeatureWorkspaceService.js';
 
 type WorkflowStageExecutorSelectionInput = {
   workflow: WorkflowKind;

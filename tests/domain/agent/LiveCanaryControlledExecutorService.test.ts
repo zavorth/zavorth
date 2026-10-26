@@ -7,7 +7,7 @@ import {
 
 import type { ZavorthProviderLiveCanarySnapshot } from '../../../src/contracts/provider/ZavorthProviderLiveCanaryContract.js';
 import type { ZavorthUxRolloutEvidenceInput } from '../../../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.js';
-import { ZavorthLiveCanaryControlledExecutorService } from '../../../src/services/ZavorthLiveCanaryControlledExecutorService.js';
+import { ZavorthLiveCanaryControlledExecutorService } from '../../../src/domain/execution/application/ZavorthLiveCanaryControlledExecutorService.js';
 
 describe('ZavorthLiveCanaryControlledExecutorService', () => {
   const service = new ZavorthLiveCanaryControlledExecutorService({

@@ -8,12 +8,12 @@ import type {
 import { config } from '../../../../shared/config/index.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 
-import { AIGatewaySidecarService } from '../../../../services/AIGatewaySidecarService.js';
-import { ZavorthBridgeRemoteUpstreamSyncService } from '../../../../services/ZavorthBridgeRemoteUpstreamSyncService.js';
-import { GatewayUpstreamSyncService } from '../../../../services/GatewayUpstreamSyncService.js';
-import { IntegrationHealthService } from '../../../../services/IntegrationHealthService.js';
-import { IntegrationInstallerService } from '../../../../services/IntegrationInstallerService.js';
-import { IntegrationProbeService } from '../../../../services/IntegrationProbeService.js';
+import { AIGatewaySidecarService } from '../../../gateway/application/AIGatewaySidecarService.js';
+import { ZavorthBridgeRemoteUpstreamSyncService } from '../../../../application/services/ZavorthBridgeRemoteUpstreamSyncService.js';
+import { GatewayUpstreamSyncService } from '../../../gateway/application/GatewayUpstreamSyncService.js';
+import { IntegrationHealthService } from '../../application/IntegrationHealthService.js';
+import { IntegrationInstallerService } from '../../application/IntegrationInstallerService.js';
+import { IntegrationProbeService } from '../../application/IntegrationProbeService.js';
 import { TerminalSidecarService } from '../../../../../src/domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import type { IntegrationActionLedgerService } from './IntegrationActionLedgerService.js';
 import { errorMessage } from '../../../../utils/errorLike.js';

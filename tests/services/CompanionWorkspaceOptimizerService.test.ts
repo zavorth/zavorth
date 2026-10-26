@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../../src/config/index.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { CompanionWorkspaceOptimizerService } from '../../src/services/CompanionWorkspaceOptimizerService.js';
+import { CompanionWorkspaceOptimizerService } from '../../src/domain/channels/application/CompanionWorkspaceOptimizerService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,4 +1,4 @@
-import { ZavorthVisualReceiptUxService } from '../src/services/ZavorthVisualReceiptUxService.js';
+import { ZavorthVisualReceiptUxService } from '../src/application/services/ZavorthVisualReceiptUxService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

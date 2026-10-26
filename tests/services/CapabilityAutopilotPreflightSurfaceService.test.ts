@@ -1,5 +1,5 @@
-import { CapabilityAutopilotPreflightSurfaceService } from '../../src/services/CapabilityAutopilotPreflightSurfaceService';
-import type { CapabilityPreflightHintResult } from '../../src/services/CapabilityAutopilotPreflightHintService';
+import { CapabilityAutopilotPreflightSurfaceService } from '../../src/domain/surface/application/CapabilityAutopilotPreflightSurfaceService.js';
+import type { CapabilityPreflightHintResult } from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightHintService.js';
 import type {
   CapabilityMemoryRecord,
   CapabilityReadinessSnapshot,

@@ -6,10 +6,10 @@ import { SupervisedDockerExecAdapter } from '../../../../adapters/supervisor/Sup
 import { SupervisedNetworkTunnelAdapter } from '../../../../adapters/supervisor/SupervisedNetworkTunnelAdapter.js';
 import { SupervisedWslExecAdapter } from '../../../../adapters/supervisor/SupervisedWslExecAdapter.js';
 import { AutomaticBrowserTool } from '../../../../domain/ecosystem/mcp/tools/AutomaticBrowserTool.js';
-import { ZavorthPublicTunnelService } from '../../../../services/ZavorthPublicTunnelService.js';
-import { CompanionControlService } from '../../../../services/CompanionControlService.js';
-import { SupervisedExecutionGatewayService } from '../../../../services/SupervisedExecutionGatewayService.js';
-import { SupervisedRuntimeAdapterRegistryService } from '../../../../services/SupervisedRuntimeAdapterRegistryService.js';
+import { ZavorthPublicTunnelService } from '../../../../application/services/ZavorthPublicTunnelService.js';
+import { CompanionControlService } from '../../../channels/application/CompanionControlService.js';
+import { SupervisedExecutionGatewayService } from '../../../execution/application/SupervisedExecutionGatewayService.js';
+import { SupervisedRuntimeAdapterRegistryService } from '../../../execution/application/SupervisedRuntimeAdapterRegistryService.js';
 import { runBrowserSmoke } from '../../../../domain/observability/system-supervisor-smoke/browserSmoke.js';
 import { runDockerSmoke } from '../../../../domain/observability/system-supervisor-smoke/dockerSmoke.js';
 import { createSmokeActionExecutor } from '../../../../domain/observability/system-supervisor-smoke/smokeActions.js';

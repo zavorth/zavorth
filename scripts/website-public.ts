@@ -3,7 +3,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { WebsitePublicContractService } from '../src/services/WebsitePublicContractService.js';
+import { WebsitePublicContractService } from '../src/application/services/WebsitePublicContractService.js';
 import {
   WEBSITE_PUBLIC_SCREENSHOTS,
   type WebsitePublicScreenshotSpec,

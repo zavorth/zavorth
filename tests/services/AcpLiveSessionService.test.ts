@@ -3,7 +3,7 @@ import {
   type AcpJsonRpcRequest,
   type AcpJsonRpcResponse,
   type AcpJsonRpcTransport,
-} from '../../src/services/AcpLiveSessionService.js';
+} from '../../src/domain/sessions/application/AcpLiveSessionService.js';
 
 describe('AcpLiveSessionService', () => {
   const now = () => new Date('2026-05-16T23:00:00.000Z');

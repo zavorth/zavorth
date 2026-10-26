@@ -1,5 +1,5 @@
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
-import type { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
+import type { ToolHookPipelineService } from '../domain/workspace/application/ToolHookPipelineService.js';
 import { logger } from '../logger.js';
 import {
   registerPluginSkillTools,

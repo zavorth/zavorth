@@ -2,9 +2,9 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'http';
 import * as os from 'os';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
-import { AgentMeshOrchestrationService } from '../../../../src/services/AgentMeshOrchestrationService';
-import { AgentMeshExecutionService } from '../../../../src/services/AgentMeshExecutionService';
-import { AgentMeshLedgerService } from '../../../../src/services/AgentMeshLedgerService';
+import { AgentMeshOrchestrationService } from '../../../../src/domain/execution/application/AgentMeshOrchestrationService.js';
+import { AgentMeshExecutionService } from '../../../../src/domain/execution/application/AgentMeshExecutionService.js';
+import { AgentMeshLedgerService } from '../../../../src/domain/execution/application/AgentMeshLedgerService.js';
 
 function getTempPaths(prefix: string) {
   const tmp = os.tmpdir();

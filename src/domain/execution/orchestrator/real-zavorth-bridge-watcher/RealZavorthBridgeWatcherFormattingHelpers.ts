@@ -8,7 +8,7 @@ import {
 } from '../../../../application/services/ZavorthBridgeUiResponseHeuristics.js';
 import type { ZavorthBridgeArtifact } from './RealZavorthBridgeWatcherArtifactLogHelpers.js';
 import type { PendingZavorthBridgeSession } from '../AgentBridgeManager.js';
-import type { ZavorthBridgeUiSnapshot } from '../../../../services/ZavorthBridgeUiCaptureService.js';
+import type { ZavorthBridgeUiSnapshot } from '../../../../application/services/ZavorthBridgeUiCaptureService.js';
 import { logger } from '../../../../logger.js';export function normalizeVisibleResponse(value: string | null | undefined): string {
   return normalizeZavorthBridgeUiText(value);
 }

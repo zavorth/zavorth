@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { TimeAutomationService } from '../../src/services/TimeAutomationService';
+import { TimeAutomationService } from '../../src/application/services/TimeAutomationService.js';
 
 describe('TimeAutomationService', () => {
   let tempDir = '';

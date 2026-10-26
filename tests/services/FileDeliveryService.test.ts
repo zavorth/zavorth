@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { FileDeliveryService } from '../../src/services/FileDeliveryService';
+import { FileDeliveryService } from '../../src/domain/workspace/application/FileDeliveryService.js';
 
 describe('FileDeliveryService', () => {
   let rootDir: string;

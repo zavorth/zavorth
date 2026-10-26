@@ -3,11 +3,11 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { NodeMeshTool } from '../../../../src/domain/ecosystem/tools/NodeMeshTool.js';
-import { LiveNodeRegistryService } from '../../../../src/services/LiveNodeRegistryService.js';
-import { NodeInvocationStoreService } from '../../../../src/services/NodeInvocationStoreService.js';
-import { NodeInvokeService } from '../../../../src/services/NodeInvokeService.js';
-import { NodeRegistryService } from '../../../../src/services/NodeRegistryService.js';
-import { ZavorthNodeMeshService } from '../../../../src/services/ZavorthNodeMeshService.js';
+import { LiveNodeRegistryService } from '../../../../src/application/services/LiveNodeRegistryService.js';
+import { NodeInvocationStoreService } from '../../../../src/application/services/NodeInvocationStoreService.js';
+import { NodeInvokeService } from '../../../../src/application/services/NodeInvokeService.js';
+import { NodeRegistryService } from '../../../../src/application/services/NodeRegistryService.js';
+import { ZavorthNodeMeshService } from '../../../../src/application/services/ZavorthNodeMeshService.js';
 
 describe('NodeMeshTool', () => {
   const tempDirs: string[] = [];
@@ -30,7 +30,7 @@ describe('NodeMeshTool', () => {
       secureStorageService: {
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as unknown as import('../../../../src/services/SecureStorageService').SecureStorageService,
+      } as unknown as import('../../../../src/application/services/SecureStorageService.js').SecureStorageService,
     });
     registryService.upsertNode({
       id: 'desktop-node',

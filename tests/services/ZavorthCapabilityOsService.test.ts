@@ -1,5 +1,5 @@
 import type { CapabilityDefinition, CapabilitySummary } from '../../src/contracts/capability/CapabilityContract';
-import { ZavorthCapabilityOsService } from '../../src/services/ZavorthCapabilityOsService';
+import { ZavorthCapabilityOsService } from '../../src/domain/ecosystem/application/ZavorthCapabilityOsService.js';
 import { IntentRouterV2 } from '../../src/domain/execution/orchestrator/IntentRouterV2';
 import { ExecutionGatewayV2 } from '../../src/domain/execution/infrastructure/gateway/ExecutionGatewayV2';
 

@@ -5,7 +5,7 @@ import { EventEmitter } from 'events';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { McpTransportFactory, type McpServerSpec } from './McpTransportFactory.js';
 import { readNegotiatedSupport, type McpCapabilitySupport, type McpCapabilityMatrix } from './CapabilityNegotiation.js';
-import type { SecureStorageService } from '../../../services/SecureStorageService.js';
+import type { SecureStorageService } from '../../../application/services/SecureStorageService.js';
 
 interface McpTool {
   name: string;

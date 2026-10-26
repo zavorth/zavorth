@@ -1,4 +1,4 @@
-import { ExternalDocsContractService } from '../../src/services/ExternalDocsContractService';
+import { ExternalDocsContractService } from '../../src/application/services/ExternalDocsContractService.js';
 
 describe('ExternalDocsContractService', () => {
   it('builds an ok Connector registry9 snapshot from the external docs fixture contract', () => {

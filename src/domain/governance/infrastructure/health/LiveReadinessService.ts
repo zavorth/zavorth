@@ -21,7 +21,7 @@ import {
 } from '../../../ecosystem/application/CapabilityNormalizationService.js';
 
 import { ProviderMeshReadinessService } from '../../../providers/application/services/ProviderMeshReadinessService.js';
-import { RuntimeFamilyClosureService } from '../../../../services/RuntimeFamilyClosureService.js';
+import { RuntimeFamilyClosureService } from '../../../infrastructure/application/RuntimeFamilyClosureService.js';
 
 type LiveReadinessRuntime = {
   now?: () => Date;

@@ -3,7 +3,7 @@ import type {
   ZavorthPlatformRegistryCollection,
   ZavorthPlatformRegistryEntry,
   ZavorthPlatformRegistryRecipe,
-} from '../../../../services/ZavorthPlatformRegistryService.js';
+} from '../../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
 
 type PlatformRegistryReadiness = 'ready' | 'partial' | 'planned' | 'disabled';
 

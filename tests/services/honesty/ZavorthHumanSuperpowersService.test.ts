@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthHumanSuperpowersService } from '../../../src/services/ZavorthHumanSuperpowersService.js';
-import { setLearningRuntimeMode } from '../../../src/services/ZavorthLearningRuntimePolicy.js';
+import { ZavorthHumanSuperpowersService } from '../../../src/application/services/ZavorthHumanSuperpowersService.js';
+import { setLearningRuntimeMode } from '../../../src/domain/governance/application/ZavorthLearningRuntimePolicy.js';
 
 describe('ZavorthHumanSuperpowersService', () => {
   let tempDir: string;

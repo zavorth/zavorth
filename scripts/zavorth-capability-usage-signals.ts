@@ -2,7 +2,7 @@ import {
   type ZavorthCapabilityUsageEventKind,
   type ZavorthCapabilityUsageSurface,
 } from '../src/contracts/capability/ZavorthCapabilityUsageSignalsContract.ts.js';
-import { ZavorthCapabilityUsageSignalsService } from '../src/services/ZavorthCapabilityUsageSignalsService.js';
+import { ZavorthCapabilityUsageSignalsService } from '../src/domain/ecosystem/application/ZavorthCapabilityUsageSignalsService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

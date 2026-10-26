@@ -1,4 +1,4 @@
-import { ZavorthCapabilityPackReadinessDoctorApiService } from '../src/services/ZavorthCapabilityPackReadinessDoctorApiService.js';
+import { ZavorthCapabilityPackReadinessDoctorApiService } from '../src/domain/ecosystem/application/ZavorthCapabilityPackReadinessDoctorApiService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

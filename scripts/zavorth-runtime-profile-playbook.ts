@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { RuntimeProfilePlaybookService } from '../src/services/RuntimeProfilePlaybookService.js';
+import { RuntimeProfilePlaybookService } from '../src/domain/workspace/application/RuntimeProfilePlaybookService.js';
 
 const args = process.argv.slice(2);
 const service = new RuntimeProfilePlaybookService();

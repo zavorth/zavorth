@@ -1,4 +1,4 @@
-﻿// Locale scaffolding shared by the desktop and web i18n layers. Generic over the
+// Locale scaffolding shared by the desktop and web i18n layers. Generic over the
 // translation catalog type: each app supplies its own `Translations`/`en` and
 // wraps `mergeTranslations` in a one-line `defineLocale`.
 //
@@ -10,7 +10,7 @@ import {
   LOCALE_ENDONYMS,
   RTL_LOCALES,
   type SupportedLocale,
-} from '../../../src/services/localization/localeContracts.js'
+} from '../../../src/i18n/localization/localeContracts.js'
 
 /** Partial-locale shape: every key optional, but functions/arrays are atomic and
  * unknown keys still fail the type-check. */

@@ -1,5 +1,5 @@
-import { SddOrchestratorService } from '../../services/SddOrchestratorService.js';
-import type { SddAgentRole, SddRunLifecycle } from '../../services/SddFeatureWorkspaceService.js';
+import { SddOrchestratorService } from '../../domain/execution/application/SddOrchestratorService.js';
+import type { SddAgentRole, SddRunLifecycle } from '../../domain/workspace/application/SddFeatureWorkspaceService.js';
 
 export type SddCliFlags = {
   featureId: string;

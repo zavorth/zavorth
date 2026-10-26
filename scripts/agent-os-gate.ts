@@ -2,9 +2,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { AgentOsRollbackManagerService } from '../src/services/AgentOsRollbackManagerService.js';
+import { AgentOsRollbackManagerService } from '../src/domain/execution/application/AgentOsRollbackManagerService.js';
 import { TransactionalExecutionService } from '../src/domain/governance/infrastructure/transaction/TransactionalExecutionService.js';
-import { ZavorthAgentOsService } from '../src/services/ZavorthAgentOsService.js';
+import { ZavorthAgentOsService } from '../src/domain/execution/application/ZavorthAgentOsService.js';
 import { ZavorthMutationPlaneService } from '../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 type Rule = {

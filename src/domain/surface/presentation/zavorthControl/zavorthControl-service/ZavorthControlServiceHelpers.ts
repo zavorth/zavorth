@@ -125,7 +125,7 @@ export interface ZavorthControlFacadeCompat {
   toolSurface: ZavorthToolSurfaceService;
   gatewayInjected: boolean;
   gateway: ZavorthGatewayService;
-  webApp: import('../../../../../services/WebAppService.js').WebAppService;
+  webApp: import('../../../application/WebAppService.js').WebAppService;
   webAppOperationsDepsBridge: WebAppOperationsDepsBridgeService;
   operationsDepsBridge: ZavorthControlOperationsDepsBridgeService;
   host: string;
@@ -170,7 +170,7 @@ export interface ZavorthControlFacadeCompat {
   operationsHealthInjected: boolean;
   operationsHealth: import('./ZavorthControlServiceDependencies.js').OperationsHealthService;
   providerControlPlane: import('./ZavorthControlServiceDependencies.js').ProviderControlPlaneService;
-  trustedDeviceAccess: import('../../../../../services/TrustedDeviceAccessService.js').TrustedDeviceAccessService;
+  trustedDeviceAccess: import('../../../../security/application/TrustedDeviceAccessService.js').TrustedDeviceAccessService;
   authService: import('../ZavorthControlAuthService.js').ZavorthControlAuthService;
   proactivePermissions: import('./ZavorthControlServiceDependencies.js').ZavorthProactivePermissionService;
   skillBridgeRegistry: import('./ZavorthControlServiceDependencies.js').UniversalSkillBridgeRegistryService;

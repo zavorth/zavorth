@@ -1,4 +1,4 @@
-import { ZavorthNativeCompanionDevicePackService } from '../src/services/ZavorthNativeCompanionDevicePackService.js';
+import { ZavorthNativeCompanionDevicePackService } from '../src/domain/channels/application/ZavorthNativeCompanionDevicePackService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

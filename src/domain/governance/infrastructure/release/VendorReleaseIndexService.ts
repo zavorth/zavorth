@@ -1,4 +1,4 @@
-import { SidecarStatusService, type SidecarStatusCard } from '../../../../services/SidecarStatusService.js';
+import { SidecarStatusService, type SidecarStatusCard } from '../../../../application/services/SidecarStatusService.js';
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';

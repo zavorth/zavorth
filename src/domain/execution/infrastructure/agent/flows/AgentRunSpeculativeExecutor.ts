@@ -17,7 +17,7 @@ import {
   syncSpeculativeAutonomyToCanvas,
   type CanvasSpeculativeAutonomySyncService,
   type CanvasSpeculativeAutonomySyncSnapshot,
-} from '../../../../../services/CanvasRuntimeSyncService.js';
+} from '../../../../surface/application/CanvasRuntimeSyncService.js';
 import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { normalizeText } from './AgentRunNativeToolLoopUtils.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';

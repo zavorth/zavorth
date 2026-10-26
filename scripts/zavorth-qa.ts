@@ -1,4 +1,4 @@
-import { ZavorthQaControlPlaneService, type ZavorthQaProfile } from '../src/services/ZavorthQaControlPlaneService.js';
+import { ZavorthQaControlPlaneService, type ZavorthQaProfile } from '../src/application/services/ZavorthQaControlPlaneService.js';
 
 function readFlag(name: string): string | null {
   const argv = process.argv.slice(2);

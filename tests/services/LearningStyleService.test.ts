@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { LearningStyleService } from '../../src/services/LearningStyleService';
+import { LearningStyleService } from '../../src/application/services/LearningStyleService.js';
 
 describe('LearningStyleService', () => {
   let tempDir = '';

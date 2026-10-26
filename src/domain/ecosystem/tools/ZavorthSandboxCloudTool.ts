@@ -8,7 +8,7 @@ import { redactSecretText } from '../../../domain/security/SecretRedactionServic
 import {
 ZavorthCloudSandboxAdapterService,
   type ZavorthCloudSandboxExecutionResult,
-} from '../../../services/ZavorthCloudSandboxAdapterService.js';
+} from '../../security/application/ZavorthCloudSandboxAdapterService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 type SandboxService = Pick<ZavorthCloudSandboxAdapterService, 'execute' | 'listProviders'>;

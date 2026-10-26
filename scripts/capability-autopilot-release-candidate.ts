@@ -5,7 +5,7 @@ import {
   readOptionalNumberArg,
 } from './lib/capability-autopilot-script-utils.js';
 import { CapabilityAutopilotReleaseCandidateGateService } from '../src/domain/governance/infrastructure/release/CapabilityAutopilotReleaseCandidateGateService.js';
-import type { CapabilityAutopilotBetaFieldTrialSnapshot } from '../src/services/CapabilityAutopilotBetaFieldTrialLoopService.js';
+import type { CapabilityAutopilotBetaFieldTrialSnapshot } from '../src/domain/execution/application/CapabilityAutopilotBetaFieldTrialLoopService.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

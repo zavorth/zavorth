@@ -1,6 +1,6 @@
 import type { SatelliteAppConsistencySurface } from '../../src/contracts/SatelliteAppConsistencyContract.js';
-import { WebRemoteAppConsistencyService as SatelliteAppConsistencyService } from '../../src/services/WebRemoteAppConsistencyService.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
+import { WebRemoteAppConsistencyService as SatelliteAppConsistencyService } from '../../src/domain/surface/application/WebRemoteAppConsistencyService.js';
+import { PluginRegistryService } from '../../src/domain/ecosystem/application/PluginRegistryService.js';
 
 const entry = (service: SatelliteAppConsistencyService, surface: SatelliteAppConsistencySurface) =>
   service.buildSnapshot().entries.find((item) => item.surface === surface);

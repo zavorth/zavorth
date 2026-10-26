@@ -4,7 +4,7 @@ import { CodexStdioTransportAdapter } from '../../src/adapters/codex/CodexStdioT
 import { CodexWebSocketTransportAdapter } from '../../src/adapters/codex/CodexWebSocketTransportAdapter.js';
 import type { CodexResumeStepRecord, CodexRuntimeRpcRequest } from '../../src/contracts/runtime/CodexRuntimeContract.js';
 import { CapabilityNormalizationService } from '../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
-import { CodexRuntimePlaneService } from '../../src/services/CodexRuntimePlaneService.js';
+import { CodexRuntimePlaneService } from '../../src/domain/execution/application/CodexRuntimePlaneService.js';
 
 describe('CodexRuntimePlaneService Worker 2', () => {
   it('closes Codex app-server runtime certification as Zavorth-native proof', () => {

@@ -6,7 +6,7 @@
  */
 
 import { logger } from '../../../logger.js';
-import { PluginUrlInstallService, type PluginUrlDownloadResult } from '../../../services/PluginUrlInstallService.js';
+import { PluginUrlInstallService, type PluginUrlDownloadResult } from '../application/PluginUrlInstallService.js';
 import { PluginSignatureService, type PluginVerifyResult } from '../application/PluginSignatureService.js';
 import { scanPluginForSecurity, type PluginSecurityScanResult } from './staticScan.js';
 

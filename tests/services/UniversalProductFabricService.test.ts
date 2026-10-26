@@ -1,4 +1,4 @@
-import { UniversalProductSubsystemService as UniversalProductFabricService } from '../../src/services/UniversalProductSubsystemService.js';
+import { UniversalProductSubsystemService as UniversalProductFabricService } from '../../src/application/services/UniversalProductSubsystemService.js';
 
 
 describe('UniversalProductFabricService', () => {

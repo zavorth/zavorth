@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { ZavorthSandboxDebuggerService } from '../../src/services/ZavorthSandboxDebuggerService.js';
+import { ZavorthSandboxDebuggerService } from '../../src/domain/security/application/ZavorthSandboxDebuggerService.js';
 
 
 describe('ZavorthSandboxDebuggerService', () => {

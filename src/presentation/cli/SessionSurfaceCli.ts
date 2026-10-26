@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { ZavorthSessionTranscriptExportService } from '../../services/ZavorthSessionTranscriptExportService.js';
+import { ZavorthSessionTranscriptExportService } from '../../domain/sessions/application/ZavorthSessionTranscriptExportService.js';
 import { SessionModelRouteService } from '../../domain/sessions/application/SessionModelRouteService.js';
 
 function hasFlag(args: string[], name: string): boolean {

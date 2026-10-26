@@ -18,7 +18,7 @@ import {
   resolveMaxExposedTools,
   type ToolExposureProfileName,
 } from '../../../../../shared/runtime/agent/tools/ToolExposureProfile.js';
-import { applyDynamicSchemaOverrides, isToolAvailable } from '../../../../../services/ToolAvailabilityService.js';
+import { applyDynamicSchemaOverrides, isToolAvailable } from '../../../../../application/services/ToolAvailabilityService.js';
 import { filterToolsByPolicy } from '../../../../../domain/governance/infrastructure/policy/ToolPolicyPipeline.js';
 import { matchesIntentTools, resolveIntentToolNames } from '../../../../../shared/runtime/agent/tools/IntentDrivenExposure.js';
 import { resolveToolAliases } from './AgentRunNativeToolLoopHelpers.js';

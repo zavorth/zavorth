@@ -1,5 +1,5 @@
 import { CapabilityNormalizationService } from '../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
-import { NativeCapabilityClosureService } from '../../src/services/NativeCapabilityClosureService.js';
+import { NativeCapabilityClosureService } from '../../src/domain/ecosystem/application/NativeCapabilityClosureService.js';
 import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 
 describe('NativeCapabilityClosureService Intent model2', () => {

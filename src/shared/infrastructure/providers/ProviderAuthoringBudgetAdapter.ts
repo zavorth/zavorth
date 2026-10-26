@@ -11,7 +11,7 @@
  * port, never the pricing implementation.
  */
 
-import { ZavorthModelCostGuardService } from '../../../services/ZavorthModelCostGuardService.js';
+import { ZavorthModelCostGuardService } from '../../../domain/governance/application/ZavorthModelCostGuardService.js';
 import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
 import type { ProviderAuthoringBudgetPort } from '../../../domain/providers/infrastructure/authoring/ProviderAuthoringService.js';
 

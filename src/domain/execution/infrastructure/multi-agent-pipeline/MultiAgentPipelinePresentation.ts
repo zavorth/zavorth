@@ -4,7 +4,7 @@ import type {
   WorkflowRunService,
   WorkflowRunSnapshot,
   WorkflowWorkspaceContext,
-} from '../../../../services/WorkflowRunService.js';
+} from '../../application/WorkflowRunService.js';
 import type { WorkflowStage } from './MultiAgentPipelineTypes.js';
 import type { MultiAgentWorkflowPlannerService } from './MultiAgentWorkflowPlannerService.js';
 

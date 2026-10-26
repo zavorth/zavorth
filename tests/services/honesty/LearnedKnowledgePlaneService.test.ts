@@ -8,7 +8,7 @@ import {
   captureConversationTurn,
   resetConversationContinuumCache,
 } from '../../../src/adapters/codex/index.js';
-import { ExperienceSkillLearningLoopService } from '../../../src/services/ExperienceSkillLearningLoopService.js';
+import { ExperienceSkillLearningLoopService } from '../../../src/domain/execution/application/ExperienceSkillLearningLoopService.js';
 
 describe('LearnedKnowledgePlaneService (no keyword routing)', () => {
   let tmp: string;

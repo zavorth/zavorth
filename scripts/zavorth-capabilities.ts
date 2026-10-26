@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { CapabilityDiscoveryService } from '../src/services/CapabilityDiscoveryService.js';
+import { CapabilityDiscoveryService } from '../src/domain/ecosystem/application/CapabilityDiscoveryService.js';
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);

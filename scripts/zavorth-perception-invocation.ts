@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthPerceptionInvocationRouter } from '../src/services/ZavorthPerceptionInvocationRouter.js';
+import { ZavorthPerceptionInvocationRouter } from '../src/domain/gateway/application/ZavorthPerceptionInvocationRouter.js';
 
 type Args = {
   text: string;

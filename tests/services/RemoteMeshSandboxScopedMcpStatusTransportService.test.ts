@@ -6,9 +6,9 @@ import type {
 import {
   RemoteMeshSandboxScopedMcpStatusTransportService,
   ScopedMcpStatusHttpTransport,
-} from '../../src/services/RemoteMeshSandboxScopedMcpStatusTransportService.js';
+} from '../../src/domain/ecosystem/application/RemoteMeshSandboxScopedMcpStatusTransportService.js';
 
-import type { RemoteMeshLiveProbeTransportInvocation } from '../../src/services/RemoteMeshSandboxLiveProbeExecutorService.js';
+import type { RemoteMeshLiveProbeTransportInvocation } from '../../src/domain/execution/application/RemoteMeshSandboxLiveProbeExecutorService.js';
 
 const readiness = (target = 'notebook-tailnet'): RemoteMeshSandboxReadinessSnapshot => ({
   generatedAt: '2026-05-05T18:00:00.000Z',

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { TrustedDeviceAccessService } from '../../src/services/TrustedDeviceAccessService.js';
+import { TrustedDeviceAccessService } from '../../src/domain/security/application/TrustedDeviceAccessService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

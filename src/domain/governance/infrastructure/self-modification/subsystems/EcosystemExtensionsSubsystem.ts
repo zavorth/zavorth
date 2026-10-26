@@ -10,7 +10,7 @@ import {
   type ZavorthPluginRuntimeHookEvent,
 } from '../../../../../contracts/core/PluginRuntimeContract.js';
 import { logger } from '../../../../../logger.js';
-import { ToolHookPipelineService, type HookListenerResult } from '../../../../../services/ToolHookPipelineService.js';
+import { ToolHookPipelineService, type HookListenerResult } from '../../../../workspace/application/ToolHookPipelineService.js';
 import { SystemLifecycleBus } from '../../lifecycle/SystemLifecycleBus.js';
 import { PluginForgeService, type PluginForgeApplyResult } from '../../../../ecosystem/application/PluginForgeService.js';
 

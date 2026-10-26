@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ComputerUseWatchModeService } from '../src/services/ComputerUseWatchModeService.js';
+import { ComputerUseWatchModeService } from '../src/application/services/ComputerUseWatchModeService.js';
 import type { ComputerUseConfig, ComputerUseSnapshot } from '../src/domain/execution/agents/ComputerUseAgent.ts.js';
 import { SystemScreenshotTool } from '../src/domain/ecosystem/tool-runtime/tools/os/SystemScreenshotTool.js';
 import { SystemVisionAnalysisTool } from '../src/domain/ecosystem/tool-runtime/tools/os/SystemVisionAnalysisTool.js';

@@ -2,7 +2,7 @@ import {
   parseConsensusSurfaceTokens,
   formatConsensusHelp,
   invokeConsensusSurface,
-} from '../../../src/services/ConsensusSurface.js';
+} from '../../../src/domain/surface/application/ConsensusSurface.js';
 import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import fs from 'node:fs';
 import os from 'node:os';

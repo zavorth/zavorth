@@ -4,7 +4,7 @@ import * as path from 'path';
 import {
   ZavorthGitWorkflowService,
   type ZavorthGitWorkflowCommandRunner,
-} from '../../src/services/ZavorthGitWorkflowService.js';
+} from '../../src/domain/execution/application/ZavorthGitWorkflowService.js';
 
 function createRunner(): {
   runner: jest.MockedFunction<ZavorthGitWorkflowCommandRunner>;

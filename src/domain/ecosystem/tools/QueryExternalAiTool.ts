@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import { ExternalAiRelayService, ExternalAiRelayTask } from '../../../services/ExternalAiRelayService.js';
+import { ExternalAiRelayService, ExternalAiRelayTask } from '../../../application/services/ExternalAiRelayService.js';
 
 export class QueryExternalAiTool extends BaseTool {
   public readonly name = 'query_external_ai';

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type * as http from 'http';
 
-import { PluginOsHttpApiService } from '../../src/services/PluginOsHttpApiService.js';
+import { PluginOsHttpApiService } from '../../src/domain/ecosystem/application/PluginOsHttpApiService.js';
 import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsHttpApiService', () => {

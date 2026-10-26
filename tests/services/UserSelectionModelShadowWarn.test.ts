@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { resolveUserProviderSelection } from '../../src/services/UserSelectionResolver.js';
+import { resolveUserProviderSelection } from '../../src/domain/ecosystem/application/UserSelectionResolver.js';
 import { logger } from '../../src/logger.js';
 
 function makeProjectRoot(): string {

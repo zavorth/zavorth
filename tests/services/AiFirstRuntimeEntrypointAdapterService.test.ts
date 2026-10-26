@@ -1,13 +1,13 @@
 import type { AiFirstPromotionCandidateRegistrySnapshot } from '../../src/contracts/core/AiFirstPromotionCandidateRegistryContract.js';
 import type { AiFirstLimitedCanarySwitchboardSnapshot } from '../../src/contracts/core/AiFirstLimitedCanarySwitchboardContract.js';
 import type { ZavorthResponseDecision } from '../../src/contracts/runtime/ZavorthResponseDecisionContract.js';
-import { AiFirstLimitedCanarySwitchboardService } from '../../src/services/AiFirstLimitedCanarySwitchboardService.js';
-import { AiFirstPromotionCandidateRegistryService } from '../../src/services/AiFirstPromotionCandidateRegistryService.js';
-import { AiFirstRuntimeEntrypointAdapterService } from '../../src/services/AiFirstRuntimeEntrypointAdapterService.js';
+import { AiFirstLimitedCanarySwitchboardService } from '../../src/domain/governance/application/AiFirstLimitedCanarySwitchboardService.js';
+import { AiFirstPromotionCandidateRegistryService } from '../../src/domain/governance/application/AiFirstPromotionCandidateRegistryService.js';
+import { AiFirstRuntimeEntrypointAdapterService } from '../../src/domain/governance/application/AiFirstRuntimeEntrypointAdapterService.js';
 import {
   AiFirstShadowBatchRecorderService,
   type AiFirstShadowBatchRecorderSampleInput,
-} from '../../src/services/AiFirstShadowBatchRecorderService.js';
+} from '../../src/domain/governance/application/AiFirstShadowBatchRecorderService.js';
 
 function createAdapterService(): AiFirstRuntimeEntrypointAdapterService {
   let counter = 0;

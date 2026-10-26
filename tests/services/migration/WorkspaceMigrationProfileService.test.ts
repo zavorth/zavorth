@@ -6,7 +6,7 @@ import {
   WORKSPACE_MIGRATION_PROFILE_CONTRACT_VERSION,
 } from '../../../src/contracts/migration/WorkspaceMigrationProfileContract.js';
 import { WorkspaceMigrationProfileService } from '../../../src/domain/workspace/migration/WorkspaceMigrationProfileService.js';
-import { UniversalWorkspaceImportService } from '../../../src/services/UniversalWorkspaceImportService.js';
+import { UniversalWorkspaceImportService } from '../../../src/domain/workspace/application/UniversalWorkspaceImportService.js';
 
 /**
  * Brand-agnostic fixtures — profile ids are only auto | agent-home | unknown.

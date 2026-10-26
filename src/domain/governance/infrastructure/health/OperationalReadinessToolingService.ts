@@ -11,16 +11,16 @@ import type {
 } from '../../../../contracts/core/OperationalReadinessToolingContract.js';
 import { ZAVORTH_OPERATIONAL_READINESS_TOOLING_CONTRACT_VERSION } from '../../../../contracts/core/OperationalReadinessToolingContract.js';
 
-import type { PluginRegistrySnapshot } from '../../../../services/PluginRegistryService.js';
-import { PluginRegistryService } from '../../../../services/PluginRegistryService.js';
+import type { PluginRegistrySnapshot } from '../../../ecosystem/application/PluginRegistryService.js';
+import { PluginRegistryService } from '../../../ecosystem/application/PluginRegistryService.js';
 import type { ProviderMeshReadinessSnapshot } from '../../../../contracts/provider/ProviderMeshReadinessContract.js';
 import type { SatelliteAppConsistencySnapshot } from '../../../../contracts/SatelliteAppConsistencyContract.js';
 import type { ZavorthPluginManifest } from '../../../../contracts/core/PluginManifestContract.js';
 import { CapabilityNormalizationService } from '../../../ecosystem/application/CapabilityNormalizationService.js';
 import { ChannelMeshConsistencyService } from '../../../../domain/channels/application/mesh/ChannelMeshConsistencyService.js';
-import { MemoryArtifactConsistencyService } from '../../../../services/MemoryArtifactConsistencyService.js';
+import { MemoryArtifactConsistencyService } from '../../../memory/application/MemoryArtifactConsistencyService.js';
 import { ProviderMeshReadinessService } from '../../../providers/application/services/ProviderMeshReadinessService.js';
-import { SatelliteAppConsistencyService } from '../../../../services/WebRemoteAppConsistencyService.js';
+import { SatelliteAppConsistencyService } from '../../../surface/application/WebRemoteAppConsistencyService.js';
 
 type OperationalReadinessToolingRuntime = {
   now?: () => Date;

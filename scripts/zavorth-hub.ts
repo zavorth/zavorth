@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import { ZavorthHubActionService } from '../src/services/ZavorthHubActionService.js';
-import { ZavorthHubControlPlaneService } from '../src/services/ZavorthHubControlPlaneService.js';
+import { ZavorthHubActionService } from '../src/application/services/ZavorthHubActionService.js';
+import { ZavorthHubControlPlaneService } from '../src/application/services/ZavorthHubControlPlaneService.js';
 
 function readFlag(argv: string[], names: string[]): string | null {
   for (let index = 0; index < argv.length; index += 1) {

@@ -1,7 +1,7 @@
-import { ZavorthProactivePermissionService } from '../../src/services/ZavorthProactivePermissionService.js';
+import { ZavorthProactivePermissionService } from '../../src/domain/execution/application/ZavorthProactivePermissionService.js';
 import { PendingExecutionStoreService } from '../../src/domain/execution/infrastructure/PendingExecutionStoreService.js';
-import { HybridMemoryService } from '../../src/services/HybridMemoryService.js';
-import { ProactiveInferencePlaneService } from '../../src/services/ProactiveInferencePlaneService.js';
+import { HybridMemoryService } from '../../src/domain/memory/application/HybridMemoryService.js';
+import { ProactiveInferencePlaneService } from '../../src/domain/providers/application/ProactiveInferencePlaneService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

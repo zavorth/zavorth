@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { requireAutopilotCapabilityId } from '../src/services/CapabilityAutopilotSelection.js';
-import { CapabilityAutopilotPreflightActionHandlerService } from '../src/services/CapabilityAutopilotPreflightActionHandlerService.js';
-import { CapabilityAutopilotPreflightEntrypointService } from '../src/services/CapabilityAutopilotPreflightEntrypointService.js';
+import { requireAutopilotCapabilityId } from '../src/domain/ecosystem/application/CapabilityAutopilotSelection.js';
+import { CapabilityAutopilotPreflightActionHandlerService } from '../src/domain/ecosystem/application/CapabilityAutopilotPreflightActionHandlerService.js';
+import { CapabilityAutopilotPreflightEntrypointService } from '../src/domain/ecosystem/application/CapabilityAutopilotPreflightEntrypointService.js';
 import type {
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,

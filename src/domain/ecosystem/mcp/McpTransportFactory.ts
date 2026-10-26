@@ -3,7 +3,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
 
-import type { SecureStorageService } from '../../../services/SecureStorageService.js';
+import type { SecureStorageService } from '../../../application/services/SecureStorageService.js';
 import { McpOAuthManager } from './McpOAuthManager.js';
 import { buildChildProcessEnv } from '../../../domain/security/ChildProcessEnv.js';
 import { logger } from '../../../logger.js';

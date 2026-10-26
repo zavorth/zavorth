@@ -1,4 +1,4 @@
-import { IntegrationConnectorMeshService } from '../../src/services/IntegrationConnectorMeshService';
+import { IntegrationConnectorMeshService } from '../../src/domain/ecosystem/application/IntegrationConnectorMeshService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

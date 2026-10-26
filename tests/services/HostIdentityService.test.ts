@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { HostIdentityService } from '../../src/services/HostIdentityService';
+import { HostIdentityService } from '../../src/application/services/HostIdentityService.js';
 
 describe('HostIdentityService', () => {
   let tempDir = '';

@@ -1,7 +1,7 @@
 import * as http from 'http';
 import { once } from 'events';
 import { WebSocket } from 'ws';
-import { ZavorthGatewayControlSocketService } from '../../src/services/ZavorthGatewayControlSocketService.js';
+import { ZavorthGatewayControlSocketService } from '../../src/domain/gateway/application/ZavorthGatewayControlSocketService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

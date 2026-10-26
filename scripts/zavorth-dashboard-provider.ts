@@ -1,4 +1,4 @@
-import { ZavorthControlProviderCockpitService } from '../src/services/ZavorthControlProviderCockpitService.js';
+import { ZavorthControlProviderCockpitService } from '../src/domain/providers/application/ZavorthControlProviderCockpitService.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const prefix = `--${name}=`;

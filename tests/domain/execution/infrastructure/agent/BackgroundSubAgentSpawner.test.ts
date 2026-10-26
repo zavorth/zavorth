@@ -1,4 +1,4 @@
-import { ToolHookPipelineService } from '../../../../../src/services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../../../../../src/domain/workspace/application/ToolHookPipelineService.js';
 import { SystemLifecycleBus } from '../../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import { BackgroundSubAgentSpawner } from '../../../../../src/domain/execution/infrastructure/agent/BackgroundSubAgentSpawner.js';
 

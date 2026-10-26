@@ -1,50 +1,50 @@
 import * as http from 'http';
 import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
-import { ZavorthControlAuthService } from '../../../../services/ZavorthControlAuthService.js';
+import { ZavorthControlAuthService } from '../../../security/application/ZavorthControlAuthService.js';
 import { RuntimeAccessManifestService } from '../../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
 import { RuntimeAccessReadinessService } from '../../../channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import { RuntimeInstallJourneyService } from '../../../channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
 import type { RuntimeBootstrapRepairService } from '../../../infrastructure/application/RuntimeBootstrapRepairService.js';
-import type { RuntimeStartupService } from '../../../../services/RuntimeStartupService.js';
+import type { RuntimeStartupService } from '../../../infrastructure/application/RuntimeStartupService.js';
 import type { RuntimeOfficialRemoteAccessService } from '../../../channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
 import type { RuntimeRemoteAccessService } from '../../../channels/infrastructure/runtime-access/RuntimeRemoteAccessService.js';
-import { SharedSurfaceConsistencyService } from '../../../../services/SharedSurfaceConsistencyService.js';
+import { SharedSurfaceConsistencyService } from '../../../workspace/application/SharedSurfaceConsistencyService.js';
 import { WebConsoleAssetService } from '../web-console/WebConsoleAssetService.js';
 import { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
-import type { SessionV2Service } from '../../../../services/SessionV2Service.js';
+import type { SessionV2Service } from '../../../sessions/application/SessionV2Service.js';
 import type { ZavorthEnsembleService } from '../../../../domain/execution/agents/ZavorthEnsembleService.js';
-import type { SwarmScalePlaneRuntimeService } from '../../../../services/SwarmScalePlaneRuntimeService.js';
-import type { EngineeringCoreService } from '../../../../services/EngineeringCoreService.js';
-import type { SystemOverlordControlService } from '../../../../services/SystemSupervisorControlService.js';
-import type { ComputerUseWatchModeService } from '../../../../services/ComputerUseWatchModeService.js';
+import type { SwarmScalePlaneRuntimeService } from '../../../execution/application/SwarmScalePlaneRuntimeService.js';
+import type { EngineeringCoreService } from '../../../../application/services/EngineeringCoreService.js';
+import type { SystemOverlordControlService } from '../../../execution/application/SystemSupervisorControlService.js';
+import type { ComputerUseWatchModeService } from '../../../../application/services/ComputerUseWatchModeService.js';
 import type { GatewaySessionReadModelService } from '../../infrastructure/session/GatewaySessionReadModelService.js';
 import { GatewaySessionToolsService } from '../../infrastructure/session/GatewaySessionToolsService.js';
 import { ZavorthSessionToolsService } from '../../infrastructure/session/ZavorthSessionToolsService.js';
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
-import type { ZavorthGatewayService } from '../../../../services/ZavorthGatewayService.js';
-import type { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
+import type { ZavorthGatewayService } from '../../../gateway/application/ZavorthGatewayService.js';
+import type { ZavorthGatewayRuntimeService } from '../../../gateway/application/ZavorthGatewayRuntimeService.js';
 import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
-import type { CapabilityLifecycleService } from '../../../../services/CapabilityLifecycleService.js';
+import type { CapabilityLifecycleService } from '../../../ecosystem/application/CapabilityLifecycleService.js';
 import type { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';
-import type { DesktopResourcePlaneService } from '../../../../services/DesktopResourcePlaneService.js';
-import type { CompanionControlService } from '../../../../services/CompanionControlService.js';
+import type { DesktopResourcePlaneService } from '../../../platform-ecosystem/application/DesktopResourcePlaneService.js';
+import type { CompanionControlService } from '../../../channels/application/CompanionControlService.js';
 import type { TaskResourceImpact } from '../../../../contracts/core/TaskResourcePlannerContract.js';
 import type { TaskResourcePlannerService } from '../../../execution/application/services/TaskResourcePlannerService.js';
-import type { CompanionWorkspaceOptimizerService } from '../../../../services/CompanionWorkspaceOptimizerService.js';
+import type { CompanionWorkspaceOptimizerService } from '../../../channels/application/CompanionWorkspaceOptimizerService.js';
 import type {
   ModeEscalationSnapshot,
 } from '../../../../contracts/core/ModeEscalationContract.js';
-import type { ModeEscalationService } from '../../../../services/ModeEscalationService.js';
+import type { ModeEscalationService } from '../../../../application/services/ModeEscalationService.js';
 import type {
   GatewayCanonicalSessionBundle,
   GatewayCanonicalSessionContext,
   GatewayCanonicalStatePayload,
 } from '../../../../contracts/channel/GatewayContract.js';
-import type { HybridMemoryService } from '../../../../services/HybridMemoryService.js';
+import type { HybridMemoryService } from '../../../memory/application/HybridMemoryService.js';
 import { WebAppRuntimeCanonicalStateService } from './WebAppRuntimeCanonicalStateService.js';
 import { WebAppGatewayControlService } from './WebAppGatewayControlService.js';
 import { WebAppHostRouteService } from './WebAppHostRouteService.js';
@@ -53,13 +53,13 @@ import {
   type WebAppRuntimeInteractionRouteHelpers,
 } from './WebAppRuntimeInteractionRouteService.js';
 import { WebAppRuntimeOperationsRouteService } from './WebAppRuntimeOperationsRouteService.js';
-import { WebAppRuntimeSessionCommandService } from '../../../../services/WebAppRuntimeSessionCommandService.js';
+import { WebAppRuntimeSessionCommandService } from '../../../sessions/application/WebAppRuntimeSessionCommandService.js';
 import { WebAppSupervisionRouteService } from './WebAppSupervisionRouteService.js';
 
 import {
   WebAppRuntimeSessionMutationService,
   type WebAppRuntimeSessionMutationHelpers,
-} from '../../../../services/WebAppRuntimeSessionMutationService.js';
+} from '../../../sessions/application/WebAppRuntimeSessionMutationService.js';
 
 import {
   WebAppRuntimeStateRouteService,

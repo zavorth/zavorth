@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthSkillMarketplaceService } from '../../src/services/ZavorthSkillMarketplaceService.js';
+import { ZavorthSkillMarketplaceService } from '../../src/domain/providers/application/ZavorthSkillMarketplaceService.js';
 
 function createNativeSkill(
   nativeDir: string,

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { TenantTeamOpsService } from '../src/services/TenantTeamOpsService.js';
+import { TenantTeamOpsService } from '../src/application/services/TenantTeamOpsService.js';
 
 function readFlag(name: string): string | null {
   const argv = process.argv.slice(2);

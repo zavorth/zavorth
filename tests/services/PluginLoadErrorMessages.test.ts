@@ -1,7 +1,7 @@
 import {
   humanizePluginLoadFailure,
   withHumanizedPluginLoadFindings,
-} from '../../src/services/PluginLoadErrorMessages.js';
+} from '../../src/domain/ecosystem/application/PluginLoadErrorMessages.js';
 import {
   formatPluginLoadTip,
   resolvePluginLoadLocale,

@@ -1,4 +1,4 @@
-import { ZavorthCloudSandboxPoolService } from '../../src/services/ZavorthCloudSandboxPoolService.js';
+import { ZavorthCloudSandboxPoolService } from '../../src/domain/security/application/ZavorthCloudSandboxPoolService.js';
 import { ZavorthTerminalBackendsService } from '../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 
 describe('ZavorthCloudSandboxPoolService', () => {

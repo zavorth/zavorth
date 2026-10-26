@@ -4,7 +4,7 @@ import path from 'node:path';
 import {
   CanvasSessionService,
   type CanvasSessionServiceOptions,
-} from '../../src/services/CanvasSessionService.js';
+} from '../../src/domain/sessions/application/CanvasSessionService.js';
 import type { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';
 

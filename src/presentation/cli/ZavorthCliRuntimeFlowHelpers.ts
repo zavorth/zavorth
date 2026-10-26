@@ -11,7 +11,7 @@ import {
   type UniversalAgentRunResult,
 } from '../../domain/execution/infrastructure/agent/index.js';
 import type { ZavorthResponseDecision } from '../../contracts/runtime/ZavorthResponseDecisionContract.js';
-import { SurfaceOperationalIntentService } from '../../services/SurfaceOperationalIntentService.js';
+import { SurfaceOperationalIntentService } from '../../domain/surface/application/SurfaceOperationalIntentService.js';
 import { resolveCliUniversalModelProfile } from './ZavorthCliModelPickerHelpers.js';
 import { ZavorthUserResponseRendererService } from '../../domain/surface/application/services/compose/ZavorthUserResponseRendererService.js';
 import {

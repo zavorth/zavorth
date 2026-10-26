@@ -5,7 +5,7 @@ import {
   MANDATE_DEFAULT_DURATION_MS,
   MANDATE_MAX_DURATION_MS_BY_RISK,
   WorkspaceTaskMandateService,
-} from '../../src/services/WorkspaceTaskMandateService';
+} from '../../src/domain/execution/application/WorkspaceTaskMandateService.js';
 import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';
 import type { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger';
 

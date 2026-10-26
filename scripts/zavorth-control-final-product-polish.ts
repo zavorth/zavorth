@@ -1,4 +1,4 @@
-import { ZavorthControlFinalProductPolishService } from '../src/services/ZavorthControlFinalProductPolishService.js';
+import { ZavorthControlFinalProductPolishService } from '../src/application/services/ZavorthControlFinalProductPolishService.js';
 
 async function main() {
   const asJson = process.argv.includes('--json');

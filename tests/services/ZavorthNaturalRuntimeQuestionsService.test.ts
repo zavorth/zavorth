@@ -1,4 +1,4 @@
-import { ZavorthNaturalRuntimeQuestionsService } from '../../src/services/ZavorthNaturalRuntimeQuestionsService';
+import { ZavorthNaturalRuntimeQuestionsService } from '../../src/domain/infrastructure/application/ZavorthNaturalRuntimeQuestionsService.js';
 
 describe('ZavorthNaturalRuntimeQuestionsService', () => {
   it('renders the providers intent without live execution authority', () => {

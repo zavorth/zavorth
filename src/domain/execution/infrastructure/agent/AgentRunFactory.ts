@@ -9,7 +9,7 @@ import { AgenticRouteClassifier } from './AgenticRouteClassifier.js';
 import { ZavorthSubagentAutoInvocationPolicyService } from '../../../governance/infrastructure/policy/ZavorthSubagentAutoInvocationPolicyService.js';
 import { ToolExposurePolicy, type ToolExposurePolicyHintProfile } from './ToolExposurePolicy.js';
 import { UniversalPreviewModeService } from './UniversalPreviewModeService.js';
-import { ZavorthAgentKernelSnapshotService } from '../../../../services/ZavorthAgentKernelSnapshotService.js';
+import { ZavorthAgentKernelSnapshotService } from '../../application/ZavorthAgentKernelSnapshotService.js';
 import {
   ProfileManifestService,
 } from '../../../workspace/application/ProfileManifestService.js';

@@ -7,7 +7,7 @@ import {
   createDefaultAgentRunStore,
   createDefaultAgentWorkflowQueueStore,
 } from '../domain/execution/infrastructure/agent/index.js';
-import { ChannelProgressRuntimeBridgeService } from '../services/ChannelProgressRuntimeBridgeService.js';
+import { ChannelProgressRuntimeBridgeService } from '../domain/channels/application/ChannelProgressRuntimeBridgeService.js';
 import { ChatStreamRuntimeBridgeService } from '../domain/surface/infrastructure/adapters/ChatStreamRuntimeBridgeService.js';
 import { LearnedKnowledgePlaneService } from '../domain/memory/learned-knowledge/index.js';
 import type { ToolRuntimeService } from '../domain/ecosystem/tools/tools/ToolRuntimeService.js';

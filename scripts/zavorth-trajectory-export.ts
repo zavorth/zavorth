@@ -1,4 +1,4 @@
-import { ZavorthTrajectoryExportService } from '../src/services/ZavorthTrajectoryExportService.js';
+import { ZavorthTrajectoryExportService } from '../src/application/services/ZavorthTrajectoryExportService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

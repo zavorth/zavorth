@@ -1,5 +1,5 @@
 
-import type { AutoRepairReport, AutoRepairRunResult, AutoRepairService } from '../../../../services/AutoRepairService.js';
+import type { AutoRepairReport, AutoRepairRunResult, AutoRepairService } from '../../application/AutoRepairService.js';
 import type { OperationsHealthSnapshot, OperationsHealthService } from '../../../observability/application/OperationsHealthService.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { logger } from '../../../../logger.js';

@@ -1,4 +1,4 @@
-import { SourceMemoryDocumentTerminalPackService } from '../src/services/SourceMemoryDocumentTerminalPackService.js';
+import { SourceMemoryDocumentTerminalPackService } from '../src/domain/memory/application/SourceMemoryDocumentTerminalPackService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

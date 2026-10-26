@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ContextResolverService } from '../../src/services/ContextResolverService.js';
+import { ContextResolverService } from '../../src/application/services/ContextResolverService.js';
 
 describe('ContextResolverService', () => {
   const tempDirs: string[] = [];

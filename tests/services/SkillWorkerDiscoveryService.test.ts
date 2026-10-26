@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SkillWorkerDiscoveryService } from '../../src/services/SkillWorkerDiscoveryService.js';
+import { SkillWorkerDiscoveryService } from '../../src/domain/ecosystem/application/SkillWorkerDiscoveryService.js';
 import { SkillLocalRegistry } from '../../src/domain/ecosystem/skills/marketplace/SkillLocalRegistry.js';
-import { WorkerMeshService } from '../../src/services/WorkerMeshService.js';
-import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
+import { WorkerMeshService } from '../../src/application/services/WorkerMeshService.js';
+import { ZavorthExternalAgentGatewayService } from '../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
 
 describe('W6 SkillWorkerDiscoveryService', () => {
   let tempRoot: string;

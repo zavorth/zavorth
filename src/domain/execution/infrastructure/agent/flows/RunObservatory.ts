@@ -6,15 +6,15 @@ import type {
 import {
   SidecarExecutionReceiptService,
   type SidecarExecutionReceiptSnapshot,
-} from '../../../../../services/SidecarExecutionReceiptService.js';
+} from '../../../application/SidecarExecutionReceiptService.js';
 import {
   SidecarStatusService,
   type SidecarStatusCard,
-} from '../../../../../services/SidecarStatusService.js';
+} from '../../../../../application/services/SidecarStatusService.js';
 import {
   IntelligenceFabricPostDefaultHealthService,
   type IntelligenceFabricPostDefaultHealthSnapshot,
-} from '../../../../../services/IntelligenceFabricPostDefaultHealthService.js';
+} from '../../../../observability/application/IntelligenceFabricPostDefaultHealthService.js';
 
 
 

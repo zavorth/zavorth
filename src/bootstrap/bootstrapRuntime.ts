@@ -1,5 +1,5 @@
-import { RuntimeArtifactMaintenanceService } from '../services/RuntimeArtifactMaintenanceService.js';
-import { RuntimeLogMaintenanceService } from '../services/RuntimeLogMaintenanceService.js';
+import { RuntimeArtifactMaintenanceService } from '../domain/workspace/application/RuntimeArtifactMaintenanceService.js';
+import { RuntimeLogMaintenanceService } from '../domain/infrastructure/application/RuntimeLogMaintenanceService.js';
 import { ServiceCompositionRoot } from './ServiceCompositionRoot.js';
 import { composeOperatorSurface } from './operatorSurfaceComposition.js';
 import { ensureProviderPluginsLoaded } from '../domain/providers/infrastructure/plugin/ProviderPluginDiscovery.js';

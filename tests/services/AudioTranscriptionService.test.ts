@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { AudioTranscriptionService } from '../../src/services/AudioTranscriptionService.js';
+import { AudioTranscriptionService } from '../../src/domain/channels/application/AudioTranscriptionService.js';
 import { SttBackendRegistry } from '../../src/adapters/speech/stt/SttBackendRegistry.js';
 import type { ISpeechTranscriptionAdapter, SttTranscribeInput, SttTranscribeOutput } from '../../src/adapters/speech/stt/SpeechTranscriptionContract.js';
 

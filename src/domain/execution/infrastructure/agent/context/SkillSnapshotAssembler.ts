@@ -17,7 +17,7 @@ import { asErrorLike, errorMessage } from '../../../../../utils/errorLike.js';
 import {
   bindSkillDeclaredTools,
   formatSkillExecutorBindingsForPrompt,
-} from '../../../../../services/SkillExecutorBindingService.js';
+} from '../../../application/SkillExecutorBindingService.js';
 export type SkillSnapshotScanner = Pick<SkillScanner, 'scan'>;
 export type SkillSnapshotQuarantinePolicy = Pick<SkillQuarantinePolicy, 'evaluate'>;
 

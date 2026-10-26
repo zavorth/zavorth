@@ -12,7 +12,7 @@ import { IntraTurnCompactor } from '../../domain/execution/infrastructure/agent/
 import {
   ContextCompactionService,
   type ContextCompactionMessage,
-} from '../../services/ContextCompactionService.js';
+} from '../services/ContextCompactionService.js';
 import type { ChatMessage as LLMAdapterChatMessage } from '../../adapters/llm/LLMAdapterContract.js';
 
 export interface TokenEconomyPipelineDependencies {

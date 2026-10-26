@@ -36,7 +36,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probeVoiceMediaPlane } from '../src/domain/channels/voice/VoiceMediaPlane.ts.js';
 import { pcmInt16ToWav } from '../src/domain/channels/voice/VoicePcmWav.ts.js';
-import { AudioTranscriptionService } from '../src/services/AudioTranscriptionService.js';
+import { AudioTranscriptionService } from '../src/domain/channels/application/AudioTranscriptionService.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');

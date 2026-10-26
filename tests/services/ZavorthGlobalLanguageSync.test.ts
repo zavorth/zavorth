@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { EchoExecutionLoop } from '../../src/services/EchoExecutionLoop';
+import { EchoExecutionLoop } from '../../src/domain/execution/application/EchoExecutionLoop.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

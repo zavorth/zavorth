@@ -1,4 +1,4 @@
-import { PublicAdoptionReadinessService } from '../../src/services/PublicAdoptionReadinessService';
+import { PublicAdoptionReadinessService } from '../../src/application/services/PublicAdoptionReadinessService.js';
 import { PUBLIC_ADOPTION_REQUIRED_CORE_SCRIPTS } from '../../src/contracts/release/PublicAdoptionReadinessContract';
 
 describe('PublicAdoptionReadinessService', () => {

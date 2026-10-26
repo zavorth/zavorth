@@ -1,5 +1,5 @@
 import * as http from 'http';
-import { ZavorthDailyUseGuiCertificationService } from '../../../../../services/ZavorthDailyUseGuiCertificationService.js';
+import { ZavorthDailyUseGuiCertificationService } from '../../../../../application/services/ZavorthDailyUseGuiCertificationService.js';
 
 import type { WebAppRuntimeRouteDeps } from '../WebAppRuntimeRouteService.js';
 import type { WebAppRuntimeStateRouteService, WebAppRuntimeStateRouteHelpers } from '../WebAppRuntimeStateRouteService.js';

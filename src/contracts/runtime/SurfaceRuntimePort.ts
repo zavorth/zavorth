@@ -13,7 +13,7 @@ export type { DiagramRenderResult } from '../../domain/surface/diagram/ZavorthDi
 export type { DiffFileSummary } from '../../domain/execution/diff/ZavorthDiffPagerService.js';
 export type { SystemPowerStatus, PowerThrottlePolicy } from '../../domain/governance/infrastructure/telemetry/ZavorthSystemPowerService.js';
 export type { KanbanCard, KanbanSQLiteDispatcherService } from '../../domain/workspace/KanbanSQLiteDispatcherService.js';
-export type { NaturalSetupMutationPlannerService } from '../../services/NaturalSetupMutationPlannerService.js';
+export type { NaturalSetupMutationPlannerService } from '../../domain/infrastructure/application/NaturalSetupMutationPlannerService.js';
 export type { NormalizedComposerPayload } from '../../domain/surface/application/services/compose/ComposerPayloadService.js';
 export type { TaskLifecycleState } from '../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 
@@ -36,14 +36,14 @@ export function createKanbanSQLiteDispatcherService(): InstanceType<KanbanSQLite
   return new module.KanbanSQLiteDispatcherService();
 }
 
-type NaturalSetupMutationPlannerModule = typeof import('../../services/NaturalSetupMutationPlannerService.js');
+type NaturalSetupMutationPlannerModule = typeof import('../../domain/infrastructure/application/NaturalSetupMutationPlannerService.js');
 
 /** Creates the natural setup mutation planner used by the surface route actions. */
 export function createNaturalSetupMutationPlannerService(
   ...args: ConstructorParameters<NaturalSetupMutationPlannerModule['NaturalSetupMutationPlannerService']>
 ): InstanceType<NaturalSetupMutationPlannerModule['NaturalSetupMutationPlannerService']> {
   const module = lazyRequire(
-    '../../services/NaturalSetupMutationPlannerService.js',
+    '../../domain/infrastructure/application/NaturalSetupMutationPlannerService.js',
     'NaturalSetupMutationPlannerService',
   ) as NaturalSetupMutationPlannerModule;
   return new module.NaturalSetupMutationPlannerService(...args);

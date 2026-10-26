@@ -5,7 +5,7 @@ import { RealZavorthBridgeWatcher } from '../../src/domain/execution/orchestrato
 import type { AgentBridgeManager, PendingZavorthBridgeSession } from '../../src/domain/execution/orchestrator/AgentBridgeManager';
 import type { ZavorthBridgeWindowAutomator } from '../../src/domain/execution/agents/ZavorthBridgeWindowAutomator';
 import type { ZavorthBridgeCompanionBridge } from '../../src/domain/execution/agents/ZavorthBridgeCompanionBridge';
-import type { ZavorthBridgeUiCaptureService, ZavorthBridgeUiSnapshot } from '../../src/services/ZavorthBridgeUiCaptureService';
+import type { ZavorthBridgeUiCaptureService, ZavorthBridgeUiSnapshot } from '../../src/application/services/ZavorthBridgeUiCaptureService.js';
 import type { Task } from '../../src/contracts/core/TaskContract';
 
 type AnyAsPartial = {

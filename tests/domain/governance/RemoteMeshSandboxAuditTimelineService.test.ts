@@ -4,7 +4,7 @@ import { RemoteMeshSandboxAuditTimelineService } from '../../../src/domain/gover
 import {
   MockRemoteMeshLiveProbeTransport,
   RemoteMeshSandboxLiveProbeExecutorService,
-} from '../../../src/services/RemoteMeshSandboxLiveProbeExecutorService.js';
+} from '../../../src/domain/execution/application/RemoteMeshSandboxLiveProbeExecutorService.js';
 
 const readiness = (input: {
   target?: string | null;

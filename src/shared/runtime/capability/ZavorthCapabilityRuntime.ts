@@ -1,4 +1,4 @@
-import { ZavorthRuntimeSecureIntegrationService } from '../../../services/ZavorthRuntimeSecureIntegrationService.js';
+import { ZavorthRuntimeSecureIntegrationService } from '../../../domain/ecosystem/application/ZavorthRuntimeSecureIntegrationService.js';
 
 import type {
   ZavorthRuntimeCapabilityConnection,
@@ -6,8 +6,8 @@ import type {
   ZavorthRuntimeStateBusSnapshot,
 } from '../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 
-import { ZavorthRuntimeStateBusService } from '../../../services/ZavorthRuntimeStateBusService.js';
-import { SecureStorageService } from '../../../services/SecureStorageService.js';
+import { ZavorthRuntimeStateBusService } from '../../../domain/infrastructure/application/ZavorthRuntimeStateBusService.js';
+import { SecureStorageService } from '../../../application/services/SecureStorageService.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

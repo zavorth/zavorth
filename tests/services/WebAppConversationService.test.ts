@@ -1,7 +1,7 @@
-import { WebAppConversationService } from '../../src/services/WebAppConversationService';
+import { WebAppConversationService } from '../../src/domain/surface/application/WebAppConversationService.js';
 import { ZavorthAgentGateway } from '../../src/runtime/agent/index.js';
-import { FirstRunPersonalizationService } from '../../src/services/FirstRunPersonalizationService.js';
-import { ZavorthConversationalSetupService } from '../../src/services/ZavorthConversationalSetupService.js';
+import { FirstRunPersonalizationService } from '../../src/application/services/FirstRunPersonalizationService.js';
+import { ZavorthConversationalSetupService } from '../../src/domain/infrastructure/application/ZavorthConversationalSetupService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { config } from '../src/config/index.js';
-import { SandboxExecutionService } from '../src/services/SandboxExecutionService.js';
-import { WasmSandboxCapabilityService } from '../src/services/WasmSandboxCapabilityService.js';
+import { SandboxExecutionService } from '../src/domain/execution/application/SandboxExecutionService.js';
+import { WasmSandboxCapabilityService } from '../src/domain/ecosystem/application/WasmSandboxCapabilityService.js';
 import { DockerSandboxRuntime } from '../src/domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
 import { FirecrackerSandboxRuntime } from '../src/domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
 

@@ -1,4 +1,4 @@
-import { ZavorthPlatformRegistryService } from '../../../../services/ZavorthPlatformRegistryService.js';
+import { ZavorthPlatformRegistryService } from '../../application/ZavorthPlatformRegistryService.js';
 import { ZavorthRegistryClient } from '../registry/ZavorthRegistryClient.js';
 
 export interface EcosystemCollection {

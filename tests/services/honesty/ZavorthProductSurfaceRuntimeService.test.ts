@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthAutonomousLearningWriteService } from '../../../src/services/ZavorthAutonomousLearningWriteService.js';
-import { ZavorthLearningRuntimeHubService } from '../../../src/services/ZavorthLearningRuntimeHubService.js';
-import { setLearningRuntimeMode } from '../../../src/services/ZavorthLearningRuntimePolicy.js';
+import { ZavorthAutonomousLearningWriteService } from '../../../src/domain/governance/application/ZavorthAutonomousLearningWriteService.js';
+import { ZavorthLearningRuntimeHubService } from '../../../src/domain/infrastructure/application/ZavorthLearningRuntimeHubService.js';
+import { setLearningRuntimeMode } from '../../../src/domain/governance/application/ZavorthLearningRuntimePolicy.js';
 import {
   getProductSurfaceRuntime,
   type ProductSurfaceId,
-} from '../../../src/services/ZavorthProductSurfaceRuntimeService.js';
+} from '../../../src/domain/surface/application/ZavorthProductSurfaceRuntimeService.js';
 import type { ZavorthExperienceLearningDaemonSnapshot } from '../../../src/contracts/native/ZavorthNativeAutonomySpineContract.js';
 
 const AUTONOMOUS_POLICY = {

@@ -1,5 +1,5 @@
-import type { SddWorkOrder } from '../../../../../services/SddOrchestratorService.js';
-import type { WorkflowRunSnapshot, WorkflowWorkspaceContext } from '../../../../../services/WorkflowRunService.js';
+import type { SddWorkOrder } from '../../../application/SddOrchestratorService.js';
+import type { WorkflowRunSnapshot, WorkflowWorkspaceContext } from '../../../application/WorkflowRunService.js';
 import type { WorkflowStage } from '../MultiAgentPipelineTypes.js';
 import type { MultiAgentWorkflowPlannerServiceDeps } from './MultiAgentWorkflowPlannerContracts.js';
 import type { MultiAgentWorkflowPlannerSupport } from './MultiAgentWorkflowPlannerSupport.js';

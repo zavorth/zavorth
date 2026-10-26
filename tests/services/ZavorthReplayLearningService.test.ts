@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthReplayLearningRegistryService } from '../../src/services/ZavorthReplayLearningRegistryService';
-import { ZavorthReplayLearningService } from '../../src/services/ZavorthReplayLearningService';
+import { ZavorthReplayLearningRegistryService } from '../../src/domain/workspace/application/ZavorthReplayLearningRegistryService.js';
+import { ZavorthReplayLearningService } from '../../src/domain/workspace/application/ZavorthReplayLearningService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -5,8 +5,8 @@ import Database from 'better-sqlite3';
 import { SqliteVecMemoryBackend } from '../../src/domain/memory/infrastructure/persistence/SqliteVecMemoryBackend.js';
 import { GovernedTerminalRuntime } from '../../src/domain/surface/infrastructure/terminal/GovernedTerminalRuntime.js';
 import { SourceDocumentExtractionService } from '../../src/domain/workspace/application/SourceDocumentExtractionService.js';
-import { SourceMemoryDocumentTerminalPackService } from '../../src/services/SourceMemoryDocumentTerminalPackService.js';
-import { ShellSafetyClassifier } from '../../src/services/ShellSafetyClassifier.js';
+import { SourceMemoryDocumentTerminalPackService } from '../../src/domain/memory/application/SourceMemoryDocumentTerminalPackService.js';
+import { ShellSafetyClassifier } from '../../src/application/services/ShellSafetyClassifier.js';
 
 describe('SourceMemoryDocumentTerminalPackService Credential vault', () => {
   const now = () => new Date('2026-05-05T17:00:00.000Z');

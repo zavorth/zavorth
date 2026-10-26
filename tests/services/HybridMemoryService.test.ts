@@ -1,4 +1,4 @@
-import { HybridMemoryService } from '../../src/services/HybridMemoryService.js';
+import { HybridMemoryService } from '../../src/domain/memory/application/HybridMemoryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

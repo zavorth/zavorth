@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginOsOnboardingWizardService } from '../../src/services/PluginOsOnboardingWizardService.js';
-import { PluginOsOnboardingService } from '../../src/services/PluginOsOnboardingService.js';
+import { PluginOsOnboardingWizardService } from '../../src/domain/workspace/application/PluginOsOnboardingWizardService.js';
+import { PluginOsOnboardingService } from '../../src/domain/workspace/application/PluginOsOnboardingService.js';
 import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsOnboardingWizardService', () => {

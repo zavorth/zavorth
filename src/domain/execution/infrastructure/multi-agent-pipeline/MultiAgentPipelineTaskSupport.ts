@@ -2,13 +2,13 @@ import { v4 as uuidv4 } from 'uuid';
 import type { ExecutionResult } from '../../../../contracts/runtime/ExecutionContract.js';
 import type { Plan } from '../../../../contracts/core/PlanContract.js';
 import type { Task } from '../../../../contracts/core/TaskContract.js';
-import { ArtifactPipelineService } from '../../../../services/ArtifactPipelineService.js';
+import { ArtifactPipelineService } from '../../../workspace/application/ArtifactPipelineService.js';
 import type {
   WorkflowKind,
   WorkflowRunService,
   WorkflowRunSnapshot,
   WorkflowWorkspaceContext,
-} from '../../../../services/WorkflowRunService.js';
+} from '../../application/WorkflowRunService.js';
 import type { WorkflowStage } from './MultiAgentPipelineTypes.js';
 import type { MultiAgentPipelinePresentation } from './MultiAgentPipelinePresentation.js';
 

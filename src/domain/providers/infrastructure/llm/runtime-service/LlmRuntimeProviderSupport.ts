@@ -10,7 +10,7 @@
 import fs from 'fs';
 import { config } from '../../../../../shared/config/index.js';
 import { logger } from '../../../../../logger.js';
-import { resolveUserProviderSelection } from '../../../../../services/UserSelectionResolver.js';
+import { resolveUserProviderSelection } from '../../../../ecosystem/application/UserSelectionResolver.js';
 import {
   modelsForProvider,
   resolveUserStackProviderChain,

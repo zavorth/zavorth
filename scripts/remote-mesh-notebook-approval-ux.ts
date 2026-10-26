@@ -8,7 +8,7 @@ import type {
   RemoteMeshNotebookProjectFileReadReceiptPayload,
 } from '../src/contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.ts.js';
 import type { RemoteMeshNotebookApprovalUxSnapshot } from '../src/contracts/sandbox/RemoteMeshNotebookApprovalUxContract.ts.js';
-import { RemoteMeshNotebookApprovalUxService } from '../src/services/RemoteMeshNotebookApprovalUxService.js';
+import { RemoteMeshNotebookApprovalUxService } from '../src/domain/security/application/RemoteMeshNotebookApprovalUxService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

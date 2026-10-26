@@ -5,7 +5,7 @@ import {
 } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/index.js';
 import { AgentRunService, AgentTeamCompilerService } from '../../../src/runtime/agent/index.js';
 
-import { ZavorthDynamicWorkflowService } from '../../../src/services/ZavorthDynamicWorkflowService.js';
+import { ZavorthDynamicWorkflowService } from '../../../src/domain/execution/application/ZavorthDynamicWorkflowService.js';
 import { ZavorthEffortControlService } from '../../../src/application/services/ZavorthEffortControlService.js';
 
 function createIdFactory() {

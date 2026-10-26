@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthPublicTunnelService } from '../src/services/ZavorthPublicTunnelService.js';
+import { ZavorthPublicTunnelService } from '../src/application/services/ZavorthPublicTunnelService.js';
 
 async function main() {
   const argv = process.argv.slice(2);

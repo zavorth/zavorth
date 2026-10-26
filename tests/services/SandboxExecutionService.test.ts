@@ -1,6 +1,6 @@
 ﻿import { config } from '../../src/config/index';
 import type { ZavorthCapabilityRunEnvelope } from '../../src/contracts/runtime/ZavorthMutationPlaneContract';
-import { SandboxExecutionService } from '../../src/services/SandboxExecutionService';
+import { SandboxExecutionService } from '../../src/domain/execution/application/SandboxExecutionService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

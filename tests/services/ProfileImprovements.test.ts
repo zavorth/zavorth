@@ -1,6 +1,6 @@
 import { ProfileOnboardingService } from '../../src/domain/workspace/application/ProfileOnboardingService.js';
 import { SmartDefaultsService } from '../../src/application/services/SmartDefaultsService.js';
-import { ProgressiveDisclosureService } from '../../src/services/ProgressiveDisclosureService';
+import { ProgressiveDisclosureService } from '../../src/domain/sessions/application/ProgressiveDisclosureService.js';
 
 describe('ProfileOnboardingService', () => {
   const service = new ProfileOnboardingService();

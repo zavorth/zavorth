@@ -10,8 +10,8 @@ import { WorkspaceResolver } from '../../../domain/security/WorkspaceResolver.js
 import {
   CodexRemoteProfileRegistryService,
   type CodexRemoteExecutionProfile,
-} from '../../../services/CodexRemoteProfileRegistryService.js';
-import { CodexRemotePowerShellBrokerClientService } from '../../../services/CodexRemotePowerShellBrokerClientService.js';
+} from '../../workspace/application/CodexRemoteProfileRegistryService.js';
+import { CodexRemotePowerShellBrokerClientService } from '../application/CodexRemotePowerShellBrokerClientService.js';
 
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike';

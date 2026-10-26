@@ -1,6 +1,6 @@
 import { logger } from '../../../logger.js';
 import { Database } from './Database.js';
-import { SecureStorageService } from '../../../services/SecureStorageService.js';
+import { SecureStorageService } from '../../../application/services/SecureStorageService.js';
 import { asRecordLike } from '../../../utils/metadataAccess.js';
 
 export interface SystemLog {

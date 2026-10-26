@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { requireAutopilotCapabilityId } from '../src/services/CapabilityAutopilotSelection.js';
-import { CapabilityAutopilotReceiptService } from '../src/services/CapabilityAutopilotReceiptService.js';
-import { CapabilityAutopilotValidationResumeService } from '../src/services/CapabilityAutopilotValidationResumeService.js';
+import { requireAutopilotCapabilityId } from '../src/domain/ecosystem/application/CapabilityAutopilotSelection.js';
+import { CapabilityAutopilotReceiptService } from '../src/domain/ecosystem/application/CapabilityAutopilotReceiptService.js';
+import { CapabilityAutopilotValidationResumeService } from '../src/domain/sessions/application/CapabilityAutopilotValidationResumeService.js';
 import type {
   CapabilityReceipt,
   CapabilityAutopilotAudience,

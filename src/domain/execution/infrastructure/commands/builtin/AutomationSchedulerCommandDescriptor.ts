@@ -10,7 +10,7 @@ import { resolveSchedulerEngineOnce } from '../../../../../../src/domain/executi
 import {
   createDefaultScheduledRunReplayService,
   ScheduledRunReplayService,
-} from '../../../../../services/ScheduledRunReplayService.js';
+} from '../../../../workspace/application/ScheduledRunReplayService.js';
 import type { SchedulerService } from '../../../../../../src/domain/execution/application/services/SchedulerService.js';
 import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
 import { UnifiedSchedulerBrakeToken } from '../../../../../bootstrap/unifiedSchedulerBrakeToken.js';

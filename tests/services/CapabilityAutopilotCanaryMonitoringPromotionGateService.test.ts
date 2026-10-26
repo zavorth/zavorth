@@ -1,7 +1,7 @@
 import {
   CapabilityAutopilotCanaryMonitoringPromotionGateService,
   type CapabilityAutopilotCanaryPromotionOptions,
-} from '../../src/services/CapabilityAutopilotCanaryMonitoringPromotionGateService';
+} from '../../src/domain/ecosystem/application/CapabilityAutopilotCanaryMonitoringPromotionGateService.js';
 import type { CapabilityAutopilotReleaseExecutionSnapshot } from '../../src/domain/governance/infrastructure/release/CapabilityAutopilotReleaseExecutionGateService';
 
 const FIXED_NOW = new Date('2026-04-26T13:00:00.000Z');

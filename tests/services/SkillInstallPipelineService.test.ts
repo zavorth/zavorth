@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION } from '../../src/contracts/skill/ZavorthSkillWorkerMeshContract.js';
-import { SkillInstallPipelineService } from '../../src/services/SkillInstallPipelineService.js';
+import { SkillInstallPipelineService } from '../../src/domain/ecosystem/application/SkillInstallPipelineService.js';
 
 
 function writeSkillFixture(root: string, skillName = 'demo-skill'): string {

@@ -1,6 +1,6 @@
 import type { SkillCatalogEntry } from '../../src/domain/ecosystem/skills/SkillCatalogContract.js';
 import type { ZavorthProviderModelCatalogSnapshot } from '../../src/contracts/provider/ZavorthProviderModelCatalogContract.js';
-import { ZavorthSmartCommandSurfaceService } from '../../src/services/ZavorthSmartCommandSurfaceService.js';
+import { ZavorthSmartCommandSurfaceService } from '../../src/domain/surface/application/ZavorthSmartCommandSurfaceService.js';
 
 describe('ZavorthSmartCommandSurfaceService', () => {
   it('handles every official smart slash command with shared safety guarantees', async () => {

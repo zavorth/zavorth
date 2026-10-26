@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { PluginDevService } from '../../src/domain/ecosystem/application/PluginDevService.js';
-import { PluginScaffoldService } from '../../src/services/PluginScaffoldService.js';
+import { PluginScaffoldService } from '../../src/domain/ecosystem/application/PluginScaffoldService.js';
 import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginDevService watch + writeManifest', () => {

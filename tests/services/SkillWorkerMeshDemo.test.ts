@@ -5,14 +5,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SkillInstallPipelineService } from '../../src/services/SkillInstallPipelineService.js';
-import { WorkerMeshService } from '../../src/services/WorkerMeshService.js';
-import { WorkerDelegationRouterService } from '../../src/services/WorkerDelegationRouterService.js';
-import { SkillWorkerDiscoveryService } from '../../src/services/SkillWorkerDiscoveryService.js';
-import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
-import { bindSkillDeclaredTools } from '../../src/services/SkillExecutorBindingService.js';
+import { SkillInstallPipelineService } from '../../src/domain/ecosystem/application/SkillInstallPipelineService.js';
+import { WorkerMeshService } from '../../src/application/services/WorkerMeshService.js';
+import { WorkerDelegationRouterService } from '../../src/domain/gateway/application/WorkerDelegationRouterService.js';
+import { SkillWorkerDiscoveryService } from '../../src/domain/ecosystem/application/SkillWorkerDiscoveryService.js';
+import { ZavorthExternalAgentGatewayService } from '../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import { bindSkillDeclaredTools } from '../../src/domain/execution/application/SkillExecutorBindingService.js';
 import { isProfileAlwaysExpose, type ToolExposureSubject } from '../../src/shared/runtime/agent/tools/ToolExposureProfile.js';
-import { formatAgentToolModelGuidance } from '../../src/services/AgentToolModelGuidance.js';
+import { formatAgentToolModelGuidance } from '../../src/domain/execution/application/AgentToolModelGuidance.js';
 import { formatCredentialReadinessBlock } from '../../src/domain/execution/application/AgentHarnessCredentialHints.js';
 
 

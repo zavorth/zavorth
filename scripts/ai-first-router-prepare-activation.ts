@@ -1,4 +1,4 @@
-import { AiFirstActivationPreparationService } from '../src/services/AiFirstActivationPreparationService.js';
+import { AiFirstActivationPreparationService } from '../src/domain/governance/application/AiFirstActivationPreparationService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

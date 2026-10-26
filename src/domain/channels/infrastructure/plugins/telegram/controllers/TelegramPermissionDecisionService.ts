@@ -3,7 +3,7 @@ import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { PermissionRequest, PermissionScope } from '../../../../../../contracts/core/PermissionRequest.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { PermissionService, type PermissionMetadataValue, type PostApprovalEffectResult, formatPostApprovalEffectReply } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
-import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
+import type { WorkflowRunService } from '../../../../../execution/application/WorkflowRunService.js';
 import type { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
 import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import { TaskSecurityPostureService } from '../../../../../execution/application/TaskSecurityPostureService.js';

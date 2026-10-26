@@ -9,12 +9,12 @@ import type {
   RemoteMeshSandboxAuditTimelineSnapshot,
 } from '../../../../contracts/sandbox/RemoteMeshSandboxAuditTimelineContract.js';
 import { ZAVORTH_REMOTE_MESH_SANDBOX_R6_AUDIT_TIMELINE_VERSION } from '../../../../contracts/sandbox/RemoteMeshSandboxAuditTimelineContract.js';
-import { RemoteMeshSandboxLiveProbeExecutorService } from '../../../../services/RemoteMeshSandboxLiveProbeExecutorService.js';
+import { RemoteMeshSandboxLiveProbeExecutorService } from '../../../execution/application/RemoteMeshSandboxLiveProbeExecutorService.js';
 
 import type { RemoteMeshSandboxLiveProbeSnapshot } from '../../../../contracts/sandbox/RemoteMeshSandboxLiveProbeContract.js';
 import type {
   RemoteMeshLiveProbeExecutorInput,
-} from '../../../../services/RemoteMeshSandboxLiveProbeExecutorService.js';
+} from '../../../execution/application/RemoteMeshSandboxLiveProbeExecutorService.js';
 
 type RemoteMeshSandboxAuditTimelineRuntime = {
   now?: () => Date;

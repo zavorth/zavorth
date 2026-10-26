@@ -7,7 +7,7 @@ import { GatewaySessionReadModelService } from '../domain/surface/infrastructure
 import { GatewaySessionService } from '../domain/surface/infrastructure/session/GatewaySessionService.js';
 import { GatewaySessionStoreService } from '../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 import { GatewaySessionToolsService } from '../domain/surface/infrastructure/session/GatewaySessionToolsService.js';
-import { ZavorthGatewayService } from '../services/ZavorthGatewayService.js';
+import { ZavorthGatewayService } from '../domain/gateway/application/ZavorthGatewayService.js';
 import { CentralChannelRuntimeService } from '../domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import { ActorSqliteStore } from '../infrastructure/actors/ActorSqliteStore.js';
 import { ActorRegistryService } from '../application/actors/ActorRegistryService.js';
@@ -17,10 +17,10 @@ import { CouponService } from '../application/actors/CouponService.js';
 import { ActorAuditService } from '../application/actors/ActorAuditService.js';
 import { ActorCommandDispatcher } from '../application/actors/ActorCommandDispatcher.js';
 ;
-import { GoalLoopStatusProjectionService } from '../services/GoalLoopStatusProjectionService.js';
-import { ZavorthMemoryPlaneService } from '../services/ZavorthMemoryPlaneService.js';
-import { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneService.js';
-import { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService.js';
+import { GoalLoopStatusProjectionService } from '../domain/execution/application/GoalLoopStatusProjectionService.js';
+import { ZavorthMemoryPlaneService } from '../domain/memory/application/ZavorthMemoryPlaneService.js';
+import { ZavorthSessionPlaneService } from '../domain/sessions/application/ZavorthSessionPlaneService.js';
+import { ZavorthToolSurfaceService } from '../domain/surface/application/ZavorthToolSurfaceService.js';
 import { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import { GatewayChannelRouterService } from '../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
 import { MemoryService } from '../domain/memory/infrastructure/persistence/MemoryService.js';
@@ -30,7 +30,7 @@ import { resolveSchedulerEngineOnce } from '../domain/execution/infrastructure/c
 import { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import { registerSurfaceRuntimeGovernanceFactories } from './surfaceRuntimeGovernanceFactories.js';
 import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
-import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
+import { SharedSurfaceCommandService } from '../domain/workspace/application/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
 import { ZavorthA2UIService } from '../application/services/ZavorthA2UIService.js';
 import { ChatWidgetStreamingService } from '../domain/surface/application/services/ChatWidgetStreamingService.js';
@@ -47,7 +47,7 @@ import {
   type WidgetStreamChunk,
 } from '../domain/surface/application/services/WidgetStreamRenderService.js';
 import { HtmlWidgetSandboxAdapter } from '../domain/surface/infrastructure/adapters/HtmlWidgetSandboxAdapter.js';
-import { ZavorthRuntimeStateBusService } from '../services/ZavorthRuntimeStateBusService.js';
+import { ZavorthRuntimeStateBusService } from '../domain/infrastructure/application/ZavorthRuntimeStateBusService.js';
 import type {
   AgentRunRuntimeEventBus,
   AgentRunRuntimeEventType,

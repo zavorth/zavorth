@@ -1,5 +1,5 @@
 import { ChannelStudioBridgeService } from '../../../src/domain/surface/design/ChannelStudioBridgeService.js';
-import type { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
+import type { CanvasSessionService } from '../../../src/domain/sessions/application/CanvasSessionService.js';
 import type { CanvasShareLinkService } from '../../../src/domain/surface/design/CanvasShareLinkService.js';
 import type { CanvasScreenshotService, CapturedScreenshotResult } from '../../../src/domain/surface/design/CanvasScreenshotService.js';
 import type { GlassBoxTraceService } from '../../../src/domain/observability/application/GlassBoxTraceService.js';

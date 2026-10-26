@@ -1,4 +1,4 @@
-import { WebsitePublicContractService } from '../../src/services/WebsitePublicContractService';
+import { WebsitePublicContractService } from '../../src/application/services/WebsitePublicContractService.js';
 
 describe('WebsitePublicContractService', () => {
   it('builds an ok Connector registry6 snapshot from the public website contract fixture', () => {

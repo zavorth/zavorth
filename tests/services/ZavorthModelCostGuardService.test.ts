@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { ZavorthModelCostGuardService } from '../../src/services/ZavorthModelCostGuardService';
+import { ZavorthModelCostGuardService } from '../../src/domain/governance/application/ZavorthModelCostGuardService.js';
 
 describe('ZavorthModelCostGuardService', () => {
   it('keeps paid hosted model escalation approval-gated', () => {

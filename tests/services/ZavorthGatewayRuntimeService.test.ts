@@ -1,7 +1,7 @@
 import {
   ZavorthGatewayRuntimeService,
   GATEWAY_CONTROL_API_CONTRACT_VERSION,
-} from '../../src/services/ZavorthGatewayRuntimeService.js';
+} from '../../src/domain/gateway/application/ZavorthGatewayRuntimeService.js';
 import { GATEWAY_CONTROL_OPERATION_CONTRACTS } from '../../src/ai-gateway/app/api/gateway-control/gatewayControlRouteSupport.js';
 
 type AnyAsPartial = {

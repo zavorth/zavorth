@@ -8,7 +8,7 @@ import {
 } from '../../src/shared/config/recallScoringMode.js';
 import { ZavorthYamlSchema } from '../../src/shared/config/zavorthYaml.js';
 import { MemoryTrustLedger } from '../../src/domain/memory/infrastructure/persistence/MemoryTrustLedger.js';
-import { ZavorthMemoryPlaneService } from '../../src/services/ZavorthMemoryPlaneService.js';
+import { ZavorthMemoryPlaneService } from '../../src/domain/memory/application/ZavorthMemoryPlaneService.js';
 
 describe('recallScoringMode resolver', () => {
   it('honors explicit yaml value over everything else', () => {

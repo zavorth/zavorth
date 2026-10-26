@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthMnemosFtsIndexService } from '../../src/services/ZavorthMnemosFtsIndexService';
-import { ZavorthMnemosQueryService } from '../../src/services/ZavorthMnemosQueryService';
+import { ZavorthMnemosFtsIndexService } from '../../src/domain/memory/application/ZavorthMnemosFtsIndexService.js';
+import { ZavorthMnemosQueryService } from '../../src/domain/memory/application/ZavorthMnemosQueryService.js';
 
 function makeWiki(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mnemos-fts-'));

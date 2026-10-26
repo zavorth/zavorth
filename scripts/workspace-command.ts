@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 import { config } from '../src/config/index.js';
-import { WorkspaceCommandService } from '../src/services/WorkspaceCommandService.js';
-import { WorkspaceProfileService } from '../src/services/WorkspaceProfileService.js';
+import { WorkspaceCommandService } from '../src/domain/workspace/application/WorkspaceCommandService.js';
+import { WorkspaceProfileService } from '../src/domain/workspace/application/WorkspaceProfileService.js';
 
 function getOptionValue(argv: string[], name: string): string | null {
   const prefix = `${name}=`;

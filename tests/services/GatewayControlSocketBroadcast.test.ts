@@ -1,4 +1,4 @@
-﻿import { ZavorthGatewayControlSocketService } from '../../src/services/ZavorthGatewayControlSocketService.js';
+﻿import { ZavorthGatewayControlSocketService } from '../../src/domain/gateway/application/ZavorthGatewayControlSocketService.js';
 import { SchedulerService } from '../../src/domain/execution/application/services/SchedulerService.js';
 
 type AnyAsPartial = {

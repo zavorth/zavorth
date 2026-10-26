@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthSkillAbsorptionMaterializationService } from '../../src/services/ZavorthSkillAbsorptionMaterializationService.js';
+import { ZavorthSkillAbsorptionMaterializationService } from '../../src/domain/ecosystem/application/ZavorthSkillAbsorptionMaterializationService.js';
 
 describe('ZavorthSkillAbsorptionMaterializationService Runtime gateway/8', () => {
   it('previews batches without writing imported skill files', async () => {

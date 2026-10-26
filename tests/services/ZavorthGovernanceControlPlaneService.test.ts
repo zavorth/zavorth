@@ -1,4 +1,4 @@
-import { ZavorthGovernanceControlPlaneService } from '../../src/services/ZavorthGovernanceControlPlaneService';
+import { ZavorthGovernanceControlPlaneService } from '../../src/domain/governance/application/ZavorthGovernanceControlPlaneService.js';
 
 describe('ZavorthGovernanceControlPlaneService', () => {
   const createService = (overrides: Record<string, unknown> = {}) =>

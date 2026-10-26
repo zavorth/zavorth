@@ -1,4 +1,4 @@
-import { RuntimeBootstrapService } from '../../src/services/RuntimeBootstrapService';
+import { RuntimeBootstrapService } from '../../src/domain/infrastructure/application/RuntimeBootstrapService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

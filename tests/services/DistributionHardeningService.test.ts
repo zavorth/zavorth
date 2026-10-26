@@ -1,7 +1,7 @@
 import {
   DistributionHardeningService,
   type DistributionHardeningServiceOptions,
-} from '../../src/services/DistributionHardeningService';
+} from '../../src/application/services/DistributionHardeningService.js';
 import {
   DISTRIBUTION_HARDENING_CHANNELS,
   DISTRIBUTION_HARDENING_MANIFEST_ITEMS,

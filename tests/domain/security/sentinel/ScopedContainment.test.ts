@@ -1,7 +1,7 @@
 import { AgentContextTaintTracker } from '../../../../src/domain/security/sentinel/AgentContextTaintTracker.js';
 import { ContainedSessionRegistry } from '../../../../src/domain/security/sentinel/ContainedSessionRegistry.js';
 import { ScopedContainmentService } from '../../../../src/domain/security/sentinel/ScopedContainmentService.js';
-import { WorkspaceTaskMandateService } from '../../../../src/services/WorkspaceTaskMandateService.js';
+import { WorkspaceTaskMandateService } from '../../../../src/domain/execution/application/WorkspaceTaskMandateService.js';
 import { globalContainedSessionRegistry } from '../../../../src/domain/security/sentinel/ContainedSessionRegistry.js';
 
 describe('ScopedContainmentService (surgical quarantine)', () => {

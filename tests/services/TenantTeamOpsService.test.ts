@@ -1,7 +1,7 @@
 import { TENANT_TEAM_OPS_PACKAGE_SCRIPTS } from '../../src/contracts/core/TenantTeamOpsContract';
 import { buildRuntimeShellHtml } from '../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml';
-import type { ZavorthGovernanceControlPlaneSnapshot } from '../../src/services/ZavorthGovernanceControlPlaneService';
-import { TenantTeamOpsService } from '../../src/services/TenantTeamOpsService';
+import type { ZavorthGovernanceControlPlaneSnapshot } from '../../src/domain/governance/application/ZavorthGovernanceControlPlaneService.js';
+import { TenantTeamOpsService } from '../../src/application/services/TenantTeamOpsService.js';
 
 describe('TenantTeamOpsService', () => {
   it('passes against the current repository tenant/team ops contract', () => {

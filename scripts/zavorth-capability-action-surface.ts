@@ -1,4 +1,4 @@
-import { ZavorthCapabilityActionSurfaceService } from '../src/services/ZavorthCapabilityActionSurfaceService.js';
+import { ZavorthCapabilityActionSurfaceService } from '../src/domain/surface/application/ZavorthCapabilityActionSurfaceService.js';
 
 const args = new Set(process.argv.slice(2));
 const service = new ZavorthCapabilityActionSurfaceService({

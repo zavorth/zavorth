@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { MnemosMemoryLifecycleService } from '../../src/services/MnemosMemoryLifecycleService';
+import { MnemosMemoryLifecycleService } from '../../src/domain/memory/application/MnemosMemoryLifecycleService.js';
 
 describe('MnemosMemoryLifecycleService', () => {
   it('classifies memory markdown into hot, warm, cold and archive tiers', () => {

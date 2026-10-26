@@ -5,8 +5,8 @@ import type { ZavorthInnovationRadarSnapshot } from '../src/contracts/native/Zav
 import {
   type ZavorthCapabilityCandidateStatus,
 } from '../src/contracts/capability/ZavorthCapabilityCandidateRegistryContract.ts.js';
-import { ZavorthCapabilityCandidateRegistryService } from '../src/services/ZavorthCapabilityCandidateRegistryService.js';
-import { ZavorthHomePathService } from '../src/services/ZavorthHomePathService.js';
+import { ZavorthCapabilityCandidateRegistryService } from '../src/domain/ecosystem/application/ZavorthCapabilityCandidateRegistryService.js';
+import { ZavorthHomePathService } from '../src/application/services/ZavorthHomePathService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

@@ -1,4 +1,4 @@
-import { ZavorthConnectorExperienceService } from '../../src/services/ZavorthConnectorExperienceService';
+import { ZavorthConnectorExperienceService } from '../../src/application/services/ZavorthConnectorExperienceService.js';
 import { ZavorthProductDemoService } from '../../src/application/services/ZavorthProductDemoService.js';
 
 describe('ZavorthConnectorExperienceService', () => {

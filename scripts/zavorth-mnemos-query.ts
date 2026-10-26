@@ -1,4 +1,4 @@
-import { ZavorthMnemosQueryService } from '../src/services/ZavorthMnemosQueryService.js';
+import { ZavorthMnemosQueryService } from '../src/domain/memory/application/ZavorthMnemosQueryService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

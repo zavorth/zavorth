@@ -15,7 +15,7 @@ import { ZAVORTH_INVOCATION_RECEIPT_CONTRACT_VERSION, type ZavorthInvocationRece
 import type { SecurityPolicyBrokerDecision } from '../../../domain/security/SecurityPolicyBroker.js';
 import { buildAutoInvocationZavorthControlProjection } from '../application/ZavorthSubagentRuntimeTelemetrySupport.js';
 import { buildSubagentIdentity } from '../application/ZavorthSubagentIdentityService.js';
-import { ZavorthSubagentBoardService, type ZavorthSubagentBoardSnapshot } from '../../../services/ZavorthSubagentBoardService.js';
+import { ZavorthSubagentBoardService, type ZavorthSubagentBoardSnapshot } from '../application/ZavorthSubagentBoardService.js';
 import { logger } from '../../../logger.js';
 import { buildPairedDevicesProjection, buildSandboxProjection, buildTree, mapWorkboardTask, motionStateForStatus, stableId, uniqueStrings, type StoredState } from './ZavorthSubagentRuntimeHelpers.js';
 

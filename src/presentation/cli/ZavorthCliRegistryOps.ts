@@ -18,7 +18,7 @@ import {
   inspectSecurityOperationalPreset,
   listSecurityOperationalPresets,
 } from '../../domain/security/SecurityOperationalPreset.js';
-import { FirstRunOnboardingContractService } from '../../services/FirstRunOnboardingContractService.js';
+import { FirstRunOnboardingContractService } from '../../domain/workspace/application/FirstRunOnboardingContractService.js';
 import { formatZavorthProductizationContractSnapshot } from './ZavorthCliProductizationRenderer.js';
 import {
   formatNaturalCapabilityDiscoverySnapshot,
@@ -182,9 +182,9 @@ import { logger } from '../../logger.js';
 
 
 
-import { WebsitePublicContractService } from '../../services/WebsitePublicContractService.js';
-import { ZavorthProductizationContractService } from '../../services/ZavorthProductizationContractService.js';
-import { ZavorthSandboxControlPlaneService } from '../../services/ZavorthSandboxControlPlaneService.js';
+import { WebsitePublicContractService } from '../../application/services/WebsitePublicContractService.js';
+import { ZavorthProductizationContractService } from '../../application/services/ZavorthProductizationContractService.js';
+import { ZavorthSandboxControlPlaneService } from '../../domain/security/application/ZavorthSandboxControlPlaneService.js';
 import {
   buildCliOperationsCockpitSnapshot,
   formatCliOperationsCockpitSnapshot,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { ZavorthGuidedMissionsService } from '../../src/services/ZavorthGuidedMissionsService';
+import { ZavorthGuidedMissionsService } from '../../src/domain/execution/application/ZavorthGuidedMissionsService.js';
 
 describe('ZavorthGuidedMissionsService', () => {
   const service = new ZavorthGuidedMissionsService();

@@ -1,7 +1,7 @@
 ﻿import os from 'node:os';
 import type { SkillMetadata } from '../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
-import { ZavorthNaturalInvocationRouter } from '../../src/services/ZavorthNaturalInvocationRouter.js';
+import { ZavorthNaturalInvocationRouter } from '../../src/domain/gateway/application/ZavorthNaturalInvocationRouter.js';
 
 describe('ZavorthNaturalInvocationRouter', () => {
   beforeEach(() => {

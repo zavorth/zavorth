@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { SkillRemoteCatalogService } from '../../src/services/SkillRemoteCatalogService.js';
+import { SkillRemoteCatalogService } from '../../src/domain/ecosystem/application/SkillRemoteCatalogService.js';
 
 describe('SkillRemoteCatalogService bundled curated catalog', () => {
   it('loads the bundled official catalog alongside local and remote sources', () => {

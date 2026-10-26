@@ -4,11 +4,11 @@ import type {
   CapabilityImpactEstimate,
 } from '../../../../contracts/core/TaskResourcePlannerContract.js';
 
-type CapabilityLifecycleModule = typeof import('../../../../services/CapabilityLifecycleService.js');
+type CapabilityLifecycleModule = typeof import('../../../ecosystem/application/CapabilityLifecycleService.js');
 
-type CapabilityActivationMode = import('../../../../services/CapabilityLifecycleService.js').CapabilityActivationMode;
+type CapabilityActivationMode = import('../../../ecosystem/application/CapabilityLifecycleService.js').CapabilityActivationMode;
 type CapabilityLifecycleService = InstanceType<CapabilityLifecycleModule['CapabilityLifecycleService']>;
-type CapabilityManifest = import('../../../../services/CapabilityLifecycleService.js').CapabilityManifest;
+type CapabilityManifest = import('../../../ecosystem/application/CapabilityLifecycleService.js').CapabilityManifest;
 
 type CapabilityLifecyclePort = Pick<CapabilityLifecycleService, 'getManifest'>;
 

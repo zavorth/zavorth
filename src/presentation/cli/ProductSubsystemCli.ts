@@ -8,7 +8,7 @@
  *   zavorth product commands [--group daily|capability|reach|power|ops]
  */
 
-import { UniversalProductFabricService } from '../../services/UniversalProductFabricService.js';
+import { UniversalProductSubsystemService as UniversalProductFabricService } from '../../domain/ecosystem/application/UniversalProductSubsystemService.js';
 import type { ProductPublicCommand } from '../../contracts/capability/UniversalProductFabricContract.js';
 
 function hasFlag(args: string[], name: string): boolean {

@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import type { ChildProcess } from 'node:child_process';
 import { SandboxProcessRuntime } from '../../src/domain/governance/infrastructure/sandbox/SandboxProcessRuntime.js';
 import { SandboxPolicyService } from '../../src/domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
-import { CanvasEgressGuardService } from '../../src/services/CanvasEgressGuardService.js';
+import { CanvasEgressGuardService } from '../../src/domain/surface/application/CanvasEgressGuardService.js';
 import { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';
 
 class MockChildProcess extends EventEmitter {

@@ -3,8 +3,8 @@ import {
   readNestedJsonFromTsxScript,
   readNumberArg,
 } from './lib/capability-autopilot-script-utils.js';
-import { CapabilityAutopilotBetaFieldTrialLoopService } from '../src/services/CapabilityAutopilotBetaFieldTrialLoopService.js';
-import type { CapabilityAutopilotBetaReadinessSnapshot } from '../src/services/CapabilityAutopilotBetaReadinessGateService.js';
+import { CapabilityAutopilotBetaFieldTrialLoopService } from '../src/domain/execution/application/CapabilityAutopilotBetaFieldTrialLoopService.js';
+import type { CapabilityAutopilotBetaReadinessSnapshot } from '../src/domain/ecosystem/application/CapabilityAutopilotBetaReadinessGateService.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

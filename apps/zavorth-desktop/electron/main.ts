@@ -17758,7 +17758,7 @@ ipcMain.on('ui:extension_failed', (_event, payload) => {
     flushDesktopLogBufferSync()
 
     try {
-      const { UiExtensionRegistry } = require('../../../src/services/ui-extensions/UiExtensionRegistry.js')
+      const { UiExtensionRegistry } = require('../../../src/domain/surface/ui-extensions/UiExtensionRegistry.js')
       UiExtensionRegistry.getInstance().recordFailure(id, slot, new Error(errorMsg))
     } catch {
       // Best-effort in standalone desktop runtime

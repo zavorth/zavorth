@@ -3,7 +3,7 @@ import type { WebAppSupervisionRouteContext, WebAppSupervisionRouteHandler } fro
 import { getRequestedBy } from './helpers.js';
 import {
   ZavorthMobileSupervisionService,
-} from '../../../../../services/ZavorthMobileSupervisionService.js';
+} from '../../../../execution/application/ZavorthMobileSupervisionService.js';
 
 // Singleton – shared across all requests
 

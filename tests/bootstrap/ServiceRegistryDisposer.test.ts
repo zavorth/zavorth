@@ -1,7 +1,7 @@
 import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger';;
-import { ToolHookPipelineService } from '../../src/services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../../src/domain/workspace/application/ToolHookPipelineService.js';
 import { TelemetryRuntimeService } from '../../src/domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import { logger } from '../../src/logger.js';
 

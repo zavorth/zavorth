@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { writeProviderPreference } from '../../../src/services/UserSelectionResolver.js';
+import { writeProviderPreference } from '../../../src/domain/ecosystem/application/UserSelectionResolver.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

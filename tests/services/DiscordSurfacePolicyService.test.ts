@@ -1,4 +1,4 @@
-import { DiscordSurfacePolicyService } from '../../src/services/DiscordSurfacePolicyService';
+import { DiscordSurfacePolicyService } from '../../src/domain/channels/application/DiscordSurfacePolicyService.js';
 
 describe('DiscordSurfacePolicyService', () => {
   it('allows threads under an allowlisted parent channel', () => {

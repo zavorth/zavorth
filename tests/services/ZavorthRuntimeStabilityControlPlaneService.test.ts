@@ -1,4 +1,4 @@
-import { ZavorthRuntimeStabilityControlPlaneService } from '../../src/services/ZavorthRuntimeStabilityControlPlaneService.js';
+import { ZavorthRuntimeStabilityControlPlaneService } from '../../src/domain/infrastructure/application/ZavorthRuntimeStabilityControlPlaneService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

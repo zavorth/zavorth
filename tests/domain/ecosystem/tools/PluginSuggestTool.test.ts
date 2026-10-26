@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { PluginSuggestTool } from '../../../../src/domain/ecosystem/tools/PluginSuggestTool.js';
 import { PluginStateBridgeService } from '../../../../src/domain/ecosystem/application/PluginStateBridgeService.js';
-import { PluginOsSuggestService } from '../../../../src/services/PluginOsSuggestService.js';
+import { PluginOsSuggestService } from '../../../../src/domain/ecosystem/application/PluginOsSuggestService.js';
 
 describe('PluginSuggestTool', () => {
   const tempRoots: string[] = [];

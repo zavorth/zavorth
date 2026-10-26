@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { SourceSurfaceLedgerDocument, SourceSurfaceLedgerEntry } from '../../src/contracts/core/SourceSurfaceLedgerContract.js';
-import { SourceSurfaceLedgerService } from '../../src/services/SourceSurfaceLedgerService.js';
-import { SourceSurfaceScannerService } from '../../src/services/SourceSurfaceScannerService.js';
+import { SourceSurfaceLedgerService } from '../../src/domain/surface/application/SourceSurfaceLedgerService.js';
+import { SourceSurfaceScannerService } from '../../src/domain/surface/application/SourceSurfaceScannerService.js';
 
 describe('SourceSurfaceLedgerService Security contract', () => {
   const now = () => new Date('2026-05-05T12:00:00.000Z');

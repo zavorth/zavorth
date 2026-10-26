@@ -1,11 +1,11 @@
 import { DiagnosticsTraceService } from '../../src/domain/governance/infrastructure/health/DiagnosticsTraceService';
-import { DocumentExtractService } from '../../src/services/DocumentExtractService.js';
-import { FileTransferService } from '../../src/services/FileTransferService.js';
-import { MigrationImportService } from '../../src/services/MigrationImportService.js';
-import { RuntimeFamilyClosureService } from '../../src/services/RuntimeFamilyClosureService.js';
-import { SpeechRuntimeService } from '../../src/services/SpeechRuntimeService.js';
+import { DocumentExtractService } from '../../src/domain/workspace/application/DocumentExtractService.js';
+import { FileTransferService } from '../../src/domain/workspace/application/FileTransferService.js';
+import { MigrationImportService } from '../../src/domain/workspace/application/MigrationImportService.js';
+import { RuntimeFamilyClosureService } from '../../src/domain/infrastructure/application/RuntimeFamilyClosureService.js';
+import { SpeechRuntimeService } from '../../src/domain/infrastructure/application/SpeechRuntimeService.js';
 import { VoiceSessionService } from '../../src/domain/surface/infrastructure/adapters/voice/VoiceSessionService.js';
-import { WebExtractService } from '../../src/services/WebExtractService.js';
+import { WebExtractService } from '../../src/application/services/WebExtractService.js';
 import { CapabilityNormalizationService } from '../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
 
 describe('RuntimeFamilyClosureService Worker 6', () => {

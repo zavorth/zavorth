@@ -1,6 +1,6 @@
 import fs from 'fs';
-import { SddFeatureWorkspaceService } from '../../src/services/SddFeatureWorkspaceService';
-import { SddOrchestratorService } from '../../src/services/SddOrchestratorService';
+import { SddFeatureWorkspaceService } from '../../src/domain/workspace/application/SddFeatureWorkspaceService.js';
+import { SddOrchestratorService } from '../../src/domain/execution/application/SddOrchestratorService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

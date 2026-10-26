@@ -1,4 +1,4 @@
-import { FinalAbsorptionCertificationService } from '../../src/services/FinalAbsorptionCertificationService.js';
+import { FinalAbsorptionCertificationService } from '../../src/application/services/FinalAbsorptionCertificationService.js';
 
 describe('FinalAbsorptionCertificationService Worker 7', () => {
   it('certifies Worker 1 through Worker 6 as one final closure chain', () => {

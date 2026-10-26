@@ -3,12 +3,12 @@ import { ServiceCompositionRoot } from '../../src/bootstrap/ServiceCompositionRo
 import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
-import { OperatorModeService } from '../../src/services/OperatorModeService.js';
-import { HostIdentityService } from '../../src/services/HostIdentityService.js';
+import { OperatorModeService } from '../../src/application/services/OperatorModeService.js';
+import { HostIdentityService } from '../../src/application/services/HostIdentityService.js';
 import { OutputStageService } from '../../src/domain/surface/application/OutputStageService.js';
 import { AuditLogger } from '../../src/domain/observability/monitoring/AuditLogger.js';
 import { SecurityLockService } from '../../src/domain/governance/application/services/SecurityLockService';;
-import { WslControlService } from '../../src/services/WslControlService.js';
+import { WslControlService } from '../../src/application/services/WslControlService.js';
 import type { TelemetryRuntimeService } from '../../src/domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 
 type AnyAsService = {

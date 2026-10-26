@@ -7,7 +7,7 @@ const dynamicRequire = createRequire(__filename);
 
 import { PluginNewService } from '../../src/domain/ecosystem/application/PluginNewService.js';
 import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
-import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
+import { PluginRegistryService } from '../../src/domain/ecosystem/application/PluginRegistryService.js';
 import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/core/PluginManifestContract.js';
 
 type AnyAsPartial = {

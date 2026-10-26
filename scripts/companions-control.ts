@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { CompanionControlService } from '../src/services/CompanionControlService.js';
+import { CompanionControlService } from '../src/domain/channels/application/CompanionControlService.js';
 import type { CompanionActionId, CompanionId } from '../src/contracts/external/CompanionControlContract.ts.js';
 
 async function main() {

@@ -1,11 +1,11 @@
 import {
   ZavorthPlatformCatalogSourceService,
   type ZavorthPlatformCatalogEntry,
-} from '../../../../services/ZavorthPlatformCatalogSourceService.js';
+} from '../../../ecosystem/application/ZavorthPlatformCatalogSourceService.js';
 import {
   ZavorthPlatformActionService,
   type ZavorthPlatformActionExecution,
-} from '../../../../services/ZavorthPlatformActionService.js';
+} from '../../application/ZavorthPlatformActionService.js';
 import {
   DefaultTrustPolicy,
   type ZavorthTrustPolicy,

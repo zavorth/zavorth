@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 
 import { ZavorthActionCatalog, ZavorthActionGateway } from '../../../src/runtime/actions';
-import { SearchQueryService } from '../../../src/services/SearchQueryService';
+import { SearchQueryService } from '../../../src/domain/ecosystem/application/SearchQueryService.js';
 import { safeFetch } from '../../../src/domain/security/SafeFetchService';
 import { assertPublicHttpTargetAllowed } from '../../../src/domain/security/EgressGuard';
 import { MinimalBrowserSidecarClient } from '../../../src/shared/runtime/core/MinimalBrowserSidecarClient';
@@ -15,7 +15,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../../src/services/SearchQueryService');
+jest.mock('../../../src/domain/ecosystem/application/SearchQueryService.js');
 jest.mock('../../../src/domain/security/SafeFetchService');
 jest.mock('../../../src/domain/security/EgressGuard');
 jest.mock('../../../src/shared/runtime/core/MinimalBrowserSidecarClient');

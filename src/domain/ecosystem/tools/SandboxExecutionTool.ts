@@ -12,7 +12,7 @@ import { LocalJailSandboxRuntime } from '../../../domain/governance/infrastructu
 import type { CodeSandboxPolicy } from '../../../domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
 import { SandboxPolicyService } from '../../../domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
 import { WasmSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/WasmSandboxRuntime.js';
-import { WasmSandboxCapabilityService } from '../../../services/WasmSandboxCapabilityService.js';
+import { WasmSandboxCapabilityService } from '../application/WasmSandboxCapabilityService.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike, type ErrorLike } from '../../../utils/errorLike.js';
 

@@ -1,5 +1,5 @@
 import { ZavorthCli } from '../../src/presentation/cli/ZavorthCli';
-import { ZavorthCliTuiPolishService } from '../../src/services/ZavorthCliTuiPolishService';
+import { ZavorthCliTuiPolishService } from '../../src/domain/surface/application/ZavorthCliTuiPolishService.js';
 
 
 describe('ZavorthCliExperiencePolish Tests', () => {

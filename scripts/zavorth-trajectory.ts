@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import type { ZavorthTrajectoryExportFormat } from '../src/contracts/runtime/ZavorthTrajectoryExportContract.ts.js';
-import { ZavorthTrajectoryCaptureService } from '../src/services/ZavorthTrajectoryCaptureService.js';
-import { ZavorthBatchRunnerService } from '../src/services/ZavorthBatchRunnerService.js';
+import { ZavorthTrajectoryCaptureService } from '../src/application/services/ZavorthTrajectoryCaptureService.js';
+import { ZavorthBatchRunnerService } from '../src/application/services/ZavorthBatchRunnerService.js';
 
 function readFlag(argv: string[], names: string[]): string | null {
   for (let index = 0; index < argv.length; index += 1) {

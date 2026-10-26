@@ -14,7 +14,7 @@ import {
   ZavorthSessionToolsService,
   type ZavorthSessionToolsSnapshot,
 } from './ZavorthSessionToolsService.js';
-import { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
+import { WorkflowRunService } from '../../../execution/application/WorkflowRunService.js';
 import type { WorkflowRunSnapshot } from '../../../../contracts/workflow/WorkflowRunTypesContract.js';
 import {
   GatewaySessionLedgerService,
@@ -24,7 +24,7 @@ import {
 import {
   ToolRunRecordService,
   type ToolRunRecord,
-} from '../../../../services/ToolRunRecordService.js';
+} from '../../../execution/application/ToolRunRecordService.js';
 import {
   ExecutionLifecycleLinkService,
   type ExecutionLifecycleContextLink,

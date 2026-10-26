@@ -8,7 +8,7 @@ import {
 import { GatewayChannelAdapterRegistryService } from './GatewayChannelAdapterRegistryService.js';
 
 import type { PlatformReadiness } from '../../../../contracts/core/PlatformContract.js';
-import { PlatformCapabilityService } from '../../../../services/PlatformCapabilityService.js';
+import { PlatformCapabilityService } from '../../../ecosystem/application/PlatformCapabilityService.js';
 
 type GatewayChannelRegistryRuntime = {
   now?: () => Date;

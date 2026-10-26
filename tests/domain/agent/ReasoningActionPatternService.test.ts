@@ -1,4 +1,4 @@
-import { ZavorthReasoningActionPatternService } from '../../../src/services/ZavorthReasoningActionPatternService.js';
+import { ZavorthReasoningActionPatternService } from '../../../src/domain/providers/application/ZavorthReasoningActionPatternService.js';
 
 describe('ZavorthReasoningActionPatternService', () => {
   it('builds a compact read-only plan for subagents and skills', () => {

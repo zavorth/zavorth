@@ -1,6 +1,6 @@
 import { CAPABILITY_SETUP_CONVERSATION_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilitySetupConversationContract';
 import { ZavorthCapabilitySetupConversationApiService } from '../../src/domain/ecosystem/application/ZavorthCapabilitySetupConversationApiService.js';
-import { ZavorthCapabilitySetupConversationService } from '../../src/services/ZavorthCapabilitySetupConversationService';
+import { ZavorthCapabilitySetupConversationService } from '../../src/domain/ecosystem/application/ZavorthCapabilitySetupConversationService.js';
 
 describe('ZavorthCapabilitySetupConversationService', () => {
   it('explains missing secret setup in plain language without serializing raw values', () => {

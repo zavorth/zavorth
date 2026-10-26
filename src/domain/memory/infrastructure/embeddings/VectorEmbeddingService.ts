@@ -1,7 +1,7 @@
 import { logger } from '../../../../logger.js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { LocalEmbeddingService } from './LocalEmbeddingService.js';
-import { MemoryModeRouter } from '../../../../services/MemoryModeRouter.js';
+import { MemoryModeRouter } from '../../application/MemoryModeRouter.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export const VECTOR_DIMENSIONS = 768;

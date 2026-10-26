@@ -13,7 +13,7 @@ import {
   type ZavorthSubagentRuntimePairedDevicesProjection,
   type ZavorthSubagentDynamicConfigSettings,
 } from '../../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
-import { ZavorthSubagentBoardService } from '../../../../services/ZavorthSubagentBoardService.js';
+import { ZavorthSubagentBoardService } from '../../application/ZavorthSubagentBoardService.js';
 import {
   DEFAULT_LIMITS,
   classifyRisk,

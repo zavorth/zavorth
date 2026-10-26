@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { DiagnosticsQaMigrationLiveEntry } from '../src/contracts/core/DiagnosticsQaMigrationLivePlaneContract.ts.js';
 import { DiagnosticsTraceService } from '../src/domain/governance/infrastructure/health/DiagnosticsTraceService.js';
 import { DiagnosticsQaMigrationLivePlaneService } from '../src/domain/governance/infrastructure/health/DiagnosticsQaMigrationLivePlaneService.js';
-import { MigrationImportService } from '../src/services/MigrationImportService.js';
+import { MigrationImportService } from '../src/domain/workspace/application/MigrationImportService.js';
 import { QaSmokeMatrixService } from '../src/domain/governance/infrastructure/health/QaSmokeMatrixService.js';
 
 type Profile = 'configured' | 'staging-live';

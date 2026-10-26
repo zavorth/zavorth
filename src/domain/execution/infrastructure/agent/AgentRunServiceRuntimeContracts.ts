@@ -62,15 +62,15 @@ import type { ProviderEvaluationService } from './ProviderEvaluationService.js';
 import type { SkillMcpQuarantineService } from './SkillMcpQuarantineService.js';
 import type { AgentRunAutomaticSkillInvocationService } from './AgentRunAutomaticSkillInvocationService.js';
 import type { ZavorthLlmBrainService } from '../../../providers/application/services/ZavorthLlmBrainService.js';
-import type { SkillPromotionGate } from '../../../../services/SkillPromotionGate.js';
-import type { ZavorthNativeAutonomySpineService } from '../../../../services/ZavorthNativeAutonomySpineService.js';
-import type { ZavorthIntelligenceFabricLearningService } from '../../../../services/ZavorthIntelligenceFabricLearningService.js';
-import type { ZavorthIntelligenceFabricService } from '../../../../services/ZavorthIntelligencePipelineService.js';
+import type { SkillPromotionGate } from '../../../ecosystem/application/SkillPromotionGate.js';
+import type { ZavorthNativeAutonomySpineService } from '../../../platform-ecosystem/application/ZavorthNativeAutonomySpineService.js';
+import type { ZavorthIntelligenceFabricLearningService } from '../../../ecosystem/application/ZavorthIntelligenceFabricLearningService.js';
+import type { ZavorthIntelligenceFabricService } from '../../../workspace/application/ZavorthIntelligencePipelineService.js';
 import type { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { LearnedKnowledgePlaneService } from '../../../../domain/memory/learned-knowledge/index.js';
 import type { ProfileManifestService } from '../../../workspace/application/ProfileManifestService.js';
 import type { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
-import type { ComputerUseWatchModeService } from '../../../../services/ComputerUseWatchModeService.js';
+import type { ComputerUseWatchModeService } from '../../../../application/services/ComputerUseWatchModeService.js';
 import type {
   UniversalAgentExecutor,
   UniversalAgentRequest,

@@ -2,8 +2,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { MemoryArtifactsRuntimeLiveClosureService } from '../../src/services/MemoryArtifactsRuntimeLiveClosureService.js';
-import { MemoryArtifactsRuntimeLiveService } from '../../src/services/MemoryArtifactsRuntimeLiveService.js';
+import { MemoryArtifactsRuntimeLiveClosureService } from '../../src/domain/memory/application/MemoryArtifactsRuntimeLiveClosureService.js';
+import { MemoryArtifactsRuntimeLiveService } from '../../src/domain/memory/application/MemoryArtifactsRuntimeLiveService.js';
 
 describe('MemoryArtifactsRuntimeLiveClosureService Intent model2', () => {
   let workspaceRoot: string;

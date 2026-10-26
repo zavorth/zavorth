@@ -3,7 +3,7 @@ import type {
 
   ZavorthBridgeMobileAccessResult,
   ZavorthBridgeMobileAccessService,
-} from '../../../../services/ZavorthBridgeMobileAccessService.js';
+} from '../../../platform-ecosystem/application/ZavorthBridgeMobileAccessService.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { tSurface } from '../../../../i18n/surface.js';
 type ZavorthBridgeMobileAccessLike = Pick<ZavorthBridgeMobileAccessService, 'start' | 'status' | 'guide' | 'stop'>;

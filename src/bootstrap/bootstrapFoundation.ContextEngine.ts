@@ -1,4 +1,4 @@
-import type { RuntimeCompositionService } from '../services/RuntimeCompositionService.js';
+import type { RuntimeCompositionService } from '../domain/infrastructure/application/RuntimeCompositionService.js';
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import {
   createContextEngineRuntime,

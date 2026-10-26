@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthMnemosProceduralMemoryService } from '../src/services/ZavorthMnemosProceduralMemoryService.js';
+import { ZavorthMnemosProceduralMemoryService } from '../src/domain/memory/application/ZavorthMnemosProceduralMemoryService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

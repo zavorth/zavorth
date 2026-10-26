@@ -1,4 +1,4 @@
-import { NodeRegistryService } from '../../services/NodeRegistryService.js';
+import { NodeRegistryService } from '../../application/services/NodeRegistryService.js';
 import type {
   SystemOverlordAdapterResult,
   SystemOverlordRuntimeAdapter,

@@ -3,7 +3,7 @@ import { Context, NextFunction } from 'grammy';
 import { config } from '../../../../../shared/config/index.js';
 import { normalizeChannelCommandToken } from '../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import { ChannelPolicyManager } from '../../../../../domain/channels/application/policies/ChannelPolicyManager.js';
-import { HostIdentityService } from '../../../../../services/HostIdentityService.js';
+import { HostIdentityService } from '../../../../../application/services/HostIdentityService.js';
 
 export class AuthGuard {
   static middleware(hostIdentityService?: HostIdentityService, policyManager?: ChannelPolicyManager) {

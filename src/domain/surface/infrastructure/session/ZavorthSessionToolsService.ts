@@ -14,7 +14,7 @@ import {
   SessionHandoffService,
   type SessionHandoffSnapshot,
 } from '../../application/services/session/SessionHandoffService.js';
-import { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
+import { WorkflowRunService } from '../../../execution/application/WorkflowRunService.js';
 import type { WorkflowRunSnapshot } from '../../../../contracts/workflow/WorkflowRunTypesContract.js';
 
 

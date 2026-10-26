@@ -26,9 +26,9 @@ import {
 } from './ZavorthChannelLiveValidationService.js';
 import { POPULAR_SETUP_STUDIO_CHANNEL_IDS } from './ZavorthSetupStudioWizardContract.js';
 import type { ZavorthSetupStudioSnapshot } from './ZavorthSetupStudioSchema.js';
-import { ZavorthFirstBootDetectionService } from '../../../services/ZavorthFirstBootDetectionService.js';
-import { FirstRunPersonalizationService } from '../../../services/FirstRunPersonalizationService.js';
-import { ZavorthConversationalSetupService } from '../../../services/ZavorthConversationalSetupService.js';
+import { ZavorthFirstBootDetectionService } from '../../../application/services/ZavorthFirstBootDetectionService.js';
+import { FirstRunPersonalizationService } from '../../../application/services/FirstRunPersonalizationService.js';
+import { ZavorthConversationalSetupService } from '../../../domain/infrastructure/application/ZavorthConversationalSetupService.js';
 import { sanitizeOutput, withTimeout } from './ZavorthSetupStudioCommandUtils.js';
 import { buildZavorthCliFailureReport } from '../ZavorthCliFailureReport.js';
 import {

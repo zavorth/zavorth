@@ -8,9 +8,9 @@ import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { ZavorthChannelActionService } from '../../src/domain/channels/application/services/ZavorthChannelActionService.js';
 import { OperationsReportService } from '../../src/domain/surface/application/OperationsReportService.js';
 import { ProductObservabilityService } from '../../src/domain/observability/application/ProductObservabilityService.js';
-import { WorkflowRunService } from '../../src/services/WorkflowRunService';;
+import { WorkflowRunService } from '../../src/domain/execution/application/WorkflowRunService.js';;
 import { RuntimeDiagnosticsService } from '../../src/domain/governance/infrastructure/health/RuntimeDiagnosticsService';;
-import type { ZavorthControlService } from '../../src/services/ZavorthControlService.js';
+import type { ZavorthControlService } from '../../src/application/services/ZavorthControlService.js';
 
 type AnyAsService = {
   <T>(input: unknown): T;

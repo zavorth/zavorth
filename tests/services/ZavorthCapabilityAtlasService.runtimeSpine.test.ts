@@ -1,4 +1,4 @@
-﻿import { ZavorthCapabilityAtlasService } from '../../src/services/ZavorthCapabilityAtlasService.js';
+﻿import { ZavorthCapabilityAtlasService } from '../../src/domain/ecosystem/application/ZavorthCapabilityAtlasService.js';
 import type { ChannelGatewayRegistry } from '../../src/domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 import type { SurfacePlatformDescriptor } from '../../src/domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 import type { ZavorthProviderActivationRoute } from '../../src/domain/providers/application/services/ZavorthProviderActivationService.js';

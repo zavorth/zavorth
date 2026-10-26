@@ -1,5 +1,5 @@
 import { config } from '../../src/config/index.js';
-import { CodexRemoteNotificationService } from '../../src/services/CodexRemoteNotificationService';
+import { CodexRemoteNotificationService } from '../../src/domain/execution/application/CodexRemoteNotificationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

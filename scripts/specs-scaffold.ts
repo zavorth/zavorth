@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { SpecDrivenDevelopmentService } from '../src/services/SpecDrivenDevelopmentService.js';
+import { SpecDrivenDevelopmentService } from '../src/application/services/SpecDrivenDevelopmentService.js';
 
 function readFlag(argv: string[], flag: string): string {
   const index = argv.indexOf(flag);

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthPerceptionInvocationRouter } from '../../../src/services/ZavorthPerceptionInvocationRouter';
+import { ZavorthPerceptionInvocationRouter } from '../../../src/domain/gateway/application/ZavorthPerceptionInvocationRouter.js';
 import { RiskPolicyPostureService } from '../../../src/domain/security/RiskPolicyPostureService';
 
 describe('ZavorthPerceptionInvocationRouter', () => {

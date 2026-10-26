@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthNaturalInvocationRouter } from '../src/services/ZavorthNaturalInvocationRouter.js';
+import { ZavorthNaturalInvocationRouter } from '../src/domain/gateway/application/ZavorthNaturalInvocationRouter.js';
 
 type Args = {
   json: boolean;

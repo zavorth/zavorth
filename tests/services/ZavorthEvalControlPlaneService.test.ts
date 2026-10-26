@@ -1,4 +1,4 @@
-import { ZavorthEvalControlPlaneService } from '../../src/services/ZavorthEvalControlPlaneService.js';
+import { ZavorthEvalControlPlaneService } from '../../src/domain/governance/application/ZavorthEvalControlPlaneService.js';
 import { buildEvalScorecards } from '../../src/domain/governance/eval-control-plane/ZavorthEvalControlPlaneKit.js';
 
 type AnyAsPartial = {

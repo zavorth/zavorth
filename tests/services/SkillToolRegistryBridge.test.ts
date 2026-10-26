@@ -2,8 +2,8 @@ import {
   setDynamicIntentToolMap,
   getDynamicIntentToolMap,
 } from '../../src/domain/security/cognitive-firewall/ToolGatekeeper.js';
-import { reconcileSkillToolsWithRegistry } from '../../src/services/SkillToolRegistryBridge.js';
-import { formatAgentToolModelGuidance } from '../../src/services/AgentToolModelGuidance.js';
+import { reconcileSkillToolsWithRegistry } from '../../src/domain/ecosystem/application/SkillToolRegistryBridge.js';
+import { formatAgentToolModelGuidance } from '../../src/domain/execution/application/AgentToolModelGuidance.js';
 
 describe('P2 skill tool registry bridge', () => {
   afterEach(() => {

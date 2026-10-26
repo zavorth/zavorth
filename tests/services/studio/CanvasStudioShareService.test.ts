@@ -1,6 +1,6 @@
 import type { CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
 import type { CanvasShareLinkService } from '../../../src/domain/surface/design/CanvasShareLinkService.js';
-import type { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
+import type { CanvasSessionService } from '../../../src/domain/sessions/application/CanvasSessionService.js';
 import { CanvasStudioShareService } from '../../../src/domain/surface/studio/CanvasStudioShareService.js';
 
 describe('CanvasStudioShareService', () => {

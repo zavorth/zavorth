@@ -12,8 +12,8 @@ import { config } from '../../../../shared/config/index.js';
 
 import { shouldPersistZavorthArtifacts } from '../../../../contracts/runtime/ZavorthResponseDecisionContract.js';
 import type { RemoteMeshNotebookMcpApplyToolName } from '../../../../contracts/sandbox/RemoteMeshNotebookMcpProxyContract.js';
-import { RemoteMeshNotebookMcpProxyService } from '../../../../services/RemoteMeshNotebookMcpProxyService.js';
-import { ZavorthMnemosQueryService } from '../../../../services/ZavorthMnemosQueryService.js';
+import { RemoteMeshNotebookMcpProxyService } from '../../../ecosystem/application/RemoteMeshNotebookMcpProxyService.js';
+import { ZavorthMnemosQueryService } from '../../../memory/application/ZavorthMnemosQueryService.js';
 import { buildLearnedKnowledgeAdvanced } from '../../../../domain/memory/learned-knowledge/LearnedKnowledgeAdvanced.js';
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import { WebAppRuntimeDecisionRouteService } from './WebAppRuntimeDecisionRouteService.js';
@@ -712,7 +712,7 @@ export class WebAppRuntimeInteractionRouteService {
     installed: boolean;
   }> {
     try {
-      const { SkillPromotionGate } = await import('../../../../services/SkillPromotionGate.js');
+      const { SkillPromotionGate } = await import('../../../ecosystem/application/SkillPromotionGate.js');
       const gate = new SkillPromotionGate();
       const state = this.readLearningState();
       const entry = state.entries[input.candidateId] || {};

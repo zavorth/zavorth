@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ZavorthEffortControlService } from '../src/services/ZavorthEffortControlService.js';
+import { ZavorthEffortControlService } from '../src/application/services/ZavorthEffortControlService.js';
 
 const args = process.argv.slice(2);
 const USAGE = [

@@ -2,9 +2,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ZavorthFederatedMeshControlPlaneService } from '../../src/domain/channels/application/mesh/ZavorthFederatedMeshControlPlaneService.ts.js';
-import { NodeInvocationStoreService } from '../../src/services/NodeInvocationStoreService';
-import { NodeInvokeService } from '../../src/services/NodeInvokeService';
-import { NodeRegistryService } from '../../src/services/NodeRegistryService';
+import { NodeInvocationStoreService } from '../../src/application/services/NodeInvocationStoreService.js';
+import { NodeInvokeService } from '../../src/application/services/NodeInvokeService.js';
+import { NodeRegistryService } from '../../src/application/services/NodeRegistryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -5,7 +5,7 @@ import {
   normalizeLearningRuntimeMode,
   resolveLearningRuntimePolicy,
   setLearningRuntimeMode,
-} from '../../../src/services/ZavorthLearningRuntimePolicy.js';
+} from '../../../src/domain/governance/application/ZavorthLearningRuntimePolicy.js';
 
 describe('ZavorthLearningRuntimePolicy', () => {
   let tempDir: string;

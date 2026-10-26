@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthCapabilityMeshService } from '../src/services/ZavorthCapabilityMeshService.js';
+import { ZavorthCapabilityMeshService } from '../src/domain/ecosystem/application/ZavorthCapabilityMeshService.js';
 
 type CliOptions = {
   json: boolean;

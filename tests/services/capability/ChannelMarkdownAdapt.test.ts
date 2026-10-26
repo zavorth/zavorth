@@ -1,4 +1,4 @@
-import { ZavorthPresentationAdapterService } from '../../../src/services/ZavorthPresentationAdapterService.js';
+import { ZavorthPresentationAdapterService } from '../../../src/domain/surface/application/ZavorthPresentationAdapterService.js';
 
 describe('ZavorthPresentationAdapterService.adaptMarkdownForChannel', () => {
   const service = new ZavorthPresentationAdapterService();

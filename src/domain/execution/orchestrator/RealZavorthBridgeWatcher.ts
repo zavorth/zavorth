@@ -5,7 +5,7 @@ import { config } from '../../../shared/config/index.js';
 import { AgentBridgeManager, PendingZavorthBridgeSession } from './AgentBridgeManager.js';
 import { ZavorthBridgeWindowAutomator } from '../agents/ZavorthBridgeWindowAutomator.js';
 import { ZavorthBridgeCompanionBridge } from '../agents/ZavorthBridgeCompanionBridge.js';
-import { ZavorthBridgeUiCaptureService } from '../../../services/ZavorthBridgeUiCaptureService.js';
+import { ZavorthBridgeUiCaptureService } from '../../../application/services/ZavorthBridgeUiCaptureService.js';
 import { FinalResponseFormattingService } from '../../surface/application/FinalResponseFormattingService.js';
 import { RealZavorthBridgeWatcherTickHandlers } from './real-zavorth-bridge-watcher/RealZavorthBridgeWatcherTickHandlers.js';
 import { RealZavorthBridgeWatcherWorkflow } from './real-zavorth-bridge-watcher/RealZavorthBridgeWatcherWorkflow.js';
@@ -20,7 +20,7 @@ import type {
   ZavorthBridgeLogEvent,
 } from './real-zavorth-bridge-watcher/RealZavorthBridgeWatcherArtifactLogHelpers.js';
 import type { PermissionRequest } from '../../../contracts/core/PermissionRequest.js';
-import type { ZavorthBridgeUiSnapshot } from '../../../services/ZavorthBridgeUiCaptureService.js';
+import type { ZavorthBridgeUiSnapshot } from '../../../application/services/ZavorthBridgeUiCaptureService.js';
 
 type CompanionStatus = {
   ok?: boolean;

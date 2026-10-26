@@ -1,4 +1,4 @@
-import { IntegrationRegistryService } from '../../src/services/IntegrationRegistryService';
+import { IntegrationRegistryService } from '../../src/domain/ecosystem/application/IntegrationRegistryService.js';
 
 describe('IntegrationRegistryService', () => {
   it('resolves native integrations by id', () => {

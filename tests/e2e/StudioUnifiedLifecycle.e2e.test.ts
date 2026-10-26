@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { WebCaptureService } from '../../src/domain/surface/design/WebCaptureService.js';
-import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
+import { CanvasSessionService } from '../../src/domain/sessions/application/CanvasSessionService.js';
 import { DesignDirectEditService } from '../../src/domain/surface/design/DesignDirectEditService.js';
 import { DesignCritiqueService } from '../../src/domain/surface/design/DesignCritiqueService.js';
 import { ChannelStudioBridgeService } from '../../src/domain/surface/design/ChannelStudioBridgeService.js';
 import { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
-import { getRuntimeEngineApiState } from '../../src/services/RuntimeEngineApiStateService.js';
+import { getRuntimeEngineApiState } from '../../src/domain/gateway/application/RuntimeEngineApiStateService.js';
 import { isSurfaceAffordanceEnabled } from '../../src/contracts/surface/SurfaceAffordanceContract.js';
 
 describe('Zavorth Studio — Unified Lifecycle End-to-End (E2E)', () => {

@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { config } from '../../../../../src/config/index.js';
 import { WebAppHostRouteService } from '../../../../../src/domain/surface/presentation/web-app/WebAppHostRouteService.js';
-import { ZavorthGitWorkflowService, type ZavorthGitWorkflowCommandRunner } from '../../../../../src/services/ZavorthGitWorkflowService.js';
+import { ZavorthGitWorkflowService, type ZavorthGitWorkflowCommandRunner } from '../../../../../src/domain/execution/application/ZavorthGitWorkflowService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,8 +1,8 @@
 import { SurfaceIdentityService } from '../../../../src/domain/surface/infrastructure/session/context/SurfaceIdentityService.js';
-import { surfaceDispatchLinkedBy, surfaceDispatchVerificationMethod } from '../../../services/SurfaceDispatchDefaultsService.js';
+import { surfaceDispatchLinkedBy, surfaceDispatchVerificationMethod } from '../../surface/application/SurfaceDispatchDefaultsService.js';
 import { TenantContextService } from '../../../../src/domain/surface/infrastructure/session/context/TenantContextService.js';
-import { TenantRegistryService } from '../../../services/TenantRegistryService.js';
-import { ToolHookPipelineService } from '../../../services/ToolHookPipelineService.js';
+import { TenantRegistryService } from '../../../application/services/TenantRegistryService.js';
+import { ToolHookPipelineService } from '../../workspace/application/ToolHookPipelineService.js';
 import type {
   SurfaceTaskDispatchInput,
   SurfaceTaskDispatchResult,

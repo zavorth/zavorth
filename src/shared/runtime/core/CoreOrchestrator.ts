@@ -8,10 +8,10 @@ import {
   createInternalSurfaceCommandApi,
   type SurfaceCommandBoundary,
 } from '../../../api/internal/InternalSurfaceApiCompat.js';
-import { DiscordSurfacePolicyService } from '../../../services/DiscordSurfacePolicyService.js';
+import { DiscordSurfacePolicyService } from '../../../domain/channels/application/DiscordSurfacePolicyService.js';
 import { ParticipantIdentityService } from '../../../domain/channels/application/identity/ParticipantIdentityService.js';
 import type { CanonicalChannelPlatform } from '../../../domain/channels/domain/contracts/ChannelMessageContract';
-import { SurfaceOperationalIntentService } from '../../../services/SurfaceOperationalIntentService.js';
+import { SurfaceOperationalIntentService } from '../../../domain/surface/application/SurfaceOperationalIntentService.js';
 import { randomUUID } from 'crypto';
 
 import {

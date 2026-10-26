@@ -7,7 +7,7 @@ import type {
 } from '../../../../contracts/release/CanaryPlanDryRunHoldContract.js';
 import { ZAVORTH_CANARY_PLAN_DRY_RUN_HOLD_CONTRACT_VERSION } from '../../../../contracts/release/CanaryPlanDryRunHoldContract.js';
 
-import { PreCanaryGoNoGoAlignmentService } from '../../../../services/PreCanaryGoNoGoAlignmentService.js';
+import { PreCanaryGoNoGoAlignmentService } from '../../application/PreCanaryGoNoGoAlignmentService.js';
 
 type CanaryPlanDryRunHoldRuntime = {
   now?: () => Date;

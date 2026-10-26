@@ -3,7 +3,7 @@
  */
 
 import type { MessageAttachment } from '../../../../../contracts/core/IMessageBroker.js';
-import type { AudioTranscriptionService } from '../../../../../services/AudioTranscriptionService.js';
+import type { AudioTranscriptionService } from '../../../application/AudioTranscriptionService.js';
 import {
   ingestMessagingVoiceAttachments,
   isMessagingAudioAttachment,

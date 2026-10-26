@@ -1,6 +1,6 @@
 import { describe, expect, test, beforeEach } from '@jest/globals';
 import { CanonicalCompanionApprovalAdapter } from '../../../src/infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
-import { ZavorthProactivePermissionService } from '../../../src/services/ZavorthProactivePermissionService.js';
+import { ZavorthProactivePermissionService } from '../../../src/domain/execution/application/ZavorthProactivePermissionService.js';
 import {
   PendingExecutionStoreService,
 } from '../../../src/domain/execution/infrastructure/PendingExecutionStoreService.js';

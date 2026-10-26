@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
-import { ZavorthAgentKernelSnapshotService } from '../../src/services/ZavorthAgentKernelSnapshotService.js';
+import { ZavorthAgentKernelSnapshotService } from '../../src/domain/execution/application/ZavorthAgentKernelSnapshotService.js';
 
 describe('ZavorthAgentKernelSnapshotService', () => {
   let root: string;

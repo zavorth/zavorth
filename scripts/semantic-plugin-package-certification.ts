@@ -1,4 +1,4 @@
-import { ZavorthSemanticPluginPackageCertificationService } from '../src/services/ZavorthSemanticPluginPackageCertificationService.js';
+import { ZavorthSemanticPluginPackageCertificationService } from '../src/domain/ecosystem/application/ZavorthSemanticPluginPackageCertificationService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

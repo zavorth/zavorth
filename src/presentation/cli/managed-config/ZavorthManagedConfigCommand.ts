@@ -1,4 +1,4 @@
-import { ZavorthManagedConfigService, type ZavorthManagedConfigPlan } from '../../../services/ZavorthManagedConfigService.js';
+import { ZavorthManagedConfigService, type ZavorthManagedConfigPlan } from '../../../domain/infrastructure/application/ZavorthManagedConfigService.js';
 import type { CliExecutionResult, CliWriter, ZavorthCliFlags } from '../ZavorthCliContract.js';
 import { renderCliScreen, type CliVisualPanel } from '../ZavorthCliVisualSystem.js';
 import { paintCliTone } from '../ZavorthCliVisualTheme.js';

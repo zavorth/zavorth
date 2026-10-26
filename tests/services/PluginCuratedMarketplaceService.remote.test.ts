@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginCuratedMarketplaceService } from '../../src/services/PluginCuratedMarketplaceService.js';
+import { PluginCuratedMarketplaceService } from '../../src/domain/ecosystem/application/PluginCuratedMarketplaceService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

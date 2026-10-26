@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ComputerUseWatchModeService } from '../../src/services/ComputerUseWatchModeService.js';
+import { ComputerUseWatchModeService } from '../../src/application/services/ComputerUseWatchModeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

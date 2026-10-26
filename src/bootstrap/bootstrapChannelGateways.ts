@@ -71,7 +71,7 @@ export async function startChannelGateways(
 
   try {
     const { ChannelGatewayFactory } = await import('../domain/channels/infrastructure/gateway/ChannelGatewayFactory');
-    const { OutboxRetryService } = await import('../services/OutboxRetryService.js');
+    const { OutboxRetryService } = await import('../application/services/OutboxRetryService.js');
     const gatewayRegistry = ChannelGatewayFactory.createAll();
     const outboxRetryService = OutboxRetryService.getInstance(gatewayRegistry);
     outboxRetryService.start();

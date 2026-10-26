@@ -1,4 +1,4 @@
-import { McpToolPolicyFileService } from '../../src/services/McpToolPolicyFileService.js';
+import { McpToolPolicyFileService } from '../../src/domain/workspace/application/McpToolPolicyFileService.js';
 import type { McpToolPolicyDocument } from '../../src/domain/ecosystem/mcp/McpToolPolicy.js';
 
 describe('McpToolPolicyFileService tool mutations', () => {

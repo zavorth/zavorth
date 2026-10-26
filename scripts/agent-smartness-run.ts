@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { AgentSmartnessService } from '../src/domain/governance/agent-smartness/AgentSmartnessService.ts.js';
-import { ProfileManifestService } from '../src/services/ProfileManifestService.js';
+import { ProfileManifestService } from '../src/domain/workspace/application/ProfileManifestService.js';
 
 async function main(): Promise<void> {
   const asJson = process.argv.includes('--json');

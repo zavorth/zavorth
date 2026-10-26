@@ -5,7 +5,7 @@ import { AnthropicDirectProviderAdapter } from '../../src/adapters/providers/Ant
 import { BedrockClaudeProviderAdapter } from '../../src/adapters/providers/BedrockClaudeProviderAdapter.js';
 import { GoogleGenAiProviderAdapter } from '../../src/adapters/providers/GoogleGenAiProviderAdapter.js';
 import { SourceProviderCredentialRouteService } from '../../src/domain/providers/application/SourceProviderCredentialRouteService.js';
-import { SourceProviderMeshExpansionService } from '../../src/services/SourceProviderMeshExpansionService.js';
+import { SourceProviderMeshExpansionService } from '../../src/domain/providers/application/SourceProviderMeshExpansionService.js';
 import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 
 describe('SourceProviderMeshExpansionService Approval gate', () => {

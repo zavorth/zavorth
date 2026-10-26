@@ -1,4 +1,4 @@
-import { ZavorthExtensionPluginSdkService } from '../../src/services/ZavorthExtensionPluginSdkService.js';
+import { ZavorthExtensionPluginSdkService } from '../../src/domain/ecosystem/application/ZavorthExtensionPluginSdkService.js';
 
 describe('ZavorthExtensionPluginSdkService', () => {
   const now = () => new Date('2026-05-24T12:00:00.000Z');

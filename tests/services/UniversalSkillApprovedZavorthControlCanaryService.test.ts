@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { UniversalSkillApprovedZavorthControlCanaryService } from '../../src/services/UniversalSkillApprovedZavorthControlCanaryService.js';
+import { UniversalSkillApprovedZavorthControlCanaryService } from '../../src/domain/ecosystem/application/UniversalSkillApprovedZavorthControlCanaryService.js';
 
 function writeSkill(root: string, input: { dirName: string; name: string; description: string; body?: string }): void {
   const dir = path.join(root, input.dirName);

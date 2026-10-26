@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CostSavingsDashboardService } from '../../../src/services/CostSavingsDashboardService.js';
+import { CostSavingsDashboardService } from '../../../src/domain/surface/application/CostSavingsDashboardService.js';
 
 describe('CostSavingsDashboardService', () => {
   let root: string;

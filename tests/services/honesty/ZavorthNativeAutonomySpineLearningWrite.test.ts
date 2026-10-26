@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthNativeAutonomySpineService } from '../../../src/services/ZavorthNativeAutonomySpineService.js';
-import { ZavorthAutonomousLearningWriteService } from '../../../src/services/ZavorthAutonomousLearningWriteService.js';
+import { ZavorthNativeAutonomySpineService } from '../../../src/domain/platform-ecosystem/application/ZavorthNativeAutonomySpineService.js';
+import { ZavorthAutonomousLearningWriteService } from '../../../src/domain/governance/application/ZavorthAutonomousLearningWriteService.js';
 
 describe('ZavorthNativeAutonomySpineService learning write', () => {
   let tempDir: string;

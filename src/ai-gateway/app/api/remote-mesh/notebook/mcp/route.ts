@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";import type {
   RemoteMeshNotebookMcpProxyApplyRequest,
 } from "../../../../../../contracts/sandbox/RemoteMeshNotebookMcpProxyContract.js";
-import { RemoteMeshNotebookMcpProxyService } from "../../../../../../services/RemoteMeshNotebookMcpProxyService.js";
+import { RemoteMeshNotebookMcpProxyService } from "../../../../../../domain/ecosystem/application/RemoteMeshNotebookMcpProxyService.js";
 
 import { logger } from '@/shared/utils/logger';
 

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { runPlugins } from '../../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
 import { PluginStateBridgeService } from '../../../src/domain/ecosystem/application/PluginStateBridgeService.js';
-import { PluginUrlInstallService } from '../../../src/services/PluginUrlInstallService.js';
+import { PluginUrlInstallService } from '../../../src/domain/ecosystem/application/PluginUrlInstallService.js';
 
 function createTempRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-cli-plugins-uninstall-'));

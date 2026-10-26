@@ -1,5 +1,5 @@
-import { SharedSurfaceCommandService } from '../../../src/services/SharedSurfaceCommandService';
-import { DiscordSurfacePolicyService } from '../../../src/services/DiscordSurfacePolicyService';
+import { SharedSurfaceCommandService } from '../../../src/domain/workspace/application/SharedSurfaceCommandService.js';
+import { DiscordSurfacePolicyService } from '../../../src/domain/channels/application/DiscordSurfacePolicyService.js';
 import { config } from '../../../src/config/index';
 
 type AnyAsPartial = {

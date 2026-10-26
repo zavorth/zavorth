@@ -1,4 +1,4 @@
-import { RuntimeStartupService } from '../../src/services/RuntimeStartupService';
+import { RuntimeStartupService } from '../../src/domain/infrastructure/application/RuntimeStartupService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

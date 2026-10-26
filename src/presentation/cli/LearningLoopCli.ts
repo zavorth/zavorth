@@ -8,7 +8,7 @@ import {
   ExperienceSkillLearningLoopService,
   isExperienceSkillLearningLoopEnabled,
   type ExperienceSkillLearningStatusSnapshot,
-} from '../../services/ExperienceSkillLearningLoopService.js';
+} from '../../domain/execution/application/ExperienceSkillLearningLoopService.js';
 
 function printHelp(): void {
   console.log(

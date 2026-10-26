@@ -1,4 +1,4 @@
-import { ContextCompactionService, ContextCompactionMessage } from '../../src/services/ContextCompactionService';
+import { ContextCompactionService, ContextCompactionMessage } from '../../src/application/services/ContextCompactionService.js';
 import type { ILlmProvider, LlmResponse } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 describe('ContextCompactionService async semantic compaction', () => {

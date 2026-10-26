@@ -1,4 +1,4 @@
-import { DailyReturnContinuityService } from '../src/services/DailyReturnContinuityService.js';
+import { DailyReturnContinuityService } from '../src/domain/sessions/application/DailyReturnContinuityService.js';
 
 function main(): void {
   const asJson = process.argv.includes('--json');

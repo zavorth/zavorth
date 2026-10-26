@@ -1,7 +1,7 @@
 import os from 'os';
 import path from 'path';
 import { TemporaryDirectoryTrustService } from '../../../../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService';
-import { WorkspaceTaskMandateService } from '../../../../../src/services/WorkspaceTaskMandateService.js';
+import { WorkspaceTaskMandateService } from '../../../../../src/domain/execution/application/WorkspaceTaskMandateService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

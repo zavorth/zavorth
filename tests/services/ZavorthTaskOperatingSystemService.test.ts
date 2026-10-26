@@ -2,9 +2,9 @@ import type { ArtifactRecord } from '../../src/contracts/core/ArtifactContract';
 import type { PermissionRequest } from '../../src/contracts/core/PermissionRequest';
 import type { Task } from '../../src/contracts/core/TaskContract';
 import { TaskStateMachine } from '../../src/domain/execution/orchestrator/TaskStateMachine';
-import { ZavorthTaskOperatingSystemService } from '../../src/services/ZavorthTaskOperatingSystemService';
+import { ZavorthTaskOperatingSystemService } from '../../src/domain/execution/application/ZavorthTaskOperatingSystemService.js';
 import { PermissionScopeLedgerService } from '../../src/domain/governance/application/services/PermissionScopeLedgerService';
-import { TaskLedgerService } from '../../src/services/TaskLedgerService';
+import { TaskLedgerService } from '../../src/domain/execution/application/TaskLedgerService.js';
 
 const artifact: ArtifactRecord = {
   id: 'artifact-1',

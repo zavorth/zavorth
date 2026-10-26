@@ -20,7 +20,7 @@ import type {
 import type {
   ZavorthToolFamilySnapshot,
   ZavorthToolSurfaceSnapshot,
-} from '../../../../../services/ZavorthToolSurfaceService.js';
+} from '../../../../surface/application/ZavorthToolSurfaceService.js';
 
 export type ZavorthAgentRequest = UniversalAgentRequest;
 export type ZavorthReplyPort = UniversalReplyPort;

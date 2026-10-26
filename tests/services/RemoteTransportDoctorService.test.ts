@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { RemoteTransportDoctorService } from '../../src/services/RemoteTransportDoctorService.js';
+import { RemoteTransportDoctorService } from '../../src/application/services/RemoteTransportDoctorService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

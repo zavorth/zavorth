@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import {
   ZavorthPlatformCatalogSourceService,
-} from '../../src/services/ZavorthPlatformCatalogSourceService.js';
+} from '../../src/domain/ecosystem/application/ZavorthPlatformCatalogSourceService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

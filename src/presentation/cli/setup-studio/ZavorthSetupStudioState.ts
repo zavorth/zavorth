@@ -12,7 +12,7 @@ import { setupStudioCopy } from './ZavorthSetupStudioCopy.js';
 
 import { ChannelLongTailActivationService } from '../../../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
 import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
-import { ZavorthCapabilityActionSurfaceService } from '../../../services/ZavorthCapabilityActionSurfaceService.js';
+import { ZavorthCapabilityActionSurfaceService } from '../../../domain/surface/application/ZavorthCapabilityActionSurfaceService.js';
 import { ZavorthSetupStudioConfigStore } from './ZavorthSetupStudioConfigStore.js';
 import type {
   ZavorthSetupStudioConfigHandling,

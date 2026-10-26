@@ -10,7 +10,7 @@ import { projectResponseForChannel } from '../../../../domain/surface/applicatio
 import type { SurfaceProjectorOutput } from '../../../../domain/surface/application/surface-projection/projectors/SurfaceProjectorContract.js';
 import { registerPendingSurfaceApproval } from '../../../../domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
 import { normalizeChannelId } from '../../../../domain/channels/domain/normalizeChannelId.js';
-import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../../../../domain/workspace/application/ToolHookPipelineService.js';
 
 export function resolveSharedSurfaceRenderTarget(platform: unknown): SurfaceRenderTarget {
   const normalized = normalizeChannelId(String(platform || '')) || 'plain';

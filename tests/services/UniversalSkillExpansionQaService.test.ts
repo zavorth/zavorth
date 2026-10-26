@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { UniversalSkillExpansionQaService } from '../../src/services/UniversalSkillExpansionQaService.js';
+import { UniversalSkillExpansionQaService } from '../../src/domain/ecosystem/application/UniversalSkillExpansionQaService.js';
 
 function writeSkill(root: string, input: {
   dirName: string;

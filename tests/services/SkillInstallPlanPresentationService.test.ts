@@ -1,4 +1,4 @@
-import { SkillInstallPlanPresentationService } from '../../src/services/SkillInstallPlanPresentationService.js';
+import { SkillInstallPlanPresentationService } from '../../src/domain/surface/application/SkillInstallPlanPresentationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

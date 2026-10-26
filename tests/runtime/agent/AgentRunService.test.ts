@@ -10,7 +10,7 @@ import type {
   UniversalAgentLlmRuntime,
   UniversalAgentToolRuntime,
 } from '../../../src/runtime/agent/index.js';
-import { ZavorthNativeAutonomySpineService } from '../../../src/services/ZavorthNativeAutonomySpineService.js';
+import { ZavorthNativeAutonomySpineService } from '../../../src/domain/platform-ecosystem/application/ZavorthNativeAutonomySpineService.js';
 
 import type { SkillManifest } from '../../../src/domain/memory/application/context-engine/SkillScanner.js';
 import type { McpRuntimeSnapshot } from '../../../src/domain/ecosystem/mcp/McpRuntimeService.js';

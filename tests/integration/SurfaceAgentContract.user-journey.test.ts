@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { SurfaceAgentContractService } from '../../src/domain/surface/application/services/surface/SurfaceAgentContractService.js';
-import { SkillInstallPipelineService } from '../../src/services/SkillInstallPipelineService.js';
+import { SkillInstallPipelineService } from '../../src/domain/ecosystem/application/SkillInstallPipelineService.js';
 import { HighRiskConfirmationService } from '../../src/domain/security/application/HighRiskConfirmationService.js';
 import {
   shouldPassNaturalTextToAgent,

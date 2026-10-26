@@ -1,4 +1,4 @@
-import { ZavorthDelegatedWorkerBridgeService } from '../src/services/ZavorthDelegatedWorkerBridgeService.js';
+import { ZavorthDelegatedWorkerBridgeService } from '../src/domain/governance/application/ZavorthDelegatedWorkerBridgeService.js';
 import type {
   ZavorthSessionMemoryContinuationStatus,
 } from '../src/contracts/memory/ZavorthSessionMemoryContinuationContract.ts.js';

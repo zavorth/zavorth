@@ -1,4 +1,4 @@
-import { MnemosHumanInTheLoopService } from '../../src/services/MnemosHumanInTheLoopService';
+import { MnemosHumanInTheLoopService } from '../../src/domain/memory/application/MnemosHumanInTheLoopService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

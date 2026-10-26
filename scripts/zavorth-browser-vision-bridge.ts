@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthBrowserVisionBridgeService } from '../src/services/ZavorthBrowserVisionBridgeService.js';
+import { ZavorthBrowserVisionBridgeService } from '../src/domain/channels/application/ZavorthBrowserVisionBridgeService.js';
 import type {
   ZavorthBrowserVisionAction,
   ZavorthBrowserVisionInput,

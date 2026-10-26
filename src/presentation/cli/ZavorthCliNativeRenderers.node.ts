@@ -1,9 +1,9 @@
 import type { NodeMeshActivitySnapshot, NodeMeshNodeKind } from '../../contracts/core/NodeMeshContract.js';
-import type { ZavorthNodeMeshService } from '../../services/ZavorthNodeMeshService.js';
+import type { ZavorthNodeMeshService } from '../../application/services/ZavorthNodeMeshService.js';
 import type { NodeCapabilityService } from '../../domain/ecosystem/application/NodeCapabilityService.js';
 import type { NodeDeviceProfileService } from '../../domain/workspace/application/NodeDeviceProfileService.js';
-import type { NodeInvokeService } from '../../services/NodeInvokeService.js';
-import type { NodePairingService } from '../../services/NodePairingService.js';
+import type { NodeInvokeService } from '../../application/services/NodeInvokeService.js';
+import type { NodePairingService } from '../../application/services/NodePairingService.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { formatAdditionalCount, formatCliValue, formatCount, sanitizeHumanCliText } from './ZavorthCliText.js';
 import { renderCliScreen, type CliVisualPanel } from './ZavorthCliVisualSystem.js';

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { WorkspaceManifestDiscoverySource } from '../../../src/infrastructure/discovery/WorkspaceManifestDiscoverySource.js';
-import type { WorkerDiscoveryHit } from '../../../src/services/SkillWorkerDiscoveryService.js';
+import type { WorkerDiscoveryHit } from '../../../src/domain/ecosystem/application/SkillWorkerDiscoveryService.js';
 
 function hit(overrides: Partial<WorkerDiscoveryHit> = {}): WorkerDiscoveryHit {
   return {

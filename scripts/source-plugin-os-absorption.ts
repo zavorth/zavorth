@@ -1,4 +1,4 @@
-import { SourcePluginOsAbsorptionService } from '../src/services/SourcePluginOsAbsorptionService.js';
+import { SourcePluginOsAbsorptionService } from '../src/domain/ecosystem/application/SourcePluginOsAbsorptionService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

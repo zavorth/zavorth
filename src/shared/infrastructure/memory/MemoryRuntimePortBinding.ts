@@ -7,10 +7,10 @@
 
 import { MemoryService } from '../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { MemoryWriteWorker } from '../../../domain/memory/application/services/MemoryWriteWorker.js';
-import { HybridMemoryService } from '../../../services/HybridMemoryService.js';
+import { HybridMemoryService } from '../../../domain/memory/application/HybridMemoryService.js';
 import { sharedGovernanceMetrics } from '../../../domain/observability/governanceMetrics.js';
 import { IntraTurnCompactor } from '../../../domain/execution/infrastructure/agent/flows/IntraTurnCompactor.js';
-import { WorkflowRunService } from '../../../services/WorkflowRunService.js';
+import { WorkflowRunService } from '../../../domain/execution/application/WorkflowRunService.js';
 import type {
   compactIntraTurnMessages,
   GovernanceMetricsLedgerPort,

@@ -81,7 +81,7 @@ import { ZavorthControlClassicAccessService } from '../ZavorthControlClassicAcce
 import { ZavorthControlClassicAssetService } from '../ZavorthControlClassicAssetService.js';
 import { ZavorthControlCoreRouteService } from '../../../../gateway/application/ZavorthControlCoreRouteService.js';
 import { ZavorthControlSchedulerRoutes } from '../../../../gateway/application/ZavorthControlSchedulerRoutes.js';
-import { TrustedDeviceAccessService } from '../../../../../services/TrustedDeviceAccessService.js';
+import { TrustedDeviceAccessService } from '../../../../security/application/TrustedDeviceAccessService.js';
 import { ZavorthControlHttpSupportService } from '../ZavorthControlHttpSupportService.js';
 import { ZavorthControlLegacyRouteService } from '../../../../gateway/application/ZavorthControlLegacyRouteService.js';
 import { ZavorthControlOperationsRouteService } from '../../../../gateway/application/ZavorthControlOperationsRouteService.js';

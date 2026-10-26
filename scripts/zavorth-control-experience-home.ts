@@ -1,4 +1,4 @@
-import { ZavorthControlExperienceHomeService } from '../src/services/ZavorthControlExperienceHomeService.js';
+import { ZavorthControlExperienceHomeService } from '../src/application/services/ZavorthControlExperienceHomeService.js';
 
 const args = process.argv.slice(2);
 const service = new ZavorthControlExperienceHomeService();

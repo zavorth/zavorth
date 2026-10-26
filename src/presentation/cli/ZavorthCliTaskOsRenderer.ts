@@ -2,9 +2,9 @@ import type {
   ZavorthTaskArtifactsSnapshot,
   ZavorthTaskContinuationPlan,
   ZavorthTaskOsSnapshot,
-} from '../../services/ZavorthTaskOperatingSystemService.js';
+} from '../../domain/execution/application/ZavorthTaskOperatingSystemService.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import type { TaskLedgerTaskSnapshot } from '../../services/TaskLedgerService.js';
+import type { TaskLedgerTaskSnapshot } from '../../domain/execution/application/TaskLedgerService.js';
 import { formatCliValue, formatCount, sanitizeHumanCliText } from './ZavorthCliText.js';
 import { renderCliScreen, type CliVisualPanel } from './ZavorthCliVisualSystem.js';
 

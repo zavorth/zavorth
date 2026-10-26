@@ -1,4 +1,4 @@
-import { PreCanaryGoNoGoAlignmentService } from '../../src/services/PreCanaryGoNoGoAlignmentService.js';
+import { PreCanaryGoNoGoAlignmentService } from '../../src/domain/governance/application/PreCanaryGoNoGoAlignmentService.js';
 
 describe('PreCanaryGoNoGoAlignmentService Intent model8', () => {
   it('aligns pre-canary go/no-go from the rehearsed release candidate', () => {

@@ -1,7 +1,7 @@
 import {
   ScheduledRunReplayService,
   type ScheduledRunReplayDeps,
-} from '../../src/services/ScheduledRunReplayService.js';
+} from '../../src/domain/workspace/application/ScheduledRunReplayService.js';
 import type { ZavorthScheduledTaskRunRecord } from '../../src/contracts/scheduler/ZavorthScheduledTaskContract.js';
 
 function buildRun(overrides: Partial<ZavorthScheduledTaskRunRecord> = {}): ZavorthScheduledTaskRunRecord {

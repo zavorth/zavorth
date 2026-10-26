@@ -1,13 +1,13 @@
 import path from 'path';
 import type { SkillMetadata } from '../../skills/CanonicalSkillLoader.js';
 import type { ResolvedMcpServerManifestEntry } from '../../../../domain/ecosystem/mcp/McpManifest.js';
-import type { LearningCandidateSnapshot } from '../../../../services/ZavorthLearningPlaneService.js';
-import type { ZavorthPlatformCatalogEntry } from '../../../../services/ZavorthPlatformCatalogSourceService.js';
-import type { ZavorthPluginEntry } from '../../../../services/ZavorthPluginRegistryService.js';
+import type { LearningCandidateSnapshot } from '../../../../application/services/ZavorthLearningPlaneService.js';
+import type { ZavorthPlatformCatalogEntry } from '../../application/ZavorthPlatformCatalogSourceService.js';
+import type { ZavorthPluginEntry } from '../../application/ZavorthPluginRegistryService.js';
 import type {
   ZavorthPlatformRegistryEntry,
-} from '../../../../services/ZavorthPlatformRegistryService.js';
-import type { PluginStateService, PluginTrustState, StoredPluginState } from '../../../../services/PluginStateService.js';
+} from '../../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
+import type { PluginStateService, PluginTrustState, StoredPluginState } from '../../application/PluginStateService.js';
 import {
   buildPlatformRegistryMcpSummary,
   describePlatformRegistrySkillSource,

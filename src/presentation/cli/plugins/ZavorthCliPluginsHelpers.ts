@@ -13,7 +13,7 @@ import {
 import { idFromSpec } from '../ZavorthCliLiveNamespaces.js';
 import {
   PluginScaffoldService,
-} from '../../../services/PluginScaffoldService.js';
+} from '../../../domain/ecosystem/application/PluginScaffoldService.js';
 
 type JsonObject = Record<string, unknown>;
 

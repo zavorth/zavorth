@@ -1,5 +1,5 @@
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../src/contracts/provider/ZavorthProviderReadinessMatrixContract.js';
-import { ZavorthControlProviderCockpitService } from '../../src/services/ZavorthControlProviderCockpitService.js';
+import { ZavorthControlProviderCockpitService } from '../../src/domain/providers/application/ZavorthControlProviderCockpitService.js';
 
 describe('ZavorthControlProviderCockpitService', () => {
   it('projects provider live matrix into a read-only ZavorthControl cockpit contract', async () => {

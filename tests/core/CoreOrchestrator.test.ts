@@ -1,5 +1,5 @@
 import { CoreOrchestrator } from '../../src/shared/runtime/core/CoreOrchestrator';
-import { DiscordSurfacePolicyService } from '../../src/services/DiscordSurfacePolicyService';
+import { DiscordSurfacePolicyService } from '../../src/domain/channels/application/DiscordSurfacePolicyService.js';
 import { createTestLogRepo } from '../helpers/testLogRepoUtils.js';
 
 type AnyAsPartial = {

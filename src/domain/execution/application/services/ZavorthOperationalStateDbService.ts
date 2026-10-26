@@ -8,13 +8,13 @@ import { collapseWhitespaceUnicode } from '../../../../i18n/caseInsensitiveRepla
 
 import type { TaskPlaneItem, TaskPlaneStatus } from '../../../../contracts/core/TaskPlaneContract.js';
 import type { GoalPlaneItem, GoalPlaneStatus } from './GoalPlaneService.js';
-type TaskBoard = import('../../../../services/TaskBoardPlaneService.js').TaskBoard;
-type TaskBoardLane = import('../../../../services/TaskBoardPlaneService.js').TaskBoardLane;
-type TaskBoardSnapshot = import('../../../../services/TaskBoardPlaneService.js').TaskBoardSnapshot;
+type TaskBoard = import('../TaskBoardPlaneService.js').TaskBoard;
+type TaskBoardLane = import('../TaskBoardPlaneService.js').TaskBoardLane;
+type TaskBoardSnapshot = import('../TaskBoardPlaneService.js').TaskBoardSnapshot;
 
-type ZavorthSessionRecallHit = import('../../../../services/ZavorthSessionRecallService.js').ZavorthSessionRecallHit;
-type ZavorthSessionRecallSession = import('../../../../services/ZavorthSessionRecallService.js').ZavorthSessionRecallSession;
-type ZavorthSessionRecallSnapshot = import('../../../../services/ZavorthSessionRecallService.js').ZavorthSessionRecallSnapshot;
+type ZavorthSessionRecallHit = import('../../../sessions/application/ZavorthSessionRecallService.js').ZavorthSessionRecallHit;
+type ZavorthSessionRecallSession = import('../../../sessions/application/ZavorthSessionRecallService.js').ZavorthSessionRecallSession;
+type ZavorthSessionRecallSnapshot = import('../../../sessions/application/ZavorthSessionRecallService.js').ZavorthSessionRecallSnapshot;
 
 type StateDbOptions = {
   dbPath: string;

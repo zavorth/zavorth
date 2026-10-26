@@ -13,7 +13,7 @@ import path from 'node:path';
 import {
   ExperienceSkillLearningLoopService,
   isExperienceSkillLearningLoopEnabled,
-} from '../src/services/ExperienceSkillLearningLoopService.js';
+} from '../src/domain/execution/application/ExperienceSkillLearningLoopService.js';
 
 async function main(): Promise<void> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-learn-smoke-'));

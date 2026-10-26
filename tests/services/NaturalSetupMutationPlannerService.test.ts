@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { NaturalSetupMutationPlannerService } from '../../src/services/NaturalSetupMutationPlannerService.js';
+import { NaturalSetupMutationPlannerService } from '../../src/domain/infrastructure/application/NaturalSetupMutationPlannerService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

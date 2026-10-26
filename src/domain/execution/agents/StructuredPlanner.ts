@@ -17,7 +17,7 @@ import { logger } from '../../../logger.js';
 import {
 SkillRoutingService,
   type SkillRoutingDecision,
-} from '../../../services/SkillRoutingService.js';
+} from '../../ecosystem/application/SkillRoutingService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { asRecordLike } from '../../../utils/metadataAccess.js';
 export type PlannerDecisionTrace = {

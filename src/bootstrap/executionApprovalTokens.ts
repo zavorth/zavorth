@@ -1,5 +1,5 @@
 import { registerDynamicToken } from './ServiceTokens.js';
-import type { ZavorthProactivePermissionService } from '../services/ZavorthProactivePermissionService.js';
+import type { ZavorthProactivePermissionService } from '../domain/execution/application/ZavorthProactivePermissionService.js';
 import type { PendingExecutionStoreService } from '../domain/execution/infrastructure/PendingExecutionStoreService.js';
 
 /**

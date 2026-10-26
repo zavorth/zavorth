@@ -19,7 +19,7 @@ import type {
 import type {
   ReasoningEffortGovernanceContext,
   ReasoningEffortGovernedDecision,
-} from '../../../../services/ZavorthEffortGovernanceService.js';
+} from '../../../governance/application/ZavorthEffortGovernanceService.js';
 import { resolveCheapUserStackHop } from '../../../../../src/domain/providers/infrastructure/llm/UserStackCostRoute.js';
 import { LlmRoleRoutingService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { resolveLlmRoleScopeId } from '../../../../contracts/runtime/LlmRoleRoutingContract.js';

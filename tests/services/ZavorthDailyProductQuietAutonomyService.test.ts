@@ -1,4 +1,4 @@
-import { ZavorthDailyProductQuietAutonomyService } from '../../src/services/ZavorthDailyProductQuietAutonomyService.js';
+import { ZavorthDailyProductQuietAutonomyService } from '../../src/domain/governance/application/ZavorthDailyProductQuietAutonomyService.js';
 
 describe('ZavorthDailyProductQuietAutonomyService', () => {
   const now = () => new Date('2026-06-02T12:00:00.000Z');

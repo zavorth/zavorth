@@ -1,4 +1,4 @@
-import { SelfHealingService } from '../../src/services/SelfHealingService';
+import { SelfHealingService } from '../../src/application/services/SelfHealingService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

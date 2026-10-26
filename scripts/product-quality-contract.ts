@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ProductQualityContractService } from '../src/services/ProductQualityContractService.js';
+import { ProductQualityContractService } from '../src/domain/governance/application/ProductQualityContractService.js';
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);

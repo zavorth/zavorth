@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthLearningRuntimeHubService } from '../../../src/services/ZavorthLearningRuntimeHubService.js';
-import { ZavorthAutonomousLearningWriteService } from '../../../src/services/ZavorthAutonomousLearningWriteService.js';
-import { setLearningRuntimeMode } from '../../../src/services/ZavorthLearningRuntimePolicy.js';
+import { ZavorthLearningRuntimeHubService } from '../../../src/domain/infrastructure/application/ZavorthLearningRuntimeHubService.js';
+import { ZavorthAutonomousLearningWriteService } from '../../../src/domain/governance/application/ZavorthAutonomousLearningWriteService.js';
+import { setLearningRuntimeMode } from '../../../src/domain/governance/application/ZavorthLearningRuntimePolicy.js';
 
 describe('ZavorthLearningRuntimeHubService', () => {
   let tempDir: string;
