@@ -39,10 +39,12 @@ type RuntimeLlmLike = {
   ): Promise<RuntimeLlmChatResponse>;
 };
 
-/** First usable provider-reported number (finite, non-negative), if any. */
+/** First usable provider-reported number, if any. A reported 0 is the
+ * StdioAdapter's no-data placeholder, not a real measurement, so it counts
+ * as unreported and estimation fills the gap. */
 function firstReportedNumber(...candidates: readonly (number | undefined)[]): number | undefined {
   for (const candidate of candidates) {
-    if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0) {
+    if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate > 0) {
       return candidate;
     }
   }
@@ -90,7 +92,12 @@ function resolveUsage(
     completionTokens = countTokens(response.content ?? '');
   }
 
-  return { promptTokens, completionTokens };
+  return {
+    promptTokens,
+    completionTokens,
+    cacheReadTokens: firstReportedNumber(response.tokens?.cacheRead),
+    cacheWriteTokens: firstReportedNumber(response.tokens?.cacheWrite),
+  };
 }
 
 /** Observer receiving the final stamped usage after each successful chat. */

@@ -55,14 +55,18 @@ describe('RuntimeLlmPortAdapter usage stamping', () => {
     expect(received).toEqual([{ promptTokens: 10, completionTokens: 5 }]);
   });
 
-  test('real runtime cache counters do not leak into the two-sided usage', async () => {
+  test('real runtime cache counters stay out of the two-sided usage but travel separately', async () => {
     const adapter = new RuntimeLlmPortAdapter(
       makeRuntime({ content: 'ok', tokens: { input: 10, output: 5, cacheRead: 3, cacheWrite: 0 } }),
     );
 
     const result = await adapter.chat(MESSAGES);
 
-    expect(result.usage).toEqual({ promptTokens: 10, completionTokens: 5 });
+    expect(result.usage?.promptTokens).toBe(10);
+    expect(result.usage?.completionTokens).toBe(5);
+    expect(result.usage?.cacheReadTokens).toBe(3);
+    // A zero cache counter is a no-data placeholder, not a measurement.
+    expect(result.usage?.cacheWriteTokens).toBeUndefined();
   });
 
   test('estimates both sides via countTokens when the runtime reports no usage', async () => {

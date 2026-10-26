@@ -1136,7 +1136,7 @@ export const JDTLS: Info = {
     const jarFileName =
       (await fs.readdir(launcherDir).catch(() => []))
         .find((item) => /^org\.eclipse\.equinox\.launcher_.*\.jar$/.test(item))
-        ....trim() ?? ""
+        ?.trim() ?? ""
     const launcherJar = path.join(launcherDir, jarFileName)
     if (!(await pathExists(launcherJar))) {
       log.error(`Failed to locate the JDTLS launcher module in the installed directory: ${distPath}.`)

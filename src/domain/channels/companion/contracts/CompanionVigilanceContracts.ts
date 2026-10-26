@@ -45,6 +45,10 @@ export interface CompanionLlmMessage {
 export interface CompanionLlmUsage {
   readonly promptTokens: number;
   readonly completionTokens: number;
+  /** Cached prompt tokens reported separately by the provider (Anthropic-style). */
+  readonly cacheReadTokens?: number;
+  /** Prompt tokens written to the provider cache, reported separately. */
+  readonly cacheWriteTokens?: number;
 }
 
 export interface ICompanionLlmPort {

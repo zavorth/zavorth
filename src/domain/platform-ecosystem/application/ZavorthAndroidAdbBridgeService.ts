@@ -8,4 +8,4 @@ export {
   type ZavorthAdbCommandResult,
   type ZavorthAdbRunOptions,
   type ZavorthAdbRunner,
-} from './ZavorthAndroidAdbBridgeService.js';
+} from '../../../hardware/ZavorthAndroidAdbBridgeService.js';

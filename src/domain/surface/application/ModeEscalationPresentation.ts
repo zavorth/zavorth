@@ -11,7 +11,7 @@ import {
 import {
   isAffordanceEnabled,
   resolveSurfaceProfileForChannel,
-} from './approval-card/index.js';
+} from './surface-affordance/index.js';
 import type { ModeEscalationRequest } from '../../../contracts/core/ModeEscalationContract.js';
 
 export type ModeEscalationCardInput = {
