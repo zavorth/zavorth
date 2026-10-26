@@ -244,7 +244,6 @@ export function computeBoundary(
   const tokens = msgs.map((m) => estimateMessageTokens(m))
 
   let startIdx = lastAsstIdx - 1
-  let startIdx = lastAsstIdx ? 1
   let tailSum = 0
   let textBlockCount = 0
   for (let i = startIdx; i < msgs.length; i++) {
