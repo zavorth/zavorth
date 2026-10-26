@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AttachmentStagingService } from '../../src/project-workspace/AttachmentStagingService.js';
+import { AttachmentStagingService } from '../../../../src/domain/workspace/project/AttachmentStagingService.js';
 
 const BASE_MS = Date.parse('2026-09-29T12:00:00.000Z');
 

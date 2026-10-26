@@ -16,7 +16,7 @@ import {
   type ProjectManifestRestartPolicy,
   type ResolvedProjectManifest,
 } from './ProjectManifestContract.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type ProjectManifestLoaderOptions = {
   cwd?: string | null;

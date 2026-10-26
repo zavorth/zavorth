@@ -6,7 +6,7 @@ import {
   ProjectHookPolicy,
   type ProjectHookPolicyDecision,
 } from './ProjectHookPolicy.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 import type {
   ProjectManifestHook,
@@ -14,11 +14,11 @@ import type {
   ResolvedProjectManifest,
 } from './ProjectManifestContract.js';
 import type { ProjectProcessLogEntry } from './ProjectProcessContract.js';
-import type { AgentRunExecutionOptions } from '../domain/execution/infrastructure/agent/AgentRunService.js';
+import type { AgentRunExecutionOptions } from '../../execution/infrastructure/agent/AgentRunService.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRunResult,
-} from '../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+} from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 export type ProjectLogWatchEventStatus =
   | 'recorded'
   | 'deduped'

@@ -22,7 +22,7 @@ import {
   type ProjectProcessStopInput,
   type ProjectProcessSupervisorSnapshot,
 } from './ProjectProcessContract.js';
-import type { SessionRegistryService } from '../domain/surface/infrastructure/session/v2/SessionRegistryService.js';
+import type { SessionRegistryService } from '../../execution/infrastructure/sessions/v2/SessionRegistryService.js';
 export type ProjectProcessSpawn = (
   command: string,
   args: string[],

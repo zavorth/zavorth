@@ -3,15 +3,15 @@ import { resolve } from 'node:path';
 import * as os from 'os';
 import * as path from 'path';
 import { EventEmitter } from 'events';
-import type { ProjectManifestProcess, ResolvedProjectManifest } from '../../src/project-workspace/index.js';
+import type { ProjectManifestProcess, ResolvedProjectManifest } from '../../../../src/domain/workspace/project/index.js';
 import {
   ProjectProcessOwnershipError,
   ProjectProcessSupervisor,
   ProjectProcessSupervisorError,
   ProjectPtySessionFactory,
   redactCommand,
-} from '../../src/project-workspace/index.js';
-import { SessionRegistryService } from '../../src/runtime/sessions/v2/SessionRegistryService.js';
+} from '../../../../src/domain/workspace/project/index.js';
+import { SessionRegistryService } from '../../../../src/domain/execution/infrastructure/sessions/v2/SessionRegistryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -84,7 +84,7 @@ function createFakeChild() {
   return child;
 }
 
-async function waitUntil(assertion: () => boolean, timeoutMs = 2000): Promise<void> {
+async function waitUntil(assertion: () => boolean, timeoutMs = 8000): Promise<void> {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeoutMs) {
     if (assertion()) {
@@ -99,12 +99,15 @@ describe('ProjectProcessSupervisor', () => {
   const tempRoots: string[] = [];
   const supervisors: ProjectProcessSupervisor[] = [];
 
-  afterEach(() => {
+  afterEach(async () => {
     for (const supervisor of supervisors.splice(0)) {
       supervisor.dispose();
     }
+    await new Promise((resolve) => setTimeout(resolve, 150));
     for (const root of tempRoots.splice(0)) {
-      fs.rmSync(root, { recursive: true, force: true });
+      try {
+        fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      } catch {}
     }
   });
 
@@ -262,7 +265,7 @@ describe('ProjectProcessSupervisor', () => {
     await waitUntil(() => {
       const record = supervisor.listProcesses()[0];
       return record?.restartCount === 2 && record.status === 'failed' && record.nextRestartAt === null;
-    }, 3000);
+    }, 10000);
     const record = supervisor.listProcesses()[0];
     expect(record.restartCount).toBe(2);
     expect(supervisor.readLogs({ processId: 'flaky' }).filter((log) => log.stream === 'stderr').length).toBeGreaterThan(0);

@@ -6,8 +6,8 @@ import {
   type ProjectManifestProcess,
   type ProjectProcessLogEntry,
   type ResolvedProjectManifest,
-} from '../../src/project-workspace/index.js';
-import type { UniversalAgentRunResult } from '../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../../src/domain/workspace/project/index.js';
+import type { UniversalAgentRunResult } from '../../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 
 function processFixture(): ProjectManifestProcess {

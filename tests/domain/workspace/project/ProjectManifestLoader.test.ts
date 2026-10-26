@@ -6,7 +6,7 @@ import {
   ProjectManifestError,
   ProjectManifestLoader,
   ProjectWorkspaceService,
-} from '../../src/project-workspace/index.js';
+} from '../../../../src/domain/workspace/project/index.js';
 
 function createTempProject(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-project-manifest-'));
