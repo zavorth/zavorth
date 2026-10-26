@@ -63,6 +63,7 @@ export class CompanionModeService {
   }
 
   public snapshot(): CompanionModeSnapshot {
+    this.reload();
     return { ...this.state };
   }
 
@@ -83,6 +84,7 @@ export class CompanionModeService {
   }
 
   private transition(to: CompanionModeState, reason?: string): CompanionModeSnapshot {
+    this.reload();
     const from = this.state.state;
     if (!LEGAL_TRANSITIONS[from].includes(to)) {
       throw new CompanionModeTransitionError(
@@ -131,6 +133,14 @@ export class CompanionModeService {
       envelope: this.envelope,
       reason: validated.data.reason,
     };
+  }
+
+  /**
+   * Re-reads the durable state file so every instance and every process
+   * converges on the file as the single source of truth.
+   */
+  private reload(): void {
+    this.state = this.loadInitialState();
   }
 
   private freshOffSnapshot(): CompanionModeSnapshot {

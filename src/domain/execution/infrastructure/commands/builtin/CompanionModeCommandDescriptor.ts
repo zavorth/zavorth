@@ -12,6 +12,8 @@ import {
   CompanionModeTransitionError,
   type CompanionModeSnapshot,
 } from '../../../../channels/companion/contracts/CompanionModeContracts.js';
+import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
+import { CompanionModeServiceToken } from '../../../../../bootstrap/companionModeServiceToken.js';
 
 export interface CompanionModeCommandArgs {
   readonly action?: 'status' | 'activate' | 'pause' | 'resume' | 'exit';
@@ -131,8 +133,20 @@ export class CompanionModeCommandDescriptor
     }
   }
 
+  /**
+   * Resolves the registered, bus-wired instance once the companion
+   * composition has booted; otherwise falls back to a local instance with no
+   * bus. Explicit service options always win, keeping tests deterministic.
+   */
   private service(): CompanionModeService {
-    this.modeService ??= new CompanionModeService(this.serviceOptions);
+    if (this.modeService) {
+      return this.modeService;
+    }
+    if (!this.serviceOptions && ServiceRegistry.has(CompanionModeServiceToken)) {
+      this.modeService = ServiceRegistry.get(CompanionModeServiceToken);
+      return this.modeService;
+    }
+    this.modeService = new CompanionModeService(this.serviceOptions);
     return this.modeService;
   }
 }

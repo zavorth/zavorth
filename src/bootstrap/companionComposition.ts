@@ -8,6 +8,7 @@ import { DailyBriefService } from '../domain/channels/companion/application/serv
 import { ConversationCoordinatorService } from '../domain/channels/companion/application/services/ConversationCoordinatorService.js';
 import { CompanionBoardService } from '../domain/channels/companion/application/services/CompanionBoardService.js';
 import { CompanionModeService } from '../domain/channels/companion/application/services/CompanionModeService.js';
+import { CompanionModeServiceToken } from './companionModeServiceToken.js';
 import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
 import type { SwarmScaleLlmRuntimePort } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { CanonicalCompanionApprovalAdapter } from '../infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
@@ -38,7 +39,7 @@ export const CompanionServiceTokens = {
   ConversationCoordinatorService: registerDynamicToken<ConversationCoordinatorService>('companion.ConversationCoordinatorService'),
   SwarmScalePlane: registerDynamicToken<SwarmScalePlaneService>('companion.SwarmScalePlane'),
   CompanionBoardService: registerDynamicToken<CompanionBoardService>('companion.CompanionBoardService'),
-  CompanionModeService: registerDynamicToken<CompanionModeService>('companion.CompanionModeService'),
+  CompanionModeService: CompanionModeServiceToken,
   ConnectorVigilanceOnConnect: registerDynamicToken<(serverId: string) => void>('companion.ConnectorVigilanceOnConnect'),
 };
 
