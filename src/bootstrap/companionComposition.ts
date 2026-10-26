@@ -14,7 +14,10 @@ import type { SwarmScaleLlmRuntimePort } from '../domain/execution/infrastructur
 import { CanonicalCompanionApprovalAdapter } from '../infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
 import { McpVigilanceSourceAdapter } from '../infrastructure/companion/adapters/McpVigilanceSourceAdapter.js';
 import { McpVigilanceManifestLoader, synthesizeVigilanceSource } from '../domain/channels/companion/infrastructure/McpVigilanceManifest.js';
-import type { IVigilanceSource } from '../domain/channels/companion/contracts/CompanionVigilanceContracts.js';
+import type {
+  CompanionEventBusPort,
+  IVigilanceSource,
+} from '../domain/channels/companion/contracts/CompanionVigilanceContracts.js';
 import { RuntimeLlmPortAdapter } from '../infrastructure/companion/adapters/RuntimeLlmPortAdapter.js';
 import { RuntimeBusListenerAdapter } from '../infrastructure/companion/adapters/RuntimeBusListenerAdapter.js';
 import { CentralConversationDeliveryAdapter } from '../infrastructure/companion/adapters/CentralConversationDeliveryAdapter.js';
@@ -43,6 +46,29 @@ export const CompanionServiceTokens = {
   ConnectorVigilanceOnConnect: registerDynamicToken<(serverId: string) => void>('companion.ConnectorVigilanceOnConnect'),
 };
 
+/**
+ * The companion registers right after the foundation, but the canonical
+ * runtime bus is published later by the surface runtime and the command
+ * descriptors resolve companion services before that. Resolving the bus
+ * eagerly therefore captured `null` in every real boot and silently severed
+ * the companion from the runtime bus. This port resolves it at emit time, so
+ * registration order can no longer break the connection.
+ */
+function resolveRuntimeBusPort(): CompanionEventBusPort {
+  return {
+    emit: async (type: string, payload?: Record<string, unknown>) => {
+      if (!ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)) {
+        logger.warn('[Companion] Runtime bus unavailable when publishing a companion event.', { type });
+        return;
+      }
+      await ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus).emit(
+        type as Parameters<AgentRunRuntimeEventBus['emit']>[0],
+        payload,
+      );
+    },
+  };
+}
+
 export function registerCompanionServices(): void {
   ServiceRegistry.registerOnce(CompanionServiceTokens.CompanionVigilanceService, () => {
     let llm: RuntimeLlmPortAdapter | null = null;
@@ -55,9 +81,7 @@ export function registerCompanionServices(): void {
       });
     }
 
-    const eventBus = ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
-      ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
-      : null;
+    const eventBus = resolveRuntimeBusPort();
 
     const approval = ServiceRegistry.has(ExecutionApprovalTokens.ProactivePermissionLedger)
       && ServiceRegistry.has(ExecutionApprovalTokens.PendingExecutionStore)
@@ -87,9 +111,7 @@ export function registerCompanionServices(): void {
       ? new RuntimeBusListenerAdapter(bus as never)
       : { onEvent: () => () => {} };
 
-    const eventBus = ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
-      ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
-      : null;
+    const eventBus = resolveRuntimeBusPort();
 
     let llm: RuntimeLlmPortAdapter | null = null;
     try {
@@ -121,9 +143,7 @@ export function registerCompanionServices(): void {
   });
 
   ServiceRegistry.registerOnce(CompanionServiceTokens.ConversationCoordinatorService, () => {
-    const eventBus = ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
-      ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
-      : null;
+    const eventBus = resolveRuntimeBusPort();
 
     const swarmPlane = ServiceRegistry.get(CompanionServiceTokens.SwarmScalePlane);
 
@@ -140,9 +160,7 @@ export function registerCompanionServices(): void {
   });
 
   ServiceRegistry.registerOnce(CompanionServiceTokens.CompanionModeService, () => {
-    const eventBus = ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
-      ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
-      : null;
+    const eventBus = resolveRuntimeBusPort();
 
     const service = new CompanionModeService({ bus: eventBus });
     logger.info('[Companion] CompanionModeService registered.', {
