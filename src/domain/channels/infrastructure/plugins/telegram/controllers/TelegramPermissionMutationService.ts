@@ -1,8 +1,8 @@
 import { Context } from 'grammy';
 import { config } from '@zavorth/config/index.js';
-import { PermissionRequest } from '@zavorth/contracts/PermissionRequest.js';
+import { PermissionRequest } from '@zavorth/contracts/core/PermissionRequest.js';
 import { asRecordLike } from '../../../../../../utils/metadataAccess.js';
-import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { TelegramPermissionDecisionService } from './TelegramPermissionDecisionService.js';
 import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
 import { TelegramPermissionPresentationService } from './TelegramPermissionPresentationService.js';

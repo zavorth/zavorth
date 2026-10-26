@@ -1,6 +1,6 @@
 import { logger } from '../../../../logger.js';
-import type { GatewayChannelAdapter } from '../../../../gateways/GatewayChannelAdapter.js';
-import type { GatewayEventBus } from '../../../../gateways/events/GatewayEventBus.js';
+import type { GatewayChannelAdapter } from '../gateway/GatewayChannelAdapter';
+import type { GatewayEventBus } from '../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import type { IChannelGatewayAdapter } from '../../../../runtime/channel-core/ChannelGatewayAdapterContract.js';
 import type { CentralChannelRuntimeContract } from '../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
 

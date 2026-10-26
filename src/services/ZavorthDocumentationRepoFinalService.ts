@@ -6,7 +6,7 @@ import {
   type ZavorthDocumentationRepoFinalCheck,
   type ZavorthDocumentationRepoFinalSnapshot,
   type ZavorthDocumentationRepoFinalStatus,
-} from '../contracts/ZavorthDocumentationRepoFinalContract.js';
+} from '../contracts/core/ZavorthDocumentationRepoFinalContract.js';
 import { logger } from '../logger.js';
 
 import { asErrorLike } from '../utils/errorLike';

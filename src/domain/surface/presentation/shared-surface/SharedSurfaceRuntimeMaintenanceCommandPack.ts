@@ -1,4 +1,4 @@
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type { AutoRepairService } from '../../../../services/AutoRepairService.js';
 import type { SupervisedRuntimeService } from '../../../../services/SupervisedRuntimeService.js';
 import {

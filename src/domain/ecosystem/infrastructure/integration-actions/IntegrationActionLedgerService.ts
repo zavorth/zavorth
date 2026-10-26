@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { IntegrationActionExecutionRecord } from '../../../../contracts/IntegrationHubContract.js';
+import type { IntegrationActionExecutionRecord } from '../../../../contracts/core/IntegrationHubContract.js';
 import { logger } from '../../../../logger';type IntegrationActionExecution = IntegrationActionExecutionRecord;
 
 type IntegrationActionLedgerRuntime = {

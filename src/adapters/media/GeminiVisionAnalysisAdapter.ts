@@ -26,7 +26,7 @@ import type {
   AdapterAnalysisInput,
   AdapterAnalysisOutput,
   MediaAnalysisProviderEvidence,
-} from '../../contracts/MediaUnderstandingContract.js';
+} from '../../contracts/core/MediaUnderstandingContract.js';
 
 export class GeminiVisionAnalysisAdapter implements IMediaUnderstandingAdapter {
   public readonly adapterId = 'gemini-vision';

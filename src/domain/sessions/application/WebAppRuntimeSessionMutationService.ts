@@ -1,6 +1,6 @@
 import * as http from 'http';
 import { randomUUID } from 'crypto';
-import type { GatewayCanonicalStatePayload } from '../contracts/GatewayContract.js';
+import type { GatewayCanonicalStatePayload } from '../contracts/channel/GatewayContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { redactSecretText } from '../domain/domain/security/SecretRedactionService.js';
 import type { WebAppRuntimeRouteDeps } from '../domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';

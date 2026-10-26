@@ -1,5 +1,5 @@
 import type { UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import { redactPrivacyValue } from '../../../../../domain/domain/security/privacy/PrivacyRedactor.js';export type AgentRunEvidenceSnapshotRef = {
+import { redactPrivacyValue } from '../../../../../domain/security/privacy/PrivacyRedactor.js';export type AgentRunEvidenceSnapshotRef = {
   id: string;
   key: string;
   runId: string;

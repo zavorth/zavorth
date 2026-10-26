@@ -8,8 +8,8 @@ import {
   type AiFirstRuntimeReceiptLedgerPersistence,
   type AiFirstRuntimeReceiptLedgerSnapshot,
   type AiFirstRuntimeReceiptReplayIndexEntry,
-} from '../contracts/AiFirstRuntimeReceiptLedgerContract.js';
-import type { AiFirstRuntimeEntrypointAdapterSnapshot } from '../contracts/AiFirstRuntimeEntrypointAdapterContract.js';
+} from '../contracts/core/AiFirstRuntimeReceiptLedgerContract.js';
+import type { AiFirstRuntimeEntrypointAdapterSnapshot } from '../contracts/core/AiFirstRuntimeEntrypointAdapterContract.js';
 import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';

@@ -8,7 +8,7 @@ import type {
   NodeMeshPairingDraft,
   NodeMeshRegistryEntry,
   NodeMeshTransport,
-} from '../contracts/NodeMeshContract.js';
+} from '../contracts/core/NodeMeshContract.js';
 import { NodeCapabilityService } from './NodeCapabilityService.js';
 import { NodeDeviceProfileService } from './NodeDeviceProfileService.js';
 import { NodeRegistryService } from './NodeRegistryService.js';

@@ -1,7 +1,7 @@
 
 import path from 'node:path';
 
-import type { TaskPlaneItem, TaskPlaneStatus } from '../../../../contracts/TaskPlaneContract.js';
+import type { TaskPlaneItem, TaskPlaneStatus } from '../../../../contracts/core/TaskPlaneContract.js';
 import { GoalLoopWorkerService, type GoalLoopWorkerDrainSnapshot } from '../../application/services/GoalLoopWorkerService.js';
 import type { AutonomyRoutineWorkerDrainSnapshot, AutonomyRoutineWorkerService } from '../../application/services/AutonomyRoutineWorkerService.js';
 import type { AutonomySchedulePlane, AutonomyScheduleProcessDueResult } from '../../application/services/AutonomySchedulePlane.js';

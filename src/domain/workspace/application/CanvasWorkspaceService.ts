@@ -6,7 +6,7 @@ import { config } from '../config/index.js';
 import type {
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,
-} from '../contracts/ZavorthMutationPlaneContract.js';
+} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 
 import { ZavorthFederatedMeshControlPlaneService } from './ZavorthFederatedMeshControlPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';

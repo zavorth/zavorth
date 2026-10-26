@@ -11,7 +11,7 @@ PRODUCT_QUALITY_COMMANDS,
   type ProductQualityCheckStatus,
   type ProductQualityContractSnapshot,
   type ProductQualityDocSpec,
-} from '../contracts/ProductQualityContract.js';
+} from '../contracts/release/ProductQualityContract.js';
 
 type PackageLike = {
   bin?: Record<string, string>;

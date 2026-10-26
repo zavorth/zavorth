@@ -5,7 +5,7 @@ import { logger } from '../logger.js';
 import type {
 ZavorthTeamMember,
   ZavorthTeamContext,
-} from '../contracts/TeamContextContract.js';
+} from '../contracts/core/TeamContextContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

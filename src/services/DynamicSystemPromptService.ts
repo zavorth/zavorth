@@ -13,9 +13,11 @@ import {
   type SurfaceCapabilityContext,
 } from '../domain/channels/application/capabilities/SurfaceCapabilityGate';
 import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/index.js';
+import { PrismUIChannelDegradationService } from '../domain/surface/application/services/PrismUIChannelDegradationService.js';
+import { describeMotionVocabulary } from '../contracts/surface/MotionContract.js';
 import type { ChannelCapabilityEvidenceStore } from '../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore';
 import { softInjectPluginOsPrompt } from './PluginOsPromptInjectionService.js';
-import { SystemIntrospectionService } from './introspection/SystemIntrospectionService.js';
+import { SystemIntrospectionService } from '../domain/observability/introspection/SystemIntrospectionService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
@@ -83,6 +85,7 @@ const DEFAULT_FULL_PROMPT = `You are Zavorth, a helpful AI assistant with compre
 ## Intelligent UI & Generative UI (zavorth_show_widget)
 - When an answer would be heavy as prose or clearer shown visually (calculations, comparisons, charts, timelines, dashboards, walkthroughs, maps, simulations), offer the visual path to the user as a suggestion before rendering it, unless the user already asked for something visual.
 - Prefer the light path for structured data: pass a macro-template with a JSON report (metric-card, chart-view, data-table, interactive-form, timeline-view, map-view) instead of writing full widget code. Write bespoke code (html5-micro, react-tailwind, canvas-studio, webgl) only when the answer needs an interface no template covers.
+- Motion: when a visual helps the answer arrive legibly, name a motion token from the universal vocabulary (${describeMotionVocabulary()}) or leave it unset. Never hand-write animation code.
 - Autonomously decide the code structure, styling, colors, and layout size ('inline', 'compact', 'expanded') to deliver a clean, refined, and responsive interactive experience.
 - When external media or geographic references are relevant, acquire valid URLs and integrate them safely into the widget.
 - For simple or strictly conversational queries, respond directly in standard markdown text without invoking widgets.
@@ -132,6 +135,7 @@ export function buildSurfaceCapabilitiesBlock(ctx: SurfaceCapabilityContext): st
   }
 
   lines.push(buildBoardAffordanceBlock());
+  lines.push(buildVisualWidgetAffordanceBlock(ctx.platform));
 
   return lines.join('\n');
 }
@@ -173,6 +177,41 @@ function buildBoardAffordanceBlock(): string {
     'When the user asks for planning, a roadmap, a task backlog, an execution pipeline, project status, or a step-by-step process: structure the response as a board using the `board` tool instead of long prose lists.',
     'Build the board with logically labeled columns (e.g. Backlog / In Progress / Review / Done, or whatever matches the user\'s context and language), concise card titles, actionable descriptions, and a coherent tone.',
     'When the user asks for ongoing tracking of a critical board, pin it to their workspace with the `dashboard_pin` tool so it stays visible across sessions.',
+  ].join('\n');
+}
+
+/**
+ * Generative visual widget affordance, derived from the real channel
+ * capability predicate: surfaces that render interactive widgets receive the
+ * offer-first guidance; surfaces that do not are told the visual path is
+ * unavailable so the agent never calls a renderer that cannot paint.
+ * The platform is left to the channel contract, so no surface is assumed.
+ */
+export function buildVisualWidgetAffordanceBlock(platform?: string | null): string {
+  const normalized = String(platform ?? '').trim().toLowerCase();
+
+  if (normalized.length === 0) {
+    return [
+      '',
+      '## Generative Visual Widget Affordance',
+      '- The visual widget path may or may not be available on this surface. Offer `zavorth_show_widget` as a suggestion, never force it, and if it reports no live surface deliver the full answer as text instead.',
+    ].join('\n');
+  }
+
+  if (PrismUIChannelDegradationService.getInstance().supportsInteractive(normalized)) {
+    return [
+      '',
+      '## Generative Visual Widget Affordance',
+      '- Interactive visual widgets: Enabled on this surface. Offer the `zavorth_show_widget` visual path as a suggestion when an answer is heavy as prose or a visual explains it better; never force it.',
+      '- Prefer the light path: a macro-template with a structured JSON report over bespoke widget code.',
+      '- If the user asked for a plain text answer, answer in text.',
+    ].join('\n');
+  }
+
+  return [
+    '',
+    '## Generative Visual Widget Affordance',
+    '- Interactive visual widgets: Unavailable on this surface. Do not call `zavorth_show_widget`; deliver the complete answer as text.',
   ].join('\n');
 }
 

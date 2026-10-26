@@ -1,5 +1,5 @@
 import type { ComputerUseAction, ComputerUseAgent, ComputerUseSnapshot } from '../../domain/execution/agents/ComputerUseAgent.js';
-import type { ZavorthMutationPlan } from '../../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan } from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { TrustDecision } from '../../../src/domain/domain/security/application/services/TrustDecisionService.js';
 
 export type WatchModeRunStatus =

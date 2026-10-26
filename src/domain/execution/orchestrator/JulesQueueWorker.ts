@@ -1,5 +1,5 @@
 import { config } from '../../../config/index.js';
-import { Task } from '../../../contracts/TaskContract.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
 import { ExternalAgentGatewayExecutorAdapter } from '../infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';
 import { resolveExternalAgentGateway } from '../infrastructure/executors/resolveExternalAgentGateway.js';
 import { SmartOutputService } from '../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';

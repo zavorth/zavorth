@@ -3,7 +3,7 @@ import type {
   SalesIntent,
   SalesObjection,
   SalesRiskLevel,
-} from '../../contracts/SalesPackContract.js';
+} from '../../contracts/core/SalesPackContract.js';
 import type {
   EvaluateSalesSignalInput,
   GenerateSalesReplyInput,

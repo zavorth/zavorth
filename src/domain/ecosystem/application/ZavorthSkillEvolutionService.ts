@@ -8,7 +8,7 @@ import type {
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
   ZavorthResourceImpact,
-} from '../contracts/ZavorthMutationPlaneContract.js';
+} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { SkillContentScannerService, type SkillContentScanResult } from '../skills/SkillContentScannerService.js';
 import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';

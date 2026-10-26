@@ -8,7 +8,7 @@ import {
   type ZavorthComputerPlanStep,
   type ZavorthComputerPlanStepKind,
   type ZavorthComputerRiskKind,
-} from '../contracts/ZavorthComputerControlPlaneContract.js';
+} from '../contracts/external/ZavorthComputerControlPlaneContract.js';
 
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import crypto from 'node:crypto';
@@ -19,7 +19,7 @@ import {
   type SurfaceResponseAction,
 } from '../domain/surface/application/surface-response/index.js';
 
-import type { ZavorthVisionPolicyDecision } from '../contracts/ZavorthVisionControlPlaneContract.js';
+import type { ZavorthVisionPolicyDecision } from '../contracts/external/ZavorthVisionControlPlaneContract.js';
 import type { ComputerUseWatchModeService } from './ComputerUseWatchModeService.js';
 import type { WatchModeSnapshot } from './computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
 import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';

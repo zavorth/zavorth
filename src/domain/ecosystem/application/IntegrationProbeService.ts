@@ -2,13 +2,13 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { IExecutor } from '../contracts/IExecutor.js';
+import type { IExecutor } from '../contracts/core/IExecutor.js';
 const EXTERNAL_EXECUTOR_ID = 'external_executor';
 import type {
   IntegrationManifest,
   IntegrationProbeSnapshot,
   IntegrationProbeTransport,
-} from '../contracts/IntegrationHubContract.js';
+} from '../contracts/core/IntegrationHubContract.js';
 import type { ChannelProviderDoctorReport } from '../domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';
 import { ChannelProviderDoctorService } from '../domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';
 import { getChannelSetupGuidanceRegistry } from '../domain/channels/application/setup-guidance/ChannelSetupGuidanceRegistry.js';

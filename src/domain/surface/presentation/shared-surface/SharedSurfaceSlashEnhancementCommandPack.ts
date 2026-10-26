@@ -3,7 +3,7 @@
  * Works on any shared surface (Telegram, WhatsApp, Discord, web, desktop, Control, CLI).
  */
 
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import { SessionModelRouteService } from '../../../../services/SessionModelRouteService.js';
 import { ZavorthSessionTranscriptExportService } from '../../../../services/ZavorthSessionTranscriptExportService.js';
 import { ZavorthLearnSkillService } from '../../../../services/ZavorthLearnSkillService.js';

@@ -1,7 +1,7 @@
 import type {
   OpenShellRemoteSandboxConfig,
   OpenShellSshSessionPlan,
-} from '../../contracts/RemoteSandboxContract.js';
+} from '../../contracts/sandbox/RemoteSandboxContract.js';
 import { OpenShellCliAdapter } from './OpenShellCliAdapter.js';
 
 type OpenShellSshTransportRuntime = {

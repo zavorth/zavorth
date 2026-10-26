@@ -1,7 +1,7 @@
 import type {
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,
-} from '../contracts/CapabilityAutopilotContract.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
 import type {
   CapabilityPreflightHintKind,
   CapabilityPreflightHintResult,

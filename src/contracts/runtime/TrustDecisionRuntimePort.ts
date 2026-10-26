@@ -9,7 +9,7 @@
  */
 
 export type { CapabilityLifecycleService } from '../../services/CapabilityLifecycleService.js';
-export type { PermissionService, PermissionMetadataValue } from '../../../src/domain/domain/security/application/services/PermissionService.js';
+export type { PermissionService, PermissionMetadataValue } from '../../../src/domain/security/application/services/PermissionService.js';
 export type { ApprovalDecisionCacheService } from '../../domain/governance/infrastructure/approvals/ApprovalDecisionCacheService.js';
 export type { RuntimeProfileService } from '../../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 
@@ -34,13 +34,13 @@ export function createCapabilityLifecycleService(
   return new module.CapabilityLifecycleService(...args);
 }
 
-type PermissionServiceModule = typeof import('../../../src/domain/domain/security/application/services/PermissionService.js');
+type PermissionServiceModule = typeof import('../../../src/domain/security/application/services/PermissionService.js');
 
 /** Creates the permission service used by the trust decision engine. */
 export function createPermissionService(): InstanceType<PermissionServiceModule['PermissionService']> {
   // Resolved from the repository root, mirroring the type import above.
   const module = lazyRequire(
-    '../../../src/domain/domain/security/application/services/PermissionService.js',
+    '../../../src/domain/security/application/services/PermissionService.js',
     'PermissionService',
   ) as PermissionServiceModule;
   return new module.PermissionService();

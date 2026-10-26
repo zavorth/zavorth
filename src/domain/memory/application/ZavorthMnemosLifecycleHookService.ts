@@ -6,7 +6,7 @@ import {
   type ZavorthMnemosLifecycleHookSnapshot,
   type ZavorthMnemosLifecycleHookSource,
   type ZavorthMnemosLifecycleHookTrust,
-} from '../contracts/ZavorthMnemosLifecycleHookContract.js';
+} from '../contracts/memory/ZavorthMnemosLifecycleHookContract.js';
 import { ZavorthMnemosCompilerService } from './ZavorthMnemosCompilerService.js';
 
 export class ZavorthMnemosLifecycleHookService {

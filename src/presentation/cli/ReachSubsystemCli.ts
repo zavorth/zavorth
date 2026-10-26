@@ -11,7 +11,7 @@
  */
 
 import { UniversalReachFabricService } from '../../services/UniversalReachFabricService.js';
-import type { ReachChannelFamily } from '../../contracts/UniversalReachFabricContract.js';
+import type { ReachChannelFamily } from '../../contracts/capability/UniversalReachFabricContract.js';
 
 function hasFlag(args: string[], name: string): boolean {
   return args.includes(name);

@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import type {
   HybridMemoryRecallSource,
-} from '../../../../contracts/HybridMemoryContract.js';
+} from '../../../../contracts/memory/HybridMemoryContract.js';
 import type { HybridMemoryRecallPort, ProvenanceWritePort } from '../../../../contracts/runtime/MemoryRuntimePort.js';
-import { canActorWriteLearning } from '../../../../contracts/domain/security/LearningWriteAuthContract.js';
+import { canActorWriteLearning } from '../../../../contracts/security/LearningWriteAuthContract.js';
 import type { GraphTraversalEngine } from '../../../../domain/memory/graph/GraphTraversalEngine.js';
 import type { GraphNode } from '../../../../domain/memory/graph/types.js';
 import { MemoryRecallScorer } from '../scoring/MemoryRecallScorer.js';

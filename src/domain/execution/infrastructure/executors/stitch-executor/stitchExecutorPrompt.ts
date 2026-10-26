@@ -1,4 +1,4 @@
-import { ExecutionRequest } from '../../../../../contracts/ExecutionContract.js';
+import { ExecutionRequest } from '../../../../../contracts/runtime/ExecutionContract.js';
 import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
 
 export function buildStitchProjectTitle(prompt: string, taskId: string): string {

@@ -9,7 +9,7 @@ import type {
   NodeInvocationStoreState,
   NodeMeshCapabilityId,
   NodeMeshTransport,
-} from '../contracts/NodeMeshContract.js';
+} from '../contracts/core/NodeMeshContract.js';
 
 import { logger } from '../logger.js';
 

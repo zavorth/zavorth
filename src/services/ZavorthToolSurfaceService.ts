@@ -1,5 +1,5 @@
-import type { CapabilityDefinition, CapabilityType } from '../contracts/CapabilityContract.js';
-import type { IntegrationCatalogEntry } from '../contracts/IntegrationHubContract.js';
+import type { CapabilityDefinition, CapabilityType } from '../contracts/capability/CapabilityContract.js';
+import type { IntegrationCatalogEntry } from '../contracts/core/IntegrationHubContract.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
 import {
   ZavorthToolCatalogService,

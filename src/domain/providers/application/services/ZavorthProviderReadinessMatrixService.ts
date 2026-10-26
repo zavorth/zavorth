@@ -11,8 +11,8 @@ import {
   type ZavorthProviderReadinessEntry,
   type ZavorthProviderReadinessMatrixSnapshot,
   type ZavorthProviderReadinessStatus,
-} from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
-import type { AccessRouteCatalogEntry } from '../../../../contracts/ModelPickerContract.js';
+} from '../../../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
+import type { AccessRouteCatalogEntry } from '../../../../contracts/provider/ModelPickerContract.js';
 import {
   ProviderControlPlaneService,
   type ProviderProfile,

@@ -7,7 +7,7 @@ import {
   type ZavorthSubagentSkillCompletionSkillEntry,
   type ZavorthSubagentSkillCompletionStatus,
   type ZavorthSubagentSkillLiveCompletionSnapshot,
-} from '../contracts/ZavorthSubagentSkillLiveCompletionContract.js';
+} from '../contracts/core/ZavorthSubagentSkillLiveCompletionContract.js';
 
 import { ZavorthNaturalInvocationRouter } from './ZavorthNaturalInvocationRouter.js';
 import { logger } from '../logger.js';

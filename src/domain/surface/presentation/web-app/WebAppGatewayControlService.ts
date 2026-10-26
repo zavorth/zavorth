@@ -1,8 +1,8 @@
-import { HYBRID_MEMORY_CONTRACT_VERSION } from '../../../../contracts/HybridMemoryContract.js';
+import { HYBRID_MEMORY_CONTRACT_VERSION } from '../../../../contracts/memory/HybridMemoryContract.js';
 import { WebAppGatewaySelfmodSupport } from './web-app-gateway-control/WebAppGatewaySelfmodSupport.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { asRecordLike } from '../../../../utils/metadataAccess.js';
-import { formatPostApprovalEffectReply } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import { formatPostApprovalEffectReply } from '../../../../../src/domain/security/application/services/PermissionService.js';
 // Structural bag for gateway control payloads assembled from realtime
 // snapshots: tool runs, artifacts, diffs, permissions and plane payloads.
 type LooseRecord = {
@@ -29,9 +29,9 @@ import type {
   HybridMemoryRecallInput,
   HybridMemoryRecallResult,
   HybridMemorySourcesResult,
-} from '../../../../contracts/HybridMemoryContract.js';
+} from '../../../../contracts/memory/HybridMemoryContract.js';
 
-import { shouldPersistZavorthArtifacts } from '../../../../contracts/ZavorthResponseDecisionContract.js';
+import { shouldPersistZavorthArtifacts } from '../../../../contracts/runtime/ZavorthResponseDecisionContract.js';
 import type { SurfaceControllerContext } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import { buildWebAppRuntimeEmptyMemoryRecall } from './web-app-runtime-route/WebAppRuntimeRouteHelpers.js';

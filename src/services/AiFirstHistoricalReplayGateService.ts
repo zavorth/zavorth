@@ -8,12 +8,12 @@ import {
   type AiFirstHistoricalReplayGateStatus,
   type AiFirstHistoricalReplayLedgerPoint,
   type AiFirstHistoricalReplaySelectionChange,
-} from '../contracts/AiFirstHistoricalReplayGateContract.js';
+} from '../contracts/core/AiFirstHistoricalReplayGateContract.js';
 import type {
   AiFirstRuntimeEntrypointFallbackReason,
   AiFirstRuntimeEntrypointSelectedPath,
-} from '../contracts/AiFirstRuntimeEntrypointAdapterContract.js';
-import type { AiFirstRuntimeReceiptLedgerSnapshot } from '../contracts/AiFirstRuntimeReceiptLedgerContract.js';
+} from '../contracts/core/AiFirstRuntimeEntrypointAdapterContract.js';
+import type { AiFirstRuntimeReceiptLedgerSnapshot } from '../contracts/core/AiFirstRuntimeReceiptLedgerContract.js';
 import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
 
 type AiFirstHistoricalReplayGateRuntime = {

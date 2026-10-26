@@ -1,6 +1,6 @@
 import { config } from '../../../../../config/index.js';
-import type { ChannelAdapterStatus } from '../../../../../contracts/ChannelMeshContract.js';
-import { WebhookGateway, type WebhookGatewayMode, type WebhookGatewayOptions } from '../../../../../gateways/WebhookGateway.js';
+import type { ChannelAdapterStatus } from '../../../../../contracts/channel/ChannelMeshContract.js';
+import { WebhookGateway, type WebhookGatewayMode, type WebhookGatewayOptions } from '../../../../../infrastructure/gateway/src/gateways/WebhookGateway';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 interface MattermostWebhookPayload {

@@ -1,4 +1,4 @@
-import type { IntegrationManifest, IntegrationResolution } from '../../../../contracts/IntegrationHubContract.js';
+import type { IntegrationManifest, IntegrationResolution } from '../../../../contracts/core/IntegrationHubContract.js';
 
 export class IntegrationRegistryResolver {
   constructor(private readonly manifests: IntegrationManifest[]) {}

@@ -11,14 +11,14 @@ import {
   type CapabilityHubRiskLevel,
   type CapabilityHubSnapshot,
   type CapabilityHubSourceKind,
-} from '../contracts/CapabilityHubContract.js';
-import type { CapabilityDefinition } from '../contracts/CapabilityContract.js';
+} from '../contracts/capability/CapabilityHubContract.js';
+import type { CapabilityDefinition } from '../contracts/capability/CapabilityContract.js';
 import type {
   IntegrationCatalogEntry,
   IntegrationCatalogSnapshot,
   IntegrationHubMcpServerEntry,
   IntegrationHubProviderEntry,
-} from '../contracts/IntegrationHubContract.js';
+} from '../contracts/core/IntegrationHubContract.js';
 import type { GatewayChannelRegistryEntry } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
 import { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';

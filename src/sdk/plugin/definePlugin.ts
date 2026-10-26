@@ -3,7 +3,7 @@ import type {
   ZavorthPluginManifest,
   ZavorthPluginModuleKind,
   ZavorthPluginPermission,
-} from '../../contracts/PluginManifestContract.js';
+} from '../../contracts/core/PluginManifestContract.js';
 import type {
   ZavorthPluginCapabilityHandler,
   ZavorthPluginRegistrationContext,

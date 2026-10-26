@@ -16,7 +16,7 @@ import {
   type ArtifactReplayWorkbenchLearningMark,
   type ArtifactReplayWorkbenchSnapshot,
   type ArtifactReplayWorkbenchSource,
-} from '../contracts/ArtifactReplayWorkbenchContract.js';
+} from '../contracts/core/ArtifactReplayWorkbenchContract.js';
 
 import {
   ZavorthReplayLearningControlPlaneService,

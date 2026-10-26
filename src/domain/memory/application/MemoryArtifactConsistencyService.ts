@@ -1,4 +1,4 @@
-import { ZAVORTH_MEMORY_ARTIFACT_CONSISTENCY_CONTRACT_VERSION } from '../contracts/MemoryArtifactConsistencyContract.js';
+import { ZAVORTH_MEMORY_ARTIFACT_CONSISTENCY_CONTRACT_VERSION } from '../contracts/memory/MemoryArtifactConsistencyContract.js';
 import { logger } from '../logger.js';
 import fs from 'fs';
 import path from 'path';
@@ -11,10 +11,10 @@ import type {
   MemoryArtifactConsistencySurface,
   MemoryArtifactPrimitive,
   MemoryArtifactSourceModuleMapping,
-} from '../contracts/MemoryArtifactConsistencyContract.js';
+} from '../contracts/memory/MemoryArtifactConsistencyContract.js';
 
-import type { ZavorthPluginManifest, ZavorthPluginPermission } from '../contracts/PluginManifestContract.js';
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/PluginManifestContract.js';
+import type { ZavorthPluginManifest, ZavorthPluginPermission } from '../contracts/core/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/core/PluginManifestContract.js';
 import { ArtifactMemoryService } from '../runtime/agent/ArtifactMemoryService.js';
 import { MemoryWithReceiptsService } from '../runtime/agent/MemoryWithReceiptsService.js';
 import { RunArtifactReceiptReplayService } from '../runtime/agent/RunArtifactReceiptReplayService.js';

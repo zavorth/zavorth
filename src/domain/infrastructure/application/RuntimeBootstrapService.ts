@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { ModelPickerContract, SelectedModelProfile } from '../contracts/ModelPickerContract.js';
-import type { PlatformCapability } from '../contracts/PlatformContract.js';
+import type { ModelPickerContract, SelectedModelProfile } from '../contracts/provider/ModelPickerContract.js';
+import type { PlatformCapability } from '../contracts/core/PlatformContract.js';
 import { PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
 import { ModelPickerContractService } from '../domain/providers/index.js';
 import { PlatformCapabilityService } from '../../ecosystem/application/PlatformCapabilityService.js';

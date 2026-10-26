@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { GatewayDecision } from '../../../../../execution/ExecutionGateway.js';
-import type { Plan } from '../../../../../contracts/PlanContract.js';
-import type { Task } from '../../../../../contracts/TaskContract.js';
-import type { TaskSource } from '../../../../../contracts/PlatformContract.js';
+import type { Plan } from '../../../../../contracts/core/PlanContract.js';
+import type { Task } from '../../../../../contracts/core/TaskContract.js';
+import type { TaskSource } from '../../../../../contracts/core/PlatformContract.js';
 import {
   ZAVORTH_SCHEDULED_TASK_RUNTIME_CONTRACT_VERSION,
   type ZavorthScheduledTaskGatewayDecisionSummary,
@@ -12,10 +12,10 @@ import {
   type ZavorthScheduledTaskRuntimeReceipt,
   type ZavorthScheduledTaskRuntimeSnapshot,
   type ZavorthScheduledTaskRuntimeStatus,
-} from '../../../../../contracts/ZavorthScheduledTaskRuntimeContract.js';
+} from '../../../../../contracts/scheduler/ZavorthScheduledTaskRuntimeContract.js';
 import type {
   ZavorthScheduledTaskSnapshot,
-} from '../../../../../contracts/ZavorthScheduledTaskContract.js';
+} from '../../../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
 import { ZavorthGovernedScheduledTaskRegistryService } from './ZavorthGovernedScheduledTaskRegistryService.js';
 import { readString } from '../../../../../utils/metadataAccess.js';
 

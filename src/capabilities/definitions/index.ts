@@ -1,4 +1,4 @@
-import { CapabilityDefinition } from '../../contracts/CapabilityContract.js';
+import { CapabilityDefinition } from '../../contracts/capability/CapabilityContract.js';
 import { EXECUTOR_CAPABILITIES } from './executors.js';
 import { RESEARCH_CAPABILITIES } from './research.js';
 import { WORKFLOW_CAPABILITIES } from './workflows.js';

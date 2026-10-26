@@ -1,5 +1,5 @@
-import type { ZavorthMutationPlan, ZavorthMutationRiskLevel } from '../../contracts/ZavorthMutationPlaneContract.js';
-import type { TrustDecision } from '../../../src/domain/domain/security/application/services/TrustDecisionService.js';
+import type { ZavorthMutationPlan, ZavorthMutationRiskLevel } from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
+import type { TrustDecision } from '../../security/application/services/TrustDecisionService.js';
 
 export type HardwareProviderId =
   | 'home-assistant'

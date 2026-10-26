@@ -2,14 +2,14 @@ import type {
   ZavorthLargeSkillAbsorptionBatch,
   ZavorthLargeSkillAbsorptionSnapshot,
   ZavorthLargeSkillAbsorptionSourceInput,
-} from '../../../../contracts/ZavorthLargeSkillAbsorptionContract.js';
+} from '../../../../contracts/native/ZavorthLargeSkillAbsorptionContract.js';
 import type { ZavorthUniversalSkillBridgeSnapshot } from './ZavorthUniversalSkillBridgeRuntimeContract.js';
 import type {
   ZavorthUniversalSkillImportDecision,
   ZavorthUniversalSkillImportMaterializedFile,
   ZavorthUniversalSkillImportSnapshot,
 } from './ZavorthUniversalSkillImportContract.js';
-import type { ZavorthInvocationReceipt } from '../../../../contracts/ZavorthInvocationReceiptContract.js';
+import type { ZavorthInvocationReceipt } from '../../../../contracts/runtime/ZavorthInvocationReceiptContract.js';
 
 export const ZAVORTH_SKILL_ABSORPTION_MATERIALIZATION_CONTRACT_VERSION =
   '2026-05-10.skill-absorption-materialization-gate-6' as const;

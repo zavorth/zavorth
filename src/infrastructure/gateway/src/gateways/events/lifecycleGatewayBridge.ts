@@ -1,9 +1,9 @@
-import { logger } from '../../logger.js';
+import { logger } from '../../../../../logger.js';
 import {
   SYSTEM_LIFECYCLE_EVENT_KEYS,
   getSystemLifecycleBus,
   type SystemLifecycleBus,
-} from '../../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
+} from '../../../../../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import type { GatewayEventBus } from './GatewayEventBus.js';
 
 export function attachSystemLifecycleGatewayBridge(

@@ -7,7 +7,7 @@ import type {
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
-} from '../../../../contracts/ZavorthMutationPlaneContract.js';
+} from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type {
   NodeInvocationResult,
   NodeMeshCapabilityId,
@@ -15,12 +15,12 @@ import type {
   NodeMeshNodeKind,
   NodeMeshRegistryEntry,
   NodeMeshTransport,
-} from '../../../../contracts/NodeMeshContract.js';
+} from '../../../../contracts/core/NodeMeshContract.js';
 import {
   ZavorthDistributedRuntimeControlPlaneService,
   type ZavorthDistributedRuntimeSnapshot,
 } from '@zavorth/services/ZavorthDistributedRuntimeControlPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 
 import { ZavorthNodeMeshService } from '@zavorth/services/ZavorthNodeMeshService.js';

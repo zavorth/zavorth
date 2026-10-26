@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { IntegrationHubMcpSnapshot, IntegrationHubMcpServerEntry } from '../contracts/IntegrationHubContract.js';
+import type { IntegrationHubMcpSnapshot, IntegrationHubMcpServerEntry } from '../contracts/core/IntegrationHubContract.js';
 import { McpManifestLoader, type ResolvedMcpServerManifestEntry } from '../domain/ecosystem/mcp/McpManifest.js';
 import type { McpRuntimeSnapshot } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import { logger } from '../logger.js';

@@ -18,7 +18,7 @@ import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { TerminalPanel } from '../presentation/TerminalPanel.js';
 import { buildZavorthCliFailureReport } from '../ZavorthCliFailureReport.js';
 import { CliChannelAdapter } from '../../../domain/channels/infrastructure/adapters/CliChannelAdapter.js';
-import { GatewayEventBus } from '../../../gateways/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 
 let sharedCentralRuntime: CentralChannelRuntimeService | null = null;
 

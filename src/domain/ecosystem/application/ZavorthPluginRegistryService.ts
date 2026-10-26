@@ -1,4 +1,4 @@
-import type { IntegrationCatalogEntry } from '../contracts/IntegrationHubContract.js';
+import type { IntegrationCatalogEntry } from '../contracts/core/IntegrationHubContract.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import {
   ZavorthPlatformCatalogSourceService,

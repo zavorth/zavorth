@@ -6,7 +6,7 @@ import type {
   ModelPickerSelectionInput,
   ModelPickerSelectionResult,
   SelectedModelProfile,
-} from '../../../contracts/ModelPickerContract.js';
+} from '../../../contracts/provider/ModelPickerContract.js';
 import type {
   ProviderCatalogEntry,
   ProviderControlPlaneSelection,

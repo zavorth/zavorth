@@ -8,8 +8,8 @@ import {
   type ZavorthProviderPreferencePersistenceSnapshot,
   type ZavorthProviderPreferenceReceipt,
   type ZavorthProviderPreferenceValue,
-} from '../../../../contracts/ZavorthProviderPreferencePersistenceContract.js';
-import type { ZavorthProviderSelectionUxSnapshot } from '../../../../contracts/ZavorthProviderSelectionUxContract.js';
+} from '../../../../contracts/provider/ZavorthProviderPreferencePersistenceContract.js';
+import type { ZavorthProviderSelectionUxSnapshot } from '../../../../contracts/provider/ZavorthProviderSelectionUxContract.js';
 import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
 import { logger } from '../../../../logger.js';
 import {

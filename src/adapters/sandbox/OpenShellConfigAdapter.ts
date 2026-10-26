@@ -2,7 +2,7 @@ import path from 'path';
 import type {
   OpenShellRemoteSandboxConfig,
   RemoteSandboxMode,
-} from '../../contracts/RemoteSandboxContract.js';
+} from '../../contracts/sandbox/RemoteSandboxContract.js';
 
 export type OpenShellConfigInput = {
   mode?: 'mirror' | 'remote' | 'artifact-first-mirror' | null;

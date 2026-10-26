@@ -1,7 +1,7 @@
 import type {
   OpenShellCliInvocation,
   OpenShellRemoteSandboxConfig,
-} from '../../contracts/RemoteSandboxContract.js';
+} from '../../contracts/sandbox/RemoteSandboxContract.js';
 
 type BuildInvocationInput = {
   args: string[];

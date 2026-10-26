@@ -6,7 +6,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 import { networkInterfaces } from 'node:os';
 
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
-import type { RemoteMeshJson } from '../contracts/RemoteMeshSandboxContract.js';
+import type { RemoteMeshJson } from '../contracts/sandbox/RemoteMeshSandboxContract.js';
 import type {
   RemoteMeshNotebookDockerControlAction,
   RemoteMeshNotebookDockerContainerSummary,
@@ -20,7 +20,7 @@ import type {
   RemoteMeshNotebookScopedMcpServerGuardId,
   RemoteMeshNotebookScopedMcpServerGuardStatus,
   RemoteMeshNotebookScopedMcpToolName,
-} from '../contracts/RemoteMeshNotebookScopedMcpServerContract.js';
+} from '../contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
 
 import type {
   JsonRpcRequest,

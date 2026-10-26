@@ -6,7 +6,7 @@ import {
   type ZavorthControlPermissionPanelItem,
   type ZavorthControlExperienceHomeQuestion,
   type ZavorthControlExperienceHomeSnapshot,
-} from '../contracts/ZavorthControlExperienceHomeContract.js';
+} from '../contracts/ui/ZavorthControlExperienceHomeContract.js';
 
 export type ZavorthControlExperienceHomeRuntime = {
   now?: () => Date;

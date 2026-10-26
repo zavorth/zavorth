@@ -73,7 +73,7 @@ import type {
   ISearchQueryAdapter,
   AdapterSearchOutput,
   AdapterSearchItem,
-} from '../contracts/SearchQueryContract.js';
+} from '../contracts/core/SearchQueryContract.js';
 import type {
   ISemanticIntentClassifier,
   IRelevanceScorer,

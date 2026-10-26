@@ -20,7 +20,7 @@ import {
   type AiFirstRouteQuestion,
   type AiFirstRouteRiskNote,
   type AiFirstRouteTarget,
-} from '../contracts/AiFirstRoutePlanContract.js';
+} from '../contracts/core/AiFirstRoutePlanContract.js';
 import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 
 type AiFirstRoutePlanContractRuntime = {

@@ -1,4 +1,4 @@
-import type { IMessageBroker, MessageAttachment } from '../../../../../contracts/IMessageBroker.js';
+import type { IMessageBroker, MessageAttachment } from '../../../../../contracts/core/IMessageBroker.js';
 import type { LogRepository } from '../../../../../storage/LogRepository.js';
 import type { DiscordSurfacePolicyService } from '../../../../../services/DiscordSurfacePolicyService.js';
 import type { ZavorthAgentGateway } from '../../../../../runtime/agent/index.js';

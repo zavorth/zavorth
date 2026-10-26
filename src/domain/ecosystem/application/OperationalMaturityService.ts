@@ -7,7 +7,7 @@ import type {
   OperationalMaturityStatus,
   OperationalMaturityValidationIssue,
   OperationalMaturityValidationReport,
-} from '../../../contracts/OperationalMaturityContract.js';
+} from '../../../contracts/core/OperationalMaturityContract.js';
 
 type OperationalMaturityServiceOptions = {
   projectRoot?: string;

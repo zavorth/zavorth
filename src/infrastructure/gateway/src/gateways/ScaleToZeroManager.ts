@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import type { ChannelGatewayRegistry } from './ChannelGatewayRegistry.js';
-import { logger } from '../logger.js';export type ScaleToZeroConfig = {
+import type { ChannelGatewayRegistry } from '../../../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry.js';
+import { logger } from '../../../../logger.js';export type ScaleToZeroConfig = {
   enabled: boolean;
   defaultIdleTimeoutMs: number;
   gatewayTimeouts: Record<string, number>;

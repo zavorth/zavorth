@@ -3,7 +3,7 @@ import type {
   SelfmodOptimizationAnalysis,
   SelfmodRollbackConfidenceLabel,
   SelfmodResourceDelta,
-} from '../contracts/SelfmodOptimizationContract.js';
+} from '../contracts/core/SelfmodOptimizationContract.js';
 import { SelfmodOptimizationCatalog } from './SelfmodOptimizationCatalog.js';
 
 import { SelfmodPatternMemory } from './SelfmodPatternMemory.js';

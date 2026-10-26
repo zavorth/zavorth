@@ -1,13 +1,13 @@
-import type { ChannelMeshConsistencyEntry } from '../contracts/ChannelMeshConsistencyContract.js';
+import type { ChannelMeshConsistencyEntry } from '../contracts/channel/ChannelMeshConsistencyContract.js';
 import type {
   RuntimeAdapterClosureEntry,
   RuntimeAdapterClosureSnapshot,
   RuntimeAdapterClosureStatus,
   RuntimeAdapterClosureStrategy,
-} from '../contracts/RuntimeAdapterClosureContract.js';
-import { ZAVORTH_RUNTIME_ADAPTER_CLOSURE_CONTRACT_VERSION } from '../contracts/RuntimeAdapterClosureContract.js';
+} from '../contracts/runtime/RuntimeAdapterClosureContract.js';
+import { ZAVORTH_RUNTIME_ADAPTER_CLOSURE_CONTRACT_VERSION } from '../contracts/runtime/RuntimeAdapterClosureContract.js';
 
-import type { ProviderMeshReadinessProviderEntry } from '../contracts/ProviderMeshReadinessContract.js';
+import type { ProviderMeshReadinessProviderEntry } from '../contracts/provider/ProviderMeshReadinessContract.js';
 import { ChannelMeshConsistencyService } from '../domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 import { ProviderMeshReadinessService } from './ProviderMeshReadinessService.js';

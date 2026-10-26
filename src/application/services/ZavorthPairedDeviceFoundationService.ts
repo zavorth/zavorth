@@ -1,4 +1,4 @@
-import type { NodeMeshCapabilityId } from '../contracts/NodeMeshContract.js';
+import type { NodeMeshCapabilityId } from '../contracts/core/NodeMeshContract.js';
 import type {
   ZavorthPairedDeviceActionResult,
   ZavorthPairedDeviceAuditAction,

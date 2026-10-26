@@ -1,7 +1,7 @@
 import type {
   RemoteMeshNotebookApprovalUxCard,
   RemoteMeshNotebookApprovalUxSource,
-} from '../../../../../../contracts/RemoteMeshNotebookApprovalUxContract.js';
+} from '../../../../../../contracts/sandbox/RemoteMeshNotebookApprovalUxContract.js';
 import { RemoteMeshNotebookApprovalUxService } from '../../../../../../services/RemoteMeshNotebookApprovalUxService.js';
 
 export const COMMAND_CENTER_REMOTE_MESH_APPROVAL_UX_PROJECTION_VERSION =

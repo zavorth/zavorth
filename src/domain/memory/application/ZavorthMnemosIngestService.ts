@@ -6,7 +6,7 @@ import {
   type ZavorthMnemosIngestSnapshot,
   type ZavorthMnemosIngestSource,
   type ZavorthMnemosIngestTargetPage,
-} from '../contracts/ZavorthMnemosIngestContract.js';
+} from '../contracts/memory/ZavorthMnemosIngestContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type ZavorthMnemosIngestRuntime = {

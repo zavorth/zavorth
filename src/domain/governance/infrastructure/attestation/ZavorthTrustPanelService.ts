@@ -1,13 +1,13 @@
 import type {
   ZavorthCapabilityStoreCard,
   ZavorthCapabilityStoreCategoryId,
-} from '../../../../contracts/ZavorthCapabilityStoreContract.js';
+} from '../../../../contracts/capability/ZavorthCapabilityStoreContract.js';
 import {
   ZAVORTH_TRUST_PANEL_CONTRACT_VERSION,
   type ZavorthTrustPanelBucket,
   type ZavorthTrustPanelContract,
   type ZavorthTrustPanelRule,
-} from '../../../../contracts/ZavorthTrustPanelContract.js';
+} from '../../../../contracts/ui/ZavorthTrustPanelContract.js';
 import {
   ZavorthCapabilityStoreService,
   type ZavorthCapabilityStoreInput,

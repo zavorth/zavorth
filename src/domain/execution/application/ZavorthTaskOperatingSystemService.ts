@@ -1,4 +1,4 @@
-import type { ArtifactRecord } from '../contracts/ArtifactContract.js';
+import type { ArtifactRecord } from '../contracts/core/ArtifactContract.js';
 import { ArtifactPipelineService, type ArtifactManifest } from './ArtifactPipelineService.js';
 import { TaskStateMachine } from '../domain/execution/orchestrator/TaskStateMachine.js';
 import { TaskLedgerService, type TaskLedgerSnapshot, type TaskLedgerTaskSnapshot } from './TaskLedgerService.js';

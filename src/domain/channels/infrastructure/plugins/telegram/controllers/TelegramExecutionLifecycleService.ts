@@ -1,6 +1,6 @@
 import { Context, InlineKeyboard } from 'grammy';
-import { Task } from '../../../../../../contracts/TaskContract.js';
-import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
+import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { StateMachine } from '../../../../../../domain/execution/orchestrator/StateMachine.js';

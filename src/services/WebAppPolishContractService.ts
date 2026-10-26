@@ -11,7 +11,7 @@ import {
   type WebAppPolishCheckStatus,
   type WebAppPolishRequirementSpec,
   type WebAppPolishSnapshot,
-} from '../contracts/WebAppPolishContract.js';
+} from '../contracts/ui/WebAppPolishContract.js';
 
 import { buildRuntimeShellScript } from '../domain/surface/presentation/web-console/WebConsoleRuntimeShellScript.js';
 import { buildRuntimeShellStyles } from '../domain/surface/presentation/web-console/WebConsoleRuntimeShellStyles.js';

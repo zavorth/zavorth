@@ -23,7 +23,7 @@ import type {
 import type {
   ZavorthLearningMemoryReceipt,
   ZavorthLearningMemoryRisk,
-} from '../contracts/ZavorthMemoryLearningLoopContract.js';
+} from '../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 import { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopService.js';
 import { ZavorthAdaptiveMultilingualRecallService } from './ZavorthAdaptiveMultilingualRecallService.js';
 

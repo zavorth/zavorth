@@ -12,7 +12,7 @@ import {
   isAffordanceEnabled,
   resolveSurfaceProfileForChannel,
 } from '../domain/surface/application/surface-affordance/index.js';
-import type { ModeEscalationRequest } from '../contracts/ModeEscalationContract.js';
+import type { ModeEscalationRequest } from '../contracts/core/ModeEscalationContract.js';
 
 export type ModeEscalationCardInput = {
   request: Pick<

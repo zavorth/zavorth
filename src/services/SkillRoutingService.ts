@@ -1,7 +1,7 @@
 import { logger } from '../logger.js';
 import {
   SkillCatalogService,
-} from '../skills/SkillCatalogService.js';
+} from '../domain/ecosystem/skills/SkillCatalogService.js';
 import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from './WorkspaceTaskKind.js';
 import type { ExecutionModeHint } from './ExecutionIntentClassifierService.js';

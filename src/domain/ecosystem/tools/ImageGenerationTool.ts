@@ -29,7 +29,7 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { MediaGenerationService } from '../../../services/MediaGenerationService.js';
-import type { MediaGenerationRequest } from '../../../contracts/MediaGenerationContract.js';
+import type { MediaGenerationRequest } from '../../../contracts/core/MediaGenerationContract.js';
 
 // Tool
 
@@ -96,7 +96,7 @@ export class ImageGenerationTool extends BaseTool {
 
   // Response formatting
 
-  private formatSuccessResponse(result: import('../../../contracts/MediaGenerationContract.js').MediaGenerationResult): string {
+  private formatSuccessResponse(result: import('../../../contracts/core/MediaGenerationContract.js').MediaGenerationResult): string {
     const lines: string[] = [];
     lines.push(`${result.artifacts.length} image(s) generated successfully.`);
     lines.push('');

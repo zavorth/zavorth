@@ -6,7 +6,7 @@ import {
   type ZavorthDepthModeSnapshot,
   type ZavorthMissionEffect,
   type ZavorthMissionPattern,
-} from '../contracts/ZavorthDepthModeContract.js';
+} from '../contracts/runtime/ZavorthDepthModeContract.js';
 import { redactSensitiveText } from './ZavorthNativeAutonomyShared.js';
 
 type ZavorthDepthModeDeps = {

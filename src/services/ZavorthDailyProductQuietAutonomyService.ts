@@ -2,7 +2,7 @@ import {
   type ProfileImprovementLane,
   type ProfileImprovementPolicy,
   type ProfileRuntimeBundle,
-} from '../contracts/ProfileManifestContract.js';
+} from '../contracts/core/ProfileManifestContract.js';
 import {
   ZAVORTH_DAILY_PRODUCT_QUIET_AUTONOMY_VERSION,
   type ZavorthDailyProductQuietAutonomySnapshot,
@@ -10,7 +10,7 @@ import {
   type ZavorthDailyProductTab,
   type ZavorthQuietAutonomyLane,
   type ZavorthQuietAutonomyProfilePolicy,
-} from '../contracts/ZavorthDailyProductQuietAutonomyContract.js';
+} from '../contracts/ui/ZavorthDailyProductQuietAutonomyContract.js';
 import { ProfileManifestService } from './ProfileManifestService.js';
 
 

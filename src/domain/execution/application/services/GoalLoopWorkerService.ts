@@ -2,7 +2,7 @@ import { GoalLoopService, type GoalLoopStepSnapshot } from './GoalLoopService.js
 
 import path from 'node:path';
 
-import type { TaskPlaneItem, TaskPlaneStatus } from '../../../../contracts/TaskPlaneContract.js';
+import type { TaskPlaneItem, TaskPlaneStatus } from '../../../../contracts/core/TaskPlaneContract.js';
 import type { AgentRunExecutionOptions } from '../../infrastructure/agent/AgentRunService.js';
 import type {
   UniversalAgentRequest,

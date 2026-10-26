@@ -5,7 +5,7 @@ import type {
   CapabilityMemoryRecord,
   CapabilityReceipt,
   OriginalIntentEnvelope,
-} from '../contracts/CapabilityAutopilotContract.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
 
 export type CapabilityMemoryRecallReasonKind =
   | 'capability'

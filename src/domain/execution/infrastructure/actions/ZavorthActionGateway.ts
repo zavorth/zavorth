@@ -1,7 +1,7 @@
 import fsp from 'fs/promises';
 import path from 'path';
 import { config } from '../../../../config/index.js';
-import { ZavorthMutationPlaneService } from '../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
   type ZavorthActionDefinition,
   type ZavorthActionGatewayInput,

@@ -1,5 +1,5 @@
 import type { IntelligenceFabricSnapshot } from '../contracts/native/IntelligenceFabricContract.js';
-import type { ConversationalAgencyMessage } from '../contracts/PracticalAgencyContract.js';
+import type { ConversationalAgencyMessage } from '../contracts/runtime/PracticalAgencyContract.js';
 import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
 
 const TERM_MAP = [

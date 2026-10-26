@@ -2,13 +2,13 @@ import type {
   ChannelMeshSnapshot,
   ChannelMeshSnapshotEntry,
   ChannelMeshActionKind,
-} from '../../../../contracts/ChannelMeshContract.js';
+} from '../../../../contracts/channel/ChannelMeshContract.js';
 import type {
   ChannelExperienceCertificationCheck,
   ChannelExperienceCertificationEntry,
   ChannelExperienceCertificationStatus,
   ChannelExperienceCertificationSnapshot,
-} from '../../../../contracts/ChannelExperienceCertificationContract.js';
+} from '../../../../contracts/channel/ChannelExperienceCertificationContract.js';
 import type {
   ChannelExperienceConsistencyEntry,
   ChannelExperienceConsistencySnapshot,

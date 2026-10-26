@@ -1,7 +1,7 @@
 import type {
   ZavorthPluginManifest,
   ZavorthPluginModuleKind,
-} from '../contracts/PluginManifestContract.js';
+} from '../contracts/core/PluginManifestContract.js';
 import type {
   ZavorthPluginCapabilityHandler,
   ZavorthPluginChannelAdapterBinding,

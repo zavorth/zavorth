@@ -1,7 +1,7 @@
-import type { SemanticRelationRule } from '../domain/domain/memory/domain/SemanticFactPorts.js';
+import type { SemanticRelationRule } from '../domain/memory/domain/SemanticFactPorts.js';
 import type { ProviderCapabilityManifestPort } from '../domain/providers/domain/CapabilityPorts.js';
 import type { SkillTestRunnerPort } from '../domain/ecosystem/skills/domain/SkillAuditPorts.js';
-import { ConsolidateFactsUseCase } from '../domain/domain/memory/application/ConsolidateFactsUseCase.js';
+import { ConsolidateFactsUseCase } from '../domain/memory/application/ConsolidateFactsUseCase.js';
 import { ReflectIrreversibleUseCase } from '../domain/execution/autonomy/application/ReflectIrreversibleUseCase.js';
 import { PromoteSkillUseCase } from '../domain/ecosystem/skills/application/PromoteSkillUseCase.js';
 import { ResolveCapabilityUseCase } from '../domain/providers/application/ResolveCapabilityUseCase.js';
@@ -15,7 +15,7 @@ import {
   SemanticRuleRegistryAdapter,
 } from '../infrastructure/domain/memory/SemanticRuleRegistryAdapter.js';
 import { EmbeddingNodeMatcherAdapter } from '../infrastructure/domain/memory/EmbeddingNodeMatcherAdapter.js';
-import { LocalEmbeddingService } from '../domain/domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
+import { LocalEmbeddingService } from '../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
 import { AsyncSandboxRunnerAdapter } from '../infrastructure/domain/execution/autonomy/AsyncSandboxRunnerAdapter.js';
 import { ManifestCapabilityRegistryAdapter } from '../infrastructure/capability/ManifestCapabilityRegistryAdapter.js';
 import { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';

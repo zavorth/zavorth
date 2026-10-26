@@ -6,7 +6,7 @@ import type {
   SalesAgentRole,
   SalesPolicyDecision,
   SalesRiskLevel,
-} from '../../../../contracts/SalesPackContract.js';
+} from '../../../../contracts/core/SalesPackContract.js';
 
 type SalesPackProfileRegistryRuntime = {
   profiles?: AgentProfile[];

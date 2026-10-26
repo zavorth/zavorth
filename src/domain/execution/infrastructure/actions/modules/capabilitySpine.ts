@@ -17,7 +17,7 @@ import { UniversalSkillExpansionService } from '../../../../../services/Universa
 import { ZavorthExternalAgentGatewayService } from '../../../../../services/ZavorthExternalAgentGatewayService.js';
 import { UniversalCapabilityFabricService } from '../../../../../services/UniversalCapabilitySubsystemService.js';
 import { UniversalWorkspaceImportService } from '../../../../../services/UniversalWorkspaceImportService.js';
-import type { CapabilityFabricKind } from '../../../../../contracts/UniversalCapabilityFabricContract.js';const SURFACE: ZavorthActionDefinition['surface'] = ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'];
+import type { CapabilityFabricKind } from '../../../../../contracts/capability/UniversalCapabilityFabricContract.js';const SURFACE: ZavorthActionDefinition['surface'] = ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'];
 const TEST_REFS = [
   'tests/services/ZavorthHiddenCapabilitySpineService.test.ts',
   'tests/runtime/actions/ZavorthCapabilitySpineActions.test.ts',

@@ -4,8 +4,8 @@ import type {
   MemoryWikiSearchResult,
   MemoryWikiUpsertRequest,
   MemoryWikiUpsertResult,
-} from '../contracts/HybridMemoryContract.js';
-import { HYBRID_MEMORY_CONTRACT_VERSION } from '../contracts/HybridMemoryContract.js';
+} from '../contracts/memory/HybridMemoryContract.js';
+import { HYBRID_MEMORY_CONTRACT_VERSION } from '../contracts/memory/HybridMemoryContract.js';
 
 type MemoryWikiServiceRuntime = {
   now?: () => Date;

@@ -1,4 +1,4 @@
-import type { ChannelFeatureSet } from '../../../../contracts/ChannelMeshContract.js';
+import type { ChannelFeatureSet } from '../../../../contracts/channel/ChannelMeshContract.js';
 import { resolveChannelSurfaceOps } from '../surface-ports/ChannelSurfaceOpsResolver.js';
 import type { ChannelApprovalMessageKey } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
 import { formatChannelApprovalStringViaPort } from '../../../../contracts/runtime/ChannelsRuntimePort.js';

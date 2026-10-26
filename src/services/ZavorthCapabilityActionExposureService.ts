@@ -12,8 +12,8 @@ import {
   type ZavorthCapabilityActionExposureRecord,
   type ZavorthCapabilityActionExposureSnapshot,
   type ZavorthCapabilityActionExposureStatus,
-} from '../contracts/ZavorthCapabilityActionExposureContract.js';
-import type { ZavorthCapabilityAdapterVerificationRecord } from '../contracts/ZavorthCapabilityAdapterVerificationContract.js';
+} from '../contracts/capability/ZavorthCapabilityActionExposureContract.js';
+import type { ZavorthCapabilityAdapterVerificationRecord } from '../contracts/capability/ZavorthCapabilityAdapterVerificationContract.js';
 import { ZavorthCapabilityAdapterVerificationService } from './ZavorthCapabilityAdapterVerificationService.js';
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
 import { logger } from '../logger.js';

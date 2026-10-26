@@ -13,7 +13,7 @@ import {
   type ZavorthCapabilityCandidateRegistrySnapshot,
   type ZavorthCapabilityCandidateRegistryTransitionInput,
   type ZavorthCapabilityCandidateStatus,
-} from '../contracts/ZavorthCapabilityCandidateRegistryContract.js';
+} from '../contracts/capability/ZavorthCapabilityCandidateRegistryContract.js';
 import type {
   ZavorthInnovationRadarCandidate,
   ZavorthInnovationRadarSnapshot,

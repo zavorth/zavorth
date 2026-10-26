@@ -2,8 +2,8 @@ import {
   GATEWAY_SURFACE_CONTRACT_VERSION,
   type GatewaySurfaceDescriptor,
   type GatewaySurfaceRoleDescriptor,
-} from '../contracts/GatewaySurfaceContract.js';
-import type { MessageChannel, PlatformTransport } from '../contracts/PlatformContract.js';
+} from '../../../../contracts/channel/GatewaySurfaceContract.js';
+import type { MessageChannel, PlatformTransport } from '../../../../contracts/core/PlatformContract.js';
 
 export type GatewaySurfaceTemplateInput = {
   id: string;

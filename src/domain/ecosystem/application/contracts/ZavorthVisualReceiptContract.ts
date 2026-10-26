@@ -1,7 +1,7 @@
 import type {
   ZavorthMissionContract,
   ZavorthMissionRiskLevel,
-} from '../../../../contracts/ZavorthMissionContract.js';
+} from '../../../../contracts/runtime/ZavorthMissionContract.js';
 
 export type ZavorthVisualReceiptContract = {
   schemaVersion: 1;

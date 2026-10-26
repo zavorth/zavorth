@@ -11,7 +11,7 @@ PUBLIC_RELEASE_BUNDLE_FORBIDDEN_CLAIMS,
   type PublicReleaseBundleCheck,
   type PublicReleaseBundleCheckStatus,
   type PublicReleaseBundleContractSnapshot,
-} from '../../../../contracts/PublicReleaseBundleContract.js';
+} from '../../../../contracts/release/PublicReleaseBundleContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

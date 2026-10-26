@@ -1,4 +1,4 @@
-import type { PermissionRequest, PermissionScope } from '../../../../contracts/PermissionRequest.js';
+import type { PermissionRequest, PermissionScope } from '../../../../contracts/core/PermissionRequest.js';
 
 export type ZavorthPermissionOsScope = 'once' | 'task' | 'workspace' | 'project' | 'timeboxed';
 

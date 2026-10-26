@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 
 import { SkillIrNormalizerService } from '../skills/SkillIrNormalizerService.js';
 import { PluginScaffoldService } from './PluginScaffoldService.js';
-import type { ZavorthPluginModuleKind } from '../contracts/PluginManifestContract.js';
+import type { ZavorthPluginModuleKind } from '../contracts/core/PluginManifestContract.js';
 import {
   redact,
   slugify,

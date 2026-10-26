@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
-import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
-import { Task } from '../../../../../../contracts/TaskContract.js';
+import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { TaskSecurityPostureService } from '../../../../../../services/TaskSecurityPostureService.js';
 
 const WORKFLOW_APPROVAL_SUMMARY =

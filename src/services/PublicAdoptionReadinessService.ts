@@ -11,7 +11,7 @@ PUBLIC_ADOPTION_CLAIMS,
   type PublicAdoptionReadinessCheck,
   type PublicAdoptionReadinessCheckStatus,
   type PublicAdoptionReadinessSnapshot,
-} from '../contracts/PublicAdoptionReadinessContract.js';
+} from '../contracts/release/PublicAdoptionReadinessContract.js';
 
 type PackageLike = {
   name?: string;

@@ -1,5 +1,5 @@
-import { IMessageBroker, IMessageContext } from '../../../contracts/IMessageBroker.js';
-import { PlatformGatewayContract, PlatformKey, TaskSource } from '../../../contracts/PlatformContract.js';
+import { IMessageBroker, IMessageContext } from '../../../contracts/core/IMessageBroker.js';
+import { PlatformGatewayContract, PlatformKey, TaskSource } from '../../../contracts/core/PlatformContract.js';
 import { LogRepository } from '../../../storage/LogRepository.js';
 import type { SurfaceTaskDispatcherLike, SurfaceControllerContext } from '../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { EchoOutputStageService } from '../../../services/EchoOutputStageService.js';
@@ -19,7 +19,7 @@ import {
   isSharedSurfaceCommandType,
 } from '../../../services/SharedSurfaceCommandContract.js';
 
-import type { ZavorthResponseDecision } from '../../../contracts/ZavorthResponseDecisionContract.js';
+import type { ZavorthResponseDecision } from '../../../contracts/runtime/ZavorthResponseDecisionContract.js';
 import { ContextEngine } from '../../../domain/execution/context-engine/ContextEngine.js';
 import type { LegacyUnifiedGatewayAdapter } from '../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
 import { NaturalLanguageRouter } from '../../../domain/governance/cognitive-firewall/NaturalLanguageRouter.js';

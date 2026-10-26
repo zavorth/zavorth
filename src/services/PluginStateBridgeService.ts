@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { ZavorthPluginRuntimeState, ZavorthPluginTrustLevel } from '../contracts/PluginManifestContract.js';
+import type { ZavorthPluginRuntimeState, ZavorthPluginTrustLevel } from '../contracts/core/PluginManifestContract.js';
 import {
   PluginStateService,
   type PluginTrustState,

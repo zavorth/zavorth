@@ -4,8 +4,8 @@ import {
   PermissionCommandMatchType,
   PermissionRequest,
   PermissionScope,
-} from '../../../../contracts/PermissionRequest.js';
-import { Task } from '../../../../contracts/TaskContract.js';
+} from '../../../../contracts/core/PermissionRequest.js';
+import { Task } from '../../../../contracts/core/TaskContract.js';
 
 import { PermissionService, type PermissionMetadataValue } from '../../../domain/security/application/services/PermissionService.js';
 import { TenantContextService } from '../../../surface/infrastructure/session/context/TenantContextService.js';

@@ -1,5 +1,5 @@
-import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
-import type { MessageChannel } from '../../../../contracts/PlatformContract.js';
+import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
+import type { MessageChannel } from '../../../../contracts/core/PlatformContract.js';
 import type { Task } from '../../../../contracts/core/TaskContract.js';
 import type { SessionContinuitySnapshot } from '../../application/domain/sessions/session/SessionContinuityService.js';
 import { mergeWorkflowRunIntoWorkspaceContinuityContext } from './context/WorkspaceContinuityContext.js';

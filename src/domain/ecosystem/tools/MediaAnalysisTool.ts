@@ -4,7 +4,7 @@ import { MediaUnderstandingService } from '../../../services/MediaUnderstandingS
 import type {
   MediaUnderstandingRequest,
   MediaUnderstandingResult,
-} from '../../../contracts/MediaUnderstandingContract.js';
+} from '../../../contracts/core/MediaUnderstandingContract.js';
 
 export class MediaAnalysisTool extends BaseTool {
   public readonly name = 'analyze_media';

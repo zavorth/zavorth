@@ -8,10 +8,10 @@ import {
   type ZavorthUniversalSkillExpansionSourceInput,
   type ZavorthUniversalSkillExpansionSourceResult,
   type ZavorthUniversalSkillExpansionStatus,
-} from '../../../../contracts/ZavorthUniversalSkillExpansionContract.js';
+} from '../../../../contracts/skill/ZavorthUniversalSkillExpansionContract.js';
 import { UniversalSkillTrustImportService } from '../../skills/UniversalSkillTrustImportService.js';
 
-import type { ZavorthUniversalSkillImportSnapshot } from '../../../../contracts/ZavorthUniversalSkillImportContract.js';
+import type { ZavorthUniversalSkillImportSnapshot } from '../../../../contracts/skill/ZavorthUniversalSkillImportContract.js';
 import type {
   SkillSourceRegistryService,
   SkillTrustPolicyService,

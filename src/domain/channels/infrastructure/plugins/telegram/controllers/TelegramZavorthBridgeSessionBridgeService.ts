@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
 import { config } from '@zavorth/config/index.js';
-import { Task } from '@zavorth/contracts/TaskContract.js';
+import { Task } from '@zavorth/contracts/core/TaskContract.js';
 import { ZavorthBridgeControlService } from '@zavorth/services/ZavorthBridgeControlService.js';
 import {
   ZavorthBridgeAutomationResult,
@@ -9,7 +9,7 @@ import {
 } from '../../../../../../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
 import { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
 
-import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { AgentBridgeManager } from '../../../../../../domain/execution/orchestrator/AgentBridgeManager.js';
 import {

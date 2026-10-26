@@ -15,7 +15,7 @@ import {
   type ZavorthPerceptionRouteKind,
   type ZavorthPerceptionSurfaceCommand,
   type ZavorthPerceptionTargetKind,
-} from '../contracts/ZavorthPerceptionInvocationContract.js';
+} from '../contracts/runtime/ZavorthPerceptionInvocationContract.js';
 
 import type { ZavorthGovernedSubagentProfileId } from '../contracts/runtime/ZavorthGovernedSubagentContract.js';
 import type { ZavorthSubagentRuntimeSnapshot } from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';

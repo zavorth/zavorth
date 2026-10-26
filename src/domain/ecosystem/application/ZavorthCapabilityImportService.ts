@@ -5,12 +5,12 @@ import {
   type CapabilityImportManifestItem,
   type CapabilityImportReceipt,
   type CapabilityImportSnapshot,
-} from '../contracts/CapabilityImportContract.js';
+} from '../contracts/capability/CapabilityImportContract.js';
 import type {
   CapabilityHubItem,
   CapabilityHubItemKind,
   CapabilityHubRiskLevel,
-} from '../contracts/CapabilityHubContract.js';
+} from '../contracts/capability/CapabilityHubContract.js';
 
 export type CapabilityImportInput = {
   manifests?: CapabilityImportManifest[];

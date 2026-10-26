@@ -7,9 +7,9 @@ import {
   type ZavorthCapabilityMeshDecision,
   type ZavorthCapabilityMeshSnapshot,
   type ZavorthCapabilityMeshStatus,
-} from '../contracts/ZavorthCapabilityMeshContract.js';
-import type { ZavorthExternalAgentGatewayRegistrySnapshot } from '../contracts/ZavorthExternalAgentGatewayContract.js';
-import { SkillCatalogService } from '../skills/SkillCatalogService.js';
+} from '../contracts/capability/ZavorthCapabilityMeshContract.js';
+import type { ZavorthExternalAgentGatewayRegistrySnapshot } from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
+import { SkillCatalogService } from '../domain/ecosystem/skills/SkillCatalogService.js';
 import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
 import { ZavorthExternalAgentGatewayService } from './ZavorthExternalAgentGatewayService.js';
 import { logger } from '../logger.js';

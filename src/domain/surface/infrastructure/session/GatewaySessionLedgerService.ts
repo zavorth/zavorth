@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../../config/index.js';
-import type { WebComposerMention } from '../../../../contracts/WebComposer.js';
+import type { WebComposerMention } from '../../../../contracts/ui/WebComposer.js';
 import { logger } from '../../../../logger.js';
 
 export type GatewaySessionLedgerTarget = {

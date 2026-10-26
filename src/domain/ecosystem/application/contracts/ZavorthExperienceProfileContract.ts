@@ -1,7 +1,7 @@
 import type {
   ZavorthProductDailyMode,
   ZavorthProductDetailMode,
-} from '../../../../contracts/ZavorthProductModeContract.js';
+} from '../../../../contracts/release/ZavorthProductModeContract.js';
 
 export const ZAVORTH_EXPERIENCE_PROFILE_IDS = [
   'personal',

@@ -1,7 +1,7 @@
 import { LiveImapSmtpMailboxAdapter } from '../../../shared/runtime/capability/packs/office/adapters/LiveImapSmtpMailboxAdapter.js';
 import { LiveCaldavCalendarAdapter } from '../../../shared/runtime/capability/packs/office/adapters/LiveCaldavCalendarAdapter.js';
 import { BaileysWhatsAppChannelAdapter } from '../../../domain/channels/infrastructure/plugins/whatsapp/BaileysWhatsAppChannelAdapter.js';
-import { GatewayEventBus } from '../../../gateways/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ChannelPolicyManager } from '../../../domain/channels/application/policies/ChannelPolicyManager';
 import {
   StripePaymentConnector,

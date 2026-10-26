@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { CapabilityDefinition } from '../../../../../../contracts/CapabilityContract.js';
+import { CapabilityDefinition } from '../../../../../../contracts/capability/CapabilityContract.js';
 import { TelegramResearchController } from './TelegramResearchController.js';
 import { TelegramPipelineController } from './TelegramPipelineController.js';
 import { TelegramInspectionController } from './TelegramInspectionController.js';

@@ -1,10 +1,10 @@
 import type {
   VoiceSessionRequest,
   VoiceSessionResult,
-} from '../../../../../contracts/VoiceSessionContract.js';
-import { VOICE_SESSION_CONTRACT_VERSION } from '../../../../../contracts/VoiceSessionContract.js';
+} from '../../../../../contracts/core/VoiceSessionContract.js';
+import { VOICE_SESSION_CONTRACT_VERSION } from '../../../../../contracts/core/VoiceSessionContract.js';
 
-import type { SpeechArtifactRef, SpeechProviderEvidence } from '../../../../../contracts/SpeechContract.js';
+import type { SpeechArtifactRef, SpeechProviderEvidence } from '../../../../../contracts/core/SpeechContract.js';
 import { SpeechRuntimeService } from '../../../../../services/SpeechRuntimeService.js';
 
 type VoiceSessionServiceOptions = {

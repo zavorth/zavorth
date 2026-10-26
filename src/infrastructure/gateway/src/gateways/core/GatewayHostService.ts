@@ -1,9 +1,9 @@
 import * as http from 'http';
 import * as fs from 'fs';
 import type { Socket } from 'net';
-import type { PublicApiRouter } from '../../api/public/PublicApiRouter.js';
+import type { PublicApiRouter } from '../../../../../api/public/PublicApiRouter.js';
 import type { GatewayRuntime } from './GatewayRuntime.js';
-import { logger } from '../../logger.js';
+import { logger } from '../../../../../logger.js';
 
 export type GatewayHostOptions = {
   host?: string;

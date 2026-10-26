@@ -6,7 +6,7 @@ import {
   type ZavorthExternalRuntimeCapabilityId,
   type ZavorthExternalRuntimeDecision,
   type ZavorthExternalRuntimeSourceRuntimeDescriptor,
-} from '../contracts/ZavorthExternalRuntimeBridgeContract.js';
+} from '../contracts/external/ZavorthExternalRuntimeBridgeContract.js';
 
 type Runtime = {
   now?: () => Date;

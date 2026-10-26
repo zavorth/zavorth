@@ -5,7 +5,7 @@ import { config } from '../config/index.js';
 import type {
   ZavorthWorkflowTemplate,
   ZavorthWorkflowStep,
-} from '../contracts/WorkflowTemplateContract.js';
+} from '../contracts/core/WorkflowTemplateContract.js';
 
 import { logger } from '../logger.js';
 

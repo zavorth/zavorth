@@ -1,5 +1,5 @@
-import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
-import type { ZavorthMutationPlan } from '../../../../../contracts/ZavorthMutationPlaneContract.js';
+import type { PermissionRequest } from '../../../../../contracts/core/PermissionRequest.js';
+import type { ZavorthMutationPlan } from '../../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { WebAppRuntimeRouteDeps } from '../WebAppRuntimeRouteService.js';
 
 export type GatewayApprovalScope = 'once' | 'session' | 'host';

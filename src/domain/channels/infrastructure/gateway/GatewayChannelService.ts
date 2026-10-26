@@ -1,7 +1,7 @@
 import type {
   PlatformReadiness,
-} from '../../../../contracts/PlatformContract.js';
-import type { ChannelAdapterStatus } from '../../../../contracts/ChannelMeshContract.js';
+} from '../../../../contracts/core/PlatformContract.js';
+import type { ChannelAdapterStatus } from '../../../../contracts/channel/ChannelMeshContract.js';
 import { GatewayChannelAdapterRegistryService } from './GatewayChannelAdapterRegistryService.js';
 
 type GatewayChannelRuntime = {

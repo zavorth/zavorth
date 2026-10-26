@@ -8,7 +8,7 @@ import type {
   IntegrationDoctorSnapshot,
   IntegrationManifest,
   IntegrationProbeSnapshot,
-} from '../contracts/IntegrationHubContract.js';
+} from '../contracts/core/IntegrationHubContract.js';
 import { IntegrationInstallerService } from './IntegrationInstallerService.js';
 
 import { IntegrationProbeService } from './IntegrationProbeService.js';

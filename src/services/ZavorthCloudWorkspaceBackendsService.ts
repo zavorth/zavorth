@@ -6,7 +6,7 @@ import {
   type ZavorthCloudWorkspaceBackendId,
   type ZavorthCloudWorkspaceBackendProbe,
   type ZavorthCloudWorkspaceBackendsSnapshot,
-} from '../contracts/ZavorthCloudWorkspaceBackendsContract.js';
+} from '../contracts/external/ZavorthCloudWorkspaceBackendsContract.js';
 
 type Runtime = {
   now?: () => Date;

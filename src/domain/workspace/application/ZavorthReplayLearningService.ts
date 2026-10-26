@@ -9,7 +9,7 @@ import type {
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
   ZavorthResourceImpact,
-} from '../contracts/ZavorthMutationPlaneContract.js';
+} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { ZavorthEvalDatasetManifest } from './ZavorthEvalControlPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {

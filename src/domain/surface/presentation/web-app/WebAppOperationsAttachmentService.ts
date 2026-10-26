@@ -1,4 +1,4 @@
-import type { ChannelAdapterContract } from '../../../../contracts/ChannelMeshContract.js';
+import type { ChannelAdapterContract } from '../../../../contracts/channel/ChannelMeshContract.js';
 import { ZavorthPlatformActionService } from '../../../../services/ZavorthPlatformActionService.js';
 import { ZavorthPluginActionService } from '../../../../services/ZavorthPluginActionService.js';
 import type { WebAppOperationsDeps } from '../../../../services/WebAppService.js';

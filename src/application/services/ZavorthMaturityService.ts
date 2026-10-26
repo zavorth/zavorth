@@ -5,7 +5,7 @@ import type {
   ZavorthMaturityGate,
   ZavorthMaturitySnapshot,
   ZavorthMaturityStatus,
-} from '../contracts/ZavorthMaturityContract.js';
+} from '../contracts/release/ZavorthMaturityContract.js';
 
 import { ChannelExperienceCertificationService } from '../domain/channels/application/services/ChannelExperienceCertificationService.js';
 import { LiveReadinessCertificationService } from '../../src/domain/governance/infrastructure/health/LiveReadinessCertificationService.js';

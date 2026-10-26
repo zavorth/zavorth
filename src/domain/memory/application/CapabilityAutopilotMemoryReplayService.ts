@@ -9,7 +9,7 @@ import type {
   CapabilityReplayFrame,
   CapabilityValidationResult,
   OriginalIntentEnvelope,
-} from '../contracts/CapabilityAutopilotContract.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
 
 export type CapabilityAutopilotMemoryReplayInput = {
   receipt: CapabilityReceipt;

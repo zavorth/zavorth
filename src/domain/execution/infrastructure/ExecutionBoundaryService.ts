@@ -3,8 +3,8 @@ import type {
   ExecutionDecision,
   ExecutionIntent,
   ExecutionOutcome,
-} from '../../../contracts/InternalBoundaryContract.js';
-import { createBoundaryCorrelation } from '../../../contracts/InternalBoundaryContract.js';
+} from '../../../contracts/core/InternalBoundaryContract.js';
+import { createBoundaryCorrelation } from '../../../contracts/core/InternalBoundaryContract.js';
 import { IntelligenceRiskGateService } from '../../../services/IntelligenceRiskGateService.js';
 
 import type { ToolCategory } from '../../../domain/ecosystem/tool-runtime/types/IZavorthTool.js';

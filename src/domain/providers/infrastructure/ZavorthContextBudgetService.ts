@@ -2,7 +2,7 @@ import type {
   ZavorthProviderRouterContextBudgetReceipt,
   ZavorthProviderRouterCompressedContext,
   ZavorthProviderRouterMessage,
-} from '../../../contracts/ZavorthProviderRouterContract.js';
+} from '../../../contracts/provider/ZavorthProviderRouterContract.js';
 
 const MODEL_TOKEN_FACTORS: Array<{ pattern: RegExp; factor: number }> = [
   { pattern: /claude/i, factor: 3.8 },

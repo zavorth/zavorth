@@ -8,7 +8,7 @@ import {
   type ZavorthTrajectoryCaptureSnapshot,
   type ZavorthTrajectoryCaptureTurn,
   type ZavorthTrajectoryExportFormat,
-} from '@zavorth/contracts/ZavorthTrajectoryExportContract.js';
+} from '@zavorth/contracts/runtime/ZavorthTrajectoryExportContract.js';
 
 import { ZavorthTrajectoryCaptureService } from '@zavorth/services/ZavorthTrajectoryCaptureService.js';
 import { asErrorLike } from '../utils/errorLike.js';

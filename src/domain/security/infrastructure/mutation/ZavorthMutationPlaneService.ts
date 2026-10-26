@@ -11,7 +11,7 @@ import type {
   ZavorthReadinessGate,
   ZavorthResourceImpact,
   ZavorthRetentionPolicy,
-} from '../../../../contracts/ZavorthMutationPlaneContract.js';
+} from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type {
   CreateZavorthMutationPlanInput,
   IMutationPlane,

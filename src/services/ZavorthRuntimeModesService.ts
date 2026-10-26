@@ -1,5 +1,5 @@
-import type { IntegrationCatalogEntry, IntegrationCatalogSnapshot } from '../contracts/IntegrationHubContract.js';
-import type { NodeMeshSnapshot } from '../contracts/NodeMeshContract.js';
+import type { IntegrationCatalogEntry, IntegrationCatalogSnapshot } from '../contracts/core/IntegrationHubContract.js';
+import type { NodeMeshSnapshot } from '../contracts/core/NodeMeshContract.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import type { OperationsHealthSnapshot } from '../observability/OperationsHealthService.js';

@@ -1,6 +1,6 @@
 import { config } from '../../../../../../../config/index.js';
 import type { SurfacePolicyContext } from '../../../../../../../contracts/core/IMessageBroker.js';
-import type { TierGuardLike } from '../../../../../../../domain/domain/security/SecurityTierGuard.js';
+import type { TierGuardLike } from '../../../../../../../domain/security/SecurityTierGuard.js';
 
 function isTelegramOwnerOrTrusted(userId: string | null): boolean {
   const roles = (config.telegramUserRoles[String(userId || '').trim()] || [])

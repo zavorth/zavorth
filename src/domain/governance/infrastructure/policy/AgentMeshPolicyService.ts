@@ -2,10 +2,10 @@ import type {
   AgentMeshPermission,
   AgentMeshPolicyDecision,
   AgentMeshUserConsent,
-} from '../../../../contracts/AgentMeshConsentContract.js';
-import { AGENT_MESH_CRITICAL_PERMISSIONS } from '../../../../contracts/AgentMeshConsentContract.js';
+} from '../../../../contracts/runtime/AgentMeshConsentContract.js';
+import { AGENT_MESH_CRITICAL_PERMISSIONS } from '../../../../contracts/runtime/AgentMeshConsentContract.js';
 
-import type { AgentMeshExecutionRequest } from '../../../../contracts/AgentMeshExecutionContract.js';
+import type { AgentMeshExecutionRequest } from '../../../../contracts/runtime/AgentMeshExecutionContract.js';
 
 export class AgentMeshPolicyService {
   public evaluateConsent(consent: AgentMeshUserConsent): AgentMeshPolicyDecision {

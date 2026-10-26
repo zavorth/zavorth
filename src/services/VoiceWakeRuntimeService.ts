@@ -11,7 +11,7 @@ VoiceWakeCommandEvent,
   VoiceWakeMode,
   VoiceWakeReceipt,
   VoiceWakeSession,
-} from '../contracts/VoiceWakeContract.js';
+} from '../contracts/core/VoiceWakeContract.js';
 
 type VoiceWakeRuntimeOptions = {
   stateFile: string;

@@ -13,7 +13,7 @@ ZAVORTH_SCHEDULED_TASK_OPERATIONAL_GUARD_CONTRACT_VERSION,
   type ZavorthScheduledTaskOperationalGuardStatus,
   type ZavorthScheduledTaskOperationalGuardTask,
   type ZavorthScheduledTaskOperationalTaskStatus,
-} from '../../../../../contracts/ZavorthScheduledTaskOperationalGuardContract.js';
+} from '../../../../../contracts/scheduler/ZavorthScheduledTaskOperationalGuardContract.js';
 import { asRecordLike } from '../../../../../utils/metadataAccess.js';
 
 type SchedulerGuardLike = {

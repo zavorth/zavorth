@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { DesktopResourceSnapshot } from '../contracts/DesktopResourceContract.js';
+import type { DesktopResourceSnapshot } from '../contracts/external/DesktopResourceContract.js';
 import { compactDesktopResourceHistoryEntries } from '../shared/runtime/core/MinimalDesktopResourceHistoryCompactor.js';
 import { DesktopResourceClassifierService } from './DesktopResourceClassifierService.js';
 import { DesktopResourceCollectorService } from './DesktopResourceCollectorService.js';

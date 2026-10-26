@@ -8,11 +8,11 @@ import type {
   SalesPackChannelIoProvider,
   SalesPackChannelIoReceiveResult,
   SalesPackChannelIoSnapshot,
-} from '../contracts/SalesPackChannelIoContract.js';
+} from '../contracts/core/SalesPackChannelIoContract.js';
 import type {
   SalesChannelPlatform,
   SalesPackMode,
-} from '../contracts/SalesPackContract.js';
+} from '../contracts/core/SalesPackContract.js';
 
 import { logger } from '../logger.js';
 

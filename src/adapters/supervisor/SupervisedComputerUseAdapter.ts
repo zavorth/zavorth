@@ -2,11 +2,11 @@ import type { ComputerUseConfig } from '../../domain/execution/agents/ComputerUs
 import type {
   SystemOverlordAdapterResult,
   SystemOverlordRuntimeAdapter,
-} from '../../contracts/SystemOverlordAdapterContract.js';
+} from '../../contracts/core/SystemOverlordAdapterContract.js';
 import type {
   SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,
-} from '../../contracts/SystemOverlordContract.js';
+} from '../../contracts/core/SystemOverlordContract.js';
 import { numberField, readStructuredInput, stringField } from './SupervisedAdapterInput.js';
 
 type ComputerUseAgentLike = {

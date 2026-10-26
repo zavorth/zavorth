@@ -1,11 +1,11 @@
-import { Task } from '../../../../../../contracts/TaskContract.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import {
   PermissionAccessLevel,
   PermissionCommandMatchType,
   PermissionRequest,
   PermissionScope,
   PermissionStatus,
-} from '../../../../../../contracts/PermissionRequest.js';
+} from '../../../../../../contracts/core/PermissionRequest.js';
 import { PermissionDescriptorService } from '../../../../../../domain/governance/infrastructure/approvals/PermissionDescriptorService.js';
 
 export type TelegramPermissionPathPolicy = {

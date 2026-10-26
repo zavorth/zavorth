@@ -1,4 +1,4 @@
-import type { NodeMeshCapabilityId } from '../../../../contracts/NodeMeshContract.js';
+import type { NodeMeshCapabilityId } from '../../../../contracts/core/NodeMeshContract.js';
 
 export const NODE_HOST_SUPPORTED_CAPABILITY_IDS: NodeMeshCapabilityId[] = [
   'system.run',

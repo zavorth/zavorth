@@ -4,8 +4,8 @@ import type {
   CanaryPromotionDecisionLedgerSnapshot,
   CanaryPromotionDecisionLedgerStatus,
   CanaryPromotionDecisionReceipt,
-} from '../../../../contracts/CanaryPromotionDecisionLedgerContract.js';
-import { ZAVORTH_CANARY_PROMOTION_DECISION_LEDGER_CONTRACT_VERSION } from '../../../../contracts/CanaryPromotionDecisionLedgerContract.js';
+} from '../../../../contracts/release/CanaryPromotionDecisionLedgerContract.js';
+import { ZAVORTH_CANARY_PROMOTION_DECISION_LEDGER_CONTRACT_VERSION } from '../../../../contracts/release/CanaryPromotionDecisionLedgerContract.js';
 
 import { CanaryMonitoringRollbackGateService } from './CanaryMonitoringRollbackGateService.js';
 

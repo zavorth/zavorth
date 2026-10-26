@@ -11,7 +11,7 @@ import {
 } from './ProviderControlPlaneService.js';
 
 
-import type { SelectedModelProfile } from '../../../../contracts/ModelPickerContract.js';
+import type { SelectedModelProfile } from '../../../../contracts/provider/ModelPickerContract.js';
 
 export type ProviderStrategyDecision = WorkspaceLlmStrategyResolution & {
   profileId: ProviderProfileId | null;

@@ -16,7 +16,7 @@ import type {
   SandboxServeProcess,
   SandboxServeRequest,
 } from './ISandboxRuntime.js';
-import type { CanvasEgressEvent } from '../../../../contracts/ExecutionEngineContract.js';
+import type { CanvasEgressEvent } from '../../../../contracts/runtime/ExecutionEngineContract.js';
 
 interface ActiveServerEntry {
   process: SandboxServeProcess;

@@ -9,7 +9,7 @@
  */
 
 import { UniversalProductFabricService } from '../../services/UniversalProductFabricService.js';
-import type { ProductPublicCommand } from '../../contracts/UniversalProductFabricContract.js';
+import type { ProductPublicCommand } from '../../contracts/capability/UniversalProductFabricContract.js';
 
 function hasFlag(args: string[], name: string): boolean {
   return args.includes(name);

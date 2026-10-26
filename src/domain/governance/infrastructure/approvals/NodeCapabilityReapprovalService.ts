@@ -1,7 +1,7 @@
 import type {
   NodeMeshCapabilityId,
   NodeMeshRegistryEntry,
-} from '../../../../contracts/NodeMeshContract.js';
+} from '../../../../contracts/core/NodeMeshContract.js';
 import { NodeCapabilityService } from '../../../../services/NodeCapabilityService.js';
 
 import { NodeRegistryService } from '../../../../services/NodeRegistryService.js';

@@ -1,4 +1,4 @@
-import type { ZavorthRuntimeMcpTrustServer } from '../../../../contracts/ZavorthRuntimeStateBusContract.js';
+import type { ZavorthRuntimeMcpTrustServer } from '../../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 
 export type ZavorthMcpTrustToolInput = {
   name: string;

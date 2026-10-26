@@ -1,4 +1,4 @@
-import type { ChannelMeshSnapshot } from '../contracts/ChannelMeshContract.js';
+import type { ChannelMeshSnapshot } from '../contracts/channel/ChannelMeshContract.js';
 import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 import {
   ZavorthMemoryPlaneService,

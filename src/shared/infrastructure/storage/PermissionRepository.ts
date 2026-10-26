@@ -1,5 +1,5 @@
 import { Database } from './Database.js';
-import { PermissionRequest, PermissionStatus, PermissionScope } from '../../../contracts/PermissionRequest.js';
+import { PermissionRequest, PermissionStatus, PermissionScope } from '../../../contracts/core/PermissionRequest.js';
 
 type SavePermissionRequest = PermissionRequest;
 

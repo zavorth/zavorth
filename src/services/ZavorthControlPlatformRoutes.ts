@@ -6,8 +6,8 @@ import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.j
 
 import type {
   SalesPackInboundMessageInput,
-} from '../contracts/SalesPackContract.js';
-import type { SalesPackChannelIoEnvelope } from '../contracts/SalesPackChannelIoContract.js';
+} from '../contracts/core/SalesPackContract.js';
+import type { SalesPackChannelIoEnvelope } from '../contracts/core/SalesPackChannelIoContract.js';
 import { globalLiveNodeRegistry } from './LiveNodeRegistryService.js';
 import { TrustedDeviceAccessRouteService } from './TrustedDeviceAccessRouteService.js';
 import { OperationalMaturityService } from '../domain/platform-ecosystem/application/OperationalMaturityService.js';

@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import * as path from 'path';
-import type { DiskMutationGateRequestedOperation } from '../../../contracts/DiskMutationGateContract.js';
+import type { DiskMutationGateRequestedOperation } from '../../../contracts/core/DiskMutationGateContract.js';
 
 export async function runDiskMutationGateCommand(rawArgs: string[]): Promise<number> {
   const { DiskMutationGateService } = await import('../../../domain/governance/infrastructure/control-planes/DiskMutationGateService.js');

@@ -1,6 +1,6 @@
 import { logger } from '../logger.js';
 import { Database } from '../storage/Database.js';
-import { SecurityAuditLogger } from '../domain/domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { HostCommandPayloadCache } from './HostCommandPayloadCache.js';
 import { asErrorLike } from '../utils/errorLike';

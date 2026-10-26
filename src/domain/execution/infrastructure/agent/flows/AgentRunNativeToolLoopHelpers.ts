@@ -2,8 +2,8 @@ import type { ChatMessage, ToolCall } from '../../../../../domain/providers/doma
 import type { LlmRuntimeResult } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { NativeToolLoopResult } from './AgentRunNativeToolLoopService.js';
-import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import type { ZavorthMutationPlan } from '../../../../../contracts/ZavorthMutationPlaneContract.js';
+import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import type { ZavorthMutationPlan } from '../../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { PrepareZavorthSpeculativeAutonomyInput } from '../../../../../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
 import type { ToolEffectMapping } from '../../../../../tools/governance/index.js';
 import { wrapToolOutputForLlm } from '../../../../../domain/security/ToolOutputTrust.js';

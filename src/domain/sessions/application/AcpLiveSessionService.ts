@@ -17,7 +17,7 @@ import {
   type AcpLiveSessionStatus,
   type AcpLiveSessionToolDecision,
   type AcpLiveSessionTransportKind,
-} from '../contracts/AcpLiveBridgeContract.js';
+} from '../contracts/core/AcpLiveBridgeContract.js';
 
 import { SourceAgentRuntimeToolPolicyService } from './SourceAgentRuntimeToolPolicyService.js';
 import { logger } from '../logger.js';

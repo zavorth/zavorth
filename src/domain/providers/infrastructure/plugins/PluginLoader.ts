@@ -17,7 +17,7 @@ import {
   ChannelGatewayRegistry,
   defaultChannelGatewayRegistry,
   type SurfacePlatformDescriptor,
-} from '../../../../gateways/ChannelGatewayRegistry.js';
+} from '../../../channels/infrastructure/gateway/ChannelGatewayRegistry';
 import {
   ChannelDeliveryLedgerService,
   defaultChannelDeliveryLedgerService,

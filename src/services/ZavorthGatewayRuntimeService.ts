@@ -3,7 +3,7 @@ import {
   AIGatewayNativeConvergenceService,
   type AIGatewayNativeConvergenceSnapshot,
 } from './AIGatewayNativeConvergenceService.js';
-import type { ChannelAdapterContract } from '../contracts/ChannelMeshContract.js';
+import type { ChannelAdapterContract } from '../contracts/channel/ChannelMeshContract.js';
 import type { ZavorthCapabilityCatalogService } from './ZavorthCapabilityCatalogService.js';
 import type { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 import type { ZavorthGatewayService } from './ZavorthGatewayService.js';
@@ -31,13 +31,13 @@ import type {
   ProviderControlPlaneService,
   ProviderProfile,
 } from './ProviderControlPlaneService.js';
-import type { FirstRunOnboardingContractSnapshot } from '../contracts/FirstRunOnboardingContract.js';
-import type { ModelPickerContract } from '../contracts/ModelPickerContract.js';
-import type { WebsitePublicContractSnapshot } from '../contracts/WebsitePublicContract.js';
+import type { FirstRunOnboardingContractSnapshot } from '../contracts/core/FirstRunOnboardingContract.js';
+import type { ModelPickerContract } from '../contracts/provider/ModelPickerContract.js';
+import type { WebsitePublicContractSnapshot } from '../contracts/core/WebsitePublicContract.js';
 import type {
   ZavorthAgentGatewayHandoffContext,
   ZavorthAgentGatewayHandoffSnapshot,
-} from '../contracts/ZavorthAgentGatewayHandoffContract.js';
+} from '../contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
 import type {
   ZavorthAgentGatewaySnapshot,
   ZavorthAgentGatewaySnapshotOptions,

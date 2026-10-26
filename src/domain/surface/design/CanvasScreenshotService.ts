@@ -7,7 +7,7 @@ import type {
   ZavorthVisionArtifactRef,
   ZavorthVisionObservation,
   ZavorthVisionPolicyDecision,
-} from '../../contracts/ZavorthVisionControlPlaneContract.js';
+} from '../../contracts/external/ZavorthVisionControlPlaneContract.js';
 import { ZavorthVisionControlPlaneService } from '../ZavorthVisionControlPlaneService.js';
 import { CanvasPreviewServer } from '../CanvasPreviewServer.js';
 import { CanvasSessionService } from '../CanvasSessionService.js';

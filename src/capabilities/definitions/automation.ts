@@ -1,4 +1,4 @@
-import { CapabilityDefinition } from '../../contracts/CapabilityContract.js';
+import { CapabilityDefinition } from '../../contracts/capability/CapabilityContract.js';
 
 export const AUTOMATION_CAPABILITIES: CapabilityDefinition[] = [
 ];

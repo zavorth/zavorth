@@ -1,5 +1,5 @@
 import { InlineKeyboard } from 'grammy';
-import { PermissionRequest, PermissionScope } from '@zavorth/contracts/PermissionRequest.js';
+import { PermissionRequest, PermissionScope } from '@zavorth/contracts/core/PermissionRequest.js';
 import {
   resolveApprovalScopes,
   type PermissionScopeContext,

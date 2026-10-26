@@ -1,5 +1,5 @@
 import * as http from 'http';
-import type { HybridMemoryRecallInput, HybridMemoryRecallResult, HybridMemorySourcesResult } from '../../../../contracts/HybridMemoryContract.js';
+import type { HybridMemoryRecallInput, HybridMemoryRecallResult, HybridMemorySourcesResult } from '../../../../contracts/memory/HybridMemoryContract.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 type RuntimeRecord = Record<string, unknown>;

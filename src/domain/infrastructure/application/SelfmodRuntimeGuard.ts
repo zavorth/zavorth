@@ -1,4 +1,4 @@
-import type { SelfmodRuntimeRiskLevel, SelfmodRuntimeRiskReport } from '../contracts/SelfmodOptimizationContract.js';
+import type { SelfmodRuntimeRiskLevel, SelfmodRuntimeRiskReport } from '../contracts/core/SelfmodOptimizationContract.js';
 
 const LAUNCHER_TOUCH_PATTERNS = [
   /^scripts\/launch-zavorth/i,

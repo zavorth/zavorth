@@ -9,7 +9,7 @@
 import type {
   PermissionRequest,
   PermissionStatus,
-} from '../../../../contracts/PermissionRequest.js';
+} from '../../../../contracts/core/PermissionRequest.js';
 import type {
   ApprovalChoice,
   GrantScope,

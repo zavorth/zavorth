@@ -14,7 +14,7 @@ PILOT_ZAVORTH_CONTROL_METRICS,
   type PilotLoopCheck,
   type PilotLoopCheckStatus,
   type PilotLoopSnapshot,
-} from '../contracts/PilotLoopContract.js';
+} from '../contracts/core/PilotLoopContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

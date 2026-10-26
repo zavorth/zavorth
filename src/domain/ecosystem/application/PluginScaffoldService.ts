@@ -4,7 +4,7 @@ import path from 'node:path';
 import type {
   ZavorthPluginManifest,
   ZavorthPluginModuleKind,
-} from '../contracts/PluginManifestContract.js';
+} from '../contracts/core/PluginManifestContract.js';
 import { definePlugin } from '../sdk/plugin/definePlugin.js';
 
 export type PluginScaffoldKind =

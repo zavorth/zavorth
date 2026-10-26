@@ -1,8 +1,8 @@
 import { execFile } from 'child_process';
 import { v4 as uuidv4 } from 'uuid';
 import { config } from '../../../../config/index.js';
-import { ExecutionRequest, ExecutionResult } from '../../../../contracts/ExecutionContract.js';
-import { IExecutor } from '../../../../contracts/IExecutor.js';
+import { ExecutionRequest, ExecutionResult } from '../../../../contracts/runtime/ExecutionContract.js';
+import { IExecutor } from '../../../../contracts/core/IExecutor.js';
 import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 type ExternalExecutorTransport = 'wsl' | 'direct';
 

@@ -3,7 +3,7 @@ import { wrapToolOutputForLlm } from '../domain/security/ToolOutputTrust.js';
 import { logger } from '../logger.js';
 import type {
   ZavorthBoundaryCorrelation,
-} from '../contracts/InternalBoundaryContract.js';
+} from '../contracts/core/InternalBoundaryContract.js';
 import type { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/domain/execution/orchestrator/ZavorthEchoOrchestrator.js';
 import type { ToolCategory } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import type {

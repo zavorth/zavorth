@@ -1,13 +1,13 @@
 import type {
   CapabilityHubReadiness,
-} from '../contracts/CapabilityHubContract.js';
+} from '../contracts/capability/CapabilityHubContract.js';
 import {
   ZAVORTH_CAPABILITY_STORE_CONTRACT_VERSION,
   type ZavorthCapabilityStoreCard,
   type ZavorthCapabilityStoreCategoryId,
   type ZavorthCapabilityStoreContract,
   type ZavorthCapabilityStoreSourceItem,
-} from '../contracts/ZavorthCapabilityStoreContract.js';
+} from '../contracts/capability/ZavorthCapabilityStoreContract.js';
 import {
   ZavorthCapabilityHubApiService,
   type CapabilityHubApiListInput,

@@ -25,7 +25,7 @@ import {
 import {
   ApprovalLeaseService,
   type ApprovalLeaseEvaluation,
-} from '../../domain/governance/approval-leases/ApprovalLeaseService.js';
+} from '../../approval-leases/ApprovalLeaseService.js';
 import type {
   ApprovalLease,
   ApprovalLeaseRiskClass,

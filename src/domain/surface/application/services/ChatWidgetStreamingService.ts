@@ -3,6 +3,7 @@ import { logger } from '../../../../logger.js';
 import type { AgentRunRuntimeEventBus } from '../../../execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 
 export type WidgetStreamChannel =
+  | 'motion'
   | 'initialHeight'
   | 'placeholderMessages'
   | 'css'
@@ -11,6 +12,7 @@ export type WidgetStreamChannel =
   | 'jsExpressions';
 
 export const WIDGET_STREAM_CHANNELS: readonly WidgetStreamChannel[] = [
+  'motion',
   'initialHeight',
   'placeholderMessages',
   'css',
@@ -29,6 +31,8 @@ export interface WidgetStreamChunk {
 
 export interface WidgetStreamPayload {
   readonly widgetId: string;
+  /** Resolved motion intent, announced before anything is painted. */
+  readonly motion?: Record<string, unknown>;
   readonly initialHeight?: number;
   readonly placeholderMessages?: readonly string[];
   readonly css?: string;
@@ -283,7 +287,18 @@ export class ChatWidgetStreamingService {
     let seq = 0;
     const now = Date.now();
 
-    // 1. initialHeight
+    // 1. motion intent (announced first, so the renderer knows how the rest arrives)
+    if (payload.motion) {
+      chunks.push({
+        widgetId: payload.widgetId,
+        sequence: seq++,
+        channel: 'motion',
+        content: payload.motion,
+        timestamp: now,
+      });
+    }
+
+    // 2. initialHeight
     if (typeof payload.initialHeight === 'number') {
       chunks.push({
         widgetId: payload.widgetId,

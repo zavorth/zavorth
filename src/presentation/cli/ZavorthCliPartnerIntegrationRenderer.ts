@@ -9,7 +9,7 @@ import type {
   ZavorthFirstRunBootstrapPlan,
   ZavorthWorkspaceIdentityProfileSnapshot,
   ZavorthFirstRunBootstrapPaths,
-} from '../../contracts/FirstRunWorkspaceBootstrapContract.js';
+} from '../../contracts/core/FirstRunWorkspaceBootstrapContract.js';
 
 export function resolveIntegrationShowcasePartnerSurfaceCliText(args: string): string {
   return String(args || '')

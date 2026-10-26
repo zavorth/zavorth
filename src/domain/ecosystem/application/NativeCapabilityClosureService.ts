@@ -1,7 +1,7 @@
 import type {
   CapabilityPrimitiveDefinition,
   CapabilitySourceMapping,
-} from '../contracts/CapabilityNormalizationContract.js';
+} from '../contracts/capability/CapabilityNormalizationContract.js';
 import type {
   NativeCapabilityClosureEntry,
   NativeCapabilityClosureSnapshot,

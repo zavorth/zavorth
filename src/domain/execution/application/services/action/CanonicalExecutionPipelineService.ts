@@ -7,7 +7,7 @@ import {
   type ZavorthExecutionLifecycleStatus,
   type CanonicalRunContext,
   type ExecutionLifecycleRecord,
-} from '../../../../../contracts/ExecutionLifecycleContract.js';
+} from '../../../../../contracts/runtime/ExecutionLifecycleContract.js';
 
 export type CanonicalExecutionEngine =
   | 'automation'

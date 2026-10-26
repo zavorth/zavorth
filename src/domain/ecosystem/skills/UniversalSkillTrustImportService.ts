@@ -11,12 +11,12 @@ import {
   type ZavorthUniversalSkillImportReceipt,
   type ZavorthUniversalSkillImportSnapshot,
   type ZavorthUniversalSkillImportTrustPolicy,
-} from '../../../contracts/ZavorthUniversalSkillImportContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillImportContract.js';
 import type {
   ZavorthUniversalSkillCandidate,
   ZavorthUniversalSkillIntakePreview,
   ZavorthUniversalSkillPermissionProfileId,
-} from '../../../contracts/ZavorthUniversalSkillIntakeContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillIntakeContract.js';
 import type {
   SkillImportAuditReference,
   SkillLicensePolicyDecision,

@@ -4,7 +4,7 @@ import type {
   ProviderCredentialKind,
   ProviderRouteKind,
   SelectedModelProfile,
-} from '../../../contracts/ModelPickerContract.js';
+} from '../../../contracts/provider/ModelPickerContract.js';
 import type {
   ProviderIntegrationManifest,
   ProviderIntegrationRouteManifest,

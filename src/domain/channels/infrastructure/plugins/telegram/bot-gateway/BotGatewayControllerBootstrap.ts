@@ -5,7 +5,7 @@ import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { DeepSearchService } from '../../../../../../services/DeepSearchService.js';
 import { FileDeliveryService } from '../../../../../../services/FileDeliveryService.js';
 import { SnippetService } from '../../../../../../services/SnippetService.js';
-import { MemoryService } from '../../../../../../domain/domain/memory/infrastructure/persistence/MemoryService.js';
+import { MemoryService } from '../../../../../../domain/memory/infrastructure/persistence/MemoryService.js';
 import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
 import { JulesQueueWorker } from '../../../../../../domain/execution/orchestrator/JulesQueueWorker.js';
 import { ResearchQueueWorker } from '../../../../../../domain/execution/orchestrator/ResearchQueueWorker.js';
@@ -57,7 +57,7 @@ import type { ZavorthBridgePromptService } from '../../../../../../services/Zavo
 import type { WslControlService } from '../../../../../../services/WslControlService.js';
 import type { SystemCleanupService } from '../../../../../../services/SystemCleanupService.js';
 import type { ChatCleanupService } from '../../../cleanup/ChatCleanupService.js';
-import type { PermissionService } from '../../../../../../domain/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../../../../../../domain/security/application/services/PermissionService.js';
 import type { SecurityLockService } from '../../../../../../domain/governance/application/services/SecurityLockService.js';
 import type { SchedulerService } from '../../../../../../domain/execution/application/services/SchedulerService.js';
 import type { FunGamesService } from '../../../../../../services/FunGamesService.js';
@@ -75,7 +75,7 @@ import type { TelemetryRuntimeService } from '../../../../../../observability/te
 import type { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
 import type { BotGatewaySupport } from './BotGatewaySupport.js';
 import type { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
-import type { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import type { NaturalConversationIngressMetadata } from './support/BotGatewayMessageProcessing.js';
 import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
 import type { ProductObservabilityService } from '../../../../../../observability/ProductObservabilityService.js';

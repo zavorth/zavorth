@@ -1,7 +1,7 @@
 import type {
   AgentOsImpactDryRun,
   AgentOsProjectTwinSnapshot,
-} from '../contracts/AgentOsContract.js';
+} from '../contracts/runtime/AgentOsContract.js';
 import type { IntelligenceExecutionProposal } from '../contracts/native/IntelligenceFabricContract.js';
 import { agentOsHash, isAgentOsSensitivePath, truncateAgentOsText } from './AgentOsTextSafety.js';
 

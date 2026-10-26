@@ -3,13 +3,13 @@ import type {
   GatewayControlEventKind,
   GatewayCanonicalSessionBundle,
   GatewayCanonicalStatePayload,
-} from '../../../contracts/GatewayContract.js';
+} from '../../../contracts/channel/GatewayContract.js';
 import {
   GATEWAY_CONTRACT_VERSION,
   GATEWAY_WS_PROTOCOL_VERSION,
-} from '../../../contracts/GatewayContract.js';
+} from '../../../contracts/channel/GatewayContract.js';
 
-import type { DesktopResourceSnapshot } from '../../../contracts/DesktopResourceContract.js';
+import type { DesktopResourceSnapshot } from '../../../contracts/external/DesktopResourceContract.js';
 import type { ZavorthGatewayRuntimeSnapshot } from '../../../services/ZavorthGatewayRuntimeService.js';
 import type { WebRealtimeEvent } from '../../surface/infrastructure/session/WebRealtimeService.js';
 

@@ -1,8 +1,8 @@
 import { Context, InputFile } from 'grammy';
 import fs from 'fs';
 import path from 'path';
-import { Task } from '../../../../../../contracts/TaskContract.js';
-import { ArtifactRecord } from '../../../../../../contracts/ArtifactContract.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
+import { ArtifactRecord } from '../../../../../../contracts/core/ArtifactContract.js';
 import { ArtifactPipelineService } from '../../../../../../services/ArtifactPipelineService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { asRecordLike, readString } from '../../../../../../utils/metadataAccess.js';

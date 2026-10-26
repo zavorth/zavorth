@@ -15,13 +15,13 @@ import {
   type ZavorthUniversalSkillRealSourceOnboardingSourceOrigin,
   type ZavorthUniversalSkillRealSourceOnboardingStatus,
   type ZavorthUniversalSkillRealSourceRegressionFinding,
-} from '../contracts/ZavorthUniversalSkillRealSourceOnboardingContract.js';
+} from '../contracts/skill/ZavorthUniversalSkillRealSourceOnboardingContract.js';
 import type {
   ZavorthUniversalSkillExpansionPresetId,
   ZavorthUniversalSkillExpansionSourceInput,
-} from '../contracts/ZavorthUniversalSkillExpansionContract.js';
+} from '../contracts/skill/ZavorthUniversalSkillExpansionContract.js';
 
-import type { ZavorthUniversalSkillExpansionQaSnapshot } from '../contracts/ZavorthUniversalSkillExpansionQaContract.js';
+import type { ZavorthUniversalSkillExpansionQaSnapshot } from '../contracts/skill/ZavorthUniversalSkillExpansionQaContract.js';
 import { logger } from '../logger.js';
 
 type Runtime = {

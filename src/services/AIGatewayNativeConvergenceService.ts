@@ -1,7 +1,7 @@
 import type {
   ZavorthAgentGatewayHandoffSnapshot,
   ZavorthAgentGatewayPlaneId,
-} from '../contracts/ZavorthAgentGatewayHandoffContract.js';
+} from '../contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
 import type {
   ZavorthAgentGatewaySnapshot,
   UniversalAgentRun,

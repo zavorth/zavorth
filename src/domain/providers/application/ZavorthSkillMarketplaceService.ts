@@ -19,7 +19,7 @@ import type {
   ZavorthMarketplaceSortMode,
   ZavorthMarketplaceStats,
   CuratedFirstTask,
-} from '../contracts/ZavorthSkillMarketplaceContract.js';
+} from '../contracts/skill/ZavorthSkillMarketplaceContract.js';
 import type { EnvironmentReadinessReport } from './onboarding/EnvironmentDiscoveryService.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { deleteMemory, getMemory, listMemories, updateMemory } from "@/lib/memory/store";
 import { MemoryType } from "@/lib/memory/types";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { SecurityAuditLogger } from "../../../../../../domain/domain/security/application/services/SecurityAuditLogger.js";
+import { SecurityAuditLogger } from "../../../../../../domain/security/application/services/SecurityAuditLogger.js";
 import { redactSecretText } from "../../../../../../domain/security/SecretRedactionService.js";
 import { safeParseInt } from "../../../../../../ai-gateway/shared/utils/safeParseInt.js";
 import { collapseWhitespace } from '../../../../../../i18n/caseInsensitiveReplace.js';

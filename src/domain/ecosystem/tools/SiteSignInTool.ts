@@ -9,7 +9,7 @@ import {
   SiteSignInService,
   SiteSignInOptions,
 } from '../../domain/security/domain/domain/security/vault/SiteSignInService.js';
-import { getGlobalUserCredentialVault } from '../../../domain/domain/security/vault/UserCredentialVaultService.js';
+import { getGlobalUserCredentialVault } from '../../../domain/security/vault/UserCredentialVaultService.js';
 import { logger } from '../../../logger.js';
 
 interface SiteSignInParams {

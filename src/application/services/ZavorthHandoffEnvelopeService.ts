@@ -6,7 +6,7 @@ import {
   type ZavorthHandoffEnvelopeSection,
   type ZavorthHandoffEnvelopeSectionId,
   type ZavorthHandoffEnvelopeSnapshot,
-} from '../contracts/ZavorthHandoffEnvelopeContract.js';
+} from '../contracts/runtime/ZavorthHandoffEnvelopeContract.js';
 import {
   ContextCompactionService,
   type ContextCompactionMessage,

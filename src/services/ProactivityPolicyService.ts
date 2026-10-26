@@ -6,7 +6,7 @@ import type {
 ZavorthProactivityRule,
   ZavorthProactivityChannel,
   ZavorthProactivitySeverity,
-} from '../contracts/ProactivityPolicyContract.js';
+} from '../contracts/core/ProactivityPolicyContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

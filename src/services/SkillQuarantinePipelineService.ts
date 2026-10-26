@@ -7,7 +7,7 @@ import { config } from '../config/index.js';
 import type {
   ZavorthOperationalRefinementReceipt,
   ZavorthOperationalSkillQuarantine,
-} from '../contracts/ZavorthOperationalRefinementContract.js';
+} from '../contracts/release/ZavorthOperationalRefinementContract.js';
 
 export type SkillQuarantinePipelineInput = {
   skillId?: string | null;

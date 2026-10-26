@@ -1,6 +1,6 @@
 import path from 'path';
 import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
-import type { Task } from '../../../../../contracts/TaskContract.js';
+import type { Task } from '../../../../../contracts/core/TaskContract.js';
 import type { WorkflowRunSnapshot } from '../../../../../contracts/workflow/WorkflowRunTypesContract.js';
 
 import type {

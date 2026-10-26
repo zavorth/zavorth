@@ -1,5 +1,5 @@
-import type { IntegrationHubMcpSnapshot } from '../../../../contracts/IntegrationHubContract.js';
-import type { ModelPickerContract } from '../../../../contracts/ModelPickerContract.js';
+import type { IntegrationHubMcpSnapshot } from '../../../../contracts/core/IntegrationHubContract.js';
+import type { ModelPickerContract } from '../../../../contracts/provider/ModelPickerContract.js';
 import type { HostIdentityStatus } from '../../../../services/HostIdentityService.js';
 import type { TenantRegistrySummary } from '../../../../services/TenantRegistryService.js';
 

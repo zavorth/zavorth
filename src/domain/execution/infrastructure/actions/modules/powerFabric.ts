@@ -7,7 +7,7 @@ import type {
 } from '../ZavorthActionContracts.js';
 import { UniversalPowerFabricService } from '../../../../../services/UniversalPowerSubsystemService.js';
 
-import type { PowerBackendId } from '../../../../../contracts/UniversalPowerFabricContract.js';
+import type { PowerBackendId } from '../../../../../contracts/capability/UniversalPowerFabricContract.js';
 
 const SURFACE: ZavorthActionDefinition['surface'] = ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'];
 const TEST_REFS = ['tests/services/UniversalPowerFabricService.test.ts'];

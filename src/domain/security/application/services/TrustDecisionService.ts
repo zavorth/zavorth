@@ -1,12 +1,12 @@
 import os from 'os';
 import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
-import type { PermissionRequest, PermissionScope } from '../../../../contracts/PermissionRequest.js';
+import type { PermissionRequest, PermissionScope } from '../../../../contracts/core/PermissionRequest.js';
 import type {
   ZavorthApprovalScope,
   ZavorthMutationDomain,
   ZavorthMutationRiskLevel,
   ZavorthResourceImpact,
-} from '../../../../contracts/ZavorthMutationPlaneContract.js';
+} from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type {
   ApprovalDecisionCacheService,
   CapabilityLifecycleService,

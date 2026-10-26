@@ -10,7 +10,7 @@ import { MnemosDreamCycleService } from '../../src/domain/memory/infrastructure/
 import type {
   MnemosDreamCycleInput,
   MnemosDreamCycleSnapshot,
-} from '../contracts/MnemosDreamCycleContract.js';
+} from '../contracts/memory/MnemosDreamCycleContract.js';
 
 import { ZavorthChannelLiveCertificationService } from '../domain/channels/application/services/ZavorthChannelLiveCertificationService.js';
 import { ZavorthDynamicMissionHarnessService } from './ZavorthDynamicMissionHarnessService.js';

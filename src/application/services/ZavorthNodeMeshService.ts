@@ -8,7 +8,7 @@ import type {
   NodeInvocationRecord,
   NodeCertificationReceipt,
   FleetCertificationReceipt,
-} from '../contracts/NodeMeshContract.js';
+} from '../contracts/core/NodeMeshContract.js';
 import { NodeCapabilityService } from './NodeCapabilityService.js';
 
 import { NodeDeviceProfileService } from './NodeDeviceProfileService.js';

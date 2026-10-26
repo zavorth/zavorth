@@ -7,7 +7,7 @@ import type {
   CapabilityPolicy,
   CapabilitySummary,
   CapabilityType,
-} from '../contracts/CapabilityContract.js';
+} from '../contracts/capability/CapabilityContract.js';
 
 import type { TrustPlanePolicyLedgerEntry } from '../../src/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
 import { logger } from '../logger.js';

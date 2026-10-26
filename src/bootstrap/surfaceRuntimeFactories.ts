@@ -24,13 +24,13 @@ import { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneServi
 import { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService.js';
 import { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import { GatewayChannelRouterService } from '../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
-import { MemoryService } from '../domain/domain/memory/infrastructure/persistence/MemoryService.js';
+import { MemoryService } from '../domain/memory/infrastructure/persistence/MemoryService.js';
 import { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { SelfModificationCommandService } from '../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { resolveSchedulerEngineOnce } from '../domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import { registerSurfaceRuntimeGovernanceFactories } from './surfaceRuntimeGovernanceFactories.js';
-import type { PermissionService } from '../domain/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
 import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
 import { ZavorthA2UIService } from '../services/ZavorthA2UIService.js';
@@ -53,7 +53,7 @@ import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './Se
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
 import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
-import type { MessageChannel } from '../contracts/PlatformContract.js';
+import type { MessageChannel } from '../contracts/core/PlatformContract.js';
 import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
 
 /**

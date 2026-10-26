@@ -1,7 +1,7 @@
 import type {
   IntegrationCapability,
   IntegrationCatalogEntry,
-} from '../contracts/IntegrationHubContract.js';
+} from '../contracts/core/IntegrationHubContract.js';
 import { IntegrationHealthService } from './IntegrationHealthService.js';
 
 import { IntegrationInstallerService } from './IntegrationInstallerService.js';

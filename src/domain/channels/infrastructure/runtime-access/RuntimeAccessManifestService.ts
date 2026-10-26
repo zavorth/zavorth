@@ -5,7 +5,7 @@ import { config } from '../../../../config/index.js';
 import { buildZavorthProductModeSnapshot } from '../../../../services/ProductModeService.js';
 import { ProductChannelExperienceService } from '../../../../domain/channels/application/services/ProductChannelExperienceService.js';
 import { LegacySurfaceContainmentService } from '../../../../services/LegacySurfaceContainmentService.js';
-import type { LegacySurfaceContainmentSnapshot } from '../../../../contracts/LegacySurfaceContract.js';
+import type { LegacySurfaceContainmentSnapshot } from '../../../../contracts/ui/LegacySurfaceContract.js';
 import {
   RuntimeOfficialRemoteAccessService,
   type RuntimeOfficialRemoteAccessReport,

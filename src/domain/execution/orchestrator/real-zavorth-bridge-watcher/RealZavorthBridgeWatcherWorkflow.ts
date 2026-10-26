@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { Task } from '../../../../contracts/TaskContract.js';
-import { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
+import { Task } from '../../../../contracts/core/TaskContract.js';
+import { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import { asErrorLike, errorMessage } from '../../../../utils/errorLike.js';
 import { RealZavorthBridgeWatcherPermissionSupport } from './RealZavorthBridgeWatcherPermissionSupport.js';
 import { RealZavorthBridgeWatcherTaskSupport } from './RealZavorthBridgeWatcherTaskSupport.js';

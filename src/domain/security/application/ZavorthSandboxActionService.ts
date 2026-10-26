@@ -13,7 +13,7 @@ import type {
   ZavorthMutationPlan,
   ZavorthReadinessGate,
   ZavorthResourceImpact,
-} from '../contracts/ZavorthMutationPlaneContract.js';
+} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 
 type SandboxActionDeps = {
   now?: () => Date;

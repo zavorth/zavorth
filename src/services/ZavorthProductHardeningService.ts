@@ -8,7 +8,7 @@ import {
   type ZavorthProductHardeningGate,
   type ZavorthProductHardeningSnapshot,
   type ZavorthProductHardeningStatus,
-} from '../contracts/ZavorthProductHardeningContract.js';
+} from '../contracts/release/ZavorthProductHardeningContract.js';
 
 import { logger } from '../logger.js';
 

@@ -1,4 +1,4 @@
-import type { RuntimeDeploymentTarget } from '../../../../contracts/RuntimeProfilePlaybookContract.js';
+import type { RuntimeDeploymentTarget } from '../../../../contracts/runtime/RuntimeProfilePlaybookContract.js';
 
 export const ZAVORTH_DAILY_CAPABILITY_FLOW_VERSION = 'daily-capability-flow/v1' as const;
 

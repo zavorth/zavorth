@@ -7,7 +7,7 @@ import {
   type ZavorthPluginManifest,
   type ZavorthPluginRuntimeState,
   type ZavorthPluginTrustLevel,
-} from '../contracts/PluginManifestContract.js';
+} from '../contracts/core/PluginManifestContract.js';
 import {
   ZAVORTH_PLUGIN_DISCOVERY_SOURCE_KINDS,
   ZAVORTH_PLUGIN_DISCOVERY_SOURCE_PRIORITY,

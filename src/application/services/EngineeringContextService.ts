@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { EngineeringContextSnapshot } from '../contracts/EngineeringCoreContract.js';
+import type { EngineeringContextSnapshot } from '../contracts/core/EngineeringCoreContract.js';
 import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import { AutoRepairIncidentMemoryService } from './AutoRepairIncidentMemoryService.js';
 import { ContextResolverService } from './ContextResolverService.js';

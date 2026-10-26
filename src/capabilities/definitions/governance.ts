@@ -1,4 +1,4 @@
-import { CapabilityDefinition } from '../../contracts/CapabilityContract.js';
+import { CapabilityDefinition } from '../../contracts/capability/CapabilityContract.js';
 
 /**
  * Governance capabilities: commands that govern how Zavorth modifies and

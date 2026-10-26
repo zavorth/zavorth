@@ -1,5 +1,5 @@
-import type { RemoteMeshSandboxReadinessSnapshot } from '../contracts/RemoteMeshSandboxReadinessContract.js';
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R0_CONTRACT_VERSION } from '../contracts/RemoteMeshSandboxReadinessContract.js';
+import type { RemoteMeshSandboxReadinessSnapshot } from '../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R0_CONTRACT_VERSION } from '../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
 
 export function buildNotebookScopedMcpSelfTestReadiness(input: {
   target: string;

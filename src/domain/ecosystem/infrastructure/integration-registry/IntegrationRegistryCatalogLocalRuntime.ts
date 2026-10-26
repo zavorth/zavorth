@@ -1,4 +1,4 @@
-import type { IntegrationManifest } from '../../../../contracts/IntegrationHubContract.js';
+import type { IntegrationManifest } from '../../../../contracts/core/IntegrationHubContract.js';
 import { capabilityChoices, commonCapabilityQuestion, choice, mode, question, req, step } from './IntegrationRegistryCatalogShared.js';
 
 export const INTEGRATION_LOCAL_RUNTIME_MANIFESTS: IntegrationManifest[] = [

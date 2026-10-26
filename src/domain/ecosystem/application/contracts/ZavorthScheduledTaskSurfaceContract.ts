@@ -1,4 +1,4 @@
-import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import type {
   ZavorthScheduledTaskPersistenceAction,
   ZavorthScheduledTaskPersistenceSnapshot,

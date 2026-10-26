@@ -5,7 +5,7 @@ import type {
   ModelPickerContract,
   ProviderMeshIdentity,
   SelectedModelProfile,
-} from '../../../contracts/ModelPickerContract.js';
+} from '../../../contracts/provider/ModelPickerContract.js';
 
 export type ModelSelectionServiceInput = {
   contract: ModelPickerContract;

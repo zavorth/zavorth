@@ -2,7 +2,7 @@ import {
   ZAVORTH_AGENT_KERNEL_SNAPSHOT_VERSION,
   type ZavorthIntentDecision,
   type ZavorthIntentDecisionKind,
-} from '../contracts/ZavorthAgentKernelSnapshotContract.js';
+} from '../contracts/runtime/ZavorthAgentKernelSnapshotContract.js';
 import { NaturalLanguageRouter } from '../domain/governance/cognitive-firewall/NaturalLanguageRouter.js';
 
 export type ZavorthIntentDecisionInput = {

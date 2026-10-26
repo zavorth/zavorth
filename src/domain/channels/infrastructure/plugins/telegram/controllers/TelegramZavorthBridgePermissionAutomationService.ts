@@ -1,7 +1,7 @@
 import { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
 import { ZavorthBridgeWindowAutomator } from '../../../../../../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
-import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
-import { Task } from '../../../../../../contracts/TaskContract.js';
+import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { logger } from '../../../../../../logger';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 

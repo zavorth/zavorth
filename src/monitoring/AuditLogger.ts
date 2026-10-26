@@ -1,6 +1,6 @@
-import { ExecutionResult } from '../contracts/ExecutionContract.js';
-import { PermissionRequest } from '../contracts/PermissionRequest.js';
-import { Task } from '../contracts/TaskContract.js';
+import { ExecutionResult } from '../contracts/runtime/ExecutionContract.js';
+import { PermissionRequest } from '../contracts/core/PermissionRequest.js';
+import { Task } from '../contracts/core/TaskContract.js';
 import { PolicyEvaluation } from '../domain/security/PolicyEngine.js';
 import { asRecordLike } from '../utils/metadataAccess.js';
 import { SecureStorageService } from '../services/SecureStorageService.js';

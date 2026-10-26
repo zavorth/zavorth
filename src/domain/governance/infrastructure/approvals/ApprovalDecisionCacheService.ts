@@ -2,13 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { config } from '../../../../config/index.js';
-import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import { logger } from '../../../../logger.js';
 import type {
 ZavorthApprovalScope,
   ZavorthMutationDomain,
   ZavorthMutationRiskLevel,
-} from '../../../../contracts/ZavorthMutationPlaneContract.js';
+} from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 
 export type ApprovalDecisionCacheInput = {
   domain: ZavorthMutationDomain;

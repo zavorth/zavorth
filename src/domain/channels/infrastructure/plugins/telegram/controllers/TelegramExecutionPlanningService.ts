@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { Task } from '../../../../../../contracts/TaskContract.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';

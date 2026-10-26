@@ -1,10 +1,10 @@
 import type {
   FirstRunOnboardingContractSnapshot,
-} from '../../../../contracts/FirstRunOnboardingContract.js';
+} from '../../../../contracts/core/FirstRunOnboardingContract.js';
 import type {
   ZavorthFirstRunBootstrapPlan,
   ZavorthWorkspaceIdentityProfileSnapshot,
-} from '../../../../contracts/FirstRunWorkspaceBootstrapContract.js';
+} from '../../../../contracts/core/FirstRunWorkspaceBootstrapContract.js';
 import {
   FirstRunWorkspaceBootstrapProfileService,
 } from '../../../../services/FirstRunWorkspaceBootstrapProfileService.js';

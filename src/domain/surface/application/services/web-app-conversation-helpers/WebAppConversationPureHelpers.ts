@@ -1,5 +1,5 @@
 import type { NormalizedComposerPayload } from '../../../../../contracts/runtime/SurfaceRuntimePort.js';
-import type { ExecutionEngineId } from '../../../../../contracts/ExecutionEngineContract.js';
+import type { ExecutionEngineId } from '../../../../../contracts/runtime/ExecutionEngineContract.js';
 
 type RuntimeRecord = Record<string, unknown>;
 

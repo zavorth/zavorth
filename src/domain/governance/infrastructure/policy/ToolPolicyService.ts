@@ -6,7 +6,7 @@ import type {
 ZavorthToolPolicyAction,
   ZavorthToolPolicyLevel,
   ZavorthToolPolicyEntry,
-} from '../../../../contracts/ToolPolicyContract.js';
+} from '../../../../contracts/core/ToolPolicyContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

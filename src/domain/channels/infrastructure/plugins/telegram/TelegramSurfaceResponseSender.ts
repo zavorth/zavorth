@@ -6,7 +6,7 @@ import type {
 import { resolveChannelSurfaceOps } from '../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import { TelegramSurfaceReactionAdapter } from '../../../../../shared/infrastructure/channels/telegram/TelegramSurfaceReactionAdapter.js';
 import { ChannelCapabilityEvidenceStore } from '../../../../../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
-import { ChannelPiiRedactionService } from '../../../../../domain/channels/infrastructure/domain/security/ChannelPiiRedactionService.js';
+import { ChannelPiiRedactionService } from '../../security/ChannelPiiRedactionService.js';
 import { adaptMarkdownTables } from '../../../../../domain/channels/application/format/ChannelTableFormatAdapter.js';
 import { splitIntoSemanticChunks } from '../../../../../domain/channels/application/format/ChannelSemanticChunker.js';
 

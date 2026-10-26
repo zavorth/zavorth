@@ -14,7 +14,7 @@ import type {
   ProfileImprovementLane,
   ProfileImprovementPolicy,
   ProfileRuntimeBundle,
-} from '../../../contracts/ProfileManifestContract.js';
+} from '../../../contracts/core/ProfileManifestContract.js';
 import type { SkillCatalogEntry } from './SkillCatalogContract.js';
 import { SkillCatalogService } from './SkillCatalogService.js';
 import { SkillCurationService } from '../application/services/SkillCurationService.js';

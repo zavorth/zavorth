@@ -1,4 +1,4 @@
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type { RuntimeDiagnosticsSnapshot } from '../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import type { ZavorthSecurityMeshService } from '../../../../services/ZavorthSecurityMeshService.js';
 import type { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';

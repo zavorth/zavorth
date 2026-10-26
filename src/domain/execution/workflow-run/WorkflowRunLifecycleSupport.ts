@@ -4,7 +4,7 @@ import {
   type ZavorthExecutionCorrelation,
   type ZavorthExecutionLifecycleStatus,
   type ExecutionLifecycleRecord,
-} from '../../contracts/ExecutionLifecycleContract.js';
+} from '../../contracts/runtime/ExecutionLifecycleContract.js';
 import type {
   WorkflowRunSnapshot,
   WorkflowRunStageSnapshot,

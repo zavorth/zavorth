@@ -1,4 +1,4 @@
-import { ExecutionRequest, ExecutionResult } from '../../../../../contracts/ExecutionContract.js';
+import { ExecutionRequest, ExecutionResult } from '../../../../../contracts/runtime/ExecutionContract.js';
 
 export type StitchDeviceType = 'DEVICE_TYPE_UNSPECIFIED' | 'MOBILE' | 'DESKTOP' | 'TABLET' | 'AGNOSTIC';
 export type StitchModelId = 'MODEL_ID_UNSPECIFIED' | 'GEMINI_3_PRO' | 'GEMINI_3_FLASH';

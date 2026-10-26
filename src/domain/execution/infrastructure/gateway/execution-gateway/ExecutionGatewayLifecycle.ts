@@ -1,12 +1,12 @@
 import { v4 as uuidv4 } from 'uuid';
-import type { ExecutionResult } from '../../../../../contracts/ExecutionContract.js';
+import type { ExecutionResult } from '../../../../../contracts/runtime/ExecutionContract.js';
 import {
   buildExecutionLifecycleRecord,
   type ZavorthExecutionCorrelation,
   type ExecutionLifecycleRecord,
-} from '../../../../../contracts/ExecutionLifecycleContract.js';
-import type { Plan } from '../../../../../contracts/PlanContract.js';
-import type { Task } from '../../../../../contracts/TaskContract.js';
+} from '../../../../../contracts/runtime/ExecutionLifecycleContract.js';
+import type { Plan } from '../../../../../contracts/core/PlanContract.js';
+import type { Task } from '../../../../../contracts/core/TaskContract.js';
 
 export function buildExecutionGatewayLifecycle(
   task: Task,

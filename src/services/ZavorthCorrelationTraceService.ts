@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import {
   createExecutionCorrelation,
   type ZavorthExecutionCorrelation,
-} from '../contracts/ExecutionLifecycleContract.js';
+} from '../contracts/runtime/ExecutionLifecycleContract.js';
 
 export type ZavorthCorrelationTraceTaskLike = {
   task_id?: unknown;

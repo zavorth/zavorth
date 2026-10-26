@@ -1,6 +1,6 @@
 import {
   type ZavorthExternalAgentGatewayReceipt,
-} from '../contracts/ZavorthExternalAgentGatewayContract.js';
+} from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { ZavorthExternalAgentGatewayService } from './ZavorthExternalAgentGatewayService.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +15,7 @@ import {
   type ZavorthExternalAgentOnboardingSignal,
   type ZavorthExternalAgentOnboardingSnapshot,
   type ZavorthExternalAgentOnboardingStatus,
-} from '../contracts/ZavorthExternalAgentOnboardingContract.js';
+} from '../contracts/external/ZavorthExternalAgentOnboardingContract.js';
 
 
 import { logger } from '../logger.js';

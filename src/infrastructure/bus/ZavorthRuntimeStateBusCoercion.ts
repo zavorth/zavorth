@@ -42,7 +42,7 @@ import type {
   ZavorthRuntimeStateReceiptStatus,
   ZavorthRuntimeStateSkill,
   ZavorthRuntimeStateStatus,
-} from '../../contracts/ZavorthRuntimeStateBusContract.js';
+} from '../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 
 type RuntimeRecord = Record<string, unknown>;
 

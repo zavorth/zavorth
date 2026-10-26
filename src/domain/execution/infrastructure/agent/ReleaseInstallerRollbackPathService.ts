@@ -1,4 +1,4 @@
-import type { PublicReleaseBundleContractSnapshot } from '../../../../contracts/PublicReleaseBundleContract.js';
+import type { PublicReleaseBundleContractSnapshot } from '../../../../contracts/release/PublicReleaseBundleContract.js';
 import type { ProductEntryRuntimeSnapshot } from './ProductEntryRuntimeService.js';
 import type { ProductizationEvidenceSnapshot } from './ProductizationEvidenceService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';

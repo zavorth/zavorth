@@ -3,7 +3,7 @@ import {
   ChannelPolicyManager,
   type ChannelAccessPolicy,
 } from '../../../../../domain/channels/application/policies/ChannelPolicyManager.js';
-import type { MessageTransportKind } from '../../../../../contracts/IMessageBroker.js';
+import type { MessageTransportKind } from '../../../../../contracts/core/IMessageBroker.js';
 
 export type TelegramChannelContract = {
   platform: 'telegram';

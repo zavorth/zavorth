@@ -4,7 +4,7 @@
  * `/connect <target>`, `/disconnect <target>`, and `/connections [list|catalog|status]`.
  */
 
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import {
   ConnectionTargetResolver,
   type ConnectionResolution,

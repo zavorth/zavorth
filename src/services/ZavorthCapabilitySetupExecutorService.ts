@@ -8,9 +8,9 @@ import {
   type CapabilitySetupExecutorReceipt,
   type CapabilitySetupExecutorResult,
   type CapabilitySetupExecutorSnapshot,
-} from '../contracts/CapabilitySetupExecutorContract.js';
-import type { CapabilityActivationFlowInput } from '../contracts/CapabilityActivationFlowContract.js';
-import type { CapabilitySetupQueueTicket } from '../contracts/CapabilitySetupQueueContract.js';
+} from '../contracts/capability/CapabilitySetupExecutorContract.js';
+import type { CapabilityActivationFlowInput } from '../contracts/capability/CapabilityActivationFlowContract.js';
+import type { CapabilitySetupQueueTicket } from '../contracts/capability/CapabilitySetupQueueContract.js';
 import { ZavorthCapabilityActivationFlowService } from './ZavorthCapabilityActivationFlowService.js';
 import {
   ZavorthCapabilitySetupQueueService,

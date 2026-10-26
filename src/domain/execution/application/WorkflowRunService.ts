@@ -1,9 +1,9 @@
-﻿import type { ExecutionResult } from "../contracts/ExecutionContract.js";
+import type { ExecutionResult } from "../contracts/runtime/ExecutionContract.js";
 import {
   type ZavorthExecutionCorrelation,
   type ZavorthExecutionLifecycleStatus,
   type ExecutionLifecycleRecord,
-} from "../contracts/ExecutionLifecycleContract.js";
+} from "../contracts/runtime/ExecutionLifecycleContract.js";
 import { config } from "../config/index.js";
 
 import { ArtifactPipelineService } from "./ArtifactPipelineService.js";

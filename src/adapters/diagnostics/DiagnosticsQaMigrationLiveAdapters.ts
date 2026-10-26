@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { DiagnosticsSignal } from '../../contracts/DiagnosticsContract.js';
+import type { DiagnosticsSignal } from '../../contracts/core/DiagnosticsContract.js';
 
 export type DiagnosticsArtifactRef = {
   artifactId: string;

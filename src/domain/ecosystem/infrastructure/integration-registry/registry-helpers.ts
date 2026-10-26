@@ -1,4 +1,4 @@
-import type { IntegrationManifest } from '../../../../contracts/IntegrationHubContract.js';
+import type { IntegrationManifest } from '../../../../contracts/core/IntegrationHubContract.js';
 
 export function normalizeIntegrationId(value: string | null | undefined): string {
   return String(value || '')

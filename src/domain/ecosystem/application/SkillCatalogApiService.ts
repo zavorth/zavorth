@@ -15,7 +15,7 @@ import {
 
 import type {
   ZavorthUniversalSkillBridgeRegistrySnapshot,
-} from '../contracts/ZavorthUniversalSkillBridgeRegistryContract.js';
+} from '../contracts/skill/ZavorthUniversalSkillBridgeRegistryContract.js';
 
 export type SkillCatalogApiQuery = {
   selectedId?: string | null;

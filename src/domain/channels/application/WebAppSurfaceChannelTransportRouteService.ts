@@ -1,7 +1,7 @@
 
 import * as http from 'http';
-import { CHANNEL_MESH_ROUTE_PATHS } from '../contracts/ChannelMeshContract.js';
-import { PLATFORM_KEYS, type PlatformKey } from '../contracts/PlatformContract.js';
+import { CHANNEL_MESH_ROUTE_PATHS } from '../contracts/channel/ChannelMeshContract.js';
+import { PLATFORM_KEYS, type PlatformKey } from '../contracts/core/PlatformContract.js';
 import type { ChannelInstallMode } from '../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
 import { NaturalSetupMutationPlannerService } from './NaturalSetupMutationPlannerService.js';
 import type { WebAppSurfaceRouteDeps } from './WebAppSurfaceRouteService.js';

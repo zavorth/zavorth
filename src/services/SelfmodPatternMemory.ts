@@ -6,7 +6,7 @@ SelfmodOptimizationAnalysis,
   SelfmodPatternMemoryEntry,
   SelfmodPatternMemorySnapshot,
   SelfmodPatternSignal,
-} from '../contracts/SelfmodOptimizationContract.js';
+} from '../contracts/core/SelfmodOptimizationContract.js';
 
 export class SelfmodPatternMemory {
   private readonly filePath: string;

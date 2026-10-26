@@ -1,5 +1,5 @@
-import { ExecutionRequest } from '../contracts/ExecutionContract.js';
-import type { ZavorthCapabilityRunEnvelope } from '../contracts/ZavorthMutationPlaneContract.js';
+import { ExecutionRequest } from '../contracts/runtime/ExecutionContract.js';
+import type { ZavorthCapabilityRunEnvelope } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { DockerSandboxRuntime } from '../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
 import type { DockerSandboxStatus } from '../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
 import { FirecrackerSandboxRuntime } from '../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';

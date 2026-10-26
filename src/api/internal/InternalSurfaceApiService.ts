@@ -1,11 +1,11 @@
-import type { IMessageContext } from '../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../contracts/core/IMessageBroker.js';
 import {
   createBoundaryCorrelation,
   createBoundaryError,
   type ZavorthBoundaryError,
   type CommandRequest,
   type CommandResult,
-} from '../../contracts/InternalBoundaryContract.js';
+} from '../../contracts/core/InternalBoundaryContract.js';
 import type { SharedSurfaceCommandService } from '../../services/SharedSurfaceCommandService.js';
 import type { ParsedCommand } from '../../domain/channels/application/commands/ChannelCommandParser';export type InternalSurfaceApiDeps = {
   commandService: Pick<SharedSurfaceCommandService, 'maybeHandle'>;

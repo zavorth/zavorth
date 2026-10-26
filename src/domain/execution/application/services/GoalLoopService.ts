@@ -3,7 +3,7 @@ import path from 'node:path';
 type ChatMessage = import('../../../../providers/ILlmProvider.js').ChatMessage;
 type ToolDefinition = import('../../../../providers/ILlmProvider.js').ToolDefinition;
 import { collapseWhitespaceUnicode } from '../../../../i18n/caseInsensitiveReplace.js';
-import type { TaskPlaneItem } from '../../../../contracts/TaskPlaneContract.js';
+import type { TaskPlaneItem } from '../../../../contracts/core/TaskPlaneContract.js';
 import { GoalPlaneService, type GoalPlaneItem } from './GoalPlaneService.js';
 import { TaskPlaneService } from './TaskPlaneService.js';
 import { ZavorthOperationalStateDbService, type ZavorthOperationalReceipt } from './ZavorthOperationalStateDbService.js';

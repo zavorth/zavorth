@@ -17,7 +17,7 @@ fileExists,
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { WhatsAppBridgeSupervisorService } from '../../../domain/channels/infrastructure/plugins/whatsapp/WhatsAppBridgeSupervisorService.js';
 import { ZavorthProductReadinessService } from '../../../domain/governance/infrastructure/health/ZavorthProductReadinessService.js';
-import { defaultChannelGatewayRegistry, type SurfaceReadinessResult } from '../../../gateways/ChannelGatewayRegistry.js';
+import { defaultChannelGatewayRegistry, type SurfaceReadinessResult } from '../../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 import BetterSqlite3 from 'better-sqlite3';
 import { Database } from '../../../storage/Database.js';
 import { resolveMemoryScoringRuntime } from '../../../config/recallScoringMode.js';

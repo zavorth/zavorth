@@ -1,4 +1,4 @@
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type { RuntimeAccessManifestService } from '../../../../runtime/access/RuntimeAccessManifestService.js';
 import type { RuntimeBootstrapService } from '../../../../runtime/access/RuntimeBootstrapService.js';
 import type { RuntimeInstallJourneyService } from '../../../../runtime/access/RuntimeInstallJourneyService.js';

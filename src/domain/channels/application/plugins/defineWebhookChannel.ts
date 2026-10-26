@@ -1,5 +1,5 @@
-import { WebhookGateway, type WebhookGatewayOptions, type WebhookGatewayMode } from '../../../../gateways/WebhookGateway.js';
-import type { ChannelAdapterStatus } from '../../../../contracts/ChannelMeshContract.js';
+import { WebhookGateway, type WebhookGatewayOptions, type WebhookGatewayMode } from '../../../../infrastructure/gateway/src/gateways/WebhookGateway';
+import type { ChannelAdapterStatus } from '../../../../contracts/channel/ChannelMeshContract.js';
 import { defineChannelPlugin } from './defineChannelPlugin.js';
 import type { ChannelPlugin } from './ChannelPluginContract.js';
 

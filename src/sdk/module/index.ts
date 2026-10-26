@@ -8,8 +8,8 @@ import type {
   ZavorthPluginPermissionScope,
   ZavorthPluginReceipt,
   ZavorthPluginSourceKind,
-} from '../../contracts/PluginManifestContract.js';
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../contracts/PluginManifestContract.js';
+} from '../../contracts/core/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../contracts/core/PluginManifestContract.js';
 
 export type ZavorthModuleHandlerInput<TInput extends Record<string, unknown> = Record<string, unknown>> = {
   pluginId: string;

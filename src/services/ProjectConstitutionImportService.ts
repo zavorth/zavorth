@@ -11,7 +11,7 @@ PROJECT_CONSTITUTION_IMPORT_CONTRACT_VERSION,
   type ProjectConstitutionImportSource,
   type ProjectConstitutionImportStatus,
   type ProjectConstitutionImportedSourceSummary,
-} from '../contracts/ProjectConstitutionImportContract.js';
+} from '../contracts/core/ProjectConstitutionImportContract.js';
 
 const SOURCE_FILENAMES = ['AGENTS.md', 'CLAUDE.md'] as const;
 const MAX_SOURCE_BYTES = 128_000;

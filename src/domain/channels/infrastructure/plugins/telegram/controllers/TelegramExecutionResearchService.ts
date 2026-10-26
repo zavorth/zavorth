@@ -1,4 +1,4 @@
-import { Task } from '../../../../../../contracts/TaskContract.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { DeepSearchService } from '../../../../../../services/DeepSearchService.js';
 import { TaskResponseEnvelopeService } from '../../../../../../services/TaskResponseEnvelopeService.js';

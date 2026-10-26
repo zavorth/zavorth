@@ -3,7 +3,7 @@ import type {
   PlatformKey,
   PlatformReadiness,
   PlatformTransport,
-} from '../../contracts/PlatformContract.js';
+} from '../../contracts/core/PlatformContract.js';
 
 export type CapabilityDescriptor = {
   platform: PlatformKey;

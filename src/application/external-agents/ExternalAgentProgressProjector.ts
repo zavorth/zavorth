@@ -28,7 +28,7 @@ import type {
   ExternalAgentInvocationStatus,
   ExternalAgentLivenessRecord,
 } from '../../domain/external-agents/ExternalAgentInvocationState.js';
-import type { ZavorthExternalAgentGatewayReceipt } from '../../contracts/ZavorthExternalAgentGatewayContract.js';
+import type { ZavorthExternalAgentGatewayReceipt } from '../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 
 export type ExternalAgentSessionEventType =
   | 'invocation:queued'

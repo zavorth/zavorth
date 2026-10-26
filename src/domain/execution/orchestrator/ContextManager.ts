@@ -1,5 +1,5 @@
 import { TaskManager } from './TaskManager.js';
-import { Task } from '../../../contracts/TaskContract.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
 
 export class ContextManager {
   private taskManager: TaskManager;

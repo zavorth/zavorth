@@ -5,7 +5,7 @@ import {
   type ZavorthChannelProofResults,
   type ZavorthLiveProof,
 } from '../../../../contracts/native/ZavorthNativeAutonomySpineContract.js';
-import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../../../../contracts/ChannelMeshContract.js';
+import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../../../../contracts/channel/ChannelMeshContract.js';
 
 type ChannelLiveCertificationDeps = {
   now?: () => Date;

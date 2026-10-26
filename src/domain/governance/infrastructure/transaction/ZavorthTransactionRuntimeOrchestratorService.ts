@@ -10,10 +10,10 @@ import {
   type ZavorthTransactionRuntimeRunResult,
   type ZavorthTransactionRuntimeStageReceipt,
   type ZavorthTransactionRuntimeStatus,
-} from '../../../../contracts/ZavorthTransactionRuntimeContract.js';
-import type { ZavorthTransactionApprovalLedgerEntry } from '../../../../contracts/ZavorthTransactionApprovalContract.js';
-import type { ZavorthTransactionConnectorMode } from '../../../../contracts/ZavorthTransactionConnectorContract.js';
-import type { ZavorthTransactionCredentialValidationResult } from '../../../../contracts/ZavorthTransactionCredentialContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionRuntimeContract.js';
+import type { ZavorthTransactionApprovalLedgerEntry } from '../../../../contracts/transaction/ZavorthTransactionApprovalContract.js';
+import type { ZavorthTransactionConnectorMode } from '../../../../contracts/transaction/ZavorthTransactionConnectorContract.js';
+import type { ZavorthTransactionCredentialValidationResult } from '../../../../contracts/transaction/ZavorthTransactionCredentialContract.js';
 
 import { ZavorthTransactionConnectorRegistryService } from './ZavorthTransactionConnectorRegistryService.js';
 import { ZavorthTransactionCredentialRefService } from '../../application/services/ZavorthTransactionCredentialRefService.js';

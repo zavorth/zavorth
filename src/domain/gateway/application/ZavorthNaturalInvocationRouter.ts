@@ -16,7 +16,7 @@ import {
   type ZavorthNaturalInvocationPlan,
   type ZavorthNaturalInvocationStatus,
   type ZavorthNaturalInvocationSurfaceCommand,
-} from '../contracts/ZavorthNaturalInvocationContract.js';
+} from '../contracts/runtime/ZavorthNaturalInvocationContract.js';
 
 import type {
   ZavorthSubagentAutoInvocationDecision,

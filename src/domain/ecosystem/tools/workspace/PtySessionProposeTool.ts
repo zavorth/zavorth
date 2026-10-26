@@ -5,7 +5,7 @@ import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver
 import { PtySessionApprovalService } from '../../../../../src/domain/surface/infrastructure/terminal/PtySessionApprovalService.js';
 import { PtyInputPolicyService } from '../../../../../src/domain/surface/infrastructure/terminal/PtyInputPolicyService.js';
 import { HostPowerModeService } from '../../../../services/HostPowerModeService.js';
-import { SecurityAuditLogger } from '../../../../domain/domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { PtySessionService } from '../../../../../src/domain/surface/infrastructure/terminal/PtySessionService.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { logger } from '../../../../logger.js';

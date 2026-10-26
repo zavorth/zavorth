@@ -19,7 +19,7 @@ import type {
 import type {
   ZavorthUniversalSkillCandidate,
   ZavorthUniversalSkillSourceKind,
-} from '../contracts/ZavorthUniversalSkillIntakeContract.js';
+} from '../contracts/skill/ZavorthUniversalSkillIntakeContract.js';
 import {
   decideSecurityPolicy,
   type SecurityPolicyBrokerDecision,

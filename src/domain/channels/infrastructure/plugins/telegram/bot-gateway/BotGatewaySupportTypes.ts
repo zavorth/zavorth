@@ -1,5 +1,5 @@
 import type { Bot, Context } from 'grammy';
-import type { CapabilityDefinition } from '../../../../../../contracts/CapabilityContract.js';
+import type { CapabilityDefinition } from '../../../../../../contracts/capability/CapabilityContract.js';
 import type { SurfaceCommandBoundary } from '../../../../../../api/internal/InternalSurfaceApiCompat.js';
 import type { TelegramGatewayHandlerRegistrar } from '../TelegramGatewayHandlerRegistrar.js';
 import type { TelegramChannelContractService } from '../TelegramChannelContractService.js';

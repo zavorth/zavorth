@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import { logger } from '../../../../../logger.js';
 import type { UniversalMailboxAdapter } from './UniversalMailboxContract.js';
 import type { UniversalCalendarAdapter } from './UniversalCalendarContract.js';
-import type { GatewayChannelAdapter } from '../../../../../gateways/GatewayChannelAdapter.js';
+import type { GatewayChannelAdapter } from '../../../../../domain/channels/infrastructure/gateway/GatewayChannelAdapter';
 
 export type PhysicalAdapterType = 'email' | 'calendar' | 'whatsapp';
 
@@ -240,7 +240,7 @@ export class PhysicalAdapterRegistry {
       return { mailbox: null, calendar, channel: null, watcherStop: null };
     }
     const { BaileysWhatsAppChannelAdapter } = await import('../../../../../domain/channels/infrastructure/plugins/whatsapp/BaileysWhatsAppChannelAdapter.js');
-    const { GatewayEventBus } = await import('../../../../../gateways/events/GatewayEventBus.js');
+    const { GatewayEventBus } = await import('../../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus');
     const { ChannelPolicyManager } = await import('../../../../../domain/channels/application/policies/ChannelPolicyManager');
     const bus = new GatewayEventBus();
     const policy = new ChannelPolicyManager();

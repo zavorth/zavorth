@@ -15,7 +15,10 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Loader2, Link2 } from 'lucide-react';
-import { SiCanva, SiGoogleslides } from '@icons-pack/react-simple-icons';
+// No Canva glyph: simple-icons dropped the mark on a trademark request (the
+// same road it walked with Slack) - Canva falls to the fallback glyph below,
+// exactly like every brand without a shippable mark.
+import { SiGoogleslides } from '@icons-pack/react-simple-icons';
 import type { ComponentType, SVGProps } from 'react';
 
 export interface ConnectionCardStrings {
@@ -47,7 +50,8 @@ export interface ConnectionCardProps {
 
 const BRAND_GLYPHS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   googleslides: SiGoogleslides,
-  canva: SiCanva,
+  // canva deliberately has no entry: its mark is not shippable (see the
+  // import note) and the fallback glyph below owns it.
 };
 
 const DEFAULT_STRINGS: ConnectionCardStrings = {

@@ -7,15 +7,15 @@ import {
   type CapabilitySetupExplanationCard,
   type CapabilitySetupSecureRequest,
   type CapabilitySetupTask,
-} from '../contracts/CapabilitySetupConversationContract.js';
+} from '../contracts/capability/CapabilitySetupConversationContract.js';
 import type {
   CapabilityActivationFlowSnapshot,
   CapabilityActivationFlowStatus,
-} from '../contracts/CapabilityActivationFlowContract.js';
+} from '../contracts/capability/CapabilityActivationFlowContract.js';
 import type {
   CapabilityPackReadinessCheck,
   CapabilityPackReadinessCheckKind,
-} from '../contracts/CapabilityPackReadinessContract.js';
+} from '../contracts/capability/CapabilityPackReadinessContract.js';
 import {
   ZavorthCapabilityActivationFlowService,
   type ZavorthCapabilityActivationFlowRuntime,

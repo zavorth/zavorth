@@ -1,7 +1,7 @@
 import { Context } from 'grammy';
 import { TypingHeartbeat } from '../../../../../../domain/channels/application/presence/TypingHeartbeat.js';
 import { ParsedCommand } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
-import { Task } from '@zavorth/contracts/TaskContract.js';
+import { Task } from '@zavorth/contracts/core/TaskContract.js';
 import { RouteIntent } from '../../../../../../domain/execution/orchestrator/IntentRouter.js';
 import { RiskClassification } from '../../../../../../domain/execution/orchestrator/RiskClassifier.js';
 import {

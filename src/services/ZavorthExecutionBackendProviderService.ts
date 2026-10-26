@@ -5,7 +5,7 @@ import {
   type ZavorthExecutionBackendProviderSnapshot,
   type ZavorthLiveProof,
 } from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
-import type { ZavorthTerminalBackendSnapshot } from '../contracts/ZavorthTerminalBackendsContract.js';
+import type { ZavorthTerminalBackendSnapshot } from '../contracts/runtime/ZavorthTerminalBackendsContract.js';
 import { redactSensitiveText } from './ZavorthNativeAutonomyShared.js';
 
 type ExecutionBackendProviderDeps = {

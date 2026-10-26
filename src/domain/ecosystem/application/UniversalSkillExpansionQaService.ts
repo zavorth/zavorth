@@ -9,13 +9,13 @@ import {
   type ZavorthUniversalSkillExpansionQaSeverity,
   type ZavorthUniversalSkillExpansionQaSnapshot,
   type ZavorthUniversalSkillExpansionQaStatus,
-} from '../contracts/ZavorthUniversalSkillExpansionQaContract.js';
+} from '../contracts/skill/ZavorthUniversalSkillExpansionQaContract.js';
 import {
   UniversalSkillExpansionService,
   type UniversalSkillExpansionInput,
 } from './UniversalSkillExpansionService.js';
 
-import type { ZavorthUniversalSkillExpansionSnapshot } from '../contracts/ZavorthUniversalSkillExpansionContract.js';
+import type { ZavorthUniversalSkillExpansionSnapshot } from '../contracts/skill/ZavorthUniversalSkillExpansionContract.js';
 
 type Runtime = {
   now?: () => Date;

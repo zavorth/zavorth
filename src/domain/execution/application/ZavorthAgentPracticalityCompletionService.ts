@@ -5,7 +5,7 @@ import {
   type ZavorthAgentPracticalityStatus,
   type ZavorthAgentPracticalitySurface,
   type ZavorthAgentPracticalitySurfaceProjection,
-} from '../contracts/ZavorthAgentPracticalityCompletionContract.js';
+} from '../contracts/runtime/ZavorthAgentPracticalityCompletionContract.js';
 import type { SurfaceResponse } from '../domain/surface/application/surface-response/index.js';
 import { ZavorthAgentSurfaceUxService } from './ZavorthAgentSurfaceUxService.js';
 import { ZavorthSubagentRuntimeService } from '../domain/execution/agents/ZavorthSubagentRuntimeService.js';

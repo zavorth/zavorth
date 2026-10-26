@@ -2,8 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { asBoundaryRecord } from '../../gateway/ChannelBoundaryPayload.js';
 import { config } from '../../../../../config/index.js';
-import type { GatewayChannelAdapter } from '../../../../../gateways/GatewayChannelAdapter.js';
-import type { GatewayEventBus } from '../../../../../gateways/events/GatewayEventBus.js';
+import type { GatewayChannelAdapter } from '../../gateway/GatewayChannelAdapter';
+import type { GatewayEventBus } from '../../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import {
   buildInboundChannelEvent,
   buildOutboundChannelEnvelope,

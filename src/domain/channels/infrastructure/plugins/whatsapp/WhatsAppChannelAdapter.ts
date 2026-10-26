@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../../../config/index.js';
-import type { GatewayChannelAdapter } from '../../../../../gateways/GatewayChannelAdapter.js';
-import type { GatewayEventBus } from '../../../../../gateways/events/GatewayEventBus.js';
+import type { GatewayChannelAdapter } from '../../gateway/GatewayChannelAdapter';
+import type { GatewayEventBus } from '../../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import {
   buildInboundChannelEvent,
   buildOutboundChannelEnvelope,
@@ -14,7 +14,7 @@ import { ChannelPolicyManager } from '../../../application/policies/ChannelPolic
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { whatsappSetupGuidance } from './whatsappSetupGuidance.js';
 
-import { SecurityAuditLogger } from '../../../../../domain/domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../../storage/LogRepository.js';
 import { logger } from '../../../../../logger.js';
 

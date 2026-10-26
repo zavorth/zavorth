@@ -1,9 +1,9 @@
 import type {
   ZavorthFirstRunProductJourneyContract,
   ZavorthGuidedMissionTemplate,
-} from '../../../../contracts/ZavorthFirstRunProductJourneyContract.js';
-import type { ZavorthProductModeContract } from '../../../../contracts/ZavorthProductModeContract.js';
-import type { ZavorthSandboxReadinessContract } from '../../../../contracts/ZavorthSandboxReadinessContract.js';
+} from '../../../../contracts/release/ZavorthFirstRunProductJourneyContract.js';
+import type { ZavorthProductModeContract } from '../../../../contracts/release/ZavorthProductModeContract.js';
+import type { ZavorthSandboxReadinessContract } from '../../../../contracts/sandbox/ZavorthSandboxReadinessContract.js';
 import type { ZavorthConversationalSetupLanguage } from './ZavorthConversationalSetupContract.js';
 import type { ZavorthExperienceProfileId } from './ZavorthExperienceProfileContract.js';
 

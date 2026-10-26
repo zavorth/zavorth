@@ -2,7 +2,7 @@ import path from 'node:path';
 import { logger } from '../logger.js';
 import type {
 ShellSafetyReceipt,
-} from '../contracts/SourceMemoryDocumentTerminalPackContract.js';
+} from '../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 
 type Runtime = {
   now?: () => Date;

@@ -14,7 +14,7 @@ import type {
   IntegrationRequirement,
   IntegrationResolution,
   IntegrationSecretsState,
-} from '../contracts/IntegrationHubContract.js';
+} from '../contracts/core/IntegrationHubContract.js';
 
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import { logger } from '../logger.js';

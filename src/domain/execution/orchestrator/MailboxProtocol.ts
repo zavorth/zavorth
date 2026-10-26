@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { Task } from '../../../contracts/TaskContract.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
 import { logger } from '../../../logger.js';
 export type MailboxAgent = 'ZAVORTH_BRIDGE' | 'CODEX';
 

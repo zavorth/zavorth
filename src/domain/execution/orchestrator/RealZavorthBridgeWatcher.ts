@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { Task } from '../../../contracts/TaskContract.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
 import { LogRepository } from '../../../storage/LogRepository.js';
 import { config } from '../../../config/index.js';
 import { AgentBridgeManager, PendingZavorthBridgeSession } from './AgentBridgeManager.js';

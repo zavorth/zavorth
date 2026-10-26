@@ -18,7 +18,7 @@ import {
   type AcpGenericChannelAdapterStatus,
   type AcpGenericChannelEnvelope,
   type AcpGenericChannelFrameKind,
-} from '../contracts/AcpGenericChannelAdapterContract.js';
+} from '../contracts/core/AcpGenericChannelAdapterContract.js';
 
 import type {
   RuntimeAdapterApprovalEnvelope,

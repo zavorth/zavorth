@@ -8,7 +8,7 @@ import { RuntimeProfileService } from '../scheduler/RuntimeProfileService.js';
 import { SchedulerService } from '../../application/services/SchedulerService.js';
 import type { SchedulerTaskRuntimeDescriptor } from '../../application/services/SchedulerService.js';
 import { ZavorthScheduledTaskOperationalGuardService } from '../../application/services/action/ZavorthScheduledTaskOperationalGuardService.js';
-import type { ZavorthScheduledTaskOperationalGuardSnapshot } from '../../../../contracts/ZavorthScheduledTaskOperationalGuardContract.js';
+import type { ZavorthScheduledTaskOperationalGuardSnapshot } from '../../../../contracts/scheduler/ZavorthScheduledTaskOperationalGuardContract.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { logger } from '../../../../logger.js';
 

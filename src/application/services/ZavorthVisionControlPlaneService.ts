@@ -12,7 +12,7 @@ import {
   type ZavorthVisionReceipt,
   type ZavorthVisionSensitivity,
   type ZavorthVisionTargetKind,
-} from '../contracts/ZavorthVisionControlPlaneContract.js';
+} from '../contracts/external/ZavorthVisionControlPlaneContract.js';
 import {
   createSurfaceResponse,
   type SurfaceReceiptStatus,

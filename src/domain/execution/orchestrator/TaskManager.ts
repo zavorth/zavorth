@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
-import { ApprovalStatus, Task, TaskStatus } from '../../../contracts/TaskContract.js';
-import { TelegramResponse } from '../../../contracts/TelegramResponse.js';
+import { ApprovalStatus, Task, TaskStatus } from '../../../contracts/core/TaskContract.js';
+import { TelegramResponse } from '../../../contracts/core/TelegramResponse.js';
 import { TaskRepository } from '../../../storage/TaskRepository.js';
 import { LogRepository } from '../../../storage/LogRepository.js';
 import { StateMachine } from './StateMachine.js';

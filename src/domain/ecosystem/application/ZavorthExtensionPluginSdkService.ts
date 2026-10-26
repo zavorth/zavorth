@@ -19,7 +19,7 @@ import {
   type ZavorthExtensionPluginSdkInput,
   type ZavorthExtensionPluginSdkSnapshot,
   type ZavorthExtensionPluginSdkStatus,
-} from '../contracts/ZavorthExtensionPluginSdkContract.js';
+} from '../contracts/external/ZavorthExtensionPluginSdkContract.js';
 
 import { PluginStateService } from './PluginStateService.js';
 import { logger } from '../logger.js';

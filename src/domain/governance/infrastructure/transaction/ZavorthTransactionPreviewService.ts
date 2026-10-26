@@ -2,13 +2,13 @@ import { createHash } from 'node:crypto';
 import {
   ZAVORTH_TRANSACTION_CRITICAL_VALUE_MOVEMENT_ACTIONS,
   ZAVORTH_TRANSACTION_REAL_MONEY_ACTIONS,
-} from '../../../../contracts/ZavorthTransactionPlaneContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionPlaneContract.js';
 
 import type {
   ZavorthTransactionActionKind,
-} from '../../../../contracts/ZavorthTransactionPlaneContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionPlaneContract.js';
 
-import type { ZavorthTransactionIntent } from '../../../../contracts/ZavorthTransactionIntentContract.js';
+import type { ZavorthTransactionIntent } from '../../../../contracts/transaction/ZavorthTransactionIntentContract.js';
 import { ZavorthTransactionIntentService } from './ZavorthTransactionIntentService.js';
 import {
   buildZavorthTransactionPreviewContractSnapshot,
@@ -25,7 +25,7 @@ import {
   type ZavorthTransactionPreviewReceipt,
   type ZavorthTransactionPreviewStatus,
   type ZavorthTransactionPreviewValidation,
-} from '../../../../contracts/ZavorthTransactionPreviewContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionPreviewContract.js';
 
 export class ZavorthTransactionPreviewService {
   public constructor(private readonly intentService = new ZavorthTransactionIntentService()) {}

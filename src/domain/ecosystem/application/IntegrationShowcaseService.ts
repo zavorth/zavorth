@@ -15,7 +15,7 @@ INTEGRATION_CAPABILITY_MATRIX,
   type IntegrationShowcaseCheckStatus,
   type IntegrationShowcaseSmokeResult,
   type IntegrationShowcaseSnapshot,
-} from '../contracts/IntegrationShowcaseContract.js';
+} from '../contracts/core/IntegrationShowcaseContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

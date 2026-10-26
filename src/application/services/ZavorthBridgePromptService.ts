@@ -9,7 +9,7 @@ import {
   type ZavorthBridgeArtifact,
 } from './zavorth-bridge-prompt/ZavorthBridgePromptArtifactSupport.js';
 import { ZavorthBridgePromptSurfaceSupport } from './zavorth-bridge-prompt/ZavorthBridgePromptSurfaceSupport.js';
-import { Task } from '../contracts/TaskContract.js';
+import { Task } from '../contracts/core/TaskContract.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { config } from '../config/index.js';
 import {

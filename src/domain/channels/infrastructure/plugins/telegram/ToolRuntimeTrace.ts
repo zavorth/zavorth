@@ -1,6 +1,6 @@
 import { logger } from '../../../../../logger.js';
 import { randomUUID } from 'crypto';
-import type { Task } from '../../../../../contracts/TaskContract.js';
+import type { Task } from '../../../../../contracts/core/TaskContract.js';
 import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
 
 export function createEchoTraceId(prefix = 'voice'): string {

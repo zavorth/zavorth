@@ -4,7 +4,7 @@
  * WhatsApp media id + Slack private URLs resolved with bot tokens (never logged).
  */
 
-import type { MessageAttachment } from '../../../contracts/IMessageBroker.js';
+import type { MessageAttachment } from '../../../contracts/core/IMessageBroker.js';
 import { AudioTranscriptionService } from '../AudioTranscriptionService.js';
 import { getVoiceDictationIngress } from './VoiceDictationIngress.js';
 import { getVoicePreferenceService } from './VoicePreferenceService.js';

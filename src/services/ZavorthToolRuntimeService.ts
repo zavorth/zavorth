@@ -7,12 +7,12 @@ import {
 } from './ZavorthWatchModeControlPlaneService.js';
 import { logger } from '../logger.js';
 
-import { buildCanonicalRunContext } from '../contracts/ExecutionLifecycleContract.js';
+import { buildCanonicalRunContext } from '../contracts/runtime/ExecutionLifecycleContract.js';
 import path from 'path';
 import {
   createBoundaryCorrelation,
   type ZavorthBoundaryCorrelation,
-} from '../contracts/InternalBoundaryContract.js';
+} from '../contracts/core/InternalBoundaryContract.js';
 
 import { DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../config/sections/providerConfig.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';

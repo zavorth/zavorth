@@ -1,5 +1,5 @@
 import type { ZavorthBridgePreferenceStore } from '../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type { AIGatewayProxyService } from '../../../../services/AIGatewayProxyService.js';
 import type { ZavorthGatewayLauncherService } from '../../../../services/ZavorthGatewayLauncherService.js';
 import type { ZavorthGatewayService } from '../../../../services/ZavorthGatewayService.js';

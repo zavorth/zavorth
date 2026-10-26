@@ -12,7 +12,7 @@ import {
   type ZavorthTrajectoryExportRecord,
   type ZavorthTrajectoryExportSnapshot,
   type ZavorthTrajectoryExportStatus,
-} from '../contracts/ZavorthTrajectoryExportContract.js';
+} from '../contracts/runtime/ZavorthTrajectoryExportContract.js';
 
 import { logger } from '../logger.js';
 

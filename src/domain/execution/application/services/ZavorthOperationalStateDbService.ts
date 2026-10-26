@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
 import { collapseWhitespaceUnicode } from '../../../../i18n/caseInsensitiveReplace.js';
 
-import type { TaskPlaneItem, TaskPlaneStatus } from '../../../../contracts/TaskPlaneContract.js';
+import type { TaskPlaneItem, TaskPlaneStatus } from '../../../../contracts/core/TaskPlaneContract.js';
 import type { GoalPlaneItem, GoalPlaneStatus } from './GoalPlaneService.js';
 type TaskBoard = import('../../../../services/TaskBoardPlaneService.js').TaskBoard;
 type TaskBoardLane = import('../../../../services/TaskBoardPlaneService.js').TaskBoardLane;

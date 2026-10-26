@@ -9,13 +9,13 @@ import {
   type ZavorthUxRolloutEvidenceCanaryStatus,
   type ZavorthUxRolloutEvidenceInput,
   type ZavorthUxRolloutReceipt,
-} from '../../../../contracts/ZavorthUxRolloutEvidenceCanaryContract.js';
+} from '../../../../contracts/release/ZavorthUxRolloutEvidenceCanaryContract.js';
 import { redactSecretText } from '../../../../domain/security/SecretRedactionService.js';
-import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import type {
   ZavorthOperationalRolloutEvalSnapshot,
   ZavorthOperationalRolloutScenarioEval,
-} from '../../../../contracts/ZavorthOperationalRolloutEvalContract.js';
+} from '../../../../contracts/release/ZavorthOperationalRolloutEvalContract.js';
 import { ZavorthOperationalRolloutEvalService } from '../../../../services/ZavorthOperationalRolloutEvalService.js';
 
 type Runtime = {

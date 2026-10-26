@@ -11,11 +11,11 @@ import {
   type ZavorthExternalRuntimeExternalRuntimeDescriptor,
   type ZavorthExternalRuntimeNormalizationError,
   type ZavorthExternalRuntimeNormalizationReceipt,
-} from '../contracts/ZavorthExternalContractLayerContract.js';
+} from '../contracts/external/ZavorthExternalContractLayerContract.js';
 import type {
   ZavorthExternalCapabilityInventoryProbeRuntimeId,
   ZavorthExternalCapabilityInventoryStatus,
-} from '../contracts/ZavorthExternalCapabilityInventoryContract.js';
+} from '../contracts/external/ZavorthExternalCapabilityInventoryContract.js';
 
 type Runtime = {
   now?: () => Date;

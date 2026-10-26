@@ -11,7 +11,7 @@ import {
   type ZavorthTrajectoryCaptureTurn,
   type ZavorthTrajectoryExportFormat,
   type ZavorthTrajectoryToolStat,
-} from '@zavorth/contracts/ZavorthTrajectoryExportContract.js';
+} from '@zavorth/contracts/runtime/ZavorthTrajectoryExportContract.js';
 
 type Runtime = {
   projectRoot?: string;

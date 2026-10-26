@@ -16,7 +16,7 @@ import {
   type TenantTeamOpsProjectReport,
   type TenantTeamOpsSnapshot,
   type TenantTeamOpsSource,
-} from '../contracts/TenantTeamOpsContract.js';
+} from '../contracts/core/TenantTeamOpsContract.js';
 
 import { logger } from '../logger.js';
 import {

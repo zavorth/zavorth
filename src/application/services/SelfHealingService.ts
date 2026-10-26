@@ -1,5 +1,5 @@
 import { logger } from '../logger.js';
-import { ExecutionRequest, ExecutionResult } from '../contracts/ExecutionContract.js';
+import { ExecutionRequest, ExecutionResult } from '../contracts/runtime/ExecutionContract.js';
 import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { GeminiProvider } from '../domain/providers/infrastructure/adapters/GeminiProvider.ts';
 import { DangerousCommandBlocker } from '../domain/security/DangerousCommandBlocker.js';

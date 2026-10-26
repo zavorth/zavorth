@@ -12,12 +12,12 @@ import {
   type ZavorthContextRecoveryReceipt,
   type ZavorthContextRecoverySnapshot,
   type ZavorthContextRecoveryStatus,
-} from '../contracts/ZavorthContextRecoveryAssimilationContract.js';
+} from '../contracts/runtime/ZavorthContextRecoveryAssimilationContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
   ZavorthReasoningActionPatternInput,
   ZavorthReasoningActionPatternSnapshot,
-} from '../contracts/ZavorthReasoningActionPatternContract.js';
+} from '../contracts/runtime/ZavorthReasoningActionPatternContract.js';
 import { ZavorthReasoningActionPatternService } from './ZavorthReasoningActionPatternService.js';
 import { redactSecrets } from './secret-redaction.js';
 

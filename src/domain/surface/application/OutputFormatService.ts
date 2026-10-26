@@ -5,7 +5,7 @@ import { logger } from '../logger.js';
 import type {
 ZavorthOutputContext,
   ZavorthOutputFormatRule,
-} from '../contracts/OutputFormatContract.js';
+} from '../contracts/core/OutputFormatContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

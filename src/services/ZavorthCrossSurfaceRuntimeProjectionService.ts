@@ -12,13 +12,13 @@ import {
   type ZavorthCrossSurfaceRuntimeProjectionInput,
   type ZavorthCrossSurfaceRuntimeProjectionSnapshot,
   type ZavorthDashboardRuntimeProjection,
-} from '../contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+} from '../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import type {
   ZavorthToolOrchestrationVerificationSnapshot,
   ZavorthToolOrchestrationVerificationStatus,
   ZavorthToolRoute,
   ZavorthToolRouteKind,
-} from '../contracts/ZavorthToolOrchestrationVerificationContract.js';
+} from '../contracts/runtime/ZavorthToolOrchestrationVerificationContract.js';
 import { ZavorthToolOrchestrationVerificationService } from './ZavorthToolOrchestrationVerificationService.js';
 import { isInteractiveWidgetSurface } from '../domain/surface/application/surface-affordance/SurfaceCapabilityPredicates.js';
 import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';

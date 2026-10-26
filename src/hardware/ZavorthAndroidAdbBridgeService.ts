@@ -22,9 +22,9 @@ import {
   type ZavorthAndroidAdbStatus,
   type ZavorthAndroidDeviceInfo,
   type ZavorthAndroidDeviceState,
-} from '../contracts/ZavorthAndroidAdbBridgeContract.js';
+} from '../contracts/external/ZavorthAndroidAdbBridgeContract.js';
 
-import type { ZavorthVisionPolicyDecision } from '../contracts/ZavorthVisionControlPlaneContract.js';
+import type { ZavorthVisionPolicyDecision } from '../contracts/external/ZavorthVisionControlPlaneContract.js';
 import { ZavorthVisionControlPlaneService } from '@zavorth/services/ZavorthVisionControlPlaneService.js';
 import {
   decideAndroidRiskPolicy,

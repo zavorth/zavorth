@@ -4,7 +4,7 @@ import { logger } from '../logger.js';
 import type {
 ProxyRoutingPolicyReceipt,
   SearchFetchReceipt,
-} from '../contracts/SourceMemoryDocumentTerminalPackContract.js';
+} from '../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
 type Runtime = {

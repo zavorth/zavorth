@@ -3,7 +3,7 @@ import path from 'node:path';
 import type {
   ZavorthPatchRiskLedgerSnapshot,
   ZavorthPatchRiskReceipt,
-} from '../contracts/ZavorthQaSecurityReleaseCertificationContract.js';
+} from '../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
 
 type Runtime = {
   now?: () => Date;

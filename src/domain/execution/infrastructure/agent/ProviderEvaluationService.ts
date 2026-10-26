@@ -2,7 +2,7 @@ import type {
   AccessRouteCatalogEntry,
   ModelPickerContract,
   ModelPickerReadiness,
-} from '../../../../contracts/ModelPickerContract.js';
+} from '../../../../contracts/provider/ModelPickerContract.js';
 import {
   queryUniversalAgentRuns,
   type UniversalAgentRunObservatoryReceipt,

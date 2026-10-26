@@ -1,4 +1,4 @@
-import type { CapabilityHubCompletionSnapshot } from '../contracts/CapabilityHubCompletionContract.js';
+import type { CapabilityHubCompletionSnapshot } from '../contracts/capability/CapabilityHubCompletionContract.js';
 import {
   ZavorthCapabilityHubCompletionService,
   type ZavorthCapabilityHubCompletionRuntime,

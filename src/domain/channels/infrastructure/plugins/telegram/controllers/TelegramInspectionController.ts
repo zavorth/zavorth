@@ -1,11 +1,11 @@
 import { Context } from 'grammy';
 
-import { PermissionRequest } from '@zavorth/contracts/PermissionRequest.js';
+import { PermissionRequest } from '@zavorth/contracts/core/PermissionRequest.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { FileInspectionService } from '@zavorth/services/FileInspectionService.js';
 import { LogRepository } from '@zavorth/storage/LogRepository.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
-import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { InlineKeyboard } from 'grammy';
 import { TelegramInspectionPermissionService } from './TelegramInspectionPermissionService.js';
 import { safeParseInt } from '../../../../../../ai-gateway/shared/utils/safeParseInt.js';

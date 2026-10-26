@@ -9,7 +9,7 @@ import {
 
 import type {
   ZavorthWorkspaceIdentityProfileSnapshot,
-} from '../../../../../contracts/FirstRunWorkspaceBootstrapContract.js';
+} from '../../../../../contracts/core/FirstRunWorkspaceBootstrapContract.js';
 import type {
   CanonicalIdentityFile,
   CanonicalWarmContextInput,

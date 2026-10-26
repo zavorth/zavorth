@@ -1,5 +1,5 @@
-import { ExecutionResult } from '../../../contracts/ExecutionContract.js';
-import { Task } from '../../../contracts/TaskContract.js';
+import { ExecutionResult } from '../../../contracts/runtime/ExecutionContract.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
 import { CodexCliAdapter } from './CodexCliAdapter.js';
 
 export class CodexAdapter {

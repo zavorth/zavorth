@@ -1,4 +1,4 @@
-import type { ZavorthSelfHealingProjection } from '../../contracts/ZavorthSelfHealingUxContract.js';
+import type { ZavorthSelfHealingProjection } from '../../contracts/ui/ZavorthSelfHealingUxContract.js';
 import { renderCliScreen, type CliVisualPanel } from './ZavorthCliVisualSystem.js';
 import { paintCliTone } from './ZavorthCliVisualTheme.js';
 import { sanitizeHumanCliText } from './ZavorthCliText.js';

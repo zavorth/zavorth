@@ -1,4 +1,4 @@
-import type { RequirementGapKind } from '../contracts/EngineeringCoreContract.js';
+import type { RequirementGapKind } from '../contracts/core/EngineeringCoreContract.js';
 
 export type FailureClassification = {
   kind: RequirementGapKind | 'typescript_error' | 'test_failure' | 'unknown';

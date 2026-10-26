@@ -27,7 +27,7 @@ import type {
   MediaGenerationModality,
   MediaGenerationRequest,
   AdapterGenerationOutput,
-} from '../../contracts/MediaGenerationContract.js';
+} from '../../contracts/core/MediaGenerationContract.js';
 
 import { logger } from '../../logger.js';
 import { safeFetch } from '../../domain/security/SafeFetchService.js';

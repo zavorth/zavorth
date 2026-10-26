@@ -4,7 +4,7 @@ import type {
   ZavorthSkillPermissionProfile,
   ZavorthSkillPermissionProfileId,
   ZavorthSkillPermissionProfileSnapshot,
-} from '../contracts/ZavorthSkillEcosystemPackContract.js';
+} from '../contracts/skill/ZavorthSkillEcosystemPackContract.js';
 
 type Runtime = {
   now?: () => Date;

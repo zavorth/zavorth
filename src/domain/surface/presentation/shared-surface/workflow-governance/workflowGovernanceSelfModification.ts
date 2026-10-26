@@ -1,4 +1,4 @@
-import type { IMessageContext } from '../../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../../contracts/core/IMessageBroker.js';
 
 export function parseSelfModificationArgs(rawArgs: string):
   | { mode: 'preview'; filePath: string; instruction: string }

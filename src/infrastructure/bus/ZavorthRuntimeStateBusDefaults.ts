@@ -7,7 +7,7 @@ import type {
   ZavorthRuntimeStateDomain,
   ZavorthRuntimeStateDomainState,
   ZavorthRuntimeStateStatus,
-} from '../../contracts/ZavorthRuntimeStateBusContract.js';
+} from '../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 
 export const DEFAULT_CONNECTED_MODELS = ['zavorth:core', 'zavorth:governed'];
 

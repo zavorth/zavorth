@@ -1,4 +1,4 @@
-import { FILE_TRANSFER_CONTRACT_VERSION } from '../contracts/FileTransferContract.js';
+import { FILE_TRANSFER_CONTRACT_VERSION } from '../contracts/core/FileTransferContract.js';
 
 import type {
   FileTransferEndpoint,
@@ -6,7 +6,7 @@ import type {
   FileTransferRequest,
   FileTransferResult,
   FileTransferStatus,
-} from '../contracts/FileTransferContract.js';
+} from '../contracts/core/FileTransferContract.js';
 
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';

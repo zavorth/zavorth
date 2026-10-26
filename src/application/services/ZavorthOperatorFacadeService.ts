@@ -13,7 +13,7 @@ import {
 } from '../domain/execution/infrastructure/agent/index.js';
 import { OperationalMaturityService } from '../domain/platform-ecosystem/application/OperationalMaturityService.js';
 
-import type { OperationalMaturitySnapshot } from '../contracts/OperationalMaturityContract.js';
+import type { OperationalMaturitySnapshot } from '../contracts/core/OperationalMaturityContract.js';
 import type { NexusExecuteRequestDto } from './ZavorthControlEchoRouteSchemas.js';
 import { AgentMeshOrchestrationService } from './AgentMeshOrchestrationService.js';
 import { AgentMeshLedgerService } from './AgentMeshLedgerService.js';
@@ -23,7 +23,7 @@ import { ZavorthCapabilityPackReadinessDoctorService } from './ZavorthCapability
 import type {
   CapabilityPackItemReadiness,
   CapabilityPackReadinessSnapshot,
-} from '../contracts/CapabilityPackReadinessContract.js';
+} from '../contracts/capability/CapabilityPackReadinessContract.js';
 
 type AgentGatewayLike = {
   handle(input: NormalizedInboundMessage): Promise<UniversalAgentRunResult>;

@@ -3,7 +3,7 @@ import type {
   PermissionRequest,
   PermissionScope,
   PermissionStatus,
-} from '../../../../../../contracts/PermissionRequest.js';
+} from '../../../../../../contracts/core/PermissionRequest.js';
 
 export type TelegramPermissionPresentationPolicy = {
   shortPermissionId(permission: PermissionRequest): string;

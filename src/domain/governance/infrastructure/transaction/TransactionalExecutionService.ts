@@ -5,9 +5,9 @@ import type {
   AgentOsTransactionalCommitResult,
   AgentOsTransactionalPlan,
   AgentOsWorkspaceWrite,
-} from '../../../../contracts/AgentOsContract.js';
+} from '../../../../contracts/runtime/AgentOsContract.js';
 import type { IntelligenceExecutionProposal } from '../../../../contracts/native/IntelligenceFabricContract.js';
-import type { ZavorthMutationPlan } from '../../../../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan } from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import fs from 'fs';
 import path from 'path';
 import { WorkspaceResolver } from '../../../domain/security/WorkspaceResolver.js';

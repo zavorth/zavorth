@@ -1,6 +1,6 @@
-import type { ZavorthMutationPlaneService } from '../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import type { ZavorthMutationPlaneService } from '../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { redactSecretValue } from '../../../domain/security/SecretRedactionService.js';
-import type { ZavorthMutationPlan } from '../../../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type {
   ZavorthCliApprovalCard,
   ZavorthCliApprovalDiffSnapshot,

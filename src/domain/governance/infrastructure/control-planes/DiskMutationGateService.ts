@@ -15,7 +15,7 @@ import {
   type DiskMutationGateReceiptOperation,
   type DiskMutationGateRequestedOperation,
   type DiskMutationGateStatus,
-} from '../../../../contracts/DiskMutationGateContract.js';
+} from '../../../../contracts/core/DiskMutationGateContract.js';
 import { decideSecurityPolicy } from '../../../domain/security/SecurityPolicyBroker.js';
 import {
   OperatorContinuityKernel,

@@ -1,6 +1,6 @@
 import type {
   ChannelPatchRiskReceipt,
-} from '../../contracts/SourceChannelMeshExpansionContract.js';
+} from '../../contracts/channel/SourceChannelMeshExpansionContract.js';
 
 export type WhatsAppChannelPackOptions = {
   sourcePatchPresent?: boolean;

@@ -1,5 +1,5 @@
 import type { IntelligenceCapabilityManifest, IntelligenceFabricSnapshot } from '../contracts/native/IntelligenceFabricContract.js';
-import type { CapabilityBuilderProposal, CapabilityBuilderScaffold } from '../contracts/PracticalAgencyContract.js';
+import type { CapabilityBuilderProposal, CapabilityBuilderScaffold } from '../contracts/runtime/PracticalAgencyContract.js';
 
 export class ZavorthCapabilityBuilderService {
   public buildProposal(input: { fabric: IntelligenceFabricSnapshot; requestedCapability?: string | null }): CapabilityBuilderProposal {

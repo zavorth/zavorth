@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
-import type { ZavorthPluginManifest } from '../contracts/PluginManifestContract.js';
+import type { ZavorthPluginManifest } from '../contracts/core/PluginManifestContract.js';
 import type {
   ZavorthPluginDiscoverySnapshot,
   ZavorthPluginLoadSnapshot,

@@ -15,7 +15,7 @@ import type {
   NodeMeshState,
   NodeMeshStatus,
   NodeMeshTransport,
-} from '../contracts/NodeMeshContract.js';
+} from '../contracts/core/NodeMeshContract.js';
 
 import { NodeCapabilityService } from './NodeCapabilityService.js';
 import { logger } from '../logger.js';

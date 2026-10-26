@@ -10,7 +10,7 @@ import {
   type MnemosDreamReviewActionResult,
   type MnemosDreamCycleScheduleDecision,
   type MnemosDreamCycleScheduleInput,
-} from '../../../../contracts/MnemosDreamCycleContract.js';
+} from '../../../../contracts/memory/MnemosDreamCycleContract.js';
 import { containsRawSecret, redactSensitiveText, stableId } from '../../../../services/ZavorthNativeAutonomyShared.js';
 
 import {

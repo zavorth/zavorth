@@ -4,7 +4,7 @@ import { PluginRouterService } from './PluginRouterService.js';
 import { PluginCuratedMarketplaceService } from './PluginCuratedMarketplaceService.js';
 import { PluginStateBridgeService } from './PluginStateBridgeService.js';
 import { PluginOsObservabilityService } from './PluginOsObservabilityService.js';
-import { PluginCatalogService } from './plugins/PluginCatalogService.js';
+import { PluginCatalogService } from '../domain/ecosystem/plugins/PluginCatalogService.js';
 
 export type PluginOsAgentSurface = {
   generatedAt: string;

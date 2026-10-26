@@ -8,7 +8,7 @@ import {
   type ZavorthAgentCapabilityAssimilationRiskLevel,
   type ZavorthAgentCapabilityAssimilationSnapshot,
   type ZavorthAgentCapabilityAssimilationStatus,
-} from '../contracts/ZavorthAgentCapabilityAssimilationContract.js';
+} from '../contracts/runtime/ZavorthAgentCapabilityAssimilationContract.js';
 
 type Runtime = {
   now?: () => Date;

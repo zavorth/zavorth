@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { AgentOsProjectTwinSnapshot } from '../contracts/AgentOsContract.js';
+import type { AgentOsProjectTwinSnapshot } from '../contracts/runtime/AgentOsContract.js';
 import { logger } from '../logger.js';
 import {
 isAgentOsSensitivePath,

@@ -5,7 +5,7 @@ import { ZavorthQaControlPlaneService, type ZavorthQaProfile } from '../../../..
 import { KeepaliveStatusService, type KeepaliveStatusSnapshot } from '../../../../services/KeepaliveStatusService.js';
 import { PublishHistoryService } from '../../../../services/PublishHistoryService.js';
 import { ZavorthRuntimeStabilityControlPlaneService } from '../../../../services/ZavorthRuntimeStabilityControlPlaneService.js';
-import type { ZavorthReadinessGate } from '../../../../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthReadinessGate } from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { logger } from '../../../../logger.js';
 
 function isRecord(value: unknown): value is Record<string, unknown> {

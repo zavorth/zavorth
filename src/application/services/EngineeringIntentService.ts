@@ -1,7 +1,7 @@
 import type {
   EngineeringIntent,
   EngineeringIntentRequest,
-} from '../contracts/EngineeringCoreContract.js';
+} from '../contracts/core/EngineeringCoreContract.js';
 
 export class EngineeringIntentService {
   public parse(request: EngineeringIntentRequest): EngineeringIntent | null {

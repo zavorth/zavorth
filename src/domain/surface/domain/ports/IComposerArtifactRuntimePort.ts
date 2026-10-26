@@ -6,8 +6,8 @@
  * task status vocabulary) behind these seams; the concrete services stay in
  * their legacy roots, bound by infrastructure adapters.
  */
-import type { ArtifactRecord } from '../../../../contracts/ArtifactContract.js';
-import type { Task } from '../../../../contracts/TaskContract.js';
+import type { ArtifactRecord } from '../../../../contracts/core/ArtifactContract.js';
+import type { Task } from '../../../../contracts/core/TaskContract.js';
 import type { WorkflowRunSnapshot } from '../../../../contracts/workflow/WorkflowRunTypesContract.js';
 
 export interface IComposerArtifactRuntimePort {

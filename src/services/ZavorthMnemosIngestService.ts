@@ -6,7 +6,7 @@ import {
   type ZavorthMnemosIngestSnapshot,
   type ZavorthMnemosIngestSource,
   type ZavorthMnemosIngestTargetPage,
-} from '../contracts/ZavorthMnemosIngestContract.js';
+} from '../contracts/memory/ZavorthMnemosIngestContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type ZavorthMnemosIngestRuntime = {
@@ -37,7 +37,7 @@ const PAGE_KEYWORDS: Record<ZavorthMnemosIngestTargetPage, RegExp[]> = {
   skills: [/skill|curator|capability|tool|workflow/i],
 };
 
-import { redactSecrets as sanitizeSecretText } from '../domain/domain/security/domain/services/SecretSanitizer.js';
+import { redactSecrets as sanitizeSecretText } from '../domain/security/domain/services/SecretSanitizer.js';
 
 function redact(value: string): string {
   return sanitizeSecretText(value);

@@ -1,5 +1,5 @@
 import { SharedWorkspaceService } from '../domain/workspace/SharedWorkspaceService.js';
-import { RoleBasedAccessService } from '../domain/domain/security/RoleBasedAccessService.js';
+import { RoleBasedAccessService } from '../domain/security/RoleBasedAccessService.js';
 import { CircuitBreakerService } from '../domain/execution/CircuitBreakerService.js';
 import { RetryService } from '../domain/execution/RetryService.js';
 import { HealthCheckService } from '../domain/observability/HealthCheckService.js';

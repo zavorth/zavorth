@@ -8,8 +8,8 @@ import type {
   CapabilityOperationalDescriptor,
   CapabilityReadinessSnapshot,
   CapabilityReceipt,
-} from '../contracts/CapabilityAutopilotContract.js';
-import type { IntegrationManifest } from '../contracts/IntegrationHubContract.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
+import type { IntegrationManifest } from '../contracts/core/IntegrationHubContract.js';
 import { logger } from '../logger.js';
 
 export type CapabilityProviderExpansionTarget = {

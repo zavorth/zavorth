@@ -1,6 +1,6 @@
-import type { CapabilityNormalizationSnapshot } from '../../../../contracts/CapabilityNormalizationContract.js';
-import type { ChannelMeshConsistencySnapshot } from '../../../../contracts/ChannelMeshConsistencyContract.js';
-import type { MemoryArtifactConsistencySnapshot } from '../../../../contracts/MemoryArtifactConsistencyContract.js';
+import type { CapabilityNormalizationSnapshot } from '../../../../contracts/capability/CapabilityNormalizationContract.js';
+import type { ChannelMeshConsistencySnapshot } from '../../../../contracts/channel/ChannelMeshConsistencyContract.js';
+import type { MemoryArtifactConsistencySnapshot } from '../../../../contracts/memory/MemoryArtifactConsistencyContract.js';
 import type {
   OperationalReadinessGap,
   OperationalReadinessGate,
@@ -8,14 +8,14 @@ import type {
   OperationalReadinessPluginInventoryItem,
   OperationalReadinessSnapshot,
   OperationalReadinessStatus,
-} from '../../../../contracts/OperationalReadinessToolingContract.js';
-import { ZAVORTH_OPERATIONAL_READINESS_TOOLING_CONTRACT_VERSION } from '../../../../contracts/OperationalReadinessToolingContract.js';
+} from '../../../../contracts/core/OperationalReadinessToolingContract.js';
+import { ZAVORTH_OPERATIONAL_READINESS_TOOLING_CONTRACT_VERSION } from '../../../../contracts/core/OperationalReadinessToolingContract.js';
 
 import type { PluginRegistrySnapshot } from '../../../../services/PluginRegistryService.js';
 import { PluginRegistryService } from '../../../../services/PluginRegistryService.js';
-import type { ProviderMeshReadinessSnapshot } from '../../../../contracts/ProviderMeshReadinessContract.js';
+import type { ProviderMeshReadinessSnapshot } from '../../../../contracts/provider/ProviderMeshReadinessContract.js';
 import type { SatelliteAppConsistencySnapshot } from '../../../../contracts/SatelliteAppConsistencyContract.js';
-import type { ZavorthPluginManifest } from '../../../../contracts/PluginManifestContract.js';
+import type { ZavorthPluginManifest } from '../../../../contracts/core/PluginManifestContract.js';
 import { CapabilityNormalizationService } from '../../../../services/CapabilityNormalizationService.js';
 import { ChannelMeshConsistencyService } from '../../../../domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import { MemoryArtifactConsistencyService } from '../../../../services/MemoryArtifactConsistencyService.js';

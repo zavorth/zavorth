@@ -2,7 +2,7 @@
  * Discord voice/audio attachments → shared messaging voice ingest.
  */
 
-import type { MessageAttachment } from '../../../../../contracts/IMessageBroker.js';
+import type { MessageAttachment } from '../../../../../contracts/core/IMessageBroker.js';
 import type { AudioTranscriptionService } from '../../../../../services/AudioTranscriptionService.js';
 import {
   ingestMessagingVoiceAttachments,

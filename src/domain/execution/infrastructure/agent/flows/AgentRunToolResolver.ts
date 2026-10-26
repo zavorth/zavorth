@@ -2,7 +2,7 @@ import type { ToolDefinition } from '../../../../../domain/providers/domain/port
 import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
 import type { AgentRunLlmRequestBuilder } from './AgentRunLlmRequestBuilder.js';
-import type { RuntimePolicyBundle } from '../../../../../contracts/ProfileManifestContract.js';
+import type { RuntimePolicyBundle } from '../../../../../contracts/core/ProfileManifestContract.js';
 import { ProfileEnforcementReceiptService } from '../../../../../domain/governance/infrastructure/policy/ProfileEnforcementReceiptService.js';
 import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
 import { isSafeObservationTool, ToolEffectRegistry } from '../../../../../tools/governance/index.js';

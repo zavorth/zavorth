@@ -1,6 +1,6 @@
 import { execFile, type ExecException } from 'child_process';
 import crypto from 'crypto';
-import { SecurityAuditLogger } from '../domain/domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';

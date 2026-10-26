@@ -5,7 +5,7 @@ import {
   type ActionResult,
   type SnapshotRequest,
   type SnapshotResult,
-} from '../../contracts/InternalBoundaryContract.js';
+} from '../../contracts/core/InternalBoundaryContract.js';
 import {
   OperatorContinuityKernel,
   resultFromToolOutcome,

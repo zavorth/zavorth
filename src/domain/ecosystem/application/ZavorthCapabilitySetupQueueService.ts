@@ -12,11 +12,11 @@ import {
   type CapabilitySetupQueueTicket,
   type CapabilitySetupQueueTicketStatus,
   type CapabilitySetupQueueUpdateInput,
-} from '../contracts/CapabilitySetupQueueContract.js';
+} from '../contracts/capability/CapabilitySetupQueueContract.js';
 import type {
   CapabilitySetupConversationInput,
   CapabilitySetupConversationSnapshot,
-} from '../contracts/CapabilitySetupConversationContract.js';
+} from '../contracts/capability/CapabilitySetupConversationContract.js';
 import {
   ZavorthCapabilitySetupConversationService,
   type ZavorthCapabilitySetupConversationRuntime,

@@ -5,7 +5,7 @@ import {
 import type {
   CapabilityDefinition,
   CapabilityType,
-} from '../contracts/CapabilityContract.js';
+} from '../contracts/capability/CapabilityContract.js';
 import type {
   CapabilityCheckedTarget,
   CapabilityEvidence,
@@ -18,14 +18,14 @@ import type {
   CapabilityReadinessSeverity,
   CapabilityReadinessSnapshot,
   CapabilityReadinessStatus,
-} from '../contracts/CapabilityAutopilotContract.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
 import type {
   InstalledIntegrationState,
   IntegrationManifest,
   IntegrationProbeSnapshot,
   IntegrationRequirement,
   IntegrationRequirementType,
-} from '../contracts/IntegrationHubContract.js';
+} from '../contracts/core/IntegrationHubContract.js';
 import {
   CapabilityLifecycleService,
   type CapabilityManifest,

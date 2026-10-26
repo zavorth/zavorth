@@ -1,11 +1,11 @@
 import * as http from 'http';
 import fs from 'fs';
 import path from 'path';
-import type { HybridMemoryRecallInput, HybridMemoryRecallResult, HybridMemorySourcesResult } from '../../../../contracts/HybridMemoryContract.js';
+import type { HybridMemoryRecallInput, HybridMemoryRecallResult, HybridMemorySourcesResult } from '../../../../contracts/memory/HybridMemoryContract.js';
 import { config } from '../../../../config/index.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
-import type { ZavorthSensitiveActionFlowDecision } from '../../../../contracts/ZavorthSensitiveActionFlowContract.js';
+import type { ZavorthSensitiveActionFlowDecision } from '../../../../contracts/core/ZavorthSensitiveActionFlowContract.js';
 import { logger } from '../../../../logger';
 type RuntimeRecord = Record<string, unknown>;
 

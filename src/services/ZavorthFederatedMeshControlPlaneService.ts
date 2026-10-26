@@ -2,7 +2,7 @@ import {
   ZavorthDistributedRuntimeControlPlaneService,
   type ZavorthDistributedRuntimeSnapshot,
 } from './ZavorthDistributedRuntimeControlPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import crypto from 'crypto';
 import os from 'os';
 import { config } from '../config/index.js';
@@ -10,7 +10,7 @@ import type {
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
-} from '../contracts/ZavorthMutationPlaneContract.js';
+} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type {
   NodeInvocationResult,
   NodeMeshCapabilityId,
@@ -18,7 +18,7 @@ import type {
   NodeMeshNodeKind,
   NodeMeshRegistryEntry,
   NodeMeshTransport,
-} from '../contracts/NodeMeshContract.js';
+} from '../contracts/core/NodeMeshContract.js';
 
 
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
@@ -26,7 +26,7 @@ import { NodeCapabilityService } from './NodeCapabilityService.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 import { NodePairingService } from './NodePairingService.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
-import { TrustDecisionService, type TrustDecision } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
+import { TrustDecisionService, type TrustDecision } from '../../src/domain/security/application/services/TrustDecisionService.js';
 import { logger } from '../logger.js';
 
 export type FederatedMeshProfile =

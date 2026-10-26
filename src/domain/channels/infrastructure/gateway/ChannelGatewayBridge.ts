@@ -2,8 +2,8 @@ import type {
   ChannelAdapterContract,
   ChannelAdapterStatus,
   ChannelMeshId,
-} from '../../../../contracts/ChannelMeshContract.js';
-import type { WebhookGateway } from '../../../../gateways/WebhookGateway.js';
+} from '../../../../contracts/channel/ChannelMeshContract.js';
+import type { WebhookGateway } from '../../../../infrastructure/gateway/src/gateways/WebhookGateway';
 
 export class ChannelGatewayBridge implements ChannelAdapterContract {
   public readonly id: ChannelMeshId | string;

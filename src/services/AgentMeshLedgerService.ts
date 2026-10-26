@@ -6,7 +6,7 @@ import { config } from '../config/index.js';
 import type {
   AgentMeshExecutionReceipt,
   AgentMeshLedgerSnapshot,
-} from '../contracts/AgentMeshExecutionContract.js';
+} from '../contracts/runtime/AgentMeshExecutionContract.js';
 
 export class AgentMeshLedgerService {
   private readonly ledgerPath: string;

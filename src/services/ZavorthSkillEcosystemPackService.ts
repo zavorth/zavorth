@@ -2,8 +2,8 @@ import path from 'node:path';
 import type {
   ZavorthSkillEcosystemPackSnapshot,
   ZavorthSkillEcosystemStatus,
-} from '../contracts/ZavorthSkillEcosystemPackContract.js';
-import { ZAVORTH_SKILL_ECOSYSTEM_PACK_CONTRACT_VERSION } from '../contracts/ZavorthSkillEcosystemPackContract.js';
+} from '../contracts/skill/ZavorthSkillEcosystemPackContract.js';
+import { ZAVORTH_SKILL_ECOSYSTEM_PACK_CONTRACT_VERSION } from '../contracts/skill/ZavorthSkillEcosystemPackContract.js';
 
 import { ZavorthSkillEcosystemImporterService } from './ZavorthSkillEcosystemImporterService.js';
 import { ZavorthSkillPackReceiptEmitterService } from './ZavorthSkillPackReceiptEmitterService.js';

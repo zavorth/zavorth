@@ -6,7 +6,7 @@ IntegrationConnectorDoctor,
   IntegrationConnectorId,
   IntegrationConnectorManifest,
   IntegrationConnectorSnapshot,
-} from '../contracts/IntegrationConnectorMeshContract.js';
+} from '../contracts/core/IntegrationConnectorMeshContract.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
 type ConnectorFetch = typeof fetch;

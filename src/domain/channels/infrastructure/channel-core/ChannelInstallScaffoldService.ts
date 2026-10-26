@@ -5,7 +5,7 @@ import type {
   PlatformCapability,
   PlatformKey,
   PlatformReadiness,
-} from '../../../../contracts/PlatformContract.js';
+} from '../../../../contracts/core/PlatformContract.js';
 import { PlatformCapabilityService } from '../../../../services/PlatformCapabilityService.js';
 
 import { EnvFileService, type EnvFileEntry, type EnvFileWriteReport } from '../../../../services/EnvFileService.js';

@@ -2,7 +2,7 @@ import type {
   ExecutionDecision,
   ExecutionIntent,
   ExecutionOutcome,
-} from '../../../contracts/InternalBoundaryContract.js';
+} from '../../../contracts/core/InternalBoundaryContract.js';
 import { InternalExecutionApiAdapter } from '../infrastructure/InternalExecutionApiAdapter.js';
 
 import type {

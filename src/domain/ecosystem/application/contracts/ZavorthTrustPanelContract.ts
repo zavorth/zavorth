@@ -1,7 +1,7 @@
 import type {
   ZavorthCapabilityStoreCard,
   ZavorthCapabilityStoreCategoryId,
-} from '../../../../contracts/ZavorthCapabilityStoreContract.js';
+} from '../../../../contracts/capability/ZavorthCapabilityStoreContract.js';
 import type {
   ZavorthExperienceAutonomyLevel,
   ZavorthExperienceProfileId,

@@ -1,4 +1,4 @@
-import { ZAVORTH_CHANNEL_LONG_TAIL_ACTIVATION_CONTRACT_VERSION } from '../../../../contracts/ChannelLongTailActivationContract.js';
+import { ZAVORTH_CHANNEL_LONG_TAIL_ACTIVATION_CONTRACT_VERSION } from '../../../../contracts/channel/ChannelLongTailActivationContract.js';
 
 import {
   BotHttpChannelLiveClient,
@@ -16,9 +16,9 @@ import type {
   ChannelLongTailActivationSnapshot,
   ChannelLongTailConfiguredDoctorReceipt,
   ChannelLongTailStagingLiveReceipt,
-} from '../../../../contracts/ChannelLongTailActivationContract.js';
+} from '../../../../contracts/channel/ChannelLongTailActivationContract.js';
 
-import type { LiveReadinessEntry } from '../../../../contracts/LiveReadinessContract.js';
+import type { LiveReadinessEntry } from '../../../../contracts/core/LiveReadinessContract.js';
 import { channelIdsEqual, normalizeChannelId } from '../../domain/normalizeChannelId.js';
 import { LiveReadinessService } from '../../../../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 import { logger } from '../../../..//logger.js';

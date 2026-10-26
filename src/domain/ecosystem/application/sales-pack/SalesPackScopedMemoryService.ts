@@ -1,7 +1,7 @@
 import type {
   SalesMemoryScope,
   ScopedMemoryEntry,
-} from '../../../../contracts/SalesPackContract.js';
+} from '../../../../contracts/core/SalesPackContract.js';
 
 type SalesPackScopedMemoryRuntime = {
   now?: () => Date;

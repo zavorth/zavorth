@@ -1,4 +1,4 @@
-import type { IntegrationManifest } from '../../../../contracts/IntegrationHubContract.js';
+import type { IntegrationManifest } from '../../../../contracts/core/IntegrationHubContract.js';
 import { INTEGRATION_AGENT_CONNECTOR_MANIFESTS } from './IntegrationRegistryCatalogAgentConnectors.js';
 import { INTEGRATION_CHANNEL_MANIFESTS } from './IntegrationRegistryCatalogChannels.js';
 import { INTEGRATION_LOCAL_RUNTIME_MANIFESTS } from './IntegrationRegistryCatalogLocalRuntime.js';

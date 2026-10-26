@@ -4,7 +4,7 @@ import type {
 } from './ProductObservabilityService.js';
 import type { ZavorthEvalHistorySnapshot } from './ZavorthEvalHistoryFileService.js';
 import type { ZavorthTelemetryLedgerSnapshot } from './ZavorthTelemetryLedgerService.js';
-import type { ZavorthReadinessGate } from '../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthReadinessGate } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { logger } from '../logger.js';
 import {
 buildEvalComparisons,

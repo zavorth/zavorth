@@ -2,7 +2,7 @@ import type {
   SkillCatalogBundle,
   SkillCatalogEntry,
 } from '../skills/SkillCatalogContract.js';
-import { SkillCatalogService } from '../skills/SkillCatalogService.js';
+import { SkillCatalogService } from '../domain/ecosystem/skills/SkillCatalogService.js';
 import {
   SkillMcpSidecarService,
   type SkillMcpSidecarSnapshot,
@@ -19,7 +19,7 @@ import {
 import type {
   VendorLicenseDecision,
   VendorReleaseIndexEntry,
-} from '../contracts/VendorPlaneContract.js';
+} from '../contracts/core/VendorPlaneContract.js';
 
 export type SkillLibraryVendorCard = {
   vendorId: string;

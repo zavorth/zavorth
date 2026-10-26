@@ -12,7 +12,7 @@ WEBSITE_PUBLIC_FORBIDDEN_CLAIMS,
   type WebsitePublicCheckStatus,
   type WebsitePublicContractSnapshot,
   type WebsitePublicRouteSpec,
-} from '../contracts/WebsitePublicContract.js';
+} from '../contracts/core/WebsitePublicContract.js';
 
 type PackageLike = {
   name?: string;

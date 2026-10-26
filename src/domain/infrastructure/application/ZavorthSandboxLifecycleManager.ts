@@ -9,7 +9,7 @@ import {
   type ZavorthSandboxLifecycleReceipt,
   type ZavorthSandboxLifecycleRuntimeId,
   type ZavorthSandboxLifecycleStatus,
-} from '../contracts/ZavorthSandboxLifecycleContract.js';
+} from '../contracts/sandbox/ZavorthSandboxLifecycleContract.js';
 import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
 import { config } from '../config/index.js';
 

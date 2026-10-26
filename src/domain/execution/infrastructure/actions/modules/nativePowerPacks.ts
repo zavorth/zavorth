@@ -9,7 +9,7 @@ import { capabilityRuntimeRegistry } from '../../../../../runtime/capability/Zav
 import { ZavorthWorkspaceMemoryOsService, type ZavorthMemoryReviewAction } from '../../../../../services/ZavorthWorkspaceMemoryOsService.js';
 
 
-import { MemoryService } from '../../../../../../src/domain/domain/memory/infrastructure/persistence/MemoryService.js';
+import { MemoryService } from '../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { ZavorthNativePowerPackService } from '../../../../../services/ZavorthNativePowerPackService.js';
 import { SystemScreenshotTool } from '../../../../../domain/ecosystem/tool-runtime/tools/os/SystemScreenshotTool.js';
 import { SystemVisionAnalysisTool } from '../../../../../domain/ecosystem/tool-runtime/tools/os/SystemVisionAnalysisTool.js';

@@ -6,7 +6,7 @@ ZavorthQaScenarioCheck,
   ZavorthQaScenarioImporterSnapshot,
   ZavorthQaSecurityReleaseCheckStatus,
   ZavorthQaSecurityReleaseSeverity,
-} from '../contracts/ZavorthQaSecurityReleaseCertificationContract.js';
+} from '../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
 
 type Runtime = {
   now?: () => Date;

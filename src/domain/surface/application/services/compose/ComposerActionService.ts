@@ -1,7 +1,7 @@
 
-import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
-import type { Task } from '../../../../../contracts/TaskContract.js';
-import type { WebComposerMention } from '../../../../../contracts/WebComposer.js';
+import type { PermissionRequest } from '../../../../../contracts/core/PermissionRequest.js';
+import type { Task } from '../../../../../contracts/core/TaskContract.js';
+import type { WebComposerMention } from '../../../../../contracts/ui/WebComposer.js';
 import type { WebSessionSnapshot } from './WebSessionSnapshot.js';
 import type {
   IComposerArtifactRuntimePort,

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { ZavorthMutationPlaneService } from '../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import type { ZavorthMutationPlan } from '../../../contracts/ZavorthMutationPlaneContract.js';
+import { ZavorthMutationPlaneService } from '../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import type { ZavorthMutationPlan } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { readEnvFile } from '../doctor/checks/ZavorthDoctorCheckUtils.js';
 import type { ZavorthCliHomeSnapshot, ZavorthCliHomeStatus } from './ZavorthCliHomeTypes.js';
 import { logger } from '../../../logger.js';export type BuildZavorthCliHomeSnapshotInput = {

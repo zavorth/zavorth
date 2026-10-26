@@ -11,7 +11,7 @@ import {
   type ZavorthCapabilityUsageRecordInput,
   type ZavorthCapabilityUsageSignalsSnapshot,
   type ZavorthCapabilityUsageSurface,
-} from '../contracts/ZavorthCapabilityUsageSignalsContract.js';
+} from '../contracts/capability/ZavorthCapabilityUsageSignalsContract.js';
 
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
 import { logger } from '../logger.js';

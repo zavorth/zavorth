@@ -7,7 +7,7 @@ import {
   type ZavorthTemporalAutonomyDailyUseCertificationStatus,
   type ZavorthTemporalAutonomyDailyUseMatrixEntry,
   type ZavorthTemporalAutonomyDailyUseReceipt,
-} from '../contracts/ZavorthTemporalAutonomyDailyUseCertificationContract.js';
+} from '../contracts/scheduler/ZavorthTemporalAutonomyDailyUseCertificationContract.js';
 import { ZavorthChannelCapabilityAwarenessService } from '../domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.js';
 
 import { ZavorthContextRecoveryAssimilationService } from './ZavorthContextRecoveryAssimilationService.js';

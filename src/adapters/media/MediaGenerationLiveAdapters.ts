@@ -3,7 +3,7 @@ import type {
   IMediaGenerationAdapter,
   MediaGenerationModality,
   MediaGenerationRequest,
-} from '../../contracts/MediaGenerationContract.js';
+} from '../../contracts/core/MediaGenerationContract.js';
 
 interface MediaGenerationItem {
   url?: string;

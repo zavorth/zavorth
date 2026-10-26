@@ -12,7 +12,7 @@ import type {
   ModelModality,
   ProviderCredentialKind,
   ProviderRouteKind,
-} from '../../../contracts/ModelPickerContract.js';
+} from '../../../contracts/provider/ModelPickerContract.js';
 
 
 export type CustomCompatibleProviderOnboardingInput = {

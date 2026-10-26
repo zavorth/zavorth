@@ -15,7 +15,7 @@
  * Strictly typed (Zero any) and English-First.
  */
 
-import type { Task } from '../../../../../src/contracts/TaskContract.js';
+import type { Task } from '../../../../../src/contracts/core/TaskContract.js';
 import {
   registerDefaultSurfaceProjection,
 } from '../../../../../src/infrastructure/channels/surface-bridge/SurfaceProjectionAdapter.js';

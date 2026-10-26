@@ -15,7 +15,7 @@ import {
   type ZavorthUniversalSkillPermissionProfileId,
   type ZavorthUniversalSkillSourceKind,
   type ZavorthUniversalSkillSourceProfileId,
-} from '../../../contracts/ZavorthUniversalSkillIntakeContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillIntakeContract.js';
 import { SkillSourceProfileRegistry } from './SkillSourceProfileRegistry.js';
 type Runtime = {
   now?: () => Date;

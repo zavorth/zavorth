@@ -5,9 +5,9 @@ import type {
   ZavorthQaSecurityReleaseFamilyId,
   ZavorthQaSecurityReleaseReceipt,
   ZavorthQaSecurityReleaseSeverity,
-} from '../../../../contracts/ZavorthQaSecurityReleaseCertificationContract.js';
+} from '../../../../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
 import { ZavorthQaSecurityReleaseCertificationPackService } from '../../../../services/ZavorthQaSecurityReleaseCertificationPackService.js';
-import { ZAVORTH_SEMANTIC_QA_SECURITY_RELEASE_CERTIFICATION_CONTRACT_VERSION } from '../../../../contracts/ZavorthSemanticQaSecurityReleaseCertificationContract.js';
+import { ZAVORTH_SEMANTIC_QA_SECURITY_RELEASE_CERTIFICATION_CONTRACT_VERSION } from '../../../../contracts/core/ZavorthSemanticQaSecurityReleaseCertificationContract.js';
 
 import type {
   ZavorthSemanticQaSecurityReleaseCertificationSnapshot,
@@ -17,7 +17,7 @@ import type {
   ZavorthSemanticQaSecurityReleaseClaimPriority,
   ZavorthSemanticQaSecurityReleaseClaimStatus,
   ZavorthSemanticQaSecurityReleaseScenario,
-} from '../../../../contracts/ZavorthSemanticQaSecurityReleaseCertificationContract.js';
+} from '../../../../contracts/core/ZavorthSemanticQaSecurityReleaseCertificationContract.js';
 
 type Runtime = {
   now?: () => Date;

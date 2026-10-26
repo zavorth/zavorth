@@ -1,7 +1,7 @@
 import type {
   NaturalSetupAssistantInput,
   NaturalSetupAssistantSnapshot,
-} from '../contracts/NaturalSetupAssistantContract.js';
+} from '../contracts/runtime/NaturalSetupAssistantContract.js';
 import {
   ZavorthNaturalSetupAssistantService,
   type ZavorthNaturalSetupAssistantRuntime,

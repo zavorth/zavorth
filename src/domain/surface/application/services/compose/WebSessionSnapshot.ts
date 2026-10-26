@@ -7,8 +7,8 @@
  * assignability is asserted by the compiler at every hand-off, so the
  * mirrors cannot drift silently.
  */
-import type { ArtifactRecord } from '../../../../../contracts/ArtifactContract.js';
-import type { WebComposerMention } from '../../../../../contracts/WebComposer.js';
+import type { ArtifactRecord } from '../../../../../contracts/core/ArtifactContract.js';
+import type { WebComposerMention } from '../../../../../contracts/ui/WebComposer.js';
 import type { WorkflowRunSnapshot } from '../../../../../contracts/workflow/WorkflowRunTypesContract.js';
 import type { ExecutionLifecycleContextLink } from '../../../domain/contracts/context/SessionLifecycleCollaborators.js';
 import type { SessionContinuitySnapshot } from '../session/SessionContinuityService.js';

@@ -4,7 +4,7 @@ import crypto, { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { ZavorthCapabilityAdapterDraftRecord } from '../contracts/ZavorthCapabilityAdapterDraftContract.js';
+import type { ZavorthCapabilityAdapterDraftRecord } from '../contracts/capability/ZavorthCapabilityAdapterDraftContract.js';
 import {
   ZAVORTH_CAPABILITY_ADAPTER_VERIFICATION_CONTRACT_VERSION,
   type ZavorthCapabilityAdapterVerificationArtifact,
@@ -14,7 +14,7 @@ import {
   type ZavorthCapabilityAdapterVerificationRecord,
   type ZavorthCapabilityAdapterVerificationSnapshot,
   type ZavorthCapabilityAdapterVerificationStatus,
-} from '../contracts/ZavorthCapabilityAdapterVerificationContract.js';
+} from '../contracts/capability/ZavorthCapabilityAdapterVerificationContract.js';
 
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
 import { logger } from '../logger.js';

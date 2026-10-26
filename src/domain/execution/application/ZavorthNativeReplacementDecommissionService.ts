@@ -12,7 +12,7 @@ import {
 } from '../contracts/native/ZavorthNativeReplacementDecommissionContract.js';
 import type {
   ZavorthDelegatedWorkerBridgeStatus,
-} from '../contracts/ZavorthDelegatedWorkerBridgeContract.js';
+} from '../contracts/external/ZavorthDelegatedWorkerBridgeContract.js';
 
 type Runtime = {
   now?: () => Date;

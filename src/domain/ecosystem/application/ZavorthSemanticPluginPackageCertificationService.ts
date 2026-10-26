@@ -4,7 +4,7 @@ import type {
   SourcePluginPackageDecision,
   SourcePluginPackageExportFamily,
   SourcePluginSdkCompatibilityMatrixEntry,
-} from '../contracts/SourcePluginPackageContract.js';
+} from '../contracts/core/SourcePluginPackageContract.js';
 import type {
   ZavorthSemanticPluginPackageCertificationSnapshot,
   ZavorthSemanticPluginPackageCertificationStatus,
@@ -12,8 +12,8 @@ import type {
   ZavorthSemanticPluginPackageClaimKind,
   ZavorthSemanticPluginPackageClaimPriority,
   ZavorthSemanticPluginPackageClaimStatus,
-} from '../contracts/ZavorthSemanticPluginPackageCertificationContract.js';
-import { ZAVORTH_SEMANTIC_PLUGIN_PACKAGE_CERTIFICATION_CONTRACT_VERSION } from '../contracts/ZavorthSemanticPluginPackageCertificationContract.js';
+} from '../contracts/core/ZavorthSemanticPluginPackageCertificationContract.js';
+import { ZAVORTH_SEMANTIC_PLUGIN_PACKAGE_CERTIFICATION_CONTRACT_VERSION } from '../contracts/core/ZavorthSemanticPluginPackageCertificationContract.js';
 
 import { SourcePluginOsAbsorptionService } from './SourcePluginOsAbsorptionService.js';
 

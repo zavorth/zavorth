@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
+import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 export type TelegramFileDeliveryPermissionApprovalServiceDeps = {

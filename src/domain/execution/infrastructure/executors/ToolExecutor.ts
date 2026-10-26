@@ -25,7 +25,7 @@ import type { GovernanceMetricsLedger } from '../../../../observability/governan
 import { logger } from '../../../../logger.js';
 import { ApprovalPostureResolver } from '../../../../domain/governance/posture/ApprovalPostureResolver.js';
 import { GrantVaultSqliteStore } from '../../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import type { UserModelMnemosProceduralBridgeService } from '../../../../domain/domain/memory/user-model/UserModelMnemosProceduralBridgeService.js';
+import type { UserModelMnemosProceduralBridgeService } from '../../../../domain/memory/user-model/UserModelMnemosProceduralBridgeService.js';
 import { decideSecurityPolicy, type SecurityPolicyBrokerDecision } from '../../../../domain/security/SecurityPolicyBroker.js';
 import { ToolSecurityGate, describeArgKeys } from './ToolSecurityGate.js';
 import { attemptSelfHeal } from './ToolAutoDebugger.js';

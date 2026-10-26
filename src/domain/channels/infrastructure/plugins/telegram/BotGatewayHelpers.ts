@@ -1,6 +1,6 @@
 import { config } from '../../../../../config/index.js';
-import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
-import type { Task } from '../../../../../contracts/TaskContract.js';
+import type { PermissionRequest } from '../../../../../contracts/core/PermissionRequest.js';
+import type { Task } from '../../../../../contracts/core/TaskContract.js';
 import { resolveSurfaceProjection } from '../../../domain/ports/ISurfaceProjection.js';
 import type { ZavorthBridgePromptCompletionResult, ZavorthBridgePromptStartResult } from '../../../../../services/ZavorthBridgePromptService.js';
 import { persistTask } from './TelegramTaskSupport.js';

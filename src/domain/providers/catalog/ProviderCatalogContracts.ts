@@ -21,7 +21,7 @@ export type {
   ProviderMeshIdentity,
   ProviderRouteKind,
   SelectedModelProfile,
-} from '../../../contracts/ModelPickerContract.js';
+} from '../../../contracts/provider/ModelPickerContract.js';
 
 export type {
   ProviderIntegrationFamilyManifest,

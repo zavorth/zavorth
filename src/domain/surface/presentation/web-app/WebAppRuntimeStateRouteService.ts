@@ -1,7 +1,7 @@
 import * as http from 'http';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
-import type { ZavorthSensitiveActionFlowDecision } from '../../../../contracts/ZavorthSensitiveActionFlowContract.js';
+import type { ZavorthSensitiveActionFlowDecision } from '../../../../contracts/core/ZavorthSensitiveActionFlowContract.js';
 import { WebAppRuntimeProjectionSupport } from './WebAppRuntimeProjectionSupport.js';
 import { WebAppRuntimeInteractionSupport } from './WebAppRuntimeInteractionSupport.js';
 import { WebAppRuntimePersistenceSupport } from './WebAppRuntimePersistenceSupport.js';

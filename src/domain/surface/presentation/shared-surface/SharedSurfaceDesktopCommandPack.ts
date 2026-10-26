@@ -1,7 +1,7 @@
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
-import type { ModeEscalationResolution, ModeEscalationSnapshot } from '../../../../contracts/ModeEscalationContract.js';
-import type { CompanionId, CompanionActionId } from '../../../../contracts/CompanionControlContract.js';
-import type { IDECompanionPresetId } from '../../../../contracts/WorkspaceOptimizerContract.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
+import type { ModeEscalationResolution, ModeEscalationSnapshot } from '../../../../contracts/core/ModeEscalationContract.js';
+import type { CompanionId, CompanionActionId } from '../../../../contracts/external/CompanionControlContract.js';
+import type { IDECompanionPresetId } from '../../../../contracts/core/WorkspaceOptimizerContract.js';
 import type { ZavorthProductModeSnapshot } from '../../../../services/ProductModeService.js';
 import type { CapabilityLifecycleService } from '../../../../services/CapabilityLifecycleService.js';
 import type { CompanionControlService } from '../../../../services/CompanionControlService.js';

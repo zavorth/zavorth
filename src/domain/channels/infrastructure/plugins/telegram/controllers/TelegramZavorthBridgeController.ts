@@ -1,7 +1,7 @@
 import { Context, InlineKeyboard, type Api } from 'grammy';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
-import { Task } from '../../../../../../contracts/TaskContract.js';
-import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
+import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import { ZavorthBridgeControlAction, ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
 import {
   ZavorthBridgePromptCompletionResult,
@@ -11,7 +11,7 @@ import {
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { TelegramZavorthBridgeControlService } from './TelegramZavorthBridgeControlService.js';
 
-import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
 import {
   AgentBridgeManagerLike,

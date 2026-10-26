@@ -1,4 +1,4 @@
-import type { CompiledPolicyRule, PolicyCompilerSnapshot } from '../../../../contracts/PracticalAgencyContract.js';
+import type { CompiledPolicyRule, PolicyCompilerSnapshot } from '../../../../contracts/runtime/PracticalAgencyContract.js';
 import { logger } from '../../../../logger.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { redactSecretText } from '../../../../domain/security/SecretRedactionService.js';

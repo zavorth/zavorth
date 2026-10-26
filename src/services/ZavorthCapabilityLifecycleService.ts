@@ -11,10 +11,10 @@ import {
   type ZavorthCapabilityLifecycleReceipt,
   type ZavorthCapabilityLifecycleRunInput,
   type ZavorthCapabilityLifecycleSnapshot,
-} from '../contracts/ZavorthCapabilityLifecycleContract.js';
+} from '../contracts/capability/ZavorthCapabilityLifecycleContract.js';
 import type {
   ZavorthCapabilityUsageActionSummary,
-} from '../contracts/ZavorthCapabilityUsageSignalsContract.js';
+} from '../contracts/capability/ZavorthCapabilityUsageSignalsContract.js';
 
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
 import { logger } from '../logger.js';

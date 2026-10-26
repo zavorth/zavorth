@@ -1,35 +1,35 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { GatewayChannelAdapter } from './GatewayChannelAdapter.js';
+import { config } from '../../../../config/index.js';
+import { GatewayChannelAdapter } from '../../../../domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';
 import { GatewayEventBus } from './events/GatewayEventBus.js';
 import {
   buildInboundChannelEvent,
   buildOutboundChannelEnvelope,
   persistChannelOutboxEnvelope,
-} from '../channels/contracts/ChannelMessageContract.js';
-import type { CanonicalChannelPlatform } from '../channels/contracts/ChannelMessageContract.js';
-import { ChannelPolicyManager } from '../channels/policies/ChannelPolicyManager.js';
-import { SecurityAuditLogger } from '../domain/domain/security/application/services/SecurityAuditLogger.js';
-import { LogRepository } from '../storage/LogRepository.js';
+} from '../../../../domain/channels/domain/contracts/ChannelMessageContract';
+import type { CanonicalChannelPlatform } from '../../../../domain/channels/domain/contracts/ChannelMessageContract';
+import { ChannelPolicyManager } from '../../../../domain/channels/application/policies/ChannelPolicyManager';
+import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
+import { LogRepository } from '../../../../storage/LogRepository.js';
 import { attachSystemLifecycleGatewayBridge } from './events/lifecycleGatewayBridge.js';
-import type { ChannelAdapterStatus, ChannelFeatureSet } from '../contracts/ChannelMeshContract.js';
+import type { ChannelAdapterStatus, ChannelFeatureSet } from '../../../../contracts/channel/ChannelMeshContract.js';
 import type {
   MessageChannel,
   PlatformTransport,
   PlatformKey,
-} from '../contracts/PlatformContract.js';
-import type { IMessageContext } from '../contracts/core/IMessageBroker.js';
+} from '../../../../contracts/core/PlatformContract.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type {
   SurfaceApprovalDecisionBroker,
   SurfaceApprovalDecisionRequest,
-} from '../contracts/core/SurfaceApprovalDecisionContract.js';
-import { supportsSurfaceApprovalDecisions } from '../contracts/core/SurfaceApprovalDecisionContract.js';
-import { tryConsumeMessagingPermissionText } from '../domain/surface/application/surface-projection/MessagingSurfaceResponseSender.js';
+} from '../../../../contracts/core/SurfaceApprovalDecisionContract.js';
+import { supportsSurfaceApprovalDecisions } from '../../../../contracts/core/SurfaceApprovalDecisionContract.js';
+import { tryConsumeMessagingPermissionText } from '../../../../domain/surface/application/surface-projection/MessagingSurfaceResponseSender.js';
 import { withMiddleware } from './ZavorthGatewayMiddlewareIntegration.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { ChannelLiveTransportRegistry } from './ChannelLiveTransportRegistry.js';
+import { logger } from '../../../../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
+import { ChannelLiveTransportRegistry } from '../../../../domain/channels/infrastructure/gateway/ChannelLiveTransportRegistry.js';
 import { getScaleToZeroManager } from './ScaleToZeroRuntime.js';
 
 export type WebhookGatewayMode = 'webhook' | 'bot-http' | 'local-bridge' | 'matrix' | 'line';
@@ -218,7 +218,7 @@ export abstract class WebhookGateway implements GatewayChannelAdapter {
     // Gap 5 — voice notes on messaging webhooks (WhatsApp/Slack/etc.) when payload carries audio URL
     try {
       const { extractAudioMediaFromPayload, ingestMessagingVoiceFromUrl, mergeMessagingVoiceText } = await import(
-        '../domain/channels/voice/MessagingChannelVoiceIngest.js'
+        '../../../../domain/channels/voice/MessagingChannelVoiceIngest.js'
       );
       let resolvedMedia = extractAudioMediaFromPayload(webhookPayload);
       const extractedMediaUrl = String((extracted as { mediaUrl?: string }).mediaUrl || '').trim();

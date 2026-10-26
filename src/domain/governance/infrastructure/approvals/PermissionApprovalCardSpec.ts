@@ -6,7 +6,7 @@
  * /perm grammar so scope-aware keyboard flows keep working unchanged.
  */
 
-import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import {
   ApprovalCardEngine,
   type ApprovalCardActionSpec,

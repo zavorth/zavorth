@@ -4,11 +4,11 @@ import {
   type ZavorthControlProviderCockpitCard,
   type ZavorthControlProviderCockpitProjection,
   type ZavorthControlProviderCockpitStatus,
-} from '../contracts/ZavorthControlProviderCockpitContract.js';
+} from '../contracts/ui/ZavorthControlProviderCockpitContract.js';
 import type {
   ZavorthProviderReadinessEntry,
   ZavorthProviderReadinessMatrixSnapshot,
-} from '../contracts/ZavorthProviderReadinessMatrixContract.js';
+} from '../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import {
   ZavorthProviderReadinessMatrixService,
   type ZavorthProviderReadinessMatrixInput,

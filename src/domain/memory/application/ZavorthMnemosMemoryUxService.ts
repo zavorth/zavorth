@@ -4,7 +4,7 @@ import {
   type ZavorthMnemosMemoryUxPanel,
   type ZavorthMnemosMemoryUxSnapshot,
   type ZavorthMnemosMemoryUxSurface,
-} from '../contracts/ZavorthMnemosMemoryUxContract.js';
+} from '../contracts/memory/ZavorthMnemosMemoryUxContract.js';
 import { ZavorthMnemosLintService } from './ZavorthMnemosLintService.js';
 
 import { ZavorthMnemosProceduralMemoryService } from './ZavorthMnemosProceduralMemoryService.js';

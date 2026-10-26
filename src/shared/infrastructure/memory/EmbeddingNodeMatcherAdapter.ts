@@ -1,7 +1,7 @@
 import type {
   GraphMatchScore,
   GraphNodeMatcherPort,
-} from '../../../domain/domain/memory/domain/GraphSearchPorts.js';
+} from '../../../domain/memory/domain/GraphSearchPorts.js';
 import type { GraphNode, GraphSearchQuery } from '../../../domain/memory/graph/types.js';
 import { FuzzySemanticNodeMatcher } from '../../../domain/memory/graph/GraphTraversalEngine.js';
 

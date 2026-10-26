@@ -17,6 +17,22 @@ import type {
 import type { PrismTemplateDeclaration } from '../../application/contracts/PrismTemplateDeclarationContract.js';
 import { escapeHtml, getBasePrismStyles, resolveSizeHeight } from './templateUtils.js';
 
+/**
+ * Stamps the motion intent on the first root element as a data attribute.
+ * The attribute is intent, not implementation: any renderer honors it its
+ * own way, and text degradation ignores it. Non-markup bodies degrade to no
+ * motion rather than producing broken markup.
+ */
+export function applyMotionAttribute(bodyHtml: string, token: string): string {
+  const rootMatch = /^\s*<([a-zA-Z][a-zA-Z0-9-]*)((\s[^>]*)?)>/.exec(bodyHtml);
+  if (!rootMatch) return bodyHtml;
+  const tagName = rootMatch[1] as string;
+  const attributes = rootMatch[2] ?? '';
+  const openTagEnd = bodyHtml.indexOf('>');
+  const remainder = bodyHtml.slice(openTagEnd + 1);
+  return `<${tagName}${attributes} data-motion="${token}">${remainder}`;
+}
+
 const BLOCK_OPEN_PATTERN = /\{\{#each\s+([a-zA-Z0-9_]+)\}\}/;
 const BLOCK_CLOSE_PATTERN = /\{\{\/each\}\}/;
 const PLACEHOLDER_PATTERN = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
@@ -178,11 +194,13 @@ export class DeclarativePrismTemplate implements PrismTemplateDescriptor<Record<
   }): PrismTemplateExpansionResult {
     const validated = this.schema.parse(input.props ?? {});
     const size = input.size ?? this.defaultSize;
+    const html = renderTemplateBody(this.declaration.bodyHtml, validated);
+    const motionToken = this.declaration.motion ?? 'none';
     return {
       templateId: this.id,
       title: input.title,
       size,
-      html: renderTemplateBody(this.declaration.bodyHtml, validated),
+      html: motionToken === 'none' ? html : applyMotionAttribute(html, motionToken),
       css: [getBasePrismStyles(), this.declaration.css ?? ''].filter(Boolean).join('\n'),
       jsFunctions: '',
       jsExpressions: [],

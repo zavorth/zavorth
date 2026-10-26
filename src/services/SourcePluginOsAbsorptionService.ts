@@ -1,7 +1,7 @@
 import type {
   SourcePluginOsAbsorptionSnapshot,
-} from '../contracts/SourcePluginPackageContract.js';
-import { ZAVORTH_SOURCE_PLUGIN_PACKAGE_ABSORPTION_CONTRACT_VERSION } from '../contracts/SourcePluginPackageContract.js';
+} from '../contracts/core/SourcePluginPackageContract.js';
+import { ZAVORTH_SOURCE_PLUGIN_PACKAGE_ABSORPTION_CONTRACT_VERSION } from '../contracts/core/SourcePluginPackageContract.js';
 
 import { SourcePluginRuntimeDoctorService } from './SourcePluginRuntimeDoctorService.js';
 import { SourcePluginSdkCompatibilityMatrixService } from './SourcePluginSdkCompatibilityMatrixService.js';

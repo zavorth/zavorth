@@ -1,5 +1,5 @@
 import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
-import { SkillCatalogService } from '../skills/SkillCatalogService.js';
+import { SkillCatalogService } from '../domain/ecosystem/skills/SkillCatalogService.js';
 import { logger } from '../logger.js';
 import type {
 ZavorthSkillCapabilityTag,
@@ -8,7 +8,7 @@ ZavorthSkillCapabilityTag,
   ZavorthSkillPermissionProfileId,
   ZavorthSkillSecretRef,
   ZavorthSkillSmokeTestPrompt,
-} from '../contracts/ZavorthSkillEcosystemPackContract.js';
+} from '../contracts/skill/ZavorthSkillEcosystemPackContract.js';
 
 type Runtime = {
   now?: () => Date;

@@ -3,7 +3,7 @@ import type {
   DesktopResourceActionSafety,
   DesktopResourcePressureLevel,
 } from './DesktopResourceContract.js';
-import type { TaskResourceImpact } from '../../../../contracts/TaskResourcePlannerContract.js';
+import type { TaskResourceImpact } from '../../../../contracts/core/TaskResourcePlannerContract.js';
 
 export type CompanionId =
   | 'wsl'

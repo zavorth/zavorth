@@ -4,7 +4,7 @@
  * approve/reject/promote/forget accept 1, #2, short prefix, or full id.
  */
 
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type { ZavorthLearningPlaneService } from '../../../../services/ZavorthLearningPlaneService.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { tSurface } from '../../../../i18n/surface.js';

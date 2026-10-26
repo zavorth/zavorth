@@ -1,7 +1,7 @@
 import type {
   EngineeringAction,
   RepairProposal,
-} from '../contracts/EngineeringCoreContract.js';
+} from '../contracts/core/EngineeringCoreContract.js';
 import { FailureClassifierService } from './FailureClassifierService.js';
 
 type RepairPlannerServiceOptions = {

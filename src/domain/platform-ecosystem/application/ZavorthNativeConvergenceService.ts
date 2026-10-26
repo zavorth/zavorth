@@ -10,7 +10,7 @@ import {
   type ConvergenceReadinessSnapshot,
   type ConvergenceReadinessStatus,
   ZAVORTH_NATIVE_CONVERGENCE_CONTRACT_VERSION,
-} from '../contracts/ConvergenceReadinessContract.js';
+} from '../contracts/release/ConvergenceReadinessContract.js';
 
 import { buildZavorthCliRuntimeTuiSnapshot } from '../presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
 import { ChannelLongTailActivationService } from '../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';

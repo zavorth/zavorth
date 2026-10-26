@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { ZavorthLearningArtifact } from '../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthLearningArtifact } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { ZavorthEvalDatasetManifest } from './ZavorthEvalControlPlaneService.js';
 import { logger } from '../logger.js';
 

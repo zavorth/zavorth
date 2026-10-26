@@ -1,6 +1,6 @@
 import type { CapabilityApprovalScope, CapabilityLifecycleService } from '../CapabilityLifecycleService.js';
 import type { ZavorthMutationPlaneService } from '../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import type { ZavorthMutationPlan } from '../../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan } from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { PermissionService } from '../../../src/domain/domain/security/application/services/PermissionService.js';
 import type { TrustDecisionService } from '../../../src/domain/domain/security/application/services/TrustDecisionService.js';
 import type { StartWatchModeRunInput, WatchModeMutationPreview, WatchModeRunSnapshot, WatchModeSnapshot } from './ComputerUseWatchModeSharedTypes.js';

@@ -3,7 +3,7 @@ import type { spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.
 import type {
   IntegrationActionMonitorSnapshot,
   IntegrationGuidedAction,
-} from '../../../../contracts/IntegrationHubContract.js';
+} from '../../../../contracts/core/IntegrationHubContract.js';
 import type { IntegrationHealthService } from '../../../../services/IntegrationHealthService.js';
 import type { IntegrationInstallerService } from '../../../../services/IntegrationInstallerService.js';
 import type { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';

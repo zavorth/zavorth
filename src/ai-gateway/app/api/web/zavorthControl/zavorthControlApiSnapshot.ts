@@ -2,7 +2,7 @@ import { getExperienceCoreService } from "../../experience/experienceRouteSuppor
 import {
   defaultChannelGatewayRegistry,
   type SurfacePlatformDescriptor,
-} from "../../../../../gateways/ChannelGatewayRegistry.js";
+} from "../../../../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry";
 
 type ChannelCatalogEntry = {
   id: string;

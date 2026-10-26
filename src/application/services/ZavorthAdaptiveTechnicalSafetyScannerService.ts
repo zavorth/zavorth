@@ -3,7 +3,7 @@ import type {
   ZavorthAdaptiveLearningSensitivity,
   ZavorthAdaptiveTechnicalScan,
 } from '../contracts/native/ZavorthAdaptiveLearningOsContract.js';
-import type { ZavorthLearningMemoryRisk } from '../contracts/ZavorthMemoryLearningLoopContract.js';
+import type { ZavorthLearningMemoryRisk } from '../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 const SECRET_PATTERNS: RegExp[] = [

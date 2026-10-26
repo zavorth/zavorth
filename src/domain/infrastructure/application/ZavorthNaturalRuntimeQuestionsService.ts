@@ -3,8 +3,8 @@ import {
   type ZavorthNaturalRuntimeAnswerCard,
   type ZavorthNaturalRuntimeQuestionIntent,
   type ZavorthNaturalRuntimeQuestionsSnapshot,
-} from '../contracts/ZavorthNaturalRuntimeQuestionsContract.js';
-import type { ZavorthTerminalBackendDescriptor } from '../contracts/ZavorthTerminalBackendsContract.js';
+} from '../contracts/runtime/ZavorthNaturalRuntimeQuestionsContract.js';
+import type { ZavorthTerminalBackendDescriptor } from '../contracts/runtime/ZavorthTerminalBackendsContract.js';
 import { GatewaySpineService } from '../domain/channels/infrastructure/gateway/GatewaySpineService.js';
 import { ZavorthCapabilityStoreService } from './ZavorthCapabilityStoreService.js';
 import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';

@@ -6,7 +6,7 @@ import { InvalidRequestError } from '../../contracts/public/errors.js';
 import type {
   CanonicalRuntimeApiEnvelopeDTO,
 } from '../../contracts/public/rest/runtime-api-v1-dto.js';
-import type { PermissionStatus } from '../../contracts/PermissionRequest.js';
+import type { PermissionStatus } from '../../contracts/core/PermissionRequest.js';
 import {
   DesktopConfigBridgeService,
   DesktopCatalogBridgeService,

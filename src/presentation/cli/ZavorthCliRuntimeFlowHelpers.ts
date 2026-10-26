@@ -10,7 +10,7 @@ import type { LegacyUnifiedGatewayAdapter } from '../../domain/execution/context
 import {
   type UniversalAgentRunResult,
 } from '../../domain/execution/infrastructure/agent/index.js';
-import type { ZavorthResponseDecision } from '../../contracts/ZavorthResponseDecisionContract.js';
+import type { ZavorthResponseDecision } from '../../contracts/runtime/ZavorthResponseDecisionContract.js';
 import { SurfaceOperationalIntentService } from '../../services/SurfaceOperationalIntentService.js';
 import { resolveCliUniversalModelProfile } from './ZavorthCliModelPickerHelpers.js';
 import { ZavorthUserResponseRendererService } from '../../../src/domain/surface/application/domain/execution/compose/ZavorthUserResponseRendererService.js';

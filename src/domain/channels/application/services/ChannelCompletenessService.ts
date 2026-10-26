@@ -1,12 +1,12 @@
-import { ChannelGatewayFactory } from '../../../../gateways/ChannelGatewayFactory.js';
+import { ChannelGatewayFactory } from '../../infrastructure/gateway/ChannelGatewayFactory';
 import type {
   ChannelGatewayCompletenessReport,
   ChannelGatewayDoctorSnapshot,
   WebhookGateway,
-} from '../../../../gateways/WebhookGateway.js';
-import { ChannelLiveTransportRegistry } from '../../../../gateways/ChannelLiveTransportRegistry.js';
+} from '../../../../infrastructure/gateway/src/gateways/WebhookGateway';
+import { ChannelLiveTransportRegistry } from '../../infrastructure/gateway/ChannelLiveTransportRegistry';
 import { ChannelInstallScaffoldService } from '../../infrastructure/channel-core/ChannelInstallScaffoldService.js';
-import { GatewayEventBus } from '../../../../gateways/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ChannelPolicyManager } from '../policies/ChannelPolicyManager';
 import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
 

@@ -1,6 +1,6 @@
 import { ShellNodeHostCommandRunner } from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityShellCommandRunner.js';
 import path from 'path';
-import type { NodeMeshCapabilityId } from '../contracts/NodeMeshContract.js';
+import type { NodeMeshCapabilityId } from '../contracts/core/NodeMeshContract.js';
 import { NODE_HOST_SUPPORTED_CAPABILITY_IDS } from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityCatalog.js';
 import {
   buildExecutionResult,

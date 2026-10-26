@@ -9,8 +9,8 @@ import { buildRuntimeChannelAdapters } from '../domain/channels/infrastructure/g
 import {
   MemoryWriteWorker,
   registerSharedMemoryWriteWorker,
-} from '../domain/domain/memory/application/services/MemoryWriteWorker.js';
-import { LocalMemoryBackend } from '../domain/domain/memory/infrastructure/persistence/LocalMemoryBackend.js';
+} from '../domain/memory/application/services/MemoryWriteWorker.js';
+import { LocalMemoryBackend } from '../domain/memory/infrastructure/persistence/LocalMemoryBackend.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { registerSurfaceRuntimeFactories } from './surfaceRuntimeFactories.js';

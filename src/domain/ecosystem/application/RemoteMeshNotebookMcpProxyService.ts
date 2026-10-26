@@ -1,4 +1,4 @@
-import { ZAVORTH_REMOTE_MESH_NOTEBOOK_MCP_PROXY_VERSION } from '../contracts/RemoteMeshNotebookMcpProxyContract.js';
+import { ZAVORTH_REMOTE_MESH_NOTEBOOK_MCP_PROXY_VERSION } from '../contracts/sandbox/RemoteMeshNotebookMcpProxyContract.js';
 
 import type {
   RemoteMeshNotebookMcpApplyToolName,
@@ -6,12 +6,12 @@ import type {
   RemoteMeshNotebookMcpProxyAuthHeaderName,
   RemoteMeshNotebookMcpProxyConfig,
   RemoteMeshNotebookMcpProxyResult,
-} from '../contracts/RemoteMeshNotebookMcpProxyContract.js';
+} from '../contracts/sandbox/RemoteMeshNotebookMcpProxyContract.js';
 
 import type {
   RemoteMeshNotebookScopedMcpToolName,
-} from '../contracts/RemoteMeshNotebookScopedMcpServerContract.js';
-import type { RemoteMeshJson } from '../contracts/RemoteMeshSandboxContract.js';
+} from '../contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
+import type { RemoteMeshJson } from '../contracts/sandbox/RemoteMeshSandboxContract.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

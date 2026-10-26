@@ -5,8 +5,8 @@ import {
   type ZavorthVisualReceiptUxEvidenceRow,
   type ZavorthVisualReceiptUxSnapshot,
   type ZavorthVisualReceiptUxTone,
-} from '../contracts/ZavorthVisualReceiptUxContract.js';
-import type { ZavorthVisualReceiptContract } from '../contracts/ZavorthVisualReceiptContract.js';
+} from '../contracts/ui/ZavorthVisualReceiptUxContract.js';
+import type { ZavorthVisualReceiptContract } from '../contracts/ui/ZavorthVisualReceiptContract.js';
 import { ZavorthProductizationProtectedRuntimeService } from './ZavorthProductizationProtectedRuntimeService.js';
 import { attachReceiptIntegrity, verifyReceiptIntegrity } from '../../src/domain/governance/infrastructure/attestation/ReceiptIntegrityService.js';
 import { redactSecretText } from '../domain/domain/security/SecretRedactionService.js';

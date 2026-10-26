@@ -5,7 +5,7 @@ import type {
   IntegrationQuestion,
   IntegrationQuestionChoice,
   IntegrationRequirement,
-} from '../../../../contracts/IntegrationHubContract.js';
+} from '../../../../contracts/core/IntegrationHubContract.js';
 
 export function mode(
   id: IntegrationInstallMode,

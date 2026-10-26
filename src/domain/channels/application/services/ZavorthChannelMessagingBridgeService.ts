@@ -13,10 +13,10 @@ import {
   type ZavorthReplyPipelinePacket,
   type ZavorthChannelSessionEventReceipt,
   type ZavorthChannelTrustLevel,
-} from '../../../../contracts/ZavorthChannelMessagingBridgeContract.js';
+} from '../../../../contracts/channel/ZavorthChannelMessagingBridgeContract.js';
 import type {
   ZavorthCapabilityProviderRegistryStatus,
-} from '../../../../contracts/ZavorthCapabilityProviderRegistryContract.js';
+} from '../../../../contracts/capability/ZavorthCapabilityProviderRegistryContract.js';
 
 type Runtime = {
   now?: () => Date;

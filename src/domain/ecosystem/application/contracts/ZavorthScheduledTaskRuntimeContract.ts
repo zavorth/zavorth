@@ -1,5 +1,5 @@
-import type { Plan } from '../../../../contracts/PlanContract.js';
-import type { Task } from '../../../../contracts/TaskContract.js';
+import type { Plan } from '../../../../contracts/core/PlanContract.js';
+import type { Task } from '../../../../contracts/core/TaskContract.js';
 import type {
   ZavorthScheduledTaskInput,
   ZavorthScheduledTaskSnapshot,

@@ -7,7 +7,7 @@
  * and the full operator snapshot (including pending mutation plans).
  */
 
-import type { ZavorthMutationPlan } from '../../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan } from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import {
   HARDWARE_PROVIDERS,
   READ_ONLY_ACTIONS,

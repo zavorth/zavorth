@@ -1,4 +1,4 @@
-import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type {
   HeadlessPermissionDecisionService,
   PostApprovalEffectResult,

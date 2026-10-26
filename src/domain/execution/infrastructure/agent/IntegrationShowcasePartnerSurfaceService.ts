@@ -1,4 +1,4 @@
-import type { IntegrationShowcaseSnapshot } from '../../../../contracts/IntegrationShowcaseContract.js';
+import type { IntegrationShowcaseSnapshot } from '../../../../contracts/core/IntegrationShowcaseContract.js';
 import type { PublicAdoptionPilotLoopSnapshot } from './PublicAdoptionPilotLoopService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 export const INTEGRATION_SHOWCASE_PARTNER_SURFACE_CONTRACT_VERSION = '2026-05-04.integration-showcase' as const;

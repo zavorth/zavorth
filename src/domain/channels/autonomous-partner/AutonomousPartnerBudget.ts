@@ -2,8 +2,8 @@ import type {
   AutonomousMissionRecord,
   ZavorthAutonomyBudget,
   ZavorthAutonomyLevel,
-} from '../../contracts/AutonomousEngineeringPartnerContract.js';
-import type { ZavorthMutationRiskLevel } from '../../contracts/ZavorthMutationPlaneContract.js';
+} from '../../contracts/runtime/AutonomousEngineeringPartnerContract.js';
+import type { ZavorthMutationRiskLevel } from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import {
   cleanText,
   normalizeBudgetScope,

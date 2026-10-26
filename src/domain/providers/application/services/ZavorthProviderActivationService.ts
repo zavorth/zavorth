@@ -1,4 +1,4 @@
-import type { ZavorthProviderModelCatalogProvider } from '../../../../contracts/ZavorthProviderModelCatalogContract.js';
+import type { ZavorthProviderModelCatalogProvider } from '../../../../contracts/provider/ZavorthProviderModelCatalogContract.js';
 import { ZavorthProviderCapabilityCatalogService } from './ZavorthProviderCapabilityCatalogService.js';
 import { ZavorthProviderLiveProofStoreService } from './ZavorthProviderLiveProofStoreService.js';
 import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';

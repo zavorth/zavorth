@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { ZavorthScheduledTaskRunRecord } from '../contracts/scheduler/ZavorthScheduledTaskContract.js';
-import { ApprovalLeaseService } from '../domain/governance/approval-leases/ApprovalLeaseService.js';
+import { ApprovalLeaseService } from '../../governance/approval-leases/ApprovalLeaseService.js';
 import type { ApprovalLeaseAuditSink } from '../domain/governance/approval-leases/ApprovalLeaseAudit.js';
 import { Database } from '../storage/Database.js';
 import { SchedulerRunRepository } from '../storage/SchedulerRunRepository.js';

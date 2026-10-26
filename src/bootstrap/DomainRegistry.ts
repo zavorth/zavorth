@@ -7,7 +7,7 @@ import { NodesFacade, type NodesDomainSnapshot } from '../domain/nodes/index.js'
 import { OpsFacade, type OpsDomainSnapshot } from '../domain/ops/index.js';
 import { PlatformFacade, type PlatformDomainSnapshot } from '../domain/ecosystem/PlatformFacade.js';
 import { ProvidersFacade, type ProvidersDomainSnapshot } from '../domain/providers/index.js';
-import { SecurityFacade, type SecurityDomainSnapshot } from '../domain/domain/security/index.js';
+import { SecurityFacade, type SecurityDomainSnapshot } from '../domain/security/index.js';
 import { SessionsFacade, type SessionsDomainSnapshot } from '../domain/sessions/index.js';
 import { TransportsFacade, type TransportsDomainSnapshot } from '../domain/channels/TransportsFacade.js';
 

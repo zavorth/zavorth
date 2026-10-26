@@ -7,7 +7,7 @@ import {
   type ZavorthSkillAbsorptionMaterializationInput,
   type ZavorthSkillAbsorptionMaterializationSnapshot,
   type ZavorthSkillAbsorptionMaterializationStatus,
-} from '../contracts/ZavorthSkillAbsorptionMaterializationContract.js';
+} from '../contracts/skill/ZavorthSkillAbsorptionMaterializationContract.js';
 import type {
   ZavorthLargeSkillAbsorptionCandidateIndexEntry,
   ZavorthLargeSkillAbsorptionSnapshot,

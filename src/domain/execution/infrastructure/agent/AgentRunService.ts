@@ -101,7 +101,7 @@ import { ArtifactMemoryService } from './ArtifactMemoryService.js';
 import {
   ZavorthLlmBrainService,
 } from '../../../../services/ZavorthLlmBrainService.js';
-import type { ZavorthLlmBrainSnapshot } from '../../../../contracts/ZavorthLlmBrainContract.js';
+import type { ZavorthLlmBrainSnapshot } from '../../../../contracts/runtime/ZavorthLlmBrainContract.js';
 import type { ZavorthNativeAutonomySpineService } from '../../../../services/ZavorthNativeAutonomySpineService.js';
 import { SkillPromotionGate } from '../../../../services/SkillPromotionGate.js';
 import { CapabilityAutopilotService } from './CapabilityAutopilotService.js';

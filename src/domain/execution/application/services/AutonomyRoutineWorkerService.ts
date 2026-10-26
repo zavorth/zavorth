@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import type { TaskPlaneItem } from '../../../../contracts/TaskPlaneContract.js';
+import type { TaskPlaneItem } from '../../../../contracts/core/TaskPlaneContract.js';
 import type { AgentRunExecutionOptions, UniversalAgentChannel, UniversalAgentRequest } from '../contracts/AgentRuntimeTypesContract.js';
 import { UNIVERSAL_AGENT_CHANNELS } from '../contracts/UniversalAgentChannelsContract.js';
 import type { TaskPlaneService, ZavorthOperationalReceipt, ZavorthOperationalStateDbService } from '../contracts/ExecutionRuntimePort.js';

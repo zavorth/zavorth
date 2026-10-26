@@ -12,7 +12,7 @@
  */
 
 import type { ChatMessage, ToolDefinition } from '../../../../contracts/runtime/ModelConversationContract.js';
-import type { MessageChannel } from '../../../../contracts/PlatformContract.js';
+import type { MessageChannel } from '../../../../contracts/core/PlatformContract.js';
 import { CognitiveFirewall, type FirewallDecision } from '../../../../domain/governance/cognitive-firewall/index.js';
 import { ToolUsageTracker } from '../../../../domain/governance/cognitive-firewall/ToolUsageTracker.js';
 import { ToolResultCache } from '../../../../domain/governance/cognitive-firewall/ToolResultCache.js';

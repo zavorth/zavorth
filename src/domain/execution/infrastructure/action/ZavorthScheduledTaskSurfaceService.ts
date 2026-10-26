@@ -5,8 +5,8 @@ import type {
   SchedulerTaskBudget,
   SchedulerTaskGuardrails,
 } from '../../application/services/SchedulerService.js';
-import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
-import type { ZavorthScheduledTaskInput } from '../../../../contracts/ZavorthScheduledTaskContract.js';
+import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+import type { ZavorthScheduledTaskInput } from '../../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
 import {
   ZAVORTH_SCHEDULED_TASK_SURFACE_CONTRACT_VERSION,
   type ZavorthScheduledTaskSurfaceLifecycleInput,
@@ -14,9 +14,9 @@ import {
   type ZavorthScheduledTaskSurfaceResult,
   type ZavorthScheduledTaskSurfaceStatus,
   type ZavorthScheduledTaskSurfaceTaskCard,
-} from '../../../../contracts/ZavorthScheduledTaskSurfaceContract.js';
+} from '../../../../contracts/scheduler/ZavorthScheduledTaskSurfaceContract.js';
 
-import type { ZavorthPersistedScheduledTask } from '../../../../contracts/ZavorthScheduledTaskPersistenceContract.js';
+import type { ZavorthPersistedScheduledTask } from '../../../../contracts/scheduler/ZavorthScheduledTaskPersistenceContract.js';
 import { logger } from '../../../../logger.js';
 
 type SchedulerSurfaceLike = {

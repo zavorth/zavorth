@@ -1,5 +1,5 @@
-import type { ArtifactRecord } from '../contracts/ArtifactContract.js';
-import type { Task } from '../contracts/TaskContract.js';
+import type { ArtifactRecord } from '../contracts/core/ArtifactContract.js';
+import type { Task } from '../contracts/core/TaskContract.js';
 import { TaskStateMachine, type ZavorthTaskOsState } from '../domain/execution/orchestrator/TaskStateMachine.js';
 
 type TaskRepositoryLike = {

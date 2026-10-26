@@ -1,5 +1,5 @@
 import * as http from 'http';
-import { GATEWAY_SESSION_ROUTE_PATHS } from '../../../../contracts/GatewayContract.js';
+import { GATEWAY_SESSION_ROUTE_PATHS } from '../../../../contracts/channel/GatewayContract.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import type { WebAppRuntimeStateRouteService } from './WebAppRuntimeStateRouteService.js';

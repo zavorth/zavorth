@@ -12,13 +12,13 @@ import {
   type ZavorthReasoningActionPatternRisk,
   type ZavorthReasoningActionPatternSnapshot,
   type ZavorthReasoningActionPatternStatus,
-} from '../contracts/ZavorthReasoningActionPatternContract.js';
+} from '../contracts/runtime/ZavorthReasoningActionPatternContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
   ZavorthAgentCapabilityAssimilationMatrixItem,
   ZavorthAgentCapabilityAssimilationPolicyRequirement,
   ZavorthAgentCapabilityAssimilationSnapshot,
-} from '../contracts/ZavorthAgentCapabilityAssimilationContract.js';
+} from '../contracts/runtime/ZavorthAgentCapabilityAssimilationContract.js';
 import { ZavorthAgentCapabilityAssimilationService } from './ZavorthAgentCapabilityAssimilationService.js';
 
 type Runtime = {

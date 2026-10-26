@@ -10,8 +10,8 @@ import {
 import { readAgentGatewaySnapshot } from './web-app-runtime-route/WebAppAgentGatewaySnapshotSupport.js';
 import { config } from '../../../../config/index.js';
 
-import { shouldPersistZavorthArtifacts } from '../../../../contracts/ZavorthResponseDecisionContract.js';
-import type { RemoteMeshNotebookMcpApplyToolName } from '../../../../contracts/RemoteMeshNotebookMcpProxyContract.js';
+import { shouldPersistZavorthArtifacts } from '../../../../contracts/runtime/ZavorthResponseDecisionContract.js';
+import type { RemoteMeshNotebookMcpApplyToolName } from '../../../../contracts/sandbox/RemoteMeshNotebookMcpProxyContract.js';
 import { RemoteMeshNotebookMcpProxyService } from '../../../../services/RemoteMeshNotebookMcpProxyService.js';
 import { ZavorthMnemosQueryService } from '../../../../services/ZavorthMnemosQueryService.js';
 import { buildLearnedKnowledgeAdvanced } from '../../../../domain/memory/learned-knowledge/LearnedKnowledgeAdvanced.js';

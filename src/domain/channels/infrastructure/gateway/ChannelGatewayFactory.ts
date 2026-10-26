@@ -1,11 +1,11 @@
-import { GatewayEventBus } from '../../../../gateways/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ChannelPolicyManager } from '../../../../domain/channels/application/policies/ChannelPolicyManager.js';
-import { SecurityAuditLogger } from '../../../../domain/domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
-import type { WebhookGateway, WebhookGatewayOptions } from '../../../../gateways/WebhookGateway.js';
-import { ChannelGatewayRegistry } from '../../../../gateways/ChannelGatewayRegistry.js';
+import type { WebhookGateway, WebhookGatewayOptions } from '../../../../infrastructure/gateway/src/gateways/WebhookGateway';
+import { ChannelGatewayRegistry } from './ChannelGatewayRegistry';
 import { logger } from '../../../../logger.js';
-import { applyLiveGatewayWebhookCompat } from '../../../../gateways/liveGatewayWebhookCompat.js';
+import { applyLiveGatewayWebhookCompat } from '../../../../infrastructure/gateway/src/gateways/liveGatewayWebhookCompat';
 import { getChannelPluginRegistry } from './ChannelPluginRegistry.js';
 import { normalizeChannelId } from '../../../../domain/channels/domain/normalizeChannelId.js';
 

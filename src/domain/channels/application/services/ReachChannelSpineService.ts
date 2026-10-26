@@ -10,7 +10,7 @@ import {
 } from '../../../../contracts/channel/ReachChannelSpineContract.js';
 import { ChannelInstallScaffoldService } from '../../infrastructure/channel-core/ChannelInstallScaffoldService.js';
 import { ChannelLiveActivationService } from '../../infrastructure/runtime-access/ChannelLiveActivationService.js';
-import type { PlatformKey } from '../../../../contracts/PlatformContract.js';
+import type { PlatformKey } from '../../../../contracts/core/PlatformContract.js';
 
 export type UniversalAgentChannel = 'web' | 'telegram' | 'discord' | 'cli' | 'api' | string;
 

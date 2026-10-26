@@ -3,8 +3,8 @@ import type {
   CapabilityReceipt,
   CapabilityRepairPlan,
   OriginalIntentEnvelope,
-} from '../contracts/CapabilityAutopilotContract.js';
-import type { PermissionRequest, PermissionScope } from '../contracts/PermissionRequest.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
+import type { PermissionRequest, PermissionScope } from '../contracts/core/PermissionRequest.js';
 import { PermissionService, type PermissionMetadataValue } from '../../src/domain/domain/security/application/services/PermissionService.js';
 
 type PermissionServiceLike = {

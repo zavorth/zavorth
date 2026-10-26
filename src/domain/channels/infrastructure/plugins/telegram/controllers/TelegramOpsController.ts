@@ -37,7 +37,7 @@ import { ZavorthStayOnlineService } from '../../../../../../services/ZavorthStay
 import { ZavorthExternalAgentOnboardingService } from '../../../../../../services/ZavorthExternalAgentOnboardingService.js';
 import { ZavorthExternalAgentMigrationPackService } from '../../../../../../services/ZavorthExternalAgentMigrationPackService.js';
 import { ExternalAgentOpsCommandService } from '../../../../../../application/external-agents/ExternalAgentOpsCommandService.js';
-import type { ZavorthExternalAgentMigrationPreset } from '../../../../../../contracts/ZavorthExternalAgentMigrationPackContract.js';
+import type { ZavorthExternalAgentMigrationPreset } from '../../../../../../contracts/external/ZavorthExternalAgentMigrationPackContract.js';
 import type { ModeCommandAdapter } from '../../../../../modes/integration/ModeCommandAdapter.js';
 import type { ModeAuthoringService } from '../../../../../modes/ModeAuthoringService.js';
 

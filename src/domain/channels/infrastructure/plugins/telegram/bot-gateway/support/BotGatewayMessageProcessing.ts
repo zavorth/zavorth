@@ -1,6 +1,6 @@
 import { Context, InputFile } from 'grammy';
 import { createInternalSurfaceCommandApi } from '../../../../../../../api/internal/InternalSurfaceApiCompat.js';
-import type { IMessageContext } from '../../../../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../../../../contracts/core/IMessageBroker.js';
 import { getDefaultCapabilityRegistry } from '../../../../../../../capabilities/CapabilityRegistry.js';
 import { config } from '../../../../../../../config/index.js';
 import { SurfaceOperationalIntentService } from '../../../../../../../services/SurfaceOperationalIntentService.js';
@@ -296,7 +296,7 @@ async function tryHandleExplicitAgentApproval(
   if (result.surfaceResponse) {
     try {
       const { replyWithSharedSurfaceResponse } = await import(
-        '../../../../../../../gateways/SharedSurfaceResponseSender.js'
+        '../../../../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender'
       );
       // Prefer presentation text (includes receipt decoration) when available.
       const response = {

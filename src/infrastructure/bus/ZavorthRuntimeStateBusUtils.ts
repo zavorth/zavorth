@@ -16,7 +16,7 @@ ZavorthRuntimeStateBusActionInput,
   ZavorthRuntimeStateSkill,
   ZavorthRuntimeStateStatus,
   ZavorthRuntimeStateWorkspace,
-} from '../../contracts/ZavorthRuntimeStateBusContract.js';
+} from '../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 
 type RuntimeRecord = Record<string, unknown>;
 

@@ -1,4 +1,4 @@
-import type { ZavorthMutationRiskLevel, ZavorthMutationStatus } from '../../../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationRiskLevel, ZavorthMutationStatus } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 
 export type ZavorthCliApprovalCard = {
   id: string;

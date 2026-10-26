@@ -14,7 +14,7 @@ import {
   type ReleaseUxSource,
   type ReleaseUxWizardSnapshot,
   type ReleaseUxWizardStep,
-} from '../../../../contracts/ReleaseUxWizardContract.js';
+} from '../../../../contracts/release/ReleaseUxWizardContract.js';
 
 import { logger } from '../../../../logger.js';
 import {

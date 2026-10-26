@@ -1,4 +1,4 @@
-import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 
 export const ZAVORTH_SCHEDULED_TASK_OPERATIONAL_GUARD_CONTRACT_VERSION =
   '2026-05-12.scheduled-task-operational-guard-gate-5' as const;

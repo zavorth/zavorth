@@ -5,7 +5,7 @@ import { logger } from '../logger.js';
 import type {
 ZavorthLearningArtifact,
   ZavorthMutationRiskLevel,
-} from '../contracts/ZavorthMutationPlaneContract.js';
+} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 
 export type ZavorthEvolvedSkillStatus =
   | 'draft'

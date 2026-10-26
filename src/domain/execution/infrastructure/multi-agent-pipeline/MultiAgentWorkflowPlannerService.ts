@@ -1,4 +1,4 @@
-import type { ExecutionResult } from '../../../../contracts/ExecutionContract.js';
+import type { ExecutionResult } from '../../../../contracts/runtime/ExecutionContract.js';
 import type { WorkflowKind, WorkflowRunSnapshot, WorkflowWorkspaceContext } from '../../../../services/WorkflowRunService.js';
 import type { SddWorkOrder } from '../../../../services/SddOrchestratorService.js';
 import type { WorkflowStage } from './MultiAgentPipelineTypes.js';

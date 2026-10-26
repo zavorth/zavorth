@@ -1,6 +1,6 @@
 import type {
   CapabilitySourceMapping,
-} from '../contracts/CapabilityNormalizationContract.js';
+} from '../contracts/capability/CapabilityNormalizationContract.js';
 import type {
   CodexRuntimeApprovalBridge,
   CodexRuntimeArtifactKind,
@@ -17,8 +17,8 @@ import type {
   CodexResumeReceipt,
   CodexResumeStepRecord,
   CodexResumeThreadInput,
-} from '../contracts/CodexRuntimeContract.js';
-import { ZAVORTH_CODEX_RUNTIME_CONTRACT_VERSION } from '../contracts/CodexRuntimeContract.js';
+} from '../contracts/runtime/CodexRuntimeContract.js';
+import { ZAVORTH_CODEX_RUNTIME_CONTRACT_VERSION } from '../contracts/runtime/CodexRuntimeContract.js';
 
 import { CodexModelCatalogAdapter } from '../adapters/codex/CodexModelCatalogAdapter.js';
 import { CodexStdioTransportAdapter } from '../adapters/codex/CodexStdioTransportAdapter.js';

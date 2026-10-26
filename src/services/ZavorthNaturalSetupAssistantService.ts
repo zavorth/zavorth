@@ -1,4 +1,4 @@
-import type { CapabilityHubItem, CapabilityHubItemKind } from '../contracts/CapabilityHubContract.js';
+import type { CapabilityHubItem, CapabilityHubItemKind } from '../contracts/capability/CapabilityHubContract.js';
 import {
   NATURAL_SETUP_ASSISTANT_CONTRACT_VERSION,
   type NaturalSetupAssistantInput,
@@ -10,7 +10,7 @@ import {
   type NaturalSetupReadinessCheck,
   type NaturalSetupSecretInput,
   type NaturalSetupSecretPlan,
-} from '../contracts/NaturalSetupAssistantContract.js';
+} from '../contracts/runtime/NaturalSetupAssistantContract.js';
 import {
   ZavorthCapabilityHubApiService,
   type CapabilityHubApiInspectResult,
@@ -19,7 +19,7 @@ import {
 import { ZavorthGovernanceRecipeApiService } from './ZavorthGovernanceRecipeApiService.js';
 import { tService } from '../i18n/services.js';
 
-import type { GovernanceRecipeExecutionReceipt, GovernanceRecipePlan } from '../contracts/GovernanceRecipeContract.js';
+import type { GovernanceRecipeExecutionReceipt, GovernanceRecipePlan } from '../contracts/core/GovernanceRecipeContract.js';
 
 import type { GovernanceRecipePlanInput } from './ZavorthGovernanceRecipeService.js';
 import type { ZavorthCapabilityHubRuntime } from './ZavorthCapabilityHubService.js';

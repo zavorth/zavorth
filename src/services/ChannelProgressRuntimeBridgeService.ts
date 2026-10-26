@@ -1,5 +1,5 @@
 import type { CanonicalChannelPlatform } from '../domain/channels/domain/contracts/ChannelMessageContract';
-import type { ChannelProgressEvent, ChannelProgressStage } from '../contracts/ChannelProgressContract.js';
+import type { ChannelProgressEvent, ChannelProgressStage } from '../contracts/channel/ChannelProgressContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
   AgentRunRuntimeEventBus,

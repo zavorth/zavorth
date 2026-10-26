@@ -8,7 +8,7 @@ import {
   type ZavorthMnemosLintSeverity,
   type ZavorthMnemosLintSnapshot,
   type ZavorthMnemosLintStatus,
-} from '../contracts/ZavorthMnemosLintContract.js';
+} from '../contracts/memory/ZavorthMnemosLintContract.js';
 
 type ZavorthMnemosLintRuntime = {
   now?: () => Date;

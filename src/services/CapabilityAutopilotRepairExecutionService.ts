@@ -8,9 +8,9 @@ import type {
   CapabilityRepairRunStatus,
   CapabilityRepairRunStepStatus,
   CapabilityRepairPlan,
-} from '../contracts/CapabilityAutopilotContract.js';
-import type { PermissionRequest } from '../contracts/PermissionRequest.js';
-import { PermissionService } from '../../src/domain/domain/security/application/services/PermissionService.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
+import type { PermissionRequest } from '../contracts/core/PermissionRequest.js';
+import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import { logger } from '../logger.js';
 import {
 CapabilityAutopilotValidationResumeService,

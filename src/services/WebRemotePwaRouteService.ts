@@ -4,7 +4,7 @@ import path from 'path';
 import {
   SATELLITE_PWA_ROUTE_BASE,
   SATELLITE_WS_PATH,
-} from '../contracts/SatelliteContract.js';
+} from '../contracts/external/SatelliteContract.js';
 
 type WriteJsonResponse = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 

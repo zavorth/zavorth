@@ -167,3 +167,12 @@ export function supportsVoiceReply(profile: SurfaceProfile | null | undefined): 
 export function supportsUnifiedGatewayIngress(profile: SurfaceProfile | null | undefined): boolean {
   return isSurfaceAffordanceEnabled(profile, 'unified_gateway_ingress');
 }
+
+/**
+ * Surface can animate how generated content enters the screen. Declared by the
+ * profile (rich app surfaces enable it), never inferred from a channel name,
+ * so any present or future surface opts in by declaring the affordance.
+ */
+export function supportsAnimatedEntrance(profile: SurfaceProfile | null | undefined): boolean {
+  return isSurfaceAffordanceEnabled(profile, 'animated_entrance');
+}

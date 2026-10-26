@@ -1,5 +1,5 @@
 import path from 'path';
-import type { Task } from '../../../../contracts/TaskContract.js';
+import type { Task } from '../../../../contracts/core/TaskContract.js';
 import type { IWorkflowRunSnapshot } from '../../domain/ports/IWorkflowRunSnapshot.js';
 import { slugifyWorkspaceMemoryValue } from './WorkspaceOperationalMemoryTaskUtilities.js';
 import type {

@@ -10,7 +10,7 @@ import {
   type ZavorthDynamicWorkflowSaveResult,
   type ZavorthDynamicWorkflowSnapshot,
   type ZavorthDynamicWorkflowWorkerGroup,
-} from '../contracts/ZavorthDynamicWorkflowContract.js';
+} from '../contracts/runtime/ZavorthDynamicWorkflowContract.js';
 
 import { logger } from '../logger.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';

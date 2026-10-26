@@ -13,7 +13,7 @@ DISTRIBUTION_HARDENING_CHANNELS,
   type DistributionHardeningCheckStatus,
   type DistributionHardeningManifestItem,
   type DistributionHardeningSnapshot,
-} from '../contracts/DistributionHardeningContract.js';
+} from '../contracts/release/DistributionHardeningContract.js';
 
 type PackageLike = {
   name?: string;

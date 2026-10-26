@@ -1,12 +1,12 @@
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../../../../capabilities/CapabilityRegistry.js';
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
-import type { TaskResourceImpact } from '../../../../contracts/TaskResourcePlannerContract.js';
-import { ZavorthMutationPlaneService } from '../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
+import type { TaskResourceImpact } from '../../../../contracts/core/TaskResourcePlannerContract.js';
+import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { CapabilityLifecycleService, CapabilityApprovalScope } from '../../../../services/CapabilityLifecycleService.js';
-import type { PermissionService } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type { ZavorthApprovalScope } from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { TaskResourcePlannerService } from '../../../../services/TaskResourcePlannerService.js';
-import { TrustDecisionService } from '../../../../domain/domain/security/application/services/TrustDecisionService.js';
+import { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';
 import { tSurface } from '../../../../i18n/surface.js';
 import {
   buildReportSurfaceResponse,

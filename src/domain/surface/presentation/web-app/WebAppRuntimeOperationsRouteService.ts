@@ -2,7 +2,7 @@ import * as http from 'http';
 import { config } from '../../../../config/index.js';
 import type {
   GatewayCanonicalSessionContext,
-} from '../../../../contracts/GatewayContract.js';
+} from '../../../../contracts/channel/GatewayContract.js';
 import type {
   CompanionActionId,
   CompanionId,

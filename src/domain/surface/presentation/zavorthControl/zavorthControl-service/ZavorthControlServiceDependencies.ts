@@ -76,8 +76,8 @@ export { GatewaySessionReadModelService } from '../../../../../../src/domain/sur
 export { GatewaySessionService } from '../../../../../../src/domain/surface/infrastructure/session/GatewaySessionService.js';
 export { GatewaySessionStoreService } from '../../../../../../src/domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 export { GatewaySessionToolsService } from '../../../../../../src/domain/surface/infrastructure/session/GatewaySessionToolsService.js';
-export { WorkspaceOperationalMemoryService } from '../../../../../domain/domain/memory/application/services/WorkspaceOperationalMemoryService.js';
-export { MemoryService } from '../../../../../../src/domain/domain/memory/infrastructure/persistence/MemoryService.js';
+export { WorkspaceOperationalMemoryService } from '../../../../../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
+export { MemoryService } from '../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 export {
   WebRuntimeChannelAdapter,
   TelegramRuntimeChannelAdapter,

@@ -1,5 +1,5 @@
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
-import type { ModelPickerContract } from '../../../../contracts/ModelPickerContract.js';
+import type { ModelPickerContract } from '../../../../contracts/provider/ModelPickerContract.js';
 import { ModelPickerContractService } from '../../infrastructure/ModelPickerContractService.js';
 import {
   ProviderControlPlaneService,

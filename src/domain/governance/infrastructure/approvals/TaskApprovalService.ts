@@ -1,4 +1,4 @@
-import { Task } from '../../../../contracts/TaskContract.js';
+import { Task } from '../../../../contracts/core/TaskContract.js';
 import { ApprovalManager } from '../../../../domain/execution/orchestrator/ApprovalManager.js';
 import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
 import { HighRiskConfirmationService } from '../../../../services/HighRiskConfirmationService.js';

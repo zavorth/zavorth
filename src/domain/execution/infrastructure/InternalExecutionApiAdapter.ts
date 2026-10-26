@@ -3,7 +3,7 @@ import type {
   ExecutionDecision,
   ExecutionIntent,
   ExecutionOutcome,
-} from '../../../contracts/InternalBoundaryContract.js';
+} from '../../../contracts/core/InternalBoundaryContract.js';
 import type { ExecutionBoundaryPort } from '../domain/ExecutionDomainTypes.js';
 
 export class InternalExecutionApiAdapter implements ExecutionBoundaryPort {

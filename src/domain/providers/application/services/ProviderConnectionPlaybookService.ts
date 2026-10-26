@@ -5,10 +5,10 @@ import {
   type ProviderConnectionPlaybookStatus,
   type ProviderConnectionStep,
   type ProviderConnectionStepStatus,
-} from '../../../../contracts/ProviderConnectionPlaybookContract.js';
+} from '../../../../contracts/provider/ProviderConnectionPlaybookContract.js';
 import type {
   ZavorthProviderReadinessEntry,
-} from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
+} from '../../../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
 
 type ProviderMatrixLike = Pick<ZavorthProviderReadinessMatrixService, 'buildSnapshot'>;

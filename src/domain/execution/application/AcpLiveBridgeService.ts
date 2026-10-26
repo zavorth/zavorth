@@ -3,7 +3,7 @@ import {
   type AcpLiveBridgeCheck,
   type AcpLiveBridgeSnapshot,
   type AcpLiveBridgeStatus,
-} from '../contracts/AcpLiveBridgeContract.js';
+} from '../contracts/core/AcpLiveBridgeContract.js';
 import { loadGatewayYaml } from '../config/gatewayGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
 

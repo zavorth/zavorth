@@ -2,8 +2,8 @@ import type {
   RemainingRuntimeDecisionEntry,
   RemainingRuntimeDecisionsSnapshot,
   RemainingRuntimeDecisionStatus,
-} from '../contracts/RemainingRuntimeDecisionsContract.js';
-import { ZAVORTH_REMAINING_RUNTIME_DECISIONS_CONTRACT_VERSION } from '../contracts/RemainingRuntimeDecisionsContract.js';
+} from '../contracts/core/RemainingRuntimeDecisionsContract.js';
+import { ZAVORTH_REMAINING_RUNTIME_DECISIONS_CONTRACT_VERSION } from '../contracts/core/RemainingRuntimeDecisionsContract.js';
 
 import { ChannelMeshConsistencyService } from '../domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import { MemoryArtifactConsistencyService } from './MemoryArtifactConsistencyService.js';

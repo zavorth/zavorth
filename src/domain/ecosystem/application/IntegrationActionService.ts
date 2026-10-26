@@ -4,7 +4,7 @@ import type {
   IntegrationActionMonitorSnapshot,
   IntegrationActionPlan,
   IntegrationManifest,
-} from '../contracts/IntegrationHubContract.js';
+} from '../contracts/core/IntegrationHubContract.js';
 import { config } from '../config/index.js';
 
 import { spawnCommand } from '../shared/runtime/core/CommandSpawn.js';

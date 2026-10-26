@@ -1,11 +1,11 @@
 import { Context, InlineKeyboard } from 'grammy';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
-import { Task } from '../../../../../../contracts/TaskContract.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import {
   PermissionRequest,
   PermissionStatus,
-} from '../../../../../../contracts/PermissionRequest.js';
-import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
+} from '../../../../../../contracts/core/PermissionRequest.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { TelegramPermissionCommandService } from './TelegramPermissionCommandService.js';
 
 import type { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';

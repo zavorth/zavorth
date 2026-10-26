@@ -2,7 +2,7 @@ import {
   ZAVORTH_EXPERIENCE_LAYER_DAILY_USE_CERTIFICATION_VERSION,
   type ZavorthExperienceLayerDailyUseCertificationSnapshot,
   type ZavorthExperienceLayerDailyUsePhase,
-} from '../contracts/ZavorthExperienceLayerDailyUseCertificationContract.js';
+} from '../contracts/ui/ZavorthExperienceLayerDailyUseCertificationContract.js';
 import { ZavorthAutonomySliderService } from './ZavorthAutonomySliderService.js';
 
 import { ZavorthCapabilityStoreService } from './ZavorthCapabilityStoreService.js';

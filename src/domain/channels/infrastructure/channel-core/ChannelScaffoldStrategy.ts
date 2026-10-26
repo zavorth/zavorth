@@ -1,4 +1,4 @@
-import type { PlatformKey } from '../../../../contracts/PlatformContract.js';
+import type { PlatformKey } from '../../../../contracts/core/PlatformContract.js';
 import type { EnvFileEntry } from '../../../../services/EnvFileService.js';
 
 export type ChannelInstallMode =

@@ -1,10 +1,10 @@
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
-import type { ZavorthMutationPlan } from '../../../../contracts/ZavorthMutationPlaneContract.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
+import type { ZavorthMutationPlan } from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { ZavorthWatchModeControlPlaneService } from '../../../../services/ZavorthWatchModeControlPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ComputerUseWatchModePolicyFileService } from '../../../../services/ComputerUseWatchModePolicyFileService.js';
-import { PermissionService } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
-import { TrustDecisionService } from '../../../../domain/domain/security/application/services/TrustDecisionService.js';
+import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
+import { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';
 import { tSurface } from '../../../../i18n/surface.js';
 import { tService } from '../../../../i18n/services.js';
 

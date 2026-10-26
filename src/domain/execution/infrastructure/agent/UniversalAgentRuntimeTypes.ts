@@ -1,4 +1,4 @@
-import type { ModelPickerReadiness, SelectedModelProfile } from '../../../../contracts/ModelPickerContract.js';
+import type { ModelPickerReadiness, SelectedModelProfile } from '../../../../contracts/provider/ModelPickerContract.js';
 import { UNIVERSAL_AGENT_CHANNELS } from '../../../../contracts/runtime/UniversalAgentChannelsContract.js';
 import type { UniversalAgentChannel } from '../../../../contracts/runtime/UniversalAgentChannelsContract.js';
 

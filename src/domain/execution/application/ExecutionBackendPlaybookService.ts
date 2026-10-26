@@ -5,12 +5,12 @@ import {
   type ExecutionBackendPlaybookStatus,
   type ExecutionBackendStep,
   type ExecutionBackendStepStatus,
-} from '../contracts/ExecutionBackendPlaybookContract.js';
+} from '../contracts/runtime/ExecutionBackendPlaybookContract.js';
 import type {
   ZavorthTerminalBackendDescriptor,
   ZavorthTerminalBackendId,
   ZavorthTerminalBackendSnapshot,
-} from '../contracts/ZavorthTerminalBackendsContract.js';
+} from '../contracts/runtime/ZavorthTerminalBackendsContract.js';
 import { ZavorthTerminalBackendsService } from '../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 
 type TerminalBackendsLike = Pick<ZavorthTerminalBackendsService, 'execute'>;

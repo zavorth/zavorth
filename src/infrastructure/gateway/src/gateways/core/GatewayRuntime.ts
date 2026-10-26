@@ -1,14 +1,14 @@
-import { DomainRegistry } from '../../domain/DomainRegistry.js';
-import { GatewayFacade } from '../../domain/gateway/GatewayFacade.js';
-import { logger } from '../../logger.js';
-import type { GatewayChannelAdapter } from '../GatewayChannelAdapter.js';
+import { DomainRegistry } from '../../../../../domain/DomainRegistry.js';
+import { GatewayFacade } from '../../../../../domain/gateway/GatewayFacade.js';
+import { logger } from '../../../../../logger.js';
+import type { GatewayChannelAdapter } from '../../../../../domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';
 import { GatewayEventBus } from '../events/GatewayEventBus.js';
 import {
   getChannelMessageLimitDirectory,
-} from '../../channels/formatting/ChannelMessageLimitDirectory.js';
+} from '../../../../../domain/channels/application/formatting/ChannelMessageLimitDirectory';
 import {
   getChannelCapabilitiesService,
-} from '../../domain/channels/application/capabilities/ZavorthChannelCapabilitiesService.js';
+} from '../../../../../domain/channels/application/capabilities/ZavorthChannelCapabilitiesService.js';
 import { GatewaySessionRouter } from '../session-routing/GatewaySessionRouter.js';
 import { GatewayLifecycle } from './GatewayLifecycle.js';
 import { attachSystemLifecycleGatewayBridge } from '../events/lifecycleGatewayBridge.js';

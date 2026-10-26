@@ -29,7 +29,7 @@ import type {
   SearchQueryResult,
   SearchQueryMode,
   SearchEvidenceDomain,
-} from '../../../contracts/SearchQueryContract.js';
+} from '../../../contracts/core/SearchQueryContract.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 // Tool

@@ -2,8 +2,8 @@ import type {
   DiagnosticsSignal,
   DiagnosticsSnapshotRequest,
   DiagnosticsSnapshotResult,
-} from '../../../../contracts/DiagnosticsContract.js';
-import { DIAGNOSTICS_CONTRACT_VERSION } from '../../../../contracts/DiagnosticsContract.js';
+} from '../../../../contracts/core/DiagnosticsContract.js';
+import { DIAGNOSTICS_CONTRACT_VERSION } from '../../../../contracts/core/DiagnosticsContract.js';
 
 import fs from 'node:fs';
 import os from 'node:os';

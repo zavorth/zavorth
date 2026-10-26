@@ -1,4 +1,4 @@
-﻿import { WorkflowExternalizedStateService } from '../WorkflowExternalizedStateService.js';
+import { WorkflowExternalizedStateService } from '../WorkflowExternalizedStateService.js';
 import { SmartOutputService } from '../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 
 import fs from 'fs';
@@ -9,7 +9,7 @@ import {
   type ZavorthExecutionCorrelation,
   type ZavorthExecutionLifecycleStatus,
   type ExecutionLifecycleRecord,
-} from '../../contracts/ExecutionLifecycleContract.js';
+} from '../../contracts/runtime/ExecutionLifecycleContract.js';
 
 import type {
   WorkflowKind,

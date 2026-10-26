@@ -5,14 +5,14 @@ import type {
   ReleaseCertificationProfileHardeningStatus,
   ReleaseCertificationProfilePolicy,
   ReleaseCertificationProfileResult,
-} from '../../../../contracts/ReleaseCertificationProfileHardeningContract.js';
-import { ZAVORTH_RELEASE_CERTIFICATION_PROFILE_HARDENING_CONTRACT_VERSION } from '../../../../contracts/ReleaseCertificationProfileHardeningContract.js';
+} from '../../../../contracts/release/ReleaseCertificationProfileHardeningContract.js';
+import { ZAVORTH_RELEASE_CERTIFICATION_PROFILE_HARDENING_CONTRACT_VERSION } from '../../../../contracts/release/ReleaseCertificationProfileHardeningContract.js';
 import { ReleaseCertificationService } from './ReleaseCertificationService.js';
 
 import type {
   ReleaseCertificationProfile,
   ReleaseCertificationSnapshot,
-} from '../../../../contracts/ReleaseCertificationContract.js';
+} from '../../../../contracts/release/ReleaseCertificationContract.js';
 
 type ReleaseCertificationProfileHardeningRuntime = {
   now?: () => Date;

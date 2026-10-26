@@ -4,12 +4,12 @@ import type {
   HybridMemoryRecallInput,
   HybridMemoryRecallResult,
   HybridMemorySourcesResult,
-} from '../../../../contracts/HybridMemoryContract.js';
+} from '../../../../contracts/memory/HybridMemoryContract.js';
 import type {
   ZavorthExternalAgentAdapterKind,
   ZavorthExternalAgentIsolationKind,
   ZavorthExternalAgentNetworkMode,
-} from '../../../../contracts/ZavorthExternalAgentGatewayContract.js';
+} from '../../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { logger } from '../../../../logger';
 
 export type RuntimeRecord = Record<string, unknown>;

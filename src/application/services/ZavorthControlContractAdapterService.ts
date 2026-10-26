@@ -2,8 +2,8 @@ import type { CanonicalPublicApiService } from '../api/public/CanonicalPublicApi
 import {
   ZAVORTH_CONTROL_CONTRACT_ADAPTER_VERSION,
   type ZavorthControlContractAdapterSnapshot,
-} from '../contracts/ZavorthControlContractAdapterContract.js';
-import type { PermissionStatus } from '../contracts/PermissionRequest.js';
+} from '../contracts/runtime/ZavorthControlContractAdapterContract.js';
+import type { PermissionStatus } from '../contracts/core/PermissionRequest.js';
 
 export type ZavorthControlContractAdapterInput = {
   includeAdvanced?: boolean;

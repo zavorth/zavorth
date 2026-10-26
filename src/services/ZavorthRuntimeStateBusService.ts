@@ -21,7 +21,7 @@ import {
   type ZavorthRuntimeStateReceiptStatus,
   type ZavorthRuntimeStateSkill,
   type ZavorthRuntimeStateWorkspace,
-} from '../contracts/ZavorthRuntimeStateBusContract.js';
+} from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 
 import { logger } from '../logger.js';
 import { DEFAULT_MODEL_SPECS, type PersistedStore } from './runtime-state-bus-helpers/RuntimeStateBusDefaults.js';

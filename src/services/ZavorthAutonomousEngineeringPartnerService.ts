@@ -8,15 +8,15 @@ import type {
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
-} from '../contracts/ZavorthMutationPlaneContract.js';
+} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { ZavorthFederatedMeshControlPlaneService } from './ZavorthFederatedMeshControlPlaneService.js';
 import { ZavorthHardwareActionPlaneService } from './ZavorthHardwareActionPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthReplayLearningService } from './ZavorthReplayLearningService.js';
 import { ZavorthRolloutReadinessControlPlaneService } from '../../src/domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
 import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
 import { ZavorthSkillEvolutionService } from './ZavorthSkillEvolutionService.js';
-import { TrustDecisionService } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
+import { TrustDecisionService } from '../../src/domain/security/application/services/TrustDecisionService.js';
 import { TrustPlanePolicyLedgerService } from '../../src/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
 import { CanvasWorkspaceService } from './CanvasWorkspaceService.js';
 import type {
@@ -35,7 +35,7 @@ import type {
   AutonomousMissionPolicy,
   ZavorthAutonomyBudget,
   ZavorthAutonomyLevel,
-} from '../contracts/AutonomousEngineeringPartnerContract.js';
+} from '../contracts/runtime/AutonomousEngineeringPartnerContract.js';
 import { readRecord } from '../utils/metadataAccess.js';
 import {
   buildAuditId,
@@ -81,7 +81,7 @@ export type {
   AutonomousPartnerState,
   ZavorthAutonomyBudget,
   ZavorthAutonomyLevel,
-} from '../contracts/AutonomousEngineeringPartnerContract.js';
+} from '../contracts/runtime/AutonomousEngineeringPartnerContract.js';
 
 interface ControlPlaneSnapshot {
   unavailable?: boolean;

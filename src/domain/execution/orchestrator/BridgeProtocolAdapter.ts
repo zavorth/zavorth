@@ -22,7 +22,7 @@ import type {
   BridgeResponseEnvelope,
   BridgeResponseStatus,
   BridgeResponsePayload,
-} from '../../../contracts/BridgeProtocolSchema.js';
+} from '../../../contracts/core/BridgeProtocolSchema.js';
 import { errorMessage } from '../../../utils/errorLike.js';
 
 const PROTOCOL_VERSION = 'ZAVORTH_BRIDGE_V2' as const;

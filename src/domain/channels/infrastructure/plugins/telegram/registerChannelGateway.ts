@@ -11,7 +11,7 @@ import { telegramDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
 import { TELEGRAM_LABEL, TELEGRAM_SURFACE } from './surfaceDeclaration.js';
-import { declareChannelLocalCommands } from '../../../application/commands/ChannelCommandCatalog.js';
+import { declareChannelLocalCommands } from '../../../domain/commands/ChannelLocalCommandRegistry.js';
 import {
   TELEGRAM_FUN_COMMANDS,
   TELEGRAM_GROUP_ADMIN_BINDINGS,

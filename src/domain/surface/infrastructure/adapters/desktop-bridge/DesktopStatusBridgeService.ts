@@ -1,6 +1,6 @@
 import type { ZavorthControlContractAdapterService } from '../../../../../services/ZavorthControlContractAdapterService.js';
 import type { CanonicalPublicApiService } from '../../../../../api/public/CanonicalPublicApiService.js';
-import type { ZavorthControlContractAdapterSnapshot } from '../../../../../contracts/ZavorthControlContractAdapterContract.js';
+import type { ZavorthControlContractAdapterSnapshot } from '../../../../../contracts/runtime/ZavorthControlContractAdapterContract.js';
 
 export interface DesktopStatusPayload {
   readonly ok: boolean;

@@ -2,8 +2,8 @@ import type {
   ProviderP0ClosureEntry,
   ProviderP0ClosureSnapshot,
   ProviderP0ClosureStatus,
-} from '../../../../contracts/ProviderP0ClosureContract.js';
-import { ZAVORTH_PROVIDER_P0_CLOSURE_CONTRACT_VERSION } from '../../../../contracts/ProviderP0ClosureContract.js';
+} from '../../../../contracts/provider/ProviderP0ClosureContract.js';
+import { ZAVORTH_PROVIDER_P0_CLOSURE_CONTRACT_VERSION } from '../../../../contracts/provider/ProviderP0ClosureContract.js';
 
 import {
   readProviderControlPlaneOps,

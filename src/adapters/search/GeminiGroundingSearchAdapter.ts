@@ -25,7 +25,7 @@ import type {
   AdapterSearchOutput,
   SearchGroundedSynthesis,
   SearchCitation,
-} from '../../contracts/SearchQueryContract.js';
+} from '../../contracts/core/SearchQueryContract.js';
 import type {
   ISearchAdapter,
   SearchAdapterCapability,

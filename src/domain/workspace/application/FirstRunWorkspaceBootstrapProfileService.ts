@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
 import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
-import type { ModelPickerContract, SelectedModelProfile } from '../contracts/ModelPickerContract.js';
+import type { ModelPickerContract, SelectedModelProfile } from '../contracts/provider/ModelPickerContract.js';
 import type {
   ZavorthFirstRunBootstrapAnswers,
   ZavorthFirstRunBootstrapApplyResult,
@@ -17,7 +17,7 @@ import type {
   ZavorthFirstRunWizardQuestion,
   ZavorthFirstRunWorkspaceProfile,
   ZavorthWorkspaceIdentityProfileSnapshot,
-} from '../contracts/FirstRunWorkspaceBootstrapContract.js';
+} from '../contracts/core/FirstRunWorkspaceBootstrapContract.js';
 
 import { logger } from '../logger.js';
 

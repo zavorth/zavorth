@@ -7,9 +7,9 @@ import type {
   ShellSafetyReceipt,
   SourceMemoryDocumentTerminalPackSnapshot,
   SourceMemoryDocumentTerminalPackageName,
-} from '../contracts/SourceMemoryDocumentTerminalPackContract.js';
+} from '../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 import { GovernedTerminalRuntime } from '../../src/domain/surface/infrastructure/terminal/GovernedTerminalRuntime.js';
-import { ZAVORTH_SEMANTIC_MEMORY_DOCUMENT_TERMINAL_CERTIFICATION_CONTRACT_VERSION } from '../contracts/ZavorthSemanticMemoryDocumentTerminalCertificationContract.js';
+import { ZAVORTH_SEMANTIC_MEMORY_DOCUMENT_TERMINAL_CERTIFICATION_CONTRACT_VERSION } from '../contracts/core/ZavorthSemanticMemoryDocumentTerminalCertificationContract.js';
 import {
   packageStatus,
   packagePriority,
@@ -32,7 +32,7 @@ import type {
   ZavorthSemanticMemoryDocumentTerminalClaimPriority,
   ZavorthSemanticMemoryDocumentTerminalClaimStatus,
   ZavorthSemanticMemoryDocumentTerminalScenario,
-} from '../contracts/ZavorthSemanticMemoryDocumentTerminalCertificationContract.js';
+} from '../contracts/core/ZavorthSemanticMemoryDocumentTerminalCertificationContract.js';
 
 type Runtime = {
   now?: () => Date;

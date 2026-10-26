@@ -1,4 +1,4 @@
-import { Task } from '../../../../contracts/TaskContract.js';
+import { Task } from '../../../../contracts/core/TaskContract.js';
 import { RouteIntent } from '../../../../domain/execution/orchestrator/IntentRouter.js';
 import type { WorkspaceRoutingAdvice } from '../../../../domain/workspace/workspace-routing-advisor/types.js';
 import { asRecordLike, readRecord, readString } from '../../../../utils/metadataAccess.js';

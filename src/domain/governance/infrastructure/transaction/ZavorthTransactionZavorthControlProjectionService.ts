@@ -12,15 +12,15 @@ import {
   type ZavorthTransactionZavorthControlTimelineItem,
   type ZavorthTransactionZavorthControlTimelineStatus,
   type ZavorthTransactionZavorthControlTone,
-} from '../../../../contracts/ZavorthTransactionZavorthControlContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionZavorthControlContract.js';
 import type {
   ZavorthTransactionSurfaceAction,
   ZavorthTransactionSurfaceProjection,
   ZavorthTransactionSurfaceSeverity,
-} from '../../../../contracts/ZavorthTransactionSurfaceContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionSurfaceContract.js';
 import type {
   ZavorthTransactionRuntimeStatus,
-} from '../../../../contracts/ZavorthTransactionRuntimeContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionRuntimeContract.js';
 import { ZavorthTransactionSurfaceGatewayService } from './ZavorthTransactionSurfaceGatewayService.js';
 
 type TransactionZavorthControlDeps = {

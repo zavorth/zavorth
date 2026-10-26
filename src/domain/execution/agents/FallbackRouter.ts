@@ -1,7 +1,7 @@
-import { Task } from '../../../contracts/TaskContract.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
 import { UniversalPlanner } from './UniversalPlanner.js';
 import { LogRepository } from '../../../storage/LogRepository.js';
-import { Plan } from '../../../contracts/PlanContract.js';
+import { Plan } from '../../../contracts/core/PlanContract.js';
 import { asErrorLike } from '../../../utils/errorLike';
 
 export class FallbackRouter {

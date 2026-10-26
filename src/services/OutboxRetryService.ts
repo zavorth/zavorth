@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { ChannelGatewayRegistry } from '../gateways/ChannelGatewayRegistry.js';
+import type { ChannelGatewayRegistry } from '../domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 import type { CanonicalChannelOutboundEnvelope } from '../domain/channels/domain/contracts/ChannelMessageContract';
 import { logger } from '../logger.js';
 

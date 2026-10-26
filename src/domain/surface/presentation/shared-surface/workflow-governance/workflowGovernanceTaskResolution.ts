@@ -1,4 +1,4 @@
-import type { Task } from '../../../../../contracts/TaskContract.js';
+import type { Task } from '../../../../../contracts/core/TaskContract.js';
 import { normalizeNaturalText } from './workflowGovernanceText.js';
 
 export function resolveRecentWorkflowRunIdFromTasks(

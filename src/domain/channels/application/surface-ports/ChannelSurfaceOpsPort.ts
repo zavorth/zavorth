@@ -17,7 +17,7 @@
  */
 
 import type { AgentPermissionChoice } from '../../../../contracts/permission/AgentPermissionContract.js';
-import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type { PermissionScope } from '../../../../contracts/core/PermissionRequest.js';
 import type {
   RegisterSurfaceProfileInput,

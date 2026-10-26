@@ -1,5 +1,5 @@
 import { TaskManager } from './TaskManager.js';
-import type { Task } from '../../../contracts/TaskContract.js';
+import type { Task } from '../../../contracts/core/TaskContract.js';
 import fs from 'fs';
 import { LogRepository } from '../../../storage/LogRepository.js';
 import { Database } from '../../../storage/Database.js';

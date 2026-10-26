@@ -14,7 +14,7 @@
  * this contract free of concrete runtime dependencies.
  */
 
-import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 
 /** Decision spine consumed by the bootstrap for decision-port registration. */
 export interface ISurfaceDecisionSpine {

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../../../config/index.js';
-import type { MessageChannel } from '../../../../../contracts/PlatformContract.js';
+import type { MessageChannel } from '../../../../../contracts/core/PlatformContract.js';
 import { logger } from '../../../../../logger.js';
 import type { SurfaceIdentityLinkRecord } from '../../../domain/contracts/context/SurfaceIdentity.js';
 

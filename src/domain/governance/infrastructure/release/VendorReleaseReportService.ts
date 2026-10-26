@@ -1,7 +1,7 @@
 import {
   VendorReleaseIndexService,
 } from './VendorReleaseIndexService.js';
-import type { VendorReleaseIndexSnapshot } from '../../../../contracts/VendorPlaneContract.js';
+import type { VendorReleaseIndexSnapshot } from '../../../../contracts/core/VendorPlaneContract.js';
 
 export type VendorReleaseReportSnapshot = {
   generatedAt: string;

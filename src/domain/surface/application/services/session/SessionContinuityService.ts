@@ -1,5 +1,5 @@
-import type { Task } from '../../../../../contracts/TaskContract.js';
-import type { MessageChannel } from '../../../../../contracts/PlatformContract.js';
+import type { Task } from '../../../../../contracts/core/TaskContract.js';
+import type { MessageChannel } from '../../../../../contracts/core/PlatformContract.js';
 import type { WorkspaceContinuityContext } from '../../../domain/contracts/context/WorkspaceContinuity.js';
 import type {
   ExecutionLifecycleContextLink,

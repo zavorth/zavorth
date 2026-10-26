@@ -1,12 +1,12 @@
 import type { ComputerUseAgent } from '../domain/execution/agents/ComputerUseAgent.js';
 import { ComputerUseWatchModePolicyFileService } from './ComputerUseWatchModePolicyFileService.js';
 import { ComputerUseWatchModeStateFileService } from './ComputerUseWatchModeStateFileService.js';
-import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { CapabilityLifecycleService, type CapabilityApprovalScope } from './CapabilityLifecycleService.js';
 import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStabilityControlPlaneService.js';
-import { TrustDecisionService } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
-import { PermissionService } from '../../src/domain/domain/security/application/services/PermissionService.js';
-import type { ZavorthMutationPlan } from '../contracts/ZavorthMutationPlaneContract.js';
+import { TrustDecisionService } from '../../src/domain/security/application/services/TrustDecisionService.js';
+import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
+import type { ZavorthMutationPlan } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { ComputerUseWatchModeLifecycleSupport } from './computer-use-watch-mode/ComputerUseWatchModeLifecycleSupport.js';
 import { ComputerUseWatchModeMutationSupport } from './computer-use-watch-mode/ComputerUseWatchModeMutationSupport.js';
 import { ComputerUseWatchModePolicySupport } from './computer-use-watch-mode/ComputerUseWatchModePolicySupport.js';

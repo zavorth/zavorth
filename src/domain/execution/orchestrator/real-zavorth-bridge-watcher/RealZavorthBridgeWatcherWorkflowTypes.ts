@@ -1,9 +1,9 @@
-import type { Task } from '../../../../contracts/TaskContract.js';
-import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
+import type { Task } from '../../../../contracts/core/TaskContract.js';
+import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type { AgentBridgeManager } from '../AgentBridgeManager.js';
 import type { ZavorthBridgeWindowAutomator } from '../../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
 import type { ZavorthBridgeCompanionBridge } from '../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
-import type { PermissionService } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type {
   ZavorthBridgeUiCaptureService,
 } from '../../../../services/ZavorthBridgeUiCaptureService.js';

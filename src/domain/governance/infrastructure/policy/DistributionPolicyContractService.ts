@@ -12,7 +12,7 @@ DISTRIBUTION_POLICY_FORBIDDEN_CLAIMS,
   type DistributionPolicyCheck,
   type DistributionPolicyCheckStatus,
   type DistributionPolicyContractSnapshot,
-} from '../../../../contracts/DistributionPolicyContract.js';
+} from '../../../../contracts/release/DistributionPolicyContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

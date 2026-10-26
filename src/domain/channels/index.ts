@@ -5,8 +5,8 @@ export * from './infrastructure/ChannelMeshServiceAdapter';
 export * from './presentation/ChannelsDomainPresenter';
 
 // Consolidated from src/channels/index.ts (M3)
-export * from './infrastructure/plugins/slack/SlackChannelAdapter';
-export * from './infrastructure/plugins/whatsapp/WhatsAppChannelAdapter';
+export * from './infrastructure/plugins/slack/SlackChannelAdapter.js';
+export * from './infrastructure/plugins/whatsapp/WhatsAppChannelAdapter.js';
 export * from './infrastructure/plugins/signal/SignalChannelAdapter.js';
 export * from './infrastructure/plugins/imessage/IMessageMacBridgeAdapter.js';
 export * from './infrastructure/plugins/teams/TeamsChannelAdapter.js';
@@ -22,7 +22,7 @@ export {
   listChannelIdAliases,
   normalizeChannelId,
 } from './domain/normalizeChannelId.js';
-export * from './application/plugins/defineChannel';
+export * from './application/plugins/defineChannel.js';
 export * from './domain/ChannelFeatureProfile.js';
 export * from './application/capabilities/ChannelCapabilityEvidenceStore.js';
 export * from './application/capabilities/SurfaceCapabilityGate.js';
@@ -36,7 +36,7 @@ export * from './application/identity/ParticipantIdentityContracts.js';
 export * from './application/identity/ParticipantIdentityService.js';
 export * from './application/onboarding/ChannelMeshOnboardingGate.js';
 export * from './application/presence/TypingHeartbeat.js';
-export * from './infrastructure/domain/security/ChannelPiiRedactionService.js';
+export * from './infrastructure/security/ChannelPiiRedactionService.js';
 export * from './application/mesh/ZavorthFederatedMeshControlPlaneService.js';
 export * from './infrastructure/mesh/RemoteMeshNotebookScopedMcpServerService.js';
 export * from './infrastructure/mesh/RemoteMeshNotebookScopedMcpToolCatalog.js';

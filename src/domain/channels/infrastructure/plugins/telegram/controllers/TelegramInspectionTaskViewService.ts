@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { Task } from '@zavorth/contracts/TaskContract.js';
+import { Task } from '@zavorth/contracts/core/TaskContract.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { StateMachine } from '../../../../../../domain/execution/orchestrator/StateMachine.js';
 import { ArtifactPipelineService } from '../../../../../../services/ArtifactPipelineService.js';

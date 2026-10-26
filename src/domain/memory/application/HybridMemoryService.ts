@@ -11,7 +11,7 @@ import {
   type HybridMemoryRecallSource,
   type HybridMemorySourceInventoryItem,
   type HybridMemorySourcesResult,
-} from '../contracts/HybridMemoryContract.js';
+} from '../contracts/memory/HybridMemoryContract.js';
 import type {
   ZavorthLayeredMemoryService,
   LayeredMemorySearchEntry,

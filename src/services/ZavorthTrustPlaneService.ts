@@ -5,7 +5,7 @@ import type {
 } from './ZavorthSecurityMeshService.js';
 import type { ZavorthPluginRegistryService, ZavorthPluginRegistrySnapshot } from './ZavorthPluginRegistryService.js';
 import type { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
-import type { NodeMeshSnapshot, NodeMeshSnapshotEntry } from '../contracts/NodeMeshContract.js';
+import type { NodeMeshSnapshot, NodeMeshSnapshotEntry } from '../contracts/core/NodeMeshContract.js';
 import { McpToolPolicy, type McpSecurityProfile } from '../domain/ecosystem/mcp/McpToolPolicy.js';
 import type { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
 import {
@@ -14,7 +14,7 @@ import {
   type SkillTrustPolicyDocument,
 } from './SkillTrustPolicyService.js';
 import type { SystemOverlordControlService } from './SystemSupervisorControlService.js';
-import type { SystemOverlordRiskLevel, SystemOverlordControlSnapshot, SystemOverlordProfileDescriptor, SystemOverlordCapabilityDescriptor } from '../contracts/SystemOverlordContract.js';
+import type { SystemOverlordRiskLevel, SystemOverlordControlSnapshot, SystemOverlordProfileDescriptor, SystemOverlordCapabilityDescriptor } from '../contracts/core/SystemOverlordContract.js';
 import type { WorkspaceExtensionRegistryService } from './WorkspaceExtensionRegistryService.js';
 import {
   TrustPlanePolicyLedgerService,

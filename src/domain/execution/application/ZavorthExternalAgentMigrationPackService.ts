@@ -11,8 +11,8 @@ import {
   type ZavorthExternalAgentMigrationPreset,
   type ZavorthExternalAgentMigrationReceipt,
   type ZavorthExternalAgentMigrationStatus,
-} from '../contracts/ZavorthExternalAgentMigrationPackContract.js';
-import type { ZavorthExternalAgentGatewayReceipt } from '../contracts/ZavorthExternalAgentGatewayContract.js';
+} from '../contracts/external/ZavorthExternalAgentMigrationPackContract.js';
+import type { ZavorthExternalAgentGatewayReceipt } from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { logger } from '../logger.js';
 import { MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import {

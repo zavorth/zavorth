@@ -2,7 +2,7 @@ import {
   ZAVORTH_CLI_EXPERIENCE_CONSISTENCY_CONTRACT_VERSION,
   type ZavorthCliExperienceCertificationCommand,
   type ZavorthCliExperienceCertificationSnapshot,
-} from '../contracts/ZavorthCliExperienceCertificationContract.js';
+} from '../contracts/ui/ZavorthCliExperienceCertificationContract.js';
 import { ZavorthControlExperienceHomeService } from './ZavorthControlExperienceHomeService.js';
 
 export type ZavorthCliExperienceCertificationRuntime = {

@@ -1,6 +1,6 @@
 import type { IntelligenceFabricSnapshot } from '../../../../../contracts/native/IntelligenceFabricContract.js';
-import type { ZavorthMutationPlan } from '../../../../../contracts/ZavorthMutationPlaneContract.js';
-import { ZavorthMutationPlaneService } from '../../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import type { ZavorthMutationPlan } from '../../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
+import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { renderIntelligenceFabricDiffReceipt } from './AgentRunIntelligenceFabricDiffReceiptRenderer.js';
 import {
   AgentRunIntelligenceFabricDraftWorkspaceExecutor,

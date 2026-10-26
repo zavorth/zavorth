@@ -1,5 +1,5 @@
 import type fs from 'fs';
-import type { PlatformCapability } from '../../../contracts/PlatformContract.js';
+import type { PlatformCapability } from '../../../contracts/core/PlatformContract.js';
 
 export type ChannelSetupChannelId =
   | 'telegram'

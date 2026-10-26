@@ -1,6 +1,6 @@
 import type {
   CapabilitySourceMapping,
-} from '../contracts/CapabilityNormalizationContract.js';
+} from '../contracts/capability/CapabilityNormalizationContract.js';
 import type {
   OpenShellRemoteCommandPlan,
   OpenShellRemoteSandboxConfig,
@@ -8,8 +8,8 @@ import type {
   RemoteSandboxArtifactKind,
   RemoteSandboxFeature,
   RemoteSandboxFeatureId,
-} from '../contracts/RemoteSandboxContract.js';
-import { ZAVORTH_REMOTE_SANDBOX_CONTRACT_VERSION } from '../contracts/RemoteSandboxContract.js';
+} from '../contracts/sandbox/RemoteSandboxContract.js';
+import { ZAVORTH_REMOTE_SANDBOX_CONTRACT_VERSION } from '../contracts/sandbox/RemoteSandboxContract.js';
 import { OpenShellSandboxLifecycleAdapter } from '../adapters/sandbox/OpenShellSandboxLifecycleAdapter.js';
 
 import {

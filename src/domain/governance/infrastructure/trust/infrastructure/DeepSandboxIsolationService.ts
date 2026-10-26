@@ -1,4 +1,4 @@
-import type { ExecutionRequest } from '../../../../../contracts/ExecutionContract.js';
+import type { ExecutionRequest } from '../../../../../contracts/runtime/ExecutionContract.js';
 import { config } from '../../../../../config/index.js';
 import { SandboxExecutionService, type SandboxTierDecision } from '../../../../../services/SandboxExecutionService.js';
 import { WasmSandboxCapabilityService, type WasmSandboxStatus } from '../../../../../services/WasmSandboxCapabilityService.js';

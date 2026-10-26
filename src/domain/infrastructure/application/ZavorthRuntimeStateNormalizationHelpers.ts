@@ -16,7 +16,7 @@ import {
   type ZavorthRuntimeStateSkill,
   type ZavorthRuntimeStateStatus,
   type ZavorthRuntimeStateWorkspace,
-} from '../contracts/ZavorthRuntimeStateBusContract.js';
+} from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 import { logger } from '../logger.js';
 
 type RuntimeRecord = Record<string, unknown>;

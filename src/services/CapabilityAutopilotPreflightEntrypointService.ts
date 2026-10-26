@@ -12,7 +12,7 @@ import type {
   CapabilityAutopilotSurface,
   CapabilityMemoryRecord,
   OriginalIntentEnvelope,
-} from '../contracts/CapabilityAutopilotContract.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
 import { CapabilityAutopilotMemoryReplayService } from './CapabilityAutopilotMemoryReplayService.js';
 import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptService.js';
 

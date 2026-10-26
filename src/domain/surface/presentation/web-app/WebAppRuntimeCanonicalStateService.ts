@@ -2,8 +2,8 @@ import type {
   GatewayCanonicalSessionBundle,
   GatewayCanonicalSessionContext,
   GatewayCanonicalStatePayload,
-} from '../../../../contracts/GatewayContract.js';
-import type { ModeEscalationSnapshot } from '../../../../contracts/ModeEscalationContract.js';
+} from '../../../../contracts/channel/GatewayContract.js';
+import type { ModeEscalationSnapshot } from '../../../../contracts/core/ModeEscalationContract.js';
 import { asRecordLike } from '../../../../utils/metadataAccess.js';
 import { WebAppGatewayControlService } from './WebAppGatewayControlService.js';
 import { WebAppRuntimeOperationsRouteService } from './WebAppRuntimeOperationsRouteService.js';

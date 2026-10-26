@@ -4,7 +4,7 @@ import {
   type ZavorthChannelLiveCanaryItemStatus,
   type ZavorthChannelLiveCanarySnapshot,
   type ZavorthChannelLiveCanaryStatus,
-} from '../../../../contracts/ZavorthChannelLiveCanaryContract.js';
+} from '../../../../contracts/channel/ZavorthChannelLiveCanaryContract.js';
 import { ZavorthChannelDeepeningService } from '../../application/services/ZavorthChannelDeepeningService.js';
 
 type Runtime = {

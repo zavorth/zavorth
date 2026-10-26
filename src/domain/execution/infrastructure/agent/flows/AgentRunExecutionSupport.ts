@@ -1,7 +1,7 @@
 import {
   resolveZavorthArtifactPolicyFromMetadata,
   shouldPersistZavorthArtifacts,
-} from '../../../../../contracts/ZavorthResponseDecisionContract.js';
+} from '../../../../../contracts/runtime/ZavorthResponseDecisionContract.js';
 import { applyAgentRunLlmRuntimeRouteReceipt } from './AgentRunLlmRouteReceipt.js';
 import { promoteIntelligenceFabricDraftWorkspaceWrites } from './AgentRunIntelligenceFabricDraftPromotion.js';
 import { getProductSurfaceRuntime } from '../../../../../services/ZavorthProductSurfaceRuntimeService.js';
@@ -13,7 +13,7 @@ import { getProductSurfaceRuntime } from '../../../../../services/ZavorthProduct
 
 
 
-import type { ZavorthLlmBrainSnapshot } from '../../../../../contracts/ZavorthLlmBrainContract.js';
+import type { ZavorthLlmBrainSnapshot } from '../../../../../contracts/runtime/ZavorthLlmBrainContract.js';
 
 import { executionContextScope } from '../../domain/domain/memory/context/ExecutionContextScope.js';
 

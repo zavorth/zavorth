@@ -4,8 +4,8 @@ import path from 'path';
 import ts from 'typescript';
 import { redactSecretValue } from '../../../domain/security/SecretRedactionService.js';
 import { config } from '../../../config/index.js';
-import type { ZavorthMutationPlan, ZavorthReadinessGate } from '../../../contracts/ZavorthMutationPlaneContract.js';
-import { ZavorthMutationPlaneService } from '../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import type { ZavorthMutationPlan, ZavorthReadinessGate } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
+import { ZavorthMutationPlaneService } from '../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
   buildAstContextGraph,
   inspectSourceFile,

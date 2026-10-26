@@ -10,7 +10,7 @@ import {
   getGlobalUserCredentialVault,
   CredentialKind,
   ExternalAgentSecretRef,
-} from '../../../domain/domain/security/vault/UserCredentialVaultService.js';
+} from '../../../domain/security/vault/UserCredentialVaultService.js';
 import { logger } from '../../../logger.js';
 
 interface VaultManageParams {

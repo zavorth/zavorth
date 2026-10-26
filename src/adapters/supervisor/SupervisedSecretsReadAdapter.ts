@@ -2,11 +2,11 @@ import { NodeRegistryService } from '../../services/NodeRegistryService.js';
 import type {
   SystemOverlordAdapterResult,
   SystemOverlordRuntimeAdapter,
-} from '../../contracts/SystemOverlordAdapterContract.js';
+} from '../../contracts/core/SystemOverlordAdapterContract.js';
 import type {
   SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,
-} from '../../contracts/SystemOverlordContract.js';
+} from '../../contracts/core/SystemOverlordContract.js';
 import {
   readStructuredInput,
   stringField,

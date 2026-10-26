@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { config } from '../../../../config/index.js';
-import type { ZavorthProviderReadinessMatrixSnapshot } from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
-import type { ZavorthControlExperienceHomeSnapshot } from '../../../../contracts/ZavorthControlExperienceHomeContract.js';
-import type { ZavorthApprovalActionCardsUxSnapshot } from '../../../../contracts/ZavorthApprovalActionCardsUxContract.js';
-import type { ZavorthTransactionJustInTimeContractSnapshot } from '../../../../contracts/ZavorthTransactionJustInTimeContract.js';
+import type { ZavorthProviderReadinessMatrixSnapshot } from '../../../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
+import type { ZavorthControlExperienceHomeSnapshot } from '../../../../contracts/ui/ZavorthControlExperienceHomeContract.js';
+import type { ZavorthApprovalActionCardsUxSnapshot } from '../../../../contracts/ui/ZavorthApprovalActionCardsUxContract.js';
+import type { ZavorthTransactionJustInTimeContractSnapshot } from '../../../../contracts/transaction/ZavorthTransactionJustInTimeContract.js';
 import type { ZavorthMemoryPlaneSnapshot } from '../../../../services/ZavorthMemoryPlaneService.js';
 import { NaturalFirstRunClassifier } from '../../../../runtime/agent/NaturalFirstRunClassifier.js';
 import { ZavorthProviderReadinessMatrixService } from '../../../providers/application/services/ZavorthProviderReadinessMatrixService.js';

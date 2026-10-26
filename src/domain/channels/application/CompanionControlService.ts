@@ -10,8 +10,8 @@ import type {
   CompanionDescriptor,
   CompanionId,
   CompanionStateRecord,
-} from '../contracts/CompanionControlContract.js';
-import type { DesktopResourceSnapshot } from '../contracts/DesktopResourceContract.js';
+} from '../contracts/external/CompanionControlContract.js';
+import type { DesktopResourceSnapshot } from '../contracts/external/DesktopResourceContract.js';
 import { ZavorthBridgeControlService } from './ZavorthBridgeControlService.js';
 import { CompanionApprovalPlanner } from './CompanionApprovalPlanner.js';
 import { CompanionLifecyclePolicy } from '../../src/domain/governance/infrastructure/policy/CompanionLifecyclePolicy.js';

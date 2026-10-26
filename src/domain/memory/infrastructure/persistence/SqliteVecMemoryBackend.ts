@@ -9,7 +9,7 @@ import type {
   MemoryKnowledgeQueryResult,
   MemoryKnowledgeRecord,
   MemoryKnowledgeWriteReceipt,
-} from '../../../../contracts/SourceMemoryDocumentTerminalPackContract.js';
+} from '../../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 import BetterSqlite3 from 'better-sqlite3';
 import { asErrorLike } from '../../../../utils/errorLike';
 

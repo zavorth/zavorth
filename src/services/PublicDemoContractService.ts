@@ -11,7 +11,7 @@ PUBLIC_DEMO_FORBIDDEN_CLAIMS,
   type PublicDemoCheck,
   type PublicDemoCheckStatus,
   type PublicDemoContractSnapshot,
-} from '../contracts/PublicDemoContract.js';
+} from '../contracts/core/PublicDemoContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

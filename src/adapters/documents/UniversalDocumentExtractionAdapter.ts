@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import type {
   DocumentExtractionArtifact,
   DocumentExtractionReceipt,
-} from '../../contracts/SourceMemoryDocumentTerminalPackContract.js';
+} from '../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 import type {
   IUniversalDocumentExtractorPort,
   UniversalExtractionFormat,

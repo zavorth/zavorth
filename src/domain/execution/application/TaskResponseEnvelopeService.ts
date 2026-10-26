@@ -1,4 +1,4 @@
-import { Task } from '../contracts/TaskContract.js';
+import { Task } from '../contracts/core/TaskContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type ResponseEnvelopeKind =

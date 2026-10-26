@@ -2,7 +2,7 @@ import type {
   SourceProviderCredentialRoute,
   SourceProviderCredentialRouteKind,
   SourceProviderRuntimeId,
-} from '../contracts/SourceProviderMeshExpansionContract.js';
+} from '../contracts/provider/SourceProviderMeshExpansionContract.js';
 
 export type SourceProviderCredentialRouteInput = {
   providerId: SourceProviderRuntimeId;

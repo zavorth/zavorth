@@ -3,7 +3,7 @@ import type {
   OpenShellRemoteSandboxConfig,
   OpenShellWorkspaceSyncPlan,
   RemoteSandboxMode,
-} from '../contracts/RemoteSandboxContract.js';
+} from '../contracts/sandbox/RemoteSandboxContract.js';
 import { OpenShellConfigAdapter } from '../adapters/sandbox/OpenShellConfigAdapter.js';
 
 type OpenShellWorkspaceBridgeRuntime = {

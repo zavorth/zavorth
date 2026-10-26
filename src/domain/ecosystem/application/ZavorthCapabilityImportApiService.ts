@@ -8,8 +8,8 @@ import {
 
 import type {
   CapabilityImportSnapshot,
-} from '../contracts/CapabilityImportContract.js';
-import type { CapabilityHubItem } from '../contracts/CapabilityHubContract.js';
+} from '../contracts/capability/CapabilityImportContract.js';
+import type { CapabilityHubItem } from '../contracts/capability/CapabilityHubContract.js';
 
 export class ZavorthCapabilityImportApiService {
   private readonly service: ZavorthCapabilityImportService;

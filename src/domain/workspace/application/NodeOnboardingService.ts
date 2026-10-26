@@ -3,7 +3,7 @@ import type {
   NodeMeshRegistryEntry,
   NodeMeshSnapshot,
   NodeMeshSnapshotEntry,
-} from '../contracts/NodeMeshContract.js';
+} from '../contracts/core/NodeMeshContract.js';
 
 export type NodeOnboardingStepId =
   | 'select_profile'

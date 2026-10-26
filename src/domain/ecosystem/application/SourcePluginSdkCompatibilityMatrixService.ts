@@ -6,11 +6,11 @@ import type {
   SourcePluginPackageExportFamily,
   SourcePluginSdkCompatibilityMatrixEntry,
   SourcePluginSdkCompatibilityMatrixSnapshot,
-} from '../contracts/SourcePluginPackageContract.js';
+} from '../contracts/core/SourcePluginPackageContract.js';
 import {
   SOURCE_INTERNAL_PLUGIN_PACKAGES,
   ZAVORTH_SOURCE_PLUGIN_PACKAGE_ABSORPTION_CONTRACT_VERSION,
-} from '../contracts/SourcePluginPackageContract.js';
+} from '../contracts/core/SourcePluginPackageContract.js';
 
 type SourcePluginSdkCompatibilityMatrixRuntime = {
   now?: () => Date;

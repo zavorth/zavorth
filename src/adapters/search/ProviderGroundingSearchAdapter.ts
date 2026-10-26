@@ -19,7 +19,7 @@ import type {
   AdapterSearchOutput,
   SearchGroundedSynthesis,
   SearchCitation,
-} from '../../contracts/SearchQueryContract.js';
+} from '../../contracts/core/SearchQueryContract.js';
 
 export interface ProviderGroundingSearchAdapterOptions {
   readonly provider: ILlmProvider;

@@ -1,5 +1,5 @@
 import { config } from '../../../../../config/index.js';
-import { Task } from '../../../../../contracts/TaskContract.js';
+import { Task } from '../../../../../contracts/core/TaskContract.js';
 import { getExplicitExecutorForCommand } from '../../../../../domain/channels/application/commands/ChannelCommandCatalog.js';
 import { isExternalReviewCommand } from '../../../../../domain/channels/application/commands/ExternalExecutorIdentity.js';
 

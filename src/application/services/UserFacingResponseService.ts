@@ -1,4 +1,4 @@
-import { Task } from '../contracts/TaskContract.js';
+import { Task } from '../contracts/core/TaskContract.js';
 
 export class UserFacingResponseService {
   public static formatPlanReady(

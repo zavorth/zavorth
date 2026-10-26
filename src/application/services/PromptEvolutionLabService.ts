@@ -7,7 +7,7 @@ import {
   type PromptEvolutionInput,
   type PromptEvolutionObjective,
   type PromptEvolutionSnapshot,
-} from '../contracts/PromptEvolutionLabContract.js';
+} from '../contracts/core/PromptEvolutionLabContract.js';
 
 const DEFAULT_OBJECTIVES: PromptEvolutionObjective[] = [
   'accuracy',

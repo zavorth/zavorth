@@ -1,6 +1,6 @@
 import { logger } from '../../../../logger.js';
-import type { GatewayChannelAdapter } from '../../../../gateways/GatewayChannelAdapter.js';
-import type { GatewayEventBus } from '../../../../gateways/events/GatewayEventBus.js';
+import type { GatewayChannelAdapter } from '../gateway/GatewayChannelAdapter';
+import type { GatewayEventBus } from '../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import type { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
 import { getChannelSetupGuidanceRegistry } from '../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { webSetupGuidance } from './webSetupGuidance.js';

@@ -1,4 +1,4 @@
-import type { Task } from '../../../../../../contracts/TaskContract.js';
+import type { Task } from '../../../../../../contracts/core/TaskContract.js';
 import type { TenantContext, TenantContextRuntime, TenantResolutionInput } from './TenantContextTypes.js';
 import {
   asTenantContextRecord,

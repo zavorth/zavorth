@@ -4,7 +4,7 @@ import type {
   ISearchQueryAdapter,
   SearchQueryMode,
   SearchQueryRequest,
-} from '../../contracts/SearchQueryContract.js';
+} from '../../contracts/core/SearchQueryContract.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type {
   WebExtractLiveAdapterInput,

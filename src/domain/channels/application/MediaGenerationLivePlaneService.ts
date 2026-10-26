@@ -7,11 +7,11 @@ import type {
   MediaGenerationLivePlaneSnapshot,
   MediaGenerationLiveStatus,
   MediaGenerationLiveTargetId,
-} from '../contracts/MediaGenerationLivePlaneContract.js';
-import { ZAVORTH_MEDIA_GENERATION_LIVE_PLANE_CONTRACT_VERSION } from '../contracts/MediaGenerationLivePlaneContract.js';
+} from '../contracts/core/MediaGenerationLivePlaneContract.js';
+import { ZAVORTH_MEDIA_GENERATION_LIVE_PLANE_CONTRACT_VERSION } from '../contracts/core/MediaGenerationLivePlaneContract.js';
 
-import type { LiveReadinessStatus } from '../contracts/LiveReadinessContract.js';
-import type { MediaGenerationModality } from '../contracts/MediaGenerationContract.js';
+import type { LiveReadinessStatus } from '../contracts/core/LiveReadinessContract.js';
+import type { MediaGenerationModality } from '../contracts/core/MediaGenerationContract.js';
 import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 
 type MediaGenerationLivePlaneRuntime = {

@@ -9,9 +9,9 @@ import {
   type ZavorthSensitiveActionKind,
   type ZavorthSensitiveActionPreview,
   type ZavorthSensitiveActionRollback,
-} from '../contracts/ZavorthSensitiveActionFlowContract.js';
-import type { ZavorthMissionRiskLevel } from '../contracts/ZavorthMissionContract.js';
-import type { ZavorthVisualReceiptContract } from '../contracts/ZavorthVisualReceiptContract.js';
+} from '../contracts/core/ZavorthSensitiveActionFlowContract.js';
+import type { ZavorthMissionRiskLevel } from '../contracts/runtime/ZavorthMissionContract.js';
+import type { ZavorthVisualReceiptContract } from '../contracts/ui/ZavorthVisualReceiptContract.js';
 import {
   decideSecurityPolicy,
   type SecurityPolicyBrokerDecision,

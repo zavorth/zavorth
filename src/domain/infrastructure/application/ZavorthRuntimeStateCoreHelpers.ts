@@ -14,7 +14,7 @@ import {
   type ZavorthRuntimeStateDomainState,
   type ZavorthRuntimeStateReceipt,
   type ZavorthRuntimeStateStatus,
-} from '../contracts/ZavorthRuntimeStateBusContract.js';
+} from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 
 type RuntimeRecord = Record<string, unknown>;
 

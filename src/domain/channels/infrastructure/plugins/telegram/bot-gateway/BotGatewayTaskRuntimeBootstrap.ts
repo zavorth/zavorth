@@ -2,7 +2,7 @@ import { Context, InputFile, Bot } from 'grammy';
 import { resolveCanonicalActorUserId } from '../../../../../../identity/CanonicalActorResolver.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
-import type { Task } from '../../../../../../contracts/TaskContract.js';
+import type { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { TrustedBoundary } from '../../../../../../domain/security/TrustedBoundary.js';
 import { WorkspaceOperationalMemoryService } from '../../../../../../runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
 import { SurfaceTaskDispatchService } from '../../../../../../domain/execution/orchestrator/SurfaceTaskDispatchService.js';
@@ -25,7 +25,7 @@ import type {
   HostIdentityServiceLike,
 } from '../../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
-import type { SecurityAuditLogger } from '../../../../../../domain/domain/security/application/services/SecurityAuditLogger.js';
+import type { SecurityAuditLogger } from '../../../../../../domain/security/application/services/SecurityAuditLogger.js';
 import type { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
 import type { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
 import {

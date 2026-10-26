@@ -12,7 +12,7 @@ import {
   type ZavorthTerminalBackendSnapshot,
   type ZavorthTerminalBackendStatus,
   type ZavorthTerminalCommandRisk,
-} from '../../../../contracts/ZavorthTerminalBackendsContract.js';
+} from '../../../../contracts/runtime/ZavorthTerminalBackendsContract.js';
 import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
 
 type RunnerInput = {

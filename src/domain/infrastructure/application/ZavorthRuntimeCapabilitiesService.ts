@@ -8,7 +8,7 @@ import {
   type ZavorthRuntimeStateReceipt,
   type ZavorthRuntimeStateBusSnapshot,
   type ZavorthRuntimeWorkspaceKnowledge,
-} from '../contracts/ZavorthRuntimeStateBusContract.js';
+} from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 import { ZavorthRuntimeStateBusService } from './ZavorthRuntimeStateBusService.js';
 
 export const ZAVORTH_RUNTIME_CAPABILITIES_CONTRACT_VERSION = 'zavorth-runtime-capabilities/1' as const;

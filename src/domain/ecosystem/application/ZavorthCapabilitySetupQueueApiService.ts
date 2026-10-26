@@ -4,7 +4,7 @@ import type {
   CapabilitySetupQueueTicket,
   CapabilitySetupQueueTicketStatus,
   CapabilitySetupQueueUpdateInput,
-} from '../contracts/CapabilitySetupQueueContract.js';
+} from '../contracts/capability/CapabilitySetupQueueContract.js';
 import {
   ZavorthCapabilitySetupQueueService,
   type ZavorthCapabilitySetupQueueRuntime,

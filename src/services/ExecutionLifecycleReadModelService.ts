@@ -2,8 +2,8 @@ import type {
   ZavorthExecutionEntityKind,
   ZavorthExecutionLifecycleStatus,
   ExecutionLifecycleRecord,
-} from '../contracts/ExecutionLifecycleContract.js';
-import type { Task } from '../contracts/TaskContract.js';
+} from '../contracts/runtime/ExecutionLifecycleContract.js';
+import type { Task } from '../contracts/core/TaskContract.js';
 import type { WorkflowRunSnapshot } from './WorkflowRunService.js';
 // Structural reader over unknown execution-snapshot shapes. The read model
 // normalizes heterogeneous runtime records; every access goes through

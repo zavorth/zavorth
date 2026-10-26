@@ -7,7 +7,7 @@ import {
   type ZavorthProductCertificationGate,
   type ZavorthProductCertificationSnapshot,
   type ZavorthProductCertificationStatus,
-} from '../contracts/ZavorthProductCertificationContract.js';
+} from '../contracts/release/ZavorthProductCertificationContract.js';
 
 import { ZavorthAgentKernelSnapshotService } from './ZavorthAgentKernelSnapshotService.js';
 import { ZavorthProductExcellenceService } from './ZavorthProductExcellenceService.js';

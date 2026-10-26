@@ -1,13 +1,13 @@
 import type {
   Stage5PackageEvidence,
   SourceMemoryDocumentTerminalPackageName,
-} from '../contracts/SourceMemoryDocumentTerminalPackContract.js';
+} from '../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 import type {
   ZavorthSemanticMemoryDocumentTerminalClaim,
   ZavorthSemanticMemoryDocumentTerminalClaimPriority,
   ZavorthSemanticMemoryDocumentTerminalClaimStatus,
   ZavorthSemanticMemoryDocumentTerminalScenario,
-} from '../contracts/ZavorthSemanticMemoryDocumentTerminalCertificationContract.js';
+} from '../contracts/core/ZavorthSemanticMemoryDocumentTerminalCertificationContract.js';
 
 export function packageStatus(evidence: Stage5PackageEvidence): ZavorthSemanticMemoryDocumentTerminalClaimStatus {
   if (evidence.decision === 'owner-gated') {

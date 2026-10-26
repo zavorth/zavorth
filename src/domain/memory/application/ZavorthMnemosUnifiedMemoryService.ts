@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 
 import { config } from '../config/index.js';
-import type { ZavorthOperationalMnemosUnifiedMemory } from '../contracts/ZavorthOperationalRefinementContract.js';
+import type { ZavorthOperationalMnemosUnifiedMemory } from '../contracts/release/ZavorthOperationalRefinementContract.js';
 import { logger } from '../logger.js';
 
 type MnemosUnifiedSourceId = ZavorthOperationalMnemosUnifiedMemory['sources'][number]['id'];

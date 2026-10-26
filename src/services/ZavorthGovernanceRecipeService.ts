@@ -9,11 +9,11 @@ import {
   type GovernanceRecipeRollbackPlan,
   type GovernanceRecipeSnapshot,
   type GovernanceRecipeStatus,
-} from '../contracts/GovernanceRecipeContract.js';
+} from '../contracts/core/GovernanceRecipeContract.js';
 import type {
   CapabilityHubItem,
   CapabilityHubRiskLevel,
-} from '../contracts/CapabilityHubContract.js';
+} from '../contracts/capability/CapabilityHubContract.js';
 import {
   ZavorthCapabilityHubApiService,
   type CapabilityHubApiListInput,

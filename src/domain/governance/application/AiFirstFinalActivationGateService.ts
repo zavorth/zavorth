@@ -5,12 +5,12 @@ import {
   type AiFirstFinalActivationGateSnapshot,
   type AiFirstFinalActivationPhaseSummary,
   type AiFirstFinalActivationReadiness,
-} from '../contracts/AiFirstFinalActivationGateContract.js';
-import type { AiFirstHistoricalReplayGateSnapshot } from '../contracts/AiFirstHistoricalReplayGateContract.js';
-import type { AiFirstLimitedCanarySwitchboardSnapshot } from '../contracts/AiFirstLimitedCanarySwitchboardContract.js';
-import type { AiFirstPromotionCandidateRegistrySnapshot } from '../contracts/AiFirstPromotionCandidateRegistryContract.js';
-import type { AiFirstRuntimeReceiptLedgerSnapshot } from '../contracts/AiFirstRuntimeReceiptLedgerContract.js';
-import type { AiFirstShadowBatchRecorderSnapshot } from '../contracts/AiFirstShadowBatchRecorderContract.js';
+} from '../contracts/core/AiFirstFinalActivationGateContract.js';
+import type { AiFirstHistoricalReplayGateSnapshot } from '../contracts/core/AiFirstHistoricalReplayGateContract.js';
+import type { AiFirstLimitedCanarySwitchboardSnapshot } from '../contracts/core/AiFirstLimitedCanarySwitchboardContract.js';
+import type { AiFirstPromotionCandidateRegistrySnapshot } from '../contracts/core/AiFirstPromotionCandidateRegistryContract.js';
+import type { AiFirstRuntimeReceiptLedgerSnapshot } from '../contracts/core/AiFirstRuntimeReceiptLedgerContract.js';
+import type { AiFirstShadowBatchRecorderSnapshot } from '../contracts/core/AiFirstShadowBatchRecorderContract.js';
 import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
 
 type AiFirstFinalActivationGateRuntime = {

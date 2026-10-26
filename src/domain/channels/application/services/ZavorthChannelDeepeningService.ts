@@ -6,7 +6,7 @@ import {
   type ZavorthChannelDeepeningRisk,
   type ZavorthChannelDeepeningSnapshot,
   type ZavorthChannelDeepeningStatus,
-} from '../../../../contracts/ZavorthChannelDeepeningContract.js';
+} from '../../../../contracts/channel/ZavorthChannelDeepeningContract.js';
 
 type Runtime = {
   now?: () => Date;

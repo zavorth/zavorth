@@ -3,7 +3,7 @@ import {
   type ZavorthRuntimeModelSpec,
   type ZavorthRuntimeStateBusState,
   type ZavorthRuntimeStateReceipt,
-} from '../../contracts/ZavorthRuntimeStateBusContract.js';
+} from '../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 
 export const DEFAULT_MODEL_SPECS: ZavorthRuntimeModelSpec[] = [
   {

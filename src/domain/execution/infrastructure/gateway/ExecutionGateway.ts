@@ -1,16 +1,16 @@
 import { v4 as uuidv4 } from 'uuid';
-import type { ExecutionRequest, ExecutionResult, ExecutionTiming } from '../../../../contracts/ExecutionContract.js';
+import type { ExecutionRequest, ExecutionResult, ExecutionTiming } from '../../../../contracts/runtime/ExecutionContract.js';
 import {
   buildExecutionLifecycleRecord,
   createExecutionCorrelation,
   type ZavorthExecutionCorrelation,
   type ExecutionLifecycleRecord,
-} from '../../../../contracts/ExecutionLifecycleContract.js';
-import type { IExecutor } from '../../../../contracts/IExecutor.js';
+} from '../../../../contracts/runtime/ExecutionLifecycleContract.js';
+import type { IExecutor } from '../../../../contracts/core/IExecutor.js';
 import type { MiddlewareChainPort } from '../../../../contracts/middleware/ZavorthMiddlewareChainContract.js';
 import { createMiddlewareBudget } from '../../../../contracts/middleware/ZavorthMiddlewareChainContract.js';
-import type { Plan } from '../../../../contracts/PlanContract.js';
-import type { Task } from '../../../../contracts/TaskContract.js';
+import type { Plan } from '../../../../contracts/core/PlanContract.js';
+import type { Task } from '../../../../contracts/core/TaskContract.js';
 import { TelemetryRuntimeService } from '../../../../observability/telemetry/TelemetryRuntimeService.js';
 import { RiskClassification } from '../../../../domain/execution/orchestrator/RiskClassifier.js';
 import { ZavorthCorrelationTraceService } from '../../../../services/ZavorthCorrelationTraceService.js';

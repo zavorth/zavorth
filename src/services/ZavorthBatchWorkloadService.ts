@@ -11,7 +11,7 @@ import {
   type ZavorthBatchWorkloadReceipt,
   type ZavorthBatchWorkloadSnapshot,
   type ZavorthBatchWorkloadStatus,
-} from '../contracts/ZavorthBatchWorkloadContract.js';
+} from '../contracts/runtime/ZavorthBatchWorkloadContract.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 

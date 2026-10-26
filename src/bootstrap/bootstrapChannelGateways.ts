@@ -69,14 +69,14 @@ export async function startChannelGateways(
   }
 
   try {
-    const { ChannelGatewayFactory } = await import('../gateways/ChannelGatewayFactory.js');
+    const { ChannelGatewayFactory } = await import('../domain/channels/infrastructure/gateway/ChannelGatewayFactory');
     const { OutboxRetryService } = await import('../services/OutboxRetryService.js');
     const gatewayRegistry = ChannelGatewayFactory.createAll();
     const outboxRetryService = OutboxRetryService.getInstance(gatewayRegistry);
     outboxRetryService.start();
     foundation.logRepo.log('info', 'OutboxRetryService', 'Outbox retry daemon started successfully.');
 
-    const { configureScaleToZeroRuntime } = await import('../gateways/ScaleToZeroRuntime.js');
+    const { configureScaleToZeroRuntime } = await import('../infrastructure/gateway/src/gateways/ScaleToZeroRuntime');
     const scaleEnabled = String(process.env.ZAVORTH_SCALE_TO_ZERO || '').trim().toLowerCase();
     const enabled = scaleEnabled === '1' || scaleEnabled === 'true' || scaleEnabled === 'on'
       || String(process.env.ZAVORTH_CLOUD_IDLE || '').trim().toLowerCase() === '1';

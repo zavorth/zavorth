@@ -9,7 +9,7 @@ import type {
   ZavorthAdaptiveLearningSensitivity,
   ZavorthUserModelUse,
 } from '../contracts/native/ZavorthAdaptiveLearningOsContract.js';
-import type { ZavorthLearningMemoryRisk } from '../contracts/ZavorthMemoryLearningLoopContract.js';
+import type { ZavorthLearningMemoryRisk } from '../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 import { logger } from '../logger.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { redactSecretText } from '../domain/domain/security/SecretRedactionService.js';

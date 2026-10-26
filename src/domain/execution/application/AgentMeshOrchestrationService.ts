@@ -12,7 +12,7 @@ import type {
   AgentMeshOrchestrationSnapshot,
   AgentMeshProtocol,
   AgentMeshUserConsent,
-} from '../contracts/AgentMeshConsentContract.js';
+} from '../contracts/runtime/AgentMeshConsentContract.js';
 
 import {
   AgentMeshDriverRegistryService,

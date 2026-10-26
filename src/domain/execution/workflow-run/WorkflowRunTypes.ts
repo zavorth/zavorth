@@ -1,6 +1,6 @@
-import type { ArtifactRecord } from "../../contracts/ArtifactContract.js";
-import type { ExecutionResult } from "../../contracts/ExecutionContract.js";
-import type { ExecutionLifecycleRecord } from "../../contracts/ExecutionLifecycleContract.js";
+import type { ArtifactRecord } from "../../contracts/core/ArtifactContract.js";
+import type { ExecutionResult } from "../../contracts/runtime/ExecutionContract.js";
+import type { ExecutionLifecycleRecord } from "../../contracts/runtime/ExecutionLifecycleContract.js";
 import type { WorkflowRunExternalizedStateSnapshot } from "../WorkflowExternalizedStateService.js";
 
 export type WorkflowKind = "review" | "ship" | "research" | "sdd";

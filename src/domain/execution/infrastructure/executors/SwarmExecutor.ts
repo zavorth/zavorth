@@ -1,5 +1,5 @@
-import { IExecutor } from '../../../../contracts/IExecutor.js';
-import { ExecutionRequest, ExecutionResult } from '../../../../contracts/ExecutionContract.js';
+import { IExecutor } from '../../../../contracts/core/IExecutor.js';
+import { ExecutionRequest, ExecutionResult } from '../../../../contracts/runtime/ExecutionContract.js';
 import { SwarmOrchestrator, type SwarmRole } from '../sessions/v2/SwarmOrchestrator.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { v4 as uuidv4 } from 'uuid';

@@ -37,7 +37,7 @@ import type {
   CanonicalRuntimeHealthDTO,
   CanonicalRuntimeStatusDTO,
 } from '../../contracts/public/rest/runtime-api-v1-dto.js';
-import type { PermissionRequest, PermissionStatus } from '../../contracts/PermissionRequest.js';
+import type { PermissionRequest, PermissionStatus } from '../../contracts/core/PermissionRequest.js';
 import type { SecurityPolicyBrokerRequest } from '../../domain/security/SecurityPolicyBroker.js';
 import { decideSecurityPolicy } from '../../domain/security/SecurityPolicyBroker.js';
 import {
@@ -64,9 +64,9 @@ import type { ArtifactQuery, CanonicalPublicApiRuntime } from './canonical-publi
 import { ProviderControlPlaneService } from '../../services/ProviderControlPlaneService.js';
 import { ZavorthChannelMeshService } from '../../domain/channels/application/services/ZavorthChannelMeshService.js';
 import { ZavorthChannelActionService } from '../../domain/channels/application/services/ZavorthChannelActionService.js';
-import { PermissionService, formatPostApprovalEffectReply } from '../../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionService, formatPostApprovalEffectReply } from '../../../src/domain/security/application/services/PermissionService.js';
 import { ZavorthProviderReadinessMatrixService } from '../../services/ZavorthProviderReadinessMatrixService.js';
-import type { ZavorthProviderReadinessMatrixSnapshot } from '../../contracts/ZavorthProviderReadinessMatrixContract.js';
+import type { ZavorthProviderReadinessMatrixSnapshot } from '../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import { ZavorthProductizationProtectedRuntimeService } from '../../services/ZavorthProductizationProtectedRuntimeService.js';
 import { ZavorthVisualReceiptUxService } from '../../services/ZavorthVisualReceiptUxService.js';
 import { ZavorthApprovalActionCardsUxService } from '../../services/ZavorthApprovalActionCardsUxService.js';

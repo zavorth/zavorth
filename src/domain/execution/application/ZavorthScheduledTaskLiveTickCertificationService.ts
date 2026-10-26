@@ -1,7 +1,7 @@
 import { ZavorthScheduledTaskExecutionGatewayRuntimeService } from '../../src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskExecutionGatewayRuntimeService.js';
 import type { GatewayDecision } from '../execution/ExecutionGateway.js';
-import type { Plan } from '../contracts/PlanContract.js';
-import type { Task } from '../contracts/TaskContract.js';
+import type { Plan } from '../contracts/core/PlanContract.js';
+import type { Task } from '../contracts/core/TaskContract.js';
 import type { ScheduledTask } from '../storage/SchedulerRepository.js';
 import type {
   SchedulerGovernedScheduledTaskMetadata,
@@ -19,10 +19,10 @@ import {
   type ZavorthScheduledTaskLiveTickScenario,
   type ZavorthScheduledTaskLiveTickScenarioId,
   type ZavorthScheduledTaskLiveTickScenarioStatus,
-} from '../contracts/ZavorthScheduledTaskLiveTickCertificationContract.js';
-import type { ZavorthScheduledTaskInput } from '../contracts/ZavorthScheduledTaskContract.js';
-import type { ZavorthScheduledTaskOperationalGuardSnapshot } from '../contracts/ZavorthScheduledTaskOperationalGuardContract.js';
-import type { ZavorthScheduledTaskRuntimeSnapshot } from '../contracts/ZavorthScheduledTaskRuntimeContract.js';
+} from '../contracts/scheduler/ZavorthScheduledTaskLiveTickCertificationContract.js';
+import type { ZavorthScheduledTaskInput } from '../contracts/scheduler/ZavorthScheduledTaskContract.js';
+import type { ZavorthScheduledTaskOperationalGuardSnapshot } from '../contracts/scheduler/ZavorthScheduledTaskOperationalGuardContract.js';
+import type { ZavorthScheduledTaskRuntimeSnapshot } from '../contracts/scheduler/ZavorthScheduledTaskRuntimeContract.js';
 import { logger } from '../logger.js';
 import { readString } from '../utils/metadataAccess.js';
 

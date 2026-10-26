@@ -5,12 +5,12 @@ import {
   type ZavorthFirstRunProductJourneyStep,
   type ZavorthGuidedMissionTemplate,
   type ZavorthGuidedMissionTemplateId,
-} from '../contracts/ZavorthFirstRunProductJourneyContract.js';
-import type { ZavorthExperienceProfileContract } from '../contracts/ZavorthExperienceProfileContract.js';
+} from '../contracts/release/ZavorthFirstRunProductJourneyContract.js';
+import type { ZavorthExperienceProfileContract } from '../contracts/ui/ZavorthExperienceProfileContract.js';
 import {
   buildZavorthProductModeContract,
   type ZavorthProductModeContract,
-} from '../contracts/ZavorthProductModeContract.js';
+} from '../contracts/release/ZavorthProductModeContract.js';
 import { ZavorthExperienceProfileService } from './ZavorthExperienceProfileService.js';
 
 import type {
@@ -19,12 +19,12 @@ import type {
   ZavorthMissionContract,
   ZavorthMissionRiskLevel,
   ZavorthMissionTimelineEvent,
-} from '../contracts/ZavorthMissionContract.js';
+} from '../contracts/runtime/ZavorthMissionContract.js';
 import type {
   ZavorthSandboxReadinessContract,
   ZavorthSandboxReadinessStatus,
-} from '../contracts/ZavorthSandboxReadinessContract.js';
-import type { ZavorthVisualReceiptContract } from '../contracts/ZavorthVisualReceiptContract.js';
+} from '../contracts/sandbox/ZavorthSandboxReadinessContract.js';
+import type { ZavorthVisualReceiptContract } from '../contracts/ui/ZavorthVisualReceiptContract.js';
 import {
   SandboxHostReadinessService,
   type SandboxHostReadinessSnapshot,

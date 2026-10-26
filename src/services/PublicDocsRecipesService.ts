@@ -14,7 +14,7 @@ PUBLIC_DOCS_NO_SECRETS_MATRIX,
   type PublicDocsRecipesCheckStatus,
   type PublicDocsRecipesFixtureResult,
   type PublicDocsRecipesSnapshot,
-} from '../contracts/PublicDocsRecipesContract.js';
+} from '../contracts/core/PublicDocsRecipesContract.js';
 type PackageLike = {
   scripts?: Record<string, string>;
 };

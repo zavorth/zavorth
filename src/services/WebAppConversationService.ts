@@ -13,15 +13,15 @@ import { ComposerPayloadService, type NormalizedComposerPayload } from '../../sr
 import { GatewaySessionToolsService } from '../domain/surface/infrastructure/session/GatewaySessionToolsService.js';
 import type { SharedSurfaceRuntime } from '../domain/execution/orchestrator/SurfaceRuntime.js';
 import { WebRealtimeService } from '../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
-import type { IMessageContext } from '../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../contracts/core/IMessageBroker.js';
 import {
   createInternalSurfaceCommandApi,
   type SurfaceCommandBoundary,
 } from '../api/internal/InternalSurfaceApiCompat.js';
-import type { TaskResourceImpact } from '../contracts/TaskResourcePlannerContract.js';
-import type { ZavorthResponseDecision } from '../contracts/ZavorthResponseDecisionContract.js';
+import type { TaskResourceImpact } from '../contracts/core/TaskResourcePlannerContract.js';
+import type { ZavorthResponseDecision } from '../contracts/runtime/ZavorthResponseDecisionContract.js';
 import type { TaskResourcePlannerService } from './TaskResourcePlannerService.js';
-import type { ModeEscalationEvaluation, ModeEscalationSnapshot } from '../contracts/ModeEscalationContract.js';
+import type { ModeEscalationEvaluation, ModeEscalationSnapshot } from '../contracts/core/ModeEscalationContract.js';
 import type { ModeEscalationService } from './ModeEscalationService.js';
 import type {
   ZavorthAgentGateway,
@@ -34,9 +34,9 @@ import { SurfaceOperationalIntentService } from './SurfaceOperationalIntentServi
 import { AttachmentIntelligenceService, type AttachmentTextProfile } from './AttachmentIntelligenceService.js';
 import { ZavorthUserResponseRendererService } from '../../src/domain/surface/application/domain/execution/compose/ZavorthUserResponseRendererService.js';
 import { MediaUnderstandingService } from './MediaUnderstandingService.js';
-import type { WebComposerAttachment } from '../contracts/WebComposer.js';
+import type { WebComposerAttachment } from '../contracts/ui/WebComposer.js';
 import { AudioTranscriptionService } from './AudioTranscriptionService.js';
-import type { ExecutionEngineDecision } from '../contracts/ExecutionEngineContract.js';
+import type { ExecutionEngineDecision } from '../contracts/runtime/ExecutionEngineContract.js';
 import type { ExecutionEngineRouteOperation, ExecutionEngineRouterService } from './ExecutionEngineRouterService.js';
 
 import { resolveComposerModelRouteOverride } from './WebAppComposerModelRoute.js';

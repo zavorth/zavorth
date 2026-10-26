@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type {
   DocumentExtractionArtifact,
   DocumentExtractionReceipt,
-} from '../../contracts/SourceMemoryDocumentTerminalPackContract.js';
+} from '../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';type Runtime = {
   now?: () => Date;
 };

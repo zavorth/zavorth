@@ -1,5 +1,5 @@
 import type { ParsedCommand } from '../../../channels/application/commands/ChannelCommandParser';
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 
 export type SharedOpsContext = {
   reply(text: string, options?: unknown): Promise<unknown>;

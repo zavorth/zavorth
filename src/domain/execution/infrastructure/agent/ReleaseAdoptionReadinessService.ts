@@ -1,5 +1,5 @@
-import type { PublicAdoptionReadinessSnapshot } from '../../../../contracts/PublicAdoptionReadinessContract.js';
-import type { ReleaseTrainSnapshot } from '../../../../contracts/ReleaseTrainContract.js';
+import type { PublicAdoptionReadinessSnapshot } from '../../../../contracts/release/PublicAdoptionReadinessContract.js';
+import type { ReleaseTrainSnapshot } from '../../../../contracts/release/ReleaseTrainContract.js';
 import type { IntegrationShowcasePartnerSurfaceSnapshot } from './IntegrationShowcasePartnerSurfaceService.js';
 import type { PublicAdoptionPilotLoopSnapshot } from './PublicAdoptionPilotLoopService.js';
 import type { FeedbackTelemetryProductLoopSnapshot } from './FeedbackTelemetryProductLoopService.js';

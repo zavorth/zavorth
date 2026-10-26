@@ -10,8 +10,8 @@ import type {
   ZavorthProviderRouterMessage,
   ZavorthProviderRouterContextBudgetReceipt,
   ZavorthProviderRouterBudgetPreference,
-} from '../../../contracts/ZavorthProviderRouterContract.js';
-import { ZAVORTH_PROVIDER_ROUTER_CONTRACT_VERSION } from '../../../contracts/ZavorthProviderRouterContract.js';
+} from '../../../contracts/provider/ZavorthProviderRouterContract.js';
+import { ZAVORTH_PROVIDER_ROUTER_CONTRACT_VERSION } from '../../../contracts/provider/ZavorthProviderRouterContract.js';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 
 import { ZavorthContextBudgetService } from './ZavorthContextBudgetService.js';

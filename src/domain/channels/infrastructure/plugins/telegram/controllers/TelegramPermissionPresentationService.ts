@@ -1,4 +1,4 @@
-import type { PermissionRequest, PermissionStatus } from '@zavorth/contracts/PermissionRequest.js';
+import type { PermissionRequest, PermissionStatus } from '@zavorth/contracts/core/PermissionRequest.js';
 import {
   createSurfaceResponse,
   type SurfaceReceiptStatus,

@@ -2,8 +2,8 @@ import {
   ZAVORTH_ZAVORTH_CONTROL_VISUAL_APPROVAL_PACK_CONTRACT_VERSION,
   type ZavorthControlVisualApprovalBlock,
   type ZavorthControlVisualApprovalPack,
-} from '../contracts/ZavorthControlVisualApprovalPackContract.js';
-import type { ZavorthControlProviderCockpitProjection } from '../contracts/ZavorthControlProviderCockpitContract.js';
+} from '../contracts/ui/ZavorthControlVisualApprovalPackContract.js';
+import type { ZavorthControlProviderCockpitProjection } from '../contracts/ui/ZavorthControlProviderCockpitContract.js';
 import {
   ZavorthControlProviderCockpitService,
   type ZavorthControlProviderCockpitInput,

@@ -2,7 +2,7 @@ import type {
   SelfmodCompanionImpact,
   SelfmodOptimizationOpportunity,
   SelfmodRuntimeRiskReport,
-} from '../contracts/SelfmodOptimizationContract.js';
+} from '../contracts/core/SelfmodOptimizationContract.js';
 
 export class SelfmodOptimizationCatalog {
   public collect(input: {

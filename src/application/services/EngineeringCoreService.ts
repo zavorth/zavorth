@@ -1,4 +1,4 @@
-import type { IMessageContext } from '../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../contracts/core/IMessageBroker.js';
 import type {
   EngineeringAction,
   EngineeringConversationScope,
@@ -8,12 +8,12 @@ import type {
   EngineeringReplaySnapshot,
   EngineeringRunSnapshot,
   RequirementGap,
-} from '../contracts/EngineeringCoreContract.js';
+} from '../contracts/core/EngineeringCoreContract.js';
 import type {
   SystemOverlordActionRecord,
   SystemOverlordAutonomyLevel,
   SystemOverlordCapability,
-} from '../contracts/SystemOverlordContract.js';
+} from '../contracts/core/SystemOverlordContract.js';
 import { EngineeringContextService } from './EngineeringContextService.js';
 
 import { EngineeringIntentService } from './EngineeringIntentService.js';
@@ -25,7 +25,7 @@ import { RepairPlannerService } from './RepairPlannerService.js';
 import { EngineeringRunLoopService } from './EngineeringRunLoopService.js';
 import { SupervisedExecutionGatewayService } from './SupervisedExecutionGatewayService.js';
 import type { SurfaceTaskDispatcherLike, SurfaceControllerContext } from '../domain/execution/orchestrator/SurfaceRuntime.js';
-import { TaskSource } from '../contracts/PlatformContract.js';
+import { TaskSource } from '../contracts/core/PlatformContract.js';
 import type {
   SelfModificationApplyResult,
   SelfModificationCommandService,

@@ -1,7 +1,7 @@
 import type {
   DocumentExtractionArtifact,
   DocumentExtractionReceipt,
-} from '../contracts/SourceMemoryDocumentTerminalPackContract.js';
+} from '../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 import { PdfExtractionAdapter } from '../adapters/documents/PdfExtractionAdapter.js';
 
 import { ReadabilityExtractionAdapter } from '../adapters/documents/ReadabilityExtractionAdapter.js';

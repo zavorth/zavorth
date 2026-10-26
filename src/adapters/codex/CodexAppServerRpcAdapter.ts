@@ -6,7 +6,7 @@ import type {
   CodexRuntimeRpcRequest,
   CodexRuntimeRpcRequester,
   CodexRuntimeThreadSummary,
-} from '../../contracts/CodexRuntimeContract.js';
+} from '../../contracts/runtime/CodexRuntimeContract.js';
 
 type CodexAppServerRpcAdapterRuntime = {
   requester?: CodexRuntimeRpcRequester | null;

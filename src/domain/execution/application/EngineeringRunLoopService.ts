@@ -5,12 +5,12 @@ import type {
   EngineeringRunSnapshot,
   EngineeringRunStatus,
   RepairProposal,
-} from '../contracts/EngineeringCoreContract.js';
+} from '../contracts/core/EngineeringCoreContract.js';
 import type {
   SystemOverlordActionRecord,
   SystemOverlordAutonomyLevel,
   SystemOverlordCapability,
-} from '../contracts/SystemOverlordContract.js';
+} from '../contracts/core/SystemOverlordContract.js';
 import { RepairPlannerService } from './RepairPlannerService.js';
 
 import type { SupervisedExecutionGatewayService } from './SupervisedExecutionGatewayService.js';

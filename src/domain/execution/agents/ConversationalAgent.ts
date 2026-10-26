@@ -48,14 +48,14 @@ import { isLearningWriteAllowed } from '../../../services/ZavorthLearningWriteAu
 import { ExperienceSkillLearningLoopService } from '../../../services/ExperienceSkillLearningLoopService.js';
 import { ProceduralSkillSynthesizer } from '../../../skills/ProceduralSkillSynthesizer.js';
 import { getProductSurfaceRuntime } from '../../../services/ZavorthProductSurfaceRuntimeService.js';
-import { isLearnedKnowledgeEnabled, buildLearnedKnowledgeInject } from '../../../domain/domain/memory/learned-knowledge/index.js';
+import { isLearnedKnowledgeEnabled, buildLearnedKnowledgeInject } from '../../../domain/memory/learned-knowledge/index.js';
 import { ToolResultPruningService } from '../../../infrastructure/compression/ToolResultPruningService.js';
 import { AutomaticTrajectoryCompactorService } from '../../../infrastructure/compression/AutomaticTrajectoryCompactorService.js';
 import { DynamicModelCatalogService } from '../../../domain/providers/catalog/DynamicModelCatalogService.js';
-import { formatAboutYouInject } from '../../../domain/domain/memory/learned-knowledge/AboutYouService.js';
-import { UserModelFactStore } from '../../../domain/domain/memory/user-model/UserModelFactStore.js';
-import { UserModelContextInjectionService } from '../../../domain/domain/memory/user-model/UserModelContextInjectionService.js';
-import { captureConversationTurn } from '../../../domain/domain/memory/learned-knowledge/ConversationContinuumCapture.js';
+import { formatAboutYouInject } from '../../../domain/memory/learned-knowledge/AboutYouService.js';
+import { UserModelFactStore } from '../../../domain/memory/user-model/UserModelFactStore.js';
+import { UserModelContextInjectionService } from '../../../domain/memory/user-model/UserModelContextInjectionService.js';
+import { captureConversationTurn } from '../../../domain/memory/learned-knowledge/ConversationContinuumCapture.js';
 import { classifyHallucinationTurn } from '../../domain/security/HallucinationTurnClassifier.js';
 type InlineData = Array<{ mimeType: string; data: string }>;
 type ConversationalToolTelemetry = {

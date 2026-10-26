@@ -9,6 +9,7 @@
 
 import { z } from 'zod';
 
+import { motionTokenSchema } from '../../../../contracts/surface/MotionContract.js';
 import type {
   PrismChannelTarget,
   PrismTemplateCategory,
@@ -68,6 +69,8 @@ export const prismTemplateDeclarationSchema = z.object({
   /** Body markup. `{{key}}` substitutes a field; `{{#each key}}...{{/each}}` repeats a list field. */
   bodyHtml: z.string().trim().min(1).max(20000),
   css: z.string().max(10000).optional(),
+  /** Motion token from the universal vocabulary. Absent means no motion. */
+  motion: motionTokenSchema.optional(),
 });
 
 export type PrismTemplateDeclarationField = z.infer<typeof prismTemplateFieldSchema>;

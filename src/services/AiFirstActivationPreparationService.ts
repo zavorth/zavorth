@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { findProjectRoot } from '../config/configHelpers.js';
-import type { AiFirstFinalActivationGateSnapshot } from '../contracts/AiFirstFinalActivationGateContract.js';
-import type { ZavorthResponseDecision } from '../contracts/ZavorthResponseDecisionContract.js';
+import type { AiFirstFinalActivationGateSnapshot } from '../contracts/core/AiFirstFinalActivationGateContract.js';
+import type { ZavorthResponseDecision } from '../contracts/runtime/ZavorthResponseDecisionContract.js';
 import { AiFirstFinalActivationGateService } from './AiFirstFinalActivationGateService.js';
 import { AiFirstHistoricalReplayGateService } from './AiFirstHistoricalReplayGateService.js';
 import { AiFirstLimitedCanarySwitchboardService } from './AiFirstLimitedCanarySwitchboardService.js';

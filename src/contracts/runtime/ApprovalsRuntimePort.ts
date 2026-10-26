@@ -13,7 +13,7 @@
 export type { HeadlessPermissionDecisionService } from '../../domain/governance/infrastructure/approvals/HeadlessPermissionDecisionService.js';
 export type { TaskDecisionEngine, TaskDecisionPort } from '../../domain/governance/infrastructure/approvals/ports/TaskDecisionPort.js';
 export type { PermissionRegistryPort } from '../../domain/governance/infrastructure/approvals/ports/PermissionRegistryPort.js';
-export type { PostApprovalEffectResult } from '../../../src/domain/domain/security/application/services/PermissionService.js';
+export type { PostApprovalEffectResult } from '../../../src/domain/security/application/services/PermissionService.js';
 export type { SurfaceDecisionReceipt } from '../../domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
 export type { SurfaceDecisionResolveInput } from '../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 export type {
@@ -77,7 +77,7 @@ export function resolveSurfaceChoiceScopeWord(
   return module.surfaceChoiceToPermissionScopeWord(...args);
 }
 
-type PermissionServiceModule = typeof import('../../../src/domain/domain/security/application/services/PermissionService.js');
+type PermissionServiceModule = typeof import('../../../src/domain/security/application/services/PermissionService.js');
 
 /** Formats the post-approval effect reply (call-through). */
 export function formatPostApprovalEffectReplyViaPort(

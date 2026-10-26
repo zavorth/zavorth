@@ -17,7 +17,7 @@ import {
 import { withFilteredCliStartupLogs } from './ZavorthCliFlowHelpers.js';
 
 import type { RuntimeAccessReadinessInput } from '../../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
-import type { NodeMeshCapabilityId, NodeMeshNodeKind } from '../../contracts/NodeMeshContract.js';
+import type { NodeMeshCapabilityId, NodeMeshNodeKind } from '../../contracts/core/NodeMeshContract.js';
 
 type RegistryCommandParams = {
   runtime: ZavorthCliRuntime;

@@ -1,6 +1,6 @@
 import readline from 'readline/promises';
 import { stdin as input, stdout as output } from 'process';
-import { ChannelGatewayFactory } from '../../gateways/ChannelGatewayFactory.js';
+import { ChannelGatewayFactory } from '../../domain/channels/infrastructure/gateway/ChannelGatewayFactory';
 import { normalizeChannelId } from '../../domain/channels/domain/normalizeChannelId.js';
 import { asErrorLike } from '../../utils/errorLike';
 
@@ -10,7 +10,7 @@ import { DiscordSurfacePolicyService } from '../../services/DiscordSurfacePolicy
 import { buildCliRuntimeFromOverrides } from './ZavorthCliCommandHelpers.js';
 import { ContextEngine } from '../../domain/execution/context-engine/ContextEngine.js';
 import type { LegacyUnifiedGatewayAdapter } from '../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
-import type { PlatformKey } from '../../contracts/PlatformContract.js';
+import type { PlatformKey } from '../../contracts/core/PlatformContract.js';
 
 function readStringFlag(args: string[], name: string): string | null {
   const direct = args.find((arg) => arg.startsWith(`--${name}=`));
@@ -47,7 +47,7 @@ class UniversalMockGateway implements GatewayWithInbox {
 
   public async simulateIncomingMessage(input: { userId: string; chatId: string; text: string; isGroup: boolean }): Promise<void> {
     await this.orchestrator.processMessage({
-      platform: this.platform as unknown as import('../../contracts/PlatformContract.js').MessageChannel,
+      platform: this.platform as unknown as import('../../contracts/core/PlatformContract.js').MessageChannel,
       userId: input.userId,
       chatId: input.chatId,
       channelId: input.chatId,
@@ -134,7 +134,7 @@ export async function runZavorthLocalGatewayCommand(rawArgs: string[]): Promise<
 
   const gateway: GatewayWithInbox = new UniversalMockGateway(orchestrator, channel);
 
-  orchestrator.registerGateway(channel as unknown as PlatformKey, gateway as unknown as import('../../contracts/PlatformContract.js').PlatformGatewayContract);
+  orchestrator.registerGateway(channel as unknown as PlatformKey, gateway as unknown as import('../../contracts/core/PlatformContract.js').PlatformGatewayContract);
   await gateway.start();
 
   const rl = readline.createInterface({ input, output });

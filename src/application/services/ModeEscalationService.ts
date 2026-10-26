@@ -9,8 +9,8 @@ import type {
   ModeEscalationResolution,
   ModeEscalationScope,
   ModeEscalationSnapshot,
-} from '../contracts/ModeEscalationContract.js';
-import type { TaskResourceImpact } from '../contracts/TaskResourcePlannerContract.js';
+} from '../contracts/core/ModeEscalationContract.js';
+import type { TaskResourceImpact } from '../contracts/core/TaskResourcePlannerContract.js';
 import type { CapabilityLifecycleService } from './CapabilityLifecycleService.js';
 import { logger } from '../logger.js';
 import {

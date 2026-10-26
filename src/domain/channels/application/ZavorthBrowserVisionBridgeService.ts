@@ -8,7 +8,7 @@ import {
   type ZavorthBrowserVisionPlanStep,
   type ZavorthBrowserVisionReceipt,
   type ZavorthBrowserVisionStatus,
-} from '../contracts/ZavorthBrowserVisionBridgeContract.js';
+} from '../contracts/external/ZavorthBrowserVisionBridgeContract.js';
 import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';
 
 import crypto from 'node:crypto';
@@ -20,7 +20,7 @@ import {
   type SurfaceResponseAction,
 } from '../domain/surface/application/surface-response/index.js';
 
-import type { ZavorthVisionPolicyDecision } from '../contracts/ZavorthVisionControlPlaneContract.js';
+import type { ZavorthVisionPolicyDecision } from '../contracts/external/ZavorthVisionControlPlaneContract.js';
 import {
   RuntimeBrowserSidecarService,
   type RuntimeBrowserSidecarResponse,

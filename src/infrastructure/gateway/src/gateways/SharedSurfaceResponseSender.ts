@@ -1,18 +1,18 @@
-import type { IMessageContext } from '../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type {
   SurfaceRenderedResponse,
   SurfaceRenderOptions,
   SurfaceRenderTarget,
   SurfaceResponse,
-} from '../domain/surface/application/surface-response/index.js';
-import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/index.js';
+} from '../../../../domain/surface/application/surface-response/index.js';
+import { resolveSurfaceProfileForChannel } from '../../../../domain/surface/application/surface-affordance/index.js';
 import {
   projectResponseForChannel,
   registerPendingSurfaceApproval,
   type SurfaceProjectorOutput,
-} from '../domain/surface/application/surface-projection/index.js';
-import { normalizeChannelId } from '../domain/channels/domain/normalizeChannelId.js';
-import { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
+} from '../../../../domain/surface/application/surface-projection/index.js';
+import { normalizeChannelId } from '../../../../domain/channels/domain/normalizeChannelId.js';
+import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
 
 export function resolveSharedSurfaceRenderTarget(platform: unknown): SurfaceRenderTarget {
   const normalized = normalizeChannelId(String(platform || '')) || 'plain';

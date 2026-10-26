@@ -1,4 +1,4 @@
-import type { CapabilityDefinition } from '../../../contracts/CapabilityContract.js';
+import type { CapabilityDefinition } from '../../../contracts/capability/CapabilityContract.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
 

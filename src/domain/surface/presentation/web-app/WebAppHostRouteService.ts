@@ -18,7 +18,7 @@ import type {
   ZavorthExternalAgentAdapterKind,
   ZavorthExternalAgentIsolationKind,
   ZavorthExternalAgentNetworkMode,
-} from '../../../../contracts/ZavorthExternalAgentGatewayContract.js';
+} from '../../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

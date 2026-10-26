@@ -7,7 +7,7 @@ import type {
   AutonomousMissionUsage,
   AutonomousPartnerAuditEntry,
   AutonomousPartnerState,
-} from '../../contracts/AutonomousEngineeringPartnerContract.js';
+} from '../../contracts/runtime/AutonomousEngineeringPartnerContract.js';
 import {
   buildAuditId,
   cleanText,

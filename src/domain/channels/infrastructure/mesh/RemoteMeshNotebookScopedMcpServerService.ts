@@ -19,13 +19,13 @@ import type {
   RemoteMeshNotebookScopedMcpServerSnapshot,
   RemoteMeshNotebookScopedMcpToolName,
   RemoteMeshNotebookStatusPayload,
-} from '../../../../contracts/RemoteMeshNotebookScopedMcpServerContract.js';
+} from '../../../../contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
 import {
   ZAVORTH_REMOTE_MESH_R7_5_NOTEBOOK_SCOPED_MCP_SERVER_VERSION,
   ZAVORTH_REMOTE_MESH_R8_NOTEBOOK_DOCKER_OBSERVABILITY_VERSION,
   ZAVORTH_REMOTE_MESH_R9_NOTEBOOK_DOCKER_CONTROL_VERSION,
   ZAVORTH_REMOTE_MESH_R10_NOTEBOOK_PROJECT_FILE_READ_VERSION,
-} from '../../../../contracts/RemoteMeshNotebookScopedMcpServerContract.js';
+} from '../../../../contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
 import {
   buildNotebookScopedMcpConfigSnapshot,
   buildNotebookScopedMcpGuards,
@@ -34,9 +34,9 @@ import {
 } from '@zavorth/services/RemoteMeshNotebookScopedMcpServerGuardHelpers.js';
 import { buildNotebookScopedMcpSelfTestReadiness } from '@zavorth/services/RemoteMeshNotebookScopedMcpSelfTestReadiness.js';
 
-import type { RemoteMeshJson } from '../../../../contracts/RemoteMeshSandboxContract.js';
+import type { RemoteMeshJson } from '../../../../contracts/sandbox/RemoteMeshSandboxContract.js';
 import { RemoteMeshSandboxScopedMcpStatusTransportService } from '@zavorth/services/RemoteMeshSandboxScopedMcpStatusTransportService.js';
-import type { RemoteMeshSandboxReadinessSnapshot } from '../../../../contracts/RemoteMeshSandboxReadinessContract.js';
+import type { RemoteMeshSandboxReadinessSnapshot } from '../../../../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
 import {
   DockerCliObservabilityProvider,
   FsProjectFileReadProvider,

@@ -5,7 +5,7 @@ import {
   type ZavorthProductDemoQuickstartStep,
   type ZavorthProductDemoSnapshot,
   type ZavorthProductDemoStatus,
-} from '../contracts/ZavorthProductDemoContract.js';
+} from '../contracts/release/ZavorthProductDemoContract.js';
 
 export type ZavorthProductDemoRuntime = {
   now?: () => Date;

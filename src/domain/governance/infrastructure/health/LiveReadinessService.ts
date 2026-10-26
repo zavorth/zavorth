@@ -1,5 +1,5 @@
-import type { CapabilitySourceMapping } from '../../../../contracts/CapabilityNormalizationContract.js';
-import type { ChannelMeshConsistencyEntry } from '../../../../contracts/ChannelMeshConsistencyContract.js';
+import type { CapabilitySourceMapping } from '../../../../contracts/capability/CapabilityNormalizationContract.js';
+import type { ChannelMeshConsistencyEntry } from '../../../../contracts/channel/ChannelMeshConsistencyContract.js';
 import type {
   LiveReadinessEntry,
   LiveReadinessGate,
@@ -8,13 +8,13 @@ import type {
   LiveReadinessProfile,
   LiveReadinessSnapshot,
   LiveReadinessStatus,
-} from '../../../../contracts/LiveReadinessContract.js';
-import { ZAVORTH_LIVE_READINESS_CONTRACT_VERSION } from '../../../../contracts/LiveReadinessContract.js';
+} from '../../../../contracts/core/LiveReadinessContract.js';
+import { ZAVORTH_LIVE_READINESS_CONTRACT_VERSION } from '../../../../contracts/core/LiveReadinessContract.js';
 import { ChannelMeshConsistencyService } from '../../../../domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import type { ChannelPluginReadinessLevel } from '../../../../domain/channels/application/plugins/ChannelPluginManifest.js';
 
-import type { ProviderMeshReadinessProviderEntry } from '../../../../contracts/ProviderMeshReadinessContract.js';
-import type { RuntimeFamilyClosureEntry } from '../../../../contracts/RuntimeFamilyClosureContract.js';
+import type { ProviderMeshReadinessProviderEntry } from '../../../../contracts/provider/ProviderMeshReadinessContract.js';
+import type { RuntimeFamilyClosureEntry } from '../../../../contracts/runtime/RuntimeFamilyClosureContract.js';
 import {
   CapabilityNormalizationService,
   DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES,

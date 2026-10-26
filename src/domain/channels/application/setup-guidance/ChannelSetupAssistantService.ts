@@ -1,7 +1,7 @@
 import {
   normalizePlatformKey,
   type PlatformKey,
-} from '../../../../contracts/PlatformContract.js';
+} from '../../../../contracts/core/PlatformContract.js';
 import {
   ChannelInstallScaffoldService,
   type ChannelInstallApplyReport,

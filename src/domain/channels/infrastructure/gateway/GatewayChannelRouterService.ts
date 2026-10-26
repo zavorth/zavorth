@@ -1,4 +1,4 @@
-import type { MessageChannel, TaskSource } from '../../../../contracts/PlatformContract.js';
+import type { MessageChannel, TaskSource } from '../../../../contracts/core/PlatformContract.js';
 import type { SurfaceTaskDispatcherLike } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import {
   GatewayChannelRegistryService,

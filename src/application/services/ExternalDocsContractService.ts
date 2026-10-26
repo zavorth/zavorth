@@ -12,7 +12,7 @@ EXTERNAL_DOCS_FORBIDDEN_CLAIMS,
   type ExternalDocsCheck,
   type ExternalDocsCheckStatus,
   type ExternalDocsContractSnapshot,
-} from '../contracts/ExternalDocsContract.js';
+} from '../contracts/external/ExternalDocsContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

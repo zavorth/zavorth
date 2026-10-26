@@ -1,7 +1,7 @@
 import type {
   ChannelAdapterStatus,
   ChannelFeatureSet,
-} from '../../../../contracts/ChannelMeshContract.js';
+} from '../../../../contracts/channel/ChannelMeshContract.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import type {
   ChannelMeshAuthKind,
@@ -11,8 +11,8 @@ import type {
   ChannelMeshConsistencySnapshot,
   ChannelMeshConsistencyStatus,
   ChannelMeshConsistencyTransportStrategy,
-} from '../../../../contracts/ChannelMeshConsistencyContract.js';
-import { ZAVORTH_CHANNEL_MESH_CONSISTENCY_CONTRACT_VERSION } from '../../../../contracts/ChannelMeshConsistencyContract.js';
+} from '../../../../contracts/channel/ChannelMeshConsistencyContract.js';
+import { ZAVORTH_CHANNEL_MESH_CONSISTENCY_CONTRACT_VERSION } from '../../../../contracts/channel/ChannelMeshConsistencyContract.js';
 
 import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
 import { getChannelFeatureProfile } from '../../domain/ChannelFeatureProfile.js';
@@ -22,9 +22,9 @@ import {
   type CapabilitySourceNormalizer,
 } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { GatewayChannelAdapterRegistryService } from '../../infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
-import type { ChannelGatewayRegistry } from '../../../../gateways/ChannelGatewayRegistry.js';
-import { ChannelGatewayBridge } from '../../../../gateways/ChannelGatewayBridge.js';
-import { ChannelGatewayFactory } from '../../../../gateways/ChannelGatewayFactory.js';
+import type { ChannelGatewayRegistry } from '../../infrastructure/gateway/ChannelGatewayRegistry';
+import { ChannelGatewayBridge } from '../../infrastructure/gateway/ChannelGatewayBridge';
+import { ChannelGatewayFactory } from '../../infrastructure/gateway/ChannelGatewayFactory';
 
 type ChannelMeshConsistencyRuntime = {
   now?: () => Date;

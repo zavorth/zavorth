@@ -1,8 +1,8 @@
 import type {
   RemoteMeshNotebookProjectFileRootConfig,
   RemoteMeshNotebookScopedMcpToolName,
-} from '../../../../contracts/RemoteMeshNotebookScopedMcpServerContract.js';
-import type { RemoteMeshJson } from '../../../../contracts/RemoteMeshSandboxContract.js';
+} from '../../../../contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
+import type { RemoteMeshJson } from '../../../../contracts/sandbox/RemoteMeshSandboxContract.js';
 
 export type RemoteMeshNotebookScopedMcpToolCatalogConfig = {
   enableDockerObservability: boolean;

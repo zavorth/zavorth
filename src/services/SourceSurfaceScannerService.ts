@@ -5,7 +5,7 @@ import type {
 SourceDiscoveredSurface,
   SourceSurfaceCategory,
   SourceSurfaceEvidenceCounts,
-} from '../contracts/SourceSurfaceLedgerContract.js';
+} from '../contracts/core/SourceSurfaceLedgerContract.js';
 
 export type SourceSurfaceScanSnapshot = {
   sourceRoot: string;

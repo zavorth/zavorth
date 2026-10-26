@@ -8,7 +8,7 @@ import {
   type ZavorthExternalRuntimeDecision,
   type ZavorthExternalRuntimeNaturalFirstRoute,
   type ZavorthExternalRuntimeSourceRuntimeId,
-} from '../contracts/ZavorthExternalRuntimeBridgeContract.js';
+} from '../contracts/external/ZavorthExternalRuntimeBridgeContract.js';
 
 import {
 ZAVORTH_EXTERNAL_CAPABILITY_INVENTORY_CONTRACT_VERSION,
@@ -18,7 +18,7 @@ ZAVORTH_EXTERNAL_CAPABILITY_INVENTORY_CONTRACT_VERSION,
   type ZavorthExternalCapabilityInventorySnapshot,
   type ZavorthExternalCapabilityInventorySourceProbe,
   type ZavorthExternalCapabilityInventoryStatus,
-} from '../contracts/ZavorthExternalCapabilityInventoryContract.js';
+} from '../contracts/external/ZavorthExternalCapabilityInventoryContract.js';
 
 type Runtime = {
   now?: () => Date;

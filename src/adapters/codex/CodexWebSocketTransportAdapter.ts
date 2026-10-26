@@ -1,7 +1,7 @@
 import type {
   CodexRuntimeProfile,
   CodexRuntimeTransportPlan,
-} from '../../contracts/CodexRuntimeContract.js';
+} from '../../contracts/runtime/CodexRuntimeContract.js';
 
 export class CodexWebSocketTransportAdapter {
   public buildPlan(profile: Partial<CodexRuntimeProfile> = {}): CodexRuntimeTransportPlan {

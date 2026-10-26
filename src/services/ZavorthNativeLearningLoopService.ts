@@ -8,7 +8,7 @@ import {
   type ZavorthNativeLearningLoopSnapshot,
   type ZavorthNativeLearningLoopUserModel,
 } from '../contracts/native/ZavorthNativeLearningLoopContract.js';
-import type { ZavorthLearningMemorySearchResult, ZavorthSkillMemoryCandidateAssessment } from '../contracts/ZavorthMemoryLearningLoopContract.js';
+import type { ZavorthLearningMemorySearchResult, ZavorthSkillMemoryCandidateAssessment } from '../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 import { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopService.js';
 import { ZavorthMnemosProceduralMemoryService } from './ZavorthMnemosProceduralMemoryService.js';
 import { ZavorthReplayLearningService, type ZavorthReplayLearningSnapshot } from './ZavorthReplayLearningService.js';

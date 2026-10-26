@@ -1,11 +1,11 @@
 import type {
   CapabilityNormalizationFamily,
   CapabilityPrimitiveDefinition,
-} from '../contracts/CapabilityNormalizationContract.js';
+} from '../contracts/capability/CapabilityNormalizationContract.js';
 import type {
   ZavorthPluginModuleKind,
   ZavorthPluginPermission,
-} from '../contracts/PluginManifestContract.js';
+} from '../contracts/core/PluginManifestContract.js';
 
 export type SourceGroup = {
   family: CapabilityNormalizationFamily;

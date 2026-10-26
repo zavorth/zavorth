@@ -11,7 +11,7 @@ import type {
   ZavorthSemanticNativeCompanionDeviceCapabilityClaimPriority,
   ZavorthSemanticNativeCompanionDeviceCapabilityClaimStatus,
   ZavorthSemanticNativeCompanionDeviceCapabilityScenario,
-} from '../contracts/ZavorthSemanticNativeCompanionDeviceCapabilityCertificationContract.js';
+} from '../contracts/core/ZavorthSemanticNativeCompanionDeviceCapabilityCertificationContract.js';
 
 export function allReceipts(pack: ZavorthNativeCompanionDeviceSnapshot): ZavorthNativeCapabilityReceipt[] {
   return pack.consistency.flatMap((entry) => entry.receipts);

@@ -4,7 +4,7 @@ import {
   UniversalSkillApprovedZavorthControlCanaryService,
   type UniversalSkillApprovedZavorthControlCanaryInput,
 } from "../../../../../services/UniversalSkillApprovedZavorthControlCanaryService.js";
-import type { ZavorthUniversalSkillZavorthControlCanaryMode } from "../../../../../contracts/ZavorthUniversalSkillApprovedZavorthControlCanaryContract.js";
+import type { ZavorthUniversalSkillZavorthControlCanaryMode } from "../../../../../contracts/skill/ZavorthUniversalSkillApprovedZavorthControlCanaryContract.js";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../utils/errorLike';
 

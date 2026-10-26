@@ -3,14 +3,14 @@ import type {
   ZavorthExperienceProfileContract,
   ZavorthExperienceProfileId,
   ZavorthExperienceProfileResolution,
-} from '../contracts/ZavorthExperienceProfileContract.js';
+} from '../contracts/ui/ZavorthExperienceProfileContract.js';
 import {
   ZAVORTH_EXPERIENCE_PROFILE_IDS,
-} from '../contracts/ZavorthExperienceProfileContract.js';
+} from '../contracts/ui/ZavorthExperienceProfileContract.js';
 import {
   normalizeZavorthProductDailyMode,
   normalizeZavorthProductDetailMode,
-} from '../contracts/ZavorthProductModeContract.js';
+} from '../contracts/release/ZavorthProductModeContract.js';
 
 
 export type ZavorthExperienceProfileInput = {

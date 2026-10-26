@@ -1,5 +1,5 @@
 import { logger } from '../../logger.js';
-import type { CanvasSessionSnapshot, CanvasAttemptSnapshot } from '../../contracts/ExecutionEngineContract.js';
+import type { CanvasSessionSnapshot, CanvasAttemptSnapshot } from '../../contracts/runtime/ExecutionEngineContract.js';
 import type { CanvasShareLink } from '../../contracts/design/CanvasShareLinkContract.js';
 import type { CapturedScreenshotResult, ViewportConfig } from './CanvasScreenshotService.js';
 import { CanvasScreenshotService } from './CanvasScreenshotService.js';

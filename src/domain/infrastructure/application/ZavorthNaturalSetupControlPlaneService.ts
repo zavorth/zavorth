@@ -1,12 +1,12 @@
 import { config } from '../config/index.js';
 import type {
   ChannelMeshSnapshot,
-} from '../contracts/ChannelMeshContract.js';
+} from '../contracts/channel/ChannelMeshContract.js';
 import type {
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
   ZavorthResourceImpact,
-} from '../contracts/ZavorthMutationPlaneContract.js';
+} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import {
   CapabilityLifecycleService,
   type CapabilityStateSnapshot,

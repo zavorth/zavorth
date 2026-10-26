@@ -4,8 +4,8 @@ import {
   type ZavorthUniversalSkillBridgeRegistryEntry,
   type ZavorthUniversalSkillBridgeRegistryEntryStatus,
   type ZavorthUniversalSkillBridgeRegistrySnapshot,
-} from '../../../../contracts/ZavorthUniversalSkillBridgeRegistryContract.js';
-import type { ZavorthUniversalSkillBridgeMode } from '../../../../contracts/ZavorthUniversalSkillBridgeRuntimeContract.js';
+} from '../../../../contracts/skill/ZavorthUniversalSkillBridgeRegistryContract.js';
+import type { ZavorthUniversalSkillBridgeMode } from '../../../../contracts/skill/ZavorthUniversalSkillBridgeRuntimeContract.js';
 import { SkillCatalogService } from '../../skills/SkillCatalogService.js';
 import type { SkillCatalogEntry } from '../../skills/SkillCatalogContract.js';
 import {

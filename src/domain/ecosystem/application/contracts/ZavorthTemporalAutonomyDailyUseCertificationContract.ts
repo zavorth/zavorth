@@ -1,5 +1,5 @@
-import type { ChannelCapabilitySnapshot } from '../../../../contracts/ChannelCapabilityContract.js';
-import type { ZavorthContextRecoverySnapshot } from '../../../../contracts/ZavorthContextRecoveryAssimilationContract.js';
+import type { ChannelCapabilitySnapshot } from '../../../../contracts/channel/ChannelCapabilityContract.js';
+import type { ZavorthContextRecoverySnapshot } from '../../../../contracts/runtime/ZavorthContextRecoveryAssimilationContract.js';
 import type { ZavorthScheduledTaskSnapshot } from './ZavorthScheduledTaskContract.js';
 import type { ZavorthScheduledTaskDailyOpsReadinessSnapshot } from './ZavorthScheduledTaskDailyOpsReadinessContract.js';
 import type { ZavorthScheduledTaskLiveTickCertificationSnapshot } from './ZavorthScheduledTaskLiveTickCertificationContract.js';

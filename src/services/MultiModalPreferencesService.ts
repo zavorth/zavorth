@@ -5,7 +5,7 @@ import { logger } from '../logger.js';
 import type {
 ZavorthModality,
   ZavorthModalityPreference,
-} from '../contracts/MultiModalPreferencesContract.js';
+} from '../contracts/core/MultiModalPreferencesContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

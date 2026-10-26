@@ -1,5 +1,5 @@
-import type { AiFirstRoutePlanNormalizationResult } from '../contracts/AiFirstRoutePlanContract.js';
-import type { ZavorthResponseDecision } from '../contracts/ZavorthResponseDecisionContract.js';
+import type { AiFirstRoutePlanNormalizationResult } from '../contracts/core/AiFirstRoutePlanContract.js';
+import type { ZavorthResponseDecision } from '../contracts/runtime/ZavorthResponseDecisionContract.js';
 import {
   AI_FIRST_SHADOW_ROUTER_CONTRACT_VERSION,
   type AiFirstShadowAiRouteSummary,
@@ -9,7 +9,7 @@ import {
   type AiFirstShadowRouteFamily,
   type AiFirstShadowRouterRecommendation,
   type AiFirstShadowRouterSnapshot,
-} from '../contracts/AiFirstShadowRouterContract.js';
+} from '../contracts/core/AiFirstShadowRouterContract.js';
 import {
   AiFirstRoutePlanContractService,
   redactSensitiveText,

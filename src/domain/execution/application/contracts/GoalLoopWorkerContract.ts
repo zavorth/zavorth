@@ -7,7 +7,7 @@
  * this file for compatibility.
  */
 
-import type { TaskPlaneItem } from '../../../../contracts/TaskPlaneContract.js';
+import type { TaskPlaneItem } from '../../../../contracts/core/TaskPlaneContract.js';
 import type { TaskPlaneStatus } from '../../../../contracts/core/TaskPlaneContract.js';
 import type {
   AgentRunExecutionOptions,

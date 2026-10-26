@@ -1,5 +1,5 @@
-import { PermissionRequest, PermissionStatus } from '../../../../../../contracts/PermissionRequest.js';
-import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionRequest, PermissionStatus } from '../../../../../../contracts/core/PermissionRequest.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 
 export type TelegramPermissionLookupServiceDeps = {
   permissionService: PermissionService;

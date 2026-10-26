@@ -89,8 +89,8 @@ import type { RuntimeAccessReadinessService } from '../../runtime/access/Runtime
 import type {
   ZavorthSelfHealingAction,
   ZavorthSelfHealingProjection,
-} from '../../contracts/ZavorthSelfHealingUxContract.js';
-import type { ZavorthLlmBrainSnapshot } from '../../contracts/ZavorthLlmBrainContract.js';
+} from '../../contracts/ui/ZavorthSelfHealingUxContract.js';
+import type { ZavorthLlmBrainSnapshot } from '../../contracts/runtime/ZavorthLlmBrainContract.js';
 import type { UniversalAgentRequest } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import { ZavorthAgentMaturityService, type ZavorthAgentMaturitySnapshot } from '../ZavorthAgentMaturityService.js';
 
@@ -98,7 +98,7 @@ import type {
   ZavorthRuntimeStateBusActionInput,
   ZavorthRuntimeStateBusDispatchResult,
   ZavorthRuntimeStateBusSnapshot,
-} from '../../contracts/ZavorthRuntimeStateBusContract.js';
+} from '../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 import { errorMessage } from '../../utils/errorLike.js';
 import { ExperienceProjectionSupport } from './ExperienceProjectionSupport.js';
 import { ExperienceContinuitySupport } from './ExperienceContinuitySupport.js';

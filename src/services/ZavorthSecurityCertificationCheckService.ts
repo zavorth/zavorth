@@ -7,7 +7,7 @@ ZavorthQaSecurityReleaseCheckStatus,
   ZavorthQaSecurityReleaseSeverity,
   ZavorthSecurityCertificationReceipt,
   ZavorthSecurityCertificationSnapshot,
-} from '../contracts/ZavorthQaSecurityReleaseCertificationContract.js';
+} from '../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
 
 type Runtime = {
   now?: () => Date;

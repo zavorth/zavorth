@@ -1,14 +1,14 @@
 import type {
   ChannelMeshSnapshot,
   ChannelMeshSnapshotEntry,
-} from '../contracts/ChannelMeshContract.js';
+} from '../contracts/channel/ChannelMeshContract.js';
 import type {
   ZavorthHostLiveCertificationSnapshot,
   ZavorthHostLiveChannelEntry,
   ZavorthHostLiveChannelStatus,
   ZavorthHostLiveRequirement,
-} from '../contracts/ZavorthHostLiveCertificationContract.js';
-import { ZAVORTH_HOST_LIVE_CERTIFICATION_VERSION } from '../contracts/ZavorthHostLiveCertificationContract.js';
+} from '../contracts/external/ZavorthHostLiveCertificationContract.js';
+import { ZAVORTH_HOST_LIVE_CERTIFICATION_VERSION } from '../contracts/external/ZavorthHostLiveCertificationContract.js';
 
 import { ChannelExperienceCertificationService } from '../domain/channels/application/services/ChannelExperienceCertificationService.js';
 import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';

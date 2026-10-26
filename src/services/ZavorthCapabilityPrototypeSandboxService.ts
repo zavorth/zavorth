@@ -10,9 +10,9 @@ import {
   type ZavorthCapabilityPrototypeSandboxRunInput,
   type ZavorthCapabilityPrototypeSandboxSnapshot,
   type ZavorthCapabilityPrototypeStatus,
-} from '../contracts/ZavorthCapabilityPrototypeSandboxContract.js';
-import type { SandboxExecutionReceipt } from '../contracts/SandboxExecutionReceiptContract.js';
-import type { ZavorthCapabilityCandidate } from '../contracts/ZavorthCapabilityCandidateRegistryContract.js';
+} from '../contracts/capability/ZavorthCapabilityPrototypeSandboxContract.js';
+import type { SandboxExecutionReceipt } from '../contracts/sandbox/SandboxExecutionReceiptContract.js';
+import type { ZavorthCapabilityCandidate } from '../contracts/capability/ZavorthCapabilityCandidateRegistryContract.js';
 import { SandboxExecutionReceiptService } from './SandboxExecutionReceiptService.js';
 import { ZavorthCapabilityCandidateRegistryService } from './ZavorthCapabilityCandidateRegistryService.js';
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';

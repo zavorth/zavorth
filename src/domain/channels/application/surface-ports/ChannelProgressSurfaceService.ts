@@ -4,7 +4,7 @@ import path from 'path';
 import { randomUUID } from 'node:crypto';
 
 import type { CanonicalChannelPlatform } from '../../domain/contracts/ChannelMessageContract';
-import { defaultChannelGatewayRegistry } from '../../../../gateways/ChannelGatewayRegistry.js';
+import { defaultChannelGatewayRegistry } from '../../infrastructure/gateway/ChannelGatewayRegistry';
 import { logger } from '../../../..//logger.js';
 import type {
 ChannelProgressCapability,
@@ -14,7 +14,7 @@ ChannelProgressCapability,
   ChannelProgressSnapshot,
   ChannelProgressStage,
   ChannelProgressTransport,
-} from '../../../../contracts/ChannelProgressContract.js';
+} from '../../../../contracts/channel/ChannelProgressContract.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export type ChannelProgressSender = {

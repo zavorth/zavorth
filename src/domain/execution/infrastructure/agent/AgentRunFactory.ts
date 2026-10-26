@@ -1,7 +1,7 @@
 import { resolveAgentGatewayTraceId } from './AgentGatewayTelemetry.js';
 import { logger } from '../../../../logger.js';
-import type { ModelPickerContract, SelectedModelProfile } from '../../../../contracts/ModelPickerContract.js';
-import { decideNaturalFirstRuntimeEntrypoint } from '../../../../contracts/NaturalFirstAgentRuntimeContract.js';
+import type { ModelPickerContract, SelectedModelProfile } from '../../../../contracts/provider/ModelPickerContract.js';
+import { decideNaturalFirstRuntimeEntrypoint } from '../../../../contracts/runtime/NaturalFirstAgentRuntimeContract.js';
 import { AgentRunCanonicalContextService } from './AgentRunCanonicalContextService.js';
 import { NaturalCapabilityDiscoveryService } from './NaturalCapabilityDiscoveryService.js';
 import { NaturalFirstRunClassifier } from './NaturalFirstRunClassifier.js';
@@ -15,7 +15,7 @@ import {
 } from '../../../../services/ProfileManifestService.js';
 import type {
   ProfileRuntimeBundle,
-} from '../../../../contracts/ProfileManifestContract.js';
+} from '../../../../contracts/core/ProfileManifestContract.js';
 import type {
   UniversalAgentModelProfile,
   UniversalAgentRequest,

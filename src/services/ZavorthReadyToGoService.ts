@@ -2,7 +2,7 @@ import { ZavorthProviderLiveProofStoreService } from './ZavorthProviderLiveProof
 import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
 import { ZavorthRuntimeGuidedFixesService, type ZavorthRuntimeGuidedFix } from './ZavorthRuntimeGuidedFixesService.js';
 import { ZavorthRuntimeReadinessService, type ZavorthRuntimeReadinessStatus } from '../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
-import type { ZavorthProviderReadinessEntry, ZavorthProviderReadinessMatrixSnapshot } from '../contracts/ZavorthProviderReadinessMatrixContract.js';
+import type { ZavorthProviderReadinessEntry, ZavorthProviderReadinessMatrixSnapshot } from '../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import { renderCliScreen, type CliVisualPanel } from '../presentation/cli/ZavorthCliVisualSystem.js';
 import { paintCliTone } from '../presentation/cli/ZavorthCliVisualTheme.js';
 

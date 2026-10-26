@@ -4,7 +4,7 @@ import type { ZavorthMemoryPlaneSnapshot } from '../../../../services/ZavorthMem
 import type { SessionReplaySnapshot } from '../../../../../src/domain/surface/application/domain/sessions/session/SessionReplayService.js';
 import type { SessionHandoffSnapshot } from '../../../../../src/domain/surface/application/domain/sessions/session/SessionHandoffService.js';
 import type { WorkflowRunSnapshot } from '../../../../services/WorkflowRunService.js';
-import type { Task } from '../../../../contracts/TaskContract.js';
+import type { Task } from '../../../../contracts/core/TaskContract.js';
 import type { SystemOverlordActionRecord } from '../../../../contracts/core/SystemOverlordContract.js';
 import { logger } from '../../../../logger';
 type SessionContinuityLike = {

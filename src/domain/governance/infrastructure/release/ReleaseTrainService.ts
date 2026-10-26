@@ -15,7 +15,7 @@ HOTFIX_PLAYBOOK,
   type ReleaseTrainCheck,
   type ReleaseTrainCheckStatus,
   type ReleaseTrainSnapshot,
-} from '../../../../contracts/ReleaseTrainContract.js';
+} from '../../../../contracts/release/ReleaseTrainContract.js';
 
 type PackageLike = {
   version?: string;

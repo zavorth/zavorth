@@ -4,7 +4,7 @@ import type {
   CanonicalChannelInboundMessage,
   CanonicalChannelPlatform,
 } from '../../domain/contracts/ChannelMessageContract';
-import type { ChannelIntentEnvelope, ChannelPolicyDecision } from '../../../../contracts/ChannelGovernanceContract.js';
+import type { ChannelIntentEnvelope, ChannelPolicyDecision } from '../../../../contracts/channel/ChannelGovernanceContract.js';
 
 export interface ChannelActionCandidateLookup {
   readonly actionId: string;

@@ -13,9 +13,9 @@ import {
   type ZavorthScheduledTaskScope,
   type ZavorthScheduledTaskSnapshot,
   type ZavorthScheduledTaskStatus,
-} from '../../../../../contracts/ZavorthScheduledTaskContract.js';
+} from '../../../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
 import { redactSecretText } from '../../../../domain/security/SecretRedactionService.js';
-import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../../contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import {
   createToolSecurityApprovalEnvelope,
   createToolSecurityBatchApprovalEnvelope,
@@ -25,8 +25,8 @@ import {
   type ToolApprovalVigency,
   type ToolResourceBounds,
   type ToolSecurityApprovalEnvelope,
-} from '../../../../../domain/domain/security/ToolApprovalEnvelope.js';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../domain/domain/security/AgentToolSecurityCatalog.js';
+} from '../../../../../domain/security/ToolApprovalEnvelope.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../domain/security/AgentToolSecurityCatalog.js';
 import {
   nextRunFromNaturalSchedule,
   parseNaturalSchedule,

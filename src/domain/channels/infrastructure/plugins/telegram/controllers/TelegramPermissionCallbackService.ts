@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
 import { config } from '../../../../../../config/index.js';
-import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
+import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import {
   INLINE_PERMISSION_REJECTION_NOTE,
   buildPermissionApprovalPatch,

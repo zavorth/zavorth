@@ -15,13 +15,13 @@ import {
   type ZavorthTransactionApprovalQuoteSnapshot,
   type ZavorthTransactionApprovalSignatureSource,
   type ZavorthTransactionExecutionLedgerEntry,
-} from '../../../../contracts/ZavorthTransactionApprovalContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionApprovalContract.js';
 import type {
   ZavorthTransactionIntentKind,
   ZavorthTransactionIntentTargetKind,
-} from '../../../../contracts/ZavorthTransactionIntentContract.js';
-import type { ZavorthTransactionActionKind } from '../../../../contracts/ZavorthTransactionPlaneContract.js';
-import type { ZavorthTransactionPreview } from '../../../../contracts/ZavorthTransactionPreviewContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionIntentContract.js';
+import type { ZavorthTransactionActionKind } from '../../../../contracts/transaction/ZavorthTransactionPlaneContract.js';
+import type { ZavorthTransactionPreview } from '../../../../contracts/transaction/ZavorthTransactionPreviewContract.js';
 import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
 import { resolveToolApprovalSigningKeyDetails } from '../../../domain/security/ApprovalSigningKeyService.js';
 

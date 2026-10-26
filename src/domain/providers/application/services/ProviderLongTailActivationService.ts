@@ -1,4 +1,4 @@
-import { ZAVORTH_PROVIDER_LONG_TAIL_ACTIVATION_CONTRACT_VERSION } from '../../../../contracts/ProviderLongTailActivationContract.js';
+import { ZAVORTH_PROVIDER_LONG_TAIL_ACTIVATION_CONTRACT_VERSION } from '../../../../contracts/provider/ProviderLongTailActivationContract.js';
 
 import {
   ProviderLongTailCompatibleLiveClient,
@@ -15,9 +15,9 @@ import type {
   ProviderLongTailActivationStatus,
   ProviderLongTailConfiguredDoctorReceipt,
   ProviderLongTailStagingLiveReceipt,
-} from '../../../../contracts/ProviderLongTailActivationContract.js';
+} from '../../../../contracts/provider/ProviderLongTailActivationContract.js';
 
-import type { LiveReadinessEntry, LiveReadinessStatus } from '../../../../contracts/LiveReadinessContract.js';
+import type { LiveReadinessEntry, LiveReadinessStatus } from '../../../../contracts/core/LiveReadinessContract.js';
 import {
   readProviderControlPlaneOps,
   type LiveReadinessSnapshotBuilder,

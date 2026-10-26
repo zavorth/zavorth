@@ -1,5 +1,5 @@
 import readline from 'readline';
-import { ZavorthMutationPlaneService } from '../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { runZavorthCliApprovalDiff } from '../approval-diff/ZavorthCliApprovalDiffCommand.js';
 import {
   buildZavorthCliGuidedReviewSnapshot,

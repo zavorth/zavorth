@@ -6,7 +6,7 @@ import type {
   NodeInvocationResult,
   NodeMeshCapabilityId,
   NodeMeshRegistryEntry,
-} from '../contracts/NodeMeshContract.js';
+} from '../contracts/core/NodeMeshContract.js';
 import { DeviceCapabilityPolicy } from '../nodes/policy/DeviceCapabilityPolicy.js';
 import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 

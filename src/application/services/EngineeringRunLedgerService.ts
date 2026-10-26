@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import { config } from '../config/index.js';
-import type { EngineeringRunSnapshot } from '../contracts/EngineeringCoreContract.js';
+import type { EngineeringRunSnapshot } from '../contracts/core/EngineeringCoreContract.js';
 import { logger } from '../logger.js';
 
 type EngineeringRunLedgerServiceOptions = {

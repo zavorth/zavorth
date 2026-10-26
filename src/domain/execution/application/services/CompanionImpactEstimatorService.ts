@@ -1,8 +1,8 @@
-import type { CompanionActionId, CompanionId } from '../../../../contracts/CompanionControlContract.js';
+import type { CompanionActionId, CompanionId } from '../../../../contracts/external/CompanionControlContract.js';
 import type {
   ZavorthImpactExposure,
   CompanionImpactEstimate,
-} from '../../../../contracts/TaskResourcePlannerContract.js';
+} from '../../../../contracts/core/TaskResourcePlannerContract.js';
 
 export class CompanionImpactEstimatorService {
   public estimateAction(companionId: CompanionId, actionId: CompanionActionId): CompanionImpactEstimate {

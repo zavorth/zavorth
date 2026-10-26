@@ -7,7 +7,7 @@ import type {
   ZavorthCapabilityRunEnvelope,
   ZavorthMutationRiskLevel,
   ZavorthSandboxProfile,
-} from '../contracts/ZavorthMutationPlaneContract.js';
+} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 
 import { FirecrackerSandboxRuntime, type FirecrackerSandboxStatus } from '../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
 import type { SandboxLanguage, SandboxSecurityLevel } from '../domain/governance/infrastructure/sandbox/ISandboxRuntime.js';

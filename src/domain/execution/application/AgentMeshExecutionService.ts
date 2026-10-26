@@ -6,8 +6,8 @@ import type {
   AgentMeshExecutionReceipt,
   AgentMeshExecutionStatus,
   AgentMeshToolCallRecord,
-} from '../contracts/AgentMeshExecutionContract.js';
-import type { AgentMeshPolicyDecision } from '../contracts/AgentMeshConsentContract.js';
+} from '../contracts/runtime/AgentMeshExecutionContract.js';
+import type { AgentMeshPolicyDecision } from '../contracts/runtime/AgentMeshConsentContract.js';
 import type { AgentMeshOrchestrationService } from './AgentMeshOrchestrationService.js';
 import type { AgentMeshLedgerService } from './AgentMeshLedgerService.js';
 import { AgentMeshPolicyService } from '../../src/domain/governance/infrastructure/policy/AgentMeshPolicyService.js';

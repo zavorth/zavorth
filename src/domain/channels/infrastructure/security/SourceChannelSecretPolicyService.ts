@@ -1,7 +1,7 @@
 import type {
   ChannelRuntimeId,
   ChannelSecretPolicyReceipt,
-} from '../../../../contracts/SourceChannelMeshExpansionContract.js';
+} from '../../../../contracts/channel/SourceChannelMeshExpansionContract.js';
 
 export type ChannelSecretPolicyInput = {
   channelId: ChannelRuntimeId;

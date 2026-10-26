@@ -8,7 +8,7 @@ import type {
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
-} from '../contracts/ZavorthMutationPlaneContract.js';
+} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { ZavorthFederatedMeshControlPlaneService } from './ZavorthFederatedMeshControlPlaneService.js';
 import { ZavorthHardwareActionPlaneService } from './ZavorthHardwareActionPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
@@ -35,7 +35,7 @@ import type {
   AutonomousMissionPolicy,
   ZavorthAutonomyBudget,
   ZavorthAutonomyLevel,
-} from '../contracts/AutonomousEngineeringPartnerContract.js';
+} from '../contracts/runtime/AutonomousEngineeringPartnerContract.js';
 import { readRecord } from '../utils/metadataAccess.js';
 import {
   buildAuditId,
@@ -81,7 +81,7 @@ export type {
   AutonomousPartnerState,
   ZavorthAutonomyBudget,
   ZavorthAutonomyLevel,
-} from '../contracts/AutonomousEngineeringPartnerContract.js';
+} from '../contracts/runtime/AutonomousEngineeringPartnerContract.js';
 
 interface ControlPlaneSnapshot {
   unavailable?: boolean;

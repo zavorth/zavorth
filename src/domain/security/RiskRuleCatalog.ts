@@ -1,5 +1,5 @@
-import type { ZavorthComputerRiskKind } from '../../contracts/ZavorthComputerControlPlaneContract.js';
-import type { ZavorthAndroidAdbRiskKind } from '../../contracts/ZavorthAndroidAdbBridgeContract.js';
+import type { ZavorthComputerRiskKind } from '../../contracts/external/ZavorthComputerControlPlaneContract.js';
+import type { ZavorthAndroidAdbRiskKind } from '../../contracts/external/ZavorthAndroidAdbBridgeContract.js';
 
 /**
  * Single source of truth for cross-surface sensitive-risk detection rules.

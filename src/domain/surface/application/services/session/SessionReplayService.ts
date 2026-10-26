@@ -3,7 +3,7 @@ import type {
   SessionContinuityTask,
 } from './SessionContinuityService.js';
 import type { WorkflowRunSnapshot } from '../../../../../contracts/workflow/WorkflowRunTypesContract.js';
-import type { ExecutionLifecycleRecord } from '../../../../../contracts/ExecutionLifecycleContract.js';
+import type { ExecutionLifecycleRecord } from '../../../../../contracts/runtime/ExecutionLifecycleContract.js';
 import type {
   ExecutionLifecycleContextLink,
   ExecutionLifecycleLinkBuilder,

@@ -2,7 +2,7 @@ import type {
   MemoryArtifactConsistencyEntry,
   MemoryArtifactConsistencySurface,
   MemoryArtifactPrimitive,
-} from '../contracts/MemoryArtifactConsistencyContract.js';
+} from '../contracts/memory/MemoryArtifactConsistencyContract.js';
 
 export type MemoryArtifactSourceFileKey =
   | 'artifactContract'

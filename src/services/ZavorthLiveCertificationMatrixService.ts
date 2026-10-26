@@ -5,7 +5,7 @@ import {
   type ZavorthLiveCertificationItemStatus,
   type ZavorthLiveCertificationMatrixItem,
   type ZavorthLiveCertificationMatrixSnapshot,
-} from '../contracts/ZavorthLiveCertificationMatrixContract.js';
+} from '../contracts/release/ZavorthLiveCertificationMatrixContract.js';
 import { ZavorthCliFinalProductPolishService } from './ZavorthCliFinalProductPolishService.js';
 
 import { ZavorthControlFinalProductPolishService } from './ZavorthControlFinalProductPolishService.js';

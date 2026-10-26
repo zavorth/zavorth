@@ -14,8 +14,8 @@ import {
   type ZavorthScheduledTaskPersistenceReceipt,
   type ZavorthScheduledTaskPersistenceSnapshot,
   type ZavorthScheduledTaskPersistenceStatus,
-} from '../../../../../contracts/ZavorthScheduledTaskPersistenceContract.js';
-import type { ZavorthScheduledTaskInput } from '../../../../../contracts/ZavorthScheduledTaskContract.js';
+} from '../../../../../contracts/scheduler/ZavorthScheduledTaskPersistenceContract.js';
+import type { ZavorthScheduledTaskInput } from '../../../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
 import { ZavorthScheduledTaskExecutionGatewayRuntimeService } from './ZavorthScheduledTaskExecutionGatewayRuntimeService.js';
 import { logger } from '../../../../../logger.js';
 

@@ -1,6 +1,6 @@
-import { PublicSseEvent } from '../../contracts/public/events/sse.js';
-import { PublicWsMessage } from '../../contracts/public/ws/ws.js';
-import type { SystemLifecycleEventKey } from '../../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
+import { PublicSseEvent } from '../../../../../contracts/public/events/sse.js';
+import { PublicWsMessage } from '../../../../../contracts/public/ws/ws.js';
+import type { SystemLifecycleEventKey } from '../../../../../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 export type InternalGatewayEvent =
   | { type: 'gateway_starting' }

@@ -9,13 +9,13 @@ import type {
   SourceSurfaceLedgerSummary,
   SourceSurfacePriority,
   SourceSurfaceValidationIssue,
-} from '../contracts/SourceSurfaceLedgerContract.js';
+} from '../contracts/core/SourceSurfaceLedgerContract.js';
 import {
   SOURCE_SURFACE_CATEGORIES,
   SOURCE_SURFACE_DECISIONS,
   SOURCE_SURFACE_PRIORITIES,
   ZAVORTH_SOURCE_SURFACE_LEDGER_CONTRACT_VERSION,
-} from '../contracts/SourceSurfaceLedgerContract.js';
+} from '../contracts/core/SourceSurfaceLedgerContract.js';
 import { SourceAbsorptionPlannerService } from './SourceAbsorptionPlannerService.js';
 
 

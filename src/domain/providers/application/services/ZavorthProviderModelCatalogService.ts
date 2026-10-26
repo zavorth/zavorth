@@ -3,15 +3,15 @@ import {
   type ZavorthProviderModelCatalogProvider,
   type ZavorthProviderModelCatalogSnapshot,
   type ZavorthProviderModelCatalogStatus,
-} from '../../../../contracts/ZavorthProviderModelCatalogContract.js';
+} from '../../../../contracts/provider/ZavorthProviderModelCatalogContract.js';
 import type {
   ModelCapabilityKind,
   ModelModality,
-} from '../../../../contracts/ModelPickerContract.js';
+} from '../../../../contracts/provider/ModelPickerContract.js';
 import type {
   ZavorthProviderReadinessEntry,
   ZavorthProviderReadinessMatrixSnapshot,
-} from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
+} from '../../../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import {
   ZavorthProviderReadinessMatrixService,
   type ZavorthProviderReadinessMatrixInput,

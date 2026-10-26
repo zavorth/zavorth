@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
-import type { PlatformKey } from '../contracts/PlatformContract.js';
+import type { PlatformKey } from '../../../../contracts/core/PlatformContract.js';
 import type {
   ChannelGatewayCompletenessReport,
   ChannelGatewayDeliveryResult,
 } from './WebhookGateway.js';
-import { ChannelLiveTransportRegistry } from './ChannelLiveTransportRegistry.js';
-import { config } from '../config/index.js';
+import { ChannelLiveTransportRegistry } from '../../../../domain/channels/infrastructure/gateway/ChannelLiveTransportRegistry.js';
+import { config } from '../../../../config/index.js';
 
 const DEFAULT_COMPLETENESS: ChannelGatewayCompletenessReport = {
   inbound: true,

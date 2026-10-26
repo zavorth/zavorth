@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 
-import type { SandboxExecutionReceipt } from '../contracts/SandboxExecutionReceiptContract.js';
+import type { SandboxExecutionReceipt } from '../contracts/sandbox/SandboxExecutionReceiptContract.js';
 
 type SandboxReceiptInput = {
   backend?: SandboxExecutionReceipt['backend'];

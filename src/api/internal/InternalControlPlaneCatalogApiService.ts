@@ -1,4 +1,4 @@
-import type { SnapshotRequest } from '../../contracts/InternalBoundaryContract.js';
+import type { SnapshotRequest } from '../../contracts/core/InternalBoundaryContract.js';
 import {
   ZavorthControlPlaneCatalogService,
   type ZavorthControlPlaneCatalogSnapshot,

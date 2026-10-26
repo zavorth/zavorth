@@ -30,7 +30,7 @@ import {
   type CapabilityFabricSourceKind,
   type CapabilityFabricSourceRef,
   type CapabilityFabricSummary,
-} from '../contracts/UniversalCapabilityFabricContract.js';
+} from '../contracts/capability/UniversalCapabilityFabricContract.js';
 
 import { UniversalSkillTrustImportService } from '../skills/UniversalSkillTrustImportService.js';
 import { assertPathUnderProjectRoot } from './UniversalWorkspaceImportService.js';

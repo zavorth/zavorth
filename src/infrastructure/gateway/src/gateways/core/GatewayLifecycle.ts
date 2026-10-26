@@ -1,5 +1,5 @@
 import type { GatewayEventBus } from '../events/GatewayEventBus.js';
-import { logger } from '../../logger.js';
+import { logger } from '../../../../../logger.js';
 
 export type GatewayState = 'uninitialized' | 'core_ready' | 'surface_ready' | 'channel_ready' | 'error' | 'shutdown';
 

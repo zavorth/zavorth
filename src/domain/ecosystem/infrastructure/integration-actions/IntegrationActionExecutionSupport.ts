@@ -5,7 +5,7 @@ import { config } from '../../../../config/index.js';
 import type {
   IntegrationActionPlan,
   IntegrationGuidedAction,
-} from '../../../../contracts/IntegrationHubContract.js';
+} from '../../../../contracts/core/IntegrationHubContract.js';
 import type { IntegrationHealthService } from '../../../../services/IntegrationHealthService.js';
 import type { IntegrationInstallerService } from '../../../../services/IntegrationInstallerService.js';
 import type { IntegrationProbeService } from '../../../../services/IntegrationProbeService.js';

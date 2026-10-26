@@ -1,7 +1,7 @@
 import { WebClient } from '@slack/web-api';
 import type {
   ChannelRuntimeReceipt,
-} from '../../contracts/SourceChannelMeshExpansionContract.js';
+} from '../../contracts/channel/SourceChannelMeshExpansionContract.js';
 import { SourceChannelSecretPolicyService } from '../../domain/channels/infrastructure/domain/security/SourceChannelSecretPolicyService.js';
 
 export type SlackChannelPackOptions = {

@@ -40,7 +40,7 @@ import type {
   IMediaUnderstandingAdapter,
   AdapterAnalysisInput,
   AdapterAnalysisOutput,
-} from '../contracts/MediaUnderstandingContract.js';
+} from '../contracts/core/MediaUnderstandingContract.js';
 
 import {
   VisionAdapterError,

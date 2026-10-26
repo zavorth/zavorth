@@ -14,7 +14,7 @@ HOSTED_SITE_DEPLOY_TARGETS,
   type HostedSiteOperationsCheckStatus,
   type HostedSiteOperationsSnapshot,
   type HostedSiteRouteSpec,
-} from '../contracts/HostedSiteOperationsContract.js';
+} from '../contracts/core/HostedSiteOperationsContract.js';
 
 type PackageLike = {
   name?: string;

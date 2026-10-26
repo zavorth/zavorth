@@ -5,7 +5,7 @@ import {
   type ZavorthAutonomySliderLevel,
   type ZavorthAutonomySliderLevelCard,
 } from '../contracts/native/ZavorthAutonomySliderContract.js';
-import type { ZavorthExperienceAutonomyLevel } from '../contracts/ZavorthExperienceProfileContract.js';
+import type { ZavorthExperienceAutonomyLevel } from '../contracts/ui/ZavorthExperienceProfileContract.js';
 import {
   ZavorthExperienceProfileService,
   type ZavorthExperienceProfileInput,

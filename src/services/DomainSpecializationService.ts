@@ -6,7 +6,7 @@ ZavorthDomainId,
   ZavorthDomainProfile,
   ZavorthDomainResolution,
   ZavorthDomainSpecializationContract,
-} from '../contracts/DomainSpecializationContract.js';
+} from '../contracts/core/DomainSpecializationContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

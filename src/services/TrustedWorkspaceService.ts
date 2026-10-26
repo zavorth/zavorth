@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import { Database } from '../storage/Database.js';
 import { WorkspaceSessionGrantCache } from './WorkspaceSessionGrantCache.js';
 import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
-import { SecurityAuditLogger } from '../domain/domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import { WorkspaceTaskMandateService } from './WorkspaceTaskMandateService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';

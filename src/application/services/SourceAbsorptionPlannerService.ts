@@ -4,7 +4,7 @@ import type {
   SourceAbsorptionTarget,
   SourceSurfaceCategory,
   SourceSurfaceLedgerEntry,
-} from '../contracts/SourceSurfaceLedgerContract.js';
+} from '../contracts/core/SourceSurfaceLedgerContract.js';
 
 type SourceAbsorptionPlannerRuntime = {
   now?: () => Date;

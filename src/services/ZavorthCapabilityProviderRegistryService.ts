@@ -13,11 +13,11 @@ import {
   type ZavorthCapabilityProviderToolBinding,
   type ZavorthCapabilityProviderToolRiskReceipt,
   type ZavorthCapabilityProviderUnavailableReceipt,
-} from '../contracts/ZavorthCapabilityProviderRegistryContract.js';
+} from '../contracts/capability/ZavorthCapabilityProviderRegistryContract.js';
 import type {
   ZavorthExternalSidecarAdapterStatus,
   ZavorthExternalSidecarRisk,
-} from '../contracts/ZavorthExternalSidecarAdapterContract.js';
+} from '../contracts/external/ZavorthExternalSidecarAdapterContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {

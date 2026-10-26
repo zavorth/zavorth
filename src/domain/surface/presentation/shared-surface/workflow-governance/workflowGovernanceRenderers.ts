@@ -1,5 +1,5 @@
-import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
-import type { SelfmodOptimizationAnalysis } from '../../../../../contracts/SelfmodOptimizationContract.js';
+import type { PermissionRequest } from '../../../../../contracts/core/PermissionRequest.js';
+import type { SelfmodOptimizationAnalysis } from '../../../../../contracts/core/SelfmodOptimizationContract.js';
 
 type PermissionListStatus = 'pending' | 'approved' | 'rejected' | 'expired' | 'all';
 

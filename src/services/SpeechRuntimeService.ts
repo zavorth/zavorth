@@ -1,4 +1,4 @@
-import { SPEECH_CONTRACT_VERSION } from '../contracts/SpeechContract.js';
+import { SPEECH_CONTRACT_VERSION } from '../contracts/core/SpeechContract.js';
 
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import type {
   SpeechTranscriptSegment,
   SpeechTranscribeRequest,
   SpeechTranscribeResult,
-} from '../contracts/SpeechContract.js';
+} from '../contracts/core/SpeechContract.js';
 
 import { logger } from '../logger.js';
 import type {

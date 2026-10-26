@@ -6,7 +6,7 @@ import {
 ZAVORTH_AGENT_KERNEL_SNAPSHOT_VERSION,
   type ZavorthPerformanceMemoryRouteStats,
   type ZavorthPerformanceMemorySnapshot,
-} from '../contracts/ZavorthAgentKernelSnapshotContract.js';
+} from '../contracts/runtime/ZavorthAgentKernelSnapshotContract.js';
 
 type StateDbLike = {
   getMeta<T = unknown>(key: string): T | null;

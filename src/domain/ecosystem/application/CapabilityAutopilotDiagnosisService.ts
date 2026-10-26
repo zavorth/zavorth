@@ -4,8 +4,8 @@ import type {
   CapabilityFailureKind,
   CapabilityOperationalDescriptor,
   CapabilityReadinessSnapshot,
-} from '../contracts/CapabilityAutopilotContract.js';
-import type { IntegrationRequirement } from '../contracts/IntegrationHubContract.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
+import type { IntegrationRequirement } from '../contracts/core/IntegrationHubContract.js';
 import { CapabilityAutopilotReadinessService } from './CapabilityAutopilotReadinessService.js';
 
 type CapabilityAutopilotReadinessLike = Pick<

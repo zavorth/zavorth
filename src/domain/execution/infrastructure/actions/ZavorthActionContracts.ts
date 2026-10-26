@@ -1,4 +1,4 @@
-import type { ZavorthMutationRiskLevel } from '../../../../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationRiskLevel } from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 
 export type ZavorthActionOperation =
   | 'action.schema.lookup'

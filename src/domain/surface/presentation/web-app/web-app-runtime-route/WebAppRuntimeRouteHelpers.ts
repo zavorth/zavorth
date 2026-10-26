@@ -1,12 +1,12 @@
 import {
   GATEWAY_SESSION_ROUTE_PATHS,
   LEGACY_GATEWAY_SESSION_ROUTE_ALIASES,
-} from '../../../../../contracts/GatewayContract.js';
+} from '../../../../../contracts/channel/GatewayContract.js';
 import {
   HYBRID_MEMORY_CONTRACT_VERSION,
   HYBRID_MEMORY_DEFAULT_CONTEXT_TOKEN_BUDGET,
   HYBRID_MEMORY_DEFAULT_TOP_K,
-} from '../../../../../contracts/HybridMemoryContract.js';
+} from '../../../../../contracts/memory/HybridMemoryContract.js';
 // Structural bags for runtime payloads assembled from many optional planes.
 // Each consumer reads a known subset of keys; unknown keys pass through.
 type LooseRecord = {
@@ -55,8 +55,8 @@ type LooseRecord = {
 };
 
 
-import type { HybridMemoryRecallResult } from '../../../../../contracts/HybridMemoryContract.js';
-import type { GatewayCanonicalStatePayload } from '../../../../../contracts/GatewayContract.js';
+import type { HybridMemoryRecallResult } from '../../../../../contracts/memory/HybridMemoryContract.js';
+import type { GatewayCanonicalStatePayload } from '../../../../../contracts/channel/GatewayContract.js';
 import { config } from '../../../../../config/index.js';
 import { buildZavorthProductModeSnapshot } from '../../../../../services/ProductModeService.js';
 import { ProductChannelExperienceService } from '../../../../../domain/channels/application/services/ProductChannelExperienceService.js';

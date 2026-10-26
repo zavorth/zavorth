@@ -1,17 +1,17 @@
 import type {
   RemoteExecutionReceipt,
-} from '../../../../contracts/RemoteMeshSandboxContract.js';
+} from '../../../../contracts/sandbox/RemoteMeshSandboxContract.js';
 import type {
   RemoteMeshAuditTimelineEntry,
   RemoteMeshAuditTimelineEntryStatus,
   RemoteMeshAuditTimelineIndexes,
   RemoteMeshAuditTimelineStatus,
   RemoteMeshSandboxAuditTimelineSnapshot,
-} from '../../../../contracts/RemoteMeshSandboxAuditTimelineContract.js';
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R6_AUDIT_TIMELINE_VERSION } from '../../../../contracts/RemoteMeshSandboxAuditTimelineContract.js';
+} from '../../../../contracts/sandbox/RemoteMeshSandboxAuditTimelineContract.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R6_AUDIT_TIMELINE_VERSION } from '../../../../contracts/sandbox/RemoteMeshSandboxAuditTimelineContract.js';
 import { RemoteMeshSandboxLiveProbeExecutorService } from '../../../../services/RemoteMeshSandboxLiveProbeExecutorService.js';
 
-import type { RemoteMeshSandboxLiveProbeSnapshot } from '../../../../contracts/RemoteMeshSandboxLiveProbeContract.js';
+import type { RemoteMeshSandboxLiveProbeSnapshot } from '../../../../contracts/sandbox/RemoteMeshSandboxLiveProbeContract.js';
 import type {
   RemoteMeshLiveProbeExecutorInput,
 } from '../../../../services/RemoteMeshSandboxLiveProbeExecutorService.js';

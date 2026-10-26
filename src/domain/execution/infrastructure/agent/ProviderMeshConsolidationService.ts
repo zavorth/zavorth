@@ -7,7 +7,7 @@ import type {
   ProviderCatalogSource,
   ProviderRouteKind,
   SelectedModelProfile,
-} from '../../../../contracts/ModelPickerContract.js';
+} from '../../../../contracts/provider/ModelPickerContract.js';
 import {
   ModelCatalogAggregationService,
   type AggregatedModelCatalogEntry,

@@ -6,7 +6,7 @@ import {
   type ZavorthCliFinalProductPolishEntryKind,
   type ZavorthCliFinalProductPolishSnapshot,
   type ZavorthCliFinalProductPolishStatus,
-} from '../contracts/ZavorthCliFinalProductPolishContract.js';
+} from '../contracts/ui/ZavorthCliFinalProductPolishContract.js';
 
 type Runtime = {
   now?: () => Date;

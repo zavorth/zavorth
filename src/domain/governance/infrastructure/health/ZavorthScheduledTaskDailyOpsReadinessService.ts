@@ -9,8 +9,8 @@ import {
   type ZavorthScheduledTaskDailyOpsReadinessSnapshot,
   type ZavorthScheduledTaskDailyOpsReadinessStatus,
   type ZavorthScheduledTaskDailyOpsReadinessSurfaceCommand,
-} from '../../../../contracts/ZavorthScheduledTaskDailyOpsReadinessContract.js';
-import type { ZavorthScheduledTaskLiveTickCertificationSnapshot } from '../../../../contracts/ZavorthScheduledTaskLiveTickCertificationContract.js';
+} from '../../../../contracts/scheduler/ZavorthScheduledTaskDailyOpsReadinessContract.js';
+import type { ZavorthScheduledTaskLiveTickCertificationSnapshot } from '../../../../contracts/scheduler/ZavorthScheduledTaskLiveTickCertificationContract.js';
 
 type SchedulerDailyOpsLike = {
   listTasks(includePaused?: boolean): ScheduledTask[];

@@ -1,14 +1,14 @@
 import { InlineKeyboard, type Context, Api } from 'grammy';
 import { config } from '@zavorth/config/index.js';
-import { PermissionRequest } from '@zavorth/contracts/PermissionRequest.js';
-import { Task } from '@zavorth/contracts/TaskContract.js';
+import { PermissionRequest } from '@zavorth/contracts/core/PermissionRequest.js';
+import { Task } from '@zavorth/contracts/core/TaskContract.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import {
   ZavorthBridgePromptCompletionResult,
   ZavorthBridgePromptService,
   type ZavorthBridgePromptStartResult,
 } from '@zavorth/services/ZavorthBridgePromptService.js';
-import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { resolveSurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';

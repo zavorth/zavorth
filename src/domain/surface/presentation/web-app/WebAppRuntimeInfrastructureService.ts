@@ -21,7 +21,7 @@ import { GatewaySessionStoreService } from '../../../../runtime/sessions/Gateway
 import { GatewaySessionToolsService } from '../../../../runtime/sessions/GatewaySessionToolsService.js';
 import { GatewaySessionLedgerService } from '../../../../../src/domain/surface/infrastructure/session/GatewaySessionLedgerService.js';
 import { IntegrationHubService } from '../../../../services/IntegrationHubService.js';
-import { MemoryService } from '../../../../../src/domain/domain/memory/infrastructure/persistence/MemoryService.js';
+import { MemoryService } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import type { OperationsHealthService } from '../../../../observability/OperationsHealthService.js';
 import type { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
@@ -29,7 +29,7 @@ import { SurfaceTaskDispatchService } from '../../../../domain/execution/orchest
 import { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import { WorkspaceOperationalMemoryService } from '../../../../runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
 import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
-import { PermissionService } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
 import { TaskManagerLike as SessionTaskManagerLike, PermissionServiceLike as SessionPermissionServiceLike } from '../../../../runtime/sessions/GatewaySessionService.js';
 

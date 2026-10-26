@@ -5,7 +5,7 @@ import {
   type ZavorthAgentGatewayHandoffSnapshot,
   type ZavorthAgentGatewayPlaneHandoff,
   type ZavorthAgentGatewayPlaneStatus,
-} from '../contracts/ZavorthAgentGatewayHandoffContract.js';
+} from '../contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
 import type {
   ZavorthGatewayService,
   ZavorthGatewaySnapshot,

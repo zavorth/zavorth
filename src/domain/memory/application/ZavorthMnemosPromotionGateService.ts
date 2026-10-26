@@ -10,7 +10,7 @@ ZAVORTH_MNEMOS_PROMOTION_GATE_VERSION,
   type ZavorthMnemosPromotionConflict,
   type ZavorthMnemosPromotionInput,
   type ZavorthMnemosPromotionSnapshot,
-} from '../contracts/ZavorthMnemosPromotionGateContract.js';
+} from '../contracts/memory/ZavorthMnemosPromotionGateContract.js';
 
 type PromotionFsRuntime = Pick<
   typeof fs,

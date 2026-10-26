@@ -8,15 +8,15 @@ import {
   type AiFirstPromotionPlanStep,
   type AiFirstPromotionRegistryAction,
   type AiFirstPromotionRegistryReadiness,
-} from '../contracts/AiFirstPromotionCandidateRegistryContract.js';
+} from '../contracts/core/AiFirstPromotionCandidateRegistryContract.js';
 import type {
   AiFirstRoutePlanRisk,
-} from '../contracts/AiFirstRoutePlanContract.js';
+} from '../contracts/core/AiFirstRoutePlanContract.js';
 import type {
   AiFirstShadowBatchFamilyAggregate,
   AiFirstShadowBatchRecorderSnapshot,
   AiFirstShadowBatchSampleSummary,
-} from '../contracts/AiFirstShadowBatchRecorderContract.js';
+} from '../contracts/core/AiFirstShadowBatchRecorderContract.js';
 import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
 
 type AiFirstPromotionCandidateRegistryRuntime = {

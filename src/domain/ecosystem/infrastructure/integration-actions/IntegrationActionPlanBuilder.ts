@@ -3,7 +3,7 @@ import type {
   IntegrationDoctorSnapshot,
   IntegrationGuidedAction,
   IntegrationManifest,
-} from '../../../../contracts/IntegrationHubContract.js';
+} from '../../../../contracts/core/IntegrationHubContract.js';
 import type { IntegrationHealthService } from '../../../../services/IntegrationHealthService.js';
 import type { IntegrationActionRecipeService } from './IntegrationActionRecipeService.js';
 import type { IntegrationActionRuntimeBindingSupport } from './IntegrationActionRuntimeBindingSupport.js';

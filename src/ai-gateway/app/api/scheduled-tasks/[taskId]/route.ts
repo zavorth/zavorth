@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
-import type { ZavorthCrossSurfaceProjectionSurface } from "../../../../../contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js";
+import type { ZavorthCrossSurfaceProjectionSurface } from "../../../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js";
 
 async function createSurfaceService() {
   const { Database } = await import("../../../../../storage/Database.js");

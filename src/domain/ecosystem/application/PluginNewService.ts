@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/PluginManifestContract.js';
-import type { ZavorthPluginManifest, ZavorthPluginModuleKind } from '../contracts/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/core/PluginManifestContract.js';
+import type { ZavorthPluginManifest, ZavorthPluginModuleKind } from '../contracts/core/PluginManifestContract.js';
 import { PluginStateBridgeService } from './PluginStateBridgeService.js';
 import { PluginDevService } from './PluginDevService.js';
 import { PluginTestHarnessService } from './PluginTestHarnessService.js';

@@ -1,4 +1,4 @@
-import type { ZavorthControlExperienceHomeSnapshot } from '../contracts/ZavorthControlExperienceHomeContract.js';
+import type { ZavorthControlExperienceHomeSnapshot } from '../contracts/ui/ZavorthControlExperienceHomeContract.js';
 import { ZavorthControlExperienceHomeService } from './ZavorthControlExperienceHomeService.js';
 import { ZavorthDailyUseScenarioTestService, type ZavorthDailyUseScenarioTestSnapshot } from './ZavorthDailyUseScenarioTestService.js';
 import { ZavorthReadyToGoService, type ZavorthReadyToGoSnapshot, type ZavorthReadyToGoStatus } from './ZavorthReadyToGoService.js';

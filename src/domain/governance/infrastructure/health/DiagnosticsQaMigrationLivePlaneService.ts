@@ -1,4 +1,4 @@
-import type { LiveReadinessStatus } from '../../../../contracts/LiveReadinessContract.js';
+import type { LiveReadinessStatus } from '../../../../contracts/core/LiveReadinessContract.js';
 import type {
   DiagnosticsQaMigrationLiveAdapterFamily,
   DiagnosticsQaMigrationLiveCapability,
@@ -10,8 +10,8 @@ import type {
   DiagnosticsQaMigrationLivePlaneSnapshot,
   DiagnosticsQaMigrationLiveStatus,
   DiagnosticsQaMigrationLiveTargetId,
-} from '../../../../contracts/DiagnosticsQaMigrationLivePlaneContract.js';
-import { ZAVORTH_DIAGNOSTICS_QA_MIGRATION_LIVE_PLANE_CONTRACT_VERSION } from '../../../../contracts/DiagnosticsQaMigrationLivePlaneContract.js';
+} from '../../../../contracts/core/DiagnosticsQaMigrationLivePlaneContract.js';
+import { ZAVORTH_DIAGNOSTICS_QA_MIGRATION_LIVE_PLANE_CONTRACT_VERSION } from '../../../../contracts/core/DiagnosticsQaMigrationLivePlaneContract.js';
 
 import { LiveReadinessService } from './LiveReadinessService.js';
 

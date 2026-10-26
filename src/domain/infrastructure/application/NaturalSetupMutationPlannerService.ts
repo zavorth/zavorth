@@ -7,7 +7,7 @@ import type {
   ZavorthMutationPlan,
   ZavorthReadinessGate,
   ZavorthResourceImpact,
-} from '../contracts/ZavorthMutationPlaneContract.js';
+} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { ZavorthNaturalSetupControlPlaneSnapshot } from './ZavorthNaturalSetupControlPlaneService.js';
 import type { TrustDecision } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
 import type {

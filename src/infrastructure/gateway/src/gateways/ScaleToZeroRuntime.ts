@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { ScaleToZeroManager, type ScaleToZeroConfig } from './ScaleToZeroManager.js';
-import type { ChannelGatewayRegistry } from './ChannelGatewayRegistry.js';
+import type { ChannelGatewayRegistry } from '../../../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry.js';
 
 let sharedManager: ScaleToZeroManager | null = null;
 

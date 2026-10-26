@@ -7,7 +7,7 @@ import type {
   SpeechArtifactRef,
   SpeechProviderEvidence,
   SpeechTranscriptSegment,
-} from '../../contracts/SpeechContract.js';type FetchRuntime = {
+} from '../../contracts/core/SpeechContract.js';type FetchRuntime = {
   fetchImpl?: typeof fetch;
   now?: () => Date;
 };

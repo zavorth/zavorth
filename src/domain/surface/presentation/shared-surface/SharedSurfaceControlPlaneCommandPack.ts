@@ -1,5 +1,5 @@
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
-import type { SnapshotRequest } from '../../../../contracts/InternalBoundaryContract.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
+import type { SnapshotRequest } from '../../../../contracts/core/InternalBoundaryContract.js';
 import { InternalControlPlaneApiService } from '../../../../api/internal/InternalControlPlaneApiService.js';
 import type { ZavorthEvalControlPlaneService } from '../../../../services/ZavorthEvalControlPlaneService.js';
 import type { ZavorthQaControlPlaneService } from '../../../../services/ZavorthQaControlPlaneService.js';

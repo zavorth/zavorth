@@ -1,11 +1,11 @@
-import { DOCUMENT_EXTRACT_CONTRACT_VERSION } from '../contracts/DocumentExtractContract.js';
+import { DOCUMENT_EXTRACT_CONTRACT_VERSION } from '../contracts/memory/DocumentExtractContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 import type {
   DocumentExtractRequest,
   DocumentExtractResult,
   DocumentExtractTable,
-} from '../contracts/DocumentExtractContract.js';
+} from '../contracts/memory/DocumentExtractContract.js';
 
 import fs from 'node:fs';
 import path from 'node:path';

@@ -5,7 +5,7 @@ import {
   type ZavorthMnemosQueryHit,
   type ZavorthMnemosQueryRankSource,
   type ZavorthMnemosQuerySnapshot,
-} from '../contracts/ZavorthMnemosQueryContract.js';
+} from '../contracts/memory/ZavorthMnemosQueryContract.js';
 import { ZavorthMnemosFtsIndexService } from './ZavorthMnemosFtsIndexService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 

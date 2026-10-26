@@ -1,10 +1,10 @@
-import type { CapabilityImportManifest } from '../contracts/CapabilityImportContract.js';
+import type { CapabilityImportManifest } from '../contracts/capability/CapabilityImportContract.js';
 import {
   CAPABILITY_PACK_CATALOG_CONTRACT_VERSION,
   type CapabilityPackCatalogQuery,
   type CapabilityPackCatalogSnapshot,
   type CapabilityPackDefinition,
-} from '../contracts/CapabilityPackCatalogContract.js';
+} from '../contracts/capability/CapabilityPackCatalogContract.js';
 
 export type ZavorthCapabilityPackCatalogRuntime = {
   now?: () => Date;

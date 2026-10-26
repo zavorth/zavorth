@@ -1,7 +1,7 @@
 import {
   AI_FIRST_FINAL_ACTIVATION_GATE_CONTRACT_VERSION,
   type AiFirstFinalActivationGateSnapshot,
-} from '../contracts/AiFirstFinalActivationGateContract.js';
+} from '../contracts/core/AiFirstFinalActivationGateContract.js';
 import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
 
 import crypto from 'node:crypto';
@@ -18,7 +18,7 @@ import {
   type AiFirstOwnerControlledDefaultResultStatus,
   type AiFirstOwnerControlledDefaultRouter,
   type AiFirstOwnerControlledDefaultState,
-} from '../contracts/AiFirstOwnerControlledDefaultActivationContract.js';
+} from '../contracts/core/AiFirstOwnerControlledDefaultActivationContract.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
 type Runtime = {

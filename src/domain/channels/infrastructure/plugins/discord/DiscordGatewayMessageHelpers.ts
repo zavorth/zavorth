@@ -1,4 +1,4 @@
-import type { MessageAttachment } from '../../../../../contracts/IMessageBroker.js';
+import type { MessageAttachment } from '../../../../../contracts/core/IMessageBroker.js';
 import { logger } from '../../../../../logger.js';
 import {
 MAX_DISCORD_MESSAGE_LENGTH,

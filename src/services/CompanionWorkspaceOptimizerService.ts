@@ -2,7 +2,7 @@ import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { ZavorthMutationPlan } from '../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type {
   IDECompanionPreset,
   IDECompanionPresetId,
@@ -11,10 +11,10 @@ import type {
   WorkspaceOptimizationApplyResult,
   WorkspaceOptimizationChange,
   WorkspaceOptimizationPreview,
-} from '../contracts/WorkspaceOptimizerContract.js';
+} from '../contracts/core/WorkspaceOptimizerContract.js';
 
-import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { TrustDecisionService, type TrustDecision } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { TrustDecisionService, type TrustDecision } from '../../src/domain/security/application/services/TrustDecisionService.js';
 import { WorkspaceProfileService } from './WorkspaceProfileService.js';
 import { logger } from '../logger.js';
 

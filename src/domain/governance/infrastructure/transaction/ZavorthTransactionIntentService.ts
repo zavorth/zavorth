@@ -17,12 +17,12 @@ import {
   type ZavorthTransactionIntentTarget,
   type ZavorthTransactionIntentTargetKind,
   type ZavorthTransactionIntentWindow,
-} from '../../../../contracts/ZavorthTransactionIntentContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionIntentContract.js';
 import type {
   ZavorthTransactionActionKind,
   ZavorthTransactionExecutionMode,
   ZavorthTransactionPlaneSafetyInput,
-} from '../../../../contracts/ZavorthTransactionPlaneContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionPlaneContract.js';
 
 /**
  * Structured kind → default action/target mapping.

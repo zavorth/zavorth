@@ -2,7 +2,7 @@ import type {
   ZavorthCompanionDependencyId,
   ZavorthImpactExposure,
   CapabilityImpactEstimate,
-} from '../../../../contracts/TaskResourcePlannerContract.js';
+} from '../../../../contracts/core/TaskResourcePlannerContract.js';
 
 type CapabilityLifecycleModule = typeof import('../../../../services/CapabilityLifecycleService.js');
 

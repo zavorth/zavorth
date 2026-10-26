@@ -1,9 +1,9 @@
 import fs from 'fs';
 import { Context, InputFile, InlineKeyboard } from 'grammy';
 import { config } from '../../../../../../config/index.js';
-import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
+import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import { FinalResponseFormattingService } from '../../../../../../services/FinalResponseFormattingService.js';
-import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { FileDeliveryPlan, FileDeliveryService } from '../../../../../../services/FileDeliveryService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 

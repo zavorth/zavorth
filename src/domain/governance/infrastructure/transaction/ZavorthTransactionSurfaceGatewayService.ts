@@ -14,11 +14,11 @@ import {
   type ZavorthTransactionSurfaceProjectInput,
   type ZavorthTransactionSurfaceProjection,
   type ZavorthTransactionSurfaceSeverity,
-} from '../../../../contracts/ZavorthTransactionSurfaceContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionSurfaceContract.js';
 import type {
   ZavorthTransactionRuntimeRunResult,
   ZavorthTransactionRuntimeStatus,
-} from '../../../../contracts/ZavorthTransactionRuntimeContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionRuntimeContract.js';
 import type { UniversalAgentChannel } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 
 type SurfaceGatewayDeps = {

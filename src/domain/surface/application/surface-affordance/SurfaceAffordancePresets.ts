@@ -89,6 +89,8 @@ const RICH_APP: SurfacePresetDefinition = {
     voice_reply: true,
     attachment: true,
     image: true,
+    // Rich app surfaces mount generated interfaces, so entrance motion applies.
+    animated_entrance: true,
   },
   fallbackOrder: ['select_menu', 'inline_buttons', 'slash_commands', 'text'],
   limits: {

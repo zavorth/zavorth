@@ -10,7 +10,7 @@ DETERMINISTIC_QA_CONTRACTS,
   type DeterministicQaGateSpec,
   type DeterministicQaMatrixSnapshot,
   type DeterministicQaTier,
-} from '../contracts/DeterministicQaContract.js';
+} from '../contracts/core/DeterministicQaContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

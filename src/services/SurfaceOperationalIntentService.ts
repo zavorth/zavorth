@@ -1,13 +1,13 @@
-import { createZavorthResponseArtifactPolicy } from '../contracts/ZavorthResponseDecisionContract.js';
+import { createZavorthResponseArtifactPolicy } from '../contracts/runtime/ZavorthResponseDecisionContract.js';
 import { AiFirstOwnerControlledDefaultActivationService } from './AiFirstOwnerControlledDefaultActivationService.js';
-import type { TaskResourceImpact } from '../contracts/TaskResourcePlannerContract.js';
+import type { TaskResourceImpact } from '../contracts/core/TaskResourcePlannerContract.js';
 import type {
   ZavorthResponseDecision,
   ZavorthResponseDecisionConfidence,
   ZavorthResponseDecisionMode,
   ZavorthResponseDecisionPath,
   ZavorthResponseDecisionTarget,
-} from '../contracts/ZavorthResponseDecisionContract.js';
+} from '../contracts/runtime/ZavorthResponseDecisionContract.js';
 
 import { inferUniversalAgentRequestedTools } from '../domain/execution/infrastructure/agent/index.js';
 import { UniversalIntentService, type UniversalIntentDecision } from '../shared/runtime/uni/index.js';

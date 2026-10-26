@@ -5,7 +5,7 @@ import {
   type ZavorthUnifiedOnboardingSnapshot,
   type ZavorthUnifiedOnboardingStatus,
   type ZavorthUnifiedOnboardingStep,
-} from '../contracts/ZavorthUnifiedOnboardingContract.js';
+} from '../contracts/ui/ZavorthUnifiedOnboardingContract.js';
 import type { ProviderDoctorReport, ProviderDoctorService } from './ProviderDoctorService.js';
 import {
   ZavorthProductizationProtectedRuntimeService,

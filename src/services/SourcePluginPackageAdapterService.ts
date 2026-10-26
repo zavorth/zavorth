@@ -5,18 +5,18 @@ import type {
   ZavorthPluginPermission,
   ZavorthPluginPermissionKind,
   ZavorthPluginPermissionScope,
-} from '../contracts/PluginManifestContract.js';
+} from '../contracts/core/PluginManifestContract.js';
 import {
   ZAVORTH_PLUGIN_OS_API_VERSION,
   ZAVORTH_PLUGIN_PERMISSION_KINDS,
-} from '../contracts/PluginManifestContract.js';
-import { ZAVORTH_SOURCE_PLUGIN_PACKAGE_ABSORPTION_CONTRACT_VERSION } from '../contracts/SourcePluginPackageContract.js';
+} from '../contracts/core/PluginManifestContract.js';
+import { ZAVORTH_SOURCE_PLUGIN_PACKAGE_ABSORPTION_CONTRACT_VERSION } from '../contracts/core/SourcePluginPackageContract.js';
 
 import type {
   SourcePluginPackageAdapterSnapshot,
   SourcePluginPackageCompatibility,
   SourcePluginPackageValidationIssue,
-} from '../contracts/SourcePluginPackageContract.js';
+} from '../contracts/core/SourcePluginPackageContract.js';
 
 type SourcePluginPackageAdapterRuntime = {
   now?: () => Date;

@@ -7,7 +7,7 @@ import type {
   ChannelPolicySnapshot,
   ChannelPolicyState,
   ChannelPolicySummary,
-} from '../../../../contracts/ChannelMeshContract.js';
+} from '../../../../contracts/channel/ChannelMeshContract.js';
 import { getExplicitExecutorForCommand } from '../commands/ChannelCommandCatalog';
 import {
   EXTERNAL_EXECUTOR_COMMAND,

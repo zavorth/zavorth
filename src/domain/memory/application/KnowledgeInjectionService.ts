@@ -6,7 +6,7 @@ import type {
 ZavorthKnowledgeEntry,
   ZavorthKnowledgeSourceType,
   ZavorthKnowledgeCategory,
-} from '../contracts/KnowledgeInjectionContract.js';
+} from '../contracts/memory/KnowledgeInjectionContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

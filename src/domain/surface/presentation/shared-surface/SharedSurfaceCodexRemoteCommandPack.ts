@@ -1,5 +1,5 @@
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
-import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
+import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type { ZavorthSessionPlaneService } from '../../../../services/ZavorthSessionPlaneService.js';
 import type { CodexRemoteActionService } from '../../../../services/CodexRemoteActionService.js';
 import type { CodexRemoteControlPlaneService } from '../../../../services/CodexRemoteControlPlaneService.js';

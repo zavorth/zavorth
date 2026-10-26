@@ -1,4 +1,4 @@
-import type { Task, TaskStatus } from '../../../contracts/TaskContract.js';
+import type { Task, TaskStatus } from '../../../contracts/core/TaskContract.js';
 
 export type ZavorthTaskOsState =
   | 'queued'

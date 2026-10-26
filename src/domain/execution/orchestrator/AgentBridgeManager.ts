@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { Task } from '../../../contracts/TaskContract.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
 import { config } from '../../../config/index.js';
 import { logger } from '../../../logger.js';export interface BridgeHandoff {
   agent: 'ZAVORTH_BRIDGE';

@@ -8,9 +8,9 @@ import type { LlmRunOptions, LlmRuntimeResult } from '../../../../../../src/doma
 import type { UniversalAgentEvent, UniversalAgentRun, UniversalAgentRequest } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentLlmRuntime } from './AgentRunLlmRuntimeExecutor.js';
 import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
-import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import type { ZavorthMutationPlan } from '../../../../../contracts/ZavorthMutationPlaneContract.js';
+import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import type { ZavorthMutationPlan } from '../../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { containsUntrustedContentMarker, withUntrustedInputMetadata } from '../../../../../domain/security/UntrustedContent.js';
 import {
   isSafeObservationTool,
@@ -18,7 +18,7 @@ import {
   ToolEffectRegistry,
   type ToolEffectMapping,
 } from '../../../../../tools/governance/index.js';
-import type { RuntimePolicyBundle } from '../../../../../contracts/ProfileManifestContract.js';
+import type { RuntimePolicyBundle } from '../../../../../contracts/core/ProfileManifestContract.js';
 import { ProfileEnforcementReceiptService } from '../../../../../domain/governance/infrastructure/domain/governance/policy/ProfileEnforcementReceiptService.js';
 import { buildEffectRehearsalEnvelope } from '../../../../../shared/runtime/rehearsal/index.js';
 import type { AgentRunLlmRequestBuilder } from './AgentRunLlmRequestBuilder.js';

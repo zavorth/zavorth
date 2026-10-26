@@ -15,7 +15,7 @@
 import type {
   ModelPickerContract,
   SelectedModelProfile,
-} from '../../../contracts/ModelPickerContract.js';
+} from '../../../contracts/provider/ModelPickerContract.js';
 import type {
   AccessRouteHealthInput,
   CapabilitySourceNormalizer,
@@ -61,7 +61,7 @@ import { providerCatalogRegistry } from '../../../domain/providers/catalog/Provi
 import { ZavorthProviderLiveProofStoreService } from '../../../services/ZavorthProviderLiveProofStoreService.js';
 import { resolveWorkspaceLlmStrategy } from '../../../services/WorkspaceLlmProfile.js';
 import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
-import { SecurityAuditLogger } from '../../../domain/domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../domain/security/application/services/SecurityAuditLogger.js';
 import { ErrorNormalizationService } from '../../../services/ErrorNormalizationService.js';
 import { ResilientRoutePolicyService } from '../../../domain/governance/infrastructure/policy/ResilientRoutePolicyService.js';
 import { ProviderInvocationService } from '../../../services/ProviderInvocationService.js';

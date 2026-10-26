@@ -1,8 +1,8 @@
 import { v4 as uuidv4 } from 'uuid';
 import { config } from '../../../../../../config/index.js';
-import { ExecutionRequest } from '../../../../../../contracts/ExecutionContract.js';
-import type { Plan } from '../../../../../../contracts/PlanContract.js';
-import { Task } from '../../../../../../contracts/TaskContract.js';
+import { ExecutionRequest } from '../../../../../../contracts/runtime/ExecutionContract.js';
+import type { Plan } from '../../../../../../contracts/core/PlanContract.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { ZavorthBridgeCliAdapter } from '../../../../../../domain/execution/agents/ZavorthBridgeCliAdapter.js';
 import { CodexCliAdapter } from '../../../../../../domain/execution/agents/CodexCliAdapter.js';
@@ -15,7 +15,7 @@ import {
   EXTERNAL_EXECUTOR_LABEL,
   getExternalExecutorTimeoutSeconds,
 } from '../../../../../../domain/channels/application/commands/ExternalExecutorIdentity.js';
-import type { TierGuardLike } from '../../../../../../domain/domain/security/SecurityTierGuard.js';
+import type { TierGuardLike } from '../../../../../../domain/security/SecurityTierGuard.js';
 
 type StoreExecutionResultFn = (task: Task, result: unknown) => void;
 type FormatExecutionOutputFn = (label: string, workspace: string, result: unknown) => string;

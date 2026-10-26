@@ -1,4 +1,4 @@
-import type { PermissionRequest, PermissionScope } from '../../../../contracts/PermissionRequest.js';
+import type { PermissionRequest, PermissionScope } from '../../../../contracts/core/PermissionRequest.js';
 import type { PermissionMetadataValue } from '../../../domain/security/application/services/PermissionService.js';
 import {
   renderPlainSurfaceResponse,

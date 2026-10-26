@@ -7,7 +7,7 @@ ZAVORTH_MNEMOS_PROCEDURAL_MEMORY_VERSION,
   type ZavorthMnemosProceduralRisk,
   type ZavorthMnemosProceduralRule,
   type ZavorthMnemosProceduralRuleKind,
-} from '../contracts/ZavorthMnemosProceduralMemoryContract.js';
+} from '../contracts/memory/ZavorthMnemosProceduralMemoryContract.js';
 
 type ProceduralMemoryRuntime = {
   now?: () => Date;
@@ -32,7 +32,7 @@ type ApplyInput = PreviewInput & {
   approvalId?: string | null;
 };
 
-import { redactSecrets as sanitizeSecretText } from '../domain/domain/security/domain/services/SecretSanitizer.js';
+import { redactSecrets as sanitizeSecretText } from '../domain/security/domain/services/SecretSanitizer.js';
 
 function stableId(input: string): string {
   let hash = 0;

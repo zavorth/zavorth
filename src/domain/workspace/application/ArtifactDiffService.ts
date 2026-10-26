@@ -1,4 +1,4 @@
-import { ARTIFACT_DIFF_CONTRACT_VERSION } from '../contracts/ArtifactDiffContract.js';
+import { ARTIFACT_DIFF_CONTRACT_VERSION } from '../contracts/core/ArtifactDiffContract.js';
 
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import type {
   ArtifactDiffRequest,
   ArtifactDiffResult,
   ArtifactDiffSource,
-} from '../contracts/ArtifactDiffContract.js';
+} from '../contracts/core/ArtifactDiffContract.js';
 
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';

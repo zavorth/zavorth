@@ -5,16 +5,16 @@ import {
   type CapabilityActivationFlowSnapshot,
   type CapabilityActivationFlowStatus,
   type CapabilityActivationFlowStep,
-} from '../contracts/CapabilityActivationFlowContract.js';
-import type { CapabilityHubItem } from '../contracts/CapabilityHubContract.js';
-import type { CapabilityPackReadinessSnapshot } from '../contracts/CapabilityPackReadinessContract.js';
-import type { NaturalSetupAssistantSnapshot } from '../contracts/NaturalSetupAssistantContract.js';
+} from '../contracts/capability/CapabilityActivationFlowContract.js';
+import type { CapabilityHubItem } from '../contracts/capability/CapabilityHubContract.js';
+import type { CapabilityPackReadinessSnapshot } from '../contracts/capability/CapabilityPackReadinessContract.js';
+import type { NaturalSetupAssistantSnapshot } from '../contracts/runtime/NaturalSetupAssistantContract.js';
 import { ZavorthCapabilityHubApiService } from './ZavorthCapabilityHubApiService.js';
 import { ZavorthCapabilityImportService } from './ZavorthCapabilityImportService.js';
 import type { ZavorthCapabilityImportRuntime } from './ZavorthCapabilityImportService.js';
 import type { ZavorthCapabilityHubRuntime } from './ZavorthCapabilityHubService.js';
 import { ZavorthCapabilityPackCatalogService } from './ZavorthCapabilityPackCatalogService.js';
-import type { CapabilityPackCatalogQuery } from '../contracts/CapabilityPackCatalogContract.js';
+import type { CapabilityPackCatalogQuery } from '../contracts/capability/CapabilityPackCatalogContract.js';
 import { ZavorthCapabilityPackReadinessDoctorService } from './ZavorthCapabilityPackReadinessDoctorService.js';
 import { ZavorthGovernanceRecipeApiService } from './ZavorthGovernanceRecipeApiService.js';
 import { ZavorthNaturalSetupAssistantService } from './ZavorthNaturalSetupAssistantService.js';

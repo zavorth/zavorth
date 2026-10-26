@@ -5,7 +5,7 @@ import { BaseTool } from './BaseTool.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import type { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
 import { getSharedExternalAgentGateway } from '../../../services/ExternalAgentGatewayCompositionRoot.js';
-import type { ZavorthExternalAgentAdapterKind } from '../../../contracts/ZavorthExternalAgentGatewayContract.js';
+import type { ZavorthExternalAgentAdapterKind } from '../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { WorkerMeshService } from '../../../services/WorkerMeshService.js';
 import { WorkerDelegationRouterService } from '../../../services/WorkerDelegationRouterService.js';
 import { SkillWorkerDiscoveryService } from '../../../services/SkillWorkerDiscoveryService.js';

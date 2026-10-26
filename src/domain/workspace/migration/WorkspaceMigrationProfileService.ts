@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import type { ProofEventAppendInput } from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
-import type { UniversalWorkspaceImportSnapshot } from '../../contracts/UniversalCapabilityFabricContract.js';
+import type { UniversalWorkspaceImportSnapshot } from '../../contracts/capability/UniversalCapabilityFabricContract.js';
 import {
   WORKSPACE_MIGRATION_PROFILE_CONTRACT_VERSION,
   type MigrationRiskFinding,

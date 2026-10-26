@@ -2,7 +2,7 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { config } from '../config/index.js';
-import type { MnemosEventType, MnemosSessionEvent } from '../contracts/MnemosEventContract.js';
+import type { MnemosEventType, MnemosSessionEvent } from '../contracts/memory/MnemosEventContract.js';
 import type { WebRealtimeEvent } from '../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import { logger } from '../logger.js';
 

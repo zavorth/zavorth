@@ -17,7 +17,7 @@ import {
   type ZavorthExternalAgentIsolationKind,
   type ZavorthExternalAgentNetworkMode,
   type ZavorthExternalAgentProfile,
-} from '../contracts/ZavorthExternalAgentGatewayContract.js';
+} from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { sanitizeTransportChain, type TransportChainEntry } from '../domain/external-agents/TransportChain.js';
 import type { UnifiedToolObservation } from '../domain/external-agents/UnifiedExternalReceipt.js';
 import type { SessionResumeProfileConfig } from '../domain/external-agents/ExternalAgentSessionBinding.js';

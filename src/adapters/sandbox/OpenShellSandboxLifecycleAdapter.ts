@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import type {
   OpenShellLifecyclePlan,
   OpenShellRemoteSandboxConfig,
-} from '../../contracts/RemoteSandboxContract.js';
+} from '../../contracts/sandbox/RemoteSandboxContract.js';
 import { OpenShellCliAdapter } from './OpenShellCliAdapter.js';
 
 type OpenShellSandboxLifecycleRuntime = {

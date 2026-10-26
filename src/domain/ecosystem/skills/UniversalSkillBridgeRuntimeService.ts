@@ -13,7 +13,7 @@ import {
   type ZavorthUniversalSkillBridgeSkillSummary,
   type ZavorthUniversalSkillBridgeSnapshot,
   type ZavorthUniversalSkillBridgeStatus,
-} from '../../../contracts/ZavorthUniversalSkillBridgeRuntimeContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillBridgeRuntimeContract.js';
 import {
   decideSecurityPolicy,
   formatSecurityPolicyReceipt,

@@ -1,6 +1,6 @@
 import type {
   ZavorthNativeEngineAbsorptionStatus,
-} from '../../../../contracts/ZavorthNativeEngineAbsorptionContract.js';
+} from '../../../../contracts/native/ZavorthNativeEngineAbsorptionContract.js';
 import type {
   ZavorthExternalRuntimeNaturalFirstRoute,
 } from './ZavorthExternalRuntimeBridgeContract.js';

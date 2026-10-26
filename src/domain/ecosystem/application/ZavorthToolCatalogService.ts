@@ -1,4 +1,4 @@
-import type { CapabilityDefinition } from '../contracts/CapabilityContract.js';
+import type { CapabilityDefinition } from '../contracts/capability/CapabilityContract.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import type { IntegrationCatalogEntry } from '../contracts/core/IntegrationHubContract.js';

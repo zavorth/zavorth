@@ -1,15 +1,15 @@
 import type {
   CapabilityPrimitiveDefinition,
   CapabilitySourceMapping,
-} from '../contracts/CapabilityNormalizationContract.js';
+} from '../contracts/capability/CapabilityNormalizationContract.js';
 import type {
   RuntimeFamilyClosureEntry,
   RuntimeFamilyClosureItem,
   RuntimeFamilyClosureReceipt,
   RuntimeFamilyClosureSnapshot,
   RuntimeFamilyProofStep,
-} from '../contracts/RuntimeFamilyClosureContract.js';
-import { ZAVORTH_RUNTIME_FAMILY_CLOSURE_CONTRACT_VERSION } from '../contracts/RuntimeFamilyClosureContract.js';
+} from '../contracts/runtime/RuntimeFamilyClosureContract.js';
+import { ZAVORTH_RUNTIME_FAMILY_CLOSURE_CONTRACT_VERSION } from '../contracts/runtime/RuntimeFamilyClosureContract.js';
 
 import {
   CapabilityNormalizationService,

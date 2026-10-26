@@ -1,6 +1,6 @@
 import { ParsedCommand } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
-import { Task } from '../../../../../../contracts/TaskContract.js';
-import type { TaskSource } from '../../../../../../contracts/PlatformContract.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
+import type { TaskSource } from '../../../../../../contracts/core/PlatformContract.js';
 import { RouteIntent } from '../../../../../../domain/execution/orchestrator/IntentRouter.js';
 import { RiskClassification } from '../../../../../../domain/execution/orchestrator/RiskClassifier.js';
 import type { TenantContext } from '../../../../../../../src/contracts/shared/runtime/core/TenantContext.js';

@@ -5,7 +5,7 @@ import { logger } from '../logger.js';
 import type {
 ZavorthDaySchedule,
   ZavorthTimeWindow,
-} from '../contracts/TimeAutomationContract.js';
+} from '../contracts/core/TimeAutomationContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

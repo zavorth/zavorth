@@ -1,5 +1,5 @@
-import { ZavorthMutationPlaneService } from '../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import type { ZavorthApprovalScope } from '../../../contracts/ZavorthMutationPlaneContract.js';
+import { ZavorthMutationPlaneService } from '../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import type { ZavorthApprovalScope } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { buildZavorthCliApprovalDiffSnapshot } from './ZavorthCliApprovalDiffProjection.js';
 import { renderZavorthCliApprovalDiff } from './ZavorthCliApprovalDiffRenderer.js';
 import type { ZavorthCliApprovalDiffSnapshot } from './ZavorthCliApprovalDiffTypes.js';

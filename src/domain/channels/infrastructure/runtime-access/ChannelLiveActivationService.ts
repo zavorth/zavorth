@@ -5,10 +5,10 @@ import type {
   ChannelLiveActivationGateStatus,
   ChannelLiveActivationPriorityId,
   ChannelLiveActivationSnapshot,
-} from '../../../../contracts/ChannelLiveActivationContract.js';
-import { ZAVORTH_CHANNEL_LIVE_ACTIVATION_CONTRACT_VERSION } from '../../../../contracts/ChannelLiveActivationContract.js';
+} from '../../../../contracts/channel/ChannelLiveActivationContract.js';
+import { ZAVORTH_CHANNEL_LIVE_ACTIVATION_CONTRACT_VERSION } from '../../../../contracts/channel/ChannelLiveActivationContract.js';
 
-import type { LiveReadinessEntry } from '../../../../contracts/LiveReadinessContract.js';
+import type { LiveReadinessEntry } from '../../../../contracts/core/LiveReadinessContract.js';
 import { channelIdsEqual, normalizeChannelId } from '../../domain/normalizeChannelId.js';
 import { LiveReadinessService } from '../../../../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 

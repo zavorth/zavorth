@@ -12,7 +12,7 @@ import { getChannelCapabilityDescriptor } from '../../domain/channels/infrastruc
 import {
   PlatformCapability,
   PlatformKey,
-} from '../../contracts/PlatformContract.js';
+} from '../../contracts/core/PlatformContract.js';
 import type {
   PlatformCapabilityRuntime,
 } from './PlatformCapabilityTypes.js';

@@ -3,7 +3,7 @@ import type {
   EngineeringContextSnapshot,
   EngineeringIntent,
   RequirementGap,
-} from '../contracts/EngineeringCoreContract.js';
+} from '../contracts/core/EngineeringCoreContract.js';
 import { SandboxExecutionService } from './SandboxExecutionService.js';
 
 type RequirementGapServiceOptions = {

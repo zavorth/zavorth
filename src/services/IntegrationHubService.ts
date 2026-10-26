@@ -6,7 +6,7 @@ import type {
   IntegrationHubMcpSnapshot,
   IntegrationInstallDraft,
   IntegrationHubProviderSnapshot,
-} from '../contracts/IntegrationHubContract.js';
+} from '../contracts/core/IntegrationHubContract.js';
 import { IntegrationActionService } from './IntegrationActionService.js';
 
 import { IntegrationHealthService } from './IntegrationHealthService.js';

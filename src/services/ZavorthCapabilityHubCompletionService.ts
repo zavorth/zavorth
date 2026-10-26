@@ -8,7 +8,7 @@ import {
   type CapabilityHubCompletionCheckpoint,
   type CapabilityHubCompletionSnapshot,
   type CapabilityHubCompletionStatus,
-} from '../contracts/CapabilityHubCompletionContract.js';
+} from '../contracts/capability/CapabilityHubCompletionContract.js';
 
 import {
   ZavorthCapabilitySetupQueueService,

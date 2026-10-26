@@ -6,7 +6,7 @@ import { CapabilityLifecycleService, type CapabilityApprovalScope } from './Capa
 import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStabilityControlPlaneService.js';
 import { TrustDecisionService } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
 import { PermissionService } from '../../src/domain/domain/security/application/services/PermissionService.js';
-import type { ZavorthMutationPlan } from '../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { ComputerUseWatchModeLifecycleSupport } from './computer-use-watch-mode/ComputerUseWatchModeLifecycleSupport.js';
 import { ComputerUseWatchModeMutationSupport } from './computer-use-watch-mode/ComputerUseWatchModeMutationSupport.js';
 import { ComputerUseWatchModePolicySupport } from './computer-use-watch-mode/ComputerUseWatchModePolicySupport.js';

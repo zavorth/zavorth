@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 
-import type { TaskPlaneItem } from '../../../../contracts/TaskPlaneContract.js';
+import type { TaskPlaneItem } from '../../../../contracts/core/TaskPlaneContract.js';
 import {
   OperatorContinuityKernel,
   type OperatorContinuityEnvelope,

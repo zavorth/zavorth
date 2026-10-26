@@ -1,4 +1,4 @@
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type { ZavorthLayeredMemoryService } from '../../../../services/ZavorthLayeredMemoryService.js';
 import type { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
 import { errorMessage } from '../../../../utils/errorLike.js';

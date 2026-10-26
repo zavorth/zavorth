@@ -1,4 +1,4 @@
-import type { CapabilityAutopilotSurface } from '../contracts/CapabilityAutopilotContract.js';
+import type { CapabilityAutopilotSurface } from '../contracts/capability/CapabilityAutopilotContract.js';
 import type { CapabilityAutopilotPreflightCheck } from './CapabilityAutopilotPreflightEntrypointService.js';
 import type {
   CapabilityPreflightDispatchReceipt,

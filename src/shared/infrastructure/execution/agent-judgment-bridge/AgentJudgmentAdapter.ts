@@ -6,7 +6,7 @@ import type {
   AgentJudgmentPort,
 } from '../../../../domain/execution/application/agent-judgment-ports/AgentJudgmentPort.js';
 import { AgentJudgmentRegistry } from '../../../../domain/execution/application/agent-judgment-ports/AgentJudgmentRegistry.js';
-import { classifyHallucinationTurn } from '../../../../domain/domain/security/HallucinationTurnClassifier.js';
+import { classifyHallucinationTurn } from '../../../../domain/security/HallucinationTurnClassifier.js';
 import { ApprovalPostureResolver } from '../../../../domain/governance/posture/ApprovalPostureResolver.js';
 
 /** 1:1 adapter delegating to the real security and governance implementations. */

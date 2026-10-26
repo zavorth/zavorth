@@ -1,4 +1,4 @@
-import type { ArtifactRecord } from '../../../../../contracts/ArtifactContract.js';
+import type { ArtifactRecord } from '../../../../../contracts/core/ArtifactContract.js';
 import { asRecordLike, readList, readRecord, readString } from '../../../../../utils/metadataAccess.js';
 import {
   buildExecutionLifecycleRecord,
@@ -7,7 +7,7 @@ import {
   type ZavorthExecutionCorrelation,
   type ZavorthExecutionLifecycleStatus,
   type ExecutionLifecycleRecord,
-} from '../../../../../contracts/ExecutionLifecycleContract.js';
+} from '../../../../../contracts/runtime/ExecutionLifecycleContract.js';
 
 type LifecycleLinkContext = {
   traceId?: string | null;

@@ -7,7 +7,7 @@ import {
 } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import { ToolRehearsalSnapshot } from '../../../../../runtime/agent/ToolRehearsalService.js';
 import { AgentRunRiskReviewStage } from '../domain/security/AgentRunRiskHooks.js';
-import { ZavorthLlmBrainSnapshot } from '../../../../../contracts/ZavorthLlmBrainContract.js';
+import { ZavorthLlmBrainSnapshot } from '../../../../../contracts/runtime/ZavorthLlmBrainContract.js';
 import { UniversalIntentTrustEnforcementSnapshot } from '../../../../../runtime/agent/UniversalIntentTrustEnforcementService.js';
 import { TrustSliderPolicyDecision } from '../../../../../shared/runtime/uni/UniversalIntentContracts.js';
 import { CapabilityNegotiationSnapshot } from '../../../../../runtime/agent/CapabilityNegotiationService.js';

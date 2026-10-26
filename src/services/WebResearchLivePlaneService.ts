@@ -1,4 +1,4 @@
-import type { LiveReadinessStatus } from '../contracts/LiveReadinessContract.js';
+import type { LiveReadinessStatus } from '../contracts/core/LiveReadinessContract.js';
 import type {
   WebResearchExtractMode,
   WebResearchLiveAdapterFamily,
@@ -10,8 +10,8 @@ import type {
   WebResearchLivePlaneSnapshot,
   WebResearchLiveStatus,
   WebResearchLiveTargetId,
-} from '../contracts/WebResearchLivePlaneContract.js';
-import { ZAVORTH_WEB_RESEARCH_LIVE_PLANE_CONTRACT_VERSION } from '../contracts/WebResearchLivePlaneContract.js';
+} from '../contracts/core/WebResearchLivePlaneContract.js';
+import { ZAVORTH_WEB_RESEARCH_LIVE_PLANE_CONTRACT_VERSION } from '../contracts/core/WebResearchLivePlaneContract.js';
 
 import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 

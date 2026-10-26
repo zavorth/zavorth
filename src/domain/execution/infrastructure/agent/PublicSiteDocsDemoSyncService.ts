@@ -1,7 +1,7 @@
-import type { PublicDemoContractSnapshot } from '../../../../contracts/PublicDemoContract.js';
-import type { PublicDocsRecipesSnapshot } from '../../../../contracts/PublicDocsRecipesContract.js';
-import type { PublicReleaseBundleContractSnapshot } from '../../../../contracts/PublicReleaseBundleContract.js';
-import type { WebsitePublicContractSnapshot } from '../../../../contracts/WebsitePublicContract.js';
+import type { PublicDemoContractSnapshot } from '../../../../contracts/core/PublicDemoContract.js';
+import type { PublicDocsRecipesSnapshot } from '../../../../contracts/core/PublicDocsRecipesContract.js';
+import type { PublicReleaseBundleContractSnapshot } from '../../../../contracts/release/PublicReleaseBundleContract.js';
+import type { WebsitePublicContractSnapshot } from '../../../../contracts/core/WebsitePublicContract.js';
 import type { ReleaseInstallerRollbackPathSnapshot } from './ReleaseInstallerRollbackPathService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 export const PUBLIC_SITE_DOCS_DEMO_SYNC_CONTRACT_VERSION = '2026-05-04.docs-demo' as const;

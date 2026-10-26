@@ -13,7 +13,7 @@ import type {
   AdapterGenerationOutput,
   IMediaGenerationAdapter,
   MediaGenerationRequest,
-} from '../../../../contracts/MediaGenerationContract.js';
+} from '../../../../contracts/core/MediaGenerationContract.js';
 import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/domain/security/egressGuard.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

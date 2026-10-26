@@ -21,7 +21,7 @@ import {
   type ProductFirstRunStep,
   type ProductPublicCommand,
   type ProductReadinessLevel,
-} from '../contracts/UniversalProductFabricContract.js';
+} from '../contracts/capability/UniversalProductFabricContract.js';
 
 import { UniversalWorkspaceImportService } from './UniversalWorkspaceImportService.js';
 import {

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { CanonicalRunContext } from '../../../../contracts/ExecutionLifecycleContract.js';
-import type { ProfileRuntimeBundle } from '../../../../contracts/ProfileManifestContract.js';
+import type { CanonicalRunContext } from '../../../../contracts/runtime/ExecutionLifecycleContract.js';
+import type { ProfileRuntimeBundle } from '../../../../contracts/core/ProfileManifestContract.js';
 
 export type ExecutionContextScopeSnapshot = CanonicalRunContext & {
   workspace: string | null;

@@ -1,5 +1,5 @@
-import type { ZavorthPluginCapabilityBinding, ZavorthPluginManifest } from '../../contracts/PluginManifestContract.js';
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../contracts/PluginManifestContract.js';
+import type { ZavorthPluginCapabilityBinding, ZavorthPluginManifest } from '../../contracts/core/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../contracts/core/PluginManifestContract.js';
 import {
   ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS,
   type ZavorthPluginRuntimeHookEvent,

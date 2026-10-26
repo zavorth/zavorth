@@ -3,7 +3,7 @@ import type {
   ModelCapabilityKind,
   ModelPickerContract,
   SelectedModelProfile,
-} from '../../../../contracts/ModelPickerContract.js';
+} from '../../../../contracts/provider/ModelPickerContract.js';
 import {
   readProviderRuntimeConfig,
   readProviderRuntimeModel,

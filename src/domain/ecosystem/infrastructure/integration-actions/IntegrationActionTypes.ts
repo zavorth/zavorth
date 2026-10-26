@@ -3,7 +3,7 @@ import type {
   IntegrationActionExecutionRecord,
   IntegrationGuidedAction,
   IntegrationManifest,
-} from '../../../../contracts/IntegrationHubContract.js';
+} from '../../../../contracts/core/IntegrationHubContract.js';
 import { spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';
 
 import type { AIGatewaySidecarService } from '../../../../services/AIGatewaySidecarService.js';

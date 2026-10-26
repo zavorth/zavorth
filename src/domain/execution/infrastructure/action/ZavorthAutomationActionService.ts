@@ -7,18 +7,18 @@ import { ZavorthAutomationDeliveryService } from '../scheduler/ZavorthAutomation
 import { MaintenanceAutomationService } from './MaintenanceAutomationService.js';
 import { OperationsActionService } from './OperationsActionService.js';
 import { SchedulerService } from '../../application/services/SchedulerService.js';
-import { ZavorthMutationPlaneService } from '../../../../domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { TrustDecisionService, type TrustDecision } from '../../../../domain/domain/security/application/services/TrustDecisionService.js';
+import { ZavorthMutationPlaneService } from '../../../../domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { TrustDecisionService, type TrustDecision } from '../../../../domain/security/application/services/TrustDecisionService.js';
 import { RuntimeProfileService } from '../scheduler/RuntimeProfileService.js';
-import { PermissionService } from '../../../../domain/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../domain/security/application/services/PermissionService.js';
 import { ZavorthScheduledTaskSurfaceService } from './ZavorthScheduledTaskSurfaceService.js';
-import type { ZavorthMutationPlan } from '../../../../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan } from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import {
   CanonicalExecutionPipelineService,
   type CanonicalExecutionPipelineEvent,
   type CanonicalExecutionPipelineLink,
 } from '../../application/services/action/CanonicalExecutionPipelineService.js';
-import type { ExecutionLifecycleRecord } from '../../../../contracts/ExecutionLifecycleContract.js';
+import type { ExecutionLifecycleRecord } from '../../../../contracts/runtime/ExecutionLifecycleContract.js';
 
 type AutomationActionDeps = {
   controlPlaneService?: Pick<ZavorthAutomationControlPlaneService, 'buildSnapshot'> | null;

@@ -1,7 +1,7 @@
 import { logger } from '../../../..//logger.js';
 import fs from 'fs';
 import { config } from '../../../../config/index.js';
-import { ChannelGatewayFactory } from '../../../../gateways/ChannelGatewayFactory.js';
+import { ChannelGatewayFactory } from './ChannelGatewayFactory';
 import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
 import {
   inspectDiscordChannel,

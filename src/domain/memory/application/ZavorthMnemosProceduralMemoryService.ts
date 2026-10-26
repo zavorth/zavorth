@@ -7,7 +7,7 @@ ZAVORTH_MNEMOS_PROCEDURAL_MEMORY_VERSION,
   type ZavorthMnemosProceduralRisk,
   type ZavorthMnemosProceduralRule,
   type ZavorthMnemosProceduralRuleKind,
-} from '../contracts/ZavorthMnemosProceduralMemoryContract.js';
+} from '../contracts/memory/ZavorthMnemosProceduralMemoryContract.js';
 
 type ProceduralMemoryRuntime = {
   now?: () => Date;

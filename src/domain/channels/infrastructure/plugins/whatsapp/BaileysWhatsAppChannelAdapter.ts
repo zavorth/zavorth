@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import QRCode from 'qrcode';
-import type { GatewayChannelAdapter } from '../../../../../gateways/GatewayChannelAdapter.js';
-import type { GatewayEventBus } from '../../../../../gateways/events/GatewayEventBus.js';
+import type { GatewayChannelAdapter } from '../../gateway/GatewayChannelAdapter';
+import type { GatewayEventBus } from '../../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import {
   buildInboundChannelEvent,
   extractChannelMeshReplyEvent,
 } from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../../../../../domain/channels/application/policies/ChannelPolicyManager.js';
-import { SecurityAuditLogger } from '../../../../../domain/domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../../storage/LogRepository.js';
 import { logger } from '../../../../../logger.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';

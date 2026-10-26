@@ -1,4 +1,4 @@
-import type { IntegrationManifest } from '../../../../contracts/IntegrationHubContract.js';
+import type { IntegrationManifest } from '../../../../contracts/core/IntegrationHubContract.js';
 import { INTEGRATION_CHANNEL_MANIFESTS } from './IntegrationRegistryCatalogChannels.js';
 
 export const CHANNEL_MANIFESTS: IntegrationManifest[] = [

@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../../../config/index.js';
-import { IMessageBroker } from '../../../../../contracts/IMessageBroker.js';
+import { IMessageBroker } from '../../../../../contracts/core/IMessageBroker.js';
 import {
   type LiveChannelBroadcastGatewayContract,
   PlatformKey,
-} from '../../../../../contracts/PlatformContract.js';
+} from '../../../../../contracts/core/PlatformContract.js';
 import { logger } from '../../../../../logger.js';
 import { persistChannelOutboxEnvelope } from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 import { redactSecretValue } from '../../../../../domain/security/SecretRedactionService.js';

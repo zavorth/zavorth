@@ -7,7 +7,7 @@ type MemoryStatusInput = {
   sourceUserId?: string | null;
   workspaceHint?: string | null;
 };
-import type { ArtifactRecord } from '../../../contracts/ArtifactContract.js';
+import type { ArtifactRecord } from '../../../contracts/core/ArtifactContract.js';
 
 export type ArtifactsMemoryPlanePort = {
   buildSnapshotFast: (input: MemoryStatusInput) => {

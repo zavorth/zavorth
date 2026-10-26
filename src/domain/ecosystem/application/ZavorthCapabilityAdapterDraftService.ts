@@ -12,14 +12,14 @@ import {
   type ZavorthCapabilityAdapterDraftRecord,
   type ZavorthCapabilityAdapterDraftSnapshot,
   type ZavorthCapabilityAdapterDraftStatus,
-} from '../contracts/ZavorthCapabilityAdapterDraftContract.js';
+} from '../contracts/capability/ZavorthCapabilityAdapterDraftContract.js';
 import type { IntelligenceCapabilityManifest } from '../contracts/native/IntelligenceFabricContract.js';
-import type { CapabilityLabSnapshot } from '../contracts/PracticalAgencyContract.js';
+import type { CapabilityLabSnapshot } from '../contracts/runtime/PracticalAgencyContract.js';
 import type { ZavorthInnovationRadarCategory } from '../contracts/native/ZavorthInnovationRadarContract.js';
 import type {
   ZavorthCapabilityPrototypeRecord,
   ZavorthCapabilityPrototypeSandboxSnapshot,
-} from '../contracts/ZavorthCapabilityPrototypeSandboxContract.js';
+} from '../contracts/capability/ZavorthCapabilityPrototypeSandboxContract.js';
 
 import { ZavorthCapabilityPrototypeSandboxService } from './ZavorthCapabilityPrototypeSandboxService.js';
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';

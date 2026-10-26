@@ -4,7 +4,7 @@ import {
   SelfModificationCommandService,
   type SelfmodCentralApprovalPort,
 } from '../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
-import { PermissionService } from '../../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../src/domain/security/application/services/PermissionService.js';
 
 /** Command-surface slice the handler needs (structural, mock-friendly). */
 type SelfmodCliCommandService = Pick<

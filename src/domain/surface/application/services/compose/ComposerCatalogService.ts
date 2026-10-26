@@ -1,10 +1,10 @@
-import type { ArtifactRecord } from '../../../../../contracts/ArtifactContract.js';
-import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
-import type { Task } from '../../../../../contracts/TaskContract.js';
+import type { ArtifactRecord } from '../../../../../contracts/core/ArtifactContract.js';
+import type { PermissionRequest } from '../../../../../contracts/core/PermissionRequest.js';
+import type { Task } from '../../../../../contracts/core/TaskContract.js';
 import type {
   WebComposerCatalog,
   WebComposerMention,
-} from '../../../../../contracts/WebComposer.js';
+} from '../../../../../contracts/ui/WebComposer.js';
 import type {
   CommandCatalogEntry,
 } from '../../../../channels/application/commands/ChannelCommandCatalog';

@@ -4,7 +4,7 @@ import type {
 ZavorthDailyUseGuiCapabilityCheck,
   ZavorthDailyUseGuiCapabilityId,
   ZavorthDailyUseGuiCertificationSnapshot,
-} from '../contracts/ZavorthDailyUseGuiCertificationContract.js';
+} from '../contracts/ui/ZavorthDailyUseGuiCertificationContract.js';
 
 type CertificationInput = {
   publicApi: CanonicalPublicApiService;

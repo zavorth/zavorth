@@ -3,7 +3,7 @@ import path from 'path';
 import type {
   IntegrationManifest,
   IntegrationRequirement,
-} from '../../../../contracts/IntegrationHubContract.js';
+} from '../../../../contracts/core/IntegrationHubContract.js';
 import { config } from '../../../../config/index.js';
 
 import type { IntegrationInstallerService } from '../../../../services/IntegrationInstallerService.js';

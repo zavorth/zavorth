@@ -3,7 +3,7 @@ import type {
   AgentOsFutureComparison,
   AgentOsImpactDryRun,
   AgentOsProjectTwinSnapshot,
-} from '../contracts/AgentOsContract.js';
+} from '../contracts/runtime/AgentOsContract.js';
 import type { IntelligenceFabricClassification } from '../contracts/native/IntelligenceFabricContract.js';
 
 export class FutureComparatorService {

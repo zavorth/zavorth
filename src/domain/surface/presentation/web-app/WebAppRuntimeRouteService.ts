@@ -1,5 +1,5 @@
 import * as http from 'http';
-import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { ZavorthControlAuthService } from '../../../../services/ZavorthControlAuthService.js';
 import { RuntimeAccessManifestService } from '../../../../runtime/access/RuntimeAccessManifestService.js';
@@ -24,26 +24,26 @@ import { ZavorthSessionToolsService } from '../../../../runtime/sessions/Zavorth
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
 import type { ZavorthGatewayService } from '../../../../services/ZavorthGatewayService.js';
 import type { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
-import type { PermissionService } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import type { CapabilityLifecycleService } from '../../../../services/CapabilityLifecycleService.js';
 import type { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
-import type { ZavorthMutationPlaneService } from '../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import type { TrustDecisionService } from '../../../../domain/domain/security/application/services/TrustDecisionService.js';
+import type { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import type { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';
 import type { DesktopResourcePlaneService } from '../../../../services/DesktopResourcePlaneService.js';
 import type { CompanionControlService } from '../../../../services/CompanionControlService.js';
-import type { TaskResourceImpact } from '../../../../contracts/TaskResourcePlannerContract.js';
+import type { TaskResourceImpact } from '../../../../contracts/core/TaskResourcePlannerContract.js';
 import type { TaskResourcePlannerService } from '../../../../services/TaskResourcePlannerService.js';
 import type { CompanionWorkspaceOptimizerService } from '../../../../services/CompanionWorkspaceOptimizerService.js';
 import type {
   ModeEscalationSnapshot,
-} from '../../../../contracts/ModeEscalationContract.js';
+} from '../../../../contracts/core/ModeEscalationContract.js';
 import type { ModeEscalationService } from '../../../../services/ModeEscalationService.js';
 import type {
   GatewayCanonicalSessionBundle,
   GatewayCanonicalSessionContext,
   GatewayCanonicalStatePayload,
-} from '../../../../contracts/GatewayContract.js';
+} from '../../../../contracts/channel/GatewayContract.js';
 import type { HybridMemoryService } from '../../../../services/HybridMemoryService.js';
 import { WebAppRuntimeCanonicalStateService } from './WebAppRuntimeCanonicalStateService.js';
 import { WebAppGatewayControlService } from './WebAppGatewayControlService.js';

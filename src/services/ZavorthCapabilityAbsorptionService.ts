@@ -6,7 +6,7 @@ ZAVORTH_CAPABILITY_ABSORPTION_CONTRACT_VERSION,
   type ZavorthCapabilityAbsorptionItem,
   type ZavorthCapabilityAbsorptionSnapshot,
   type ZavorthCapabilityAbsorptionStatus,
-} from '../contracts/ZavorthCapabilityAbsorptionContract.js';
+} from '../contracts/capability/ZavorthCapabilityAbsorptionContract.js';
 
 type Runtime = {
   now?: () => Date;

@@ -6,14 +6,14 @@ import {
   CodexRemoteProfileRegistryService,
   type CodexRemoteExecutionProfile,
 } from './CodexRemoteProfileRegistryService.js';
-import { PermissionService } from '../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import {
   CodexRemoteSessionBrokerService,
   type CodexRemoteBrokerSessionDetail,
 } from './CodexRemoteSessionBrokerService.js';
 
 
-import type { PermissionRequest } from '../contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../contracts/core/PermissionRequest.js';
 import {
   GatewaySessionStoreService,
   type GatewaySessionSpawnSnapshot,

@@ -10,20 +10,20 @@ import {
   type ZavorthCapabilityAtlasSurface,
   type ZavorthRuntimeCapabilityEntry,
   type ZavorthRuntimeCapabilityReadiness,
-} from '../contracts/ZavorthCapabilityAtlasContract.js';
+} from '../contracts/capability/ZavorthCapabilityAtlasContract.js';
 import type { RuntimeReadinessResult } from '../contracts/runtime/RuntimeCapabilityDescriptor.js';
 import {
   defaultChannelGatewayRegistry,
   type ChannelGatewayRegistry,
   type SurfacePlatformDescriptor,
-} from '../gateways/ChannelGatewayRegistry.js';
+} from '../domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 import type { ZavorthProviderActivationRoute } from './ZavorthProviderActivationService.js';
 import type {
   RuntimeCapabilityStateRecord,
 } from '../domain/governance/infrastructure/lifecycle/RuntimeCapabilityStateTracker.js';
 import type {
   ZavorthRuntimeCapabilityLiveState,
-} from '../contracts/ZavorthCapabilityAtlasContract.js';
+} from '../contracts/capability/ZavorthCapabilityAtlasContract.js';
 
 type AtlasDefinition = Omit<ZavorthCapabilityAtlasEntry, 'status' | 'statusReason' | 'missing'>;
 

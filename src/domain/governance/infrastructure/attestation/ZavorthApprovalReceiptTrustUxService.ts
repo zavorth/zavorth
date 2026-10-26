@@ -1,9 +1,9 @@
 import {
   ZAVORTH_APPROVAL_RECEIPT_TRUST_UX_CONTRACT_VERSION,
   type ZavorthApprovalReceiptTrustUxSnapshot,
-} from '../../../../contracts/ZavorthApprovalReceiptTrustUxContract.js';
-import type { ZavorthApprovalActionCardsUxSnapshot } from '../../../../contracts/ZavorthApprovalActionCardsUxContract.js';
-import type { ZavorthVisualReceiptUxSnapshot } from '../../../../contracts/ZavorthVisualReceiptUxContract.js';
+} from '../../../../contracts/ui/ZavorthApprovalReceiptTrustUxContract.js';
+import type { ZavorthApprovalActionCardsUxSnapshot } from '../../../../contracts/ui/ZavorthApprovalActionCardsUxContract.js';
+import type { ZavorthVisualReceiptUxSnapshot } from '../../../../contracts/ui/ZavorthVisualReceiptUxContract.js';
 
 export type ZavorthApprovalReceiptTrustUxRuntime = {
   now?: () => Date;

@@ -2,10 +2,10 @@ import type {
   CapabilityDefinition,
   CapabilitySummary,
   CapabilityType,
-} from '../contracts/CapabilityContract.js';
-import type { IntegrationCatalogEntry, IntegrationCatalogSnapshot } from '../contracts/IntegrationHubContract.js';
-import type { PlatformCapability } from '../contracts/PlatformContract.js';
-import type { ZavorthCapabilityActionSurfaceSnapshot } from '../contracts/ZavorthCapabilityActionSurfaceContract.js';
+} from '../contracts/capability/CapabilityContract.js';
+import type { IntegrationCatalogEntry, IntegrationCatalogSnapshot } from '../contracts/core/IntegrationHubContract.js';
+import type { PlatformCapability } from '../contracts/core/PlatformContract.js';
+import type { ZavorthCapabilityActionSurfaceSnapshot } from '../contracts/capability/ZavorthCapabilityActionSurfaceContract.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { ZavorthCapabilityActionSurfaceService } from './ZavorthCapabilityActionSurfaceService.js';

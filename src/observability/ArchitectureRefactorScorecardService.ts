@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config/index.js';
 import { PresentationBoundaryPolicyService } from '../presentation/PresentationBoundaryPolicyService.js';
-import type { PresentationBoundaryPolicySnapshot } from '../contracts/PresentationBoundaryContract.js';
+import type { PresentationBoundaryPolicySnapshot } from '../contracts/ui/PresentationBoundaryContract.js';
 import {
   ArchitectureDependencyGraphService,
   type ArchitectureDependencyGraphSnapshot,

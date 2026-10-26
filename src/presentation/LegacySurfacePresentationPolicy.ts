@@ -1,4 +1,4 @@
-import type { LegacySurfaceRole } from '../contracts/LegacySurfaceContract.js';
+import type { LegacySurfaceRole } from '../contracts/ui/LegacySurfaceContract.js';
 
 export function resolveLegacySurfaceRole(pathname: string): LegacySurfaceRole {
   const normalized = normalizePath(pathname);

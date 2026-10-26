@@ -1,5 +1,5 @@
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
-import type { NodeMeshNodeKind } from '../../../../contracts/NodeMeshContract.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
+import type { NodeMeshNodeKind } from '../../../../contracts/core/NodeMeshContract.js';
 import type { ZavorthSessionPlaneService } from '../../../../services/ZavorthSessionPlaneService.js';
 import type { ZavorthNodeMeshService } from '../../../../services/ZavorthNodeMeshService.js';
 import type { NodeCapabilityService } from '../../../../services/NodeCapabilityService.js';

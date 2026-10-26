@@ -13,7 +13,7 @@
  */
 
 import { UniversalPowerFabricService } from '../../services/UniversalPowerFabricService.js';
-import type { PowerBackendId } from '../../contracts/UniversalPowerFabricContract.js';
+import type { PowerBackendId } from '../../contracts/capability/UniversalPowerFabricContract.js';
 import { paintCliTone } from './ZavorthCliVisualTheme.js';
 
 function hasFlag(args: string[], name: string): boolean {

@@ -27,7 +27,7 @@ import {
   type CanvasSpeculativeAutonomySyncService,
   type CanvasSpeculativeAutonomySyncSnapshot,
 } from '../../../../../services/CanvasRuntimeSyncService.js';
-import { ZavorthMutationPlaneService } from '../../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 import { ZavorthHallucinationMitigationService } from '../../../../../services/ZavorthHallucinationMitigationService.js';
 import {

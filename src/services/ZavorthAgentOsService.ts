@@ -4,7 +4,7 @@ import {
   type AgentOsSnapshot,
   type AgentOsWorkspaceWrite,
   type AgentOsZavorthControlProjection,
-} from '../contracts/AgentOsContract.js';
+} from '../contracts/runtime/AgentOsContract.js';
 import type { IntelligenceFabricInput, IntelligenceFabricSnapshot } from '../contracts/native/IntelligenceFabricContract.js';
 import { AgentImmuneSystemService } from './AgentImmuneSystemService.js';
 import { ArchitectureDecisionRecorder } from './ArchitectureDecisionRecorder.js';

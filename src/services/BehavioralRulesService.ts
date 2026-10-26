@@ -6,7 +6,7 @@ import type {
 ZavorthBehavioralRule,
   ZavorthRuleSeverity,
   ZavorthRuleContext,
-} from '../contracts/BehavioralRulesContract.js';
+} from '../contracts/core/BehavioralRulesContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

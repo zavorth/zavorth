@@ -7,10 +7,10 @@ import type {
   ProviderRuntimeActivationP0Id,
   ProviderRuntimeActivationSnapshot,
   ProviderRuntimeActivationStatus,
-} from '../../../../contracts/ProviderRuntimeActivationContract.js';
-import { ZAVORTH_PROVIDER_RUNTIME_ACTIVATION_CONTRACT_VERSION } from '../../../../contracts/ProviderRuntimeActivationContract.js';
+} from '../../../../contracts/provider/ProviderRuntimeActivationContract.js';
+import { ZAVORTH_PROVIDER_RUNTIME_ACTIVATION_CONTRACT_VERSION } from '../../../../contracts/provider/ProviderRuntimeActivationContract.js';
 
-import type { LiveReadinessEntry, LiveReadinessStatus } from '../../../../contracts/LiveReadinessContract.js';
+import type { LiveReadinessEntry, LiveReadinessStatus } from '../../../../contracts/core/LiveReadinessContract.js';
 import {
   readProviderControlPlaneOps,
   type LiveReadinessSnapshotBuilder,

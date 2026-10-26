@@ -1,4 +1,4 @@
-import type { Task } from '../../../../contracts/TaskContract.js';
+import type { Task } from '../../../../contracts/core/TaskContract.js';
 import { resolveWorkspaceResponseStyle, type WorkspaceResponseStyle, type WorkspaceTaskKind, type WorkspaceTaskSubtype } from '../../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import {

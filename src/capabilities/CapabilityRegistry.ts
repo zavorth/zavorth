@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import { CapabilityCommand, CapabilityDefinition, CapabilitySummary } from '../contracts/CapabilityContract.js';
+import { CapabilityCommand, CapabilityDefinition, CapabilitySummary } from '../contracts/capability/CapabilityContract.js';
 import { BUILTIN_CAPABILITIES } from './BuiltinCapabilities.js';
 
 type RegistryOptions = {

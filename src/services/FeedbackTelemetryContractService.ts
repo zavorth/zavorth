@@ -11,7 +11,7 @@ FEEDBACK_TELEMETRY_FORBIDDEN_CLAIMS,
   type FeedbackTelemetryCheck,
   type FeedbackTelemetryCheckStatus,
   type FeedbackTelemetryContractSnapshot,
-} from '../contracts/FeedbackTelemetryContract.js';
+} from '../contracts/ui/FeedbackTelemetryContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

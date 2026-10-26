@@ -1,7 +1,7 @@
 import type {
   CapabilitySetupConversationInput,
   CapabilitySetupConversationSnapshot,
-} from '../contracts/CapabilitySetupConversationContract.js';
+} from '../contracts/capability/CapabilitySetupConversationContract.js';
 import {
   ZavorthCapabilitySetupConversationService,
   type ZavorthCapabilitySetupConversationRuntime,

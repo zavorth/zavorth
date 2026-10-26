@@ -1,4 +1,4 @@
-import type { NodeMeshActivitySnapshot, NodeMeshNodeKind } from '../../contracts/NodeMeshContract.js';
+import type { NodeMeshActivitySnapshot, NodeMeshNodeKind } from '../../contracts/core/NodeMeshContract.js';
 import type { ZavorthNodeMeshService } from '../../services/ZavorthNodeMeshService.js';
 import type { NodeCapabilityService } from '../../services/NodeCapabilityService.js';
 import type { NodeDeviceProfileService } from '../../services/NodeDeviceProfileService.js';

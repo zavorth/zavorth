@@ -2,7 +2,7 @@ import type {
   ExecutionDecision,
   ExecutionIntent,
   ExecutionOutcome,
-} from '../../../contracts/InternalBoundaryContract.js';
+} from '../../../contracts/core/InternalBoundaryContract.js';
 
 export type ExecutionBoundaryPort = {
   decide(intent: ExecutionIntent): Promise<ExecutionDecision>;

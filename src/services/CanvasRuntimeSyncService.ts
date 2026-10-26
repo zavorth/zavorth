@@ -3,7 +3,7 @@ import { getRuntimeEngineApiState } from './RuntimeEngineApiStateService.js';
 import type {
   CanvasSessionSnapshot,
   ExecutionEngineId,
-} from '../contracts/ExecutionEngineContract.js';
+} from '../contracts/runtime/ExecutionEngineContract.js';
 
 import type { ZavorthSpeculativeAutonomyResult } from '../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
 import { logger } from '../logger.js';

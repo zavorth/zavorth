@@ -1,4 +1,4 @@
-import type { LiveReadinessStatus } from '../contracts/LiveReadinessContract.js';
+import type { LiveReadinessStatus } from '../contracts/core/LiveReadinessContract.js';
 import type {
   FileDocumentDiffLiveAdapterFamily,
   FileDocumentDiffLiveCapability,
@@ -10,8 +10,8 @@ import type {
   FileDocumentDiffLivePlaneSnapshot,
   FileDocumentDiffLiveStatus,
   FileDocumentDiffLiveTargetId,
-} from '../contracts/FileDocumentDiffLivePlaneContract.js';
-import { ZAVORTH_FILE_DOCUMENT_DIFF_LIVE_PLANE_CONTRACT_VERSION } from '../contracts/FileDocumentDiffLivePlaneContract.js';
+} from '../contracts/memory/FileDocumentDiffLivePlaneContract.js';
+import { ZAVORTH_FILE_DOCUMENT_DIFF_LIVE_PLANE_CONTRACT_VERSION } from '../contracts/memory/FileDocumentDiffLivePlaneContract.js';
 
 import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { Plan, PlanStep } from '../../contracts/PlanContract.js';
+import { Plan, PlanStep } from '../../contracts/core/PlanContract.js';
 import { DangerousCommandBlocker } from './DangerousCommandBlocker.js';
 import { WorkspaceResolver } from './WorkspaceResolver.js';
 import { asErrorLike } from '../../utils/errorLike';

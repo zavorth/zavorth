@@ -5,7 +5,7 @@ import { ZavorthLearningPlaneService } from '../../../../services/ZavorthLearnin
 import { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
 import { ZavorthSessionPlaneService } from '../../../../services/ZavorthSessionPlaneService.js';
 import { HybridMemoryService } from '../../../../services/HybridMemoryService.js';
-import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type { WebAppRealtimeTransportService } from './WebAppRealtimeTransportService.js';
 import type { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { GatewaySessionToolsService } from '../../../../runtime/sessions/GatewaySessionToolsService.js';

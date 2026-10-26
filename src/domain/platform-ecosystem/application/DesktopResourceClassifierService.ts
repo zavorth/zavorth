@@ -9,7 +9,7 @@ import type {
   DesktopResourcePressureLevel,
   DesktopResourceProcessSample,
   DesktopResourceSnapshot,
-} from '../contracts/DesktopResourceContract.js';
+} from '../contracts/external/DesktopResourceContract.js';
 
 export class DesktopResourceClassifierService {
   public buildSnapshot(collection: DesktopResourceCollection): DesktopResourceSnapshot {

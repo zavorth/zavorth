@@ -9,7 +9,7 @@
 import { randomUUID } from 'crypto';
 
 import { ContextEngine, type ContextEvent } from '../../../../domain/execution/context-engine/ContextEngine.js';
-import type { MessageChannel } from '../../../../contracts/PlatformContract.js';
+import type { MessageChannel } from '../../../../contracts/core/PlatformContract.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { logger } from '../../../../logger.js';
 

@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import type {
   ZavorthPluginManifest,
   ZavorthPluginPermissionKind,
-} from '../contracts/PluginManifestContract.js';
+} from '../contracts/core/PluginManifestContract.js';
 import {
   ZAVORTH_PLUGIN_RUNTIME_CONTRACT_VERSION,
   ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS,

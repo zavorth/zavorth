@@ -6,8 +6,8 @@ import type {
   ZavorthPluginPermissionScope,
   ZavorthPluginSandboxDecision,
   ZavorthPluginTrustLevel,
-} from '../contracts/PluginManifestContract.js';
-import { ZAVORTH_PLUGIN_PERMISSION_KINDS } from '../contracts/PluginManifestContract.js';
+} from '../contracts/core/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_PERMISSION_KINDS } from '../contracts/core/PluginManifestContract.js';
 
 type PluginSandboxPolicyRuntime = {
   now?: () => Date;

@@ -11,12 +11,12 @@ import {
   type ZavorthUniversalSkillZavorthControlCard,
   type ZavorthUniversalSkillZavorthControlFilter,
   type ZavorthUniversalSkillZavorthControlTableRow,
-} from '../contracts/ZavorthUniversalSkillApprovedZavorthControlCanaryContract.js';
+} from '../contracts/skill/ZavorthUniversalSkillApprovedZavorthControlCanaryContract.js';
 import type {
   ZavorthUniversalSkillZavorthControlReviewItem,
   ZavorthUniversalSkillScaleBatch,
   ZavorthUniversalSkillScaleHardeningSnapshot,
-} from '../contracts/ZavorthUniversalSkillScaleHardeningContract.js';
+} from '../contracts/skill/ZavorthUniversalSkillScaleHardeningContract.js';
 import {
   UniversalSkillScaleHardeningService,
   type UniversalSkillScaleHardeningInput,

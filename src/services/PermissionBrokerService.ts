@@ -1,4 +1,4 @@
-import type { AgentOsPermissionLease, AgentOsStatus } from '../contracts/AgentOsContract.js';
+import type { AgentOsPermissionLease, AgentOsStatus } from '../contracts/runtime/AgentOsContract.js';
 import type { IntelligenceExecutionProposal, IntelligenceProposedAction } from '../contracts/native/IntelligenceFabricContract.js';
 import { agentOsHash, isAgentOsSensitivePath } from './AgentOsTextSafety.js';
 

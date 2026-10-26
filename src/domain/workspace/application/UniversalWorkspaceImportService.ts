@@ -22,7 +22,7 @@ import type {
   UniversalWorkspaceProfileId,
   UniversalWorkspaceSignal,
   UniversalWorkspaceSignalId,
-} from '../contracts/UniversalCapabilityFabricContract.js';
+} from '../contracts/capability/UniversalCapabilityFabricContract.js';
 
 export type UniversalWorkspaceImportInput = {
   sourcePath: string;

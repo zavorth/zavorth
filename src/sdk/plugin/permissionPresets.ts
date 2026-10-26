@@ -1,7 +1,7 @@
 import type {
   ZavorthPluginModuleKind,
   ZavorthPluginPermission,
-} from '../../contracts/PluginManifestContract.js';
+} from '../../contracts/core/PluginManifestContract.js';
 import { createZavorthPermission } from '../module/index.js';
 
 export function permissionPresetForModuleKind(

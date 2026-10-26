@@ -2,7 +2,7 @@ import type {
   NodeMeshDeviceProfileDescriptor,
   NodeMeshDeviceProfileId,
   NodeMeshNodeKind,
-} from '../contracts/NodeMeshContract.js';
+} from '../contracts/core/NodeMeshContract.js';
 
 const NODE_DEVICE_PROFILES: Record<string, NodeMeshDeviceProfileDescriptor> = {
   'headless-worker': {

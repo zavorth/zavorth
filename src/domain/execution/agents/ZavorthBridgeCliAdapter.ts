@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
-import { ExecutionResult } from '../../../contracts/ExecutionContract.js';
-import { Task } from '../../../contracts/TaskContract.js';
+import { ExecutionResult } from '../../../contracts/runtime/ExecutionContract.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
 import { config } from '../../../config/index.js';
 import { AgentBridgeManager } from '../domain/execution/orchestrator/AgentBridgeManager.js';
 import { WorkspaceResolver } from '../../../domain/security/WorkspaceResolver.js';

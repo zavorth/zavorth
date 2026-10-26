@@ -14,7 +14,7 @@ import type {
   SalesPackLedgerEvent,
   SalesPackMode,
   SalesChannelPlatform,
-} from '../../../../contracts/SalesPackContract.js';
+} from '../../../../contracts/core/SalesPackContract.js';
 import type { AppendSalesPackEventInput } from './SalesPackEventLedgerService.js';
 import { SalesPackEventLedgerService } from './SalesPackEventLedgerService.js';
 import {

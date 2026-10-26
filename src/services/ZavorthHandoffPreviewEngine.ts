@@ -10,7 +10,7 @@ import {
   type ZavorthHandoffEnvelopeInput,
   type ZavorthHandoffEnvelopeSnapshot,
   type ZavorthHandoffEnvelopeSection,
-} from '../contracts/ZavorthHandoffEnvelopeContract.js';
+} from '../contracts/runtime/ZavorthHandoffEnvelopeContract.js';
 
 import { logger } from '../logger.js';
 import { readList, readRecord, readString } from '../utils/metadataAccess.js';

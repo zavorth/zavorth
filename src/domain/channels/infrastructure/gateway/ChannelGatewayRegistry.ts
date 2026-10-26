@@ -1,4 +1,4 @@
-import type { WebhookGateway } from '../../../../gateways/WebhookGateway.js';
+import type { WebhookGateway } from '../../../../infrastructure/gateway/src/gateways/WebhookGateway';
 import type { ChannelConnectionInstance } from '../../../../contracts/channel/ChannelConnectionContract.js';
 import { BUILTIN_SURFACE_DESCRIPTORS } from './channelDescriptorCatalog.js';
 import {

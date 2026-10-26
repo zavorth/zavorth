@@ -6,8 +6,8 @@ import type {
   CapabilityRepairStep,
   CapabilityTrustLevel,
   OriginalIntentEnvelope,
-} from '../contracts/CapabilityAutopilotContract.js';
-import type { PermissionRequest } from '../contracts/PermissionRequest.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
+import type { PermissionRequest } from '../contracts/core/PermissionRequest.js';
 import {
   CapabilityAutopilotFallbackSelectionService,
   type CapabilityFallbackSelectionResult,

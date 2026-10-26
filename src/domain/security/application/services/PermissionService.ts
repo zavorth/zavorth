@@ -5,7 +5,7 @@ import {
   PermissionRequest,
   PermissionScope,
   PermissionStatus,
-} from '../../../../contracts/PermissionRequest.js';
+} from '../../../../contracts/core/PermissionRequest.js';
 
 import { PermissionRepository } from '../../../../storage/PermissionRepository.js';
 import { logger } from '../../../../logger.js';

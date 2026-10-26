@@ -4,7 +4,7 @@ import * as path from 'path';
 import { ZavorthCapabilityAtlasService } from '../../../services/ZavorthCapabilityAtlasService.js';
 import { ZavorthDailyProductQuietAutonomyService } from '../../../services/ZavorthDailyProductQuietAutonomyService.js';
 import { ZavorthOperationalReadinessService } from '../../../domain/governance/infrastructure/health/ZavorthOperationalReadinessService.js';
-import type { ZavorthCapabilityAtlasCategory } from '../../../contracts/ZavorthCapabilityAtlasContract.js';
+import type { ZavorthCapabilityAtlasCategory } from '../../../contracts/capability/ZavorthCapabilityAtlasContract.js';
 import type {
   ZavorthAppsSatelliteAction,
   ZavorthAppsSatelliteNodeKind,

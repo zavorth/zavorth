@@ -7,7 +7,7 @@ import type {
   ZavorthHomeResolvedPaths,
   ZavorthHomeSnapshot,
   ZavorthHomeSource,
-} from '../contracts/ZavorthHomeContract.js';
+} from '../contracts/ui/ZavorthHomeContract.js';
 
 type ZavorthHomePathServiceOptions = {
   projectRoot: string;

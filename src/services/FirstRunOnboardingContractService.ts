@@ -11,7 +11,7 @@ FIRST_RUN_FORBIDDEN_CLAIMS,
   type FirstRunOnboardingCheck,
   type FirstRunOnboardingCheckStatus,
   type FirstRunOnboardingContractSnapshot,
-} from '../contracts/FirstRunOnboardingContract.js';
+} from '../contracts/core/FirstRunOnboardingContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

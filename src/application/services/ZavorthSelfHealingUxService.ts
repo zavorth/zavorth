@@ -5,7 +5,7 @@ import {
   type ZavorthSelfHealingIssueKind,
   type ZavorthSelfHealingProjection,
   type ZavorthSelfHealingSetupContext,
-} from '../contracts/ZavorthSelfHealingUxContract.js';
+} from '../contracts/ui/ZavorthSelfHealingUxContract.js';
 import type {
   ZavorthProviderReadinessEntry,
   ZavorthProviderReadinessMatrixSnapshot,

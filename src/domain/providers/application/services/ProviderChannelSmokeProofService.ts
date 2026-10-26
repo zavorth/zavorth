@@ -5,11 +5,11 @@ import type {
   ProviderChannelSmokeReceipt,
   ProviderChannelSmokeStep,
   ProviderSmokeProof,
-} from '../../../../contracts/ProviderChannelSmokeProofContract.js';
-import { ZAVORTH_PROVIDER_CHANNEL_SMOKE_PROOF_CONTRACT_VERSION } from '../../../../contracts/ProviderChannelSmokeProofContract.js';
+} from '../../../../contracts/provider/ProviderChannelSmokeProofContract.js';
+import { ZAVORTH_PROVIDER_CHANNEL_SMOKE_PROOF_CONTRACT_VERSION } from '../../../../contracts/provider/ProviderChannelSmokeProofContract.js';
 
-import type { ChannelMeshConsistencyEntry } from '../../../../contracts/ChannelMeshConsistencyContract.js';
-import type { ProviderMeshReadinessProviderEntry } from '../../../../contracts/ProviderMeshReadinessContract.js';
+import type { ChannelMeshConsistencyEntry } from '../../../../contracts/channel/ChannelMeshConsistencyContract.js';
+import type { ProviderMeshReadinessProviderEntry } from '../../../../contracts/provider/ProviderMeshReadinessContract.js';
 import {
   readProviderControlPlaneOps,
   type ChannelMeshConsistencySnapshotBuilder,

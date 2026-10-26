@@ -2,7 +2,7 @@ import type {
   ProfileRuntimeBundle,
   SurfaceExperienceBundle,
   SurfaceExperienceProjection,
-} from '../contracts/ProfileManifestContract.js';
+} from '../contracts/core/ProfileManifestContract.js';
 import { resolveSurfaceExperiencePresentation } from '../domain/surface/application/surface-affordance/SurfaceExperiencePresentationCatalog.js';
 import { ProfileEnforcementReceiptService } from '../../src/domain/governance/infrastructure/policy/ProfileEnforcementReceiptService.js';
 

@@ -10,9 +10,9 @@ import type {
   SatelliteAppConsistencySurface,
 } from '../contracts/SatelliteAppConsistencyContract.js';
 
-import type { NodeMeshCapabilityId } from '../contracts/NodeMeshContract.js';
-import type { ZavorthPluginManifest, ZavorthPluginPermission } from '../contracts/PluginManifestContract.js';
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/PluginManifestContract.js';
+import type { NodeMeshCapabilityId } from '../contracts/core/NodeMeshContract.js';
+import type { ZavorthPluginManifest, ZavorthPluginPermission } from '../contracts/core/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/core/PluginManifestContract.js';
 import { logger } from '../logger.js';
 
 type SatelliteAppConsistencyRuntime = {

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type {
   SurfacePlatformDescriptor,
   SurfaceReadinessResult,
-} from '../../../../gateways/ChannelGatewayRegistry.js';
+} from '../../infrastructure/gateway/ChannelGatewayRegistry';
 import {
   ChannelDeliveryLedgerService,
   defaultChannelDeliveryLedgerService,

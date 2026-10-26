@@ -8,7 +8,7 @@ import type {
   VendorDiffSummary,
   VendorLicenseDecision,
   VendorReleaseIndexEntry,
-} from '../contracts/VendorPlaneContract.js';
+} from '../contracts/core/VendorPlaneContract.js';
 
 import { AIGatewaySidecarService } from './AIGatewaySidecarService.js';
 import { VendorReleaseIndexService } from '../domain/governance/infrastructure/release/VendorReleaseIndexService.js';

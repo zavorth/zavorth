@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/PluginManifestContract.js';
-import type { ZavorthPluginManifest } from '../contracts/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/core/PluginManifestContract.js';
+import type { ZavorthPluginManifest } from '../contracts/core/PluginManifestContract.js';
 import { PluginSignatureService } from './PluginSignatureService.js';
 
 export type McpServerCandidate = {

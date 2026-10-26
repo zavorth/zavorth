@@ -9,14 +9,14 @@ import {
   type ZavorthTransactionCertificationScenarioCheck,
   type ZavorthTransactionCertificationScenarioId,
   type ZavorthTransactionCertificationStatus,
-} from '../../../../contracts/ZavorthTransactionCertificationContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionCertificationContract.js';
 import type {
   ZavorthTransactionZavorthControlProjectInput,
   ZavorthTransactionZavorthControlProjection,
   ZavorthTransactionZavorthControlTone,
-} from '../../../../contracts/ZavorthTransactionZavorthControlContract.js';
-import type { ZavorthTransactionSurfaceKind } from '../../../../contracts/ZavorthTransactionSurfaceContract.js';
-import type { ZavorthTransactionRuntimeStatus } from '../../../../contracts/ZavorthTransactionRuntimeContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionZavorthControlContract.js';
+import type { ZavorthTransactionSurfaceKind } from '../../../../contracts/transaction/ZavorthTransactionSurfaceContract.js';
+import type { ZavorthTransactionRuntimeStatus } from '../../../../contracts/transaction/ZavorthTransactionRuntimeContract.js';
 import { ZavorthTransactionApprovalLedgerService } from './ZavorthTransactionApprovalLedgerService.js';
 
 import { ZavorthTransactionZavorthControlProjectionService } from './ZavorthTransactionZavorthControlProjectionService.js';

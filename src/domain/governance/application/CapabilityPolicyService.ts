@@ -7,7 +7,7 @@ SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,
   SystemOverlordExecutionProfile,
   SystemOverlordRuntimeTarget,
-} from '../contracts/SystemOverlordContract.js';
+} from '../contracts/core/SystemOverlordContract.js';
 
 const PROFILE_RANK: Record<SystemOverlordExecutionProfile, number> = {
   safe: 1,

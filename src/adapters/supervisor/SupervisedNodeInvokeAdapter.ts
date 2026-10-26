@@ -1,12 +1,12 @@
 import type {
   SystemOverlordAdapterResult,
   SystemOverlordRuntimeAdapter,
-} from '../../contracts/SystemOverlordAdapterContract.js';
+} from '../../contracts/core/SystemOverlordAdapterContract.js';
 import type {
   SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,
-} from '../../contracts/SystemOverlordContract.js';
-import type { NodeInvocationRequest, NodeInvocationResult } from '../../contracts/NodeMeshContract.js';
+} from '../../contracts/core/SystemOverlordContract.js';
+import type { NodeInvocationRequest, NodeInvocationResult } from '../../contracts/core/NodeMeshContract.js';
 import { NodeInvokeService } from '../../services/NodeInvokeService.js';
 import {
   objectField,

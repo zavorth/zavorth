@@ -27,9 +27,9 @@ import {
   type ReachNodePairingDraft,
   type ReachNodeStatus,
   type ReachReadinessProof,
-} from '../contracts/UniversalReachFabricContract.js';
+} from '../contracts/capability/UniversalReachFabricContract.js';
 
-import type { NodeMeshRegistryEntry, NodeInvocationResult } from '../contracts/NodeMeshContract.js';
+import type { NodeMeshRegistryEntry, NodeInvocationResult } from '../contracts/core/NodeMeshContract.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
 import { NodeOnboardingService } from './NodeOnboardingService.js';
 import { NodePairingService } from './NodePairingService.js';

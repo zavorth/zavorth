@@ -1,4 +1,4 @@
-import { SkillCatalogService } from '../skills/SkillCatalogService.js';
+import { SkillCatalogService } from '../domain/ecosystem/skills/SkillCatalogService.js';
 import type {
   SkillCatalogEntry,
   SkillCatalogSnapshot,
@@ -15,7 +15,7 @@ import {
 
 import type {
   ZavorthUniversalSkillBridgeRegistrySnapshot,
-} from '../contracts/ZavorthUniversalSkillBridgeRegistryContract.js';
+} from '../contracts/skill/ZavorthUniversalSkillBridgeRegistryContract.js';
 
 export type SkillCatalogApiQuery = {
   selectedId?: string | null;

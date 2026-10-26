@@ -1,4 +1,4 @@
-import type { PilotLoopSnapshot } from '../../../../contracts/PilotLoopContract.js';
+import type { PilotLoopSnapshot } from '../../../../contracts/core/PilotLoopContract.js';
 import type { FeedbackTelemetryProductLoopSnapshot } from './FeedbackTelemetryProductLoopService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 export const PUBLIC_ADOPTION_PILOT_LOOP_CONTRACT_VERSION = '2026-05-04.adoption-pilot' as const;

@@ -4,7 +4,7 @@ import type {
   IntegrationGuidedAction,
   IntegrationInstallStep,
   IntegrationManifest,
-} from '../../../../contracts/IntegrationHubContract.js';
+} from '../../../../contracts/core/IntegrationHubContract.js';
 import { config } from '../../../../config/index.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 

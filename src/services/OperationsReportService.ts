@@ -1,6 +1,6 @@
-import type { PermissionService } from '../domain/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
 import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
-import type { Task } from '../contracts/TaskContract.js';
+import type { Task } from '../contracts/core/TaskContract.js';
 import type { RuntimeDiagnosticsService } from '../../src/domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { OperationsCockpitService } from './OperationsDashboardService.js';
 import type { OperatorBriefService } from '../observability/OperatorBriefService.js';

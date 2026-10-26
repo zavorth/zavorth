@@ -40,7 +40,7 @@ function generateAdapterTemplate(name: string, pascalName: string, type: string)
  */
 
 import { GatewayChannelAdapter } from '../../domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';
-import { GatewayEventBus } from '../../gateways/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import {
   buildInboundChannelEvent,
   buildOutboundChannelEnvelope,
@@ -111,7 +111,7 @@ function generateGatewayTemplate(name: string, pascalName: string, type: string)
  * Type: ${type}
  */
 
-import { WebhookGateway, type WebhookGatewayOptions } from '../../gateways/WebhookGateway.js';
+import { WebhookGateway, type WebhookGatewayOptions } from '../../infrastructure/gateway/src/gateways/WebhookGateway';
 
 export class ${pascalName}Gateway extends WebhookGateway {
   public readonly id = '${name}';

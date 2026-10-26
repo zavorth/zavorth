@@ -11,7 +11,7 @@ import {
   type ZavorthLiveCanaryControlledExecutorStatus,
   type ZavorthLiveCanaryExecutionRequest,
   type ZavorthLiveCanaryExecutorId,
-} from '../contracts/ZavorthLiveCanaryControlledExecutorContract.js';
+} from '../contracts/release/ZavorthLiveCanaryControlledExecutorContract.js';
 
 import { ZavorthProviderLiveCanaryService } from './ZavorthProviderLiveCanaryService.js';
 import { logger } from '../logger.js';

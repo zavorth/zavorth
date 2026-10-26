@@ -10,7 +10,7 @@ import {
   type ZavorthCapabilityAtlasSurface,
   type ZavorthRuntimeCapabilityEntry,
   type ZavorthRuntimeCapabilityReadiness,
-} from '../contracts/ZavorthCapabilityAtlasContract.js';
+} from '../contracts/capability/ZavorthCapabilityAtlasContract.js';
 import type { RuntimeReadinessResult } from '../contracts/runtime/RuntimeCapabilityDescriptor.js';
 import {
   defaultChannelGatewayRegistry,
@@ -23,7 +23,7 @@ import type {
 } from '../domain/governance/infrastructure/lifecycle/RuntimeCapabilityStateTracker.js';
 import type {
   ZavorthRuntimeCapabilityLiveState,
-} from '../contracts/ZavorthCapabilityAtlasContract.js';
+} from '../contracts/capability/ZavorthCapabilityAtlasContract.js';
 
 type AtlasDefinition = Omit<ZavorthCapabilityAtlasEntry, 'status' | 'statusReason' | 'missing'>;
 

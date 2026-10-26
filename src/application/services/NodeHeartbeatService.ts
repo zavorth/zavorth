@@ -5,7 +5,7 @@ import type {
   NodeMeshHostHints,
   NodeMeshPairingClaim,
   NodeMeshStatus,
-} from '../contracts/NodeMeshContract.js';
+} from '../contracts/core/NodeMeshContract.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 
 import { NodePairingService } from './NodePairingService.js';

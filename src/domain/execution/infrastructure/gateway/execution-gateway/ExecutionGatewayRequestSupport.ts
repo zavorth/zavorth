@@ -1,11 +1,11 @@
 import { v4 as uuidv4 } from 'uuid';
-import type { ExecutionRequest } from '../../../../../contracts/ExecutionContract.js';
+import type { ExecutionRequest } from '../../../../../contracts/runtime/ExecutionContract.js';
 import type {
   ZavorthExecutionCorrelation,
   ExecutionLifecycleRecord,
-} from '../../../../../contracts/ExecutionLifecycleContract.js';
-import type { Plan } from '../../../../../contracts/PlanContract.js';
-import type { Task } from '../../../../../contracts/TaskContract.js';
+} from '../../../../../contracts/runtime/ExecutionLifecycleContract.js';
+import type { Plan } from '../../../../../contracts/core/PlanContract.js';
+import type { Task } from '../../../../../contracts/core/TaskContract.js';
 import type { PolicyEngine } from '../../../../../domain/security/PolicyEngine.js';
 
 export function buildExecutionGatewayRequest(input: {

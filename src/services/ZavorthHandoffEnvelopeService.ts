@@ -6,7 +6,7 @@ import {
   type ZavorthHandoffEnvelopeSection,
   type ZavorthHandoffEnvelopeSectionId,
   type ZavorthHandoffEnvelopeSnapshot,
-} from '../contracts/ZavorthHandoffEnvelopeContract.js';
+} from '../contracts/runtime/ZavorthHandoffEnvelopeContract.js';
 import {
   ContextCompactionService,
   type ContextCompactionMessage,
@@ -23,7 +23,7 @@ type BuildEnvelopeInput = ZavorthHandoffEnvelopeInput & {
   usableContextTokens?: number;
 };
 
-import { redactSecrets as sanitizeSecretText } from '../domain/domain/security/domain/services/SecretSanitizer.js';
+import { redactSecrets as sanitizeSecretText } from '../domain/security/domain/services/SecretSanitizer.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 function sanitize(value: unknown): string {

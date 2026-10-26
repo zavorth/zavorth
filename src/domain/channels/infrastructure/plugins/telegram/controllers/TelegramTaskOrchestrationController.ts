@@ -1,12 +1,12 @@
 import { Context } from 'grammy';
 import { ParsedCommand } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
-import { Task } from '@zavorth/contracts/TaskContract.js';
+import { Task } from '@zavorth/contracts/core/TaskContract.js';
 import { RouteIntent } from '../../../../../../domain/execution/orchestrator/IntentRouter.js';
 import { RiskClassification } from '../../../../../../domain/execution/orchestrator/RiskClassifier.js';
 import { StateMachine } from '../../../../../../domain/execution/orchestrator/StateMachine.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
-import { SecurityAuditLogger } from '../../../../../../domain/domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../../../domain/security/application/services/SecurityAuditLogger.js';
 import type { OperatorModeService } from '@zavorth/services/OperatorModeService.js';
 import { TaskResponseEnvelopeService } from '@zavorth/services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '@zavorth/services/UserFacingResponseService.js';

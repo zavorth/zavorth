@@ -6,12 +6,12 @@
  * these seams; the concrete services stay in their legacy roots until their
  * owning drains land, bound by infrastructure adapters.
  */
-import type { Task } from '../../../../../contracts/TaskContract.js';
-import type { MessageChannel } from '../../../../../contracts/PlatformContract.js';
+import type { Task } from '../../../../../contracts/core/TaskContract.js';
+import type { MessageChannel } from '../../../../../contracts/core/PlatformContract.js';
 import type {
   ExecutionLifecycleRecord,
   ZavorthExecutionLifecycleStatus,
-} from '../../../../../contracts/ExecutionLifecycleContract.js';
+} from '../../../../../contracts/runtime/ExecutionLifecycleContract.js';
 import type { TenantContext } from './TenantContext.js';
 import type { WorkspaceContinuityContext } from './WorkspaceContinuity.js';
 

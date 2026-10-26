@@ -9,7 +9,7 @@ import {
   type PresentationBoundaryPosture,
   type PresentationBoundaryViolation,
   type PresentationSurfaceContract,
-} from '../contracts/PresentationBoundaryContract.js';
+} from '../contracts/ui/PresentationBoundaryContract.js';
 
 type PresentationSourceFile = {
   relativePath: string;

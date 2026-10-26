@@ -1,8 +1,8 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { SentinelIpcClient } from '../../../domain/domain/security/sentinel/SentinelIpcClient.js';
-import type { SentinelDaemonSupervisorPort } from '../../../domain/domain/security/sentinel/SentinelHarnessComposition.js';
+import { SentinelIpcClient } from '../../../domain/security/sentinel/SentinelIpcClient.js';
+import type { SentinelDaemonSupervisorPort } from '../../../domain/security/sentinel/SentinelHarnessComposition.js';
 import { logger } from '../../../logger.js';
 
 export type SentinelDaemonLaunchErrorCode =

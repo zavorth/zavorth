@@ -12,9 +12,9 @@ import {
   type ZavorthTransactionJustInTimeRequestResult,
   type ZavorthTransactionJustInTimeResolveInput,
   type ZavorthTransactionJustInTimeResolveResult,
-} from '../../../../contracts/ZavorthTransactionJustInTimeContract.js';
-import type { ZavorthTransactionPreview } from '../../../../contracts/ZavorthTransactionPreviewContract.js';
-import type { ZavorthTransactionRiskLevel } from '../../../../contracts/ZavorthTransactionPlaneContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionJustInTimeContract.js';
+import type { ZavorthTransactionPreview } from '../../../../contracts/transaction/ZavorthTransactionPreviewContract.js';
+import type { ZavorthTransactionRiskLevel } from '../../../../contracts/transaction/ZavorthTransactionPlaneContract.js';
 import { type PaymentExecutionResult, type ZavorthPaymentConnector } from '../../../../contracts/transaction/ZavorthPaymentConnectorContract.js';
 
 import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';

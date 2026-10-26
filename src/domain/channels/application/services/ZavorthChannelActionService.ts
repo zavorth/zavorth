@@ -1,11 +1,11 @@
-import type { PlatformGatewayContract } from '../../../../contracts/PlatformContract.js';
+import type { PlatformGatewayContract } from '../../../../contracts/core/PlatformContract.js';
 import type {
   ChannelLoginQrSnapshot,
   ChannelMeshActionExecution,
   ChannelMeshActionKind,
   ChannelMeshSnapshot,
   ChannelMeshSnapshotEntry,
-} from '../../../../contracts/ChannelMeshContract.js';
+} from '../../../../contracts/channel/ChannelMeshContract.js';
 import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
 import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
 import { getChannelSetupGuidanceRegistry } from '../setup-guidance/ChannelSetupGuidanceRegistry.js';

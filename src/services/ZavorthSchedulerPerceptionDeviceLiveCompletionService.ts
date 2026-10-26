@@ -3,7 +3,7 @@ import {
   type ZavorthSchedulerPerceptionDeviceCompletionEntry,
   type ZavorthSchedulerPerceptionDeviceCompletionStatus,
   type ZavorthSchedulerPerceptionDeviceLiveCompletionSnapshot,
-} from '../contracts/ZavorthSchedulerPerceptionDeviceLiveCompletionContract.js';
+} from '../contracts/scheduler/ZavorthSchedulerPerceptionDeviceLiveCompletionContract.js';
 import { ZavorthNativeCompanionDevicePackService } from './ZavorthNativeCompanionDevicePackService.js';
 
 import { ZavorthPerceptionCrossSurfaceCertificationService } from './ZavorthPerceptionCrossSurfaceCertificationService.js';

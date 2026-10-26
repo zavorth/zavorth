@@ -1,4 +1,4 @@
-import type { MessageChannel } from '../../../../contracts/PlatformContract.js';
+import type { MessageChannel } from '../../../../contracts/core/PlatformContract.js';
 import type { SurfaceTaskDispatcherLike } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { GatewayChannelRouterService } from '../../../../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
 import { GatewaySessionReadModelService } from './GatewaySessionReadModelService.js';

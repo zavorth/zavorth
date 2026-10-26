@@ -7,7 +7,7 @@
  * channel — a new channel works with zero changes to central services.
  */
 
-import type { PlatformReadiness, PlatformTransport } from '../../../../contracts/PlatformContract.js';
+import type { PlatformReadiness, PlatformTransport } from '../../../../contracts/core/PlatformContract.js';
 
 /** Default applied when a per-mode declaration does not cover the mode. */
 export const CHANNEL_SETUP_WILDCARD_MODE = '*';

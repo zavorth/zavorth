@@ -6,7 +6,7 @@ import {
   type LegacySurfaceFeatureKind,
   type LegacySurfaceId,
   type LegacySurfaceRole,
-} from '../contracts/LegacySurfaceContract.js';
+} from '../contracts/ui/LegacySurfaceContract.js';
 import {
   renderLegacySurfaceBanner,
   resolveLegacySurfaceRole,

@@ -45,7 +45,7 @@ import type {
   AdapterGenerationOutput,
   MediaGenerationError,
   MediaGenerationModality,
-} from '../contracts/MediaGenerationContract.js';
+} from '../contracts/core/MediaGenerationContract.js';
 
 
 /** Terms blocked by content safety policy. */

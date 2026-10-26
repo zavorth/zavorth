@@ -10,7 +10,7 @@ import type {
   CapabilityRepairPlan,
   CapabilityValidationResult,
   OriginalIntentEnvelope,
-} from '../contracts/CapabilityAutopilotContract.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
 import { CapabilityAutopilotDiagnosisService } from './CapabilityAutopilotDiagnosisService.js';
 
 import { CapabilityAutopilotReadinessService } from './CapabilityAutopilotReadinessService.js';

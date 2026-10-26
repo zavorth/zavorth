@@ -12,7 +12,7 @@ import type {
   ZavorthReadinessGate,
   ZavorthResourceImpact,
   ZavorthRetentionPolicy,
-} from '../../../../contracts/ZavorthMutationPlaneContract.js';
+} from '../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 
 export type CreateZavorthMutationPlanInput = {
   domain: ZavorthMutationDomain;

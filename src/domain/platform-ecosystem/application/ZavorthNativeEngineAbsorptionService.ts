@@ -18,7 +18,7 @@ import {
 } from '../contracts/native/ZavorthNativeEngineAbsorptionContract.js';
 import type {
   ZavorthExternalContractLayerStatus,
-} from '../contracts/ZavorthExternalContractLayerContract.js';
+} from '../contracts/external/ZavorthExternalContractLayerContract.js';
 
 type Runtime = {
   now?: () => Date;

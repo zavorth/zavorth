@@ -5,7 +5,7 @@ import {
   type ZavorthMnemosQueryHit,
   type ZavorthMnemosQueryRankSource,
   type ZavorthMnemosQuerySnapshot,
-} from '../contracts/ZavorthMnemosQueryContract.js';
+} from '../contracts/memory/ZavorthMnemosQueryContract.js';
 import { ZavorthMnemosFtsIndexService } from './ZavorthMnemosFtsIndexService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
@@ -36,7 +36,7 @@ type WikiPage = {
 };
 
 const RRF_K = 60;
-import { redactSecrets as sanitizeSecretText } from '../domain/domain/security/domain/services/SecretSanitizer.js';
+import { redactSecrets as sanitizeSecretText } from '../domain/security/domain/services/SecretSanitizer.js';
 
 function redact(value: string): string {
   return sanitizeSecretText(value);

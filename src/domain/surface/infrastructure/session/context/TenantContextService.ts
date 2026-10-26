@@ -3,10 +3,10 @@ import type {
   TenantBoundary,
   TenantContext,
   TenantType,
-} from '../../../../../contracts/TenantContext.js';
-import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
-import type { MessageChannel } from '../../../../../contracts/PlatformContract.js';
-import type { Task } from '../../../../../contracts/TaskContract.js';
+} from '../../../../../contracts/core/TenantContext.js';
+import type { PermissionRequest } from '../../../../../contracts/core/PermissionRequest.js';
+import type { MessageChannel } from '../../../../../contracts/core/PlatformContract.js';
+import type { Task } from '../../../../../contracts/core/TaskContract.js';
 import type { SurfaceTaskDispatchInput } from '../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import {
   asTenantContextRecord,

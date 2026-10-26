@@ -1,11 +1,11 @@
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R5_LIVE_PROBE_VERSION } from '../contracts/RemoteMeshSandboxLiveProbeContract.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R5_LIVE_PROBE_VERSION } from '../contracts/sandbox/RemoteMeshSandboxLiveProbeContract.js';
 import { RemoteMeshSandboxLiveActivationService } from './RemoteMeshSandboxLiveActivationService.js';
 import { createHash } from 'node:crypto';
 
 import type {
   RemoteExecutionReceipt,
   RemoteMeshJson,
-} from '../contracts/RemoteMeshSandboxContract.js';
+} from '../contracts/sandbox/RemoteMeshSandboxContract.js';
 import type {
   RemoteMeshLiveProbeTransportKind,
   RemoteMeshLiveProbeTransportPayload,
@@ -15,7 +15,7 @@ import type {
   RemoteMeshLiveProbeGuard,
   RemoteMeshLiveProbeGuardId,
   RemoteMeshLiveProbeGuardStatus,
-} from '../contracts/RemoteMeshSandboxLiveProbeContract.js';
+} from '../contracts/sandbox/RemoteMeshSandboxLiveProbeContract.js';
 
 import type {
   RemoteMeshLiveActivationInput,
@@ -24,7 +24,7 @@ import type {
 import type {
   RemoteMeshLiveProbeCandidate,
   RemoteMeshSandboxLiveActivationSnapshot,
-} from '../contracts/RemoteMeshSandboxLiveActivationContract.js';
+} from '../contracts/sandbox/RemoteMeshSandboxLiveActivationContract.js';
 
 export type RemoteMeshLiveProbeTransportInvocation = {
   candidate: RemoteMeshLiveProbeCandidate;

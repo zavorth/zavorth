@@ -22,7 +22,7 @@ import {
 } from '../../domain/ecosystem/capability/AbsorbRiskReportService.js';
 import { WorkspaceMigrationProfileService } from '../../domain/workspace/migration/WorkspaceMigrationProfileService.js';
 import { ProofLedgerService, defaultProofLedgerJsonlPath } from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
-import type { CapabilityFabricKind } from '../../contracts/UniversalCapabilityFabricContract.js';
+import type { CapabilityFabricKind } from '../../contracts/capability/UniversalCapabilityFabricContract.js';
 
 function hasFlag(args: string[], name: string): boolean {
   return args.includes(name);

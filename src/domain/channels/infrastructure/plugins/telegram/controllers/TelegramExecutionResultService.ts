@@ -1,5 +1,5 @@
-import { Task } from '../../../../../../contracts/TaskContract.js';
-import { ArtifactRecord } from '../../../../../../contracts/ArtifactContract.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
+import { ArtifactRecord } from '../../../../../../contracts/core/ArtifactContract.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { ArtifactPipelineService } from '../../../../../../services/ArtifactPipelineService.js';
 import { TaskResponseEnvelopeService } from '../../../../../../services/TaskResponseEnvelopeService.js';

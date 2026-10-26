@@ -3,7 +3,7 @@ import {
   type ZavorthControlSetupChecklistItem,
   type ZavorthControlSetupChecklistItemStatus,
   type ZavorthControlSetupChecklistSnapshot,
-} from '../contracts/ZavorthControlSetupChecklistContract.js';
+} from '../contracts/runtime/ZavorthControlSetupChecklistContract.js';
 import { ChannelConnectionPlaybookService } from '../domain/channels/application/setup-guidance/ChannelConnectionPlaybookService.js';
 
 import { ExecutionBackendPlaybookService } from './ExecutionBackendPlaybookService.js';

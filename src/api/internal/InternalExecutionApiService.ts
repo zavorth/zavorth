@@ -6,13 +6,13 @@ import {
   type ExecutionIntent,
   type ExecutionOutcome,
   type RunContext,
-} from '../../contracts/InternalBoundaryContract.js';
+} from '../../contracts/core/InternalBoundaryContract.js';
 import {
   buildCanonicalRunContext,
   buildExecutionLifecycleRecord,
   type ZavorthExecutionLifecycleStatus,
   type ExecutionLifecycleRecord,
-} from '../../contracts/ExecutionLifecycleContract.js';
+} from '../../contracts/runtime/ExecutionLifecycleContract.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
 type InternalExecutionApiDeps = {

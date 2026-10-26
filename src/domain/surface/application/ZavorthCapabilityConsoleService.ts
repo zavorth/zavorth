@@ -4,8 +4,8 @@ import {
   type CapabilityConsoleInput,
   type CapabilityConsoleSnapshot,
   type CapabilityConsoleView,
-} from '../contracts/CapabilityConsoleContract.js';
-import type { CapabilityPackReadinessInput } from '../contracts/CapabilityPackReadinessContract.js';
+} from '../contracts/capability/CapabilityConsoleContract.js';
+import type { CapabilityPackReadinessInput } from '../contracts/capability/CapabilityPackReadinessContract.js';
 import { ZavorthCapabilityHubService, type ZavorthCapabilityHubRuntime } from './ZavorthCapabilityHubService.js';
 import {
   ZavorthCapabilityPackCatalogService,

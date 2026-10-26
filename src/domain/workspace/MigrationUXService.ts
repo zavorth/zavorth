@@ -13,7 +13,7 @@ import {
 import type {
   UniversalWorkspaceImportSnapshot,
   UniversalWorkspaceProfileId,
-} from '../../contracts/UniversalCapabilityFabricContract.js';
+} from '../../contracts/capability/UniversalCapabilityFabricContract.js';
 
 export interface AgentDetection {
   name: string;

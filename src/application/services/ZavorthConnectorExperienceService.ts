@@ -6,8 +6,8 @@ import {
 } from '../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
 import type { ChannelInstallMode } from '../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
 import { ZavorthProductDemoService } from './ZavorthProductDemoService.js';
-import type { ZavorthProductDemoConnectorCheck } from '../contracts/ZavorthProductDemoContract.js';
-import { normalizePlatformKey, type PlatformKey } from '../contracts/PlatformContract.js';
+import type { ZavorthProductDemoConnectorCheck } from '../contracts/release/ZavorthProductDemoContract.js';
+import { normalizePlatformKey, type PlatformKey } from '../contracts/core/PlatformContract.js';
 import { logger } from '../logger.js';
 
 export type ZavorthConnectorExperienceChannelId = 'github' | 'telegram' | 'discord' | string;

@@ -10,7 +10,7 @@
 import type {
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
-} from '../../contracts/ZavorthMutationPlaneContract.js';
+} from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import {
   HIGH_RISK_ACTIONS,
   READ_ONLY_ACTIONS,

@@ -1,4 +1,4 @@
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import { EnhancedProviderFactory } from '../../../../domain/providers/infrastructure/adapters/EnhancedProviderFactory.ts';
 import {
   createSurfaceResponse,

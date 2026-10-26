@@ -1,4 +1,4 @@
-import type { LiveReadinessStatus } from '../../../../contracts/LiveReadinessContract.js';
+import type { LiveReadinessStatus } from '../../../../contracts/core/LiveReadinessContract.js';
 type ProviderLongTailChatSmokeReceipt = import('../../../../adapters/providers/ProviderLongTailLiveClients.js').ProviderLongTailChatSmokeReceipt;
 type ProviderLongTailEmbeddingSmokeReceipt = import('../../../../adapters/providers/ProviderLongTailLiveClients.js').ProviderLongTailEmbeddingSmokeReceipt;
 

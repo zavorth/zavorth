@@ -1,6 +1,6 @@
 import { logger } from '../../../logger.js';
-import { Plan } from '../../../contracts/PlanContract.js';
-import { Task } from '../../../contracts/TaskContract.js';
+import { Plan } from '../../../contracts/core/PlanContract.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
 import { config, getModelForProvider } from '../../../config/index.js';
 import { StructuredPlanner } from './StructuredPlanner.js';
 import { ProviderResolutionLadderService } from '../../../services/ProviderResolutionLadderService.js';

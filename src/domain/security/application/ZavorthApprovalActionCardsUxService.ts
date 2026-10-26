@@ -4,7 +4,7 @@ import {
   type ZavorthApprovalActionCardAction,
   type ZavorthApprovalActionCardsUxSnapshot,
   type ZavorthApprovalActionCardTone,
-} from '../contracts/ZavorthApprovalActionCardsUxContract.js';
+} from '../contracts/ui/ZavorthApprovalActionCardsUxContract.js';
 
 type LooseRecord = Record<string, unknown>;
 

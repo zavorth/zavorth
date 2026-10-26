@@ -7,7 +7,7 @@ import type {
 import { buildChildProcessEnv } from '../../domain/security/ChildProcessEnv.js';
 
 import { ToolPolicyService } from '../../domain/governance/infrastructure/policy/ToolPolicyService.js';
-import type { ZavorthToolPolicyAction } from '../../contracts/ToolPolicyContract.js';
+import type { ZavorthToolPolicyAction } from '../../contracts/core/ToolPolicyContract.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 export type ClaudeAgentSdkCredentialRoute =
   | 'api-key'

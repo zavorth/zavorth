@@ -1,4 +1,4 @@
-import { redactSecretText } from '../../../domain/domain/security/SecretRedactionService.js';
+import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
 export const RUNTIME_ADAPTER_SECRET_REF_RESOLVER_BOUNDARY_NOW = '2026-04-28T18:00:00.000Z' as const;
 export const RUNTIME_ADAPTER_SECRET_REF_RESOLVER_BOUNDARY_RUNTIME_ID = 'runtime-adapter-secret-ref-resolver-boundary' as const;
 

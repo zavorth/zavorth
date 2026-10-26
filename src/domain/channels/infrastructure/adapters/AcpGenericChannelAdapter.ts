@@ -1,11 +1,11 @@
-import type { GatewayChannelAdapter } from '../../../../gateways/GatewayChannelAdapter.js';
-import type { GatewayEventBus } from '../../../../gateways/events/GatewayEventBus.js';
+import type { GatewayChannelAdapter } from '../gateway/GatewayChannelAdapter';
+import type { GatewayEventBus } from '../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import {
   AcpGenericChannelAdapterService,
 } from '../../../../services/AcpGenericChannelAdapterService.js';
 import type {
   AcpGenericChannelAdapterReceipt,
-} from '../../../../contracts/AcpGenericChannelAdapterContract.js';
+} from '../../../../contracts/core/AcpGenericChannelAdapterContract.js';
 
 export class AcpGenericChannelAdapter implements GatewayChannelAdapter {
   public readonly id = 'acp-generic';

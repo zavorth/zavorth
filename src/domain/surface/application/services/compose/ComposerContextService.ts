@@ -1,4 +1,4 @@
-import type { WebComposerMention } from '../../../../../contracts/WebComposer.js';
+import type { WebComposerMention } from '../../../../../contracts/ui/WebComposer.js';
 
 const CONTEXT_ACTIONS = new Set([
   'attach_file_context',

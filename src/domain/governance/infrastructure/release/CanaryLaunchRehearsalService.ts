@@ -4,8 +4,8 @@ import type {
   CanaryLaunchRehearsalSnapshot,
   CanaryLaunchRehearsalStatus,
   CanaryLaunchRehearsalStep,
-} from '../../../../contracts/CanaryLaunchRehearsalContract.js';
-import { ZAVORTH_CANARY_LAUNCH_REHEARSAL_CONTRACT_VERSION } from '../../../../contracts/CanaryLaunchRehearsalContract.js';
+} from '../../../../contracts/release/CanaryLaunchRehearsalContract.js';
+import { ZAVORTH_CANARY_LAUNCH_REHEARSAL_CONTRACT_VERSION } from '../../../../contracts/release/CanaryLaunchRehearsalContract.js';
 
 import { CanaryExecutionApprovalLedgerService } from './CanaryExecutionApprovalLedgerService.js';
 

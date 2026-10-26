@@ -1,8 +1,8 @@
-import type { PermissionRequest } from '../../../contracts/PermissionRequest.js';
-import type { MessageChannel, TaskSource } from '../../../contracts/PlatformContract.js';
-import type { WebComposerMention } from '../../../contracts/WebComposer.js';
-import type { MessageTransportKind } from '../../../contracts/IMessageBroker.js';
-import type { TenantContext } from '../../../contracts/TenantContext.js';
+import type { PermissionRequest } from '../../../contracts/core/PermissionRequest.js';
+import type { MessageChannel, TaskSource } from '../../../contracts/core/PlatformContract.js';
+import type { WebComposerMention } from '../../../contracts/ui/WebComposer.js';
+import type { MessageTransportKind } from '../../../contracts/core/IMessageBroker.js';
+import type { TenantContext } from '../../../contracts/core/TenantContext.js';
 import type { LegacyUnifiedGatewayAdapter } from '../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { EchoOutputStageService } from '../../../services/EchoOutputStageService.js';
 import type { ParsedCommand } from '../../channels/application/commands/ChannelCommandParser';

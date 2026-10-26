@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import type { TaskPlaneItem, TaskPlaneSnapshot } from '../contracts/TaskPlaneContract.js';
+import type { TaskPlaneItem, TaskPlaneSnapshot } from '../contracts/core/TaskPlaneContract.js';
 import { TaskPlaneService } from '../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
 import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';

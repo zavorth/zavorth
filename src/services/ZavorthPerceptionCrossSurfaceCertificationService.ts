@@ -7,11 +7,11 @@ import {
   type ZavorthPerceptionCrossSurfaceName,
   type ZavorthPerceptionCrossSurfaceStatus,
   type ZavorthPerceptionSurfaceProjection,
-} from '../contracts/ZavorthPerceptionCrossSurfaceCertificationContract.js';
-import type { ZavorthAndroidAdbSnapshot } from '../contracts/ZavorthAndroidAdbBridgeContract.js';
-import type { ZavorthBrowserVisionBridgeSnapshot } from '../contracts/ZavorthBrowserVisionBridgeContract.js';
-import type { ZavorthComputerControlSnapshot } from '../contracts/ZavorthComputerControlPlaneContract.js';
-import type { ZavorthVisionControlPlaneSnapshot } from '../contracts/ZavorthVisionControlPlaneContract.js';
+} from '../contracts/core/ZavorthPerceptionCrossSurfaceCertificationContract.js';
+import type { ZavorthAndroidAdbSnapshot } from '../contracts/external/ZavorthAndroidAdbBridgeContract.js';
+import type { ZavorthBrowserVisionBridgeSnapshot } from '../contracts/external/ZavorthBrowserVisionBridgeContract.js';
+import type { ZavorthComputerControlSnapshot } from '../contracts/external/ZavorthComputerControlPlaneContract.js';
+import type { ZavorthVisionControlPlaneSnapshot } from '../contracts/external/ZavorthVisionControlPlaneContract.js';
 import type { SurfaceResponse } from '../domain/surface/application/surface-response/index.js';
 import { ZavorthAdbCommandResult, type ZavorthAdbRunner } from './ZavorthAndroidAdbBridgeService.js';
 import { ZavorthAndroidAdbBridgeService } from './ZavorthAndroidAdbBridgeService.js';

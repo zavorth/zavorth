@@ -8,7 +8,7 @@
  * injected adapters). Providers never connect during preview.
  */
 
-import type { ZavorthMutationPlan } from '../../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan } from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { HomeAssistantBridge } from '../../domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge.js';
 import { MQTTPublisher } from '../../domain/ecosystem/tool-runtime/tools/iot/MQTTPublisher.js';
 import {

@@ -1,4 +1,4 @@
-import { canActorWriteLearning, type LearningWriteAuthInput } from '../contracts/domain/security/LearningWriteAuthContract.js';
+import { canActorWriteLearning, type LearningWriteAuthInput } from '../contracts/security/LearningWriteAuthContract.js';
 
 export { canActorWriteLearning };
 export type { LearningWriteAuthInput };

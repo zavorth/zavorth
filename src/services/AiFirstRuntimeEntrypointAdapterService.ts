@@ -4,13 +4,13 @@ import {
   type AiFirstRuntimeEntrypointCanarySummary,
   type AiFirstRuntimeEntrypointEffectiveDecision,
   type AiFirstRuntimeEntrypointStatus,
-} from '../contracts/AiFirstRuntimeEntrypointAdapterContract.js';
+} from '../contracts/core/AiFirstRuntimeEntrypointAdapterContract.js';
 import type {
   AiFirstLimitedCanaryRouteDecision,
   AiFirstLimitedCanaryRouteProbe,
   AiFirstLimitedCanarySwitchboardSnapshot,
-} from '../contracts/AiFirstLimitedCanarySwitchboardContract.js';
-import type { ZavorthResponseDecision } from '../contracts/ZavorthResponseDecisionContract.js';
+} from '../contracts/core/AiFirstLimitedCanarySwitchboardContract.js';
+import type { ZavorthResponseDecision } from '../contracts/runtime/ZavorthResponseDecisionContract.js';
 import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
 
 type AiFirstRuntimeEntrypointAdapterRuntime = {

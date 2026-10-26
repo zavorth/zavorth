@@ -16,7 +16,7 @@ import type { AdapterFabricRegistry } from '../../domain/providers/infrastructur
 import type {
   IMediaGenerationAdapter,
   MediaGenerationModality,
-} from '../../contracts/MediaGenerationContract.js';
+} from '../../contracts/core/MediaGenerationContract.js';
 import type { ISpeechSynthesisAdapter } from '../speech/tts/SpeechSynthesisContract.js';
 import type { ISpeechTranscriptionAdapter } from '../speech/stt/SpeechTranscriptionContract.js';
 import { AsyncMediaJobGenerationLiveAdapter } from '../media/MediaGenerationLiveAdapters.js';

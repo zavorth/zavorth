@@ -6,7 +6,7 @@ import type {
   ZavorthErrorCategory,
   ZavorthErrorStrategy,
   ZavorthErrorHandlingRule,
-} from '../contracts/ErrorHandlingContract.js';
+} from '../contracts/core/ErrorHandlingContract.js';
 
 import { logger } from '../logger.js';
 

@@ -1,4 +1,4 @@
-import { MESSAGE_CHANNELS, PlatformCapability, PlatformKey, PLATFORM_KEYS } from '../contracts/PlatformContract.js';
+import { MESSAGE_CHANNELS, PlatformCapability, PlatformKey, PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
 import { describePlatformCapability } from './platform-capability/PlatformCapabilityDescriptors.js';
 import {
   envBoolean,

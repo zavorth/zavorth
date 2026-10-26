@@ -1,14 +1,14 @@
 import type {
   ModelCapabilityKind,
   ModelModality,
-} from '../../../../contracts/ModelPickerContract.js';
+} from '../../../../contracts/provider/ModelPickerContract.js';
 import type {
   ProviderMeshReadinessAdapterStrategy,
   ProviderMeshReadinessProviderEntry,
   ProviderMeshReadinessSnapshot,
   ProviderMeshReadinessStatus,
-} from '../../../../contracts/ProviderMeshReadinessContract.js';
-import { ZAVORTH_PROVIDER_MESH_READINESS_CONTRACT_VERSION } from '../../../../contracts/ProviderMeshReadinessContract.js';
+} from '../../../../contracts/provider/ProviderMeshReadinessContract.js';
+import { ZAVORTH_PROVIDER_MESH_READINESS_CONTRACT_VERSION } from '../../../../contracts/provider/ProviderMeshReadinessContract.js';
 import { ProviderIntegrationRegistry } from '../../catalog/ProviderIntegrationRegistry.js';
 import {
   readProviderControlPlaneOps,

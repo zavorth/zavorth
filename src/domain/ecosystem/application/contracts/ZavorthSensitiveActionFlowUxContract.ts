@@ -1,8 +1,8 @@
 import type {
   ZavorthSensitiveActionFlowSnapshot,
   ZavorthSensitiveActionFlowStatus,
-} from '../../../../contracts/ZavorthSensitiveActionFlowContract.js';
-import type { ZavorthMissionRiskLevel } from '../../../../contracts/ZavorthMissionContract.js';
+} from '../../../../contracts/core/ZavorthSensitiveActionFlowContract.js';
+import type { ZavorthMissionRiskLevel } from '../../../../contracts/runtime/ZavorthMissionContract.js';
 
 export const ZAVORTH_SENSITIVE_ACTION_FLOW_UX_CONTRACT_VERSION = '2026-05-13.gate-15';
 

@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import type { ZavorthMutationRiskLevel } from '../../contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationRiskLevel } from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type {
   AutonomousMissionCheckpointStatus,
   AutonomousMissionEvidence,
@@ -7,7 +7,7 @@ import type {
   AutonomousMissionStatus,
   ZavorthAutonomyBudget,
   ZavorthAutonomyLevel,
-} from '../../contracts/AutonomousEngineeringPartnerContract.js';
+} from '../../contracts/runtime/AutonomousEngineeringPartnerContract.js';
 
 export const AUTONOMY_LEVELS: ZavorthAutonomyLevel[] = [
   'assist',

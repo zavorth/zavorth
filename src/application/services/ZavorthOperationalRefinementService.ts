@@ -10,7 +10,7 @@ import {
   type ZavorthOperationalRefinementReceipt,
   type ZavorthOperationalRefinementSnapshot,
   type ZavorthOperationalRefinementStatus,
-} from '../contracts/ZavorthOperationalRefinementContract.js';
+} from '../contracts/release/ZavorthOperationalRefinementContract.js';
 
 import { ZavorthMnemosUnifiedMemoryService } from './ZavorthMnemosUnifiedMemoryService.js';
 import { ZavorthSatelliteApprovalDailyService } from './ZavorthSatelliteApprovalDailyService.js';

@@ -6,9 +6,9 @@ import {
   type CapabilityNaturalOperatorDecision,
   type CapabilityNaturalOperatorInput,
   type CapabilityNaturalOperatorResult,
-} from '../contracts/CapabilityNaturalOperatorContract.js';
-import type { CapabilityHubItem } from '../contracts/CapabilityHubContract.js';
-import type { CapabilityConsoleView } from '../contracts/CapabilityConsoleContract.js';
+} from '../contracts/capability/CapabilityNaturalOperatorContract.js';
+import type { CapabilityHubItem } from '../contracts/capability/CapabilityHubContract.js';
+import type { CapabilityConsoleView } from '../contracts/capability/CapabilityConsoleContract.js';
 import { ZavorthNaturalSetupAssistantService } from './ZavorthNaturalSetupAssistantService.js';
 import { redactSecrets } from './secret-redaction.js';
 import {

@@ -6,7 +6,7 @@ import type {
   DesktopDockerDesktopSample,
   DesktopResourceCollection,
   DesktopResourceProcessSample,
-} from '../contracts/DesktopResourceContract.js';
+} from '../contracts/external/DesktopResourceContract.js';
 
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';

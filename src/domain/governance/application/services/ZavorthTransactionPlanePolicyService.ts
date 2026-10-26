@@ -5,7 +5,7 @@ import {
   type ZavorthTransactionPlaneSafetyDecision,
   type ZavorthTransactionPlaneSafetyInput,
   type ZavorthTransactionRiskLevel,
-} from '../../../../contracts/ZavorthTransactionPlaneContract.js';
+} from '../../../../contracts/transaction/ZavorthTransactionPlaneContract.js';
 
 export type ZavorthTransactionPlanePolicySnapshot = {
   generatedAt: string;

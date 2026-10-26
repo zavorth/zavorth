@@ -1,11 +1,11 @@
-import { Task } from '@zavorth/contracts/TaskContract.js';
+import { Task } from '@zavorth/contracts/core/TaskContract.js';
 import {
   PermissionAccessLevel,
   PermissionCommandMatchType,
   PermissionRequest,
   PermissionScope,
   PermissionStatus,
-} from '@zavorth/contracts/PermissionRequest.js';
+} from '@zavorth/contracts/core/PermissionRequest.js';
 
 export type PermissionDescriptorNormalization = {
   normalizePermissionAccessLevel(value: unknown): PermissionAccessLevel;

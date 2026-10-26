@@ -6,10 +6,10 @@ import type {
   ReleaseCertificationSnapshot,
   ReleaseCertificationStatus,
   ReleaseCertificationWaiver,
-} from '../../../../contracts/ReleaseCertificationContract.js';
-import { ZAVORTH_RELEASE_CERTIFICATION_CONTRACT_VERSION } from '../../../../contracts/ReleaseCertificationContract.js';
+} from '../../../../contracts/release/ReleaseCertificationContract.js';
+import { ZAVORTH_RELEASE_CERTIFICATION_CONTRACT_VERSION } from '../../../../contracts/release/ReleaseCertificationContract.js';
 
-import type { OperationalReadinessSnapshot } from '../../../../contracts/OperationalReadinessToolingContract.js';
+import type { OperationalReadinessSnapshot } from '../../../../contracts/core/OperationalReadinessToolingContract.js';
 import { OperationalReadinessToolingService } from '../health/OperationalReadinessToolingService.js';
 
 type ReleaseCertificationRuntime = {

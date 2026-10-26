@@ -1,4 +1,4 @@
-import { SkillCatalogService } from '../skills/SkillCatalogService.js';
+import { SkillCatalogService } from '../../ecosystem/skills/SkillCatalogService.js';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';

@@ -4,7 +4,7 @@ import { ZavorthCapabilityUsageSignalsService } from '../../../services/ZavorthC
 import type {
   ZavorthCapabilityUsageEventKind,
   ZavorthCapabilityUsageSurface,
-} from '../../../contracts/ZavorthCapabilityUsageSignalsContract.js';
+} from '../../../contracts/capability/ZavorthCapabilityUsageSignalsContract.js';
 import {
   firstArg,
   readFlag,

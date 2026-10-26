@@ -15,7 +15,7 @@ import {
   type ZavorthLlmBrainStreamEvent,
   type ZavorthLlmBrainStreamKind,
   type ZavorthLlmBrainStreamPhase,
-} from '../../../../contracts/ZavorthLlmBrainContract.js';
+} from '../../../../contracts/runtime/ZavorthLlmBrainContract.js';
 
 type Runtime = {
   now?: () => Date;

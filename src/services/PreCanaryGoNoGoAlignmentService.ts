@@ -4,8 +4,8 @@ import type {
   PreCanaryGoNoGoAlignmentReceipt,
   PreCanaryGoNoGoAlignmentSnapshot,
   PreCanaryGoNoGoAlignmentStatus,
-} from '../contracts/PreCanaryGoNoGoAlignmentContract.js';
-import { ZAVORTH_PRE_CANARY_GO_NO_GO_ALIGNMENT_CONTRACT_VERSION } from '../contracts/PreCanaryGoNoGoAlignmentContract.js';
+} from '../contracts/release/PreCanaryGoNoGoAlignmentContract.js';
+import { ZAVORTH_PRE_CANARY_GO_NO_GO_ALIGNMENT_CONTRACT_VERSION } from '../contracts/release/PreCanaryGoNoGoAlignmentContract.js';
 
 import { ReleaseCandidateDistributionRehearsalService } from '../../src/domain/governance/infrastructure/release/ReleaseCandidateDistributionRehearsalService.js';
 

@@ -40,7 +40,8 @@ export type SurfaceAffordanceId =
   | 'first_class_task_source'
   | 'safe_markdown'
   | 'qr_login'
-  | 'thread_binding';
+  | 'thread_binding'
+  | 'animated_entrance';
 
 export const SURFACE_AFFORDANCE_IDS: readonly SurfaceAffordanceId[] = [
   'text',
@@ -73,6 +74,7 @@ export const SURFACE_AFFORDANCE_IDS: readonly SurfaceAffordanceId[] = [
   'safe_markdown',
   'qr_login',
   'thread_binding',
+  'animated_entrance',
 ] as const;
 
 export type SurfaceAffordanceLimit = {

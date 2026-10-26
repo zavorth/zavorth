@@ -1,10 +1,10 @@
 import { config } from '../../../../config/index.js';
-import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
+import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
-import type { Task } from '../../../../contracts/TaskContract.js';
-import type { PermissionService } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
-import { formatPostApprovalEffectReply } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import type { Task } from '../../../../contracts/core/TaskContract.js';
+import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
+import { formatPostApprovalEffectReply } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type { SelfModificationPreviewResult } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import {

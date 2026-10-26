@@ -1,4 +1,4 @@
-import { ExecutionRequest, ExecutionResult } from '../../../../../contracts/ExecutionContract.js';
+import { ExecutionRequest, ExecutionResult } from '../../../../../contracts/runtime/ExecutionContract.js';
 import { ArtifactInput } from '../../../../../contracts/core/ArtifactContract.js';
 import {
   StitchAuthConfig,

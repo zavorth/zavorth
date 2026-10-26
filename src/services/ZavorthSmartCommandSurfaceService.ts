@@ -1,15 +1,15 @@
-import { SkillCatalogService } from '../skills/SkillCatalogService.js';
+import { SkillCatalogService } from '../domain/ecosystem/skills/SkillCatalogService.js';
 import {
   ZAVORTH_SMART_COMMAND_SURFACE_CONTRACT_VERSION,
   type ZavorthSmartCommandId,
   type ZavorthSmartCommandResolution,
   type ZavorthSmartCommandSnapshot,
   type ZavorthSmartCommandStatus,
-} from '../contracts/ZavorthSmartCommandSurfaceContract.js';
+} from '../contracts/runtime/ZavorthSmartCommandSurfaceContract.js';
 
 import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
 import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
-import type { ZavorthProviderModelCatalogSnapshot } from '../contracts/ZavorthProviderModelCatalogContract.js';
+import type { ZavorthProviderModelCatalogSnapshot } from '../contracts/provider/ZavorthProviderModelCatalogContract.js';
 import { logger } from '../logger.js';
 
 export type ZavorthSmartCommandSurfaceInput = {

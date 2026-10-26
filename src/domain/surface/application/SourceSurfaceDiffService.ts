@@ -4,7 +4,7 @@ import type {
   SourceSurfaceDiffSnapshot,
   SourceSurfaceLedgerEntry,
   SourceSurfacePriority,
-} from '../contracts/SourceSurfaceLedgerContract.js';
+} from '../contracts/core/SourceSurfaceLedgerContract.js';
 
 export class SourceSurfaceDiffService {
   public diff(

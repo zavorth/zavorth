@@ -4,8 +4,8 @@ import type {
   ProviderCredentialKind,
   ProviderRouteKind,
 } from './ModelPickerContract.js';
-import type { CapabilitySourceMapping } from '../../../../contracts/CapabilityNormalizationContract.js';
-import type { ZavorthPluginManifest } from '../../../../contracts/PluginManifestContract.js';
+import type { CapabilitySourceMapping } from '../../../../contracts/capability/CapabilityNormalizationContract.js';
+import type { ZavorthPluginManifest } from '../../../../contracts/core/PluginManifestContract.js';
 type ProviderCompatibilityClassification = import('../../../../domain/providers/catalog/ProviderCompatibilityClassifier.js').ProviderCompatibilityClassification;
 type ProviderRuntimeAdapterKind = import('../../../../domain/providers/catalog/ProviderCompatibilityClassifier.js').ProviderRuntimeAdapterKind;
 type ProviderIntegrationManifest = import('../../../../domain/providers/catalog/ProviderIntegrationManifest.js').ProviderIntegrationManifest;

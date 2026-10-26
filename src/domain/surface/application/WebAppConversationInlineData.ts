@@ -1,4 +1,4 @@
-import type { WebComposerAttachment } from '../contracts/WebComposer.js';
+import type { WebComposerAttachment } from '../contracts/ui/WebComposer.js';
 
 type InlineMedia = {
   kind: 'image' | 'audio' | 'video';

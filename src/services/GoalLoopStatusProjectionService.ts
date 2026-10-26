@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import type { TaskPlaneItem } from '../contracts/TaskPlaneContract.js';
+import type { TaskPlaneItem } from '../contracts/core/TaskPlaneContract.js';
 import type { GoalPlaneItem } from '../../src/domain/execution/application/services/GoalPlaneService.js';
 import { GoalPlaneService } from '../../src/domain/execution/application/services/GoalPlaneService.js';
 import { TaskPlaneService } from '../../src/domain/execution/application/services/TaskPlaneService.js';

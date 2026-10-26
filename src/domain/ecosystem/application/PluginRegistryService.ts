@@ -7,11 +7,11 @@ import type {
   ZavorthPluginSandboxDecision,
   ZavorthPluginStateEntry,
   ZavorthPluginTrustLevel,
-} from '../contracts/PluginManifestContract.js';
+} from '../contracts/core/PluginManifestContract.js';
 import {
   ZAVORTH_PLUGIN_OS_API_VERSION,
   ZAVORTH_PLUGIN_OS_CONTRACT_VERSION,
-} from '../contracts/PluginManifestContract.js';
+} from '../contracts/core/PluginManifestContract.js';
 import { PluginSandboxPolicyService } from './PluginSandboxPolicyService.js';
 
 

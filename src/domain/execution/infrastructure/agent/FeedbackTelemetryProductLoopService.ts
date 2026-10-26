@@ -1,4 +1,4 @@
-import type { FeedbackTelemetryContractSnapshot } from '../../../../contracts/FeedbackTelemetryContract.js';
+import type { FeedbackTelemetryContractSnapshot } from '../../../../contracts/ui/FeedbackTelemetryContract.js';
 import type { PublicSiteDocsDemoSyncSnapshot } from './PublicSiteDocsDemoSyncService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 export const FEEDBACK_TELEMETRY_PRODUCT_LOOP_CONTRACT_VERSION = '2026-05-04.feedback-telemetry' as const;

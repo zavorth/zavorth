@@ -16,7 +16,7 @@ import {
   type ZavorthLearnSkillSourceKind,
   type ZavorthLearnSkillStatus,
 } from '../contracts/native/ZavorthLearnSkillContract.js';
-import { UNIVERSAL_CAPABILITY_FABRIC_CONTRACT_VERSION } from '../contracts/UniversalCapabilityFabricContract.js';
+import { UNIVERSAL_CAPABILITY_FABRIC_CONTRACT_VERSION } from '../contracts/capability/UniversalCapabilityFabricContract.js';
 import {
   UniversalCapabilityFabricService,
   type UniversalCapabilityFabricInput,

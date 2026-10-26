@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
+import { motionTokenSchema, MOTION_TOKEN_POLICY } from '../../../contracts/surface/MotionContract.js';
+import { applyMotionAttribute } from '../../surface/infrastructure/templates/DeclarativeTemplateFactory.js';
 import {
   ChatWidgetStreamingService,
   type WidgetStreamPayload,
@@ -79,6 +81,7 @@ export const showWidgetSchema = z
       .default('inline'),
     pin: z.boolean().optional().default(false),
     report: z.record(z.string(), z.unknown()).optional(),
+    motion: motionTokenSchema.optional(),
     capabilities: z
       .object({
         netOrigins: z.array(z.string()).optional(),
@@ -160,6 +163,20 @@ export class ShowWidgetTool extends BaseTool {
       report: {
         type: 'object',
         description: 'Structured JSON data report (metrics, tables, cards, key-value summaries) for native rendering fallback.',
+      },
+      motion: {
+        type: 'string',
+        enum: [
+          'none',
+          'reveal',
+          'reveal-stagger',
+          'grow',
+          'fade-up',
+          'slide-in',
+          'pulse',
+        ],
+        description:
+          'Entrance motion for the widget, from the universal vocabulary. Omit or use "none" for a static surface. Renderers on channels that cannot animate, or users who prefer reduced motion, ignore it.',
       },
       capabilities: {
         type: 'object',
@@ -344,7 +361,15 @@ export class ShowWidgetTool extends BaseTool {
       pin,
       report,
       capabilities,
+      motion,
     } = parseResult.data;
+
+    // Motion is announced as intent plus policy. Whether the surface actually
+    // animates is decided centrally, at the channel boundary that knows the
+    // surface: renderers and the degradation bridge honor or ignore it.
+    const requestedMotion = motion ?? 'none';
+    const motionPolicy = MOTION_TOKEN_POLICY[requestedMotion];
+    const shouldMarkMotion = requestedMotion !== 'none';
 
     const widgetId = parseResult.data.widget_id || parseResult.data.widgetId || `widget_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     let finalHtml = '';
@@ -395,6 +420,9 @@ export class ShowWidgetTool extends BaseTool {
         finalJsFunctions = expanded.jsFunctions;
         finalJsExpressions = Array.from(expanded.jsExpressions).join('\n');
         finalInitialHeight = expanded.initialHeight;
+        if (shouldMarkMotion) {
+          finalHtml = applyMotionAttribute(finalHtml, requestedMotion);
+        }
         if (expanded.externalScripts && expanded.externalScripts.length > 0) {
           finalExternalScripts.push(...expanded.externalScripts);
         }
@@ -458,11 +486,20 @@ export class ShowWidgetTool extends BaseTool {
       finalCss = decomposed.css;
       finalJsFunctions = decomposed.jsFunctions;
       finalJsExpressions = decomposed.jsExpressions;
+      if (shouldMarkMotion) {
+        finalHtml = applyMotionAttribute(finalHtml, requestedMotion);
+      }
     }
 
     // 2. Stream if streamingService & eventBus are configured
     const streamPayload: WidgetStreamPayload = {
       widgetId,
+      motion: {
+        token: requestedMotion,
+        durationMs: motionPolicy.durationMs,
+        easing: motionPolicy.easing,
+        staggerMs: motionPolicy.staggerMs,
+      },
       initialHeight: finalInitialHeight,
       placeholderMessages: ['Initializing widget environment...', 'Loading visual components...'],
       css: finalCss,
@@ -513,6 +550,7 @@ export class ShowWidgetTool extends BaseTool {
       size,
       pin,
       hasReport: Boolean(report),
+      motion: requestedMotion,
       capabilities: capabilities ?? { netOrigins: [], tools: [] },
       rendered: true,
       timestamp: new Date().toISOString(),

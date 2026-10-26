@@ -2,11 +2,11 @@ import { CapabilityPolicyService } from './CapabilityPolicyService.js';
 
 import crypto from 'crypto';
 import { LocalExecutor } from '../domain/execution/infrastructure/executors/LocalExecutor.js';
-import type { ExecutionRequest, ExecutionResult } from '../contracts/ExecutionContract.js';
+import type { ExecutionRequest, ExecutionResult } from '../contracts/runtime/ExecutionContract.js';
 import type {
   SystemOverlordAdapterResult,
   SystemOverlordRuntimeAdapter,
-} from '../contracts/SystemOverlordAdapterContract.js';
+} from '../contracts/core/SystemOverlordAdapterContract.js';
 import type {
   SystemOverlordActionRecord,
   SystemOverlordActionMutationRequest,
@@ -15,7 +15,7 @@ import type {
   SystemOverlordApprovalDecision,
   SystemOverlordKillSwitchState,
   SystemOverlordKillSwitchToggleRequest,
-} from '../contracts/SystemOverlordContract.js';
+} from '../contracts/core/SystemOverlordContract.js';
 
 import { HostActionLedgerService } from './HostActionLedgerService.js';
 import { SupervisedRuntimeAdapterRegistryService } from './SupervisedRuntimeAdapterRegistryService.js';

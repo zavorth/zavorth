@@ -1,6 +1,6 @@
 import type {
   CodexRuntimeModelEntry,
-} from '../../contracts/CodexRuntimeContract.js';
+} from '../../contracts/runtime/CodexRuntimeContract.js';
 import { CodexAppServerRpcAdapter } from './CodexAppServerRpcAdapter.js';
 type CodexModelCatalogAdapterRuntime = {
   rpcAdapter?: Pick<CodexAppServerRpcAdapter, 'hasRequester' | 'listModels'>;

@@ -11,7 +11,7 @@ import type {
 ZavorthSelfHealingAction,
   ZavorthSelfHealingIssueKind,
   ZavorthSelfHealingProjection,
-} from '../contracts/ZavorthSelfHealingUxContract.js';
+} from '../contracts/ui/ZavorthSelfHealingUxContract.js';
 
 export const ZAVORTH_SELF_HEALING_RECEIPT_CONTRACT_VERSION = 'ZavorthSelfHealingReceipt/v1' as const;
 

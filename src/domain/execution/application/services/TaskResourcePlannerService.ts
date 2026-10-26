@@ -2,13 +2,13 @@ import type { CapabilityImpactEstimatorService } from '../services/CapabilityImp
 import type { CompanionImpactEstimatorService } from '../services/CompanionImpactEstimatorService.js';
 import type { CapabilityLifecycleService, DesktopResourcePlaneService } from '../contracts/ExecutionRuntimePort.js';
 import { createCapabilityImpactEstimator, createCompanionImpactEstimator } from '../contracts/ExecutionRuntimePort.js';
-import type { CompanionActionId, CompanionId } from '../../../../contracts/CompanionControlContract.js';
+import type { CompanionActionId, CompanionId } from '../../../../contracts/external/CompanionControlContract.js';
 import type {
   ZavorthExecutionBudget,
   CapabilityImpactEstimate,
   CompanionImpactEstimate,
   TaskResourceImpact,
-} from '../../../../contracts/TaskResourcePlannerContract.js';
+} from '../../../../contracts/core/TaskResourcePlannerContract.js';
 
 import { logger } from '../../../../logger.js';
 

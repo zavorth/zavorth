@@ -1,4 +1,4 @@
-import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
 import type { ZavorthPackagePublisher } from '../../../../platform/publish/ZavorthPackagePublisher.js';
 import type { ZavorthPlatformActionService } from '../../../../services/ZavorthPlatformActionService.js';
@@ -25,11 +25,11 @@ import {
   type ZavorthVisionControlPlaneCommandInput,
 } from '../../../../services/ZavorthVisionControlPlaneService.js';
 
-import type { ZavorthBrowserVisionInput } from '../../../../contracts/ZavorthBrowserVisionBridgeContract.js';
+import type { ZavorthBrowserVisionInput } from '../../../../contracts/external/ZavorthBrowserVisionBridgeContract.js';
 import { ZavorthComputerControlPlaneService } from '../../../../services/ZavorthComputerControlPlaneService.js';
-import type { ZavorthComputerControlInput } from '../../../../contracts/ZavorthComputerControlPlaneContract.js';
+import type { ZavorthComputerControlInput } from '../../../../contracts/external/ZavorthComputerControlPlaneContract.js';
 import { ZavorthAndroidAdbBridgeService } from '../../../../services/ZavorthAndroidAdbBridgeService.js';
-import type { ZavorthAndroidAdbInput } from '../../../../contracts/ZavorthAndroidAdbBridgeContract.js';
+import type { ZavorthAndroidAdbInput } from '../../../../contracts/external/ZavorthAndroidAdbBridgeContract.js';
 import { ZavorthPerceptionInvocationRouter } from '../../../../services/ZavorthPerceptionInvocationRouter.js';
 import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
 

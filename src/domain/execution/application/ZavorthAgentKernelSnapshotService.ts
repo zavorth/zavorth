@@ -9,8 +9,8 @@ import {
   type ZavorthAgentKernelStatus,
   type ZavorthCapabilityPassport,
   type ZavorthIntentDecision,
-} from '../contracts/ZavorthAgentKernelSnapshotContract.js';
-import type { ProfileRuntimeBundle } from '../contracts/ProfileManifestContract.js';
+} from '../contracts/runtime/ZavorthAgentKernelSnapshotContract.js';
+import type { ProfileRuntimeBundle } from '../contracts/core/ProfileManifestContract.js';
 import type { ZavorthProviderActivationSnapshot } from './ZavorthProviderActivationService.js';
 import { ProfileManifestService } from './ProfileManifestService.js';
 import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';

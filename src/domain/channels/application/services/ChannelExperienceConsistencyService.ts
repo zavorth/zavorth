@@ -1,4 +1,4 @@
-import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../../../../contracts/ChannelMeshContract.js';
+import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../../../../contracts/channel/ChannelMeshContract.js';
 import { isSharedSurfaceChannelCallbackAction } from '../../../surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
 
 import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';

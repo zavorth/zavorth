@@ -1,5 +1,5 @@
 import { Database } from './Database.js';
-import { Task } from '../../../contracts/TaskContract.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
 import { StateMachine } from '../../../domain/execution/orchestrator/StateMachine.js';
 
 export function mergeTaskForPersistence(existing: Task | undefined, incoming: Task): Task {

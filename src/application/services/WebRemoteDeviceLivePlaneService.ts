@@ -1,4 +1,4 @@
-import type { LiveReadinessStatus } from '../contracts/LiveReadinessContract.js';
+import type { LiveReadinessStatus } from '../contracts/core/LiveReadinessContract.js';
 import type {
   SatelliteDeviceLiveAdapterFamily,
   SatelliteDeviceLiveCapability,

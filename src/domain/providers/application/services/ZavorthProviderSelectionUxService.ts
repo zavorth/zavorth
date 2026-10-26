@@ -4,11 +4,11 @@ import {
   type ZavorthProviderSelectionDecision,
   type ZavorthProviderSelectionIntent,
   type ZavorthProviderSelectionUxSnapshot,
-} from '../../../../contracts/ZavorthProviderSelectionUxContract.js';
+} from '../../../../contracts/provider/ZavorthProviderSelectionUxContract.js';
 import type {
   ZavorthProviderReadinessEntry,
   ZavorthProviderReadinessMatrixSnapshot,
-} from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
+} from '../../../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import {
   ZavorthProviderReadinessMatrixService,
   type ZavorthProviderReadinessMatrixInput,

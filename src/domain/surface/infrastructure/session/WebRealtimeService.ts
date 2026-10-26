@@ -1,8 +1,8 @@
 import { GatewaySessionReadModelService } from './GatewaySessionReadModelService.js';
 import { randomUUID } from 'crypto';
-import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
-import type { Task } from '../../../../contracts/TaskContract.js';
-import type { WebComposerMention } from '../../../../contracts/WebComposer.js';
+import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
+import type { Task } from '../../../../contracts/core/TaskContract.js';
+import type { WebComposerMention } from '../../../../contracts/ui/WebComposer.js';
 import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
 import { PermissionService } from '../../../domain/security/application/services/PermissionService.js';
 import type { SessionContinuitySnapshot } from '../../application/domain/sessions/session/SessionContinuityService.js';

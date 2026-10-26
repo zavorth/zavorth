@@ -15,14 +15,14 @@ import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
 import { SwarmExecutor } from '../../../execution/SwarmExecutor.js';
 import { getRuntimeCompositionRoot } from '../../../runtime/agent/RuntimeCompositionRoot.js';
-import type { Plan, PlanStep } from '../../../contracts/PlanContract.js';
-import type { Task } from '../../../contracts/TaskContract.js';
+import type { Plan, PlanStep } from '../../../contracts/core/PlanContract.js';
+import type { Task } from '../../../contracts/core/TaskContract.js';
 import { isLearningWriteAllowed } from '../../../services/ZavorthLearningWriteAuth.js';
 import { ProceduralSkillSynthesizer } from '../../../skills/ProceduralSkillSynthesizer.js';
 import type { TrajectoryTurn } from '../../../skills/ZavorthSkillLearningEngine.js';
 import type { ToolRuntimeService } from '../../../domain/ecosystem/tools/tools/ToolRuntimeService.js';
 import { asErrorLike } from '../../../utils/errorLike';
-import type { BridgeRequestEnvelope } from '../../../contracts/BridgeProtocolSchema.js';
+import type { BridgeRequestEnvelope } from '../../../contracts/core/BridgeProtocolSchema.js';
 
 type BroadcastClient = {
   broadcast(message: string, roles?: string[]): Promise<void>;

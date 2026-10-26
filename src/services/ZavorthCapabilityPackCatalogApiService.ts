@@ -2,8 +2,8 @@ import type {
   CapabilityPackCatalogQuery,
   CapabilityPackCatalogSnapshot,
   CapabilityPackDefinition,
-} from '../contracts/CapabilityPackCatalogContract.js';
-import type { CapabilityImportManifest } from '../contracts/CapabilityImportContract.js';
+} from '../contracts/capability/CapabilityPackCatalogContract.js';
+import type { CapabilityImportManifest } from '../contracts/capability/CapabilityImportContract.js';
 import {
   ZavorthCapabilityPackCatalogService,
   type ZavorthCapabilityPackCatalogRuntime,

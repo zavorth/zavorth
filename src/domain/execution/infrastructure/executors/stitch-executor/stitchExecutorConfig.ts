@@ -1,4 +1,4 @@
-import { ExecutionRequest } from '../../../../../contracts/ExecutionContract.js';
+import { ExecutionRequest } from '../../../../../contracts/runtime/ExecutionContract.js';
 import { StitchAuthConfig, StitchDeviceType, StitchModelId } from './stitchExecutorTypes.js';
 
 type StitchConfigShape = {

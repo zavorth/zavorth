@@ -1,8 +1,8 @@
 import { execFileSync } from 'child_process';
 import { v4 as uuidv4 } from 'uuid';
-import { ExecutionRequest, ExecutionResult } from '../../../../contracts/ExecutionContract.js';
-import { IExecutor } from '../../../../contracts/IExecutor.js';
-import { Task } from '../../../../contracts/TaskContract.js';
+import { ExecutionRequest, ExecutionResult } from '../../../../contracts/runtime/ExecutionContract.js';
+import { IExecutor } from '../../../../contracts/core/IExecutor.js';
+import { Task } from '../../../../contracts/core/TaskContract.js';
 import {
   spawnNativeCommand,
   spawnShellCommand,

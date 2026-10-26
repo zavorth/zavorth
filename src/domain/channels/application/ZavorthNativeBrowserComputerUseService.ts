@@ -10,7 +10,7 @@ import {
   type ZavorthNativeBrowserComputerUseReceipt,
   type ZavorthNativeBrowserComputerUseSnapshot,
   type ZavorthNativeBrowserComputerUseStatus,
-} from '../contracts/ZavorthNativeBrowserComputerUseContract.js';
+} from '../contracts/external/ZavorthNativeBrowserComputerUseContract.js';
 
 import { ZavorthComputerControlPlaneService } from './ZavorthComputerControlPlaneService.js';
 import {

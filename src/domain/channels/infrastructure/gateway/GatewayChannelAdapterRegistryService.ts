@@ -4,8 +4,8 @@ import type {
   ChannelFeatureSet,
   RuntimeChannelDescriptor,
   RuntimeChannelDescriptorContract,
-} from '../../../../contracts/ChannelMeshContract.js';
-import type { PlatformCapability, PlatformKey, PlatformTransport } from '../../../../contracts/PlatformContract.js';
+} from '../../../../contracts/channel/ChannelMeshContract.js';
+import type { PlatformCapability, PlatformKey, PlatformTransport } from '../../../../contracts/core/PlatformContract.js';
 import { PlatformCapabilityService } from '../../../../services/PlatformCapabilityService.js';
 import { WebRuntimeChannelAdapter } from './GatewayRuntimeChannelAdapters.js';
 import { ChannelLongTailActivationService } from '../runtime-access/ChannelLongTailActivationService.js';
@@ -15,7 +15,7 @@ import { logger } from '../../../..//logger.js';
 import type {
 ChannelLongTailActivationEntry,
   ChannelLongTailConfiguredDoctorReceipt,
-} from '../../../../contracts/ChannelLongTailActivationContract.js';
+} from '../../../../contracts/channel/ChannelLongTailActivationContract.js';
 
 type GatewayChannelAdapterRegistryRuntime = {
   hasDispatcher?: boolean;

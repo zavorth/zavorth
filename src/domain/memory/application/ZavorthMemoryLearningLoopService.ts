@@ -11,7 +11,7 @@ ZavorthLearningMemoryDecision,
   ZavorthLearningMemoryRisk,
   ZavorthLearningMemorySearchResult,
   ZavorthSkillMemoryCandidateAssessment,
-} from '../contracts/ZavorthMemoryLearningLoopContract.js';
+} from '../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 
 type MemoryLearningRuntime = {
   now?: () => Date;

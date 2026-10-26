@@ -5,7 +5,7 @@ import type {
   WebComposerSelectedSkill,
   WebComposerTrigger,
   WebComposerVoiceInput,
-} from '../../../../../contracts/WebComposer.js';
+} from '../../../../../contracts/ui/WebComposer.js';
 
 export type NormalizedComposerPayload = {
   messageText: string;

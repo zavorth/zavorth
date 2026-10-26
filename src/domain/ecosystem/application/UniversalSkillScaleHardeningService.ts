@@ -9,13 +9,13 @@ import {
   type ZavorthUniversalSkillScaleGate,
   type ZavorthUniversalSkillScaleHardeningSnapshot,
   type ZavorthUniversalSkillScaleHardeningStatus,
-} from '../contracts/ZavorthUniversalSkillScaleHardeningContract.js';
+} from '../contracts/skill/ZavorthUniversalSkillScaleHardeningContract.js';
 import {
   UniversalSkillRealSourceOnboardingService,
   type UniversalSkillRealSourceOnboardingInput,
 } from './UniversalSkillRealSourceOnboardingService.js';
 
-import type { ZavorthUniversalSkillRealSourceOnboardingSnapshot } from '../contracts/ZavorthUniversalSkillRealSourceOnboardingContract.js';
+import type { ZavorthUniversalSkillRealSourceOnboardingSnapshot } from '../contracts/skill/ZavorthUniversalSkillRealSourceOnboardingContract.js';
 
 type Runtime = {
   now?: () => Date;

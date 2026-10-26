@@ -1,7 +1,7 @@
 import type {
   ZavorthUniversalSkillSourceProfile,
   ZavorthUniversalSkillSourceProfileId,
-} from '../../../contracts/ZavorthUniversalSkillIntakeContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillIntakeContract.js';
 
 const PROFILES: ZavorthUniversalSkillSourceProfile[] = [
   {

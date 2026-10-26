@@ -7,7 +7,7 @@ import { StateMachine } from '../../../../domain/execution/orchestrator/StateMac
 import { SidecarStatusService, type SidecarStatusSummary } from '../../../../services/SidecarStatusService.js';
 import { TenantRegistryService, type TenantRegistrySummary } from '../../../../services/TenantRegistryService.js';
 import { LogRepository, type SystemLog } from '../../../../storage/LogRepository.js';
-import type { Task } from '../../../../contracts/TaskContract.js';
+import type { Task } from '../../../../contracts/core/TaskContract.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import {

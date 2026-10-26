@@ -15,7 +15,7 @@ import type {
   ProviderJobSubmission,
   ProviderJobSubmitInput,
 } from '../../domain/providers/infrastructure/fabric/ProviderJobLifecycle.js';
-import type { MediaGenerationModality } from '../../contracts/MediaGenerationContract.js';
+import type { MediaGenerationModality } from '../../contracts/core/MediaGenerationContract.js';
 import type { AsyncMediaJobGenerationLiveAdapter } from '../media/MediaGenerationLiveAdapters.js';
 
 const FABRIC_TO_MEDIA_MODALITY: Partial<Record<FabricModality, MediaGenerationModality>> = {

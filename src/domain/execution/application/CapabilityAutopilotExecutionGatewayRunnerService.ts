@@ -3,12 +3,12 @@ import type {
   CapabilityRepairCommand,
   CapabilityRepairStep,
   OriginalIntentEnvelope,
-} from '../contracts/CapabilityAutopilotContract.js';
-import type { ExecutionResult } from '../contracts/ExecutionContract.js';
-import type { Plan, PlanStep } from '../contracts/PlanContract.js';
-import type { Task } from '../contracts/TaskContract.js';
-import type { TaskSource } from '../contracts/PlatformContract.js';
-import { isTaskSource } from '../contracts/PlatformContract.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
+import type { ExecutionResult } from '../contracts/runtime/ExecutionContract.js';
+import type { Plan, PlanStep } from '../contracts/core/PlanContract.js';
+import type { Task } from '../contracts/core/TaskContract.js';
+import type { TaskSource } from '../contracts/core/PlatformContract.js';
+import { isTaskSource } from '../contracts/core/PlatformContract.js';
 import type { GatewayDecision } from '../execution/ExecutionGateway.js';
 import type {
   CapabilityRepairStepRunner,

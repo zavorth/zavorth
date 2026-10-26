@@ -1,4 +1,4 @@
-import type { LiveReadinessStatus } from '../../../../contracts/LiveReadinessContract.js';
+import type { LiveReadinessStatus } from '../../../../contracts/core/LiveReadinessContract.js';
 
 export const ZAVORTH_PROVIDER_RUNTIME_ACTIVATION_CONTRACT_VERSION = '2026-05-04.live-gate-4' as const;
 

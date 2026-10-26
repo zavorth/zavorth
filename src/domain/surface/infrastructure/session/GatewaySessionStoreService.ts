@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import type { MessageChannel } from '../../../../contracts/PlatformContract.js';
+import type { MessageChannel } from '../../../../contracts/core/PlatformContract.js';
 import { SurfaceIdentityService } from './context/SurfaceIdentityService.js';
 
 type GatewaySessionStoreRuntime = {

@@ -15,7 +15,7 @@ import {
   type PowerElasticProfileId,
   type PowerFabricReceipt,
   type PowerFabricSnapshot,
-} from '../contracts/UniversalPowerFabricContract.js';
+} from '../contracts/capability/UniversalPowerFabricContract.js';
 
 import { TrustedOperatorModeService } from '../domain/governance/infrastructure/telemetry/TrustedOperatorModeService.js';
 import { LearningPromoteService } from '../domain/governance/infrastructure/telemetry/LearningPromoteService.js';

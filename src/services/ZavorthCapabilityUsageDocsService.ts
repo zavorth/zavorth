@@ -4,7 +4,7 @@ import { ZavorthCapabilityActionSurfaceService } from './ZavorthCapabilityAction
 import {
   ZAVORTH_CAPABILITY_USAGE_DOCS_CONTRACT_VERSION,
   type ZavorthCapabilityUsageDocsSnapshot,
-} from '../contracts/ZavorthCapabilityUsageDocsContract.js';
+} from '../contracts/capability/ZavorthCapabilityUsageDocsContract.js';
 
 type Runtime = {
   projectRoot?: string;

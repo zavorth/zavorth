@@ -1,5 +1,5 @@
-import type { ChannelMeshActionExecution } from '../../../../contracts/ChannelMeshContract.js';
-import type { PlatformKey } from '../../../../contracts/PlatformContract.js';
+import type { ChannelMeshActionExecution } from '../../../../contracts/channel/ChannelMeshContract.js';
+import type { PlatformKey } from '../../../../contracts/core/PlatformContract.js';
 import type {
   ChannelSetupAssistantApplyResult,
   ChannelSetupAssistantDoctorResult,

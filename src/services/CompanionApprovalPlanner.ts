@@ -3,7 +3,7 @@ import type {
   CompanionActionPlan,
   CompanionDescriptor,
   CompanionId,
-} from '../contracts/CompanionControlContract.js';
+} from '../contracts/external/CompanionControlContract.js';
 
 type CompanionApprovalPlannerRuntime = {
   now?: () => Date;

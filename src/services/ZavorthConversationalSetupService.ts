@@ -11,8 +11,8 @@ import {
   type ZavorthConversationalSetupLanguage,
   type ZavorthConversationalSetupQuestion,
   type ZavorthConversationalSetupStatus,
-} from '../contracts/ZavorthConversationalSetupContract.js';
-import type { ZavorthExperienceProfileId } from '../contracts/ZavorthExperienceProfileContract.js';
+} from '../contracts/ui/ZavorthConversationalSetupContract.js';
+import type { ZavorthExperienceProfileId } from '../contracts/ui/ZavorthExperienceProfileContract.js';
 import { ZavorthExperienceProfileService } from './ZavorthExperienceProfileService.js';
 import { asErrorLike } from '../utils/errorLike';
 import { ZavorthI18nService } from '../i18n/ZavorthI18nService.js';

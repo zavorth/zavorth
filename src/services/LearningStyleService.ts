@@ -5,7 +5,7 @@ import { logger } from '../logger.js';
 import type {
 ZavorthLearningStyle,
   ZavorthLearningPreferences,
-} from '../contracts/LearningStyleContract.js';
+} from '../contracts/core/LearningStyleContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

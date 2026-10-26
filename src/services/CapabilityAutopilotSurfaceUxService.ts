@@ -5,7 +5,7 @@ import type {
   CapabilityReceiptStage,
   CapabilitySurfaceUxAction,
   CapabilitySurfaceUxPayload,
-} from '../contracts/CapabilityAutopilotContract.js';
+} from '../contracts/capability/CapabilityAutopilotContract.js';
 import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptService.js';
 import {
   getAffordanceLimits,

@@ -9,7 +9,7 @@ import type {
   VendorLicenseDecision,
   VendorReleaseIndexEntry,
   VendorReleaseIndexSnapshot,
-} from '../../../../contracts/VendorPlaneContract.js';
+} from '../../../../contracts/core/VendorPlaneContract.js';
 
 import { VendorDiffSummaryService } from './VendorDiffSummaryService.js';
 import { VendorLicenseGuardService } from './VendorLicenseGuardService.js';

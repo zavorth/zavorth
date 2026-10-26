@@ -4,7 +4,7 @@ import path from 'node:path';
 import type {
   GovernedTerminalReceipt,
   ShellSafetyReceipt,
-} from '../../../../contracts/SourceMemoryDocumentTerminalPackContract.js';
+} from '../../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 import { ShellSafetyClassifier } from '../../../../services/ShellSafetyClassifier.js';
 
 import { logger } from '../../../../logger.js';

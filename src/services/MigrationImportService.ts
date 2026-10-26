@@ -1,10 +1,10 @@
-import { MIGRATION_CONTRACT_VERSION } from '../contracts/MigrationContract.js';
+import { MIGRATION_CONTRACT_VERSION } from '../contracts/core/MigrationContract.js';
 
 import type {
   MigrationImportFinding,
   MigrationImportRequest,
   MigrationImportResult,
-} from '../contracts/MigrationContract.js';
+} from '../contracts/core/MigrationContract.js';
 
 import fs from 'node:fs';
 import path from 'node:path';

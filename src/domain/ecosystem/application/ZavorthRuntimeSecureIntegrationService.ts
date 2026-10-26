@@ -6,7 +6,7 @@ import type {
   ZavorthRuntimeStateBusSnapshot,
   ZavorthRuntimeStateDomain,
   ZavorthRuntimeStateReceipt,
-} from '../contracts/ZavorthRuntimeStateBusContract.js';
+} from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 import type { McpSecurityProfile } from '../domain/ecosystem/mcp/McpToolPolicy.js';
 import { McpToolPolicyFileService } from './McpToolPolicyFileService.js';
 import { SecureStorageService } from './SecureStorageService.js';

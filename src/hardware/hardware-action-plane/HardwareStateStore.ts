@@ -11,7 +11,7 @@ import path from 'path';
 import crypto from 'crypto';
 import type {
   ZavorthMutationRiskLevel,
-} from '../../contracts/ZavorthMutationPlaneContract.js';
+} from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { HardwareActionContext } from './HardwareActionPlaneTypes.js';
 import type {
   HardwareActionPlaneState,

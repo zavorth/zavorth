@@ -11,7 +11,7 @@ import type {
   VendorDiffSummary,
   VendorLicenseDecision,
   VendorReleaseIndexEntry,
-} from '../contracts/VendorPlaneContract.js';
+} from '../contracts/core/VendorPlaneContract.js';
 import { asErrorLike, errorMessage } from '../utils/errorLike.js';
 
 export type ZavorthBridgeRemoteUpstreamSyncReport = {

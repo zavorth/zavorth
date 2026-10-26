@@ -4,8 +4,8 @@ import type {
   FinalAbsorptionEvidenceId,
   FinalAbsorptionEvidenceItem,
   FinalAbsorptionEvidenceStatus,
-} from '../contracts/FinalAbsorptionCertificationContract.js';
-import { ZAVORTH_FINAL_ABSORPTION_CERTIFICATION_CONTRACT_VERSION } from '../contracts/FinalAbsorptionCertificationContract.js';
+} from '../contracts/release/FinalAbsorptionCertificationContract.js';
+import { ZAVORTH_FINAL_ABSORPTION_CERTIFICATION_CONTRACT_VERSION } from '../contracts/release/FinalAbsorptionCertificationContract.js';
 
 import { CapabilityNormalizationService } from './CapabilityNormalizationService.js';
 import { CodexRuntimePlaneService } from './CodexRuntimePlaneService.js';

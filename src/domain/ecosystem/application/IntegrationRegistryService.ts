@@ -1,4 +1,4 @@
-import type { IntegrationManifest, IntegrationResolution } from '../contracts/IntegrationHubContract.js';
+import type { IntegrationManifest, IntegrationResolution } from '../contracts/core/IntegrationHubContract.js';
 import { INTEGRATION_MANIFESTS } from '../domain/platform-ecosystem/infrastructure/integration-registry/IntegrationRegistryCatalog.js';
 import { IntegrationRegistryResolver } from '../domain/platform-ecosystem/infrastructure/integration-registry/IntegrationRegistryResolver.js';
 

@@ -1,12 +1,12 @@
-import { CanonicalPublicApiService } from '../api/public/CanonicalPublicApiService.js';
-import { PublicApiRouter } from '../api/public/PublicApiRouter.js';
-import { configureCanonicalPublicApi } from '../api/public/endpoints.js';
-import { CliChannelAdapter } from './channels/cli/CliChannelAdapter.js';
-import { WebChannelAdapter } from './channels/web/WebChannelAdapter.js';
+import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
+import { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
+import { configureCanonicalPublicApi } from '../../../../api/public/endpoints.js';
+import { CliChannelAdapter } from '../../../../domain/channels/infrastructure/adapters/CliChannelAdapter.js';
+import { WebChannelAdapter } from '../../../../domain/channels/infrastructure/adapters/WebChannelAdapter.js';
 import { GatewayHostService, type GatewayHostOptions } from './core/GatewayHostService.js';
 import { GatewayRuntime } from './core/GatewayRuntime.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { logger } from '../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
+import { logger } from '../../../../logger.js';
 
 export type GatewayCoreBundle = {
   runtime: GatewayRuntime;
@@ -50,7 +50,7 @@ export async function bootstrapGateway(env: NodeJS.ProcessEnv): Promise<GatewayR
   logger.info('[Bootstrap] Gateway Running. Ready for events.');
 
   try {
-    const { getChannelPairingService } = await import('../domain/channels/infrastructure/security/ZavorthChannelPairingService.js');
+    const { getChannelPairingService } = await import('../../../../domain/channels/infrastructure/security/ZavorthChannelPairingService.js');
     const pairingService = getChannelPairingService();
     const code = pairingService.generateCode();
     logger.info(`\n==================================================`);
@@ -82,7 +82,7 @@ export async function startGatewayHost(
   logger.info(`[Bootstrap] Gateway Host listening on ${url}`);
 
   try {
-    const { getChannelPairingService } = await import('../domain/channels/infrastructure/security/ZavorthChannelPairingService.js');
+    const { getChannelPairingService } = await import('../../../../domain/channels/infrastructure/security/ZavorthChannelPairingService.js');
     const pairingService = getChannelPairingService();
     const code = pairingService.generateCode();
     logger.info(`\n==================================================`);

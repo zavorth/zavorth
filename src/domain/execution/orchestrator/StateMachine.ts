@@ -1,4 +1,4 @@
-import { TaskStatus } from '../../../contracts/TaskContract.js';
+import { TaskStatus } from '../../../contracts/core/TaskContract.js';
 
 type StateDescriptor = {
   rank: number;

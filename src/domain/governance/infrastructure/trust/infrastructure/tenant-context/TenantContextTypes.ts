@@ -4,7 +4,7 @@ import type {
   TenantIsolationMode,
   TenantOnboardingStatus,
   TenantType,
-} from '../../../../../../contracts/TenantContext.js';
+} from '../../../../../../contracts/core/TenantContext.js';
 
 export type TenantContextServiceOptions = {
   ownerUserIds?: string[];

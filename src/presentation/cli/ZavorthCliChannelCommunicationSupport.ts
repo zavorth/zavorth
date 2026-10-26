@@ -27,8 +27,8 @@ import {
 import * as providerInference from './ZavorthCliProviderInferenceHelpers.js';
 import { getDefaultChannelTarget } from '../../config/zavorthYaml.js';
 import { CentralChannelRuntimeService } from '../../domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
-import { defaultChannelGatewayRegistry } from '../../gateways/ChannelGatewayRegistry.js';
-import { ChannelLiveTransportRegistry, resolveLiveHttpSteps } from '../../gateways/ChannelLiveTransportRegistry.js';
+import { defaultChannelGatewayRegistry } from '../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
+import { ChannelLiveTransportRegistry, resolveLiveHttpSteps } from '../../domain/channels/infrastructure/gateway/ChannelLiveTransportRegistry';
 export type ChannelAdapterMode =
   | 'telegram-bot'
   | 'webhook'

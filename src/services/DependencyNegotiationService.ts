@@ -2,7 +2,7 @@ import type {
   EngineeringContextSnapshot,
   EngineeringIntent,
   RequirementGap,
-} from '../contracts/EngineeringCoreContract.js';
+} from '../contracts/core/EngineeringCoreContract.js';
 
 export class DependencyNegotiationService {
   public buildReply(input: {

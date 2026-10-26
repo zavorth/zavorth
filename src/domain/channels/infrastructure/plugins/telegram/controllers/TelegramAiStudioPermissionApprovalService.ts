@@ -1,7 +1,7 @@
 import { Context } from 'grammy';
 import { config } from '../../../../../../config/index.js';
-import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
-import { Task } from '../../../../../../contracts/TaskContract.js';
+import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
+import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
 import { TelegramTaskExecutorApprovalSupportService } from './TelegramTaskExecutorApprovalSupportService.js';
 import type { TelegramPermissionApprovalPatch } from './TelegramPermissionDecisionService.js';

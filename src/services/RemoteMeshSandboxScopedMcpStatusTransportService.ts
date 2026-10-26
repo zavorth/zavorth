@@ -1,10 +1,10 @@
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R7_SCOPED_MCP_TRANSPORT_VERSION } from '../contracts/RemoteMeshSandboxScopedMcpTransportContract.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R7_SCOPED_MCP_TRANSPORT_VERSION } from '../contracts/sandbox/RemoteMeshSandboxScopedMcpTransportContract.js';
 import { RemoteMeshSandboxLiveProbeExecutorService } from './RemoteMeshSandboxLiveProbeExecutorService.js';
 import { RemoteMeshSandboxAuditTimelineService } from '../domain/governance/infrastructure/audit/RemoteMeshSandboxAuditTimelineService.js';
 
 import type {
   RemoteMeshJson,
-} from '../contracts/RemoteMeshSandboxContract.js';
+} from '../contracts/sandbox/RemoteMeshSandboxContract.js';
 import type {
   RemoteMeshScopedMcpFetch,
   RemoteMeshScopedMcpHttpRequest,
@@ -17,7 +17,7 @@ import type {
   RemoteMeshScopedMcpTransportGuardStatus,
   RemoteMeshScopedMcpTransportSnapshot,
   RemoteMeshScopedMcpTransportStatus,
-} from '../contracts/RemoteMeshSandboxScopedMcpTransportContract.js';
+} from '../contracts/sandbox/RemoteMeshSandboxScopedMcpTransportContract.js';
 
 import type {
   RemoteMeshLiveProbeTransport,
@@ -26,9 +26,9 @@ import type {
 
 import type {
   RemoteMeshLiveProbeTransportResult,
-} from '../contracts/RemoteMeshSandboxLiveProbeContract.js';
+} from '../contracts/sandbox/RemoteMeshSandboxLiveProbeContract.js';
 
-import type { RemoteMeshSandboxReadinessSnapshot } from '../contracts/RemoteMeshSandboxReadinessContract.js';
+import type { RemoteMeshSandboxReadinessSnapshot } from '../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
 import { safeFetch } from '../domain/security/SafeFetchService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';

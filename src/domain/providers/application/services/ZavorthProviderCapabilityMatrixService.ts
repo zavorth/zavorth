@@ -15,7 +15,7 @@ import {
   type ZavorthProviderCapabilityMatrixProviderState,
   type ZavorthProviderCapabilityMatrixSnapshot,
   type ZavorthProviderCapabilityMatrixStatus,
-} from '../../../../contracts/ZavorthProviderCapabilityMatrixContract.js';
+} from '../../../../contracts/provider/ZavorthProviderCapabilityMatrixContract.js';
 
 export type ZavorthProviderCapabilityMatrixRuntime = {
   now?: () => Date;

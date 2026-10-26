@@ -1,5 +1,5 @@
 import { config } from '../../../../config/index.js';
-import type { PlatformCapability } from '../../../../contracts/PlatformContract.js';
+import type { PlatformCapability } from '../../../../contracts/core/PlatformContract.js';
 import type {
   ChannelSetupCatalogEntry,
   ChannelSetupCatalogReport,

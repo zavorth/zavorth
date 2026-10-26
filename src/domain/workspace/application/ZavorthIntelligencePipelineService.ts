@@ -19,7 +19,7 @@ import {
   type IntelligenceVerifierFinding,
   type IntelligenceVerifierSnapshot,
 } from '../contracts/native/IntelligenceFabricContract.js';
-import type { CapabilityHubItem } from '../contracts/CapabilityHubContract.js';
+import type { CapabilityHubItem } from '../contracts/capability/CapabilityHubContract.js';
 import { UniversalIntentService } from '../runtime/uni/UniversalIntentService.js';
 import type { UniversalIntentDecision } from '../runtime/uni/UniversalIntentContracts.js';
 import { AiFirstRoutePlanContractService } from './AiFirstRoutePlanContractService.js';
