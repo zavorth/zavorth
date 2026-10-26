@@ -7,6 +7,7 @@ import { CompanionVigilanceService } from '../domain/channels/companion/applicat
 import { DailyBriefService } from '../domain/channels/companion/application/services/DailyBriefService.js';
 import { ConversationCoordinatorService } from '../domain/channels/companion/application/services/ConversationCoordinatorService.js';
 import { CompanionBoardService } from '../domain/channels/companion/application/services/CompanionBoardService.js';
+import { CompanionModeService } from '../domain/channels/companion/application/services/CompanionModeService.js';
 import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
 import type { SwarmScaleLlmRuntimePort } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { CanonicalCompanionApprovalAdapter } from '../infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
@@ -37,6 +38,7 @@ export const CompanionServiceTokens = {
   ConversationCoordinatorService: registerDynamicToken<ConversationCoordinatorService>('companion.ConversationCoordinatorService'),
   SwarmScalePlane: registerDynamicToken<SwarmScalePlaneService>('companion.SwarmScalePlane'),
   CompanionBoardService: registerDynamicToken<CompanionBoardService>('companion.CompanionBoardService'),
+  CompanionModeService: registerDynamicToken<CompanionModeService>('companion.CompanionModeService'),
   ConnectorVigilanceOnConnect: registerDynamicToken<(serverId: string) => void>('companion.ConnectorVigilanceOnConnect'),
 };
 
@@ -134,6 +136,18 @@ export function registerCompanionServices(): void {
   ServiceRegistry.registerOnce(CompanionServiceTokens.CompanionBoardService, () => {
     const swarmPlane = ServiceRegistry.get(CompanionServiceTokens.SwarmScalePlane);
     return new CompanionBoardService({ reader: new SwarmBoardReaderAdapter(swarmPlane) });
+  });
+
+  ServiceRegistry.registerOnce(CompanionServiceTokens.CompanionModeService, () => {
+    const eventBus = ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
+      ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
+      : null;
+
+    const service = new CompanionModeService({ bus: eventBus });
+    logger.info('[Companion] CompanionModeService registered.', {
+      state: service.snapshot().state,
+    });
+    return service;
   });
 }
 
