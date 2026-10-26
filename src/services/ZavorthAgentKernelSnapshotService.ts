@@ -1,4 +1,4 @@
-import { ZavorthProviderActivationService } from './ZavorthProviderActivationService.js';
+import { ZavorthProviderActivationService } from '../domain/providers/application/services/ZavorthProviderActivationService.js';
 import path from 'node:path';
 import { ServiceRegistry } from '../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../bootstrap/ServiceTokens.js';
@@ -11,7 +11,7 @@ import {
   type ZavorthIntentDecision,
 } from '../contracts/runtime/ZavorthAgentKernelSnapshotContract.js';
 import type { ProfileRuntimeBundle } from '../contracts/core/ProfileManifestContract.js';
-import type { ZavorthProviderActivationSnapshot } from './ZavorthProviderActivationService.js';
+import type { ZavorthProviderActivationSnapshot } from '../domain/providers/application/services/ZavorthProviderActivationService.js';
 import { ProfileManifestService } from './ProfileManifestService.js';
 import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 import { ZavorthCapabilityAtlasService } from './ZavorthCapabilityAtlasService.js';

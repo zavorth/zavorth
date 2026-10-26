@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { ZavorthSnapshotRollbackService } from '../../../src/services/snapshot/ZavorthSnapshotRollbackService';
+import { ZavorthSnapshotRollbackService } from '../../../src/domain/workspace/snapshot/ZavorthSnapshotRollbackService';
 
 describe('ZavorthSnapshotRollbackService', () => {
   let service: ZavorthSnapshotRollbackService;

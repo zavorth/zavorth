@@ -2,8 +2,8 @@ import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export interface ProviderDetectionResult {
   id: string;

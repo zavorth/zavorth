@@ -1,4 +1,4 @@
-import { InterleavedSandboxVerifier } from '../../../src/services/mission/InterleavedSandboxVerifier.js';
+import { InterleavedSandboxVerifier } from '../../../src/domain/execution/mission/InterleavedSandboxVerifier.js';
 
 describe('InterleavedSandboxVerifier', () => {
   it('scales rewards by physical pass ratio when a real sandbox runner exists', async () => {

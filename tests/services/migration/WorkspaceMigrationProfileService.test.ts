@@ -5,7 +5,7 @@ import path from 'node:path';
 import {
   WORKSPACE_MIGRATION_PROFILE_CONTRACT_VERSION,
 } from '../../../src/contracts/migration/WorkspaceMigrationProfileContract.js';
-import { WorkspaceMigrationProfileService } from '../../../src/services/migration/WorkspaceMigrationProfileService.js';
+import { WorkspaceMigrationProfileService } from '../../../src/domain/workspace/migration/WorkspaceMigrationProfileService.js';
 import { UniversalWorkspaceImportService } from '../../../src/services/UniversalWorkspaceImportService.js';
 
 /**

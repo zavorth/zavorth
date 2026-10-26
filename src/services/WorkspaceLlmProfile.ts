@@ -1,10 +1,10 @@
 import { config } from '../config/index.js';
 import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
-import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from './WorkspaceTaskKind.js';
+import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../shared/kernel/contracts/WorkspaceTaskKind.js';
 import { LlmRoleRoutingService, formatRoleTelemetry } from '../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { TaskRouteService } from '../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
 import type { TaskRouteEffort } from '../contracts/runtime/TaskRouteContract.js';
-import { resolveProviderDefaultModel } from './providers/catalog/UniversalProviderCatalog.js';
+import { resolveProviderDefaultModel } from '../domain/providers/catalog/UniversalProviderCatalog.js';
 
 export type WorkspaceLlmStrategy = {
   providerName: string;

@@ -3,9 +3,9 @@ import {
   ICompletionNotifier,
   OriginMetadata,
   BackgroundTaskDefinition,
-} from '../../../src/orchestrator/UniversalBackgroundTaskPlane.js';
-import { TaskManager } from '../../../src/orchestrator/TaskManager.js';
-import { Task } from '../../../src/contracts/TaskContract.js';
+} from '../../../src/domain/execution/orchestrator/UniversalBackgroundTaskPlane.js';
+import { TaskManager } from '../../../src/domain/execution/orchestrator/TaskManager.js';
+import { Task } from '../../../src/contracts/core/TaskContract.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

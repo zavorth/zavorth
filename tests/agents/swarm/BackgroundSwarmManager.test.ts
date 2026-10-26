@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { BackgroundSwarmManager } from '../../../src/agents/swarm/BackgroundSwarmManager.js';
+import { BackgroundSwarmManager } from '../../../src/domain/execution/agents/swarm/BackgroundSwarmManager.js';
 import type { SwarmExecutionReport } from '../../../src/agents/DynamicSwarmCoordinator.js';
 
 describe('BackgroundSwarmManager (Async Swarm Delegation)', () => {

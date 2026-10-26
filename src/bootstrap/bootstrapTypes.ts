@@ -18,7 +18,7 @@ import type { RuntimeProfileService } from '../domain/execution/infrastructure/s
 import type { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import type { TerminalSidecarService } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import type { ToolCatalogService } from '../domain/ecosystem/tools/tools/ToolCatalogService.js';
-import type { SkillCuratorPlaneService } from '../skills/SkillCuratorPlaneService.js';
+import type { SkillCuratorPlaneService } from '../domain/ecosystem/skills/SkillCuratorPlaneService.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import type { ContextEngineRuntime } from './bootstrapContextEngine.js';

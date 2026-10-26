@@ -4,9 +4,9 @@ import type {
   ZavorthNativeCompanionDeviceSnapshot,
   ZavorthNativePermissionMode,
   ZavorthNativeRuntimeTarget,
-} from '../contracts/native/ZavorthNativeCompanionDeviceContract.js';
+} from '../../../contracts/native/ZavorthNativeCompanionDeviceContract.js';
 import { ZavorthNativeCompanionDevicePackService } from './ZavorthNativeCompanionDevicePackService.js';
-import { ZAVORTH_SEMANTIC_NATIVE_COMPANION_DEVICE_CAPABILITY_CERTIFICATION_CONTRACT_VERSION } from '../contracts/core/ZavorthSemanticNativeCompanionDeviceCapabilityCertificationContract.js';
+import { ZAVORTH_SEMANTIC_NATIVE_COMPANION_DEVICE_CAPABILITY_CERTIFICATION_CONTRACT_VERSION } from '../../../contracts/core/ZavorthSemanticNativeCompanionDeviceCapabilityCertificationContract.js';
 import {
   allReceipts,
   receiptsForCapability,
@@ -36,7 +36,7 @@ import type {
   ZavorthSemanticNativeCompanionDeviceCapabilityClaimPriority,
   ZavorthSemanticNativeCompanionDeviceCapabilityClaimStatus,
   ZavorthSemanticNativeCompanionDeviceCapabilityScenario,
-} from '../contracts/core/ZavorthSemanticNativeCompanionDeviceCapabilityCertificationContract.js';
+} from '../../../contracts/core/ZavorthSemanticNativeCompanionDeviceCapabilityCertificationContract.js';
 
 type Runtime = {
   now?: () => Date;

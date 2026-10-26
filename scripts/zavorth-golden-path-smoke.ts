@@ -13,14 +13,14 @@ import path from 'node:path';
 import {
   ApprovalPresentationService,
 } from '../src/domain/governance/infrastructure/approvals/ApprovalPresentationService.js';
-import { AbsorbRiskReportService } from '../src/services/capability/AbsorbRiskReportService.js';
-import { classifyHonestReadiness } from '../src/services/honesty/ReadinessHonesty.js';
+import { AbsorbRiskReportService } from '../src/domain/ecosystem/capability/AbsorbRiskReportService.js';
+import { classifyHonestReadiness } from '../src/domain/security/honesty/ReadinessHonesty.js';
 import { MemoryPrivacyService } from '../src/domain/memory/application/services/MemoryPrivacyService.js';
-import { WorkspaceMigrationProfileService } from '../src/services/migration/WorkspaceMigrationProfileService.js';
+import { WorkspaceMigrationProfileService } from '../src/domain/workspace/migration/WorkspaceMigrationProfileService.js';
 import {
   ChangePreviewPresenter,
   createChangePreviewDemoPlanSteps,
-} from '../src/services/preview/ChangePreviewPresenter.js';
+} from '../src/domain/surface/preview/ChangePreviewPresenter.js';
 import {
   InMemoryProofLedgerAdapter,
   ProofLedgerService,

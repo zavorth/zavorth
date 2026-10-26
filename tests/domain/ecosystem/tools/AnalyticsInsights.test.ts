@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { UsageAnalyticsService } from '../../../../src/services/plugins/UsageAnalyticsService';
-import { CostAnalyticsService } from '../../../../src/services/plugins/CostAnalyticsService';
-import { QualityMetricsService } from '../../../../src/services/plugins/QualityMetricsService';
+import { UsageAnalyticsService } from '../../../../src/domain/observability/UsageAnalyticsService';
+import { CostAnalyticsService } from '../../../../src/domain/governance/CostAnalyticsService';
+import { QualityMetricsService } from '../../../../src/domain/observability/QualityMetricsService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'analytics-'));
 

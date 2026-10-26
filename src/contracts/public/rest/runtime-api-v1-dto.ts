@@ -1,20 +1,20 @@
-import type { PermissionRequest } from '../../PermissionRequest.js';
-import type { ChannelMeshSnapshot } from '../../ChannelMeshContract.js';
-import type { ZavorthMissionContract } from '../../ZavorthMissionContract.js';
-import type { ZavorthProviderReadinessMatrixSnapshot } from '../../ZavorthProviderReadinessMatrixContract.js';
-import type { ZavorthSubagentSkillLiveCompletionSnapshot } from '../../ZavorthSubagentSkillLiveCompletionContract.js';
-import type { ZavorthVisualReceiptContract } from '../../ZavorthVisualReceiptContract.js';
-import type { ZavorthVisualReceiptUxSnapshot } from '../../ZavorthVisualReceiptUxContract.js';
-import type { ZavorthApprovalActionCardsUxSnapshot } from '../../ZavorthApprovalActionCardsUxContract.js';
-import type { ZavorthApprovalReceiptTrustUxSnapshot } from '../../ZavorthApprovalReceiptTrustUxContract.js';
-import type { ChannelMeshActionExecution } from '../../ChannelMeshContract.js';
+import type { PermissionRequest } from '../../core/PermissionRequest.js';
+import type { ChannelMeshSnapshot } from '../../channel/ChannelMeshContract.js';
+import type { ZavorthMissionContract } from '../../runtime/ZavorthMissionContract.js';
+import type { ZavorthProviderReadinessMatrixSnapshot } from '../../provider/ZavorthProviderReadinessMatrixContract.js';
+import type { ZavorthSubagentSkillLiveCompletionSnapshot } from '../../core/ZavorthSubagentSkillLiveCompletionContract.js';
+import type { ZavorthVisualReceiptContract } from '../../ui/ZavorthVisualReceiptContract.js';
+import type { ZavorthVisualReceiptUxSnapshot } from '../../ui/ZavorthVisualReceiptUxContract.js';
+import type { ZavorthApprovalActionCardsUxSnapshot } from '../../ui/ZavorthApprovalActionCardsUxContract.js';
+import type { ZavorthApprovalReceiptTrustUxSnapshot } from '../../ui/ZavorthApprovalReceiptTrustUxContract.js';
+import type { ChannelMeshActionExecution } from '../../channel/ChannelMeshContract.js';
 import type { SecurityPolicyBrokerReceipt } from '../../../domain/security/SecurityPolicyBroker.js';
 import type { OpsHealthDTO } from './platform-ops-dto.js';
 import type { GatewayStatusDTO } from './dto.js';
 import type {
   ModelPickerContract,
   SelectedModelProfile,
-} from '../../ModelPickerContract.js';
+} from '../../provider/ModelPickerContract.js';
 
 export type CanonicalRuntimeApiErrorDTO = {
   code: string;

@@ -1,6 +1,6 @@
 import {
   ZAVORTH_AGENT_GATEWAY_HANDOFF_VERSION,
-} from '../../src/contracts/ZavorthAgentGatewayHandoffContract.js';
+} from '../../src/contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
 import {
   ZavorthGatewayAgentHandoffAdapterService,
 } from '../../src/services/ZavorthGatewayAgentHandoffAdapterService.js';

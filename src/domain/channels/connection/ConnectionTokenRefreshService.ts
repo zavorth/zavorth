@@ -6,7 +6,7 @@
 
 import { ConnectionStateStore, type StoredConnection } from './ConnectionStateStore.js';
 import { ConnectionTargetResolver } from './ConnectionTargetResolver.js';
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface TokenRefreshSummary {
   checkedCount: number;

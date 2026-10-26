@@ -1,8 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { ZavorthAutoRepairOrchestratorService } from '../../../src/services/repair/ZavorthAutoRepairOrchestratorService';
-import { ZavorthKanbanBoardService } from '../../../src/services/kanban/ZavorthKanbanBoardService';
+import { ZavorthAutoRepairOrchestratorService } from '../../../src/domain/governance/infrastructure/self-modification/ZavorthAutoRepairOrchestratorService';
+import { ZavorthKanbanBoardService } from '../../../src/domain/workspace/kanban/ZavorthKanbanBoardService';
 
 describe('ZavorthAutoRepairOrchestratorService', () => {
   let orchestrator: ZavorthAutoRepairOrchestratorService;

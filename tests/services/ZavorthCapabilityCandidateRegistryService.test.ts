@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 
-import type { ZavorthInnovationRadarSnapshot } from '../../src/contracts/ZavorthInnovationRadarContract.js';
+import type { ZavorthInnovationRadarSnapshot } from '../../src/contracts/native/ZavorthInnovationRadarContract.js';
 import { ZavorthCapabilityCandidateRegistryService } from '../../src/services/ZavorthCapabilityCandidateRegistryService.js';
 import { ZavorthInnovationRadarService } from '../../src/services/ZavorthInnovationRadarService.js';
 

@@ -1,8 +1,8 @@
-import { handleZavorthCliRegistryOpsCommand } from '../../src/cli/ZavorthCliRegistryOps.js';
+import { handleZavorthCliRegistryOpsCommand } from '../../src/presentation/cli/ZavorthCliRegistryOps.js';
 import {
   formatNaturalCapabilityDiscoverySnapshot,
   resolveCapabilityDiscoveryCliText,
-} from '../../src/cli/ZavorthCliCapabilityDiscoveryRenderer.js';
+} from '../../src/presentation/cli/ZavorthCliCapabilityDiscoveryRenderer.js';
 import { NaturalCapabilityDiscoveryService } from '../../src/runtime/agent/index.js';
 
 type AnyAsPartial = {

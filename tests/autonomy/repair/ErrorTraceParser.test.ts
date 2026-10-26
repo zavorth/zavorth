@@ -1,4 +1,4 @@
-import { ErrorTraceParser } from '../../../src/autonomy/repair/ErrorTraceParser.js';
+import { ErrorTraceParser } from '../../../src/domain/execution/autonomy/repair/ErrorTraceParser.js';
 
 describe('ErrorTraceParser', () => {
   it('should parse TypeScript compiler errors', () => {

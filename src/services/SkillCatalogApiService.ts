@@ -2,7 +2,7 @@ import { SkillCatalogService } from '../domain/ecosystem/skills/SkillCatalogServ
 import type {
   SkillCatalogEntry,
   SkillCatalogSnapshot,
-} from '../skills/SkillCatalogContract.js';
+} from '../domain/ecosystem/skills/SkillCatalogContract.js';
 import {
   SkillRecipeService,
   type SkillCatalogRecommendation,
@@ -10,7 +10,7 @@ import {
 } from './SkillRecipeService.js';
 import {
   UniversalSkillBridgeRegistryService,
-} from './UniversalSkillBridgeRegistryService.js';
+} from '../domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.js';
 
 
 import type {

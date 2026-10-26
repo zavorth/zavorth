@@ -4,7 +4,7 @@ import type {
   CanvasAttemptUsage,
   CanvasFileSnapshot,
   CanvasSessionSnapshot,
-} from '../../contracts/runtime/ExecutionEngineContract.js';
+} from '../../../contracts/runtime/ExecutionEngineContract.js';
 import type {
   ComputeAlignGuidesInput,
   DesignAlignGuide,
@@ -15,17 +15,17 @@ import type {
   DesignTextEdit,
   DesignTextEditInput,
   DesignTextEditResult,
-} from '../../contracts/design/DesignDirectEditContract.js';
-import type { DesignSelection, DesignAnchorKind } from '../../contracts/design/DesignSelectionContract.js';
-import { CanvasSessionService } from '../CanvasSessionService.js';
-import { CanvasPreviewServer } from '../CanvasPreviewServer.js';
+} from '../../../contracts/design/DesignDirectEditContract.js';
+import type { DesignSelection, DesignAnchorKind } from '../../../contracts/design/DesignSelectionContract.js';
+import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
+import { CanvasPreviewServer } from '../application/CanvasPreviewServer.js';
 import {
   DesignSelectionBridge,
   getDefaultDesignSelectionBridge,
 } from './DesignSelectionBridge.js';
 import { ZavorthMutationPlaneService } from '../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
-import { logger } from '../../logger.js';
+import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface DesignDirectEditServiceOptions {
   readonly sessionService?: CanvasSessionService;

@@ -1,5 +1,5 @@
-import { KanbanTool } from '../../../../src/tools/KanbanTool';
-import { ZavorthKanbanBoardService } from '../../../../src/services/kanban/ZavorthKanbanBoardService';
+import { KanbanTool } from '../../../../src/domain/ecosystem/tools/KanbanTool';
+import { ZavorthKanbanBoardService } from '../../../../src/domain/workspace/kanban/ZavorthKanbanBoardService';
 
 describe('KanbanTool', () => {
   let tool: KanbanTool;

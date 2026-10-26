@@ -1,5 +1,5 @@
-import type { CapabilityImportManifest } from '../../src/contracts/CapabilityImportContract';
-import { CAPABILITY_ACTIVATION_FLOW_CONTRACT_VERSION } from '../../src/contracts/CapabilityActivationFlowContract';
+import type { CapabilityImportManifest } from '../../src/contracts/capability/CapabilityImportContract';
+import { CAPABILITY_ACTIVATION_FLOW_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityActivationFlowContract';
 import { ZavorthCapabilityActivationFlowApiService } from '../../src/services/ZavorthCapabilityActivationFlowApiService';
 import { ZavorthCapabilityActivationFlowService } from '../../src/services/ZavorthCapabilityActivationFlowService';
 

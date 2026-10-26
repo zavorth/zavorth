@@ -2,14 +2,14 @@ import path from 'path';
 import {
   WorkspaceProfileService,
   type WorkspaceProfile,
-} from './WorkspaceProfileService.js';
-import { logger } from '../logger.js';
+} from '../../domain/workspace/application/WorkspaceProfileService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 import { MccPathfinderService } from './MccPathfinderService.js';
 import {
 isMnemosAvailable,
   buildMnemosCognitiveInstruction,
-} from './MnemosCognitiveProtocol.js';
+} from '../../domain/memory/application/MnemosCognitiveProtocol.js';
 export type ContextResolverLayer = {
   id: string;
   label: string;

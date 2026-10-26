@@ -15,7 +15,7 @@ import {
 } from '../../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import { DynamicModuleHotLoader } from '../../../../../src/domain/governance/infrastructure/control-planes/DynamicModuleHotLoader.js';
 import { ServiceRegistry } from '../../../../../src/bootstrap/ServiceRegistry.js';
-import { UiExtensionRegistry } from '../../../../../src/services/ui-extensions/UiExtensionRegistry.js';
+import { UiExtensionRegistry } from '../../../../../src/domain/surface/ui-extensions/UiExtensionRegistry.js';
 
 describe('AutonomousSelfHealingCoordinator Unit Suite', () => {
   const lifecycleBus = getSystemLifecycleBus();

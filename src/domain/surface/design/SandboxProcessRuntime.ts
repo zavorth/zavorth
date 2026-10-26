@@ -3,13 +3,13 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { CanvasFileSnapshot, CanvasSessionSnapshot } from '../../contracts/runtime/ExecutionEngineContract.js';
+import type { CanvasFileSnapshot, CanvasSessionSnapshot } from '../../../contracts/runtime/ExecutionEngineContract.js';
 import type {
   PreviewRuntimeAdapter,
   PreviewRuntimeHandle,
   PreviewRuntimeStartInput,
-} from '../../domain/ecosystem/application/contracts/PreviewRuntimeContract.js';
-import { logger } from '../../logger.js';
+} from '../../../contracts/design/PreviewRuntimeContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type DevCommandPlan = {
   readonly command: string;

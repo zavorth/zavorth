@@ -1,13 +1,13 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import type { EngineeringContextSnapshot } from '../contracts/core/EngineeringCoreContract.js';
-import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
-import { AutoRepairIncidentMemoryService } from './AutoRepairIncidentMemoryService.js';
+import { config } from '../../config/index.js';
+import type { EngineeringContextSnapshot } from '../../contracts/core/EngineeringCoreContract.js';
+import type { McpRuntimeService } from '../../domain/ecosystem/mcp/McpRuntimeService.js';
+import { AutoRepairIncidentMemoryService } from '../../domain/memory/application/AutoRepairIncidentMemoryService.js';
 import { ContextResolverService } from './ContextResolverService.js';
-import { EngineeringFileSystemService } from './EngineeringFileSystemService.js';
-import { WorkspaceProfileService } from './WorkspaceProfileService.js';
-import { logger } from '../logger.js';
+import { EngineeringFileSystemService } from '../../domain/workspace/application/EngineeringFileSystemService.js';
+import { WorkspaceProfileService } from '../../domain/workspace/application/WorkspaceProfileService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 type EngineeringContextServiceOptions = {
   workspaceProfileService?: WorkspaceProfileService;

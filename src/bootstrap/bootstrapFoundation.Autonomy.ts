@@ -4,7 +4,7 @@ import { GoalLoopService } from '../../src/domain/execution/application/services
 import { GoalLoopWorkerService } from '../../src/domain/execution/application/services/GoalLoopWorkerService.js';
 import { GoalPlaneService } from '../../src/domain/execution/application/services/GoalPlaneService.js';
 import { bindAutonomySchedulePlane } from '../../src/domain/execution/application/services/AutonomySchedulePlane.js';
-import { AutonomyRoutineWorkerService } from '../services/AutonomyRoutineWorkerService.js';
+import { AutonomyRoutineWorkerService } from '../domain/execution/application/services/AutonomyRoutineWorkerService.js';
 import { TaskPlaneService } from '../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthOperationalStateDbService } from '../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 import { registerLlmScheduleResolver } from '../../src/domain/execution/application/services/scheduling/NaturalScheduleParser.js';

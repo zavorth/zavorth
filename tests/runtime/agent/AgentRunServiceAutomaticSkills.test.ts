@@ -1,4 +1,4 @@
-import { AgentRunService } from '../../../src/runtime/agent/AgentRunService.js';
+import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
 import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
 
 type AnyAsPartial = {

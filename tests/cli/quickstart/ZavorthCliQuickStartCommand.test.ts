@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { runZavorthCliQuickStart } from '../../../src/cli/quickstart/ZavorthCliQuickStartCommand.js';
-import { ZavorthProviderChannelWizardService } from '../../../src/cli/ZavorthProviderChannelWizardService.js';
-import type { ZavorthMutationPlan } from '../../../src/contracts/ZavorthMutationPlaneContract.js';
+import { runZavorthCliQuickStart } from '../../../src/presentation/cli/quickstart/ZavorthCliQuickStartCommand.js';
+import { ZavorthProviderChannelWizardService } from '../../../src/presentation/cli/ZavorthProviderChannelWizardService.js';
+import type { ZavorthMutationPlan } from '../../../src/contracts/runtime/ZavorthMutationPlaneContract.js';
 
 
 function createWorkspace(): string {

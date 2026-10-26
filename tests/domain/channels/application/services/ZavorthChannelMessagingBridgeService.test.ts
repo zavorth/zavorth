@@ -1,6 +1,6 @@
 import {
   ZAVORTH_CHANNEL_MESSAGING_BRIDGE_CONTRACT_VERSION,
-} from '../../../../../src/contracts/ZavorthChannelMessagingBridgeContract.js';
+} from '../../../../../src/contracts/channel/ZavorthChannelMessagingBridgeContract.js';
 import { ZavorthChannelMessagingBridgeService } from '../../../../../src/domain/channels/application/services/ZavorthChannelMessagingBridgeService.js';
 
 describe('ZavorthChannelMessagingBridgeService Credential vault', () => {

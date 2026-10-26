@@ -1,5 +1,5 @@
 import path from 'path';
-import type { ProviderRuntimeConfigPort } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+import type { ProviderRuntimeConfigPort } from '../../../providers/domain/ports/ProviderRuntimeConfigPort.js';
 import {
   ZAVORTH_UNIVERSAL_SKILL_EXPANSION_CONTRACT_VERSION,
   type ZavorthUniversalSkillExpansionPreset,

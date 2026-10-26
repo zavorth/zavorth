@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { BridgeManager } from '../../src/orchestrator/BridgeManager';
-import { MailboxProtocol } from '../../src/orchestrator/MailboxProtocol';
+import { BridgeManager } from '../../src/domain/execution/orchestrator/BridgeManager';
+import { MailboxProtocol } from '../../src/domain/execution/orchestrator/MailboxProtocol';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

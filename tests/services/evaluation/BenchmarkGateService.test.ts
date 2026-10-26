@@ -1,7 +1,7 @@
-import { BenchmarkGateService } from '../../../src/services/evaluation/index.js';
+import { BenchmarkGateService } from '../../../src/adapters/codex/index.js';
 import type { BenchmarkScenarioRun } from '../../../src/contracts/evaluation/index.js';
 import type { ZavorthMissionEvidence } from '../../../src/contracts/runtime/ZavorthMissionContract.js';
-import { ZAVORTH_EXTENSION_API_VERSION, type ZavorthExtensionManifest } from '../../../src/contracts/core/ZavorthExtensionContract.js';
+import { ZAVORTH_EXTENSION_API_VERSION, type ZavorthExtensionManifest } from '../../../src/contracts/ZavorthExtensionContract.js';
 
 const evidence = (index=0, observedBy: ZavorthMissionEvidence['observedBy'] = 'verifier'): ZavorthMissionEvidence => ({ id:`ev-${observedBy}-${index}`,criterionId:'quality',kind:'test_result',observedBy,capturedAt:'2026-01-01T00:00:00.000Z',status:'passed',summary:'verified',digest:`digest-${observedBy}-${index}`,details:{runId:`run-${index}`,scenarioId:'adversarial-tools'} });
 const run = (index=0, passed=true, observedBy: ZavorthMissionEvidence['observedBy']='verifier'): BenchmarkScenarioRun => ({ runId:`run-${index}`,scenarioId:'adversarial-tools',executionMode:'offline',passed,durationMs:10,estimatedCost:0.01,interventionCount:0,calibratedProbability:passed?0.9:0.1,rollbackSucceeded:true,horizonCheckpoints:3,evidence:[evidence(index,observedBy)] });

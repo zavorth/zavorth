@@ -1,6 +1,6 @@
 import { execFile } from 'child_process';
-import { config } from '../config/index.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { config } from '../../../config/index.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type WindowsSessionStatus = {
   ok: boolean;

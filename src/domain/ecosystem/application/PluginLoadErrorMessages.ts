@@ -2,7 +2,7 @@ import {
   formatPluginLoadTip,
   resolvePluginLoadLocale,
   type PluginLoadTipId,
-} from './localization/pluginTips.js';
+} from '../../../services/localization/pluginTips.js';
 
 export type PluginLoadErrorContext = {
   pluginId?: string | null;

@@ -24,8 +24,8 @@ import type {
   CanonicalSessionContextAssembler,
   LightweightRunProfileClassifier,
 } from './context/index.js';
-import type { AgentRunRiskHooks } from './domain/security/AgentRunRiskHooks.js';
-import type { AgentRunAuditHooks } from './domain/security/AgentRunAuditHooks.js';
+import type { AgentRunRiskHooks } from './security/AgentRunRiskHooks.js';
+import type { AgentRunAuditHooks } from './security/AgentRunAuditHooks.js';
 import type { TrustSliderPolicyService } from '../../../../shared/runtime/uni/TrustSliderPolicyService.js';
 import type { CapabilityLoopGovernanceService } from './CapabilityLoopGovernanceService.js';
 import type { AgentRunModelPickerContractService } from './AgentRunFactory.js';
@@ -61,7 +61,7 @@ import type { BlueprintCompletionGateService } from './BlueprintCompletionGateSe
 import type { ProviderEvaluationService } from './ProviderEvaluationService.js';
 import type { SkillMcpQuarantineService } from './SkillMcpQuarantineService.js';
 import type { AgentRunAutomaticSkillInvocationService } from './AgentRunAutomaticSkillInvocationService.js';
-import type { ZavorthLlmBrainService } from '../../../../services/ZavorthLlmBrainService.js';
+import type { ZavorthLlmBrainService } from '../../../providers/application/services/ZavorthLlmBrainService.js';
 import type { SkillPromotionGate } from '../../../../services/SkillPromotionGate.js';
 import type { ZavorthNativeAutonomySpineService } from '../../../../services/ZavorthNativeAutonomySpineService.js';
 import type { ZavorthIntelligenceFabricLearningService } from '../../../../services/ZavorthIntelligenceFabricLearningService.js';

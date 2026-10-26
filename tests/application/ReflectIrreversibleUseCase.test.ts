@@ -1,5 +1,5 @@
-import { ReflectIrreversibleUseCase } from '../../src/autonomy/application/ReflectIrreversibleUseCase.js';
-import type { SpeculativeSandboxRunnerPort } from '../../src/autonomy/domain/SpeculativePorts.js';
+import { ReflectIrreversibleUseCase } from '../../src/domain/execution/autonomy/application/ReflectIrreversibleUseCase.js';
+import type { SpeculativeSandboxRunnerPort } from '../../src/domain/execution/autonomy/domain/SpeculativePorts.js';
 
 function sandbox(passed: boolean): SpeculativeSandboxRunnerPort {
   return {

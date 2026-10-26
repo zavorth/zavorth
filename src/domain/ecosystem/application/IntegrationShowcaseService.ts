@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 INTEGRATION_CAPABILITY_MATRIX,
   INTEGRATION_SHOWCASE_FORBIDDEN_CLAIMS,
@@ -15,7 +15,7 @@ INTEGRATION_CAPABILITY_MATRIX,
   type IntegrationShowcaseCheckStatus,
   type IntegrationShowcaseSmokeResult,
   type IntegrationShowcaseSnapshot,
-} from '../contracts/core/IntegrationShowcaseContract.js';
+} from '../../../contracts/core/IntegrationShowcaseContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

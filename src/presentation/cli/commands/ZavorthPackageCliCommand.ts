@@ -9,9 +9,9 @@ import { paintCliBadge, paintCliDivider } from '../ZavorthCliVisualTheme.js';
 import { runPlugins } from '../plugins/ZavorthCliPluginsNamespace.js';
 import { handleInstall } from '../skills/ZavorthCliSkillsLifecycleHandler.js';
 import { handlePublish, handleSkillVerify } from '../skills/ZavorthCliSkillsSecurityHandler.js';
-import { SkillLocalRegistry } from '../../../skills/marketplace/SkillLocalRegistry.js';
-import { SkillGitRegistry } from '../../../skills/marketplace/SkillGitRegistry.js';
-import { loadDiskProviderPlugins } from '../../../providers/plugins/PluginLoader.js';
+import { SkillLocalRegistry } from '../../../domain/ecosystem/skills/marketplace/SkillLocalRegistry.js';
+import { SkillGitRegistry } from '../../../domain/ecosystem/skills/marketplace/SkillGitRegistry.js';
+import { loadDiskProviderPlugins } from '../../../domain/providers/infrastructure/plugins/PluginLoader.js';
 
 type ParsedConfigArgs = {
   packageId: string | null;

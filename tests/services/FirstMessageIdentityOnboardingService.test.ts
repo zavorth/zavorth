@@ -4,7 +4,7 @@ import path from 'path';
 import {
   FirstMessageIdentityOnboardingService,
   extractUserFacingText,
-} from '../../src/services/onboarding/FirstMessageIdentityOnboardingService.js';
+} from '../../src/domain/workspace/onboarding/FirstMessageIdentityOnboardingService.js';
 import { FirstRunPersonalizationService } from '../../src/services/FirstRunPersonalizationService.js';
 
 function createPendingWorkspace(): string {

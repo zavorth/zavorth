@@ -1,4 +1,4 @@
-import { DockerSandboxRuntime } from '../../../src/services/sandbox/DockerSandboxRuntime';
+import { DockerSandboxRuntime } from '../../../src/domain/governance/infrastructure/sandbox/DockerSandboxRuntime';
 
 describe('DockerSandboxRuntime', () => {
   it('builds a shell-wrapped docker command that stays invokable on Windows shells', () => {

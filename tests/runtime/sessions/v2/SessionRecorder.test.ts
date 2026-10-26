@@ -2,8 +2,8 @@ import { once } from 'events';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { SessionManager } from '../../../../src/runtime/sessions/v2/SessionManager.js';
-import { SessionRecorder } from '../../../../src/runtime/sessions/v2/SessionRecorder.js';
+import { SessionManager } from '../../../../src/domain/execution/infrastructure/sessions/v2/SessionManager.js';
+import { SessionRecorder } from '../../../../src/domain/execution/infrastructure/sessions/v2/SessionRecorder.js';
 
 describe('SessionRecorder', () => {
   it('records stdin and stdout frames into an asciinema cast', async () => {

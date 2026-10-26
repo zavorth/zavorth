@@ -1,10 +1,10 @@
-import { ZavorthBridgeCliAdapter } from '../../src/agents/ZavorthBridgeCliAdapter';
+import { ZavorthBridgeCliAdapter } from '../../src/domain/execution/agents/ZavorthBridgeCliAdapter';
 import { config } from '../../src/config/index.js';
 import type { AgentBridgeManager } from '../../src/domain/execution/orchestrator/AgentBridgeManager';
 import type { ZavorthBridgeCompanionBridge } from '../../src/domain/execution/agents/ZavorthBridgeCompanionBridge';
 import type { ZavorthBridgePreferenceStore } from '../../src/domain/execution/agents/ZavorthBridgePreferenceStore';
 import type { ZavorthBridgeWindowAutomator } from '../../src/domain/execution/agents/ZavorthBridgeWindowAutomator';
-import type { Task } from '../../src/contracts/TaskContract';
+import type { Task } from '../../src/contracts/core/TaskContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

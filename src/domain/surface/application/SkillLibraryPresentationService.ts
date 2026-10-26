@@ -1,25 +1,25 @@
 import type {
   SkillCatalogBundle,
   SkillCatalogEntry,
-} from '../skills/SkillCatalogContract.js';
+} from '../../ecosystem/skills/SkillCatalogContract.js';
 import { SkillCatalogService } from '../../ecosystem/skills/SkillCatalogService.js';
 import {
   SkillMcpSidecarService,
   type SkillMcpSidecarSnapshot,
-} from './SkillMcpSidecarService.js';
-import { VendorReleaseIndexService } from '../domain/governance/infrastructure/release/VendorReleaseIndexService.js';
+} from '../../providers/application/SkillMcpSidecarService.js';
+import { VendorReleaseIndexService } from '../../governance/infrastructure/release/VendorReleaseIndexService.js';
 
 import {
   SkillCatalogApiService,
   type SkillCatalogApiQuery,
   type SkillCatalogApiSnapshot,
-} from './SkillCatalogApiService.js';
+} from '../../ecosystem/application/SkillCatalogApiService.js';
 
 
 import type {
   VendorLicenseDecision,
   VendorReleaseIndexEntry,
-} from '../contracts/core/VendorPlaneContract.js';
+} from '../../../contracts/core/VendorPlaneContract.js';
 
 export type SkillLibraryVendorCard = {
   vendorId: string;

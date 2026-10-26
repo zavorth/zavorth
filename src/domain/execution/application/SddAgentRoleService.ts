@@ -1,7 +1,7 @@
 import type {
   SddAgentRole,
   SddFeatureWorkspaceSnapshot,
-} from './SddFeatureWorkspaceService.js';
+} from '../../workspace/application/SddFeatureWorkspaceService.js';
 
 export type SddRoleBrief = {
   role: SddAgentRole;

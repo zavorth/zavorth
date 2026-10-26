@@ -5,7 +5,7 @@ import os from 'node:os';
 import {
   KanbanSQLiteDispatcherService,
   KanbanChildIsolationError,
-} from '../../../src/services/plugins/KanbanSQLiteDispatcherService.js';
+} from '../../../src/domain/workspace/KanbanSQLiteDispatcherService.js';
 
 describe('KanbanSQLiteDispatcherService - Child Subagent Isolation', () => {
   let tempDir: string;

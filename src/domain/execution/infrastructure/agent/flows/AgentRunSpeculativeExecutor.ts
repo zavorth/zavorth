@@ -1,11 +1,11 @@
 import type { ToolCall } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
 import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
-import type { ToolEffectMapping } from '../../../../../tools/governance/index.js';
-import { buildEffectRehearsalEnvelope } from '../../../../../shared/runtime/rehearsal/index.js';
+import type { ToolEffectMapping } from '../../../../governance/evaluation/index.js';
+import { buildEffectRehearsalEnvelope } from '../../../../../adapters/codex/index.js';
 import {
   buildSpeculativeAutonomyReceipt,
   ZavorthSpeculativeAutonomyService,

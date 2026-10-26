@@ -4,7 +4,7 @@ import {
 } from '../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import { SurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import { TaskDecisionPort } from '../../../src/domain/governance/infrastructure/approvals/ports/TaskDecisionPort.js';
-import type { AgentPermissionService } from '../../../src/services/permission/AgentPermissionService.js';
+import type { AgentPermissionService } from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionService.js';
 import {
   ZAVORTH_AGENT_PERMISSION_CONTRACT_VERSION,
   type AgentPermissionRespondInput,

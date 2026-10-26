@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-import type { TaskPlaneItem, TaskPlaneStatus } from '../contracts/core/TaskPlaneContract.js';
-import { TaskPlaneService } from '../../src/domain/execution/application/services/TaskPlaneService.js';
-import { ZavorthOperationalStateDbService } from '../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
-import { logger } from '../logger.js';
-import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
+import type { TaskPlaneItem, TaskPlaneStatus } from '../../../contracts/core/TaskPlaneContract.js';
+import { TaskPlaneService } from './services/TaskPlaneService.js';
+import { ZavorthOperationalStateDbService } from './services/ZavorthOperationalStateDbService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { collapseWhitespaceUnicode } from '../../../i18n/caseInsensitiveReplace.js';
 
 export type TaskBoardLane = 'backlog' | 'ready' | 'running' | 'review' | 'done' | 'blocked';
 

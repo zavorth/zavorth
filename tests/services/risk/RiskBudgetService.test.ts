@@ -9,7 +9,7 @@ import {
 import {
   RiskBudgetService,
   suggestModeFromAutonomyLevel,
-} from '../../../src/services/risk/RiskBudgetService.js';
+} from '../../../src/domain/governance/infrastructure/budget/RiskBudgetService.js';
 import {
   InMemoryProofLedgerAdapter,
   ProofLedgerService,

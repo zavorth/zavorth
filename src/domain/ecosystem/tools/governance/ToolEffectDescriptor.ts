@@ -1,5 +1,5 @@
-import type { ActionIntentKind } from '../../../../runtime/effects/ActionIntent.js';
-import type { EffectResourceKind, EffectSensitivity } from '../../../../runtime/effects/EffectScope.js';
+import type { ActionIntentKind } from '../../../../shared/runtime/effects/ActionIntent.js';
+import type { EffectResourceKind, EffectSensitivity } from '../../../../shared/runtime/effects/EffectScope.js';
 
 export type ToolEffectLevel =
   | 'observation'

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AutonomousHousekeepingAgentService } from '../../../../src/domain/ops/infrastructure/AutonomousHousekeepingAgentService.js';
+import { AutonomousHousekeepingAgentService } from '../../../../src/domain/execution/infrastructure/ops/AutonomousHousekeepingAgentService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

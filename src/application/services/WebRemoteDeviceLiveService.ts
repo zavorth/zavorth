@@ -8,10 +8,10 @@ import type {
   NodeMeshHeartbeatResult,
   NodeMeshPairingClaim,
   NodeMeshPairingDraft,
-} from '../contracts/core/NodeMeshContract.js';
-import type { NodeHostExecutionResult } from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityTypes.js';
+} from '../../contracts/core/NodeMeshContract.js';
+import type { NodeHostExecutionResult } from '../../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityTypes.js';
 import { NodeHeartbeatService } from './NodeHeartbeatService.js';
-import { NodeHostCapabilityService } from './NodeHostCapabilityService.js';
+import { NodeHostCapabilityService } from '../../domain/ecosystem/application/NodeHostCapabilityService.js';
 import { NodeInvocationStoreService } from './NodeInvocationStoreService.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 import { NodePairingService } from './NodePairingService.js';

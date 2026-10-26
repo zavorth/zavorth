@@ -1,5 +1,5 @@
 import type { DeclarativeCapabilityManifest } from '../../ecosystem/domain/contracts/ICapabilitySearchPort.js';
-import { isDiscoveredAgentFingerprint } from '../../discovery/DiscoveredAgentCandidate.js';
+import { isDiscoveredAgentFingerprint } from '../../external-agents/discovery/DiscoveredAgentCandidate.js';
 
 /**
  * Delegated capability contract (Phase P1.c — the arsenal).

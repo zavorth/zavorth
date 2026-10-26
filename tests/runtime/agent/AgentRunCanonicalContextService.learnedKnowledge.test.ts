@@ -1,11 +1,11 @@
 import { jest } from '@jest/globals';
 import type { AgentRunCanonicalContextCorrelation } from '../../../src/domain/execution/infrastructure/agent/AgentRunCanonicalContextService';
 import { AgentRunCanonicalContextService } from '../../../src/domain/execution/infrastructure/agent/AgentRunCanonicalContextService';;
-import type { UniversalAgentRequest } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRequest } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   LearnedKnowledgePack,
   LearnedKnowledgePlaneService,
-} from '../../../src/services/learned-knowledge/index.js';
+} from '../../../src/adapters/codex/index.js';
 
 describe('AgentRunCanonicalContextService with Learned Knowledge Plane', () => {
   const correlation: AgentRunCanonicalContextCorrelation = {

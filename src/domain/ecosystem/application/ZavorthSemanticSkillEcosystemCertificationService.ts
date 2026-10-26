@@ -8,9 +8,9 @@ import type {
   ZavorthSkillPermissionProfile,
   ZavorthSkillSecretRef,
   ZavorthSkillSmokeResult,
-} from '../contracts/skill/ZavorthSkillEcosystemPackContract.js';
+} from '../../../contracts/skill/ZavorthSkillEcosystemPackContract.js';
 import { ZavorthSkillEcosystemPackService } from './ZavorthSkillEcosystemPackService.js';
-import { ZAVORTH_SEMANTIC_SKILL_ECOSYSTEM_CERTIFICATION_CONTRACT_VERSION } from '../contracts/core/ZavorthSemanticSkillEcosystemCertificationContract.js';
+import { ZAVORTH_SEMANTIC_SKILL_ECOSYSTEM_CERTIFICATION_CONTRACT_VERSION } from '../../../contracts/core/ZavorthSemanticSkillEcosystemCertificationContract.js';
 
 import type {
   ZavorthSemanticSkillEcosystemCertificationSnapshot,
@@ -20,7 +20,7 @@ import type {
   ZavorthSemanticSkillEcosystemClaimPriority,
   ZavorthSemanticSkillEcosystemClaimStatus,
   ZavorthSemanticSkillEcosystemScenario,
-} from '../contracts/core/ZavorthSemanticSkillEcosystemCertificationContract.js';
+} from '../../../contracts/core/ZavorthSemanticSkillEcosystemCertificationContract.js';
 
 type Runtime = {
   now?: () => Date;

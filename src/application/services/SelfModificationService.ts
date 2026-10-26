@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import { createTwoFilesPatch, diffLines } from 'diff';
-import { config } from '../config/index.js';
-import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
-import { ChatMessage, ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { config } from '../../config/index.js';
+import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.js';
+import { ChatMessage, ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { ModificationResult, SafeModificationService } from './SafeModificationService.js';
-import { SelfRefiningExecutionLoopService } from './evolution/SelfRefiningExecutionLoopService.js';
-import { logger } from '../logger.js';
+import { SelfRefiningExecutionLoopService } from '../../domain/execution/application/services/SelfRefiningExecutionLoopService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export interface SelfModificationRequest {
   filePath: string;

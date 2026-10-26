@@ -1,4 +1,4 @@
-import type { SupportedLocale, LocalizationCatalog } from '../localeContracts.js';
+import type { SupportedLocale, LocalizationCatalog } from '../../services/localization/localeContracts.js';
 import { en } from './en.js';
 import { pt } from './pt.js';
 import { es } from './es.js';

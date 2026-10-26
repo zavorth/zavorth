@@ -1,17 +1,17 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   ZavorthLearningArtifact,
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
   ZavorthResourceImpact,
-} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
+} from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { SkillContentScannerService, type SkillContentScanResult } from '../skills/SkillContentScannerService.js';
-import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { ZavorthSandboxControlPlaneService } from '../../security/application/ZavorthSandboxControlPlaneService.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 import { ZavorthMutationPlaneService } from '../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
@@ -19,8 +19,8 @@ import {
   type ZavorthEvolvedSkillRecord,
 } from './ZavorthSkillEvolutionRegistryService.js';
 
-import { SandboxExecutionService, type SandboxEnvelopeExecutionReport } from './SandboxExecutionService.js';
-import { SkillTrustPolicyService, type SkillTrustPolicyDocument } from './SkillTrustPolicyService.js';
+import { SandboxExecutionService, type SandboxEnvelopeExecutionReport } from '../../execution/application/SandboxExecutionService.js';
+import { SkillTrustPolicyService, type SkillTrustPolicyDocument } from '../infrastructure/skills/SkillTrustPolicyService.js';
 import { TrustDecisionService, type TrustDecision } from '../../security/application/services/TrustDecisionService.js';
 import { PermissionService } from '../../security/application/services/PermissionService.js';
 

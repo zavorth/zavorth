@@ -1,10 +1,10 @@
-import { ProviderConnectionTestService } from '../../src/services/ProviderConnectionTestService';
-import { ProviderConfigService } from '../../src/services/ProviderConfigService';
-import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
-import { safeFetch } from '../../src/security/SafeFetchService';
+import { ProviderConnectionTestService } from '../../src/domain/providers/application/services/ProviderConnectionTestService';
+import { ProviderConfigService } from '../../src/domain/providers/application/services/ProviderConfigService';
+import { LocalEncryptedProviderSecretStore } from '../../src/domain/providers/application/services/ProviderSecretStore';
+import { safeFetch } from '../../src/domain/security/SafeFetchService';
 
-jest.mock('../../src/services/ProviderConfigService');
-jest.mock('../../src/services/ProviderSecretStore');
+jest.mock('../../src/domain/providers/application/services/ProviderConfigService');
+jest.mock('../../src/domain/providers/application/services/ProviderSecretStore');
 jest.mock('../../src/domain/security/SafeFetchService', () => ({
   safeFetch: jest.fn(),
 }));

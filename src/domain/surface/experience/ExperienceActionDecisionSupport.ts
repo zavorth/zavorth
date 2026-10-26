@@ -1,4 +1,4 @@
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
   EXPERIENCE_ACTION_CARD_CONTRACT_VERSION,
   type ExperienceAction,
@@ -9,14 +9,14 @@ import {
   type ExperienceSnapshot,
 } from './ExperienceContracts.js';
 import { NaturalCommandRouterService } from './NaturalCommandRouterService.js';
-import { defaultZavorthSpeculativeAutonomyCancellationRegistry } from '../../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
-import type { UniversalAgentRunResult } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import { defaultZavorthSpeculativeAutonomyCancellationRegistry } from '../../execution/autonomy/ZavorthSpeculativeAutonomyService.js';
+import type { UniversalAgentRunResult } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ZavorthSelfHealingAction,
   ZavorthSelfHealingProjection,
-} from '../../contracts/ui/ZavorthSelfHealingUxContract.js';
-import type { ZavorthSelfHealingReceipt } from '../ZavorthSelfHealingReceiptService.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+} from '../../../contracts/ui/ZavorthSelfHealingUxContract.js';
+import type { ZavorthSelfHealingReceipt } from '../../../application/services/ZavorthSelfHealingReceiptService.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 import type { ExperienceCoreService } from './ExperienceCoreService.js';
 

@@ -2,18 +2,18 @@ import { GatewayCompatibilityDoctorService, type AIGatewayCompatibilityDoctorRep
 
 import fs from 'fs';
 import path from 'path';
-import { spawnCommand, spawnNativeCommand } from '../shared/runtime/core/CommandSpawn.js';
-import { config } from '../config/index.js';
+import { spawnCommand, spawnNativeCommand } from '../../../shared/runtime/core/CommandSpawn.js';
+import { config } from '../../../config/index.js';
 import type {
   VendorDiffSummary,
   VendorLicenseDecision,
   VendorReleaseIndexEntry,
-} from '../contracts/core/VendorPlaneContract.js';
+} from '../../../contracts/core/VendorPlaneContract.js';
 
 import { AIGatewaySidecarService } from './AIGatewaySidecarService.js';
-import { VendorReleaseIndexService } from '../domain/governance/infrastructure/release/VendorReleaseIndexService.js';
-import { logger } from '../logger.js';
-import { asErrorLike, errorMessage } from '../utils/errorLike.js';
+import { VendorReleaseIndexService } from '../../governance/infrastructure/release/VendorReleaseIndexService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike, errorMessage } from '../../../utils/errorLike.js';
 export type AIGatewayUpstreamSyncReport = {
   ok: boolean;
   action: 'sync' | 'promote' | 'rollback';

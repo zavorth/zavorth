@@ -27,7 +27,7 @@ import {
 } from '../domain/security/SecurityPolicyBroker.js';
 
 import type { SecurityProfileId } from '../domain/security/SecurityProfile.js';
-import { UniversalSkillIntakeService } from '../skills/UniversalSkillIntakeService.js';
+import { UniversalSkillIntakeService } from '../domain/ecosystem/skills/UniversalSkillIntakeService.js';
 import { ZavorthGovernedSubagentService } from './ZavorthGovernedSubagentService.js';
 
 type DecideSecurityPolicy = (

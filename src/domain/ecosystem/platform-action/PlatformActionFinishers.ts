@@ -3,10 +3,10 @@ import type {
   ZavorthPlatformRegistryEntry,
   ZavorthPlatformRegistryRecipe,
   ZavorthPlatformRegistrySnapshot,
-} from '../ZavorthPlatformRegistryService.js';
-import type { ZavorthPluginActionExecution } from '../ZavorthPluginActionService.js';
-import type { LearningPlaneActionExecution } from '../ZavorthLearningPlaneService.js';
-import type { ZavorthPlatformActionExecution } from '../ZavorthPlatformActionService.js';
+} from '../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
+import type { ZavorthPluginActionExecution } from '../application/ZavorthPluginActionService.js';
+import type { LearningPlaneActionExecution } from '../../../application/services/ZavorthLearningPlaneService.js';
+import type { ZavorthPlatformActionExecution } from '../../platform-ecosystem/application/ZavorthPlatformActionService.js';
 
 type RegistrySnapshotReader = Pick<{ buildSnapshot: (input?: { selectedId?: string | null; query?: string | null }) => ZavorthPlatformRegistrySnapshot }, 'buildSnapshot'>;
 

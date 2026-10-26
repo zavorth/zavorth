@@ -1,1 +1,1 @@
-export { SubsystemRegistry } from '../../domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
+export { SubsystemRegistry } from '../infrastructure/self-modification/SubsystemRegistry.js';

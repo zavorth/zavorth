@@ -3,31 +3,31 @@ import { resolve } from 'node:path';
 import * as path from 'path';
 import * as os from 'os';
 import { execFileSync } from 'child_process';
-import { ZavorthCli } from '../../src/cli/ZavorthCli';
-import { formatCliChatWelcome } from '../../src/cli/ZavorthCliSurfaceHelpers';
-import { formatCliStatusSnapshot } from '../../src/cli/ZavorthCliNativeRenderers.status';
+import { ZavorthCli } from '../../src/presentation/cli/ZavorthCli';
+import { formatCliChatWelcome } from '../../src/presentation/cli/ZavorthCliSurfaceHelpers';
+import { formatCliStatusSnapshot } from '../../src/presentation/cli/ZavorthCliNativeRenderers.status';
 import {
   formatCliOperationsDoctorSnapshot,
   formatOperationsCockpitSnapshot,
   formatOperatorBriefSnapshot,
-} from '../../src/cli/ZavorthCliNativeRenderers.runtime';
+} from '../../src/presentation/cli/ZavorthCliNativeRenderers.runtime';
 import { formatCliOperationsCockpitSnapshot } from '../../src/cli/ZavorthCliOperationsCockpit';
 import {
   formatZavorthOnboardBanner,
   formatZavorthOnboardNonInteractiveHint,
-} from '../../src/cli/ZavorthCliOnboardRenderer';
+} from '../../src/presentation/cli/ZavorthCliOnboardRenderer';
 import { config } from '../../src/config/index';
 
-import { formatCliChatHelp } from '../../src/cli/ZavorthCliChatHelp';
-import { formatCliChatAssistantMessage } from '../../src/cli/ZavorthCliChatRenderers';
+import { formatCliChatHelp } from '../../src/presentation/cli/ZavorthCliChatHelp';
+import { formatCliChatAssistantMessage } from '../../src/presentation/cli/ZavorthCliChatRenderers';
 import {
   formatCliApprovalRequiredEventCard,
   formatCliRecoverableErrorEventCard,
-} from '../../src/cli/ZavorthCliEventCards';
+} from '../../src/presentation/cli/ZavorthCliEventCards';
 
-import { formatZavorthGoFailure, formatZavorthGoReport } from '../../src/cli/ZavorthCliGoRenderer';
+import { formatZavorthGoFailure, formatZavorthGoReport } from '../../src/presentation/cli/ZavorthCliGoRenderer';
 
-import type { RuntimeOfficialAccessReport } from '../../src/runtime/access/RuntimeOfficialAccessService';
+import type { RuntimeOfficialAccessReport } from '../../src/domain/channels/infrastructure/runtime-access/RuntimeOfficialAccessService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

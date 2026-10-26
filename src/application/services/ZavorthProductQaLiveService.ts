@@ -11,7 +11,7 @@ import {
   type ZavorthProductQaLiveSnapshot,
   type ZavorthProductQaLiveStatus,
   type ZavorthProductQaLiveSummary,
-} from '../contracts/release/ZavorthProductQaLiveContract.js';
+} from '../../contracts/release/ZavorthProductQaLiveContract.js';
 
 type ProductQaLiveDeps = {
   now?: () => Date;

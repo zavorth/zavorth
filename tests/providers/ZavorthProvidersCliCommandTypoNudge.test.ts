@@ -6,10 +6,10 @@ import path from 'node:path';
 import {
   handleZavorthProvidersCliCommand,
   describeProviderTypoNudge,
-} from '../../src/cli/commands/ZavorthProvidersCliCommand.js';
+} from '../../src/presentation/cli/commands/ZavorthProvidersCliCommand.js';
 import { ZavorthProviderFuzzyResolver } from '../../src/domain/providers/catalog/ZavorthProviderFuzzyResolver.js';
 import type { RegisteredProvider } from '../../src/domain/providers/catalog/ProviderCatalogRegistry.js';
-import type { CliWriter, ZavorthCliFlags } from '../../src/cli/ZavorthCliContract.js';
+import type { CliWriter, ZavorthCliFlags } from '../../src/presentation/cli/ZavorthCliContract.js';
 
 function nvidiaFixture(): RegisteredProvider {
   return {

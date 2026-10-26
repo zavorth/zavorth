@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { SourceSurfaceLedgerDocument, SourceSurfaceLedgerEntry } from '../../src/contracts/SourceSurfaceLedgerContract.js';
+import type { SourceSurfaceLedgerDocument, SourceSurfaceLedgerEntry } from '../../src/contracts/core/SourceSurfaceLedgerContract.js';
 import { SourceSurfaceLedgerService } from '../../src/services/SourceSurfaceLedgerService.js';
 import { SourceSurfaceScannerService } from '../../src/services/SourceSurfaceScannerService.js';
 

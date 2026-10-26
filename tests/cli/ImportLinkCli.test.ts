@@ -14,7 +14,7 @@ import {
 import { DeepHomeImportPlannerService } from '../services/import/DeepHomeImportPlannerService.js';
 import { PeerLinkSurfaceService } from '../services/peer/PeerLinkSurfaceService.js';
 import { PeerToolMirrorService } from '../services/peer/PeerToolMirrorService.js';
-import { PUBLIC_COMMANDS } from '../../src/cli/ZavorthCliCommonInfrastructure.js';
+import { PUBLIC_COMMANDS } from '../../src/presentation/cli/ZavorthCliCommonInfrastructure.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

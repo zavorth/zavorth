@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 ZAVORTH_AGENT_KERNEL_SNAPSHOT_VERSION,
   type ZavorthPerformanceMemoryRouteStats,
   type ZavorthPerformanceMemorySnapshot,
-} from '../contracts/runtime/ZavorthAgentKernelSnapshotContract.js';
+} from '../../../contracts/runtime/ZavorthAgentKernelSnapshotContract.js';
 
 type StateDbLike = {
   getMeta<T = unknown>(key: string): T | null;

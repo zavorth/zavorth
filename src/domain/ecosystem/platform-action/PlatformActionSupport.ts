@@ -1,8 +1,8 @@
 import type {
   ZavorthPlatformRegistryEntry,
   ZavorthPlatformRegistrySnapshot,
-} from '../ZavorthPlatformRegistryService.js';
-import type { ZavorthPlatformActionExecution } from '../ZavorthPlatformActionService.js';
+} from '../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
+import type { ZavorthPlatformActionExecution } from '../../platform-ecosystem/application/ZavorthPlatformActionService.js';
 
 export function normalizePlatformActionValue(value: string | null | undefined): string {
   return String(value || '').trim();

@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ModeEscalationService } from '../../src/services/ModeEscalationService';
-import type { TaskResourceImpact } from '../../src/contracts/TaskResourcePlannerContract';
+import type { TaskResourceImpact } from '../../src/contracts/core/TaskResourcePlannerContract';
 import { buildZavorthProductModeSnapshot } from '../../src/services/ProductModeService';
 
 type AnyAsPartial = {

@@ -13,12 +13,12 @@ import {
   type ZavorthSessionTranscriptExportSnapshot,
   type ZavorthSessionTranscriptExportStatus,
   type ZavorthSessionTranscriptMessage,
-} from '../contracts/runtime/ZavorthSessionTranscriptExportContract.js';
+} from '../../../contracts/runtime/ZavorthSessionTranscriptExportContract.js';
 import {
   GatewaySessionLedgerService,
   type GatewaySessionTranscriptEntry,
-} from '../../src/domain/surface/infrastructure/session/GatewaySessionLedgerService.js';
-import { redactSensitiveText } from '../domain/security/SensitiveDataGuard.js';
+} from '../../surface/infrastructure/session/GatewaySessionLedgerService.js';
+import { redactSensitiveText } from '../../security/SensitiveDataGuard.js';
 
 type Runtime = {
   projectRoot?: string;

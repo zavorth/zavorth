@@ -1,4 +1,4 @@
-import type { ZavorthResponseDecision } from '../../src/contracts/ZavorthResponseDecisionContract.js';
+import type { ZavorthResponseDecision } from '../../src/contracts/runtime/ZavorthResponseDecisionContract.js';
 import { AiFirstShadowRouterService } from '../../src/services/AiFirstShadowRouterService.js';
 
 function createService(): AiFirstShadowRouterService {

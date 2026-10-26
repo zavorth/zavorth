@@ -1,4 +1,4 @@
-import { ZavorthAgentGateway } from '../../../src/runtime/agent/ZavorthAgentGateway.js';
+import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
 import type { ChatMessage, ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 import type { LlmRuntimeResult } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 

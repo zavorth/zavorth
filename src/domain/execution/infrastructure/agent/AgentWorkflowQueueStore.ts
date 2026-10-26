@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type { UniversalAgentWorkflowJob } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';export type AgentWorkflowQueueAdapterKind =
+import type { UniversalAgentWorkflowJob } from './UniversalAgentRuntimeTypes.js';export type AgentWorkflowQueueAdapterKind =
   | 'memory'
   | 'json-local'
   | 'postgres'

@@ -1,10 +1,10 @@
 export { config } from '../../../../../config/index.js';
 export { LogRepository } from '../../../../../storage/LogRepository.js';
 
-export { RuntimeAccessManifestService } from '../../../../../runtime/access/RuntimeAccessManifestService.js';
-export { SessionContinuityService } from '../../../../../../src/domain/surface/application/domain/sessions/session/SessionContinuityService.js';
-export { SessionHandoffService } from '../../../../../../src/domain/surface/application/domain/sessions/session/SessionHandoffService.js';
-export { SessionReplayService } from '../../../../../../src/domain/surface/application/domain/sessions/session/SessionReplayService.js';
+export { RuntimeAccessManifestService } from '../../../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
+export { SessionContinuityService } from '../../../application/services/session/SessionContinuityService.js';
+export { SessionHandoffService } from '../../../application/services/session/SessionHandoffService.js';
+export { SessionReplayService } from '../../../application/services/session/SessionReplayService.js';
 export { WorkflowRunService } from '../../../../../services/WorkflowRunService.js';
 export { OperationsActionService } from '../../../../../../src/domain/execution/infrastructure/action/OperationsActionService.js';
 export { OperationsHealthService } from '../../../../../services/OperationsHealthService.js';
@@ -28,14 +28,14 @@ export { NodeHeartbeatService } from '../../../../../services/NodeHeartbeatServi
 export { SkillCatalogApiService } from '../../../../../services/SkillCatalogApiService.js';
 export { SkillMcpSidecarService } from '../../../../../services/SkillMcpSidecarService.js';
 export { SkillLibraryPresentationService } from '../../../../../services/SkillLibraryPresentationService.js';
-export { UniversalSkillBridgeRegistryService } from '../../../../../services/UniversalSkillBridgeRegistryService.js';
+export { UniversalSkillBridgeRegistryService } from '../../../../ecosystem/application/services/UniversalSkillBridgeRegistryService.js';
 export { SkillInstallPlanPresentationService } from '../../../../../services/SkillInstallPlanPresentationService.js';
 export { McpCapabilityControlPlaneService } from '../../../../../services/McpCapabilityControlPlaneService.js';
 export { NodeInvocationStoreService } from '../../../../../services/NodeInvocationStoreService.js';
 export { NodeDeviceProfileService } from '../../../../../services/NodeDeviceProfileService.js';
 export { NodeRegistryService } from '../../../../../services/NodeRegistryService.js';
 export { OperationsDashboardService, OperationsCockpitService } from '../../../../../services/OperationsDashboardService.js';
-export { ProviderControlPlaneService } from '../../../../../services/ProviderControlPlaneService.js';
+export { ProviderControlPlaneService } from '../../../../providers/application/services/ProviderControlPlaneService.js';
 export { ZavorthBridgeMobileAccessService } from '../../../../../services/ZavorthBridgeMobileAccessService.js';
 export { AIGatewayProxyService } from '../../../../../services/AIGatewayProxyService.js';
 export { ZavorthGatewayLauncherService } from '../../../../../services/ZavorthGatewayLauncherService.js';
@@ -49,7 +49,7 @@ export { ZavorthA2UIService } from '../../../../../services/ZavorthA2UIService.j
 export { ZavorthProactivePermissionService } from '../../../../../services/ZavorthProactivePermissionService.js';
 export { ZavorthEchoService } from '../../../../../services/ZavorthEchoService.js';
 export { WebAppOperationsDepsBridgeService } from '../../../../../services/WebAppOperationsDepsBridgeService.js';
-export { ZavorthPackagePublisher } from '../../../../../platform/publish/ZavorthPackagePublisher.js';
+export { ZavorthPackagePublisher } from '../../../../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
 export { ZavorthChannelActionService } from '../../../../../domain/channels/application/services/ZavorthChannelActionService.js';
 export { ZavorthChannelMeshService } from '../../../../../domain/channels/application/services/ZavorthChannelMeshService.js';
 export { ZavorthGatewayService } from '../../../../../services/ZavorthGatewayService.js';

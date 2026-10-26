@@ -6,8 +6,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 const DREAM_LAST_PREVIEW_REL = path.join('data', 'runtime', 'learned-knowledge', 'dream-last-preview.json');
 

@@ -16,8 +16,8 @@ import path from 'node:path';
 import {
   resolveUserProviderSelection,
   type UserProviderSelection,
-} from './UserSelectionResolver.js';
-import { SessionModelRouteService } from './SessionModelRouteService.js';
+} from '../../ecosystem/application/UserSelectionResolver.js';
+import { SessionModelRouteService } from '../../sessions/application/SessionModelRouteService.js';
 
 export type ConsensusReviewerSpec = {
   provider: string;

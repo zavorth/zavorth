@@ -3,15 +3,15 @@ import os from 'os';
 import path from 'path';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 
-import { AccessControlService } from '../../src/security/AccessControlService';
-import { SessionCloner } from '../../src/runtime/sessions/SessionCloner';
-import { SessionCheckpoint } from '../../src/runtime/sessions/SessionCheckpoint';
-import { MessageBus } from '../../src/agents/MessageBus';
-import { AgentCommunicator } from '../../src/agents/AgentCommunicator';
-import { ToolVersionRegistry } from '../../src/tools/ToolVersionRegistry';
-import { SupplyChainVerifier } from '../../src/security/SupplyChainVerifier';
+import { AccessControlService } from '../../src/domain/security/AccessControlService';
+import { SessionCloner } from '../../src/domain/execution/infrastructure/sessions/SessionCloner';
+import { SessionCheckpoint } from '../../src/domain/execution/infrastructure/sessions/SessionCheckpoint';
+import { MessageBus } from '../../src/domain/execution/agents/MessageBus';
+import { AgentCommunicator } from '../../src/domain/execution/agents/AgentCommunicator';
+import { ToolVersionRegistry } from '../../src/domain/ecosystem/tools/ToolVersionRegistry';
+import { SupplyChainVerifier } from '../../src/domain/security/SupplyChainVerifier';
 import { SessionAnalyticsZavorthControl as SessionAnalyticsDashboard } from '../../src/services/SessionAnalyticsZavorthControl';
-import { ModelFallbackChain } from '../../src/agents/ModelFallbackChain';
+import { ModelFallbackChain } from '../../src/domain/execution/agents/ModelFallbackChain';
 import { ZavorthI18nService } from '../../src/i18n/ZavorthI18nService';
 
 

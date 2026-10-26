@@ -1,7 +1,7 @@
-import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
+import type { SkillCatalogEntry } from '../../ecosystem/skills/SkillCatalogContract.js';
 import {
   type SkillCatalogApiQuery,
-} from './SkillCatalogApiService.js';
+} from '../../ecosystem/application/SkillCatalogApiService.js';
 import {
   SkillLibraryPresentationService,
   type SkillLibraryAction,
@@ -12,7 +12,7 @@ import {
 import type {
   SkillCatalogRecommendation,
   SkillRecipeSnapshot,
-} from './SkillRecipeService.js';
+} from '../../ecosystem/application/SkillRecipeService.js';
 
 export type SkillInstallPlanStep = {
   id: string;

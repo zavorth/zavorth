@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 EXTERNAL_DOCS_FORBIDDEN_CLAIMS,
   EXTERNAL_DOCS_REQUIRED_COMMANDS,
@@ -12,7 +12,7 @@ EXTERNAL_DOCS_FORBIDDEN_CLAIMS,
   type ExternalDocsCheck,
   type ExternalDocsCheckStatus,
   type ExternalDocsContractSnapshot,
-} from '../contracts/external/ExternalDocsContract.js';
+} from '../../contracts/external/ExternalDocsContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

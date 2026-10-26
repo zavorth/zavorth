@@ -4,7 +4,7 @@ import path from 'node:path';
 import { ExternalAgentConnectService } from '../../../src/application/external-agents/ExternalAgentConnectService.js';
 import { TransportProbeService } from '../../../src/application/external-agents/TransportProbeService.js';
 import type { TransportProbe } from '../../../src/application/external-agents/TransportProbeService.js';
-import type { TransportProbeDetail, TransportProbeRequest } from '../../../src/domain/external-agents/TransportProbeResult.js';
+import type { TransportProbeDetail, TransportProbeRequest } from '../../../src/domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 
 function probeOf(kind: TransportProbeDetail['kind'], status: TransportProbeDetail['status']): TransportProbe {
   return {

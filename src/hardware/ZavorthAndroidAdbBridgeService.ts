@@ -8,7 +8,7 @@ import {
   type SurfaceReceiptStatus,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../domain/surface/application/surface-response/index.js';
+} from '../domain/surface/application/approval-card/index.js';
 import {
   ZAVORTH_ANDROID_ADB_BRIDGE_CONTRACT_VERSION,
   type ZavorthAndroidAdbAction,

@@ -3,11 +3,11 @@ import { z } from 'zod';
 import {
   type UserModelFact,
   userModelFactKindSchema,
-} from '../../contracts/user-model/UserModelFactContract.js';
-import { logger } from '../../logger.js';
-import { ZavorthLlmRuntimeService } from '../ZavorthLlmRuntimeService.js';
-import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
-import type { ProductSurfaceToolExecution, ProductSurfaceTurnInput } from '../ZavorthProductSurfaceRuntimeService.js';
+} from '../../../contracts/user-model/UserModelFactContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { ZavorthLlmRuntimeService } from '../../providers/application/services/ZavorthLlmRuntimeService.js';
+import { ZavorthJsonSchemaRepairService } from '../../providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
+import type { ProductSurfaceToolExecution, ProductSurfaceTurnInput } from '../../surface/application/ZavorthProductSurfaceRuntimeService.js';
 import { UserModelConfidenceEngine } from './UserModelConfidenceEngine.js';
 import type { UserModelFactStore } from './UserModelFactStore.js';
 

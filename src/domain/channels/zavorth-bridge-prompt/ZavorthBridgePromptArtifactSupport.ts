@@ -1,10 +1,10 @@
 
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../config/index.js';
-import type { PendingZavorthBridgeSession } from '../../domain/execution/orchestrator/AgentBridgeManager.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { config } from '../../../config/index.js';
+import type { PendingZavorthBridgeSession } from '../../execution/orchestrator/AgentBridgeManager.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 type BridgePromptHost = {
   bridgeManager: import('../../domain/execution/orchestrator/AgentBridgeManager.js').AgentBridgeManager;
   collectArtifacts: () => Promise<ZavorthBridgeArtifact[]>;

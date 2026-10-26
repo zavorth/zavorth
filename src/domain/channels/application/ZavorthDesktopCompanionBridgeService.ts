@@ -2,8 +2,8 @@ import type {
   ZavorthDesktopCompanionBridgeProof,
   ZavorthNativeCapabilityId,
   ZavorthNativeCapabilityReceipt,
-} from '../contracts/native/ZavorthNativeCompanionDeviceContract.js';
-import { NodeDeviceProfileService } from './NodeDeviceProfileService.js';
+} from '../../../contracts/native/ZavorthNativeCompanionDeviceContract.js';
+import { NodeDeviceProfileService } from '../../workspace/application/NodeDeviceProfileService.js';
 
 type Runtime = {
   now?: () => Date;

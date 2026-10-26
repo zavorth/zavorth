@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 HOSTED_SITE_DEPLOY_TARGETS,
   HOSTED_SITE_FORBIDDEN_VISUAL_CLAIMS,
@@ -14,7 +14,7 @@ HOSTED_SITE_DEPLOY_TARGETS,
   type HostedSiteOperationsCheckStatus,
   type HostedSiteOperationsSnapshot,
   type HostedSiteRouteSpec,
-} from '../contracts/core/HostedSiteOperationsContract.js';
+} from '../../contracts/core/HostedSiteOperationsContract.js';
 
 type PackageLike = {
   name?: string;

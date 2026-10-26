@@ -5,7 +5,7 @@ import type { PermissionService } from '../../src/domain/security/application/se
 import type {
   OperationsReportOverviewReaders,
   OperationsReportService,
-} from '../observability/OperationsReportService.js';
+} from '../domain/surface/application/OperationsReportService.js';
 import type { RuntimeDiagnosticsService, RuntimeDiagnosticsSnapshot } from '../../src/domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
 import type { Task } from '../contracts/core/TaskContract.js';

@@ -6,12 +6,12 @@ import type {
   ZavorthExperienceLearningDaemonSnapshot,
   ZavorthSkillForgeDraft,
   ZavorthSkillForgeRuntimeSnapshot,
-} from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
+} from '../../../contracts/native/ZavorthNativeAutonomySpineContract.js';
 import {
   resolveLearningRuntimePolicy,
   type LearningRuntimePolicySnapshot,
 } from './ZavorthLearningRuntimePolicy.js';
-import { redactSensitiveText } from './ZavorthNativeAutonomyShared.js';
+import { redactSensitiveText } from '../../workspace/application/ZavorthNativeAutonomyShared.js';
 
 export type AutonomousLearningWriteResult = {
   mode: LearningRuntimePolicySnapshot['mode'];

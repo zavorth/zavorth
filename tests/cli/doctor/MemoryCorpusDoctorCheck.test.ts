@@ -4,7 +4,7 @@ import os from 'node:os';
 import {
   checkMemoryCorpusHealth,
   repairMemoryCorpus,
-} from '../../../src/cli/doctor/ZavorthDoctorCheckRegistry.js';
+} from '../../../src/presentation/cli/doctor/ZavorthDoctorCheckRegistry.js';
 
 describe('MemoryCorpusDoctorCheck (Phase 19 - F19.6)', () => {
   let tempRoot: string;

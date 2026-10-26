@@ -1,4 +1,4 @@
-import { runPlugins } from '../../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
+import { runPlugins } from '../../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
 
 describe('zavorth plugin native-catalog (F3 wiring)', () => {
   const root = process.cwd();

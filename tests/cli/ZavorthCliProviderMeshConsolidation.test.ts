@@ -1,9 +1,9 @@
-import { handleZavorthCliRegistryOpsCommand } from '../../src/cli/ZavorthCliRegistryOps.js';
+import { handleZavorthCliRegistryOpsCommand } from '../../src/presentation/cli/ZavorthCliRegistryOps.js';
 import {
   buildProviderMeshConsolidationCliSnapshot,
   formatProviderMeshConsolidationSnapshot,
   resolveProviderMeshConsolidationCliText,
-} from '../../src/cli/ZavorthCliProviderMeshConsolidationRenderer.js';
+} from '../../src/presentation/cli/ZavorthCliProviderMeshConsolidationRenderer.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

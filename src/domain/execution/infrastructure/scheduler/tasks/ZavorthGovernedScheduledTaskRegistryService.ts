@@ -14,7 +14,7 @@ import {
   type ZavorthScheduledTaskSnapshot,
   type ZavorthScheduledTaskStatus,
 } from '../../../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
-import { redactSecretText } from '../../../../domain/security/SecretRedactionService.js';
+import { redactSecretText } from '../../../../security/SecretRedactionService.js';
 import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import {
   createToolSecurityApprovalEnvelope,

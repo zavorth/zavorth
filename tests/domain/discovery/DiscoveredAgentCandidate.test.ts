@@ -1,11 +1,11 @@
-import type { DiscoveredAgentCandidate } from '../../../src/domain/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveredAgentCandidate } from '../../../src/domain/external-agents/discovery/DiscoveredAgentCandidate.js';
 import {
   computeDiscoveredAgentFingerprint,
   dedupeDiscoveredAgentCandidates,
   isDiscoveredAgentCandidate,
   isDiscoveredAgentFingerprint,
   parseDiscoveredAgentCandidate,
-} from '../../../src/domain/discovery/DiscoveredAgentCandidate.js';
+} from '../../../src/domain/external-agents/discovery/DiscoveredAgentCandidate.js';
 
 const VALID: Record<string, unknown> = {
   fingerprint: 'a'.repeat(64),

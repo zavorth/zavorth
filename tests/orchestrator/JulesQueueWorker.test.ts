@@ -1,4 +1,4 @@
-import { JulesQueueWorker } from '../../src/orchestrator/JulesQueueWorker';
+import { JulesQueueWorker } from '../../src/domain/execution/orchestrator/JulesQueueWorker';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

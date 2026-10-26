@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import type { AutoRepairReport, AutoRepairAttempt, AutoRepairValidationStep } from './AutoRepairService.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import type { AutoRepairReport, AutoRepairAttempt, AutoRepairValidationStep } from '../../governance/application/AutoRepairService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type AutoRepairIncidentMemoryEntry = {
   recordedAt: string;

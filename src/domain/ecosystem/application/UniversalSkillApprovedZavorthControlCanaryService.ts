@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_UNIVERSAL_SKILL_APPROVED_ZAVORTH_CONTROL_CANARY_CONTRACT_VERSION,
   type ZavorthUniversalSkillApprovedZavorthControlCanarySnapshot,
@@ -11,12 +11,12 @@ import {
   type ZavorthUniversalSkillZavorthControlCard,
   type ZavorthUniversalSkillZavorthControlFilter,
   type ZavorthUniversalSkillZavorthControlTableRow,
-} from '../contracts/skill/ZavorthUniversalSkillApprovedZavorthControlCanaryContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillApprovedZavorthControlCanaryContract.js';
 import type {
   ZavorthUniversalSkillZavorthControlReviewItem,
   ZavorthUniversalSkillScaleBatch,
   ZavorthUniversalSkillScaleHardeningSnapshot,
-} from '../contracts/skill/ZavorthUniversalSkillScaleHardeningContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillScaleHardeningContract.js';
 import {
   UniversalSkillScaleHardeningService,
   type UniversalSkillScaleHardeningInput,

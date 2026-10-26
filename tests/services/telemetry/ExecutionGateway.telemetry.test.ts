@@ -1,9 +1,9 @@
-import { ExecutionGateway } from '../../../src/execution/ExecutionGateway';
-import type { ExecutionRequest, ExecutionResult } from '../../../src/contracts/ExecutionContract';
-import type { IExecutor } from '../../../src/contracts/IExecutor';
-import type { Plan } from '../../../src/contracts/PlanContract';
-import type { Task } from '../../../src/contracts/TaskContract';
-import { OperationalMode } from '../../../src/security/OperationalMode';
+import { ExecutionGateway } from '../../../src/domain/execution/infrastructure/gateway/ExecutionGateway';
+import type { ExecutionRequest, ExecutionResult } from '../../../src/contracts/runtime/ExecutionContract';
+import type { IExecutor } from '../../../src/contracts/core/IExecutor';
+import type { Plan } from '../../../src/contracts/core/PlanContract';
+import type { Task } from '../../../src/contracts/core/TaskContract';
+import { OperationalMode } from '../../../src/domain/security/OperationalMode';
 import type { LogRepository } from '../../../src/storage/LogRepository';
 import type { TelemetryRuntimeService } from '../../../src/domain/governance/infrastructure/telemetry/TelemetryRuntimeService';
 

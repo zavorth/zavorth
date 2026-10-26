@@ -19,7 +19,7 @@ import {
 
 import type {
   UniversalAgentChannel,
-} from '../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ZavorthApprovedMutationExecutionHarnessNormalization,
 } from './RuntimeAdapterApprovedMutationExecutionHarness.js';

@@ -1,4 +1,4 @@
-import { FORMAT_VERSIONS, assertFormatVersion } from '../../src/core/formatVersions';
+import { FORMAT_VERSIONS, assertFormatVersion } from '../../src/shared/runtime/core/formatVersions';
 
 describe('formatVersions catalog', () => {
   it('pins the current format versions', () => {

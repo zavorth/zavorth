@@ -8,11 +8,11 @@ import type {
   ZavorthNativeCompanionDeviceSnapshot,
   ZavorthNativeConsistencyEntry,
   ZavorthSatelliteCapabilityBridgeProof,
-} from '../contracts/native/ZavorthNativeCompanionDeviceContract.js';
-import { ZAVORTH_NATIVE_COMPANION_DEVICE_CONTRACT_VERSION } from '../contracts/native/ZavorthNativeCompanionDeviceContract.js';
+} from '../../../contracts/native/ZavorthNativeCompanionDeviceContract.js';
+import { ZAVORTH_NATIVE_COMPANION_DEVICE_CONTRACT_VERSION } from '../../../contracts/native/ZavorthNativeCompanionDeviceContract.js';
 
 import { ZavorthDesktopCompanionBridgeService } from './ZavorthDesktopCompanionBridgeService.js';
-import { ZavorthMlxTtsRuntimeAdapter } from './ZavorthMlxTtsRuntimeAdapter.js';
+import { ZavorthMlxTtsRuntimeAdapter } from '../../infrastructure/application/ZavorthMlxTtsRuntimeAdapter.js';
 import { ZavorthSatelliteCapabilityBridgeService } from './ZavorthSatelliteCapabilityBridgeService.js';
 
 type Runtime = {

@@ -2,13 +2,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ConfigAuditLedger } from '../../src/config/configAuditLedger.js';
-import { configAuditHandler } from '../../src/runtime/actions/ZavorthActionHandlersConfigAudit.js';
-import { configIsolationSetHandler } from '../../src/runtime/actions/ZavorthActionHandlersConfigIsolation.js';
+import { configAuditHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigAudit.js';
+import { configIsolationSetHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigIsolation.js';
 import { ConfigApprovalTokenStore } from '../../src/config/configApprovalTokens.js';
 import { ConfigSensitivityGate } from '../../src/config/configSensitivity.js';
-import { runConfig } from '../../src/cli/ZavorthCliBackupConfigNamespace.js';
-import { sharedGovernanceMetrics, resetSharedGovernanceMetricsForTests } from '../../src/observability/governanceMetrics.js';
-import type { ZavorthActionHandlerInput } from '../../src/runtime/actions/ZavorthActionContracts.js';
+import { runConfig } from '../../src/presentation/cli/ZavorthCliBackupConfigNamespace.js';
+import { sharedGovernanceMetrics, resetSharedGovernanceMetricsForTests } from '../../src/domain/observability/governanceMetrics.js';
+import type { ZavorthActionHandlerInput } from '../../src/domain/execution/infrastructure/actions/ZavorthActionContracts.js';
 
 function makeTempRoot(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

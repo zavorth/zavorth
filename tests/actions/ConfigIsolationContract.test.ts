@@ -1,15 +1,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthActionGateway } from '../../src/runtime/actions/ZavorthActionGateway.js';
+import { ZavorthActionGateway } from '../../src/domain/execution/infrastructure/actions/ZavorthActionGateway.js';
 import {
   configIsolationSetHandler,
   configIsolationStatusHandler,
   isolationSetArgsSchema,
-} from '../../src/runtime/actions/ZavorthActionHandlersConfigIsolation.js';
+} from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigIsolation.js';
 import { resolveUserExecutionSandboxPreference, resolveUserIsolationPreference } from '../../src/isolation/userIsolationPreference.js';
-import { resolveSpeculativeSandboxIsolation } from '../../src/runtime/agent/AgentRunNativeToolLoopHelpers.js';
-import type { UniversalAgentRun } from '../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+import { resolveSpeculativeSandboxIsolation } from '../../src/domain/execution/infrastructure/agent/flows/AgentRunNativeToolLoopHelpers.js';
+import type { UniversalAgentRun } from '../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function makeTempRoot(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

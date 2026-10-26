@@ -4,7 +4,7 @@
  */
 
 import { TerminalTheme } from './TerminalTheme.js';
-import type { OpenAiStyleReasoningEffort } from '../../../providers/reasoningEffortPayload.js';
+import type { OpenAiStyleReasoningEffort } from '../../../domain/providers/infrastructure/adapters/reasoningEffortPayload.js';
 
 export interface VariantOption {
   id: OpenAiStyleReasoningEffort | 'default';

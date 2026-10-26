@@ -6,12 +6,12 @@ import {
   type ZavorthDailyCapabilityFlowStatus,
   type ZavorthDailyCapabilityFlowWizardStep,
   type ZavorthDailyCapabilityFlowZavorthControlCard,
-} from '../contracts/ui/ZavorthDailyCapabilityFlowContract.js';
-import type { RuntimeDeploymentTarget } from '../contracts/runtime/RuntimeProfilePlaybookContract.js';
+} from '../../../contracts/ui/ZavorthDailyCapabilityFlowContract.js';
+import type { RuntimeDeploymentTarget } from '../../../contracts/runtime/RuntimeProfilePlaybookContract.js';
 import { McpEcosystemIntakeService } from './McpEcosystemIntakeService.js';
-import { PromptEvolutionLabService } from './PromptEvolutionLabService.js';
-import { RuntimeProfilePlaybookService } from './RuntimeProfilePlaybookService.js';
-import { ZavorthOperationalRolloutEvalService } from './ZavorthOperationalRolloutEvalService.js';
+import { PromptEvolutionLabService } from '../../../application/services/PromptEvolutionLabService.js';
+import { RuntimeProfilePlaybookService } from '../../workspace/application/RuntimeProfilePlaybookService.js';
+import { ZavorthOperationalRolloutEvalService } from '../../governance/application/ZavorthOperationalRolloutEvalService.js';
 
 type Runtime = {
   now?: () => Date;

@@ -3,8 +3,8 @@ import os from 'os';
 import path from 'path';
 
 import { ZavorthActionCatalog, ZavorthActionGateway } from '../../../src/runtime/actions';
-import { DEFAULT_POSTURES } from '../../../src/security/RiskPolicyEngine';
-import { RiskPolicyPostureService } from '../../../src/security/RiskPolicyPostureService';
+import { DEFAULT_POSTURES } from '../../../src/domain/security/RiskPolicyEngine';
+import { RiskPolicyPostureService } from '../../../src/domain/security/RiskPolicyPostureService';
 function makeRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-risk-policy-actions-'));
 }

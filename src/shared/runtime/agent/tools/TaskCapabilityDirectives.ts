@@ -3,7 +3,7 @@ import {
   resolveToolDeclarativeMetadata,
   UNDECLARED_TOOL_METADATA,
 } from '../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
-import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../../../../services/WorkspaceTaskKind.js';
+import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../../../kernel/contracts/WorkspaceTaskKind.js';
 
 /**
  * Canonical capability vocabulary for declarative tool selection (Fase 3).

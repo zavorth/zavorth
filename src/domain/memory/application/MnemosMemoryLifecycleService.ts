@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type MnemosMemoryLifecycleEntry = {
   file: string;

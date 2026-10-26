@@ -1,9 +1,9 @@
-import type { FirstRunPersonalizationAnswers } from './FirstRunPersonalizationService.js';
-import { logger } from '../logger.js';
-import { FirstRunPersonalizationService } from './FirstRunPersonalizationService.js';
-import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
-import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { FirstRunPersonalizationAnswers } from '../../../application/services/FirstRunPersonalizationService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { FirstRunPersonalizationService } from '../../../application/services/FirstRunPersonalizationService.js';
+import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
+import type { ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import {
   ZAVORTH_CONVERSATIONAL_SETUP_CONTRACT_VERSION,
   type ZavorthConversationalSetupAnswers,
@@ -11,14 +11,14 @@ import {
   type ZavorthConversationalSetupLanguage,
   type ZavorthConversationalSetupQuestion,
   type ZavorthConversationalSetupStatus,
-} from '../contracts/ui/ZavorthConversationalSetupContract.js';
-import type { ZavorthExperienceProfileId } from '../contracts/ui/ZavorthExperienceProfileContract.js';
-import { ZavorthExperienceProfileService } from './ZavorthExperienceProfileService.js';
-import { asErrorLike } from '../utils/errorLike';
-import { ZavorthI18nService } from '../i18n/ZavorthI18nService.js';
-import { resolveFromNavigator } from '../i18n/localeDetector.js';
-import type { LocaleSource } from '../i18n/types.js';
-import { ConversationalSetupStateStore } from './onboarding/ConversationalSetupStateStore.js';
+} from '../../../contracts/ui/ZavorthConversationalSetupContract.js';
+import type { ZavorthExperienceProfileId } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
+import { ZavorthExperienceProfileService } from '../../workspace/application/ZavorthExperienceProfileService.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { ZavorthI18nService } from '../../../i18n/ZavorthI18nService.js';
+import { resolveFromNavigator } from '../../../i18n/localeDetector.js';
+import type { LocaleSource } from '../../../ai-gateway/domain/types.js';
+import { ConversationalSetupStateStore } from '../../workspace/onboarding/ConversationalSetupStateStore.js';
 
 export type ZavorthConversationalSetupInput = {
   agentName?: unknown;

@@ -3,7 +3,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { AutomaticBrowserTool } from './tools/AutomaticBrowserTool.js';
-import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
+import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { McpToolPolicy } from './McpToolPolicy.js';
 import type { ToolExecutor } from '../../../domain/execution/infrastructure/executors/ToolExecutor.js';
 import {

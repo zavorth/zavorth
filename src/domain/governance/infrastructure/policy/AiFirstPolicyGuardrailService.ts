@@ -13,7 +13,7 @@ import {
 import {
   UniversalPreviewModeService,
   type UniversalPreviewModeSnapshot,
-} from '../../../../runtime/agent/UniversalPreviewModeService.js';
+} from '../../../execution/infrastructure/agent/UniversalPreviewModeService.js';
 import {
   UniversalIntentService,
   type UniversalIntentDecision,
@@ -33,7 +33,7 @@ import type {
   UniversalToolExposure,
   UniversalToolExposureProfile,
   UniversalToolRiskLevel,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 
 

@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import type {
   ZavorthCapabilityOsRouteDecision,
   ZavorthCapabilityOsService,
-} from './ZavorthCapabilityOsService.js';
+} from '../../ecosystem/application/ZavorthCapabilityOsService.js';
 import type {
   ZavorthTaskOperatingSystemService,
   ZavorthTaskOsSnapshot,
-} from './ZavorthTaskOperatingSystemService.js';
-import type { TaskLedgerTaskSnapshot } from './TaskLedgerService.js';
+} from '../../execution/application/ZavorthTaskOperatingSystemService.js';
+import type { TaskLedgerTaskSnapshot } from '../../execution/application/TaskLedgerService.js';
 
 export type ZavorthSupervisorGraphNodeId =
   | 'intake'

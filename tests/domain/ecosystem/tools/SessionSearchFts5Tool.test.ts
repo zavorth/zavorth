@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { SessionSearchFts5Tool } from '../../../../src/tools/SessionSearchFts5Tool.js';
+import { SessionSearchFts5Tool } from '../../../../src/domain/ecosystem/tools/SessionSearchFts5Tool.js';
 
 describe('SessionSearchFts5Tool', () => {
   let tool: SessionSearchFts5Tool;

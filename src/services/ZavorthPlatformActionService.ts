@@ -12,7 +12,7 @@ import {
   finishPlatformEntry,
   finishPlatformRecipe,
   finishPluginDelegatedPlatformAction,
-} from './platform-action/PlatformActionFinishers.js';
+} from '../domain/ecosystem/platform-action/PlatformActionFinishers.js';
 import {
   buildPlatformLifecycleState,
   extractLearningCandidateId,
@@ -20,7 +20,7 @@ import {
   normalizePlatformActionId,
   normalizePlatformActionValue,
   supportsPlatformLocalLifecycle,
-} from './platform-action/PlatformActionSupport.js';
+} from '../domain/ecosystem/platform-action/PlatformActionSupport.js';
 
 import {
   ZavorthPluginActionService,

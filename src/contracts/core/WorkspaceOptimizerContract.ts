@@ -1,4 +1,4 @@
-import type { ZavorthMutationPlan } from '../ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan } from '../runtime/ZavorthMutationPlaneContract.js';
 import type { TrustDecision } from '../../domain/security/application/services/TrustDecisionService.js';
 
 export type IDECompanionPresetId =

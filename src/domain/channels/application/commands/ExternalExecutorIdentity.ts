@@ -1,4 +1,4 @@
-import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+import { readProviderRuntimeConfig } from '../../../providers/domain/ports/ProviderRuntimeConfigPort.js';
 
 const config = readProviderRuntimeConfig();
 import type { IExecutor } from '../../../../contracts/core/IExecutor.js';

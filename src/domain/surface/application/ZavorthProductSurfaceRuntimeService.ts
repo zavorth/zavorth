@@ -1,16 +1,16 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import { logger } from '../logger.js';
-import { resolveLearningRuntimePolicy } from './ZavorthLearningRuntimePolicy.js';
-import { ZavorthLearningRuntimeHubService } from './ZavorthLearningRuntimeHubService.js';
-import { ZavorthNativeAutonomySpineService } from './ZavorthNativeAutonomySpineService.js';
-import { ZavorthHumanSuperpowersService } from './ZavorthHumanSuperpowersService.js';
-import { ZavorthHumanReachService } from './ZavorthHumanReachService.js';
-import { canActorWriteLearning } from './ZavorthLearningWriteAuth.js';
-import { migrateLegacyLearningPreferencesToKnownUsers } from './ZavorthLearningLegacyMigration.js';
-import { UserModelFactStore, FactStoreLockContentionError } from './user-model/UserModelFactStore.js';
-import { UserModelTrajectoryReflectionService } from './user-model/UserModelTrajectoryReflectionService.js';
-import { UserModelMnemosProceduralBridgeService } from './user-model/UserModelMnemosProceduralBridgeService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { resolveLearningRuntimePolicy } from '../../governance/application/ZavorthLearningRuntimePolicy.js';
+import { ZavorthLearningRuntimeHubService } from '../../infrastructure/application/ZavorthLearningRuntimeHubService.js';
+import { ZavorthNativeAutonomySpineService } from '../../platform-ecosystem/application/ZavorthNativeAutonomySpineService.js';
+import { ZavorthHumanSuperpowersService } from '../../../application/services/ZavorthHumanSuperpowersService.js';
+import { ZavorthHumanReachService } from '../../../application/services/ZavorthHumanReachService.js';
+import { canActorWriteLearning } from '../../security/application/ZavorthLearningWriteAuth.js';
+import { migrateLegacyLearningPreferencesToKnownUsers } from '../../workspace/application/ZavorthLearningLegacyMigration.js';
+import { UserModelFactStore, FactStoreLockContentionError } from '../../memory/user-model/UserModelFactStore.js';
+import { UserModelTrajectoryReflectionService } from '../../memory/user-model/UserModelTrajectoryReflectionService.js';
+import { UserModelMnemosProceduralBridgeService } from '../../memory/user-model/UserModelMnemosProceduralBridgeService.js';
 
 export type ProductSurfaceId =
   | 'telegram'

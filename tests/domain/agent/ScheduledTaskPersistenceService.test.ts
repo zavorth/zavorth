@@ -2,7 +2,7 @@ import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js'
 import { ZavorthScheduledTaskPersistenceService } from '../../../src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskPersistenceService.js';
 import {
   ZAVORTH_SCHEDULED_TASK_PERSISTENCE_CONTRACT_VERSION,
-} from '../../../src/contracts/ZavorthScheduledTaskPersistenceContract.js';
+} from '../../../src/contracts/scheduler/ZavorthScheduledTaskPersistenceContract.js';
 
 describe('ZavorthScheduledTaskPersistenceService', () => {
   const now = () => new Date('2026-05-12T12:00:00.000Z');

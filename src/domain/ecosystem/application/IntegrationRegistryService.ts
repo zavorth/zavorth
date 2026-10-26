@@ -1,6 +1,6 @@
-import type { IntegrationManifest, IntegrationResolution } from '../contracts/core/IntegrationHubContract.js';
-import { INTEGRATION_MANIFESTS } from '../domain/platform-ecosystem/infrastructure/integration-registry/IntegrationRegistryCatalog.js';
-import { IntegrationRegistryResolver } from '../domain/platform-ecosystem/infrastructure/integration-registry/IntegrationRegistryResolver.js';
+import type { IntegrationManifest, IntegrationResolution } from '../../../contracts/core/IntegrationHubContract.js';
+import { INTEGRATION_MANIFESTS } from '../infrastructure/integration-registry/IntegrationRegistryCatalog.js';
+import { IntegrationRegistryResolver } from '../infrastructure/integration-registry/IntegrationRegistryResolver.js';
 
 export class IntegrationRegistryService {
   private readonly resolver = new IntegrationRegistryResolver(INTEGRATION_MANIFESTS);

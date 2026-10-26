@@ -1,4 +1,4 @@
-import type { SkillGitRegistry } from '../skills/marketplace/SkillGitRegistry.js';
+import type { SkillGitRegistry } from '../domain/ecosystem/skills/marketplace/SkillGitRegistry.js';
 import type { SkillExecutorBindingOptions } from './SkillExecutorBindingService.js';
 import type { SkillToolRegistryLike } from './SkillToolRegistryBridge.js';
 import type {

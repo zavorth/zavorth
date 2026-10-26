@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createRequire } from 'module';
 import { IZavorthTool, ToolExecutionResult } from '../../types/IZavorthTool.js';
-import { isLocalNetworkHostname } from '../../domain/security/WhitelistConfig.js';
+import { isLocalNetworkHostname } from '../../security/WhitelistConfig.js';
 import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 

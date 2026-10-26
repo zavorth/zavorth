@@ -1,7 +1,7 @@
 import {
   SkillCatalogApiService,
   type SkillCatalogApiQuery,
-} from './SkillCatalogApiService.js';
+} from '../../ecosystem/application/SkillCatalogApiService.js';
 
 export type SkillMcpSidecarTool = {
   id: string;

@@ -6,10 +6,10 @@ import { config } from '../config/index.js';
 import { ZavorthEffortControlService } from './ZavorthEffortControlService.js';
 import { FirstRunPersonalizationService } from './FirstRunPersonalizationService.js';
 
-import { ComposerActionService } from '../../src/domain/surface/application/domain/execution/compose/ComposerActionService.js';
-import { ComposerCatalogService } from '../../src/domain/surface/application/domain/execution/compose/ComposerCatalogService.js';
-import { ComposerContextService } from '../../src/domain/surface/application/domain/execution/compose/ComposerContextService.js';
-import { ComposerPayloadService, type NormalizedComposerPayload } from '../../src/domain/surface/application/domain/execution/compose/ComposerPayloadService.js';
+import { ComposerActionService } from '../domain/surface/application/services/compose/ComposerActionService.js';
+import { ComposerCatalogService } from '../domain/surface/application/services/compose/ComposerCatalogService.js';
+import { ComposerContextService } from '../domain/surface/application/services/compose/ComposerContextService.js';
+import { ComposerPayloadService, type NormalizedComposerPayload } from '../domain/surface/application/services/compose/ComposerPayloadService.js';
 import { GatewaySessionToolsService } from '../domain/surface/infrastructure/session/GatewaySessionToolsService.js';
 import type { SharedSurfaceRuntime } from '../domain/execution/orchestrator/SurfaceRuntime.js';
 import { WebRealtimeService } from '../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
@@ -20,7 +20,7 @@ import {
 } from '../api/internal/InternalSurfaceApiCompat.js';
 import type { TaskResourceImpact } from '../contracts/core/TaskResourcePlannerContract.js';
 import type { ZavorthResponseDecision } from '../contracts/runtime/ZavorthResponseDecisionContract.js';
-import type { TaskResourcePlannerService } from './TaskResourcePlannerService.js';
+import type { TaskResourcePlannerService } from '../domain/execution/application/services/TaskResourcePlannerService.js';
 import type { ModeEscalationEvaluation, ModeEscalationSnapshot } from '../contracts/core/ModeEscalationContract.js';
 import type { ModeEscalationService } from './ModeEscalationService.js';
 import type {
@@ -32,7 +32,7 @@ import type {
 
 import { SurfaceOperationalIntentService } from './SurfaceOperationalIntentService.js';
 import { AttachmentIntelligenceService, type AttachmentTextProfile } from './AttachmentIntelligenceService.js';
-import { ZavorthUserResponseRendererService } from '../../src/domain/surface/application/domain/execution/compose/ZavorthUserResponseRendererService.js';
+import { ZavorthUserResponseRendererService } from '../domain/surface/application/services/compose/ZavorthUserResponseRendererService.js';
 import { MediaUnderstandingService } from './MediaUnderstandingService.js';
 import type { WebComposerAttachment } from '../contracts/ui/WebComposer.js';
 import { AudioTranscriptionService } from './AudioTranscriptionService.js';
@@ -65,7 +65,7 @@ import {
   recordOrNull,
   resolveComposerEffortLevel,
   resolveExecutionEngineTargetPath,
-} from './web-app-conversation-helpers/WebAppConversationPureHelpers.js';
+} from '../domain/surface/application/services/web-app-conversation-helpers/WebAppConversationPureHelpers.js';
 
 type RuntimeRecord = Record<string, unknown>;
 type ComposerCatalogOptions = NonNullable<ConstructorParameters<typeof ComposerCatalogService>[0]>;

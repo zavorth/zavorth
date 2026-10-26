@@ -6,7 +6,7 @@ import type {
   CapabilityPreflightHintKind,
   CapabilityPreflightHintResult,
 } from '../../src/services/CapabilityAutopilotPreflightHintService';
-import type { CapabilityReadinessSnapshot } from '../../src/contracts/CapabilityAutopilotContract';
+import type { CapabilityReadinessSnapshot } from '../../src/contracts/capability/CapabilityAutopilotContract';
 
 const FIXED_NOW = new Date('2026-04-26T05:00:00.000Z');
 

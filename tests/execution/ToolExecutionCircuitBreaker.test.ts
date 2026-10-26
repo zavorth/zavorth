@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { ToolExecutionCircuitBreaker } from '../../src/runtime/agent/ToolExecutionCircuitBreaker.js';
-import { SentinelOperationalGuard } from '../../src/security/sentinel/SentinelOperationalGuard.js';
-import { ToolExecutor } from '../../src/execution/ToolExecutor.js';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../src/security/AgentToolSecurityCatalog.js';
+import { ToolExecutionCircuitBreaker } from '../../src/domain/execution/infrastructure/agent/ToolExecutionCircuitBreaker.js';
+import { SentinelOperationalGuard } from '../../src/domain/security/sentinel/SentinelOperationalGuard.js';
+import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../src/domain/security/AgentToolSecurityCatalog.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

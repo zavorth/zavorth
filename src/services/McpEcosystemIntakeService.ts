@@ -3,7 +3,7 @@ import {
   type McpEcosystemIntakeSnapshot,
   type McpEcosystemItem,
 } from '../contracts/core/McpEcosystemIntakeContract.js';
-import { UniversalSkillIntakeService } from '../skills/UniversalSkillIntakeService.js';
+import { UniversalSkillIntakeService } from '../domain/ecosystem/skills/UniversalSkillIntakeService.js';
 
 type McpEcosystemIntakeDeps = {
   now?: () => Date;

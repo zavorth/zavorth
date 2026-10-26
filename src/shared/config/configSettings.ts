@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ConfigAuditLedger } from './configAuditLedger.js';
 import { ConfigWatchService } from './configWatch.js';
 import { ConfigAutonomyStore } from './configApplyAutonomy.js';
-import { sharedGovernanceMetrics } from '../../observability/governanceMetrics.js';
+import { sharedGovernanceMetrics } from '../../domain/observability/governanceMetrics.js';
 import { normalizeText } from '../../domain/execution/infrastructure/actions/ZavorthActionHandlersCore.js';
 
 /**

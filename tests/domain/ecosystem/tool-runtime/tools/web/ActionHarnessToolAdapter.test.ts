@@ -1,6 +1,6 @@
 import { ActionHarnessToolAdapter } from '../../../../../../src/domain/ecosystem/tool-runtime/tools/web/ActionHarnessToolAdapter';
-import type { ZavorthActionDefinition, ZavorthActionResult } from '../../../../../../src/runtime/actions/ZavorthActionContracts';
-import type { ZavorthActionGateway } from '../../../../../../src/runtime/actions/ZavorthActionGateway';
+import type { ZavorthActionDefinition, ZavorthActionResult } from '../../../../../../src/domain/execution/infrastructure/actions/ZavorthActionContracts';
+import type { ZavorthActionGateway } from '../../../../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway';
 
 function mockDefinition(overrides: Partial<ZavorthActionDefinition> = {}): ZavorthActionDefinition {
   return {

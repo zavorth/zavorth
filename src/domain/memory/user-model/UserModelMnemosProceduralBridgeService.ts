@@ -3,20 +3,20 @@ import path from 'node:path';
 import {
   type UserModelConfig,
   resolveUserModelConfig,
-} from '../../contracts/user-model/UserModelConfigContract.js';
-import type { UserModelFact } from '../../contracts/user-model/UserModelFactContract.js';
+} from '../../../contracts/user-model/UserModelConfigContract.js';
+import type { UserModelFact } from '../../../contracts/user-model/UserModelFactContract.js';
 import {
   type BridgeCandidateAssessment,
-} from '../../contracts/user-model/UserModelMnemosBridgeContract.js';
+} from '../../../contracts/user-model/UserModelMnemosBridgeContract.js';
 import type {
   ZavorthMnemosProceduralMemorySnapshot,
   ZavorthMnemosProceduralRisk,
   ZavorthMnemosProceduralRuleKind,
-} from '../../contracts/memory/ZavorthMnemosProceduralMemoryContract.js';
-import { ZavorthMnemosProceduralMemoryService } from '../ZavorthMnemosProceduralMemoryService.js';
+} from '../../../contracts/memory/ZavorthMnemosProceduralMemoryContract.js';
+import { ZavorthMnemosProceduralMemoryService } from '../application/ZavorthMnemosProceduralMemoryService.js';
 import { UserModelConfidenceEngine } from './UserModelConfidenceEngine.js';
 import type { UserModelFactStore } from './UserModelFactStore.js';
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 const AUTO_SYNC_REVOCATION_APPROVAL_ID = 'auto-sync-lifecycle';
 

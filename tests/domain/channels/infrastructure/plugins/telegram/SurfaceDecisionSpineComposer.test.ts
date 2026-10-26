@@ -1,9 +1,9 @@
-import { composeSurfaceDecisionSpine } from '../../../../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpineComposer.js';
+import { composeSurfaceDecisionSpine } from '../../../../../../src/domain/governance/application/services/SurfaceDecisionSpineComposer.js';
 import { SurfaceDecisionSpine } from '../../../../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import { ServiceRegistry } from '../../../../../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../../src/bootstrap/ServiceTokens.js';
 import { TelegramPermissionController } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController.js';
-import type { AgentPermissionService } from '../../../../../../src/services/permission/AgentPermissionService.js';
+import type { AgentPermissionService } from '../../../../../../src/domain/governance/infrastructure/permissions/AgentPermissionService.js';
 
 type AnyAsService = {
   <T>(input: unknown): T;

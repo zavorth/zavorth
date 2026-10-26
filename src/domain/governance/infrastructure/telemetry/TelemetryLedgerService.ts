@@ -10,7 +10,7 @@ import {
   UsageActivityDashboardPayload,
 } from '../../../../contracts/telemetry/TelemetryLedgerContract.js';
 import { resolveCategoryFromCapabilities } from './ToolCategoryResolver.js';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../../domain/security/AgentToolSecurityCatalog.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../../security/AgentToolSecurityCatalog.js';
 
 export interface TelemetryLedgerOptions {
   database?: Database;

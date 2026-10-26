@@ -5,9 +5,9 @@ import {
   hexToAnsiForeground,
   DEFAULT_ZAVORTH_SKIN,
   type SkinConfig,
-} from '../../../src/cli/theme/SkinEngine.js';
-import { TerminalTheme } from '../../../src/cli/presentation/TerminalTheme.js';
-import { handleZavorthSkinCommand } from '../../../src/cli/theme/ZavorthSkinCommand.js';
+} from '../../../src/presentation/cli/theme/SkinEngine.js';
+import { TerminalTheme } from '../../../src/presentation/cli/presentation/TerminalTheme.js';
+import { handleZavorthSkinCommand } from '../../../src/presentation/cli/theme/ZavorthSkinCommand.js';
 
 describe('SkinEngine & TerminalTheme', () => {
   beforeEach(() => {

@@ -2,7 +2,7 @@ import {
   renderPremiumKeyValueTable,
   renderZavorthPremiumCliScreen,
   type ZavorthPremiumCliPanel,
-} from '../premium/index.js';
+} from '../../../adapters/codex/index.js';
 import type { ZavorthCliApprovalDiffSnapshot } from './ZavorthCliApprovalDiffTypes.js';
 import { TerminalDiff } from '../presentation/TerminalDiff.js';
 

@@ -19,8 +19,8 @@ import path from 'node:path';
 import {
   CanvasConsoleEntrySchema,
   type CanvasConsoleEntry,
-} from '../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
-import { logger } from '../../logger.js';
+} from './infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 /** File name of the append-only JSONL log inside persistDir. */
 const ENTRIES_FILE_NAME = 'entries.jsonl';

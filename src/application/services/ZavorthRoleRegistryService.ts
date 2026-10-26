@@ -1,4 +1,4 @@
-import { ZAVORTH_EXTENSION_API_VERSION } from '../contracts/ZavorthExtensionContract.js';
+import { ZAVORTH_EXTENSION_API_VERSION } from '../../contracts/ZavorthExtensionContract.js';
 import type { ZavorthExtensionRegistryService } from './ZavorthExtensionRegistryService.js';
 
 export type ZavorthRoleComposition =

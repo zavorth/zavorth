@@ -21,7 +21,7 @@ import type {
   ZavorthExternalAgentProfile,
 } from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { ZavorthExternalAgentGatewayService } from './ZavorthExternalAgentGatewayService.js';
-import { SkillIrNormalizerService } from '../skills/SkillIrNormalizerService.js';
+import { SkillIrNormalizerService } from '../domain/ecosystem/skills/SkillIrNormalizerService.js';
 import { SkillSearchIndexService } from './SkillSearchIndexService.js';
 
 export type ExternalAgentCapabilityImportRuntime = {

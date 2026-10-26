@@ -25,7 +25,7 @@ import type {
   CanvasSourceRef,
   CanvasWorkspaceDocument,
   CanvasWorkspaceSnapshot,
-} from './canvas-workspace-helpers/CanvasWorkspaceTypes.js';
+} from '../domain/surface/application/services/canvas-workspace-helpers/CanvasWorkspaceTypes.js';
 
 export type {
   CanvasAttachment,

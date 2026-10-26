@@ -6,17 +6,17 @@ import {
 } from './GatewayChannelRegistryService.js';
 import {
   GatewaySessionReadModelService,
-} from '../../../../runtime/sessions/GatewaySessionReadModelService.js';
+} from '../../../surface/infrastructure/session/GatewaySessionReadModelService.js';
 import {
   GatewaySessionStoreService,
   type GatewaySessionSpawnSnapshot,
-} from '../../../../runtime/sessions/GatewaySessionStoreService.js';
+} from '../../../surface/infrastructure/session/GatewaySessionStoreService.js';
 
 
 import type {
   GatewaySessionListSnapshot,
   GatewaySessionSnapshot,
-} from '../../../../runtime/sessions/GatewaySessionService.js';
+} from '../../../surface/infrastructure/session/GatewaySessionService.js';
 import { asRecordLike, readList } from '../../../../utils/metadataAccess.js';
 import type { WebComposerMention } from '../../../../contracts/ui/WebComposer.js';
 

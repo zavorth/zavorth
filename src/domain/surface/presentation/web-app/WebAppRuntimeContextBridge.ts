@@ -8,7 +8,7 @@ import { HybridMemoryService } from '../../../../services/HybridMemoryService.js
 import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type { WebAppRealtimeTransportService } from './WebAppRealtimeTransportService.js';
 import type { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
-import type { GatewaySessionToolsService } from '../../../../runtime/sessions/GatewaySessionToolsService.js';
+import type { GatewaySessionToolsService } from '../../infrastructure/session/GatewaySessionToolsService.js';
 import { classifyFailurePresentation } from '../../application/failure-presentation/classifyFailurePresentation.js';
 import { buildFailurePresentationPayload } from '../web-console/WebConsoleFailurePayload.js';
 

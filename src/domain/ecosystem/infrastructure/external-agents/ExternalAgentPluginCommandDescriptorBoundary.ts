@@ -1,9 +1,9 @@
 import type {
   ToolExposurePolicyInput,
-} from '../../../../runtime/agent/ToolExposurePolicy.js';
+} from '../../../execution/infrastructure/agent/ToolExposurePolicy.js';
 import type {
   UniversalToolRiskLevel,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 export type ExternalAgentPluginCommandDescriptorCategory =
   | 'session'

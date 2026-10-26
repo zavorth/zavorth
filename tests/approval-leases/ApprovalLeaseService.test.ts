@@ -1,6 +1,6 @@
-import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService.js';
+import { ApprovalLeaseService } from '../../src/domain/governance/approval-leases/ApprovalLeaseService.js';
 import { GrantVaultSqliteStore } from '../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import type { ApprovalLeaseAuditSink, SafeApprovalLeaseAuditEvent } from '../../src/approval-leases/ApprovalLeaseAudit.js';
+import type { ApprovalLeaseAuditSink, SafeApprovalLeaseAuditEvent } from '../../src/domain/governance/approval-leases/ApprovalLeaseAudit.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

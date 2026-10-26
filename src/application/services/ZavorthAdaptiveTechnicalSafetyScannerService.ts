@@ -2,9 +2,9 @@ import type {
   ZavorthAdaptiveLearningLaneId,
   ZavorthAdaptiveLearningSensitivity,
   ZavorthAdaptiveTechnicalScan,
-} from '../contracts/native/ZavorthAdaptiveLearningOsContract.js';
-import type { ZavorthLearningMemoryRisk } from '../contracts/memory/ZavorthMemoryLearningLoopContract.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+} from '../../contracts/native/ZavorthAdaptiveLearningOsContract.js';
+import type { ZavorthLearningMemoryRisk } from '../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 const SECRET_PATTERNS: RegExp[] = [
   /\b(token|secret|password|api[_ -]?key|private[_ -]?key|credential)\s*[:=]\s*\S+/i,

@@ -12,7 +12,7 @@ import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js'
 import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { WorkspaceExtensionRegistryService } from './WorkspaceExtensionRegistryService.js';
-import type { ToolCatalogService } from './tools/ToolCatalogService.js';
+import type { ToolCatalogService } from '../domain/ecosystem/tools/tools/ToolCatalogService.js';
 
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'getAll'>;
 

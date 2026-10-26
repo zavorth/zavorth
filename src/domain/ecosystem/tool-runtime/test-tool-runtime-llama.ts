@@ -1,4 +1,4 @@
-import { LocalLlamaProvider } from '../../../providers/LocalLlamaProvider';
+import { LocalLlamaProvider } from '../../providers/infrastructure/adapters/LocalLlamaProvider.js';
 import { ZavorthEchoOrchestrator } from './orchestrator/ZavorthEchoOrchestrator';
 import { ChatMessage } from '../../../providers/ILlmProvider';
 import { asErrorLike } from '../../../utils/errorLike.js';

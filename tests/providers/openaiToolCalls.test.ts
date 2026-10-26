@@ -1,5 +1,5 @@
 
-import { extractFunctionToolCalls } from '../../src/providers/openaiToolCalls';
+import { extractFunctionToolCalls } from '../../src/domain/providers/infrastructure/adapters/openaiToolCalls';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

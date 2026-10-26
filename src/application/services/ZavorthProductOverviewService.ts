@@ -1,9 +1,9 @@
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import { ZavorthHubControlPlaneService, type ZavorthHubControlPlaneSnapshot } from './ZavorthHubControlPlaneService.js';
-import { ZavorthEcosystemControlPlaneService, type ZavorthEcosystemControlPlaneSnapshot } from './ZavorthEcosystemControlPlaneService.js';
-import { ZavorthEvalControlPlaneService, type ZavorthEvalControlPlaneSnapshot, type ZavorthEvalRegression, type ZavorthEvalSelfmodBinding } from './ZavorthEvalControlPlaneService.js';
-import type { ZavorthEvalHistorySnapshot } from './ZavorthEvalHistoryFileService.js';
-import { ZavorthRolloutReadinessControlPlaneService, type ZavorthRolloutReadinessSnapshot } from '../../src/domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
+import { ZavorthEcosystemControlPlaneService, type ZavorthEcosystemControlPlaneSnapshot } from '../../domain/ecosystem/application/ZavorthEcosystemControlPlaneService.js';
+import { ZavorthEvalControlPlaneService, type ZavorthEvalControlPlaneSnapshot, type ZavorthEvalRegression, type ZavorthEvalSelfmodBinding } from '../../domain/governance/application/ZavorthEvalControlPlaneService.js';
+import type { ZavorthEvalHistorySnapshot } from '../../domain/workspace/application/ZavorthEvalHistoryFileService.js';
+import { ZavorthRolloutReadinessControlPlaneService, type ZavorthRolloutReadinessSnapshot } from '../../domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
 import {
   buildOverviewCard,
   buildOverviewNarrative,
@@ -15,7 +15,7 @@ import {
   type ControlPlaneOverviewCard,
   type ControlPlaneOverviewNarrative,
   type ControlPlaneOverviewPosture,
-} from '../domain/observability/infrastructure/control-plane/ControlPlaneOverviewKit.js';
+} from '../../domain/observability/infrastructure/control-plane/ControlPlaneOverviewKit.js';
 
 type HubLike = Pick<ZavorthHubControlPlaneService, 'buildSnapshot'>;
 type EcosystemLike = Pick<ZavorthEcosystemControlPlaneService, 'buildSnapshot'>;

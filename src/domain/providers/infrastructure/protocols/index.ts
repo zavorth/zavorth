@@ -17,11 +17,11 @@ import { AnthropicAdapter } from '../adapters/AnthropicAdapter.js';
 import { GeminiAdapter } from '../adapters/GeminiAdapter.js';
 import { OllamaAdapter } from '../adapters/OllamaAdapter.js';
 import { StdioAdapter } from '../adapters/StdioAdapter.js';
-import { registerAuth } from '../../../../providers/auth/Registry.js';
-import { OAuthAuth } from '../../../../providers/auth/OAuthAuth.js';
-import { AwsSdkAuth } from '../../../../providers/auth/AwsSdkAuth.js';
-import { VertexAuth } from '../../../../providers/auth/VertexAuth.js';
-import { DeviceCodeAuth } from '../../../../providers/auth/DeviceCodeAuth.js';
+import { registerAuth } from '../auth/Registry.js';
+import { OAuthAuth } from '../auth/OAuthAuth.js';
+import { AwsSdkAuth } from '../auth/AwsSdkAuth.js';
+import { VertexAuth } from '../auth/VertexAuth.js';
+import { DeviceCodeAuth } from '../auth/DeviceCodeAuth.js';
 
 // Register built-in adapters
 ProtocolRegistry.register(new OpenAICompatibleAdapter());

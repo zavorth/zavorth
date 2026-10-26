@@ -3,9 +3,9 @@ import {
   invokePluginOsMcp,
   setPluginOsMcpRuntime,
 } from '../../src/services/PluginOsMcpRuntimeAccess.js';
-import { McpRuntimeService } from '../../src/mcp/McpRuntimeService.js';
-import { ToolRegistry } from '../../src/tools/ToolRegistry.js';
-import { BaseTool } from '../../src/tools/BaseTool.js';
+import { McpRuntimeService } from '../../src/domain/ecosystem/mcp/McpRuntimeService.js';
+import { ToolRegistry } from '../../src/domain/ecosystem/tools/ToolRegistry.js';
+import { BaseTool } from '../../src/domain/ecosystem/tools/BaseTool.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -2,8 +2,8 @@ import type { IntegrationCatalogEntry, IntegrationCatalogSnapshot } from '../con
 import type { NodeMeshSnapshot } from '../contracts/core/NodeMeshContract.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
-import type { OperationsHealthSnapshot } from '../observability/OperationsHealthService.js';
-import { OperationsHealthService } from '../observability/OperationsHealthService.js';
+import type { OperationsHealthSnapshot } from '../domain/observability/application/OperationsHealthService.js';
+import { OperationsHealthService } from '../domain/observability/application/OperationsHealthService.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 
 type OperationsHealthLike = Pick<OperationsHealthService, 'readSnapshot'> &

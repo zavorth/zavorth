@@ -19,10 +19,10 @@ import {
   type ZavorthExtensionPluginSdkInput,
   type ZavorthExtensionPluginSdkSnapshot,
   type ZavorthExtensionPluginSdkStatus,
-} from '../contracts/external/ZavorthExtensionPluginSdkContract.js';
+} from '../../../contracts/external/ZavorthExtensionPluginSdkContract.js';
 
 import { PluginStateService } from './PluginStateService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type ExtensionPluginSdkDeps = {
   now?: () => Date;

@@ -1,4 +1,4 @@
-import { TerminalReasoningPulseService } from '../../../src/services/tui/TerminalReasoningPulseService.js';
+import { TerminalReasoningPulseService } from '../../../src/domain/surface/application/services/tui/TerminalReasoningPulseService.js';
 
 describe('TerminalReasoningPulseService', () => {
   let pulseService: TerminalReasoningPulseService;

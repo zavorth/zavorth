@@ -1,10 +1,10 @@
 import { AgentRunLlmRequestBuilder } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder';;
-import { applyExplicitProviderProfile } from '../../../src/services/experience/ExperienceCoreService.js';
+import { applyExplicitProviderProfile } from '../../../src/domain/surface/experience/ExperienceCoreService.js';
 import { readExplicitProviderSelection } from '../../../src/config/sections/providerConfig.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function run(): UniversalAgentRun {
   return {

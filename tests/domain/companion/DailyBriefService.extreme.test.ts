@@ -1,10 +1,10 @@
 import { describe, expect, test } from '@jest/globals';
-import { DailyBriefService } from '../../../src/domain/companion/application/services/DailyBriefService.js';
+import { DailyBriefService } from '../../../src/domain/channels/companion/application/services/DailyBriefService.js';
 import {
   type CompanionBusListenerPort,
   type ICompanionBriefDeliveryPort,
   type ICompanionLlmPort,
-} from '../../../src/domain/companion/contracts/CompanionBriefContracts.js';
+} from '../../../src/domain/channels/companion/contracts/CompanionBriefContracts.js';
 
 type EmitFn = (type: string, payload?: Record<string, unknown>) => void;
 

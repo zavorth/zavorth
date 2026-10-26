@@ -1,4 +1,4 @@
-import { createDistributedRelayCommandDescriptor } from '../../../../src/domain/commands/builtin/DistributedRelayCommandDescriptor.js';
+import { createDistributedRelayCommandDescriptor } from '../../../../src/domain/execution/infrastructure/commands/builtin/DistributedRelayCommandDescriptor.js';
 import type { CommandExecutionContext } from '../../../../src/contracts/commands/UniversalCommandContract.js';
 
 describe('DistributedRelayCommandDescriptor (/relay)', () => {

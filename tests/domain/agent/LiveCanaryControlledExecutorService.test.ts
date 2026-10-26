@@ -1,12 +1,12 @@
 import {
   ZAVORTH_LIVE_CANARY_REQUIRED_FINAL_PHRASE,
-} from '../../../src/contracts/ZavorthLiveCanaryApplyGateRollbackDrillContract.js';
+} from '../../../src/contracts/release/ZavorthLiveCanaryApplyGateRollbackDrillContract.js';
 import {
   ZAVORTH_LIVE_CANARY_CONTROLLED_EXECUTOR_CONTRACT_VERSION,
-} from '../../../src/contracts/ZavorthLiveCanaryControlledExecutorContract.js';
+} from '../../../src/contracts/release/ZavorthLiveCanaryControlledExecutorContract.js';
 
-import type { ZavorthProviderLiveCanarySnapshot } from '../../../src/contracts/ZavorthProviderLiveCanaryContract.js';
-import type { ZavorthUxRolloutEvidenceInput } from '../../../src/contracts/ZavorthUxRolloutEvidenceCanaryContract.js';
+import type { ZavorthProviderLiveCanarySnapshot } from '../../../src/contracts/provider/ZavorthProviderLiveCanaryContract.js';
+import type { ZavorthUxRolloutEvidenceInput } from '../../../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.js';
 import { ZavorthLiveCanaryControlledExecutorService } from '../../../src/services/ZavorthLiveCanaryControlledExecutorService.js';
 
 describe('ZavorthLiveCanaryControlledExecutorService', () => {

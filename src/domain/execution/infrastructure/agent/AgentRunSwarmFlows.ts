@@ -7,14 +7,14 @@ import type {
   SwarmScalePlannerMode,
   SwarmScaleSnapshot,
 } from '../SwarmScalePlaneService.js';
-import type { ExecutionEscalationDecision } from '../../../../runtime/agent/ExecutionEscalationPolicy.js';
+import type { ExecutionEscalationDecision } from './ExecutionEscalationPolicy.js';
 import { assessSwarmWorkload, type SwarmWorkloadAssessment } from './SwarmWorkloadAssessmentService.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
   UniversalAgentRunResult,
   UniversalApprovalRequest,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from './UniversalAgentRuntimeTypes.js';
 import {
   type AgentRunFlowHost,
   type AgentRunFlowTarget,
@@ -22,8 +22,8 @@ import {
   normalizeStringList,
   normalizeText,
   recordOrNull,
-} from '../../../../runtime/agent/AgentRunSpecializedFlowUtils.js';
-import { decorateResultWithWaitingApprovalCard } from '../../../../runtime/agent/UniversalApprovalPickerPresentation.js';
+} from './flows/AgentRunSpecializedFlowUtils.js';
+import { decorateResultWithWaitingApprovalCard } from '../../../../shared/runtime/agent/UniversalApprovalPickerPresentation.js';
 
 export type SwarmScalePlan = {
   enabled: boolean;

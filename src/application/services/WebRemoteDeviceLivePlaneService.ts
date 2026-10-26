@@ -1,4 +1,4 @@
-import type { LiveReadinessStatus } from '../contracts/core/LiveReadinessContract.js';
+import type { LiveReadinessStatus } from '../../contracts/core/LiveReadinessContract.js';
 import type {
   SatelliteDeviceLiveAdapterFamily,
   SatelliteDeviceLiveCapability,
@@ -10,10 +10,10 @@ import type {
   SatelliteDeviceLivePlaneSnapshot,
   SatelliteDeviceLiveStatus,
   SatelliteDeviceLiveTargetId,
-} from '../contracts/SatelliteDeviceLivePlaneContract.js';
-import { ZAVORTH_SATELLITE_DEVICE_LIVE_PLANE_CONTRACT_VERSION } from '../contracts/SatelliteDeviceLivePlaneContract.js';
+} from '../../contracts/SatelliteDeviceLivePlaneContract.js';
+import { ZAVORTH_SATELLITE_DEVICE_LIVE_PLANE_CONTRACT_VERSION } from '../../contracts/SatelliteDeviceLivePlaneContract.js';
 
-import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
+import { LiveReadinessService } from '../../domain/governance/infrastructure/health/LiveReadinessService.js';
 
 type SatelliteDeviceLivePlaneRuntime = {
   now?: () => Date;

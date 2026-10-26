@@ -1,25 +1,25 @@
 import {
   SOURCE_MEMORY_DOCUMENT_TERMINAL_PACKAGES,
   ZAVORTH_SOURCE_MEMORY_DOCUMENT_TERMINAL_PACK_CONTRACT_VERSION,
-} from '../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
-import { GovernedTerminalRuntime } from '../../src/domain/surface/infrastructure/terminal/GovernedTerminalRuntime.js';
+} from '../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
+import { GovernedTerminalRuntime } from '../../surface/infrastructure/terminal/GovernedTerminalRuntime.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { SqliteVecMemoryBackend } from '../adapters/memory/SqliteVecMemoryBackend.js';
-import { SqliteFtsMemoryBackend } from '../adapters/memory/SqliteFtsMemoryAdapter.js';
+import { SqliteVecMemoryBackend } from '../infrastructure/persistence/SqliteVecMemoryBackend.js';
+import { SqliteFtsMemoryBackend } from '../infrastructure/persistence/SqliteFtsMemoryAdapter.js';
 import type {
   SourceMemoryDocumentTerminalPackSnapshot,
   SourceMemoryDocumentTerminalPackageName,
   SourceStage5Decision,
   Stage5PackageEvidence,
-} from '../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
+} from '../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 
 
-import { SourceDocumentExtractionService } from './SourceDocumentExtractionService.js';
-import { SourceSearchFetchService } from './SourceSearchFetchService.js';
-import { ShellSafetyClassifier } from './ShellSafetyClassifier.js';
-import { resolveZavorthSourceRoot } from './ZavorthSourceRootResolver.js';
-import { logger } from '../logger.js';
+import { SourceDocumentExtractionService } from '../../workspace/application/SourceDocumentExtractionService.js';
+import { SourceSearchFetchService } from '../../ecosystem/application/SourceSearchFetchService.js';
+import { ShellSafetyClassifier } from '../../../application/services/ShellSafetyClassifier.js';
+import { resolveZavorthSourceRoot } from '../../../utils/ZavorthSourceRootResolver.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type Runtime = {
   now?: () => Date;

@@ -1,4 +1,4 @@
-import { CAPABILITY_PACK_CATALOG_CONTRACT_VERSION } from '../../src/contracts/CapabilityPackCatalogContract';
+import { CAPABILITY_PACK_CATALOG_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityPackCatalogContract';
 import { ZavorthCapabilityActivationFlowService } from '../../src/services/ZavorthCapabilityActivationFlowService';
 import { ZavorthCapabilityImportService } from '../../src/services/ZavorthCapabilityImportService';
 import { ZavorthCapabilityPackCatalogApiService } from '../../src/services/ZavorthCapabilityPackCatalogApiService';

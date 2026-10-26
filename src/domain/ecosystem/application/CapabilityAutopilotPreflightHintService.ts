@@ -2,11 +2,11 @@ import type {
   CapabilityMemoryRecord,
   CapabilityReadinessSnapshot,
   CapabilityReceipt,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
 import {
   CapabilityAutopilotMemoryRecallService,
   type CapabilityMemoryRecallResult,
-} from './CapabilityAutopilotMemoryRecallService.js';
+} from '../../memory/application/CapabilityAutopilotMemoryRecallService.js';
 import { CapabilityAutopilotReadinessService } from './CapabilityAutopilotReadinessService.js';
 
 

@@ -1,6 +1,6 @@
 import {
   GeminiInteractionsTransport,
-} from '../../../src/providers/transports/GeminiInteractionsTransport';
+} from '../../../src/domain/providers/infrastructure/transports/GeminiInteractionsTransport';
 import type {
   ChatMessage,
   LlmResponse,
@@ -185,9 +185,9 @@ describe('ProviderBootstrap gemini_interactions gating', () => {
   } {
     // Re-require after resetModules so each scenario gets a fresh bootstrap singleton (CJS-safe instance).
     // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
-    const bootstrapModule = require('../../../src/providers/ProviderBootstrap') as ProviderBootstrapModule;
+    const bootstrapModule = require('../../../src/domain/providers/infrastructure/adapters/ProviderBootstrap') as ProviderBootstrapModule;
     // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
-    const transportModule = require('../../../src/providers/transports/GeminiInteractionsTransport') as GeminiInteractionsTransportModule;
+    const transportModule = require('../../../src/domain/providers/infrastructure/transports/GeminiInteractionsTransport') as GeminiInteractionsTransportModule;
     return { bootstrap: bootstrapModule.ProviderBootstrap, transportCtor: transportModule.GeminiInteractionsTransport };
   }
 

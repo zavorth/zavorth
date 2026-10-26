@@ -1,11 +1,11 @@
 import {
   type ZavorthExternalAgentGatewayReceipt,
-} from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
+} from '../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { ZavorthExternalAgentGatewayService } from './ZavorthExternalAgentGatewayService.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_EXTERNAL_AGENT_ONBOARDING_CONTRACT_VERSION,
   type ZavorthExternalAgentOnboardingAdapter,
@@ -15,10 +15,10 @@ import {
   type ZavorthExternalAgentOnboardingSignal,
   type ZavorthExternalAgentOnboardingSnapshot,
   type ZavorthExternalAgentOnboardingStatus,
-} from '../contracts/external/ZavorthExternalAgentOnboardingContract.js';
+} from '../../../contracts/external/ZavorthExternalAgentOnboardingContract.js';
 
 
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type ZavorthExternalAgentOnboardingInput = {
   requestedBy?: string | null;

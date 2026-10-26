@@ -3,7 +3,7 @@
  * Strictly typed (Zero any) and EN-First.
  */
 
-import type { BaseTool } from '../domain/ecosystem/tools/BaseTool.js';
+import type { BaseTool } from '../tools/BaseTool.js';
 import type { MiddlewareHandler } from '../../../contracts/middleware/ZavorthMiddlewareChainContract.js';
 import type { PluginManifest, PluginPermission } from './manifest.js';
 import type { PluginSandboxExecResult } from './sandbox.js';

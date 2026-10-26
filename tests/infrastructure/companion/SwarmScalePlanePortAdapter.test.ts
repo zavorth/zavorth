@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { SwarmScalePlanePortAdapter } from '../../../src/infrastructure/companion/adapters/SwarmScalePlanePortAdapter.js';
 import { SwarmScalePlaneService } from '../../../src/domain/execution/infrastructure/SwarmScalePlaneService.js';
-import type { ICompanionSwarmPlanePort } from '../../../src/domain/companion/contracts/ConversationCoordinatorContracts.js';
+import type { ICompanionSwarmPlanePort } from '../../../src/domain/channels/companion/contracts/ConversationCoordinatorContracts.js';
 import os from 'node:os';
 import path from 'node:path';
 

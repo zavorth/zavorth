@@ -1,11 +1,11 @@
 import DatabaseLib from 'better-sqlite3';
 import { TelemetryLedgerService } from '../../../src/domain/governance/infrastructure/telemetry/TelemetryLedgerService';
-import { DesktopUsageActivityBridgeService } from '../../../src/services/desktop-bridge/DesktopUsageActivityBridgeService.js';
+import { DesktopUsageActivityBridgeService } from '../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopUsageActivityBridgeService.js';
 import {
   DesktopTurnLoopBridgeService,
   type DesktopTurnStreamEvent,
-} from '../../../src/services/desktop-bridge/DesktopTurnLoopBridgeService.js';
-import type { CentralChannelRuntimeService } from '../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
+} from '../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopTurnLoopBridgeService.js';
+import type { CentralChannelRuntimeService } from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 
 describe('Desktop Bridge Services', () => {
   let rawDb: ReturnType<typeof DatabaseLib>;

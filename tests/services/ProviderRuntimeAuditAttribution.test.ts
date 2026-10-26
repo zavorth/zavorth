@@ -1,11 +1,11 @@
 import { logger } from '../../src/logger.js';
-import { ProviderInvocationService } from '../../src/services/ProviderInvocationService';
-import { ProviderRuntimeRouter } from '../../src/services/ProviderRuntimeRouter';
-import { ProviderRuntimeClientFactory } from '../../src/services/ProviderRuntimeClientFactory';
+import { ProviderInvocationService } from '../../src/domain/providers/application/services/ProviderInvocationService';
+import { ProviderRuntimeRouter } from '../../src/domain/providers/application/services/ProviderRuntimeRouter';
+import { ProviderRuntimeClientFactory } from '../../src/domain/providers/application/services/ProviderRuntimeClientFactory';
 import { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger';;
 
-jest.mock('../../src/services/ProviderRuntimeRouter');
-jest.mock('../../src/services/ProviderRuntimeClientFactory');
+jest.mock('../../src/domain/providers/application/services/ProviderRuntimeRouter');
+jest.mock('../../src/domain/providers/application/services/ProviderRuntimeClientFactory');
 jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
 
 describe('ProviderRuntimeAuditAttribution', () => {

@@ -9,7 +9,7 @@ import type {
 import type {
   CapabilityMemoryOutcome,
   CapabilityReadinessSnapshot,
-} from '../../src/contracts/CapabilityAutopilotContract';
+} from '../../src/contracts/capability/CapabilityAutopilotContract';
 
 const FIXED_NOW = new Date('2026-04-26T04:00:00.000Z');
 

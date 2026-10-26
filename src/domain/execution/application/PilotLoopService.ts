@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 PILOT_ZAVORTH_CONTROL_METRICS,
   PILOT_FEEDBACK_TEMPLATES,
@@ -14,7 +14,7 @@ PILOT_ZAVORTH_CONTROL_METRICS,
   type PilotLoopCheck,
   type PilotLoopCheckStatus,
   type PilotLoopSnapshot,
-} from '../contracts/core/PilotLoopContract.js';
+} from '../../../contracts/core/PilotLoopContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

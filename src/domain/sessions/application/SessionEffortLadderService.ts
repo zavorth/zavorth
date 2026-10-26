@@ -1,9 +1,9 @@
-import { clampReasoningEffort, type ReasoningEffort } from '../providers/protocols/ModelCapabilities.js';
+import { clampReasoningEffort, type ReasoningEffort } from '../../providers/infrastructure/protocols/ModelCapabilities.js';
 import type {
   ZavorthEffortLevel,
   ZavorthProviderReasoningEffort,
-} from '../contracts/runtime/ZavorthEffortControlContract.js';
-import { ZavorthEffortControlService } from './ZavorthEffortControlService.js';
+} from '../../../contracts/runtime/ZavorthEffortControlContract.js';
+import { ZavorthEffortControlService } from '../../../application/services/ZavorthEffortControlService.js';
 
 /** Session-scoped effort ladder from light to widest fanout. */
 export const SESSION_EFFORT_ORDER: readonly ZavorthEffortLevel[] = ['low', 'standard', 'high', 'ultra-code'];

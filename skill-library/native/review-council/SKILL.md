@@ -8,14 +8,35 @@ license: Zavorth-Internal
 
 Use this native skill when a change needs deep review: several independent reviewers examine the same change, each blind to the others, and a synthesis pass verifies every finding against the real code before a verdict. For a single-pass review use the code-review skill instead.
 
+## Reviewer Registry
+
+The roster is data, not code. Reviewers live in `config/review-council.json`
+(product default) and can be overridden or extended in
+`.agents/review-council.json`. Each entry declares id, name, objective (the
+lens prompt), kind (governed review role), blind (receives the raw diff
+only), and a free-text model preference.
+
+- Add, edit, reorder, or retire reviewers (`enabled: false`) by editing the
+  registry file, or by asking the assistant in natural language, which edits
+  it through the governed self-modification path.
+- Adding a reviewer requires no engine change: the planner compiles whatever
+  the registry declares, the reconciler groups by whatever reviewers report,
+  and one worker runs per reviewer.
+- Retiring is preferred over deleting, so intent stays reviewable.
+
 ## Model Selection
 
-- Resolve one model per reviewer from the configured providers.
-- Resolution order: model pinned for the reviewer role, then model pinned for the council, then automatic pick from healthy providers.
-- Automatic pick prefers the largest available reasoning model on a provider that answers.
-- If only one provider works, every reviewer runs on that model. Never block or fail a review because a second model family is unavailable.
+- The engine never matches models itself. The assistant resolves each reviewer's free-text preference ("usa o modelo X do provider Y", "auto") into a concrete { providerId, modelId } against the provider catalog and hands the references to the engine.
+- Operator pins recorded in the request report as operator-pinned; assistant resolutions as llm-resolved; headless runs fall back to the catalog's first reasoning-capable model (default); a reviewer without any model stays unresolved and flags the plan degraded.
+- Never demand a second provider or model family; degrade and report instead.
 - When the author model equals the reviewer model, state the reduced independence in the verdict and review anyway.
-- Model choice is never surfaced as a requirement to the operator; it is an internal resolution detail.
+
+## Invocation
+
+- Agent tool: `review_council` with the request text and the model references the assistant resolved; add `fix` for the structured fix brief, `target: pr` with `pr` for pull requests. Registered in the coding tool runtime, so it is available on every surface that speaks the tool protocol.
+- Terminal: `zavorth review --council` or `zavorth review-council`.
+- Any surface: "revise isso com o conselho" in natural language, naming models and providers in the same sentence.
+- The council runs read-only by default; fixes stay behind the approval gate.
 
 ## Council Composition
 
@@ -83,3 +104,10 @@ The robustness lens receives no intent briefing. Intent suppresses scrutiny of p
 ## Output
 
 Return a council report containing: scope and base ref, reviewer roster with resolved models and availability, verified findings ordered by severity with confidence and evidence, disagreements with their refutation outcome, dismissals with reasons, and the final verdict with the approval state for proposed fixes.
+
+## Presentation
+
+- Offer the report visually before rendering it, unless the operator asked for text: the council result is dense, and a visual often explains it faster. Never force it, and never claim a visual that the surface cannot render.
+- Prefer the light path: pass the report data as a JSON report to macro-templates instead of writing bespoke widget code. `metric-card` for the counters (reviewers, findings, rounds), `data-table` for the verified findings (severity, file, line, confidence, evidence, source lens), `timeline-view` for the fix-loop rounds.
+- Name a motion token from the universal vocabulary only on surfaces that declare entrance motion; the answer is never animation code.
+- On surfaces that cannot render widgets, deliver the full report as text, including the same sections, so nothing is lost to the degradation.

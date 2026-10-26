@@ -1,5 +1,5 @@
-import { ZavorthProviderLiveProofStoreService } from './ZavorthProviderLiveProofStoreService.js';
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderLiveProofStoreService } from '../domain/providers/application/services/ZavorthProviderLiveProofStoreService.js';
+import { ZavorthProviderReadinessMatrixService } from '../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import { ZavorthRuntimeGuidedFixesService, type ZavorthRuntimeGuidedFix } from './ZavorthRuntimeGuidedFixesService.js';
 import { ZavorthRuntimeReadinessService, type ZavorthRuntimeReadinessStatus } from '../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 import type { ZavorthProviderReadinessEntry, ZavorthProviderReadinessMatrixSnapshot } from '../contracts/provider/ZavorthProviderReadinessMatrixContract.js';

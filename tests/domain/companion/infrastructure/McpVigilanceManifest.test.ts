@@ -5,7 +5,7 @@ import path from 'node:path';
 import {
   McpVigilanceManifestError,
   McpVigilanceManifestLoader,
-} from '../../../../src/domain/companion/infrastructure/McpVigilanceManifest.js';
+} from '../../../../src/domain/channels/companion/infrastructure/McpVigilanceManifest.js';
 
 function tempPath(): string {
   return path.join(os.tmpdir(), `zavorth-vig-manifest-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.json`);

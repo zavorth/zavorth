@@ -6,11 +6,11 @@ import type {
   ZavorthRemoteTransportSnapshot,
 } from './ZavorthRemoteTransportService.js';
 
-import { GatewayCompatibilityDoctorService } from './GatewayCompatibilityDoctorService.js';
-import { AIGatewaySidecarService } from './AIGatewaySidecarService.js';
+import { GatewayCompatibilityDoctorService } from '../../domain/gateway/application/GatewayCompatibilityDoctorService.js';
+import { AIGatewaySidecarService } from '../../domain/gateway/application/AIGatewaySidecarService.js';
 import { RemoteTransportDoctorService } from './RemoteTransportDoctorService.js';
-import { ToolHookPipelineService } from './ToolHookPipelineService.js';
-import { logger } from '../logger.js';
+import { ToolHookPipelineService } from '../../domain/workspace/application/ToolHookPipelineService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 type RemoteTransportActionRuntime = {
   now?: () => Date;

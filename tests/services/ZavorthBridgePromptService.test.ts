@@ -6,7 +6,7 @@ import { config } from '../../src/config/index.js';
 import type {
   ZavorthBridgePromptStartResult,
 } from '../../src/services/ZavorthBridgePromptService';
-import type { Task } from '../../src/contracts/TaskContract';
+import type { Task } from '../../src/contracts/core/TaskContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

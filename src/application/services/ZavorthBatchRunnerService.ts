@@ -11,8 +11,8 @@ import {
 } from '@zavorth/contracts/runtime/ZavorthTrajectoryExportContract.js';
 
 import { ZavorthTrajectoryCaptureService } from '@zavorth/services/ZavorthTrajectoryCaptureService.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { asErrorLike } from '../../utils/errorLike.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   projectRoot?: string;

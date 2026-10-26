@@ -4,8 +4,8 @@
  * Verifies safety boundaries of the feedback triage gate.
  */
 
-import { ApprovalLeaseFeedbackSanitizer } from '../../src/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
-import { ApprovalLeaseFeedbackTriage } from '../../src/approval-leases/ApprovalLeaseFeedbackTriage.js';
+import { ApprovalLeaseFeedbackSanitizer } from '../../src/domain/governance/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
+import { ApprovalLeaseFeedbackTriage } from '../../src/domain/governance/approval-leases/ApprovalLeaseFeedbackTriage.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

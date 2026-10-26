@@ -1,4 +1,4 @@
-import { LegacyUnifiedGatewayAdapter } from '../../src/context-engine/LegacyUnifiedGatewayAdapter.js';
+import { LegacyUnifiedGatewayAdapter } from '../../src/domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
 import { wireLegacyUnifiedGatewayAgentCallback } from '../../src/bootstrap/bootstrapContextEngine.js';
 import { config } from '../../src/config/index.js';
 

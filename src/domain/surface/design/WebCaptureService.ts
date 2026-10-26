@@ -1,10 +1,10 @@
 import dns from 'node:dns';
 import { isIPv4, isIPv6 } from 'node:net';
-import type { DesignTokenSet } from '../../contracts/design/DesignArtifactContract.js';
+import type { DesignTokenSet } from '../../../contracts/design/DesignArtifactContract.js';
 import { SsrfSecurityViolationException } from '../../security/SsrfSecurityViolationException.js';
 import { UrlSafetyService } from '../../security/UrlSafetyService.js';
 import { DesignTokenExtractorService } from './DesignTokenExtractorService.js';
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface WebCaptureDriverResult {
   readonly finalUrl: string;

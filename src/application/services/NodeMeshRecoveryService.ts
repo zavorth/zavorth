@@ -3,7 +3,7 @@ import type {
   NodeMeshDoctorReport,
   NodeMeshPairingDraft,
   NodeMeshRecoveryAction,
-} from '../contracts/core/NodeMeshContract.js';
+} from '../../contracts/core/NodeMeshContract.js';
 import type { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import type { NodeInvokeService } from './NodeInvokeService.js';
 import type { NodePairingService } from './NodePairingService.js';

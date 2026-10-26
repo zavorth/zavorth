@@ -3,7 +3,7 @@ import {
   type SurfaceReceiptStatus,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../domain/surface/application/surface-response/index.js';
+} from '../domain/surface/application/approval-card/index.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   ZAVORTH_PERCEPTION_INVOCATION_CONTRACT_VERSION,

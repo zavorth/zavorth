@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { ZavorthNodeMeshService } from '../../../src/services/ZavorthNodeMeshService.js';
 import type { NodeRegistryService } from '../../../src/services/NodeRegistryService.js';
-import type { NodeMeshRegistryEntry } from '../../../src/contracts/NodeMeshContract.js';
+import type { NodeMeshRegistryEntry } from '../../../src/contracts/core/NodeMeshContract.js';
 
 function createMockEntry(overrides: Partial<NodeMeshRegistryEntry> = {}): NodeMeshRegistryEntry {
   return {

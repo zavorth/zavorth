@@ -1,5 +1,5 @@
-import { resolveUserProviderSelection } from './UserSelectionResolver.js';
-import type { ZavorthDailyProductExperienceSnapshot } from '../contracts/ui/ZavorthDailyProductExperienceContract.js';
+import { resolveUserProviderSelection } from '../../ecosystem/application/UserSelectionResolver.js';
+import type { ZavorthDailyProductExperienceSnapshot } from '../../../contracts/ui/ZavorthDailyProductExperienceContract.js';
 
 /**
  * Maps Zavorth Code (CLI/TUI) open → provider → first ask → review

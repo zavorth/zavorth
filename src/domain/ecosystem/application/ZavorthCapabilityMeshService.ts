@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_CAPABILITY_MESH_CONTRACT_VERSION,
   type ZavorthCapabilityMeshCandidate,
@@ -7,12 +7,12 @@ import {
   type ZavorthCapabilityMeshDecision,
   type ZavorthCapabilityMeshSnapshot,
   type ZavorthCapabilityMeshStatus,
-} from '../contracts/capability/ZavorthCapabilityMeshContract.js';
-import type { ZavorthExternalAgentGatewayRegistrySnapshot } from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
+} from '../../../contracts/capability/ZavorthCapabilityMeshContract.js';
+import type { ZavorthExternalAgentGatewayRegistrySnapshot } from '../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { SkillCatalogService } from '../skills/SkillCatalogService.js';
 import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
-import { ZavorthExternalAgentGatewayService } from './ZavorthExternalAgentGatewayService.js';
-import { logger } from '../logger.js';
+import { ZavorthExternalAgentGatewayService } from '../../execution/application/ZavorthExternalAgentGatewayService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type ZavorthCapabilityMeshInput = {
   requestText?: string | null;

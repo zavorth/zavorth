@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { ShadowCheckpointStoreService } from '../../../src/services/snapshot/ShadowCheckpointStoreService.js';
+import { ShadowCheckpointStoreService } from '../../../src/domain/workspace/snapshot/ShadowCheckpointStoreService.js';
 
 describe('ShadowCheckpointStoreService', () => {
   let tempRoot: string;

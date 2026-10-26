@@ -3,8 +3,8 @@ import {
   formatTerminalComposerInlineCard,
   formatTerminalComposerPrompt,
   normalizeTerminalComposerInput,
-} from '../../src/cli/ZavorthCliTerminalComposer';
-import { resolveCliExecutionInput } from '../../src/cli/ZavorthCliCommandHelpers';
+} from '../../src/presentation/cli/ZavorthCliTerminalComposer';
+import { resolveCliExecutionInput } from '../../src/presentation/cli/ZavorthCliCommandHelpers';
 
 describe('Zavorth CLI terminal composer', () => {
   it('hides reasoning and raw tool tags before text reaches the terminal', () => {

@@ -6,7 +6,7 @@ import { logger } from '../../../src/logger.js';
 import { GoalPlaneService } from '../../../src/domain/execution/application/services/GoalPlaneService.js';
 import { TaskPlaneService } from '../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { VoiceWakeRuntimeService } from '../../../src/services/VoiceWakeRuntimeService.js';
-import { checkFirecrackerBinary } from '../../../src/services/sandbox/firecracker-runtime/FirecrackerSandboxEnvironment.js';
+import { checkFirecrackerBinary } from '../../../src/domain/governance/infrastructure/sandbox/firecracker-runtime/FirecrackerSandboxEnvironment.js';
 
 describe('optional runtime state diagnostics', () => {
   let root: string;

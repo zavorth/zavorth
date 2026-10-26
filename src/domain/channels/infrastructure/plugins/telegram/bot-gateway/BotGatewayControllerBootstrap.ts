@@ -42,7 +42,7 @@ import {
 import { getDefaultWorkspace, persistTask } from '../TelegramTaskSupport.js';
 import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from '../../../../../../bootstrap/ServiceTokens.js';
-import { registerDefaultChannelSurfaceOps } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceOpsAdapter.js';
+import { registerDefaultChannelSurfaceOps } from '../../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceOpsAdapter.js';
 
 import type { BotGatewayRuntimeOptions } from './BotGatewayBootstrapTypes.js';
 import type { Bot, Context, InlineKeyboard } from 'grammy';

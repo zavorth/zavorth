@@ -1,11 +1,11 @@
 import crypto from 'crypto';
-import type { ProductObservabilitySnapshot } from '../ProductObservabilityService.js';
-import type { ZavorthEvalHistorySnapshot } from '../ZavorthEvalHistoryFileService.js';
-import type { ZavorthTelemetryLedgerSnapshot } from '../ZavorthTelemetryLedgerService.js';
+import type { ProductObservabilitySnapshot } from '../../observability/application/ProductObservabilityService.js';
+import type { ZavorthEvalHistorySnapshot } from '../../workspace/application/ZavorthEvalHistoryFileService.js';
+import type { ZavorthTelemetryLedgerSnapshot } from '../../observability/application/ZavorthTelemetryLedgerService.js';
 
 
-import { logger } from '../../logger.js';
-import { tService } from '../../i18n/services.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { tService } from '../../../i18n/services.js';
 import type {
   ZavorthEvalControlPlaneSnapshot,
   ZavorthEvalDataset,
@@ -13,7 +13,7 @@ import type {
   ZavorthEvalScorecard,
   ZavorthEvalScorecardStatus,
   ZavorthEvalSelfmodBinding,
-} from '../ZavorthEvalControlPlaneService.js';
+} from '../application/ZavorthEvalControlPlaneService.js';
 
 // Protocolos estruturais: o kit le apenas os campos que realmente usa de
 // briefs/health dinamicos, sem acoplar aos snapshots completos.

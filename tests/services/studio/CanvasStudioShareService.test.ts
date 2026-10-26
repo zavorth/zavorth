@@ -1,7 +1,7 @@
 import type { CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
-import type { CanvasShareLinkService } from '../../../src/services/design/CanvasShareLinkService.js';
+import type { CanvasShareLinkService } from '../../../src/domain/surface/design/CanvasShareLinkService.js';
 import type { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
-import { CanvasStudioShareService } from '../../../src/services/studio/CanvasStudioShareService.js';
+import { CanvasStudioShareService } from '../../../src/domain/surface/studio/CanvasStudioShareService.js';
 
 describe('CanvasStudioShareService', () => {
   const now = new Date('2026-10-23T12:00:00.000Z');

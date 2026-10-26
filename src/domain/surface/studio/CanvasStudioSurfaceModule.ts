@@ -14,21 +14,21 @@ import {
   type StudioOpenedSurface,
   type StudioProposal,
   type StudioProposalOperation,
-} from '../../domain/studio/contracts/StudioContracts.js';
-import type { StudioSurfaceModulePort } from '../../domain/studio/application/StudioSurfaceModulePort.js';
+} from '../../studio/contracts/StudioContracts.js';
+import type { StudioSurfaceModulePort } from '../../studio/application/StudioSurfaceModulePort.js';
 import {
   applyArtifactMutation,
   ArtifactMutationInputSchema,
   type ArtifactMutationInput,
-} from '../../domain/surface/application/contracts/artifact/ArtifactMutationContract.js';
+} from '../application/contracts/artifact/ArtifactMutationContract.js';
 import {
   ArtifactTreeSchema,
   findNodeById,
   type ArtifactTree,
-} from '../../domain/surface/application/contracts/artifact/ArtifactTreeContract.js';
-import { renderArtifactTree } from '../../domain/surface/application/renderers/index.js';
-import type { CanvasAttemptSnapshot, CanvasFileSnapshot, CanvasSessionSnapshot } from '../../contracts/runtime/ExecutionEngineContract.js';
-import type { CanvasSessionService } from '../CanvasSessionService.js';
+} from '../application/contracts/artifact/ArtifactTreeContract.js';
+import { renderArtifactTree } from '../application/renderers/index.js';
+import type { CanvasAttemptSnapshot, CanvasFileSnapshot, CanvasSessionSnapshot } from '../../../contracts/runtime/ExecutionEngineContract.js';
+import type { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
 
 const MODULE_ID = 'artifact.design';
 const CONTENT_TYPE = 'artifact.design';

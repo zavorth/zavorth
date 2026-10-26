@@ -2,7 +2,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolParameter } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { AgentToolCapability, AgentRiskLevel, AgentToolSecurityDefinition } from '../../../domain/security/AgentSecurityPolicyEngine.js';
 
-import type { ZavorthCapabilityDescriptor, CapabilityParameter } from '../../../runtime/capability/ZavorthCapabilityContract.js';
+import type { ZavorthCapabilityDescriptor, CapabilityParameter } from '../../../shared/runtime/capability/ZavorthCapabilityContract.js';
 import type { ToolRegistry } from './ToolRegistry.js';
 
 const CONTROL_PARAMETERS = ['connectionId', 'approvalId', 'approved', 'profile'] as const;

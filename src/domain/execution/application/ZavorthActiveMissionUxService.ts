@@ -5,8 +5,8 @@ import {
   type ZavorthActiveMissionUxStatus,
   type ZavorthActiveMissionUxTimelineEvent,
   type ZavorthActiveMissionUxTone,
-} from '../contracts/ui/ZavorthActiveMissionUxContract.js';
-import type { ZavorthMissionRiskLevel } from '../contracts/runtime/ZavorthMissionContract.js';
+} from '../../../contracts/ui/ZavorthActiveMissionUxContract.js';
+import type { ZavorthMissionRiskLevel } from '../../../contracts/runtime/ZavorthMissionContract.js';
 
 type LooseRecord = Record<string, unknown>;
 

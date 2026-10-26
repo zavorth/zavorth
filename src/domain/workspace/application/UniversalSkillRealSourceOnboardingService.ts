@@ -1,12 +1,12 @@
 import {
   UniversalSkillExpansionQaService,
   type UniversalSkillExpansionQaInput,
-} from './UniversalSkillExpansionQaService.js';
+} from '../../ecosystem/application/UniversalSkillExpansionQaService.js';
 import fs from 'fs';
-import { loadSkillsYaml } from '../config/skillsGate.js';
-import { warnDeprecatedEnvVar } from '../config/yamlPrecedence.js';
+import { loadSkillsYaml } from '../../../config/skillsGate.js';
+import { warnDeprecatedEnvVar } from '../../../config/yamlPrecedence.js';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_UNIVERSAL_SKILL_REAL_SOURCE_ONBOARDING_CONTRACT_VERSION,
   type ZavorthUniversalSkillRealSourceCandidate,
@@ -15,14 +15,14 @@ import {
   type ZavorthUniversalSkillRealSourceOnboardingSourceOrigin,
   type ZavorthUniversalSkillRealSourceOnboardingStatus,
   type ZavorthUniversalSkillRealSourceRegressionFinding,
-} from '../contracts/skill/ZavorthUniversalSkillRealSourceOnboardingContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillRealSourceOnboardingContract.js';
 import type {
   ZavorthUniversalSkillExpansionPresetId,
   ZavorthUniversalSkillExpansionSourceInput,
-} from '../contracts/skill/ZavorthUniversalSkillExpansionContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillExpansionContract.js';
 
-import type { ZavorthUniversalSkillExpansionQaSnapshot } from '../contracts/skill/ZavorthUniversalSkillExpansionQaContract.js';
-import { logger } from '../logger.js';
+import type { ZavorthUniversalSkillExpansionQaSnapshot } from '../../../contracts/skill/ZavorthUniversalSkillExpansionQaContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type Runtime = {
   now?: () => Date;

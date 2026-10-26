@@ -1,6 +1,6 @@
 import {
   GOVERNED_EXECUTOR_BOUNDARY,
-} from '../../../runtime/agent/executors/GovernedExecutorAdapter.js';
+} from '../../../domain/execution/infrastructure/agent/executors/GovernedExecutorAdapter.js';
 import {
   normalizeZavorthExternalActionDispatchDesignFixture,
 } from './RuntimeAdapterControlledActionDispatchDesign.js';

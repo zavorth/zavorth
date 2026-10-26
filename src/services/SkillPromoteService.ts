@@ -7,14 +7,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-import { SkillIrNormalizerService } from '../skills/SkillIrNormalizerService.js';
+import { SkillIrNormalizerService } from '../domain/ecosystem/skills/SkillIrNormalizerService.js';
 import { PluginScaffoldService } from './PluginScaffoldService.js';
 import type { ZavorthPluginModuleKind } from '../contracts/core/PluginManifestContract.js';
 import {
   redact,
   slugify,
   type ExperienceSkillDraftSummary,
-} from './experience-skill-learning/ExperienceSkillLearningModel.js';
+} from '../domain/ecosystem/skills/experience-skill-learning/ExperienceSkillLearningModel.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export type SkillPromoteKind = 'skill' | 'plugin' | 'both';

@@ -1,6 +1,6 @@
-import { ExtensionDocumentationService } from '../../../src/services/documentation/ExtensionDocumentationService.js';
+import { ExtensionDocumentationService } from '../../../src/domain/workspace/documentation/ExtensionDocumentationService.js';
 import type { ExtensionDocumentationManifest } from '../../../src/contracts/documentation/ExtensionDocumentationContract.js';
-import { ZAVORTH_EXTENSION_API_VERSION, type ZavorthExtensionManifest } from '../../../src/contracts/core/ZavorthExtensionContract.js';
+import { ZAVORTH_EXTENSION_API_VERSION, type ZavorthExtensionManifest } from '../../../src/contracts/ZavorthExtensionContract.js';
 
 const manifest = (): ExtensionDocumentationManifest => ({
   id: 'sample-extension', contractVersion: 'sample.v1', status: 'available', capabilities: ['chat'],

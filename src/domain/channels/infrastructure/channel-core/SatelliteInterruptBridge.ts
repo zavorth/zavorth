@@ -1,4 +1,4 @@
-import { InterjectionQueue } from '../../../../runtime/agent/InterjectionQueue.js';
+import { InterjectionQueue } from '../../../execution/infrastructure/agent/InterjectionQueue.js';
 import type { InterruptSteeringController } from './InterruptSteeringController.js';
 
 type SatelliteBridgeLike = {

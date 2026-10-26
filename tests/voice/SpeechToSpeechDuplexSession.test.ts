@@ -1,7 +1,7 @@
 import {
   VoiceRealtimeDuplexSessionService,
   resetVoiceRealtimeDuplexForTests,
-} from '../../src/services/voice/VoiceRealtimeDuplexSession.js';
+} from '../../src/domain/channels/voice/VoiceRealtimeDuplexSession.js';
 
 describe('VoiceRealtimeDuplexSession S2S path', () => {
   beforeEach(() => resetVoiceRealtimeDuplexForTests());

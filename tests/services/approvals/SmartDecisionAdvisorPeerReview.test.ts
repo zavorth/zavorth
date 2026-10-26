@@ -1,7 +1,7 @@
 import { SmartDecisionAdvisor } from '../../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
-import { PeerReviewAdvisoryService } from '../../../src/runtime/agent/advisory/PeerReviewAdvisoryService.js';
+import { PeerReviewAdvisoryService } from '../../../src/domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
 import { SurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
-import type { AgentPermissionService } from '../../../src/services/permission/AgentPermissionService.js';
+import type { AgentPermissionService } from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionService.js';
 
 describe('SmartDecisionAdvisor with PeerReviewAdvisoryService', () => {
   const mockPermissionService: Pick<AgentPermissionService, 'evaluate'> = {

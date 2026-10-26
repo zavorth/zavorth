@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
-import type { DesignReference } from '../../domain/ecosystem/application/contracts/DesignArtifactContract.js';
+import type { DesignReference } from '../../../contracts/design/DesignArtifactContract.js';
 
 const REFERENCE_EXTENSION_MIME: Record<string, DesignReference['mimeType']> = {
   '.png': 'image/png',

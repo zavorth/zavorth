@@ -1,5 +1,5 @@
 import type { ChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { RuntimeBootstrapRepairReport } from '../../../../runtime/access/RuntimeBootstrapRepairService.js';
+import type { RuntimeBootstrapRepairReport } from '../../../infrastructure/application/RuntimeBootstrapRepairService.js';
 import type { AutoRepairAttempt, AutoRepairGoal, AutoRepairPlan, AutoRepairRunInput } from './AutoRepairTypes.js';
 import {
   MAX_LOG_EXCERPT_CHARACTERS,

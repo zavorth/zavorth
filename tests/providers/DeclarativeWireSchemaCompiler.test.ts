@@ -5,7 +5,7 @@ import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { DeclarativeWireSchemaCompiler } from '../../src/domain/providers/infrastructure/interview/DeclarativeWireSchemaCompiler.js';
 import type { DeclarativeWireSchema } from '../../src/domain/providers/infrastructure/interview/ProbeObservationContract.js';
-import { ProviderFactory } from '../../src/providers/ProviderFactory.js';
+import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 
 describe('DeclarativeWireSchemaCompiler', () => {
   const compiler = new DeclarativeWireSchemaCompiler();

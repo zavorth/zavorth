@@ -1,5 +1,5 @@
 import { buildBearerHeaders } from "../validationHttpSupport.ts";
-import { assertProviderValidationTargetAllowed } from "../../domain/security/egressGuard.ts";
+import { assertProviderValidationTargetAllowed } from "../../security/egressGuard.js";
 import { logger } from '@/shared/utils/logger';
 import {
 connectionFailed,

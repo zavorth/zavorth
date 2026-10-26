@@ -1,4 +1,4 @@
-import { ConnectionSemanticIntrospectionService } from '../../../src/services/connection/ConnectionSemanticIntrospectionService.js';
+import { ConnectionSemanticIntrospectionService } from '../../../src/domain/channels/connection/ConnectionSemanticIntrospectionService.js';
 
 describe('ConnectionSemanticIntrospectionService', () => {
   it('returns disabled status when flag is false', async () => {

@@ -1,13 +1,13 @@
 import {
   RuntimeOfficialAccessService,
   type RuntimeOfficialAccessReport,
-} from '../../src/runtime/access/RuntimeOfficialAccessService.js';
-import { RuntimeAccessLaunchService } from '../../src/runtime/access/RuntimeAccessLaunchService.js';
+} from '../../src/domain/channels/infrastructure/runtime-access/RuntimeOfficialAccessService.js';
+import { RuntimeAccessLaunchService } from '../../src/domain/channels/infrastructure/runtime-access/RuntimeAccessLaunchService.js';
 import {
   RuntimeLauncherInstallService,
   type RuntimeLauncherInstallMode,
 } from '../../src/services/RuntimeLauncherInstallService.js';
-import { renderCliScreen, type CliVisualPanel } from '../../src/cli/ZavorthCliVisualSystem.js';
+import { renderCliScreen, type CliVisualPanel } from '../../src/presentation/cli/ZavorthCliVisualSystem.js';
 
 export type OfficialInstallArgs = {
   json: boolean;

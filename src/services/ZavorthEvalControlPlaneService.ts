@@ -21,11 +21,11 @@ buildEvalComparisons,
   readEvalTelemetrySnapshot,
   resolveEvalOperatorCostState,
   resolveEvalPosture,
-} from './eval-control-plane/ZavorthEvalControlPlaneKit.js';
+} from '../domain/governance/eval-control-plane/ZavorthEvalControlPlaneKit.js';
 import type {
   OperatorBriefAttentionSource,
   OperationsHealthAttentionSource,
-} from './eval-control-plane/ZavorthEvalControlPlaneKit.js';
+} from '../domain/governance/eval-control-plane/ZavorthEvalControlPlaneKit.js';
 
 type ProductObservabilityLike = Pick<ProductObservabilityService, 'buildSnapshot'>;
 type TelemetryLedgerLike = {

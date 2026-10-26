@@ -6,10 +6,10 @@ import * as http from 'http';
 import path from 'path';
 import fs from 'fs';
 import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.js';
-import { OperationalMaturityService } from '../domain/platform-ecosystem/application/OperationalMaturityService.js';
+import { OperationalMaturityService } from '../domain/ecosystem/application/OperationalMaturityService.js';
 import {
   SalesPackMvpService,
-} from '../domain/platform-ecosystem/application/sales-pack/index.js';
+} from '../domain/ecosystem/domain/external-agents/index.js';
 
 import { SalesPackChannelIoService } from './SalesPackChannelIoService.js';
 import type {
@@ -20,8 +20,8 @@ import type {
   SalesPackInboundMessageInput,
 } from '../contracts/core/SalesPackContract.js';
 import type { SalesPackChannelIoEnvelope } from '../contracts/core/SalesPackChannelIoContract.js';
-import type { ExperienceCommand, ExperienceSurface } from './experience/ExperienceContracts.js';
-import { ExperienceCoreService } from './experience/ExperienceCoreService.js';
+import type { ExperienceCommand, ExperienceSurface } from '../domain/surface/experience/ExperienceContracts.js';
+import { ExperienceCoreService } from '../domain/surface/experience/ExperienceCoreService.js';
 import type { ZavorthRuntimeStateActionType } from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 import { globalLiveNodeRegistry } from './LiveNodeRegistryService.js';
 import { TrustedDeviceAccessService } from './TrustedDeviceAccessService.js';

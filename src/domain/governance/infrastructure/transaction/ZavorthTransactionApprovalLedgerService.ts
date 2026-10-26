@@ -23,7 +23,7 @@ import type {
 import type { ZavorthTransactionActionKind } from '../../../../contracts/transaction/ZavorthTransactionPlaneContract.js';
 import type { ZavorthTransactionPreview } from '../../../../contracts/transaction/ZavorthTransactionPreviewContract.js';
 import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
-import { resolveToolApprovalSigningKeyDetails } from '../../../domain/security/ApprovalSigningKeyService.js';
+import { resolveToolApprovalSigningKeyDetails } from '../../../security/ApprovalSigningKeyService.js';
 
 type ApprovalLedgerRuntime = {
   ledgerFile?: string;

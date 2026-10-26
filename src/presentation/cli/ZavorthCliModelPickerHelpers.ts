@@ -77,7 +77,7 @@ export function renderCliModelCatalogCards(params: {
   requiresHighReasoning?: boolean;
 } = {}): string {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { ZavorthTerminalCanvasFX } = require('../../domain/surface/application/domain/surface/tui/ZavorthTerminalCanvasFX.js');
+  const { ZavorthTerminalCanvasFX } = require('../../domain/surface/application/services/tui/ZavorthTerminalCanvasFX.js');
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { ModelCatalogCardPickerRenderer } = require('./components/ModelCatalogCardPicker.js');
 

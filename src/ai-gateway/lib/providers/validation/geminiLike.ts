@@ -1,4 +1,4 @@
-import { assertProviderValidationTargetAllowed } from "../../domain/security/egressGuard.ts";
+import { assertProviderValidationTargetAllowed } from "../../security/egressGuard.js";
 import { applyCustomUserAgent } from "../validationHttpSupport.ts";
 import { connectionFailed, invalidApiKey, validationFailed, validationSuccess } from "./validationResult.ts";
 interface GeminiLikeValidationInput {

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 
 export type OracleCloudflareRolloutStep = {
   id: string;

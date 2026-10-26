@@ -1,11 +1,11 @@
 import fs from "fs";
 import path from "path";
 import type { Context } from "grammy";
-import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
-import { config } from "../../../config/index.js";
-import type { InlineData } from "../../../domain/providers/domain/ports/ILanguageModelProvider.ts";
-import { safeFetch } from "../../../domain/security/SafeFetchService.js";
-import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
+import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
+import { config } from "../../../../../adapters/codex/index.js";
+import type { InlineData } from "../../../../providers/domain/ports/ILanguageModelProvider.js";
+import { safeFetch } from "../../../../security/SafeFetchService.js";
+import { safeParseInt } from '../../../../../ai-gateway/shared/utils/safeParseInt.js';
 import {
   DEFAULT_HEADERS,
   FETCH_TIMEOUT_MS,
@@ -16,8 +16,8 @@ import {
 } from "./VideoHandlerTypes.js";
 import { VideoHandlerFormatSupport } from "./VideoHandlerFormatSupport.js";
 
-import { logger } from '../../../logger';
-import { asErrorLike } from '../../../utils/errorLike.js';
+import { logger } from '../../../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 export class VideoHandlerFetchSupport {
   public static async fetchThumbnailInlineData(

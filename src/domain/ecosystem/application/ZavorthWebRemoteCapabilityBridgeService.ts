@@ -3,8 +3,8 @@ import path from 'node:path';
 import type {
   ZavorthNativeCapabilityId,
   ZavorthSatelliteCapabilityBridgeProof,
-} from '../contracts/native/ZavorthNativeCompanionDeviceContract.js';
-import { SatelliteDeviceLiveService } from './SatelliteDeviceLiveService.js';
+} from '../../../contracts/native/ZavorthNativeCompanionDeviceContract.js';
+import { SatelliteDeviceLiveService } from '../../../application/services/SatelliteDeviceLiveService.js';
 
 type Runtime = {
   now?: () => Date;

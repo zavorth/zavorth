@@ -1,6 +1,6 @@
-import { SwarmExecutor } from '../../src/execution/SwarmExecutor';
+import { SwarmExecutor } from '../../src/domain/execution/infrastructure/executors/SwarmExecutor';
 import { SwarmOrchestrator } from '../../src/domain/execution/infrastructure/sessions/v2/SwarmOrchestrator';
-import type { ExecutionRequest } from '../../src/contracts/ExecutionContract';
+import type { ExecutionRequest } from '../../src/contracts/runtime/ExecutionContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

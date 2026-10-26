@@ -1,7 +1,7 @@
 import { DiscordGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordGateway.js';
 import { DiscordCanonicalAdapter } from '../../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordCanonicalAdapter.js';
-import type { CentralChannelRuntimeContract } from '../../../../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
-import type { IMessageBroker } from '../../../../../../src/contracts/IMessageBroker.js';
+import type { CentralChannelRuntimeContract } from '../../../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
+import type { IMessageBroker } from '../../../../../../src/contracts/core/IMessageBroker.js';
 
 describe('Discord Canonical Convergence', () => {
   const originalEnv = process.env.ZAVORTH_CHANNEL_RUNTIME;

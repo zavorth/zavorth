@@ -1,12 +1,12 @@
-import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../WorkspaceTaskKind.js';
+import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 import type { GraphExecutionProfile, GraphRuntimeDecisionTrace } from './GraphRuntimeTypes.js';
 import {
   countSatisfiedCapabilities,
   isExcludedByCapabilities,
   resolveToolSelectionDirectives,
   type TaskCapabilityDirectives,
-} from '../../shared/runtime/agent/tools/TaskCapabilityDirectives.js';
+} from '../../../shared/runtime/agent/tools/TaskCapabilityDirectives.js';
 
 export function toGraphRecord(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {

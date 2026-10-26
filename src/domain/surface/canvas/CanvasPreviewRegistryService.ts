@@ -19,14 +19,14 @@
 import {
   CanvasPreviewRegistry,
   normalizePreviewLanguageToken,
-} from '../../domain/surface/canvas/infrastructure/preview/CanvasPreviewRegistry.js';
-import { MarkdownPreviewAdapter } from '../../domain/surface/canvas/infrastructure/preview/adapters/MarkdownPreviewAdapter.js';
+} from './infrastructure/preview/CanvasPreviewRegistry.js';
+import { MarkdownPreviewAdapter } from './infrastructure/preview/adapters/MarkdownPreviewAdapter.js';
 import {
   SandboxRunnerPreviewAdapter,
   type ICanvasSandboxRunPort,
-} from '../../domain/surface/canvas/infrastructure/preview/adapters/SandboxRunnerPreviewAdapter.js';
-import { StaticMarkupPreviewAdapter } from '../../domain/surface/canvas/infrastructure/preview/adapters/StaticMarkupPreviewAdapter.js';
-import type { ICanvasPreviewAdapter } from '../../domain/surface/canvas/infrastructure/preview/ICanvasPreviewAdapter.js';
+} from './infrastructure/preview/adapters/SandboxRunnerPreviewAdapter.js';
+import { StaticMarkupPreviewAdapter } from './infrastructure/preview/adapters/StaticMarkupPreviewAdapter.js';
+import type { ICanvasPreviewAdapter } from './infrastructure/preview/ICanvasPreviewAdapter.js';
 
 /**
  * Sandbox run port mirroring the panel's inline port verbatim: POSTs

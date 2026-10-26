@@ -1,7 +1,7 @@
 import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService';
-import { ProviderConfigService } from '../../src/services/ProviderConfigService';
-import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
-import { WorkspaceResolver } from '../../src/security/WorkspaceResolver';
+import { ProviderConfigService } from '../../src/domain/providers/application/services/ProviderConfigService';
+import { LocalEncryptedProviderSecretStore } from '../../src/domain/providers/application/services/ProviderSecretStore';
+import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';
 import { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger';;
 
 type AnyAsPartial = {
@@ -11,8 +11,8 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../src/services/ProviderConfigService');
-jest.mock('../../src/services/ProviderSecretStore');
+jest.mock('../../src/domain/providers/application/services/ProviderConfigService');
+jest.mock('../../src/domain/providers/application/services/ProviderSecretStore');
 jest.mock('../../src/domain/security/WorkspaceResolver');
 jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
 

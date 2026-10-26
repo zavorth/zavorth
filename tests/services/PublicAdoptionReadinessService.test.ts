@@ -1,5 +1,5 @@
 import { PublicAdoptionReadinessService } from '../../src/services/PublicAdoptionReadinessService';
-import { PUBLIC_ADOPTION_REQUIRED_CORE_SCRIPTS } from '../../src/contracts/PublicAdoptionReadinessContract';
+import { PUBLIC_ADOPTION_REQUIRED_CORE_SCRIPTS } from '../../src/contracts/release/PublicAdoptionReadinessContract';
 
 describe('PublicAdoptionReadinessService', () => {
   it('builds an ok Credential vault3 snapshot from the public adoption fixture', () => {

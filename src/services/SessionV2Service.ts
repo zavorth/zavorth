@@ -1,10 +1,10 @@
 import { randomUUID } from 'crypto';
 import { EventEmitter } from 'events';
 import * as path from 'path';
-import type { AgentState, SessionEventMap } from '../domain/surface/infrastructure/session/v2/AgentState.js';
-import { InfiniteMemoryCompressor } from '../domain/surface/infrastructure/session/v2/InfiniteMemoryCompressor.js';
-import { SessionManager } from '../domain/surface/infrastructure/session/v2/SessionManager.js';
-import { SessionRecorder } from '../domain/surface/infrastructure/session/v2/SessionRecorder.js';
+import type { AgentState, SessionEventMap } from '../domain/execution/infrastructure/sessions/v2/AgentState.js';
+import { InfiniteMemoryCompressor } from '../domain/execution/infrastructure/sessions/v2/InfiniteMemoryCompressor.js';
+import { SessionManager } from '../domain/execution/infrastructure/sessions/v2/SessionManager.js';
+import { SessionRecorder } from '../domain/execution/infrastructure/sessions/v2/SessionRecorder.js';
 import { MemoryVectorStore } from '../storage/MemoryVectorStore.js';
 import { VectorEmbeddingService } from '../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';

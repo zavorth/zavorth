@@ -1,4 +1,4 @@
-import { ProviderFactory } from '../../../src/providers/ProviderFactory.js';
+import { ProviderFactory } from '../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 import { AgentRunLlmRequestBuilder } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder.js';
 import { AgentRunLlmRuntimeExecutor } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRuntimeExecutor.js';

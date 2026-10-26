@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { ContextCompressorService, ConversationTurn } from '../../../src/services/plugins/ContextCompressorService';
+import { ContextCompressorService, ConversationTurn } from '../../../src/domain/execution/ContextCompressorService';
 
 function makeTurn(role: ConversationTurn['role'], content: string, tokens?: number): ConversationTurn {
   return {

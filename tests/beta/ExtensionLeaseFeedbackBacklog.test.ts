@@ -4,8 +4,8 @@
  * Verifies that safe backlog items can be built from sanitized feedback.
  */
 
-import { ApprovalLeaseFeedbackSanitizer } from '../../src/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
-import { ApprovalLeaseFeedbackTriage } from '../../src/approval-leases/ApprovalLeaseFeedbackTriage.js';
+import { ApprovalLeaseFeedbackSanitizer } from '../../src/domain/governance/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
+import { ApprovalLeaseFeedbackTriage } from '../../src/domain/governance/approval-leases/ApprovalLeaseFeedbackTriage.js';
 
 describe('ExtensionLeaseFeedbackBacklog', () => {
   test('safe backlog item can be built from sanitized feedback and verifies requirements', () => {

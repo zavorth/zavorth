@@ -10,7 +10,7 @@ import type {
 } from '../../../../../../services/WorkflowRunService.js';
 import { telegramLegacySurfacePolicyService } from './TelegramLegacySurfacePolicyService.js';
 
-import { buildTaskEventSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
+import { buildTaskEventSurfaceResponse } from '../../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 
 type ExecutionControllerLike = {

@@ -10,7 +10,7 @@ import { logger } from '../../../../../logger.js';
 import { persistChannelOutboxEnvelope } from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import type { ChannelConnectionInstance } from '../../../../../contracts/channel/ChannelConnectionContract.js';
-import type { CentralChannelRuntimeContract } from '../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
+import type { CentralChannelRuntimeContract } from '../../channel-core/CentralChannelRuntimeContract.js';
 import { WhatsAppCanonicalAdapter } from './WhatsAppCanonicalAdapter.js';
 import { startWhatsAppBridgeInboundPoller } from './whatsappBridgeAutostart.js';
 

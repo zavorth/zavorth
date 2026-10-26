@@ -13,7 +13,7 @@ import type { ZavorthTerminalBackendSnapshot } from '../../../../contracts/runti
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import type { CanonicalPublicApiRuntime } from '../../../../api/public/canonical-public-api/types.js';
-import type { OperationsHealthSnapshot } from '../../../../observability/OperationsHealthService.js';
+import type { OperationsHealthSnapshot } from '../../../observability/application/OperationsHealthService.js';
 import { ProviderChannelSmokeProofService } from '../../../providers/application/services/ProviderChannelSmokeProofService.js';
 import { ZavorthTerminalBackendsService } from '../../../surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { ZavorthProviderReadinessMatrixService } from '../../../providers/application/services/ZavorthProviderReadinessMatrixService.js';

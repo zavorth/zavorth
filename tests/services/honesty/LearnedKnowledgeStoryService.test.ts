@@ -6,7 +6,7 @@ import {
   buildLearnedKnowledgeStory,
   captureConversationTurn,
   resetConversationContinuumCache,
-} from '../../../src/services/learned-knowledge/index.js';
+} from '../../../src/adapters/codex/index.js';
 
 describe('LearnedKnowledgeStoryService', () => {
   let tmp: string;

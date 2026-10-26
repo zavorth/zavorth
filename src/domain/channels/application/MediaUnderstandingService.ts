@@ -1,5 +1,5 @@
-import { asErrorLike } from '../utils/errorLike';
-import { logger } from '../logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 /**
  * MediaUnderstandingService - Zavorth-native media analysis and understanding service.
  *
@@ -27,7 +27,7 @@ import { logger } from '../logger.js';
 
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   MediaUnderstandingRequest,
   MediaUnderstandingResult,
@@ -40,15 +40,15 @@ import type {
   IMediaUnderstandingAdapter,
   AdapterAnalysisInput,
   AdapterAnalysisOutput,
-} from '../contracts/core/MediaUnderstandingContract.js';
+} from '../../../contracts/core/MediaUnderstandingContract.js';
 
 import {
   VisionAdapterError,
-} from '../adapters/media/GeminiVisionAnalysisAdapter.js';
-import { ProviderVisionAnalysisAdapter } from '../adapters/media/ProviderVisionAnalysisAdapter.js';
+} from '../../../adapters/media/GeminiVisionAnalysisAdapter.js';
+import { ProviderVisionAnalysisAdapter } from '../../../adapters/media/ProviderVisionAnalysisAdapter.js';
 
-import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
-import { resolveOperationSelection } from '../domain/providers/application/services/ProviderOperationSelection.js';
+import { ProviderFactory } from '../../providers/infrastructure/adapters/ProviderFactory.js';
+import { resolveOperationSelection } from '../../providers/application/services/ProviderOperationSelection.js';
 
 /** Maximum analysis file size (20 MB). */
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;

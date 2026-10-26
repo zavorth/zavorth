@@ -11,7 +11,7 @@ import {
   presentUniversalApprovalIntentDecision,
   renderUniversalApprovalIntentDecisionResult,
 } from '../domain/execution/infrastructure/agent/index.js';
-import { OperationalMaturityService } from '../domain/platform-ecosystem/application/OperationalMaturityService.js';
+import { OperationalMaturityService } from '../domain/ecosystem/application/OperationalMaturityService.js';
 
 import type { OperationalMaturitySnapshot } from '../contracts/core/OperationalMaturityContract.js';
 import type { NexusExecuteRequestDto } from './ZavorthControlEchoRouteSchemas.js';

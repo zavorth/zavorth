@@ -4,7 +4,7 @@ import path from 'node:path';
 import {
   CanvasTelemetrySinkService,
   getCanvasTelemetrySink,
-} from '../../../src/services/canvas/CanvasTelemetrySinkService.js';
+} from '../../../src/domain/surface/canvas/CanvasTelemetrySinkService.js';
 import type {
   CanvasConsoleEntry,
 } from '../../../src/domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';

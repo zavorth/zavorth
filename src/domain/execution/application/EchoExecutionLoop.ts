@@ -1,11 +1,11 @@
-import { wrapToolOutputForLlm } from '../domain/security/ToolOutputTrust.js';
+import { wrapToolOutputForLlm } from '../../security/ToolOutputTrust.js';
 
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
   ZavorthBoundaryCorrelation,
-} from '../contracts/core/InternalBoundaryContract.js';
+} from '../../../contracts/core/InternalBoundaryContract.js';
 import type { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/domain/execution/orchestrator/ZavorthEchoOrchestrator.js';
-import type { ToolCategory } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
+import type { ToolCategory } from '../../ecosystem/tool-runtime/types/IZavorthTool.js';
 import type {
   EchoExecutionEntry,
   EchoToolCall,
@@ -13,10 +13,10 @@ import type {
 import type {
   ChatMessage,
   ToolDefinition,
-} from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { EchoExecutionBoundaryService } from '../domain/execution/infrastructure/ExecutionBoundaryService.js';
+} from '../../providers/domain/ports/ILanguageModelProvider.js';
+import type { EchoExecutionBoundaryService } from '../infrastructure/ExecutionBoundaryService.js';
 import type { EchoPendingExecutionStoreService } from '../domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
-import type { LlmRunOptions, LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import type { LlmRunOptions, LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
 import type {
   NormalizedEchoSurfaceOptions,
   ToolExecutionTrace,
@@ -27,8 +27,8 @@ import {
   buildUntrustedContentFirewallInstruction,
   containsUntrustedContentMarker,
   withUntrustedInputMetadata,
-} from '../domain/security/UntrustedContent.js';
-import { asErrorLike } from '../utils/errorLike.js';
+} from '../../security/UntrustedContent.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type EchoExecutionLoopResult = {
   response: string;

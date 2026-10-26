@@ -2,7 +2,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { NodeMeshTool } from '../../../../src/tools/NodeMeshTool.js';
+import { NodeMeshTool } from '../../../../src/domain/ecosystem/tools/NodeMeshTool.js';
 import { LiveNodeRegistryService } from '../../../../src/services/LiveNodeRegistryService.js';
 import { NodeInvocationStoreService } from '../../../../src/services/NodeInvocationStoreService.js';
 import { NodeInvokeService } from '../../../../src/services/NodeInvokeService.js';

@@ -2,8 +2,8 @@ import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import {
   McpClientManager,
   normalizeMcpToolName,
-} from '../../../../src/mcp/McpClientManager';
-import { buildMcpChildEnv, type McpServerSpec } from '../../../../src/mcp/McpTransportFactory';
+} from '../../../../src/domain/ecosystem/mcp/McpClientManager';
+import { buildMcpChildEnv, type McpServerSpec } from '../../../../src/domain/ecosystem/mcp/McpTransportFactory';
 
 /**
  * Minimal SDK transport boundary double: counts start() attempts and can be

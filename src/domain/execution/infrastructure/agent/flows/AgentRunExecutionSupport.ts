@@ -17,17 +17,17 @@ import type { ZavorthLlmBrainSnapshot } from '../../../../../contracts/runtime/Z
 
 import { executionContextScope } from '../../context/ExecutionContextScope.js';
 
-import {  type AgentRunRiskReviewStage } from '../domain/security/AgentRunRiskHooks.js';
+import {  type AgentRunRiskReviewStage } from '../security/AgentRunRiskHooks.js';
 import type {
   UniversalAgentExecutorResult,
   UniversalAgentRequest,
   UniversalAgentRun,
-  UniversalAgentRunResult} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+  UniversalAgentRunResult} from '../UniversalAgentRuntimeTypes.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { logger } from '../../../../../logger.js';
 import type {
   AgentRunExecutionOptions,
-  AgentRunService} from '../../../../../runtime/agent/AgentRunService.js';
+  AgentRunService} from '../AgentRunService.js';
 import { normalizeText, recordOrNull, resolveProfileRuntimeBundleFromRun } from './AgentRunValueHelpers.js';
 
 export class AgentRunExecutionSupport {

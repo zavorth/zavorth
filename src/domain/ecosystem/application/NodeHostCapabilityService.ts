@@ -1,30 +1,30 @@
-import { ShellNodeHostCommandRunner } from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityShellCommandRunner.js';
+import { ShellNodeHostCommandRunner } from '../../nodes/infrastructure/node-host-capability/NodeHostCapabilityShellCommandRunner.js';
 import path from 'path';
-import type { NodeMeshCapabilityId } from '../contracts/core/NodeMeshContract.js';
-import { NODE_HOST_SUPPORTED_CAPABILITY_IDS } from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityCatalog.js';
+import type { NodeMeshCapabilityId } from '../../../contracts/core/NodeMeshContract.js';
+import { NODE_HOST_SUPPORTED_CAPABILITY_IDS } from '../../nodes/infrastructure/node-host-capability/NodeHostCapabilityCatalog.js';
 import {
   buildExecutionResult,
   normalizeTimeout,
-} from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityExecutionHelpers.js';
-import { NodeHostCapabilityFilesystemService } from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityFilesystemService.js';
-import { NodeHostCapabilityHostSurfaceService } from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityHostSurfaceService.js';
-import { NodeHostCapabilityMaintenanceService } from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityMaintenanceService.js';
+} from '../../nodes/infrastructure/node-host-capability/NodeHostCapabilityExecutionHelpers.js';
+import { NodeHostCapabilityFilesystemService } from '../../nodes/infrastructure/node-host-capability/NodeHostCapabilityFilesystemService.js';
+import { NodeHostCapabilityHostSurfaceService } from '../../nodes/infrastructure/node-host-capability/NodeHostCapabilityHostSurfaceService.js';
+import { NodeHostCapabilityMaintenanceService } from '../../nodes/infrastructure/node-host-capability/NodeHostCapabilityMaintenanceService.js';
 import {
   buildScopeViolationResult,
   resolveAllowedPath,
   uniqueNormalizedPaths,
-} from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityPathPolicy.js';
+} from '../../nodes/infrastructure/node-host-capability/NodeHostCapabilityPathPolicy.js';
 
-import { detectSensitiveData, redactSensitiveText } from '../domain/security/SensitiveDataGuard.js';
-import { handleFederatedDiscoveryRequest } from '../ai-gateway/shared/services/cli-runtime/cliDiscoveryFederation.js';
-import { handleRemoteExecRequest } from '../ai-gateway/shared/services/cli-runtime/cliDiscoveryRemoteExec.js';
-import { logger } from '../logger.js';
+import { detectSensitiveData, redactSensitiveText } from '../../security/SensitiveDataGuard.js';
+import { handleFederatedDiscoveryRequest } from '../../../ai-gateway/shared/services/cli-runtime/cliDiscoveryFederation.js';
+import { handleRemoteExecRequest } from '../../../ai-gateway/shared/services/cli-runtime/cliDiscoveryRemoteExec.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
   NodeHostAssignment,
   NodeHostCapabilityRuntime,
   NodeHostCommandRunner,
   NodeHostExecutionResult,
-} from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityTypes.js';
+} from '../../nodes/infrastructure/node-host-capability/NodeHostCapabilityTypes.js';
 
 const SYSTEM_RUN_DEFAULT_ALLOWED_BINARIES = [
   'echo',
@@ -111,7 +111,7 @@ export type {
   NodeHostCapabilityRuntime,
   NodeHostCommandRunner,
   NodeHostExecutionResult,
-} from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityTypes.js';
+} from '../../nodes/infrastructure/node-host-capability/NodeHostCapabilityTypes.js';
 export class NodeHostCapabilityService {
   private readonly now: () => Date;
   private readonly platform: NodeJS.Platform;

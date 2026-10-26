@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { runPlugins } from '../../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
+import { runPlugins } from '../../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
 
 function createTempRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-cli-plugins-dev-'));

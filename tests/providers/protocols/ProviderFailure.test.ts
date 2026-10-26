@@ -4,11 +4,11 @@ import {
   redactProviderSecrets,
   throwProviderHttpError,
   withProviderErrorDetails,
-} from '../../../src/providers/protocols/ProviderFailure';
-import { OpenAICompatibleAdapter } from '../../../src/providers/protocols/adapters/OpenAICompatibleAdapter';
-import { AnthropicAdapter } from '../../../src/providers/protocols/adapters/AnthropicAdapter';
-import { GeminiAdapter } from '../../../src/providers/protocols/adapters/GeminiAdapter';
-import { OllamaAdapter } from '../../../src/providers/protocols/adapters/OllamaAdapter';
+} from '../../../src/domain/providers/infrastructure/protocols/ProviderFailure';
+import { OpenAICompatibleAdapter } from '../../../src/adapters/llm/providers/OpenAICompatibleAdapter';
+import { AnthropicAdapter } from '../../../src/adapters/llm/providers/AnthropicAdapter';
+import { GeminiAdapter } from '../../../src/domain/providers/infrastructure/adapters/GeminiAdapter';
+import { OllamaAdapter } from '../../../src/domain/providers/infrastructure/adapters/OllamaAdapter';
 
 describe('redactProviderSecrets', () => {
   it('masks exact candidate occurrences', () => {

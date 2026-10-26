@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import type { CentralChannelRuntimeService } from '../../../../../runtime/channel-core/CentralChannelRuntimeService.js';
+import type { CentralChannelRuntimeService } from '../../../../channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import type {
   CanonicalChannelEvent,
   CanonicalEventDispatchResult,
-} from '../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
-import type { AgentRunService } from '../../../../../runtime/agent/AgentRunService.js';
+} from '../../../../channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
+import type { AgentRunService } from '../../../../execution/infrastructure/agent/AgentRunService.js';
 import type { SurfaceResponse } from '../../../application/surface-response/SurfaceResponseContract.js';
 import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';

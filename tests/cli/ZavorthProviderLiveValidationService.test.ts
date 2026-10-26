@@ -5,7 +5,7 @@ import path from 'path';
 import {
   validateZavorthProviderLive,
   writeZavorthProviderLiveValidationProof,
-} from '../../src/cli/ZavorthProviderLiveValidationService';
+} from '../../src/presentation/cli/ZavorthProviderLiveValidationService';
 
 describe('ZavorthProviderLiveValidationService', () => {
   it('does not run a provider call without explicit consent', async () => {

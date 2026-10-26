@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AgentPermissionService } from '../../../src/services/permission/AgentPermissionService.js';
+import { AgentPermissionService } from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionService.js';
 import { WorkspaceSessionGrantCache } from '../../../src/services/WorkspaceSessionGrantCache.js';
 import { ZAVORTH_AGENT_PERMISSION_CONTRACT_VERSION } from '../../../src/contracts/permission/AgentPermissionContract.js';
 

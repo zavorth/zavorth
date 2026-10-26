@@ -3,7 +3,7 @@
  * Uses real ChannelCompletenessService when constructable (no network).
  */
 
-import { ChannelGatewayFactory } from '../../../src/gateways/ChannelGatewayFactory.js';
+import { ChannelGatewayFactory } from '../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
 import {
   CHANNEL_COMPLETENESS_CONTRACT_VERSION,
   ChannelCompletenessService,

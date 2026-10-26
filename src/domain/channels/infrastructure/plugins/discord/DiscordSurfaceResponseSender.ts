@@ -9,7 +9,7 @@ import type {
 } from '../../../../../contracts/surface/SurfaceResponseContract.js';
 import type { ChannelSurfaceProjectorOutput } from '../../../application/surface-ports/ChannelSurfaceOpsPort.js';
 import { resolveChannelSurfaceOps } from '../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
-import { DiscordSurfaceReactionAdapter } from '../../../../../infrastructure/channels/discord/DiscordSurfaceReactionAdapter.js';
+import { DiscordSurfaceReactionAdapter } from '../../../../../shared/infrastructure/channels/discord/DiscordSurfaceReactionAdapter.js';
 import { ChannelCapabilityEvidenceStore } from '../../../../../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import { ChannelPiiRedactionService } from '../../security/ChannelPiiRedactionService.js';
 import { adaptMarkdownTables } from '../../../../../domain/channels/application/format/ChannelTableFormatAdapter.js';

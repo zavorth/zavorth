@@ -1,4 +1,4 @@
-import type { RemoteMeshSandboxComponent, RemoteMeshSandboxProbe } from '../../src/contracts/RemoteMeshSandboxReadinessContract.js';
+import type { RemoteMeshSandboxComponent, RemoteMeshSandboxProbe } from '../../src/contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
 import { RemoteMeshSandboxReadinessService } from '../../src/services/RemoteMeshSandboxReadinessService.js';
 
 const makeProbe = (

@@ -1,5 +1,5 @@
 
-import { McpToolWrapper } from '../../../../src/tools/McpToolWrapper';
+import { McpToolWrapper } from '../../../../src/domain/ecosystem/tools/McpToolWrapper';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 
 describe('McpToolWrapper', () => {

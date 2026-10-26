@@ -5,7 +5,7 @@ import {
  AboutYouService,
  formatAboutYouInject,
  isUserModelEnabled,
-} from '../../../src/services/learned-knowledge/index.js';
+} from '../../../src/adapters/codex/index.js';
 
 describe('AboutYouService (Learned Knowledge)', () => {
  let tmp: string;

@@ -5,7 +5,7 @@ import { IntegrationHealthService } from '../../../../../src/services/Integratio
 import { IntegrationInstallerService } from '../../../../../src/services/IntegrationInstallerService';
 import { IntegrationProbeService } from '../../../../../src/services/IntegrationProbeService';
 import { IntegrationRegistryService } from '../../../../../src/services/IntegrationRegistryService';
-import { IntegrationActionRecipeService } from '../../../../../src/domain/platform-ecosystem/infrastructure/integration-actions/IntegrationActionRecipeService';
+import { IntegrationActionRecipeService } from '../../../../../src/domain/ecosystem/infrastructure/integration-actions/IntegrationActionRecipeService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

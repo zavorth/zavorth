@@ -1,4 +1,4 @@
-import { ChannelGatewayRegistry } from '../../../../../src/gateways/ChannelGatewayRegistry.js';
+import { ChannelGatewayRegistry } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 import { SqliteChannelConnectionStore } from '../../../../../src/storage/sqlite/SqliteChannelConnectionStore.js';
 import { WhatsAppGateway } from '../../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppGateway.js';
 import type { ChannelConnectionInstance } from '../../../../../src/contracts/channel/ChannelConnectionContract.js';

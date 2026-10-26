@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import {
   ZAVORTH_EXTERNAL_AGENT_GATEWAY_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthExternalAgentGatewayContract.js';
+} from '../../src/contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
 
 type AnyAsPartial = {

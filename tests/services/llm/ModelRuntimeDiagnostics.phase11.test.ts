@@ -8,7 +8,7 @@ import {
   getFabricResilienceRuntime,
   resetFabricResilienceRuntimeForTests,
 } from '../../../src/domain/providers/infrastructure/fabric/FabricResilienceRuntime.js';
-import { runModelRuntimeDoctor } from '../../../src/cli/ZavorthCliModelRuntimeDoctor.js';
+import { runModelRuntimeDoctor } from '../../../src/presentation/cli/ZavorthCliModelRuntimeDoctor.js';
 import { renderModelRuntimeDiagnosticsReport } from '../../../src/presentation/cli/doctor/ModelRuntimeDiagnosticsReport.js';
 import type { RuntimeRouteResolverDeps } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 

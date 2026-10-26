@@ -11,7 +11,7 @@ import type {
   UniversalAgentRun,
   UniversalApprovalRequest,
   UniversalToolRiskLevel,
-} from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 export type ActionCardLearnedItem = {
   id: string;

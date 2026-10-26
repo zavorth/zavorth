@@ -1,5 +1,5 @@
 import type { ModelCatalogProviderInput } from '../ModelCatalogAggregationService.js';
-import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/domain/security/egressGuard.js';
+import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/security/egressGuard.js';
 import { logger } from '../../../../logger';
 import { classifyDiscoveredModelType } from './ModelTypeClassifier.js';
 

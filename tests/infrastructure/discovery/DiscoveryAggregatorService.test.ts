@@ -7,9 +7,9 @@ import {
   DEFAULT_DISCOVERY_CACHE_TTL_MS,
   ExternalAgentDiscoveryCacheStore,
 } from '../../../src/infrastructure/discovery/ExternalAgentDiscoveryCacheStore.js';
-import type { DiscoveredAgentCandidate } from '../../../src/domain/discovery/DiscoveredAgentCandidate.js';
-import type { DiscoveryCollectionResult, DiscoverySource } from '../../../src/domain/discovery/DiscoverySource.js';
-import type { DiscoverySourceKind } from '../../../src/domain/discovery/DiscoverySourceKind.js';
+import type { DiscoveredAgentCandidate } from '../../../src/domain/external-agents/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveryCollectionResult, DiscoverySource } from '../../../src/domain/external-agents/discovery/DiscoverySource.js';
+import type { DiscoverySourceKind } from '../../../src/domain/external-agents/discovery/DiscoverySourceKind.js';
 
 const BASE_MS = Date.parse('2026-06-01T12:00:00.000Z');
 

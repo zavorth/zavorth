@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { SkillLocalRegistry } from "../../../../../skills/marketplace/SkillLocalRegistry.js";
-import { SkillGitRegistry } from "../../../../../skills/marketplace/SkillGitRegistry.js";
-import { recordAuditLog, getAuditLog } from "../../../../../skills/marketplace/SkillMarketplaceSecurity.js";
-import { SkillDependencyResolver } from "../../../../../skills/marketplace/SkillDependencyResolver.js";
-import { SkillRollback } from "../../../../../skills/marketplace/SkillRollback.js";
-import { searchGitHubReposBroad } from "../../../../../skills/marketplace/SkillGitHubSearch.js";
+import { SkillLocalRegistry } from "../../../../../domain/ecosystem/skills/marketplace/SkillLocalRegistry.js";
+import { SkillGitRegistry } from "../../../../../domain/ecosystem/skills/marketplace/SkillGitRegistry.js";
+import { recordAuditLog, getAuditLog } from "../../../../../domain/ecosystem/skills/marketplace/SkillMarketplaceSecurity.js";
+import { SkillDependencyResolver } from "../../../../../domain/ecosystem/skills/marketplace/SkillDependencyResolver.js";
+import { SkillRollback } from "../../../../../domain/ecosystem/skills/marketplace/SkillRollback.js";
+import { searchGitHubReposBroad } from "../../../../../domain/ecosystem/skills/marketplace/SkillGitHubSearch.js";
 import { logger } from "@/shared/utils/logger";
 import path from "node:path";
 export const runtime = "nodejs";

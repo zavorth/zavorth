@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
-import { ConfigLayerEngine } from '../../../src/core/config/ConfigLayers.js';
-import { ConfigLoader } from '../../../src/core/config/ConfigLoader.js';
+import { ConfigLayerEngine } from '../../../src/shared/runtime/core/config/ConfigLayers.js';
+import { ConfigLoader } from '../../../src/shared/runtime/core/config/ConfigLoader.js';
 
 describe('ConfigLayerEngine (7-Layer Dynamic Merge Precedence)', () => {
   it('should correctly merge layers according to priority hierarchy', () => {

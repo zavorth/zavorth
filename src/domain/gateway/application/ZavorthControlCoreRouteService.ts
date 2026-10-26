@@ -1,38 +1,38 @@
-import { asErrorLike } from '../utils/errorLike';
-import { SalesPackBusinessModeService } from './SalesPackBusinessModeService.js';
-import type { NodeHeartbeatService } from './NodeHeartbeatService.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { SalesPackBusinessModeService } from '../../infrastructure/application/SalesPackBusinessModeService.js';
+import type { NodeHeartbeatService } from '../../../application/services/NodeHeartbeatService.js';
 
 import * as http from 'http';
 import path from 'path';
 import fs from 'fs';
 import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.js';
-import { OperationalMaturityService } from '../domain/platform-ecosystem/application/OperationalMaturityService.js';
+import { OperationalMaturityService } from '../../ecosystem/application/OperationalMaturityService.js';
 import {
   SalesPackMvpService,
-} from '../domain/platform-ecosystem/application/sales-pack/index.js';
+} from '../../ecosystem/domain/external-agents/index.js';
 
-import { SalesPackChannelIoService } from './SalesPackChannelIoService.js';
+import { SalesPackChannelIoService } from '../../channels/application/SalesPackChannelIoService.js';
 import type {
   ZavorthControlAuthenticatedIdentity,
   ZavorthControlAuthService,
-} from './ZavorthControlAuthService.js';
+} from '../../security/application/ZavorthControlAuthService.js';
 import type {
   SalesPackInboundMessageInput,
-} from '../contracts/core/SalesPackContract.js';
-import type { SalesPackChannelIoEnvelope } from '../contracts/core/SalesPackChannelIoContract.js';
-import type { ExperienceCommand, ExperienceSurface } from './experience/ExperienceContracts.js';
-import { ExperienceCoreService } from './experience/ExperienceCoreService.js';
-import type { ZavorthRuntimeStateActionType } from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
-import { globalLiveNodeRegistry } from './LiveNodeRegistryService.js';
-import { TrustedDeviceAccessService } from './TrustedDeviceAccessService.js';
-import { TrustedDeviceAccessRouteService } from './TrustedDeviceAccessRouteService.js';
-import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
-import { logger } from '../logger.js';
+} from '../../../contracts/core/SalesPackContract.js';
+import type { SalesPackChannelIoEnvelope } from '../../../contracts/core/SalesPackChannelIoContract.js';
+import type { ExperienceCommand, ExperienceSurface } from '../../surface/experience/ExperienceContracts.js';
+import { ExperienceCoreService } from '../../surface/experience/ExperienceCoreService.js';
+import type { ZavorthRuntimeStateActionType } from '../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
+import { globalLiveNodeRegistry } from '../../../application/services/LiveNodeRegistryService.js';
+import { TrustedDeviceAccessService } from '../../security/application/TrustedDeviceAccessService.js';
+import { TrustedDeviceAccessRouteService } from '../../security/application/TrustedDeviceAccessRouteService.js';
+import { WorkspaceResolver } from '../../security/WorkspaceResolver.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { handleControlPlatformRoutes } from './ZavorthControlPlatformRoutes.js';
-import { handleControlWorkspaceApprovalRoutes } from './ZavorthControlWorkspaceApprovalRoutes.js';
-import { handleControlWorkspaceTrustRoutes } from '../../src/domain/governance/infrastructure/attestation/ZavorthControlWorkspaceTrustRoutes.js';
-import { handleControlProviderHostRoutes } from '../../src/domain/governance/infrastructure/control-planes/ZavorthControlProviderHostRoutes.js';
-import { handleControlPermissionRoutes } from './ZavorthControlPermissionRoutes.js';
+import { handleControlWorkspaceApprovalRoutes } from '../../security/application/ZavorthControlWorkspaceApprovalRoutes.js';
+import { handleControlWorkspaceTrustRoutes } from '../../governance/infrastructure/attestation/ZavorthControlWorkspaceTrustRoutes.js';
+import { handleControlProviderHostRoutes } from '../../governance/infrastructure/control-planes/ZavorthControlProviderHostRoutes.js';
+import { handleControlPermissionRoutes } from '../../execution/application/ZavorthControlPermissionRoutes.js';
 
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 type WriteText = (res: http.ServerResponse, body: string, statusCode?: number) => void;

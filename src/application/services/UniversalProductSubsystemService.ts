@@ -1,6 +1,6 @@
 import {
   UniversalCapabilityFabricService,
-} from './UniversalCapabilitySubsystemService.js';
+} from '../../domain/ecosystem/application/UniversalCapabilitySubsystemService.js';
 /**
  * Universal Product Subsystem Service
  *
@@ -21,19 +21,19 @@ import {
   type ProductFirstRunStep,
   type ProductPublicCommand,
   type ProductReadinessLevel,
-} from '../contracts/capability/UniversalProductFabricContract.js';
+} from '../../contracts/capability/UniversalProductFabricContract.js';
 
-import { UniversalWorkspaceImportService } from './UniversalWorkspaceImportService.js';
+import { UniversalWorkspaceImportService } from '../../domain/workspace/application/UniversalWorkspaceImportService.js';
 import {
   UniversalReachFabricService,
 } from './UniversalReachSubsystemService.js';
-import { ChannelSynthesisService } from './reach/ChannelSynthesisService.js';
+import { ChannelSynthesisService } from '../../domain/channels/reach/ChannelSynthesisService.js';
 import {
   UniversalPowerFabricService,
 } from './UniversalPowerSubsystemService.js';
-import { TrustedOperatorModeService } from '../domain/governance/infrastructure/telemetry/TrustedOperatorModeService.js';
-import { LearningPromoteService } from '../domain/governance/infrastructure/telemetry/LearningPromoteService.js';
-import { ContextDisciplineService } from '../domain/governance/infrastructure/telemetry/ContextDisciplineService.js';
+import { TrustedOperatorModeService } from '../../domain/governance/infrastructure/telemetry/TrustedOperatorModeService.js';
+import { LearningPromoteService } from '../../domain/governance/infrastructure/telemetry/LearningPromoteService.js';
+import { ContextDisciplineService } from '../../domain/governance/infrastructure/telemetry/ContextDisciplineService.js';
 
 export type ProductFabricBuildInput = {
   projectRoot?: string;

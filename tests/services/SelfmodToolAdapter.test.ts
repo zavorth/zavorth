@@ -11,7 +11,7 @@
  * - tool-supplied trust flags (ownerOrTrusted/buildMode) are NEVER forwarded:
  *   policyContext is always the literal `{}` (fail-closed).
  */
-import { ToolRegistry } from '../../src/tools/ToolRegistry.js';
+import { ToolRegistry } from '../../src/domain/ecosystem/tools/ToolRegistry.js';
 import {
   registerSelfmodTools,
   SelfmodPreviewTool,
@@ -19,7 +19,7 @@ import {
   SelfmodRollbackTool,
   SelfmodToolArgumentError,
   type SelfmodCommandServiceLike,
-} from '../../src/services/tools/SelfmodToolAdapter.js';
+} from '../../src/domain/ecosystem/tools/tools/SelfmodToolAdapter.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

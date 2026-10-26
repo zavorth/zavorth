@@ -1,4 +1,4 @@
-import type { ComputerUseWatchModePolicyDocument, ComputerUseWatchModePolicyFileService } from '../ComputerUseWatchModePolicyFileService.js';
+import type { ComputerUseWatchModePolicyDocument, ComputerUseWatchModePolicyFileService } from '../../workspace/application/ComputerUseWatchModePolicyFileService.js';
 import type { ComputerUseWatchModeState, WatchModeSnapshot } from './ComputerUseWatchModeSharedTypes.js';
 
 type ComputerUseWatchModePolicySupportDeps = {

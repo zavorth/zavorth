@@ -1,4 +1,4 @@
-import { ZavorthKanbanBoardService } from '../../../src/services/kanban/ZavorthKanbanBoardService';
+import { ZavorthKanbanBoardService } from '../../../src/domain/workspace/kanban/ZavorthKanbanBoardService';
 
 describe('ZavorthKanbanBoardService', () => {
   let service: ZavorthKanbanBoardService;

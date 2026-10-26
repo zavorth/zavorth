@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import JSZip from 'jszip';
-import type { ProviderRuntimeConfigPort } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+import type { ProviderRuntimeConfigPort } from '../../../providers/domain/ports/ProviderRuntimeConfigPort.js';
 import { Database } from '../../../../storage/Database.js';
 import type { SkillCatalogEntry } from '../../skills/SkillCatalogContract.js';
 import { SkillCatalogService } from '../../skills/SkillCatalogService.js';
@@ -36,7 +36,7 @@ type SkillArchiveManifest = {
  * constructor parameter is absent and is scheduled for M13 demolition.
  */
 function loadCurationRuntimeConfig(): SkillCurationRuntimeConfig {
-  const { readProviderRuntimeConfig } = require('../../../../contracts/runtime/ProviderRuntimeConfigPort.js') as typeof import('../../../../contracts/runtime/ProviderRuntimeConfigPort.js');
+  const { readProviderRuntimeConfig } = require('../../../providers/domain/ports/ProviderRuntimeConfigPort.js') as typeof import('../../../../contracts/runtime/ProviderRuntimeConfigPort.js');
   return readProviderRuntimeConfig();
 }
 export class SkillCurationService {

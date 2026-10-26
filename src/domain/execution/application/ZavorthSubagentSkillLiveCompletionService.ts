@@ -1,16 +1,16 @@
-import { ZavorthSubagentRuntimeService } from '../domain/execution/agents/ZavorthSubagentRuntimeService.js';
-import type { SkillMetadata } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
+import { ZavorthSubagentRuntimeService } from '../agents/ZavorthSubagentRuntimeService.js';
+import type { SkillMetadata } from '../../ecosystem/skills/CanonicalSkillLoader.js';
+import { CanonicalSkillLoader } from '../../ecosystem/skills/CanonicalSkillLoader.js';
 import {
   ZAVORTH_SUBAGENT_SKILL_LIVE_COMPLETION_CONTRACT_VERSION,
   type ZavorthSubagentSkillCompletionEntry,
   type ZavorthSubagentSkillCompletionSkillEntry,
   type ZavorthSubagentSkillCompletionStatus,
   type ZavorthSubagentSkillLiveCompletionSnapshot,
-} from '../contracts/core/ZavorthSubagentSkillLiveCompletionContract.js';
+} from '../../../contracts/core/ZavorthSubagentSkillLiveCompletionContract.js';
 
-import { ZavorthNaturalInvocationRouter } from './ZavorthNaturalInvocationRouter.js';
-import { logger } from '../logger.js';
+import { ZavorthNaturalInvocationRouter } from '../../gateway/application/ZavorthNaturalInvocationRouter.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type Runtime = {
   now?: () => Date;

@@ -1,4 +1,4 @@
-import { ZavorthLiveCanaryApplyGateRollbackDrillService } from './ZavorthLiveCanaryApplyGateRollbackDrillService.js';
+import { ZavorthLiveCanaryApplyGateRollbackDrillService } from '../../governance/application/ZavorthLiveCanaryApplyGateRollbackDrillService.js';
 
 import {
   ZAVORTH_LIVE_CANARY_CONTROLLED_EXECUTOR_CONTRACT_VERSION,
@@ -11,11 +11,11 @@ import {
   type ZavorthLiveCanaryControlledExecutorStatus,
   type ZavorthLiveCanaryExecutionRequest,
   type ZavorthLiveCanaryExecutorId,
-} from '../contracts/release/ZavorthLiveCanaryControlledExecutorContract.js';
+} from '../../../contracts/release/ZavorthLiveCanaryControlledExecutorContract.js';
 
-import { ZavorthProviderLiveCanaryService } from './ZavorthProviderLiveCanaryService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { ZavorthProviderLiveCanaryService } from '../../providers/application/services/ZavorthProviderLiveCanaryService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type Runtime = {
   now?: () => Date;

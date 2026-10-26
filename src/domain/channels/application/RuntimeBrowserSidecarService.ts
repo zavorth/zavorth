@@ -1,7 +1,7 @@
 
-import { SidecarExecutionReceiptService } from './SidecarExecutionReceiptService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { SidecarExecutionReceiptService } from '../../execution/application/SidecarExecutionReceiptService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type RuntimeBrowserSidecarAction =
   | 'browser_navigate'

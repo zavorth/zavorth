@@ -4,7 +4,7 @@ import { ZavorthNativeConvergenceService } from '../../src/services/ZavorthNativ
 
 import {
   ZAVORTH_NATIVE_CONVERGENCE_CONTRACT_VERSION,
-} from '../../src/contracts/ConvergenceReadinessContract';
+} from '../../src/contracts/release/ConvergenceReadinessContract';
 
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);

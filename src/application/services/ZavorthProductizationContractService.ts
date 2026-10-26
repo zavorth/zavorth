@@ -1,10 +1,10 @@
-import { config } from '../config/index.js';
-import type { FirstRunOnboardingContractSnapshot } from '../contracts/core/FirstRunOnboardingContract.js';
-import type { WebsitePublicContractSnapshot } from '../contracts/core/WebsitePublicContract.js';
+import { config } from '../../config/index.js';
+import type { FirstRunOnboardingContractSnapshot } from '../../contracts/core/FirstRunOnboardingContract.js';
+import type { WebsitePublicContractSnapshot } from '../../contracts/core/WebsitePublicContract.js';
 import type {
   UniversalAgentRun,
   ZavorthAgentGatewaySnapshot,
-} from '../domain/execution/infrastructure/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/context/index.js';
 import {
   buildZavorthProductModeSnapshot,
   type ZavorthProductModeSnapshot,
@@ -13,8 +13,8 @@ import {
 import type {
   ZavorthGatewayControlApiSnapshot,
   ZavorthGatewayRuntimeSnapshot,
-} from './ZavorthGatewayRuntimeService.js';
-import type { ZavorthSandboxControlPlaneSnapshot } from './ZavorthSandboxControlPlaneService.js';
+} from '../../domain/gateway/application/ZavorthGatewayRuntimeService.js';
+import type { ZavorthSandboxControlPlaneSnapshot } from '../../domain/security/application/ZavorthSandboxControlPlaneService.js';
 
 export type ZavorthProductizationStatus = 'ready' | 'partial' | 'blocked';
 

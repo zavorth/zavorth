@@ -14,45 +14,45 @@
  */
 import { getSharedExternalAgentGateway } from './ExternalAgentGatewayCompositionRoot.js';
 import type { ZavorthExternalAgentGatewayService } from './ZavorthExternalAgentGatewayService.js';
-import { ExternalAgentDiscoveryCacheStore } from '../infrastructure/discovery/ExternalAgentDiscoveryCacheStore.js';
-import { WorkspaceManifestDiscoverySource } from '../infrastructure/discovery/WorkspaceManifestDiscoverySource.js';
-import { McpConfigDiscoverySource } from '../infrastructure/discovery/McpConfigDiscoverySource.js';
-import { LocalRegistryDiscoverySource } from '../infrastructure/discovery/LocalRegistryDiscoverySource.js';
-import { HttpOpenApiDiscoverySource } from '../infrastructure/discovery/HttpOpenApiDiscoverySource.js';
-import { AcpPortDiscoverySource } from '../infrastructure/discovery/AcpPortDiscoverySource.js';
-import { RunningDaemonDiscoverySource } from '../infrastructure/discovery/RunningDaemonDiscoverySource.js';
-import { NetworkServiceDiscoverySource } from '../infrastructure/discovery/NetworkServiceDiscoverySource.js';
-import { FederatedRegistryDiscoverySource } from '../infrastructure/discovery/FederatedRegistryDiscoverySource.js';
-import { DiscoveryAggregatorService } from '../infrastructure/discovery/DiscoveryAggregatorService.js';
-import type { DiscoverySourcePlan } from '../infrastructure/discovery/DiscoveryAggregatorService.js';
-import { BatchDiscoveryTriageService } from '../infrastructure/discovery/BatchDiscoveryTriageService.js';
-import type { DiscoveryTriageChat } from '../infrastructure/discovery/BatchDiscoveryTriageService.js';
-import { LlmRuntimeTriageChat } from '../infrastructure/discovery/LlmRuntimeTriageChat.js';
-import { DiscoveryRegistrationService } from '../infrastructure/discovery/DiscoveryRegistrationService.js';
-import { computeDiscoveredAgentFingerprint } from '../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
-import type { DiscoveredAgentCandidate } from '../domain/external-agents/discovery/DiscoveredAgentCandidate.js';
-import type { DiscoveryTriageAssessment } from '../domain/external-agents/discovery/DiscoveryTriage.js';
-import type { IsolationPlaneKind } from '../domain/execution/isolation/IsolationPlaneKind.js';
-import { IsolationPlaneManagerService } from '../infrastructure/execution/isolation/IsolationPlaneManagerService.js';
-import { ProcessDirectIsolationRuntimeAdapter } from '../infrastructure/execution/isolation/ProcessDirectIsolationRuntimeAdapter.js';
-import { AgentIsolationPreparerService } from '../infrastructure/execution/isolation/AgentIsolationPreparerService.js';
-import { buildDelegatedCapabilityManifests } from '../domain/orchestration/capabilities/DelegatedCapabilityBridge.js';
-import type { DelegatedCapabilityManifest } from '../domain/orchestration/capabilities/DelegatedCapabilityManifest.js';
-import { DelegatedCapabilityArsenalService } from '../domain/orchestration/capabilities/DelegatedCapabilityArsenalService.js';
-import { DelegatingCapabilityTool } from '../domain/orchestration/capabilities/DelegatingCapabilityTool.js';
-import type { BudgetEvent } from '../domain/orchestration/capabilities/DelegatingCapabilityTool.js';
-import { AgentReliabilityLedger } from '../domain/execution/health/AgentReliabilityLedger.js';
+import { ExternalAgentDiscoveryCacheStore } from '../../../infrastructure/discovery/ExternalAgentDiscoveryCacheStore.js';
+import { WorkspaceManifestDiscoverySource } from '../../../infrastructure/discovery/WorkspaceManifestDiscoverySource.js';
+import { McpConfigDiscoverySource } from '../../../infrastructure/discovery/McpConfigDiscoverySource.js';
+import { LocalRegistryDiscoverySource } from '../../../infrastructure/discovery/LocalRegistryDiscoverySource.js';
+import { HttpOpenApiDiscoverySource } from '../../../infrastructure/discovery/HttpOpenApiDiscoverySource.js';
+import { AcpPortDiscoverySource } from '../../../infrastructure/discovery/AcpPortDiscoverySource.js';
+import { RunningDaemonDiscoverySource } from '../../../infrastructure/discovery/RunningDaemonDiscoverySource.js';
+import { NetworkServiceDiscoverySource } from '../../../infrastructure/discovery/NetworkServiceDiscoverySource.js';
+import { FederatedRegistryDiscoverySource } from '../../../infrastructure/discovery/FederatedRegistryDiscoverySource.js';
+import { DiscoveryAggregatorService } from '../../../infrastructure/discovery/DiscoveryAggregatorService.js';
+import type { DiscoverySourcePlan } from '../../../infrastructure/discovery/DiscoveryAggregatorService.js';
+import { BatchDiscoveryTriageService } from '../../../infrastructure/discovery/BatchDiscoveryTriageService.js';
+import type { DiscoveryTriageChat } from '../../../infrastructure/discovery/BatchDiscoveryTriageService.js';
+import { LlmRuntimeTriageChat } from '../../../infrastructure/discovery/LlmRuntimeTriageChat.js';
+import { DiscoveryRegistrationService } from '../../../infrastructure/discovery/DiscoveryRegistrationService.js';
+import { computeDiscoveredAgentFingerprint } from '../../external-agents/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveredAgentCandidate } from '../../external-agents/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveryTriageAssessment } from '../../external-agents/discovery/DiscoveryTriage.js';
+import type { IsolationPlaneKind } from '../isolation/IsolationPlaneKind.js';
+import { IsolationPlaneManagerService } from '../../../infrastructure/execution/isolation/IsolationPlaneManagerService.js';
+import { ProcessDirectIsolationRuntimeAdapter } from '../../../infrastructure/execution/isolation/ProcessDirectIsolationRuntimeAdapter.js';
+import { AgentIsolationPreparerService } from '../../../infrastructure/execution/isolation/AgentIsolationPreparerService.js';
+import { buildDelegatedCapabilityManifests } from '../../orchestration/capabilities/DelegatedCapabilityBridge.js';
+import type { DelegatedCapabilityManifest } from '../../orchestration/capabilities/DelegatedCapabilityManifest.js';
+import { DelegatedCapabilityArsenalService } from '../../orchestration/capabilities/DelegatedCapabilityArsenalService.js';
+import { DelegatingCapabilityTool } from '../../orchestration/capabilities/DelegatingCapabilityTool.js';
+import type { BudgetEvent } from '../../orchestration/capabilities/DelegatingCapabilityTool.js';
+import { AgentReliabilityLedger } from '../health/AgentReliabilityLedger.js';
 import {
   createNoopSemanticEnrichmentPort,
   parseSemanticEnrichment,
   type ISemanticEnrichmentPort,
-} from '../domain/ecosystem/domain/contracts/ISemanticEnrichmentPort.js';
-import { getSharedComposedCapabilitySearchAdapter } from '../domain/ecosystem/infrastructure/retrieval/SharedComposedCapabilitySearchAdapter.js';
-import { TransportSelectionPolicy } from '../application/external-agents/TransportSelectionPolicy.js';
-import type { TransportCapabilityDeclaration } from '../application/external-agents/TransportSelectionPolicy.js';
-import type { TransportKind } from '../domain/ecosystem/domain/external-agents/TransportKind.js';
-import { LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { logger } from '../logger.js';
+} from '../../ecosystem/domain/contracts/ISemanticEnrichmentPort.js';
+import { getSharedComposedCapabilitySearchAdapter } from '../../ecosystem/infrastructure/retrieval/SharedComposedCapabilitySearchAdapter.js';
+import { TransportSelectionPolicy } from '../../../application/external-agents/TransportSelectionPolicy.js';
+import type { TransportCapabilityDeclaration } from '../../../application/external-agents/TransportSelectionPolicy.js';
+import type { TransportKind } from '../../ecosystem/domain/external-agents/TransportKind.js';
+import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 /** The structural gateway surface the composition actually consumes. */
 export type GatewayCompositionPort = Pick<

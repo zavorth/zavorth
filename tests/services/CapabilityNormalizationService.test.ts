@@ -1,4 +1,4 @@
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/core/PluginManifestContract.js';
 import {
   CapabilityNormalizationService,
   DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES,

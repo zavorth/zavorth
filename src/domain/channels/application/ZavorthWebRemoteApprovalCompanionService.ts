@@ -4,15 +4,15 @@ import {
   type ZavorthSatelliteApprovalCard,
   type ZavorthSatelliteApprovalCompanionSnapshot,
   type ZavorthSatelliteApprovalDecision,
-} from '../contracts/ZavorthSatelliteApprovalCompanionContract.js';
+} from '../../../contracts/ZavorthSatelliteApprovalCompanionContract.js';
 import {
   ZavorthApprovalActionCardsUxService,
   type ZavorthApprovalActionCardsUxInput,
-} from './ZavorthApprovalActionCardsUxService.js';
+} from '../../security/application/ZavorthApprovalActionCardsUxService.js';
 import {
   ZavorthVisualReceiptsV2Service,
   type ZavorthVisualReceiptsV2Input,
-} from './ZavorthVisualReceiptsV2Service.js';
+} from '../../../application/services/ZavorthVisualReceiptsV2Service.js';
 
 
 export type ZavorthSatelliteApprovalCompanionInput = ZavorthApprovalActionCardsUxInput & ZavorthVisualReceiptsV2Input & {

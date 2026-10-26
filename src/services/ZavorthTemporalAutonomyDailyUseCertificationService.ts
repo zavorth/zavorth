@@ -1,4 +1,4 @@
-import { buildModelsSurfaceResponseExample } from '../domain/surface/application/surface-response/index.js';
+import { buildModelsSurfaceResponseExample } from '../domain/surface/application/approval-card/index.js';
 import {
   ZAVORTH_TEMPORAL_AUTONOMY_DAILY_USE_CERTIFICATION_CONTRACT_VERSION,
   type ZavorthTemporalAutonomyDailyUseAbuseScenario,

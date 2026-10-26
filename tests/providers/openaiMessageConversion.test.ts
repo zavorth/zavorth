@@ -1,5 +1,5 @@
 
-import { convertChatMessagesToOpenAI } from '../../src/providers/openaiMessageConversion';
+import { convertChatMessagesToOpenAI } from '../../src/domain/providers/infrastructure/adapters/openaiMessageConversion';
 
 describe('openaiMessageConversion', () => {
   it('passes audio inlineData as input_audio content parts', () => {

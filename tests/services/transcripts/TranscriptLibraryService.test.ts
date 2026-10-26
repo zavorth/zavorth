@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { TranscriptLibraryService } from '../../../src/services/transcripts/TranscriptLibraryService.js';
+import { TranscriptLibraryService } from '../../../src/domain/sessions/transcripts/TranscriptLibraryService.js';
 
 describe('TranscriptLibraryService', () => {
   let tempDir: string;

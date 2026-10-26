@@ -8,16 +8,16 @@ import {
   type AiFirstLimitedCanaryRouteProbe,
   type AiFirstLimitedCanaryRouteStatus,
   type AiFirstLimitedCanarySwitchboardSnapshot,
-} from '../contracts/core/AiFirstLimitedCanarySwitchboardContract.js';
+} from '../../../contracts/core/AiFirstLimitedCanarySwitchboardContract.js';
 import type {
   AiFirstPromotionAllowlistEntry,
   AiFirstPromotionCandidateRegistrySnapshot,
-} from '../contracts/core/AiFirstPromotionCandidateRegistryContract.js';
+} from '../../../contracts/core/AiFirstPromotionCandidateRegistryContract.js';
 import type {
   AiFirstRoutePlanIntent,
   AiFirstRoutePlanRisk,
-} from '../contracts/core/AiFirstRoutePlanContract.js';
-import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
+} from '../../../contracts/core/AiFirstRoutePlanContract.js';
+import { redactSensitiveText } from '../../gateway/application/AiFirstRoutePlanContractService.js';
 
 type AiFirstLimitedCanarySwitchboardRuntime = {
   now?: () => Date;

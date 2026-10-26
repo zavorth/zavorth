@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type ZavorthCloudSandboxProviderId =
   | 'local'

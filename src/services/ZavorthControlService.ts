@@ -2,7 +2,7 @@ import * as http from 'http';
 import type { Socket } from 'net';
 import {
   type OperationsReportOverviewReaders,
-} from '../observability/OperationsReportService.js';
+} from '../domain/surface/application/OperationsReportService.js';
 import { initializeZavorthControlService } from '../domain/surface/presentation/zavorthControl/zavorthControl-service/ZavorthControlServiceComposition.js';
 
 import { config } from '../config/index.js';

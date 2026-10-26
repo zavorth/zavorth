@@ -13,14 +13,14 @@ import {
   type ZavorthToolVerificationItem,
   type ZavorthToolVerificationKind,
   type ZavorthToolVerificationStatus,
-} from '../contracts/runtime/ZavorthToolOrchestrationVerificationContract.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+} from '../../../contracts/runtime/ZavorthToolOrchestrationVerificationContract.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import type {
   ZavorthContextRecoveryInput,
   ZavorthContextRecoverySnapshot,
-} from '../contracts/runtime/ZavorthContextRecoveryAssimilationContract.js';
-import type { ZavorthReasoningActionPatternAction } from '../contracts/runtime/ZavorthReasoningActionPatternContract.js';
-import { ZavorthContextRecoveryAssimilationService } from './ZavorthContextRecoveryAssimilationService.js';
+} from '../../../contracts/runtime/ZavorthContextRecoveryAssimilationContract.js';
+import type { ZavorthReasoningActionPatternAction } from '../../../contracts/runtime/ZavorthReasoningActionPatternContract.js';
+import { ZavorthContextRecoveryAssimilationService } from '../../../application/services/ZavorthContextRecoveryAssimilationService.js';
 
 type Runtime = {
   now?: () => Date;

@@ -5,9 +5,9 @@ import type {
   SourceProviderMeshPackageName,
   SourceProviderRuntimeAdapterEntry,
   SourceProviderRuntimeId,
-} from '../contracts/provider/SourceProviderMeshExpansionContract.js';
+} from '../../../contracts/provider/SourceProviderMeshExpansionContract.js';
 import { SourceProviderCredentialRouteService } from './SourceProviderCredentialRouteService.js';
-import { ZAVORTH_SEMANTIC_PROVIDER_MESH_CERTIFICATION_CONTRACT_VERSION } from '../contracts/core/ZavorthSemanticProviderMeshCertificationContract.js';
+import { ZAVORTH_SEMANTIC_PROVIDER_MESH_CERTIFICATION_CONTRACT_VERSION } from '../../../contracts/core/ZavorthSemanticProviderMeshCertificationContract.js';
 
 import { SourceProviderMeshExpansionService } from './SourceProviderMeshExpansionService.js';
 import type {
@@ -18,7 +18,7 @@ import type {
   ZavorthSemanticProviderMeshClaimKind,
   ZavorthSemanticProviderMeshClaimPriority,
   ZavorthSemanticProviderMeshClaimStatus,
-} from '../contracts/core/ZavorthSemanticProviderMeshCertificationContract.js';
+} from '../../../contracts/core/ZavorthSemanticProviderMeshCertificationContract.js';
 
 type Runtime = {
   now?: () => Date;

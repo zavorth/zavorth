@@ -1,10 +1,10 @@
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R7_SCOPED_MCP_TRANSPORT_VERSION } from '../contracts/sandbox/RemoteMeshSandboxScopedMcpTransportContract.js';
-import { RemoteMeshSandboxLiveProbeExecutorService } from './RemoteMeshSandboxLiveProbeExecutorService.js';
-import { RemoteMeshSandboxAuditTimelineService } from '../domain/governance/infrastructure/audit/RemoteMeshSandboxAuditTimelineService.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R7_SCOPED_MCP_TRANSPORT_VERSION } from '../../../contracts/sandbox/RemoteMeshSandboxScopedMcpTransportContract.js';
+import { RemoteMeshSandboxLiveProbeExecutorService } from '../../execution/application/RemoteMeshSandboxLiveProbeExecutorService.js';
+import { RemoteMeshSandboxAuditTimelineService } from '../../governance/infrastructure/audit/RemoteMeshSandboxAuditTimelineService.js';
 
 import type {
   RemoteMeshJson,
-} from '../contracts/sandbox/RemoteMeshSandboxContract.js';
+} from '../../../contracts/sandbox/RemoteMeshSandboxContract.js';
 import type {
   RemoteMeshScopedMcpFetch,
   RemoteMeshScopedMcpHttpRequest,
@@ -17,21 +17,21 @@ import type {
   RemoteMeshScopedMcpTransportGuardStatus,
   RemoteMeshScopedMcpTransportSnapshot,
   RemoteMeshScopedMcpTransportStatus,
-} from '../contracts/sandbox/RemoteMeshSandboxScopedMcpTransportContract.js';
+} from '../../../contracts/sandbox/RemoteMeshSandboxScopedMcpTransportContract.js';
 
 import type {
   RemoteMeshLiveProbeTransport,
   RemoteMeshLiveProbeTransportInvocation,
-} from './RemoteMeshSandboxLiveProbeExecutorService.js';
+} from '../../execution/application/RemoteMeshSandboxLiveProbeExecutorService.js';
 
 import type {
   RemoteMeshLiveProbeTransportResult,
-} from '../contracts/sandbox/RemoteMeshSandboxLiveProbeContract.js';
+} from '../../../contracts/sandbox/RemoteMeshSandboxLiveProbeContract.js';
 
-import type { RemoteMeshSandboxReadinessSnapshot } from '../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
-import { safeFetch } from '../domain/security/SafeFetchService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import type { RemoteMeshSandboxReadinessSnapshot } from '../../../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
+import { safeFetch } from '../../security/SafeFetchService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type RemoteMeshScopedMcpStatusTransportRuntime = {
   now?: () => Date;

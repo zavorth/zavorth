@@ -6,15 +6,15 @@ import {
   normalizeZavorthProductMode,
   resolveBootstrapProductMode,
   resolveDefaultRuntimeProfileForProductMode,
-} from './ProductModeService.js';
-import { buildCapabilityManifests } from './capability-lifecycle/CapabilityLifecycleManifests.js';
+} from '../../../application/services/ProductModeService.js';
+import { buildCapabilityManifests } from '../capability-lifecycle/CapabilityLifecycleManifests.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { getDefaultCapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
-import { type ZavorthProfile, normalizeZavorthProfile, RuntimeProfileService } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
+import { config } from '../../../config/index.js';
+import { getDefaultCapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
+import { type ZavorthProfile, normalizeZavorthProfile, RuntimeProfileService } from '../../execution/infrastructure/scheduler/RuntimeProfileService.js';
 
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type CapabilityLifecycleState = 'declared' | 'dormant' | 'provisioning' | 'ready' | 'active' | 'degraded';
 

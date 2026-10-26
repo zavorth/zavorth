@@ -1,9 +1,9 @@
 import type {
   ZavorthAdaptiveMultilingualRecallInput,
   ZavorthAdaptiveMultilingualRecallResult,
-} from '../contracts/native/ZavorthAdaptiveLearningOsContract.js';
-import type { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+} from '../../contracts/native/ZavorthAdaptiveLearningOsContract.js';
+import type { ZavorthMemoryLearningLoopService } from '../../domain/memory/application/ZavorthMemoryLearningLoopService.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 type AdaptiveRecallRuntime = {
   now?: () => Date;

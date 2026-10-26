@@ -1,16 +1,16 @@
-import { AgentRunService, AgentRunExecutionOptions, normalizeText, recordOrNull } from '../../../../../runtime/agent/AgentRunService.js';
+import { AgentRunService, AgentRunExecutionOptions, normalizeText, recordOrNull } from '../AgentRunService.js';
 import {
   UniversalAgentRun,
   UniversalAgentRequest,
   UniversalAgentRunResult,
   UniversalAgentExecutorResult,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import { ToolRehearsalSnapshot } from '../../../../../runtime/agent/ToolRehearsalService.js';
-import { AgentRunRiskReviewStage } from '../domain/security/AgentRunRiskHooks.js';
+} from '../UniversalAgentRuntimeTypes.js';
+import { ToolRehearsalSnapshot } from '../ToolRehearsalService.js';
+import { AgentRunRiskReviewStage } from '../security/AgentRunRiskHooks.js';
 import { ZavorthLlmBrainSnapshot } from '../../../../../contracts/runtime/ZavorthLlmBrainContract.js';
-import { UniversalIntentTrustEnforcementSnapshot } from '../../../../../runtime/agent/UniversalIntentTrustEnforcementService.js';
+import { UniversalIntentTrustEnforcementSnapshot } from '../UniversalIntentTrustEnforcementService.js';
 import { TrustSliderPolicyDecision } from '../../../../../shared/runtime/uni/UniversalIntentContracts.js';
-import { CapabilityNegotiationSnapshot } from '../../../../../runtime/agent/CapabilityNegotiationService.js';
+import { CapabilityNegotiationSnapshot } from '../CapabilityNegotiationService.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 export class AgentRunPolicyFlows {

@@ -5,16 +5,16 @@ import {
   type ZavorthDynamicMissionHarnessSnapshot,
   type ZavorthMissionTask,
   type ZavorthMissionTaskRole,
-} from '../contracts/runtime/ZavorthDynamicMissionHarnessContract.js';
+} from '../../../contracts/runtime/ZavorthDynamicMissionHarnessContract.js';
 import {
   type ZavorthMissionEffect,
   type ZavorthMissionPattern,
-} from '../contracts/runtime/ZavorthDepthModeContract.js';
+} from '../../../contracts/runtime/ZavorthDepthModeContract.js';
 
 import type { WorkflowRunService, WorkflowRunSnapshot, WorkflowStageDefinition } from './WorkflowRunService.js';
-import { redactSensitiveText, stableId } from './ZavorthNativeAutonomyShared.js';
-import { ZavorthDepthModeService } from './ZavorthDepthModeService.js';
-import { AdaptiveMctsMissionHarness } from './mission/AdaptiveMctsMissionHarness.js';
+import { redactSensitiveText, stableId } from '../../workspace/application/ZavorthNativeAutonomyShared.js';
+import { ZavorthDepthModeService } from '../../../application/services/ZavorthDepthModeService.js';
+import { AdaptiveMctsMissionHarness } from '../mission/AdaptiveMctsMissionHarness.js';
 
 type ZavorthDynamicMissionHarnessDeps = {
   now?: () => Date;

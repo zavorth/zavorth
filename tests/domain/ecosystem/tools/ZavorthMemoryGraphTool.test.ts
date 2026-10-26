@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { ZavorthMemoryGraphTool } from '../../../../src/tools/ZavorthMemoryGraphTool.js';
-import { KnowledgeGraphStore } from '../../../../src/memory/graph/KnowledgeGraphStore.js';
+import { ZavorthMemoryGraphTool } from '../../../../src/domain/ecosystem/tools/ZavorthMemoryGraphTool.js';
+import { KnowledgeGraphStore } from '../../../../src/domain/memory/infrastructure/graph/KnowledgeGraphStore.js';
 
 describe('ZavorthMemoryGraphTool', () => {
   const testDir = path.join(process.cwd(), '.zavorth', 'test_tool_graph');

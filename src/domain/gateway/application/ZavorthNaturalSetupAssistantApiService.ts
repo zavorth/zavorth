@@ -1,11 +1,11 @@
 import type {
   NaturalSetupAssistantInput,
   NaturalSetupAssistantSnapshot,
-} from '../contracts/runtime/NaturalSetupAssistantContract.js';
+} from '../../../contracts/runtime/NaturalSetupAssistantContract.js';
 import {
   ZavorthNaturalSetupAssistantService,
   type ZavorthNaturalSetupAssistantRuntime,
-} from './ZavorthNaturalSetupAssistantService.js';
+} from '../../infrastructure/application/ZavorthNaturalSetupAssistantService.js';
 
 export class ZavorthNaturalSetupAssistantApiService {
   private readonly service: ZavorthNaturalSetupAssistantService;

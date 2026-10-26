@@ -14,6 +14,7 @@ Runtime policy:
 Curation rules:
 
 - Keep one `SKILL.md` plus optional small metadata per skill.
+- Frontmatter `name` accepts human text ("Code Review"); the loader derives the stable slug and preserves the declared text as the display name. Only structurally unusable values (empty after normalization, out-of-bounds length, duplicate aliases) are rejected.
 - Do not commit assets, fixtures, baselines, vendored docs, dependency folders, or generated bulk files.
 - Do not commit real credentials or secrets. Examples must use placeholders or environment variables.
 - Do not keep duplicate suffix variants such as `-1`, `-2`, or `-3`; merge or reject duplicates.
@@ -29,9 +30,11 @@ Current Zavorth-native promoted skills:
 - `incident-triage`: Triage degraded behavior, incidents, alerts, and recovery steps.
 - `large-skill-absorption`: Safely absorb oversized or untrusted skill libraries.
 - `memory-curator`: Decide what to remember, redact, retain, or forget.
+- `mod-authoring`: Turn operator requests into governed mods and extensions of any kind: runtime hooks and rules, Prism visual templates, MCP servers, plugins, and tool or skill toggles, through the central self-config path.
 - `prompt-injection-defense`: Isolate untrusted instructions and defend prompt surfaces.
 - `provider-doctor`: Diagnose provider, model, credential, rate-limit, and routing readiness.
 - `repo-map`: Map repository structure, entrypoints, ownership, and risk areas.
+- `review-council`: Multi-reviewer governed review with isolated lenses, blind review, cross-verification, and an approval-gated fix loop.
 - `security-audit`: Review runtime, policies, prompts, channels, tools, and code for risk.
 - `task-planning`: Break goals into plans, acceptance criteria, and checkpoints.
 - `user-onboarding`: Guide first-run setup, safe defaults, and recovery paths.

@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { ConnectionVerificationService } from '../../../src/services/connection/ConnectionVerificationService.js';
+import { ConnectionVerificationService } from '../../../src/domain/channels/connection/ConnectionVerificationService.js';
 import type { PluginConnectionDescriptor } from '../../../src/contracts/connection/index.js';
 
 describe('ConnectionVerificationService', () => {

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type SddAgentRole = 'spec' | 'planner' | 'execution' | 'review';
 export type SddRunLifecycle = 'bootstrapping' | 'active' | 'in_review' | 'blocked' | 'completed';

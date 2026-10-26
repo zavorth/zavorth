@@ -7,7 +7,7 @@ import {
   RELEASE_CANDIDATE_CHECKLIST,
   RELEASE_TRAIN_REQUIRED_CORE_SCRIPTS,
   RELEASE_TRAIN_VERSION_POLICIES,
-} from '../../../../../src/contracts/ReleaseTrainContract';
+} from '../../../../../src/contracts/release/ReleaseTrainContract';
 
 describe('ReleaseTrainService', () => {
   it('builds an ok Credential vault9 snapshot from release train fixtures', () => {

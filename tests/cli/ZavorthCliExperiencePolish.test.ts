@@ -1,4 +1,4 @@
-import { ZavorthCli } from '../../src/cli/ZavorthCli';
+import { ZavorthCli } from '../../src/presentation/cli/ZavorthCli';
 import { ZavorthCliTuiPolishService } from '../../src/services/ZavorthCliTuiPolishService';
 
 

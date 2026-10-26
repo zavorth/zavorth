@@ -5,10 +5,10 @@ import type {
   SearchAdapterRegistryConfig,
   CapabilitySelectionInput,
   CapabilitySelection,
-} from '../../contracts/search/SearchAdapterContract.js';
-import { SEARCH_ADAPTER_REGISTRY_CONTRACT_VERSION } from '../../contracts/search/SearchAdapterContract.js';
-import type { SearchQueryRequest } from '../../contracts/core/SearchQueryContract.js';
-import type { SemanticIntent } from '../../contracts/search/SemanticIntentContract.js';
+} from '../../../../contracts/search/SearchAdapterContract.js';
+import { SEARCH_ADAPTER_REGISTRY_CONTRACT_VERSION } from '../../../../contracts/search/SearchAdapterContract.js';
+import type { SearchQueryRequest } from '../../../../contracts/core/SearchQueryContract.js';
+import type { SemanticIntent } from '../../../../contracts/search/SemanticIntentContract.js';
 
 export interface SearchAdapterRegistryOptions {
   readonly config: SearchAdapterRegistryConfig;

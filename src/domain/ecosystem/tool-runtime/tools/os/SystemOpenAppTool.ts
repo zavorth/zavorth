@@ -6,7 +6,7 @@ import { logger } from '../../../../../logger.js';
 import {
 isBlockedSystemExecutable,
     isWhitelistedSystemExecutable,
-} from '../../domain/security/WhitelistConfig';
+} from '../../security/WhitelistConfig.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 const UNSAFE_ARGUMENT_PATTERN = /[\0\r\n"`|<>^]/;

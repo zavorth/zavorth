@@ -1,7 +1,7 @@
 import {
   ZAVORTH_SESSION_MEMORY_CONTINUATION_CONTRACT_VERSION,
   type ZavorthSessionHistoryBridgeInput,
-} from '../../src/contracts/ZavorthSessionMemoryContinuationContract.js';
+} from '../../src/contracts/memory/ZavorthSessionMemoryContinuationContract.js';
 import { ZavorthSessionMemoryContinuationService } from '../../src/services/ZavorthSessionMemoryContinuationService.js';
 
 describe('ZavorthSessionMemoryContinuationService Runtime gateway', () => {

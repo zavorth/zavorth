@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ExecutionGateway } from '../../src/execution/ExecutionGateway.js';
-import { OperationalMode } from '../../src/security/OperationalMode.js';
+import { ExecutionGateway } from '../../src/domain/execution/infrastructure/gateway/ExecutionGateway.js';
+import { OperationalMode } from '../../src/domain/security/OperationalMode.js';
 import { LogRepository } from '../../src/storage/LogRepository.js';
 
 describe('ExecutionGateway Mode Persistence', () => {

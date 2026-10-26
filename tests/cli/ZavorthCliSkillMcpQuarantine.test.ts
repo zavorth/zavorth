@@ -1,9 +1,9 @@
-import { handleZavorthCliRegistryOpsCommand } from '../../src/cli/ZavorthCliRegistryOps.js';
+import { handleZavorthCliRegistryOpsCommand } from '../../src/presentation/cli/ZavorthCliRegistryOps.js';
 import {
   buildSkillMcpQuarantineCliSnapshot,
   formatSkillMcpQuarantineSnapshot,
   resolveSkillMcpQuarantineCliText,
-} from '../../src/cli/ZavorthCliSkillMcpQuarantineRenderer.js';
+} from '../../src/presentation/cli/ZavorthCliSkillMcpQuarantineRenderer.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

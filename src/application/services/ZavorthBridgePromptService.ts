@@ -2,20 +2,20 @@ import {
   ZavorthBridgeControlResult,
   ZavorthBridgeControlService,
 } from './ZavorthBridgeControlService.js';
-import { ZavorthBridgeCompanionBridge } from '../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
-import { ZavorthBridgeWindowAutomator } from '../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
+import { ZavorthBridgeCompanionBridge } from '../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
+import { ZavorthBridgeWindowAutomator } from '../../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
 import {
   ZavorthBridgePromptArtifactSupport,
   type ZavorthBridgeArtifact,
-} from './zavorth-bridge-prompt/ZavorthBridgePromptArtifactSupport.js';
-import { ZavorthBridgePromptSurfaceSupport } from './zavorth-bridge-prompt/ZavorthBridgePromptSurfaceSupport.js';
-import { Task } from '../contracts/core/TaskContract.js';
-import { LogRepository } from '../storage/LogRepository.js';
-import { config } from '../config/index.js';
+} from '../../domain/channels/zavorth-bridge-prompt/ZavorthBridgePromptArtifactSupport.js';
+import { ZavorthBridgePromptSurfaceSupport } from '../../domain/channels/zavorth-bridge-prompt/ZavorthBridgePromptSurfaceSupport.js';
+import { Task } from '../../contracts/core/TaskContract.js';
+import { LogRepository } from '../../shared/infrastructure/storage/LogRepository.js';
+import { config } from '../../config/index.js';
 import {
   AgentBridgeManager,
   PendingZavorthBridgeSession,
-} from '../domain/execution/orchestrator/AgentBridgeManager.js';
+} from '../../domain/execution/orchestrator/AgentBridgeManager.js';
 
 
 import {

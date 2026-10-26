@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import JSZip from 'jszip';
-import { UniversalSkillIntakeService } from '../../../../src/skills/UniversalSkillIntakeService.js';
+import { UniversalSkillIntakeService } from '../../../../src/domain/ecosystem/skills/UniversalSkillIntakeService.js';
 
 function writeSkill(root: string, name: string, description: string): string {
   const dir = path.join(root, name);

@@ -1,6 +1,6 @@
 import { defaultChannelGatewayRegistry } from '../../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 import { defaultChannelDeliveryLedgerService } from '../../../domain/channels/application/ledger/ChannelDeliveryLedgerService';
-import { loadDiskChannelPlugins } from '../../../providers/plugins/PluginLoader.js';
+import { loadDiskChannelPlugins } from '../../../domain/providers/infrastructure/plugins/PluginLoader.js';
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthCliContract.js';
 
 export interface ChannelStatusRow {

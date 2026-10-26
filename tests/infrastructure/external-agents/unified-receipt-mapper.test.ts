@@ -1,5 +1,5 @@
-import { UnifiedReceiptMapper } from '../../../src/infrastructure/external-agents/UnifiedReceiptMapper.js';
-import { normalizeAcpSessionReceipt, normalizeCliResult } from '../../../src/domain/external-agents/UnifiedExternalReceipt.js';
+import { UnifiedReceiptMapper } from '../../../src/shared/infrastructure/external-agents/UnifiedReceiptMapper.js';
+import { normalizeAcpSessionReceipt, normalizeCliResult } from '../../../src/domain/ecosystem/domain/external-agents/UnifiedExternalReceipt.js';
 
 function acpReceipt(overrides: Partial<Record<string, unknown>> = {}) {
   return {

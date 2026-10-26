@@ -1,13 +1,13 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
+import { config } from '../../../config/index.js';
+import { ZavorthPlatformRegistryService } from '../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
 import type {
   ZavorthPlatformRegistryRecipe,
   ZavorthPlatformRegistrySnapshot,
-} from './ZavorthPlatformRegistryService.js';
-import { logger } from '../logger.js';
-import { asRecordLike } from '../utils/metadataAccess.js';
+} from '../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asRecordLike } from '../../../utils/metadataAccess.js';
 
 type EcosystemRuntime = {
   now?: () => Date;

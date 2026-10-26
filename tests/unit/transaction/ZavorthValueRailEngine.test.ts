@@ -5,7 +5,7 @@ import type {
   ZavorthValueRailActionResult,
   ValueTransactionIntent,
   ValueRailRehearseResult,
-} from '../../../src/contracts/ZavorthTransactionPlaneContract.js';
+} from '../../../src/contracts/transaction/ZavorthTransactionPlaneContract.js';
 import { ZavorthTransactionPlanePolicyService } from '../../../src/domain/governance/application/services/ZavorthTransactionPlanePolicyService.js';
 
 describe('ZavorthValueRailEngine (Phase 3.2)', () => {

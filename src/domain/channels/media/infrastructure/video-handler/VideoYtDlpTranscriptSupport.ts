@@ -1,7 +1,7 @@
-import { logger } from '../../../logger.js';
+import { logger } from '../../../../../ai-gateway/shared/utils/logger.js';
 import fs from 'fs';
 import path from 'path';
-import { isCapabilityUnavailableError } from '../../../services/OptionalCapabilityGuard.js';
+import { isCapabilityUnavailableError } from '../../../../ecosystem/application/OptionalCapabilityGuard.js';
 import { YtDlpFallback } from '../YtDlpFallback.js';
 import { VideoHandlerUrlSupport } from './VideoHandlerUrlSupport.js';
 import { VideoHandlerFormatSupport } from './VideoHandlerFormatSupport.js';
@@ -10,7 +10,7 @@ import {
   VideoTranscriptionPipeline,
   type VideoTranscriptResult,
 } from './VideoTranscriptionPipeline.js';
-import { asErrorLike } from '../../../utils/errorLike.js';
+import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 export class VideoYtDlpTranscriptSupport {
   public constructor(

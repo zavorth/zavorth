@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { AutoSkillCreatorTool } from '../../../../src/tools/AutoSkillCreatorTool.js';
+import { AutoSkillCreatorTool } from '../../../../src/domain/ecosystem/tools/AutoSkillCreatorTool.js';
 
 
 describe('AutoSkillCreatorTool governed draft facade', () => {

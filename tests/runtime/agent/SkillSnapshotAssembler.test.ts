@@ -2,7 +2,7 @@ import {
   CanonicalSessionContextAssembler,
   SkillSnapshotAssembler,
 } from '../../../src/runtime/agent/index.js';
-import type { SkillManifest } from '../../../src/context-engine/SkillScanner.js';
+import type { SkillManifest } from '../../../src/domain/memory/application/context-engine/SkillScanner.js';
 
 function createSkillManifest(overrides: Partial<SkillManifest> = {}): SkillManifest {
   return {

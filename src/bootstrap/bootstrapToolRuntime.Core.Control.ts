@@ -20,7 +20,7 @@ import { AgentTurnControl } from '../domain/agent-control/AgentTurnControl.js';
 import { SqliteTurnControlStore } from '../domain/agent-control/SqliteTurnControlStore.js';
 import { AgentControlEventBus } from '../domain/agent-control/AgentControlEventBus.js';
 import { SqliteEventJournal } from '../domain/agent-control/SqliteEventJournal.js';
-import { WorkspaceRegistry } from '.././ArtifactsFacade';
+import { WorkspaceRegistry } from '../domain/workspace/WorkspaceRegistry.js';
 import { createNativeControlTools } from '../domain/agent-control/index.js';
 import { PhysicalProcessPreemptor } from '../infrastructure/execution/PhysicalProcessPreemptor.js';
 import { RuntimeEventBusBridge } from '../infrastructure/execution/RuntimeEventBusBridge.js';

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { ProjectConstitutionSnapshot } from '../contracts/runtime/PracticalAgencyContract.js';
+import type { ProjectConstitutionSnapshot } from '../../contracts/runtime/PracticalAgencyContract.js';
 import { extractImportedSourceSummaries } from './ProjectConstitutionImportService.js';
 
 const MAX_CONSTITUTION_CHARS = 64_000;

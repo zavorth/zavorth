@@ -12,14 +12,14 @@ import {
   type ZavorthReasoningActionPatternRisk,
   type ZavorthReasoningActionPatternSnapshot,
   type ZavorthReasoningActionPatternStatus,
-} from '../contracts/runtime/ZavorthReasoningActionPatternContract.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+} from '../../../contracts/runtime/ZavorthReasoningActionPatternContract.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import type {
   ZavorthAgentCapabilityAssimilationMatrixItem,
   ZavorthAgentCapabilityAssimilationPolicyRequirement,
   ZavorthAgentCapabilityAssimilationSnapshot,
-} from '../contracts/runtime/ZavorthAgentCapabilityAssimilationContract.js';
-import { ZavorthAgentCapabilityAssimilationService } from './ZavorthAgentCapabilityAssimilationService.js';
+} from '../../../contracts/runtime/ZavorthAgentCapabilityAssimilationContract.js';
+import { ZavorthAgentCapabilityAssimilationService } from '../../execution/application/ZavorthAgentCapabilityAssimilationService.js';
 
 type Runtime = {
   now?: () => Date;

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { DeviceCapabilityPolicy } from '../../src/nodes/policy/DeviceCapabilityPolicy.js';
+import { DeviceCapabilityPolicy } from '../../src/domain/nodes/policy/DeviceCapabilityPolicy.js';
 import { NodeInvokeService } from '../../src/services/NodeInvokeService.js';
 import { NodeInvocationStoreService } from '../../src/services/NodeInvocationStoreService.js';
 import { NodeRegistryService } from '../../src/services/NodeRegistryService.js';

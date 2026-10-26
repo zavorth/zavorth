@@ -18,7 +18,7 @@ import { asErrorLike } from '../utils/errorLike';
 import { ZavorthI18nService } from '../i18n/ZavorthI18nService.js';
 import { resolveFromNavigator } from '../i18n/localeDetector.js';
 import type { LocaleSource } from '../i18n/types.js';
-import { ConversationalSetupStateStore } from './onboarding/ConversationalSetupStateStore.js';
+import { ConversationalSetupStateStore } from '../domain/workspace/onboarding/ConversationalSetupStateStore.js';
 
 export type ZavorthConversationalSetupInput = {
   agentName?: unknown;

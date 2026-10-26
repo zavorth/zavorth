@@ -1,5 +1,5 @@
-import type { AiFirstPromotionCandidateRegistrySnapshot } from '../../src/contracts/AiFirstPromotionCandidateRegistryContract.js';
-import type { ZavorthResponseDecision } from '../../src/contracts/ZavorthResponseDecisionContract.js';
+import type { AiFirstPromotionCandidateRegistrySnapshot } from '../../src/contracts/core/AiFirstPromotionCandidateRegistryContract.js';
+import type { ZavorthResponseDecision } from '../../src/contracts/runtime/ZavorthResponseDecisionContract.js';
 import { AiFirstLimitedCanarySwitchboardService } from '../../src/services/AiFirstLimitedCanarySwitchboardService.js';
 import { AiFirstPromotionCandidateRegistryService } from '../../src/services/AiFirstPromotionCandidateRegistryService.js';
 import {

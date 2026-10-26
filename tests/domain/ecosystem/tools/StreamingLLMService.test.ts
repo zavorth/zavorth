@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { StreamingLLMService } from '../../../../src/services/plugins/StreamingLLMService';
+import { StreamingLLMService } from '../../../../src/domain/providers/infrastructure/adapters/StreamingLLMService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'stream-'));
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
-import type { ActorIdentity } from '../../../src/domain/actors/ActorIdentity.js';
-import type { CapabilityBundle } from '../../../src/domain/actors/CapabilityBundle.js';
-import type { CouponCode } from '../../../src/domain/actors/CouponCode.js';
+import type { ActorIdentity } from '../../../src/domain/governance/domain/actors/ActorIdentity.js';
+import type { CapabilityBundle } from '../../../src/domain/governance/domain/actors/CapabilityBundle.js';
+import type { CouponCode } from '../../../src/domain/governance/domain/actors/CouponCode.js';
 import { ActorSqliteStore } from '../../../src/infrastructure/actors/ActorSqliteStore.js';
 
 describe('ActorSqliteStore', () => {

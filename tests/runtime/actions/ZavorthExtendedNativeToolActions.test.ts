@@ -1,5 +1,5 @@
-import { ZavorthActionCatalog } from '../../../src/runtime/actions/ZavorthActionCatalog';
-import { ZavorthActionGateway } from '../../../src/runtime/actions/ZavorthActionGateway';
+import { ZavorthActionCatalog } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionCatalog';
+import { ZavorthActionGateway } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway';
 import { ZavorthEchoOrchestrator } from '../../../src/tool-runtime/orchestrator/ZavorthEchoOrchestrator';
 
 const EXTENDED_ACTION_IDS = [

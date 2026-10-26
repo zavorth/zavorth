@@ -1,5 +1,5 @@
 import type { WorkflowWorkspaceContext } from '../../../../services/WorkflowRunService.js';
-import type { ExecutionGateway } from '../../../../execution/ExecutionGateway.js';
+import type { ExecutionGateway } from '../gateway/ExecutionGateway.js';
 import type { SddOrchestratorService } from '../../../../services/SddOrchestratorService.js';
 import type { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
 import type { WorkflowRunService, WorkflowStageDefinition, WorkflowStageExecutor } from '../../../../services/WorkflowRunService.js';

@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { SelfHealingPipeline } from '../../../src/autonomy/repair/SelfHealingPipeline.js';
+import { SelfHealingPipeline } from '../../../src/domain/execution/autonomy/repair/SelfHealingPipeline.js';
 
 describe('SelfHealingPipeline', () => {
   jest.setTimeout(30000);

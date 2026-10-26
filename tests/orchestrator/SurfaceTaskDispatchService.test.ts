@@ -1,5 +1,5 @@
 import { SurfaceIdentityService } from '../../src/domain/surface/infrastructure/session/context/SurfaceIdentityService';
-import { SurfaceTaskDispatchService } from '../../src/orchestrator/SurfaceTaskDispatchService';
+import { SurfaceTaskDispatchService } from '../../src/domain/execution/orchestrator/SurfaceTaskDispatchService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

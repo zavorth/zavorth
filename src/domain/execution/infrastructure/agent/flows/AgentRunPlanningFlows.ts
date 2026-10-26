@@ -3,15 +3,15 @@ import type {
   TrustSliderPolicyDecision,
   UniversalIntentUserRole,
 } from '../../../../../shared/runtime/uni/UniversalIntentContracts.js';
-import type { CapabilityNegotiationSnapshot } from '../../../../../runtime/agent/CapabilityNegotiationService.js';
-import type { ToolRehearsalSnapshot } from '../../../../../runtime/agent/ToolRehearsalService.js';
+import type { CapabilityNegotiationSnapshot } from '../CapabilityNegotiationService.js';
+import type { ToolRehearsalSnapshot } from '../ToolRehearsalService.js';
 import type {
   UniversalAgentExecutor,
   UniversalAgentRequest,
   UniversalAgentRun,
   UniversalAgentRunResult,
   UniversalApprovalRequest,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 import { assessSwarmWorkload } from '../SwarmWorkloadAssessmentService.js';
 import { asRecordLike, readList, readString } from '../../../../../utils/metadataAccess.js';
 import type { UniversalAgentToolRuntime } from './AgentRunToolRuntimeHandsExecutor.js';
@@ -23,7 +23,7 @@ import {
   normalizeText,
   recordOrNull,
 } from './AgentRunSpecializedFlowUtils.js';
-import { decorateResultWithWaitingApprovalCard } from '../../../../../runtime/agent/UniversalApprovalPickerPresentation.js';
+import { decorateResultWithWaitingApprovalCard } from '../../../../../shared/runtime/agent/UniversalApprovalPickerPresentation.js';
 
 export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: AgentRunFlowTarget }): void {
   const proto = AgentRunServiceClass.prototype;

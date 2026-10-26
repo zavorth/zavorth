@@ -1,7 +1,7 @@
 import {
   ZAVORTH_SCHEDULED_TASK_APPROVAL_TOOL,
   ZAVORTH_SCHEDULED_TASK_CONTRACT_VERSION,
-} from '../../../src/contracts/ZavorthScheduledTaskContract.js';
+} from '../../../src/contracts/scheduler/ZavorthScheduledTaskContract.js';
 import { ZavorthGovernedScheduledTaskRegistryService } from '../../../src/domain/execution/infrastructure/scheduler/tasks/ZavorthGovernedScheduledTaskRegistryService.js';
 
 describe('ZavorthGovernedScheduledTaskRegistryService', () => {

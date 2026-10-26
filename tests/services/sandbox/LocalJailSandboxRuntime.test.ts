@@ -1,4 +1,4 @@
-import { LocalJailSandboxRuntime } from '../../../src/services/sandbox/LocalJailSandboxRuntime';
+import { LocalJailSandboxRuntime } from '../../../src/domain/governance/infrastructure/sandbox/LocalJailSandboxRuntime';
 
 jest.setTimeout(20000);
 

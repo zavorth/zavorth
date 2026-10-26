@@ -1,22 +1,22 @@
-import { createZavorthResponseArtifactPolicy } from '../contracts/runtime/ZavorthResponseDecisionContract.js';
-import { AiFirstOwnerControlledDefaultActivationService } from './AiFirstOwnerControlledDefaultActivationService.js';
-import type { TaskResourceImpact } from '../contracts/core/TaskResourcePlannerContract.js';
+import { createZavorthResponseArtifactPolicy } from '../../../contracts/runtime/ZavorthResponseDecisionContract.js';
+import { AiFirstOwnerControlledDefaultActivationService } from '../../governance/application/AiFirstOwnerControlledDefaultActivationService.js';
+import type { TaskResourceImpact } from '../../../contracts/core/TaskResourcePlannerContract.js';
 import type {
   ZavorthResponseDecision,
   ZavorthResponseDecisionConfidence,
   ZavorthResponseDecisionMode,
   ZavorthResponseDecisionPath,
   ZavorthResponseDecisionTarget,
-} from '../contracts/runtime/ZavorthResponseDecisionContract.js';
+} from '../../../contracts/runtime/ZavorthResponseDecisionContract.js';
 
-import { inferUniversalAgentRequestedTools } from '../runtime/agent/index.js';
-import { UniversalIntentService, type UniversalIntentDecision } from '../runtime/uni/index.js';
+import { inferUniversalAgentRequestedTools } from '../../../adapters/codex/index.js';
+import { UniversalIntentService, type UniversalIntentDecision } from '../../../adapters/codex/index.js';
 
-import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
-import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { logger } from '../logger.js';
-import { UserExperienceIntentRouter, type UserExperienceIntentDecision } from './UserExperienceIntentRouter.js';
+import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
+import type { ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { UserExperienceIntentRouter, type UserExperienceIntentDecision } from '../../gateway/application/UserExperienceIntentRouter.js';
 
 export type SurfaceOperationalIntent = {
   surface: 'web' | 'cli' | 'telegram' | 'discord' | string;

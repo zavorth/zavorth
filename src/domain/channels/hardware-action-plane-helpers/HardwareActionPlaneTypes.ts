@@ -1,4 +1,4 @@
-import type { ZavorthMutationPlan, ZavorthMutationRiskLevel } from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan, ZavorthMutationRiskLevel } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { TrustDecision } from '../../security/application/services/TrustDecisionService.js';
 
 export type HardwareProviderId =

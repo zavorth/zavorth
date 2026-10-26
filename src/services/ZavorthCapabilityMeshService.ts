@@ -10,7 +10,7 @@ import {
 } from '../contracts/capability/ZavorthCapabilityMeshContract.js';
 import type { ZavorthExternalAgentGatewayRegistrySnapshot } from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { SkillCatalogService } from '../domain/ecosystem/skills/SkillCatalogService.js';
-import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
+import type { SkillCatalogEntry } from '../domain/ecosystem/skills/SkillCatalogContract.js';
 import { ZavorthExternalAgentGatewayService } from './ZavorthExternalAgentGatewayService.js';
 import { logger } from '../logger.js';
 

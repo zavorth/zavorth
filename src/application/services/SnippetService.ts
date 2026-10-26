@@ -1,5 +1,5 @@
-import { Database } from '../storage/Database.js';
-import { ConfigVersioningService } from './ConfigVersioningService.js';
+import { Database } from '../../shared/infrastructure/storage/Database.js';
+import { ConfigVersioningService } from '../../domain/infrastructure/application/ConfigVersioningService.js';
 import { SecureStorageService } from './SecureStorageService.js';
 
 export interface Snippet {

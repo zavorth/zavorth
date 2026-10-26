@@ -1,5 +1,5 @@
-import type { ZavorthPluginManifest } from '../../src/contracts/PluginManifestContract.js';
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/PluginManifestContract.js';
+import type { ZavorthPluginManifest } from '../../src/contracts/core/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/core/PluginManifestContract.js';
 import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
 import { PluginSandboxPolicyService } from '../../src/services/PluginSandboxPolicyService.js';
 

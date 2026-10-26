@@ -5,7 +5,7 @@ import {
   ZavorthSpeculativeAutonomyService,
   type ZavorthSpeculativeCommandRunner,
   type ZavorthSpeculativeValidationResult,
-} from '../../src/autonomy/ZavorthSpeculativeAutonomyService.js';
+} from '../../src/domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
 
 function makeTempRoot(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

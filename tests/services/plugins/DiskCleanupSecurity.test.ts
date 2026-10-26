@@ -1,7 +1,7 @@
 ﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { DiskCleanupService } from '../../../src/services/plugins/DiskCleanupService.js';
+import { DiskCleanupService } from '../../../src/domain/workspace/DiskCleanupService.js';
 
 describe('DiskCleanupService security', () => {
   let root: string;

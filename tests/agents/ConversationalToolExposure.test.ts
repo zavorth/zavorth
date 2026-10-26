@@ -4,7 +4,7 @@ import {
   resolveExposureProfileName,
   isDestructiveExposureTool,
   type ToolExposureSubject,
-} from '../../src/runtime/agent/tools/ToolExposureProfile.js';
+} from '../../src/shared/runtime/agent/tools/ToolExposureProfile.js';
 
 function declarativeSubject(
   name: string,

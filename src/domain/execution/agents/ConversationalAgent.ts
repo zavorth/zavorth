@@ -6,30 +6,30 @@ import * as os from 'os';
 import { config } from '../../../config/index.js';
 import type { ChatMessage, ILlmProvider, ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../../../runtime/agent/RuntimeCompositionRoot.js';
-import { type WorkspaceTaskKind, type WorkspaceTaskSubtype } from '../../../services/WorkspaceTaskKind.js';
+import { getRuntimeCompositionRoot } from '../infrastructure/agent/RuntimeCompositionRoot.js';
+import { type WorkspaceTaskKind, type WorkspaceTaskSubtype } from '../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 import { resolveWorkspaceLlmStrategy, type WorkspaceLlmStrategy } from '../../../services/WorkspaceLlmProfile.js';
 import { normalizeRoleSurface, resolveLlmRoleScopeId } from '../../../contracts/runtime/LlmRoleRoutingContract.js';
 import { LlmRoleRoutingService } from '../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
-import { ToolUsageTracker } from '../../../domain/governance/cognitive-firewall/ToolUsageTracker.js';
-import { isPrefixStable, planCacheBreakpoints } from '../../../providers/cache/PromptCachePlanner.js';
+import { ToolUsageTracker } from '../../security/cognitive-firewall/ToolUsageTracker.js';
+import { isPrefixStable, planCacheBreakpoints } from '../../providers/infrastructure/adapters/cache/PromptCachePlanner.js';
 import {
   ExecutionEscalationPolicy,
   type ExecutionEscalationDecision,
   type ExecutionEscalationInput,
-} from '../../../runtime/agent/ExecutionEscalationPolicy.js';
+} from '../infrastructure/agent/ExecutionEscalationPolicy.js';
 import { wrapToolOutputForLlm } from '../../../domain/security/ToolOutputTrust.js';
 import {
   CognitiveFirewall,
   type FirewallDecision,
   type ToolGatekeeperHintProfile,
-} from '../../../domain/governance/cognitive-firewall/index.js';
+} from '../../governance/evaluation/index.js';
 
-import { ToolResultCache } from '../../../domain/governance/cognitive-firewall/ToolResultCache.js';
-import { ContextAwareInjector } from '../../../domain/governance/cognitive-firewall/ContextAwareInjector.js';
-import { toCompact } from '../../../domain/governance/cognitive-firewall/LazyToolDefinition.js';
-import type { ContextEngine } from '../../../domain/execution/context-engine/ContextEngine.js';
+import { ToolResultCache } from '../../security/cognitive-firewall/ToolResultCache.js';
+import { ContextAwareInjector } from '../../security/cognitive-firewall/ContextAwareInjector.js';
+import { toCompact } from '../../security/cognitive-firewall/LazyToolDefinition.js';
+import type { ContextEngine } from '../../memory/application/context-engine/ContextEngine.js';
 import {
   createStructuredAgentRunAction,
   type AgentRunAction,
@@ -43,10 +43,10 @@ import {
 
 import { ZavorthHallucinationMitigationService } from '../../../services/ZavorthHallucinationMitigationService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
-import { authorizeHotPathToolCall, noteHotPathToolFailure } from '../../../domain/governance/infrastructure/domain/governance/policy/AgentHotPathBudgetGate.js';
+import { authorizeHotPathToolCall, noteHotPathToolFailure } from '../../governance/infrastructure/policy/AgentHotPathBudgetGate.js';
 import { isLearningWriteAllowed } from '../../../services/ZavorthLearningWriteAuth.js';
 import { ExperienceSkillLearningLoopService } from '../../../services/ExperienceSkillLearningLoopService.js';
-import { ProceduralSkillSynthesizer } from '../../../skills/ProceduralSkillSynthesizer.js';
+import { ProceduralSkillSynthesizer } from '../../ecosystem/skills/ProceduralSkillSynthesizer.js';
 import { getProductSurfaceRuntime } from '../../../services/ZavorthProductSurfaceRuntimeService.js';
 import { isLearnedKnowledgeEnabled, buildLearnedKnowledgeInject } from '../../../domain/memory/learned-knowledge/index.js';
 import { ToolResultPruningService } from '../../../infrastructure/compression/ToolResultPruningService.js';
@@ -56,7 +56,7 @@ import { formatAboutYouInject } from '../../../domain/memory/learned-knowledge/A
 import { UserModelFactStore } from '../../../domain/memory/user-model/UserModelFactStore.js';
 import { UserModelContextInjectionService } from '../../../domain/memory/user-model/UserModelContextInjectionService.js';
 import { captureConversationTurn } from '../../../domain/memory/learned-knowledge/ConversationContinuumCapture.js';
-import { classifyHallucinationTurn } from '../../domain/security/HallucinationTurnClassifier.js';
+import { classifyHallucinationTurn } from '../../security/HallucinationTurnClassifier.js';
 type InlineData = Array<{ mimeType: string; data: string }>;
 type ConversationalToolTelemetry = {
   exposedToolNames: string[];

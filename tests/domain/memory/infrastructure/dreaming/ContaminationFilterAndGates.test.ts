@@ -1,5 +1,5 @@
 import { MnemosDreamCycleService } from '../../../../../src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.js';
-import type { MnemosDreamCycleInput } from '../../../../../src/contracts/MnemosDreamCycleContract.js';
+import type { MnemosDreamCycleInput } from '../../../../../src/contracts/memory/MnemosDreamCycleContract.js';
 
 describe('Contamination Barrier & Promotion Gates (Phase 19 - F19.3)', () => {
   const fixedNow = new Date('2026-09-18T10:00:00.000Z');

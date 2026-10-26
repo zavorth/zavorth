@@ -1,8 +1,8 @@
-import { logger } from '../logger.js';
-import { ExecutionRequest, ExecutionResult } from '../contracts/runtime/ExecutionContract.js';
-import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { GeminiProvider } from '../domain/providers/infrastructure/adapters/GeminiProvider.ts';
-import { DangerousCommandBlocker } from '../domain/security/DangerousCommandBlocker.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { ExecutionRequest, ExecutionResult } from '../../contracts/runtime/ExecutionContract.js';
+import type { ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import { GeminiProvider } from '../../domain/providers/infrastructure/adapters/GeminiProvider.js';
+import { DangerousCommandBlocker } from '../../domain/security/DangerousCommandBlocker.js';
 
 export class SelfHealingService {
   private llm: ILlmProvider;

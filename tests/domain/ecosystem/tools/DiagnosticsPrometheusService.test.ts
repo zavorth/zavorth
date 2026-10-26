@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { DiagnosticsPrometheusService } from '../../../../src/services/plugins/DiagnosticsPrometheusService';
+import { DiagnosticsPrometheusService } from '../../../../src/domain/observability/DiagnosticsPrometheusService';
 
 describe('DiagnosticsPrometheusService', () => {
   let service: DiagnosticsPrometheusService;

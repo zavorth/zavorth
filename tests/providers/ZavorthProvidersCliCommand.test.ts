@@ -4,8 +4,8 @@ import {
   handleZavorthProvidersCliCommand,
   listSelectableCatalogProviders,
   resolveProviderAddTarget,
-} from '../../src/cli/commands/ZavorthProvidersCliCommand.js';
-import type { CliWriter, ZavorthCliFlags } from '../../src/cli/ZavorthCliContract.js';
+} from '../../src/presentation/cli/commands/ZavorthProvidersCliCommand.js';
+import type { CliWriter, ZavorthCliFlags } from '../../src/presentation/cli/ZavorthCliContract.js';
 
 describe('ZavorthProvidersCliCommand', () => {
   const dummyFlags: ZavorthCliFlags = {

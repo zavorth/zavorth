@@ -7,7 +7,7 @@ import {
   resolveBootstrapProductMode,
   resolveDefaultRuntimeProfileForProductMode,
 } from './ProductModeService.js';
-import { buildCapabilityManifests } from './capability-lifecycle/CapabilityLifecycleManifests.js';
+import { buildCapabilityManifests } from '../domain/ecosystem/capability-lifecycle/CapabilityLifecycleManifests.js';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';

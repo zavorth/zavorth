@@ -9,7 +9,7 @@ import type {
   ZavorthReadinessGate,
   ZavorthResourceImpact,
 } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
-import { SkillContentScannerService, type SkillContentScanResult } from '../skills/SkillContentScannerService.js';
+import { SkillContentScannerService, type SkillContentScanResult } from '../domain/ecosystem/skills/SkillContentScannerService.js';
 import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
@@ -20,7 +20,7 @@ import {
 } from './ZavorthSkillEvolutionRegistryService.js';
 
 import { SandboxExecutionService, type SandboxEnvelopeExecutionReport } from './SandboxExecutionService.js';
-import { SkillTrustPolicyService, type SkillTrustPolicyDocument } from './SkillTrustPolicyService.js';
+import { SkillTrustPolicyService, type SkillTrustPolicyDocument } from '../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 import { TrustDecisionService, type TrustDecision } from '../../src/domain/security/application/services/TrustDecisionService.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 

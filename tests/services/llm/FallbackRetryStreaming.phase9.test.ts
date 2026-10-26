@@ -1,6 +1,6 @@
-import { ProviderFactory } from '../../../src/providers/ProviderFactory.js';
+import { ProviderFactory } from '../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { RuntimeFailurePolicy } from '../../../src/domain/providers/infrastructure/llm/RuntimeFailurePolicy.js';
-import { failureReasonFromCanonical } from '../../../src/agents/ModelFallbackChain.js';
+import { failureReasonFromCanonical } from '../../../src/domain/execution/agents/ModelFallbackChain.js';
 import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { RuntimeRouteResolver } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 import { ProviderHotPathCircuitBreaker } from '../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';

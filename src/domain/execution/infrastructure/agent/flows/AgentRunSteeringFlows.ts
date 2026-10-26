@@ -1,5 +1,5 @@
-import { AgentRunService, AgentRunSteeringInput, normalizeText } from '../../../../../runtime/agent/AgentRunService.js';
-import { UniversalAgentRun, UniversalAgentSteeringEntry } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import { AgentRunService, AgentRunSteeringInput, normalizeText } from '../AgentRunService.js';
+import { UniversalAgentRun, UniversalAgentSteeringEntry } from '../UniversalAgentRuntimeTypes.js';
 import { AgentRunSteeringStreamAction } from './AgentRunSteeringStream.js';
 
 export class AgentRunSteeringFlows {

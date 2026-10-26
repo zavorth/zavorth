@@ -1,5 +1,5 @@
-import { FuzzyNodeMatcherAdapter } from '../../src/infrastructure/memory/FuzzyNodeMatcherAdapter.js';
-import type { GraphNode } from '../../src/memory/graph/types.js';
+import { FuzzyNodeMatcherAdapter } from '../../src/shared/infrastructure/memory/FuzzyNodeMatcherAdapter.js';
+import type { GraphNode } from '../../src/ai-gateway/domain/types.js';
 
 function node(overrides: Partial<GraphNode> = {}): GraphNode {
   return {

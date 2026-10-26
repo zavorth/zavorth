@@ -1,4 +1,4 @@
-import type { UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 import { type AgentRunFlowHost,
   type AgentRunFlowTarget, recordOrNull } from './AgentRunSpecializedFlowUtils.js';
 

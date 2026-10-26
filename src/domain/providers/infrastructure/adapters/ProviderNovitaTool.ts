@@ -1,10 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { BaseTool } from '../../domain/ecosystem/tools/BaseTool.js';
-import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { safeParseInt } from '../../ai-gateway/shared/utils/safeParseInt.js';
-import { logger } from '../../logger.js';
+import { BaseTool } from '../../../ecosystem/tools/BaseTool.js';
+import type { ToolDefinition } from '../../domain/ports/ILanguageModelProvider.js';
+import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
+import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
 
 interface NovitaChatMessage {
   role: string;

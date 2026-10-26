@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { PluginStateBridgeService } from './PluginStateBridgeService.js';
-import { PluginCuratedMarketplaceService } from './PluginCuratedMarketplaceService.js';
-import { PluginOsBootstrapCatalogService } from './PluginOsBootstrapCatalogService.js';
-import { PluginOsTelemetryService } from './PluginOsTelemetryService.js';
+import { PluginStateBridgeService } from '../../ecosystem/application/PluginStateBridgeService.js';
+import { PluginCuratedMarketplaceService } from '../../ecosystem/application/PluginCuratedMarketplaceService.js';
+import { PluginOsBootstrapCatalogService } from '../../ecosystem/application/PluginOsBootstrapCatalogService.js';
+import { PluginOsTelemetryService } from '../../ecosystem/application/PluginOsTelemetryService.js';
 
 export type PluginOsOnboardingProfileId = 'minimal' | 'core' | 'recommended' | 'full' | string;
 

@@ -1,6 +1,6 @@
 import {
   ZAVORTH_EXTERNAL_SIDECAR_ADAPTER_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthExternalSidecarAdapterContract.js';
+} from '../../src/contracts/external/ZavorthExternalSidecarAdapterContract.js';
 import { ZavorthExternalSidecarAdapterService } from '../../src/services/ZavorthExternalSidecarAdapterService.js';
 
 describe('ZavorthExternalSidecarAdapterService Approval gate', () => {

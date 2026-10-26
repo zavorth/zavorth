@@ -5,7 +5,7 @@ import path from 'node:path';
 import { attachCompanionVigilanceSources, CompanionServiceTokens } from '../../../src/bootstrap/companionComposition.js';
 import { ServiceRegistry } from '../../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../src/bootstrap/ServiceTokens.js';
-import type { IVigilanceSource } from '../../../src/domain/companion/contracts/CompanionVigilanceContracts.js';
+import type { IVigilanceSource } from '../../../src/domain/channels/companion/contracts/CompanionVigilanceContracts.js';
 
 describe('attachCompanionVigilanceSources — born-connected vigilance', () => {
   let registered: IVigilanceSource[];

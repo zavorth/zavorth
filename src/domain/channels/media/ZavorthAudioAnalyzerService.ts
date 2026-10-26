@@ -1,11 +1,11 @@
 
 import fs from 'fs';
 import path from 'path';
-import { BaseTool } from '../../domain/ecosystem/tools/BaseTool.js';
-import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { getBestProvider, getAvailableProviders, callAudioProvider } from './MultimodalProviderSelector.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { BaseTool } from '../../ecosystem/tools/BaseTool.js';
+import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { getBestProvider, getAvailableProviders, callAudioProvider } from '../../providers/infrastructure/adapters/MultimodalProviderSelector.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export class ZavorthAudioAnalyzerService extends BaseTool {
   public readonly name = 'zavorth_audio_analyzer';

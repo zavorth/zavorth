@@ -24,7 +24,7 @@ import {
   escapeXmlText,
   wrapUntrustedContent,
 } from '../../../domain/security/UntrustedContent.js';
-import { SkillSourceRegistryService } from '../../../services/SkillSourceRegistryService.js';
+import { SkillSourceRegistryService } from '../infrastructure/skills/SkillSourceRegistryService.js';
 import { SkillContentScannerService, type SkillContentScanResult } from './SkillContentScannerService.js';
 
 
@@ -32,7 +32,7 @@ import { SkillContentScannerService, type SkillContentScanResult } from './Skill
 import {
   SkillTrustPolicyService,
   type SkillTrustDecision,
-} from '../../../services/SkillTrustPolicyService.js';
+} from '../infrastructure/skills/SkillTrustPolicyService.js';
 import type {
   SkillMetadata,
 } from './SkillCatalogContract.js';

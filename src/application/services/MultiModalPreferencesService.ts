@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import type {
 ZavorthModality,
   ZavorthModalityPreference,
-} from '../contracts/core/MultiModalPreferencesContract.js';
+} from '../../contracts/core/MultiModalPreferencesContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

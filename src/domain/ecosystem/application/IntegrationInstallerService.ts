@@ -1,7 +1,7 @@
-import { SecureStorageService } from './SecureStorageService.js';
+import { SecureStorageService } from '../../../application/services/SecureStorageService.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   InstalledIntegrationState,
   IntegrationCapability,
@@ -14,10 +14,10 @@ import type {
   IntegrationRequirement,
   IntegrationResolution,
   IntegrationSecretsState,
-} from '../contracts/core/IntegrationHubContract.js';
+} from '../../../contracts/core/IntegrationHubContract.js';
 
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type InstallerRuntime = {
   now?: () => Date;

@@ -2,7 +2,7 @@ import {
   ExecutionCircuitBreaker,
   ExecutionCircuitBreakerOpenError,
   type CircuitBreakerState,
-} from '../../src/orchestrator/ExecutionCircuitBreaker.js';
+} from '../../src/domain/execution/orchestrator/ExecutionCircuitBreaker.js';
 
 describe('ExecutionCircuitBreaker', () => {
   let virtualTime: number;

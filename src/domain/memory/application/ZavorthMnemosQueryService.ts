@@ -5,9 +5,9 @@ import {
   type ZavorthMnemosQueryHit,
   type ZavorthMnemosQueryRankSource,
   type ZavorthMnemosQuerySnapshot,
-} from '../contracts/memory/ZavorthMnemosQueryContract.js';
+} from '../../../contracts/memory/ZavorthMnemosQueryContract.js';
 import { ZavorthMnemosFtsIndexService } from './ZavorthMnemosFtsIndexService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 type ZavorthMnemosQueryRuntime = {
   now?: () => Date;

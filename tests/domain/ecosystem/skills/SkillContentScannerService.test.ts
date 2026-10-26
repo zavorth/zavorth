@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SkillContentScannerService } from '../../../../src/skills/SkillContentScannerService.js';
+import { SkillContentScannerService } from '../../../../src/domain/ecosystem/skills/SkillContentScannerService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

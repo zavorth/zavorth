@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 PUBLIC_ADOPTION_CLAIMS,
   PUBLIC_ADOPTION_DEMO_RUNBOOK,
@@ -11,7 +11,7 @@ PUBLIC_ADOPTION_CLAIMS,
   type PublicAdoptionReadinessCheck,
   type PublicAdoptionReadinessCheckStatus,
   type PublicAdoptionReadinessSnapshot,
-} from '../contracts/release/PublicAdoptionReadinessContract.js';
+} from '../../contracts/release/PublicAdoptionReadinessContract.js';
 
 type PackageLike = {
   name?: string;

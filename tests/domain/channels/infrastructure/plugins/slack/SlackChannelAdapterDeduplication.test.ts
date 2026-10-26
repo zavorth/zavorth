@@ -1,5 +1,5 @@
 import { SlackChannelAdapter } from '../../../../../../src/domain/channels/infrastructure/plugins/slack/SlackChannelAdapter.js';
-import type { GatewayEventBus } from '../../../../../../src/gateways/events/GatewayEventBus.js';
+import type { GatewayEventBus } from '../../../../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import type { ChannelPolicyManager } from '../../../../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
 
 describe('SlackChannelAdapter Concurrency & Deduplication', () => {

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { GatewayDecision } from '../../../../../execution/ExecutionGateway.js';
+import type { GatewayDecision } from '../../gateway/ExecutionGateway.js';
 import type { Plan } from '../../../../../contracts/core/PlanContract.js';
 import type { Task } from '../../../../../contracts/core/TaskContract.js';
 import type { TaskSource } from '../../../../../contracts/core/PlatformContract.js';

@@ -1,5 +1,5 @@
 import { LiveNodeRegistryService } from '../../src/services/LiveNodeRegistryService.js';
-import type { NodeMeshRegistryEntry } from '../../src/contracts/NodeMeshContract.js';
+import type { NodeMeshRegistryEntry } from '../../src/contracts/core/NodeMeshContract.js';
 
 describe('LiveNodeRegistryService', () => {
   function node(input: Partial<NodeMeshRegistryEntry> & { id: string; label: string }): NodeMeshRegistryEntry {

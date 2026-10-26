@@ -4,7 +4,7 @@ import {
   HostIdentityService,
   type HostIdentityStatus,
 } from "../../../../services/HostIdentityService.js";
-import type { ProviderDoctorReport } from "../../../../services/ProviderDoctorService.js";
+import type { ProviderDoctorReport } from "../../../providers/application/services/ProviderDoctorService.js";
 import { TenantRegistryService } from "../../../../services/TenantRegistryService.js";
 import {
   buildRuntimeAccessLayeredMemorySnapshot,

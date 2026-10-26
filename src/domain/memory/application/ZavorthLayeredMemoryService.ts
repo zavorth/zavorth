@@ -1,12 +1,12 @@
-import { config } from '../config/index.js';
-import { ZavorthLearningPlaneService, type LearningCandidateSnapshot } from './ZavorthLearningPlaneService.js';
+import { config } from '../../../config/index.js';
+import { ZavorthLearningPlaneService, type LearningCandidateSnapshot } from '../../../application/services/ZavorthLearningPlaneService.js';
 import {
   ZavorthMemoryPlaneService,
   type ZavorthMemoryPlaneTimelineEntry,
 } from './ZavorthMemoryPlaneService.js';
-import { MemoryService, type MemoryEntry } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
+import { MemoryService, type MemoryEntry } from '../infrastructure/persistence/MemoryService.js';
 
-import { WorkflowRunService } from './WorkflowRunService.js';
+import { WorkflowRunService } from '../../execution/application/WorkflowRunService.js';
 
 export type LayeredMemoryLayer = 'episodic' | 'semantic' | 'procedural';
 

@@ -1,7 +1,7 @@
 import path from 'path';
 import fs from 'fs';
 import sqlite3 from 'better-sqlite3';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface CostPrediction {
   avgInputTokens: number;

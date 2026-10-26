@@ -1,7 +1,7 @@
 import { TransportNegotiationService } from '../../../src/application/external-agents/TransportNegotiationService.js';
 import { TransportProbeService } from '../../../src/application/external-agents/TransportProbeService.js';
 import type { TransportProbe } from '../../../src/application/external-agents/TransportProbeService.js';
-import type { TransportProbeDetail, TransportProbeRequest } from '../../../src/domain/external-agents/TransportProbeResult.js';
+import type { TransportProbeDetail, TransportProbeRequest } from '../../../src/domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 
 function probeOf(kind: TransportProbeDetail['kind'], status: TransportProbeDetail['status'], latencyMs = 10): TransportProbe {
   return {

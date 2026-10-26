@@ -1,7 +1,7 @@
 import { RuntimeBrowserSidecarService, type RuntimeBrowserSidecarAction } from './RuntimeBrowserSidecarService.js';
 
 import crypto from 'node:crypto';
-import { assertPublicHttpTargetAllowed } from '../ai-gateway/lib/domain/security/egressGuard.js';
+import { assertPublicHttpTargetAllowed } from '../../../ai-gateway/lib/security/egressGuard.js';
 import {
   ZAVORTH_NATIVE_BROWSER_COMPUTER_USE_CONTRACT_VERSION,
   type ZavorthNativeBrowserComputerUseAction,
@@ -10,17 +10,17 @@ import {
   type ZavorthNativeBrowserComputerUseReceipt,
   type ZavorthNativeBrowserComputerUseSnapshot,
   type ZavorthNativeBrowserComputerUseStatus,
-} from '../contracts/external/ZavorthNativeBrowserComputerUseContract.js';
+} from '../../../contracts/external/ZavorthNativeBrowserComputerUseContract.js';
 
-import { ZavorthComputerControlPlaneService } from './ZavorthComputerControlPlaneService.js';
+import { ZavorthComputerControlPlaneService } from '../../../application/services/ZavorthComputerControlPlaneService.js';
 import {
   decideBrowserRiskPolicy,
   matchBrowserHostRisks,
   type RiskPolicyPostureSource,
-} from '../domain/security/RiskPolicyEngine.js';
-import { DEFAULT_POSTURE_SOURCE } from '../domain/security/RiskPolicyEngine.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+} from '../../security/RiskPolicyEngine.js';
+import { DEFAULT_POSTURE_SOURCE } from '../../security/RiskPolicyEngine.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type NativeBrowserComputerUseDeps = {
   sidecar?: Pick<RuntimeBrowserSidecarService, 'execute' | 'isConfigured'> | null;

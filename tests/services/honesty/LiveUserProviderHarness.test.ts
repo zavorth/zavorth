@@ -6,10 +6,10 @@ import {
   LIVE_PROBE_TOKEN,
   LiveUserProviderHarness,
   resolveLiveCredentials,
-} from '../../../src/services/agent-smartness/LiveUserProviderHarness.js';
-import { AgentSmartnessLiveService } from '../../../src/services/agent-smartness/AgentSmartnessLiveService.js';
+} from '../../../src/domain/governance/agent-smartness/LiveUserProviderHarness.js';
+import { AgentSmartnessLiveService } from '../../../src/domain/governance/agent-smartness/AgentSmartnessLiveService.js';
 import { resolveAutopilotCapabilityId } from '../../../src/services/CapabilityAutopilotSelection.js';
-import { TimeToFirstUsefulWorkService, TTFU_BUDGET_MS } from '../../../src/services/agent-smartness/TimeToFirstUsefulWorkService.js';
+import { TimeToFirstUsefulWorkService, TTFU_BUDGET_MS } from '../../../src/domain/governance/agent-smartness/TimeToFirstUsefulWorkService.js';
 import { CORE_PROVIDER_INTEGRATION_MANIFESTS } from '../../../src/domain/providers/catalog/manifests/coreProviders.js';
 import { LOCAL_AND_CUSTOM_PROVIDER_INTEGRATION_MANIFESTS } from '../../../src/domain/providers/catalog/manifests/localAndCustomProviders.js';
 

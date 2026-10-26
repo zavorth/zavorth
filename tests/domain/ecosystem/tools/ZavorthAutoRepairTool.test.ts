@@ -1,5 +1,5 @@
-import { ZavorthAutoRepairTool } from '../../../../src/tools/ZavorthAutoRepairTool';
-import { ZavorthAutoRepairOrchestratorService } from '../../../../src/services/repair/ZavorthAutoRepairOrchestratorService';
+import { ZavorthAutoRepairTool } from '../../../../src/domain/ecosystem/tools/ZavorthAutoRepairTool';
+import { ZavorthAutoRepairOrchestratorService } from '../../../../src/domain/governance/infrastructure/self-modification/ZavorthAutoRepairOrchestratorService';
 
 describe('ZavorthAutoRepairTool', () => {
   let tool: ZavorthAutoRepairTool;

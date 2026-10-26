@@ -1,8 +1,8 @@
-import { ZavorthMnemosCompilerService } from './ZavorthMnemosCompilerService.js';
+import { ZavorthMnemosCompilerService } from '../../domain/memory/application/ZavorthMnemosCompilerService.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import {
   ZAVORTH_HANDOFF_ENVELOPE_VERSION,
   ZAVORTH_HANDOFF_ENVELOPE_SECTION_TITLES,
@@ -10,10 +10,10 @@ import {
   type ZavorthHandoffEnvelopeInput,
   type ZavorthHandoffEnvelopeSnapshot,
   type ZavorthHandoffEnvelopeSection,
-} from '../contracts/runtime/ZavorthHandoffEnvelopeContract.js';
+} from '../../contracts/runtime/ZavorthHandoffEnvelopeContract.js';
 
-import { logger } from '../logger.js';
-import { readList, readRecord, readString } from '../utils/metadataAccess.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { readList, readRecord, readString } from '../../utils/metadataAccess.js';
 
 type HandoffFsRuntime = Pick<
   typeof fs,

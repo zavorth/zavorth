@@ -11,13 +11,13 @@ import {
 } from '../../../../contracts/provider/ProviderNativeCapabilityContract.js';
 import {
   ProviderNativeCapabilityAdapterRegistry,
-  GeminiNativeCapabilityAdapter,
-  GrokNativeCapabilityAdapter,
-  TokenStreamingNativeCapabilityAdapter,
-  ZavorthFallbackSearchAdapter,
-  GenericFallbackCapabilityAdapter,
   type IProviderNativeCapabilityAdapter,
-} from './adapters/index.js';
+} from './adapters/ProviderNativeCapabilityAdapter.js';
+import { GeminiNativeCapabilityAdapter } from './adapters/GeminiNativeCapabilityAdapter.js';
+import { GrokNativeCapabilityAdapter } from './adapters/GrokNativeCapabilityAdapter.js';
+import { TokenStreamingNativeCapabilityAdapter } from './adapters/TokenStreamingNativeCapabilityAdapter.js';
+import { ZavorthFallbackSearchAdapter } from './adapters/ZavorthFallbackSearchAdapter.js';
+import { GenericFallbackCapabilityAdapter } from './adapters/GenericFallbackCapabilityAdapter.js';
 
 /** Startup aliases and adapters are supplied by composition; nothing is hardcoded here. */
 export type ProviderNativeCapabilityMatrixOptions = {

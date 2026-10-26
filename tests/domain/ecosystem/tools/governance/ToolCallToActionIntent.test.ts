@@ -3,7 +3,7 @@ import { inferEffectRisk } from '../../../../../src/shared/runtime/effects/Effec
 import {
   toolCallToActionIntent,
   ToolEffectRegistry,
-} from '../../../../../src/tools/governance/index.js';
+} from '../../../../../src/domain/governance/evaluation/index.js';
 
 describe('ToolCallToActionIntent', () => {
   it('maps get_datetime tool calls to safe observation intent and effect', () => {

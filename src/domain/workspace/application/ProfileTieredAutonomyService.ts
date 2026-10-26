@@ -10,8 +10,8 @@
  * - power:     Like developer but with more visibility
  */
 
-import type { ZavorthExperienceProfileId } from '../contracts/ui/ZavorthExperienceProfileContract.js';
-import type { TieredAutonomyConfig } from './TieredAutonomyService.js';
+import type { ZavorthExperienceProfileId } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
+import type { TieredAutonomyConfig } from '../../governance/application/TieredAutonomyService.js';
 
 export type ProfileTieredAutonomyConfig = TieredAutonomyConfig & {
   profileId: ZavorthExperienceProfileId;

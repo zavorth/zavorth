@@ -1,11 +1,11 @@
-import type { ArtifactRecord } from '../contracts/core/ArtifactContract.js';
-import { ArtifactPipelineService, type ArtifactManifest } from './ArtifactPipelineService.js';
-import { TaskStateMachine } from '../domain/execution/orchestrator/TaskStateMachine.js';
+import type { ArtifactRecord } from '../../../contracts/core/ArtifactContract.js';
+import { ArtifactPipelineService, type ArtifactManifest } from '../../workspace/application/ArtifactPipelineService.js';
+import { TaskStateMachine } from '../orchestrator/TaskStateMachine.js';
 import { TaskLedgerService, type TaskLedgerSnapshot, type TaskLedgerTaskSnapshot } from './TaskLedgerService.js';
 import {
   PermissionScopeLedgerService,
   type PermissionScopeLedgerSnapshot,
-} from '../../src/domain/governance/application/services/PermissionScopeLedgerService.js';
+} from '../../governance/application/services/PermissionScopeLedgerService.js';
 
 export type ZavorthTaskOsSnapshot = {
   generatedAt: string;

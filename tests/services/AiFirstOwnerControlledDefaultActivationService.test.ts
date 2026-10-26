@@ -4,7 +4,7 @@ import path from 'node:path';
 import {
   AI_FIRST_FINAL_ACTIVATION_GATE_CONTRACT_VERSION,
   type AiFirstFinalActivationGateSnapshot,
-} from '../../src/contracts/AiFirstFinalActivationGateContract.js';
+} from '../../src/contracts/core/AiFirstFinalActivationGateContract.js';
 import { AiFirstOwnerControlledDefaultActivationService } from '../../src/services/AiFirstOwnerControlledDefaultActivationService.js';
 
 function tempDir(): string {

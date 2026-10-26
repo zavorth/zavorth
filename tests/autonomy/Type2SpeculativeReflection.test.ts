@@ -6,7 +6,7 @@ import {
   Type2SpeculativeReflectionService,
   ZavorthSpeculativeAutonomyService,
   type Type2SpeculativePlanCandidate,
-} from '../../src/autonomy/ZavorthSpeculativeAutonomyService.js';
+} from '../../src/domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
 
 describe('Type-2 Speculative Reflection for Irreversible Actions (Phase 4)', () => {
   let tmpWorkspace: string;

@@ -5,18 +5,19 @@
 
 import path from 'node:path';
 import fs from 'node:fs';
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import {
   ZavorthMnemosQueryService,
-} from '../ZavorthMnemosQueryService.js';
-import type { ZavorthMnemosQuerySnapshot } from '../../contracts/domain/memory/ZavorthMnemosQueryContract.js';
+} from '../application/ZavorthMnemosQueryService.js';
+import type { ZavorthMnemosQuerySnapshot } from '../../../contracts/memory/ZavorthMnemosQueryContract.js';
 import { MnemosDreamCycleService } from '../infrastructure/dreaming/MnemosDreamCycleService.js';
-import { ZavorthMnemosPromotionGateService } from '../ZavorthMnemosPromotionGateService.js';
+import { ZavorthMnemosPromotionGateService } from '../application/ZavorthMnemosPromotionGateService.js';
 import { resolveLearnedKnowledgeFlags } from './LearnedKnowledgeFlags.js';
 import { writeDreamLastPreview } from './LearnedKnowledgeDreamReceipt.js';
-import { KnowledgeGraphStore, GraphTraversalEngine } from '../../domain/memory/graph/index.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { KnowledgeGraphStore } from '../infrastructure/graph/KnowledgeGraphStore.js';
+import { GraphTraversalEngine } from '../infrastructure/graph/GraphTraversalEngine.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type KnowledgeFactsQueryInput = {
   query: string;

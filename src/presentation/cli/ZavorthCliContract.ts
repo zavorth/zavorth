@@ -21,7 +21,7 @@ import type { ZavorthLearningPlaneService } from '../../services/ZavorthLearning
 import type { ZavorthPlatformRegistryService } from '../../services/ZavorthPlatformRegistryService.js';
 import type { ZavorthPlatformCatalogSyncService } from '../../services/ZavorthPlatformCatalogSyncService.js';
 import type { ZavorthPlatformActionService } from '../../services/ZavorthPlatformActionService.js';
-import type { ZavorthPackagePublisher } from '../../platform/publish/ZavorthPackagePublisher.js';
+import type { ZavorthPackagePublisher } from '../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
 import type { ZavorthNodeMeshService } from '../../services/ZavorthNodeMeshService.js';
 import type { NodePairingService } from '../../services/NodePairingService.js';
 import type { NodeInvokeService } from '../../services/NodeInvokeService.js';

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { redact } from './ExperienceSkillLearningModel.js';
 
 export function readDraftSkillBodyRedacted(draftPath: string): string {

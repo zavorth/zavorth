@@ -1,26 +1,26 @@
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZavorthLayeredMemoryService,
-} from './ZavorthLayeredMemoryService.js';
+} from '../../memory/application/ZavorthLayeredMemoryService.js';
 import {
   ZavorthLearningPlaneService,
-} from './ZavorthLearningPlaneService.js';
+} from '../../../application/services/ZavorthLearningPlaneService.js';
 import {
   ZavorthMemoryPlaneService,
-} from './ZavorthMemoryPlaneService.js';
+} from '../../memory/application/ZavorthMemoryPlaneService.js';
 import {
   WorkflowRunService,
   type WorkflowRunSnapshot,
-} from './WorkflowRunService.js';
+} from '../../execution/application/WorkflowRunService.js';
 import {
   ExecutionLifecycleReadModelService,
   type ExecutionLifecycleReadModelSnapshot,
-} from './ExecutionLifecycleReadModelService.js';
-import { buildReplayLearningActions } from './replay-learning-control-plane/ReplayLearningControlPlaneActions.js';
+} from '../../execution/application/ExecutionLifecycleReadModelService.js';
+import { buildReplayLearningActions } from '../../governance/replay-learning-control-plane/ReplayLearningControlPlaneActions.js';
 import {
   resolveReplayLearningRestoreReady,
   resolveReplayLearningResumeReady,
-} from './replay-learning-control-plane/ReplayLearningControlPlaneReadiness.js';
+} from '../../governance/replay-learning-control-plane/ReplayLearningControlPlaneReadiness.js';
 import {
   buildReplayLearningOperatorSummary,
   normalizeReplayLearningLimit,
@@ -29,18 +29,18 @@ import {
   safeAsync,
   safeSync,
   text,
-} from './replay-learning-control-plane/ReplayLearningControlPlaneSupport.js';
+} from '../../governance/replay-learning-control-plane/ReplayLearningControlPlaneSupport.js';
 
 
 
 
 
-import { buildReplayLearningCards } from './replay-learning-control-plane/ReplayLearningControlPlaneCards.js';
+import { buildReplayLearningCards } from '../../governance/replay-learning-control-plane/ReplayLearningControlPlaneCards.js';
 import {
   collectReplayLearningArtifacts,
   collectReplayLearningCandidates,
   collectReplayLearningTimeline,
-} from './replay-learning-control-plane/ReplayLearningControlPlaneCollections.js';
+} from '../../governance/replay-learning-control-plane/ReplayLearningControlPlaneCollections.js';
 
 
 export type ZavorthReplayLearningPosture = 'healthy' | 'attention' | 'critical';

@@ -3,7 +3,7 @@ import {
   getCanvasPreviewRegistry,
   registerPreviewAdapterCapability,
   resetCanvasPreviewRegistryForTests,
-} from '../../../src/services/canvas/CanvasPreviewRegistryService.js';
+} from '../../../src/domain/surface/canvas/CanvasPreviewRegistryService.js';
 import type {
   ICanvasPreviewAdapter,
   ICanvasSandboxRunPort,

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { resolveSecurityProfile } from '../domain/security/SecurityProfile.js';
-import { readSecurityOperationalPresetState } from '../domain/security/SecurityOperationalPreset.js';
+import { resolveSecurityProfile } from '../../security/SecurityProfile.js';
+import { readSecurityOperationalPresetState } from '../../security/SecurityOperationalPreset.js';
 
 export type LearningRuntimeMode = 'governed' | 'autonomous';
 

@@ -4,9 +4,9 @@
  * Verifies that safe fix backlog candidates can be built from safe triage records.
  */
 
-import { ApprovalLeaseFeedbackSanitizer } from '../../src/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
-import { ApprovalLeaseFeedbackTriage } from '../../src/approval-leases/ApprovalLeaseFeedbackTriage.js';
-import { ApprovalLeaseFeedbackFixSelection } from '../../src/approval-leases/ApprovalLeaseFeedbackFixSelection.js';
+import { ApprovalLeaseFeedbackSanitizer } from '../../src/domain/governance/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
+import { ApprovalLeaseFeedbackTriage } from '../../src/domain/governance/approval-leases/ApprovalLeaseFeedbackTriage.js';
+import { ApprovalLeaseFeedbackFixSelection } from '../../src/domain/governance/approval-leases/ApprovalLeaseFeedbackFixSelection.js';
 
 describe('ExtensionLeaseBetaFixBacklog', () => {
   test('safe fix backlog candidate can be built from safe triage record', () => {

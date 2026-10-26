@@ -2,7 +2,7 @@ import {
   CanonicalSessionContextAssembler,
   McpSnapshotAssembler,
 } from '../../../src/runtime/agent/index.js';
-import type { McpRuntimeSnapshot } from '../../../src/mcp/McpRuntimeService.js';
+import type { McpRuntimeSnapshot } from '../../../src/domain/ecosystem/mcp/McpRuntimeService.js';
 
 function createMcpRuntimeSnapshot(overrides: Partial<McpRuntimeSnapshot> = {}): McpRuntimeSnapshot {
   return {

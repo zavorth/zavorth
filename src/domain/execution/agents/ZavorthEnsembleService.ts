@@ -7,7 +7,7 @@ import {
   type SwarmRole,
   type SwarmSnapshot,
   type SwarmTaskResult,
-} from '../../../runtime/sessions/v2/SwarmOrchestrator.js';
+} from '../infrastructure/sessions/v2/SwarmOrchestrator.js';
 import type { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import {
   createSubagentApprovalBoundary,
@@ -18,7 +18,7 @@ import {
   type SubagentBudgetInput,
   type SubagentResultReceipt,
   type SubagentResultStatus,
-} from '../../../runtime/agent/subagents/index.js';
+} from '../infrastructure/agent/subagents/index.js';
 import { CanonicalExecutionPipelineService } from '../../../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
 
 import { logger } from '../../../logger.js';

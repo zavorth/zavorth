@@ -1,8 +1,8 @@
 import { TransportNegotiationPolicy } from '../../../src/application/external-agents/TransportNegotiationPolicy.js';
-import { describeTransportRoute, transportKindToProtocol } from '../../../src/infrastructure/external-agents/TransportRouteMapper.js';
-import type { TransportChainEntry } from '../../../src/domain/external-agents/TransportChain.js';
-import type { TransportKind } from '../../../src/domain/external-agents/TransportKind.js';
-import { ZavorthProviderLiveCanaryService } from '../../../src/services/ZavorthProviderLiveCanaryService.js';
+import { describeTransportRoute, transportKindToProtocol } from '../../../src/shared/infrastructure/external-agents/TransportRouteMapper.js';
+import type { TransportChainEntry } from '../../../src/domain/ecosystem/domain/external-agents/TransportChain.js';
+import type { TransportKind } from '../../../src/domain/ecosystem/domain/external-agents/TransportKind.js';
+import { ZavorthProviderLiveCanaryService } from '../../../src/domain/providers/application/services/ZavorthProviderLiveCanaryService.js';
 
 function entry(kind: TransportKind, overrides: Partial<TransportChainEntry> = {}): TransportChainEntry {
   return {

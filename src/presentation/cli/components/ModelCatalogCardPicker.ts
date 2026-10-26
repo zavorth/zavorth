@@ -1,6 +1,6 @@
 import {
   type ModelRecommendationResult,
-} from '../../../domain/surface/application/domain/surface/tui/ZavorthTerminalCanvasFX.js';
+} from '../../../domain/surface/application/services/tui/ZavorthTerminalCanvasFX.js';
 
 export interface ModelPickerRenderOptions {
   readonly selectedIndex: number;

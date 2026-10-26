@@ -1,10 +1,10 @@
 import {
   buildUsageCostBreakdown,
   estimateUsageCostUsd,
-} from '../../../src/providers/protocols/ProviderCost';
-import { parseOpenAiUsage } from '../../../src/providers/protocols/adapters/OpenAICompatibleAdapter';
-import { parseAnthropicUsage } from '../../../src/providers/protocols/adapters/AnthropicAdapter';
-import { parseGeminiUsage } from '../../../src/providers/protocols/adapters/GeminiAdapter';
+} from '../../../src/domain/providers/infrastructure/protocols/ProviderCost';
+import { parseOpenAiUsage } from '../../../src/adapters/llm/providers/OpenAICompatibleAdapter';
+import { parseAnthropicUsage } from '../../../src/adapters/llm/providers/AnthropicAdapter';
+import { parseGeminiUsage } from '../../../src/domain/providers/infrastructure/adapters/GeminiAdapter';
 
 describe('ProviderCost', () => {
   const prices = {

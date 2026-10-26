@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import type { ZavorthPluginManifest } from '../../../../src/contracts/PluginManifestContract.js';
+import type { ZavorthPluginManifest } from '../../../../src/contracts/core/PluginManifestContract.js';
 import type { ZavorthDiscoveredPlugin } from '../../../../src/contracts/core/PluginRuntimeContract.js';
 import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';
 import { PluginLoadService } from '../../../../src/services/PluginLoadService.js';

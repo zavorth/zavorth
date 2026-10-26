@@ -1,4 +1,4 @@
-import { ContextManager } from '../../src/orchestrator/ContextManager';
+import { ContextManager } from '../../src/domain/execution/orchestrator/ContextManager';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

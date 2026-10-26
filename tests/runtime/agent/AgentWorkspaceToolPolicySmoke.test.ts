@@ -13,7 +13,7 @@
  * Must NEVER appear outside tests/mocks.
  */
 
-import { ToolExposurePolicy } from '../../../src/runtime/agent/ToolExposurePolicy.js';
+import { ToolExposurePolicy } from '../../../src/domain/execution/infrastructure/agent/ToolExposurePolicy.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

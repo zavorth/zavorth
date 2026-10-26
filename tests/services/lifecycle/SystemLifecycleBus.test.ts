@@ -2,8 +2,8 @@ import {
   SystemLifecycleBus,
   getSystemLifecycleBus,
   resetSystemLifecycleBus,
-} from '../../../src/services/lifecycle/SystemLifecycleBus.js';
-import type { SystemLifecycleEvents } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
+} from '../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
+import type { SystemLifecycleEvents } from '../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 describe('SystemLifecycleBus', () => {
   let bus: SystemLifecycleBus;

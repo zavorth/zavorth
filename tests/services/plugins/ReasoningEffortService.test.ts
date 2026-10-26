@@ -1,4 +1,4 @@
-﻿import { ReasoningEffortService } from '../../../src/services/plugins/ReasoningEffortService';
+﻿import { ReasoningEffortService } from '../../../src/domain/providers/infrastructure/adapters/ReasoningEffortService';
 
 describe('ReasoningEffortService', () => {
   let service: ReasoningEffortService;

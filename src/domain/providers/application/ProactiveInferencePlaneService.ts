@@ -1,17 +1,17 @@
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { z } from 'zod';
 import type { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/domain/execution/orchestrator/ZavorthEchoOrchestrator.js';
-import type { ToolCategory } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
-import { ZavorthProactivePermissionService } from './ZavorthProactivePermissionService.js';
-import { HybridMemoryService } from './HybridMemoryService.js';
-import { LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
-import { EchoExecutionBoundaryService } from '../domain/execution/infrastructure/ExecutionBoundaryService.js';
+import type { ToolCategory } from '../../ecosystem/tool-runtime/types/IZavorthTool.js';
+import { ZavorthProactivePermissionService } from '../../execution/application/ZavorthProactivePermissionService.js';
+import { HybridMemoryService } from '../../memory/application/HybridMemoryService.js';
+import { LlmRuntimeService } from '../infrastructure/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
+import { EchoExecutionBoundaryService } from '../../execution/infrastructure/ExecutionBoundaryService.js';
 import { EchoPendingExecutionStoreService } from '../domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
 
-import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ChatMessage } from '../domain/ports/ILanguageModelProvider.js';
 import type { EchoExecutionEntry } from '../domain/ecosystem/tool-runtime/types/EchoTypes.js';
-import { errorMessage } from '../utils/errorLike.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 type RecentExecutionLike = Pick<EchoExecutionEntry, 'prompt' | 'status' | 'toolCalls' | 'runContext' | 'metadata'>;
 
 type ProactiveHistoryRuntime =

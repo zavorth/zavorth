@@ -10,7 +10,7 @@ import type {
   UniversalAgentRunResult,
   UniversalReplyPacket,
   UniversalReplyPort,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ExternalAgentAdapter,
   ExternalAgentChannelDescriptor,

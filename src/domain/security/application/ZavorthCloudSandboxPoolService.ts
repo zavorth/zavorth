@@ -2,8 +2,8 @@ import type {
   ZavorthTerminalBackendDescriptor,
   ZavorthTerminalBackendId,
   ZavorthTerminalBackendSnapshot,
-} from '../contracts/runtime/ZavorthTerminalBackendsContract.js';
-import { ZavorthTerminalBackendsService } from '../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
+} from '../../../contracts/runtime/ZavorthTerminalBackendsContract.js';
+import { ZavorthTerminalBackendsService } from '../../surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 
 export const ZAVORTH_CLOUD_SANDBOX_POOL_CONTRACT_VERSION =
   '2026-07-02.cloud-sandbox-pool' as const;

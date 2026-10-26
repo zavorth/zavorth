@@ -1,6 +1,6 @@
-import { ZavorthVisionService } from '../../../../src/services/plugins/ZavorthVisionService';
-import { ZavorthAudioAnalyzerService } from '../../../../src/services/plugins/ZavorthAudioAnalyzerService';
-import { ZavorthVideoAnalyzerService } from '../../../../src/services/plugins/ZavorthVideoAnalyzerService';
+import { ZavorthVisionService } from '../../../../src/domain/channels/media/ZavorthVisionService';
+import { ZavorthAudioAnalyzerService } from '../../../../src/domain/channels/media/ZavorthAudioAnalyzerService';
+import { ZavorthVideoAnalyzerService } from '../../../../src/domain/channels/media/ZavorthVideoAnalyzerService';
 
 describe('ZavorthVisionService', () => {
   const svc = new ZavorthVisionService();

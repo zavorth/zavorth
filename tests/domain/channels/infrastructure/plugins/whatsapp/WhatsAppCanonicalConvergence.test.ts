@@ -1,7 +1,7 @@
 import { WhatsAppGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppGateway.js';
 import { WhatsAppCanonicalAdapter } from '../../../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppCanonicalAdapter.js';
-import type { CentralChannelRuntimeContract } from '../../../../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
-import type { IMessageBroker } from '../../../../../../src/contracts/IMessageBroker.js';
+import type { CentralChannelRuntimeContract } from '../../../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
+import type { IMessageBroker } from '../../../../../../src/contracts/core/IMessageBroker.js';
 
 describe('WhatsApp Canonical Convergence', () => {
   const originalEnv = process.env.ZAVORTH_CHANNEL_RUNTIME;

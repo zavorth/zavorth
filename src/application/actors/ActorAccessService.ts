@@ -3,7 +3,7 @@ import {
   DEFAULT_PUBLIC_GUEST_BUNDLE,
   type CapabilityBundle,
 } from '../../domain/governance/domain/actors/CapabilityBundle.js';
-import { AccessDecisionPolicy } from '../../domain/actors/policies/AccessDecisionPolicy.js';
+import { AccessDecisionPolicy } from '../../domain/governance/domain/actors/policies/AccessDecisionPolicy.js';
 import type { ActorSqliteStore } from '../../infrastructure/actors/ActorSqliteStore.js';
 import type { ActorRegistryService } from './ActorRegistryService.js';
 

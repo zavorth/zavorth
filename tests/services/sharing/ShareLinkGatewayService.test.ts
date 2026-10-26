@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { ShareLinkGatewayService } from '../../../src/services/sharing/ShareLinkGatewayService.js';
-import { VaultAuditReceiptService } from '../../../src/vault/VaultAuditReceiptService.js';
+import { ShareLinkGatewayService } from '../../../src/domain/workspace/sharing/ShareLinkGatewayService.js';
+import { VaultAuditReceiptService } from '../../../src/domain/security/vault/VaultAuditReceiptService.js';
 
 describe('ShareLinkGatewayService', () => {
   let tempDir: string;

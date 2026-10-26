@@ -17,7 +17,7 @@ import {
   type CapabilityUpdatePreview,
   type CapabilityUpdateRequest,
   type CapabilityUpdateResult,
-} from '../../contracts/capability/CapabilityUpdateContract.js';
+} from '../../../contracts/capability/CapabilityUpdateContract.js';
 
 export interface CapabilityUpdateDeps {
   /** Override the plugins root (tests). Default: ZAVORTH_HOME/.zavorth/plugins */

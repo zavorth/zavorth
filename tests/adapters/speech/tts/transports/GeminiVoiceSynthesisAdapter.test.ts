@@ -8,7 +8,7 @@ import { ttsProviderConfigSchema } from '../../../../../src/adapters/speech/tts/
 import type {
   GeminiVoiceSynthesisOptions,
   GeminiVoiceSynthesisResult,
-} from '../../../../../src/providers/GeminiVoiceService';
+} from '../../../../../src/domain/providers/infrastructure/adapters/GeminiVoiceService';
 
 function adapterConfig(overrides: Record<string, unknown> = {}): GeminiVoiceServiceTtsProviderConfig {
   return ttsProviderConfigSchema.parse({

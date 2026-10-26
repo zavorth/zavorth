@@ -1,10 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { CircuitBreakerService } from '../../../../src/services/plugins/CircuitBreakerService';
-import { RetryService } from '../../../../src/services/plugins/RetryService';
-import { HealthCheckService } from '../../../../src/services/plugins/HealthCheckService';
-import { BackupService } from '../../../../src/services/plugins/BackupService';
+import { CircuitBreakerService } from '../../../../src/domain/execution/CircuitBreakerService';
+import { RetryService } from '../../../../src/domain/execution/RetryService';
+import { HealthCheckService } from '../../../../src/domain/observability/HealthCheckService';
+import { BackupService } from '../../../../src/domain/workspace/BackupService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'resilience-'));
 

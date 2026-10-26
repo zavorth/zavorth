@@ -9,7 +9,7 @@ import {
   type ProjectLogWatchEvent,
   type ProjectProcessRecord,
   type ResolvedProjectManifest,
-} from '../../../../project-workspace/index.js';
+} from '../../../../adapters/codex/index.js';
 import { logger } from '../../../../logger';
 
 import {

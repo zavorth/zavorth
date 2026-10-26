@@ -1,6 +1,6 @@
 import * as Y from 'yjs';
-import { HocuspocusCollabServer } from '../../../src/services/collab/HocuspocusCollabServer.js';
-import { YjsSqlitePersistenceAdapter } from '../../../src/services/collab/YjsSqlitePersistenceAdapter.js';
+import { HocuspocusCollabServer } from '../../../src/domain/channels/collab/HocuspocusCollabServer.js';
+import { YjsSqlitePersistenceAdapter } from '../../../src/domain/channels/collab/YjsSqlitePersistenceAdapter.js';
 import {
   artifactTreeToCrdtDoc,
   crdtDocToArtifactTree,

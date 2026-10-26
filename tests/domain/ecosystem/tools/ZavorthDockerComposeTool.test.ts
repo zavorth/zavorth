@@ -1,4 +1,4 @@
-import { ZavorthDockerComposeTool } from '../../../../src/tools/ZavorthDockerComposeTool';
+import { ZavorthDockerComposeTool } from '../../../../src/domain/ecosystem/tools/ZavorthDockerComposeTool';
 
 describe('ZavorthDockerComposeTool', () => {
   let tool: ZavorthDockerComposeTool;

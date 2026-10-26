@@ -1,4 +1,4 @@
-import { ZavorthCapabilityActionSurfaceService } from './ZavorthCapabilityActionSurfaceService.js';
+import { ZavorthCapabilityActionSurfaceService } from '../../surface/application/ZavorthCapabilityActionSurfaceService.js';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,11 +11,11 @@ import {
   type ZavorthCapabilityUsageRecordInput,
   type ZavorthCapabilityUsageSignalsSnapshot,
   type ZavorthCapabilityUsageSurface,
-} from '../contracts/capability/ZavorthCapabilityUsageSignalsContract.js';
+} from '../../../contracts/capability/ZavorthCapabilityUsageSignalsContract.js';
 
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
-import { logger } from '../logger.js';
-import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
+import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { collapseWhitespaceUnicode } from '../../../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   projectRoot?: string;

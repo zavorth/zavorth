@@ -1,18 +1,18 @@
-import type { CapabilityDefinition, CapabilityType } from '../contracts/capability/CapabilityContract.js';
-import type { IntegrationCatalogEntry } from '../contracts/core/IntegrationHubContract.js';
-import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
+import type { CapabilityDefinition, CapabilityType } from '../../../contracts/capability/CapabilityContract.js';
+import type { IntegrationCatalogEntry } from '../../../contracts/core/IntegrationHubContract.js';
+import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
 import {
   ZavorthToolCatalogService,
   type ZavorthToolCatalogSnapshot,
-} from './ZavorthToolCatalogService.js';
-import { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
+} from '../../ecosystem/application/ZavorthToolCatalogService.js';
+import { ZavorthSessionToolsService } from '../infrastructure/session/ZavorthSessionToolsService.js';
 
-import { ZavorthHookPlaneService } from './ZavorthHookPlaneService.js';
-import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
-import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
-import { IntegrationHubService } from './IntegrationHubService.js';
-import { WorkspaceExtensionRegistryService } from './WorkspaceExtensionRegistryService.js';
-import type { ToolCatalogService } from './tools/ToolCatalogService.js';
+import { ZavorthHookPlaneService } from '../../../application/services/ZavorthHookPlaneService.js';
+import { ZavorthPluginRegistryService } from '../../ecosystem/application/ZavorthPluginRegistryService.js';
+import { ZavorthTeamCatalogService } from '../../ecosystem/application/ZavorthTeamCatalogService.js';
+import { IntegrationHubService } from '../../ecosystem/application/IntegrationHubService.js';
+import { WorkspaceExtensionRegistryService } from '../../workspace/application/WorkspaceExtensionRegistryService.js';
+import type { ToolCatalogService } from '../../ecosystem/tools/tools/ToolCatalogService.js';
 
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'getAll'>;
 

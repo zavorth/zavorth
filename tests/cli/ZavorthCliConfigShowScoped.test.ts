@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach, afterEach } from '@jest/globals';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { runConfig, configFileForProfile } from '../../src/cli/ZavorthCliBackupConfigNamespace.js';
+import { runConfig, configFileForProfile } from '../../src/presentation/cli/ZavorthCliBackupConfigNamespace.js';
 
 describe('Zavorth CLI - Scoped config.show by Profile', () => {
   let tempDir: string;

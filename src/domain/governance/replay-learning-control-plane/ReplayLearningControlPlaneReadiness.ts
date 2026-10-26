@@ -1,8 +1,8 @@
 import type {
   ZavorthReplayLearningArtifactEntry,
   MemoryPlaneSnapshot,
-} from '../ZavorthReplayLearningControlPlaneService.js';
-import type { WorkflowRunSnapshot } from '../WorkflowRunService.js';
+} from '../../workspace/application/ZavorthReplayLearningControlPlaneService.js';
+import type { WorkflowRunSnapshot } from '../../execution/application/WorkflowRunService.js';
 
 export function resolveReplayLearningResumeReady(
   memoryPlane: MemoryPlaneSnapshot,

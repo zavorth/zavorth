@@ -3,7 +3,7 @@ import type {
   ImportedCapabilityRiskLevel,
   ImportedCapabilityRiskReport,
   ImportedCapabilityTrustState,
-} from '././SecurityFacade';
+} from '../../../security/SecurityFacade.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 
 export const SKILL_MCP_QUARANTINE_CONTRACT_VERSION = '2026-05-03.skill-mcp-quarantine' as const;

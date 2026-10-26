@@ -2,7 +2,7 @@
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import { AutomaticBrowserTool } from '../../domain/ecosystem/mcp/tools/AutomaticBrowserTool.js';
+import { AutomaticBrowserTool } from '../../mcp/tools/AutomaticBrowserTool.js';
 import type { LogRepository } from '../../../../storage/LogRepository.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

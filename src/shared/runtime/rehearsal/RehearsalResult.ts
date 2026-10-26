@@ -1,5 +1,5 @@
-import type { Effect } from '../../../runtime/effects/Effect.js';
-import type { EffectPolicyDecision } from '../../../runtime/effects/EffectDecision.js';
+import type { Effect } from '../effects/Effect.js';
+import type { EffectPolicyDecision } from '../effects/EffectDecision.js';
 import type { CommitPlan } from '../commit/CommitPlan.js';
 import type { RollbackPlan } from '../commit/RollbackPlan.js';
 

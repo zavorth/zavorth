@@ -1,4 +1,4 @@
-import type { OperationsReportOverviewReaders } from '../../../../observability/OperationsReportService.js';
+import type { OperationsReportOverviewReaders } from '../../application/OperationsReportService.js';
 import {
   ZavorthControlOperationsOverviewSnapshotService,
   type ZavorthControlOperationsOverviewSnapshotDeps,

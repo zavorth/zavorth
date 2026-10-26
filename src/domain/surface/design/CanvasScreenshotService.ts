@@ -2,17 +2,17 @@ import crypto from 'node:crypto';
 import type {
   CanvasAttemptSnapshot,
   CanvasSessionSnapshot,
-} from '../../contracts/runtime/ExecutionEngineContract.js';
+} from '../../../contracts/runtime/ExecutionEngineContract.js';
 import type {
   ZavorthVisionArtifactRef,
   ZavorthVisionObservation,
   ZavorthVisionPolicyDecision,
-} from '../../contracts/external/ZavorthVisionControlPlaneContract.js';
-import { ZavorthVisionControlPlaneService } from '../ZavorthVisionControlPlaneService.js';
-import { CanvasPreviewServer } from '../CanvasPreviewServer.js';
-import { CanvasSessionService } from '../CanvasSessionService.js';
-import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
-import { logger } from '../../logger.js';
+} from '../../../contracts/external/ZavorthVisionControlPlaneContract.js';
+import { ZavorthVisionControlPlaneService } from '../../../application/services/ZavorthVisionControlPlaneService.js';
+import { CanvasPreviewServer } from '../application/CanvasPreviewServer.js';
+import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
+import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface ViewportConfig {
   readonly width: number;

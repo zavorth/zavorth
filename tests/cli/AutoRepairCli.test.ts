@@ -1,4 +1,4 @@
-import { parseAutoRepairCliFlags, runAutoRepairCli } from '../../src/cli/AutoRepairCli';
+import { parseAutoRepairCliFlags, runAutoRepairCli } from '../../src/presentation/cli/AutoRepairCli';
 import { logger } from '../../src/logger';
 const runMock = jest.fn();
 

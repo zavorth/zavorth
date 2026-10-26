@@ -23,7 +23,7 @@ import {
   projectSemanticCard,
   type ProjectedSurfaceMessage,
   type SemanticCard,
-} from '../../../surface/application/surface-projection/index.js';
+} from '../../../surface/application/approval-card/index.js';
 import {
   AGENT_PERMISSION_CHOICES,
   type AgentPermissionChoice,

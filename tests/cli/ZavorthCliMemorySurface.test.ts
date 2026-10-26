@@ -1,4 +1,4 @@
-import { formatMemoryPlaneSnapshot } from '../../src/cli/ZavorthCliSurfaceHelpers.js';
+import { formatMemoryPlaneSnapshot } from '../../src/presentation/cli/ZavorthCliSurfaceHelpers.js';
 import type { ZavorthMemoryPlaneSnapshot } from '../../src/services/ZavorthMemoryPlaneService.js';
 
 describe('ZavorthCliMemorySurface', () => {

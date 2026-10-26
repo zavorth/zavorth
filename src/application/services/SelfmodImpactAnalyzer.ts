@@ -3,11 +3,11 @@ import type {
   SelfmodOptimizationAnalysis,
   SelfmodRollbackConfidenceLabel,
   SelfmodResourceDelta,
-} from '../contracts/core/SelfmodOptimizationContract.js';
-import { SelfmodOptimizationCatalog } from './SelfmodOptimizationCatalog.js';
+} from '../../contracts/core/SelfmodOptimizationContract.js';
+import { SelfmodOptimizationCatalog } from '../../domain/ecosystem/application/SelfmodOptimizationCatalog.js';
 
-import { SelfmodPatternMemory } from './SelfmodPatternMemory.js';
-import { SelfmodRuntimeGuard } from './SelfmodRuntimeGuard.js';
+import { SelfmodPatternMemory } from '../../domain/memory/application/SelfmodPatternMemory.js';
+import { SelfmodRuntimeGuard } from '../../domain/infrastructure/application/SelfmodRuntimeGuard.js';
 
 type ResourceImpactShape = {
   ramIdleMb: number;

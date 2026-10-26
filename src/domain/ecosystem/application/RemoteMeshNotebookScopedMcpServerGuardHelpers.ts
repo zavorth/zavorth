@@ -5,7 +5,7 @@ import type {
   RemoteMeshNotebookScopedMcpServerStatus,
   RemoteMeshNotebookScopedMcpSelfTest,
   RemoteMeshNotebookScopedMcpToolName,
-} from '../contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
+} from '../../../contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
 import { guard, isLocalInterface } from './RemoteMeshNotebookScopedMcpServerHelpers.js';
 
 export function buildNotebookScopedMcpGuards(input: {

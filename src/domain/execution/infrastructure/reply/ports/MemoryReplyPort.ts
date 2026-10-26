@@ -1,4 +1,4 @@
-import type { UniversalReplyPacket } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalReplyPacket } from '../../agent/UniversalAgentRuntimeTypes.js';
 
 export type MemoryReplyDelivery = UniversalReplyPacket & {
   deliveredAt: string;

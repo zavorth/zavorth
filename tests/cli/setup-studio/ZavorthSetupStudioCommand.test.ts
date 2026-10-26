@@ -1,11 +1,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS } from '../../../src/cli/ZavorthSetupStudioService.js';
+import { ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS } from '../../../src/presentation/cli/ZavorthSetupStudioService.js';
 import {
   renderZavorthSetupCancelledMessage,
   runZavorthSetupStudioCommand,
-} from '../../../src/cli/setup-studio/ZavorthSetupStudioCommand.js';
+} from '../../../src/presentation/cli/setup-studio/ZavorthSetupStudioCommand.js';
 
 describe('Zavorth Setup Studio command', () => {
   const tempDirs: string[] = [];

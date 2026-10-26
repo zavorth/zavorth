@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import type {
   NaturalFirstIntentKind,
   NaturalFirstRiskLevel,
   NaturalFirstRoute,
-} from '../domain/execution/infrastructure/agent/NaturalFirstRunClassifier.js';
+} from '../../domain/execution/infrastructure/agent/NaturalFirstRunClassifier.js';
 
 export type IntentExampleRecord = {
   text: string;

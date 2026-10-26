@@ -1,13 +1,13 @@
 ﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { MemorySupermemoryService } from '../../../src/services/plugins/MemorySupermemoryService';
-import { MemoryByteroverService } from '../../../src/services/plugins/MemoryByteroverService';
-import { MemoryHindsightService } from '../../../src/services/plugins/MemoryHindsightService';
-import { MemoryHolographicService } from '../../../src/services/plugins/MemoryHolographicService';
-import { MemoryRetainDBService } from '../../../src/services/plugins/MemoryRetainDBService';
-import { CompanionIOSService } from '../../../src/services/plugins/CompanionIOSService';
-import { CompanionAndroidService } from '../../../src/services/plugins/CompanionAndroidService';
+import { MemorySupermemoryService } from '../../../src/domain/memory/infrastructure/stores/MemorySupermemoryService';
+import { MemoryByteroverService } from '../../../src/domain/memory/infrastructure/stores/MemoryByteroverService';
+import { MemoryHindsightService } from '../../../src/domain/memory/infrastructure/stores/MemoryHindsightService';
+import { MemoryHolographicService } from '../../../src/domain/memory/infrastructure/stores/MemoryHolographicService';
+import { MemoryRetainDBService } from '../../../src/domain/memory/infrastructure/stores/MemoryRetainDBService';
+import { CompanionIOSService } from '../../../src/domain/channels/companion/CompanionIOSService';
+import { CompanionAndroidService } from '../../../src/domain/channels/companion/CompanionAndroidService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-deep-'));
 

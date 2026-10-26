@@ -1,6 +1,6 @@
 import { ZavorthExtensionRegistryService } from '../../../src/services/ZavorthExtensionRegistryService.js';
 import { ZavorthRoleRegistryService, defaultRoleDescriptors } from '../../../src/services/ZavorthRoleRegistryService.js';
-import { defaultRoleLibrary, resolveSyncRoleSelection } from '../../../src/agents/ZavorthEnsembleHelpers.js';
+import { defaultRoleLibrary, resolveSyncRoleSelection } from '../../../src/domain/execution/agents/ZavorthEnsembleHelpers.js';
 
 describe('ZavorthRoleRegistryService', () => {
   it('publishes all governed compositions through descriptors rather than planner hardcoding', () => {

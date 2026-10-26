@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SurfaceAgentContractService } from '../../src/services/surface/SurfaceAgentContractService.js';
+import { SurfaceAgentContractService } from '../../src/domain/surface/application/services/surface/SurfaceAgentContractService.js';
 import { SkillInstallPipelineService } from '../../src/services/SkillInstallPipelineService.js';
 import { HighRiskConfirmationService } from '../../src/services/HighRiskConfirmationService.js';
 import {
@@ -14,7 +14,7 @@ import {
 } from '../../src/domain/surface/presentation/shared-surface/SurfaceAgentFirstMode.js';
 import { preDispatchSharedSurfaceCommand } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceCommandDispatch.js';
 import type { SharedSurfaceCommandPreDispatchContext } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceCommandDispatch.js';
-import type { Task } from '../../src/contracts/TaskContract.js';
+import type { Task } from '../../src/contracts/core/TaskContract.js';
 
 
 function writeLocalSkill(root: string, name: string): string {

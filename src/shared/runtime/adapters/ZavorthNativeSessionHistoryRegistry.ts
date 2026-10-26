@@ -44,7 +44,7 @@ import type {
 } from './RuntimeAdapterExternalExecutorSessionHistoryReadOnlyBridge.js';
 import type {
   UniversalAgentChannel,
-} from '../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 export const ZAVORTH_NATIVE_SESSION_HISTORY_REGISTRY_NOW = '2026-04-29T02:00:00.000Z' as const;
 export const ZAVORTH_NATIVE_SESSION_HISTORY_REGISTRY_RUNTIME_ID = 'zavorth-native-session-history-registry' as const;

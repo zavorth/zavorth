@@ -9,21 +9,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { safeFetch } from '../domain/security/SafeFetchService.js';
+import { safeFetch } from '../../domain/security/SafeFetchService.js';
 import {
   ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION,
   type WorkerInvokeReceipt,
   type WorkerProfile,
   type ZavorthWorkerHealthStatus,
-} from '../contracts/skill/ZavorthSkillWorkerMeshContract.js';
+} from '../../contracts/skill/ZavorthSkillWorkerMeshContract.js';
 import {
   ZavorthExternalAgentGatewayService,
   type ZavorthExternalAgentRegisterInput,
-} from './ZavorthExternalAgentGatewayService.js';
-import type { ZavorthExternalAgentProfile } from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
-import { AgentSwarmMeshService } from '../domain/ecosystem/infrastructure/external-agents/AgentSwarmMeshService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+} from '../../domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentProfile } from '../../contracts/external/ZavorthExternalAgentGatewayContract.js';
+import { AgentSwarmMeshService } from '../../domain/ecosystem/infrastructure/external-agents/AgentSwarmMeshService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 const INTERNAL_ROLES = [
   'orchestrator',

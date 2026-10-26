@@ -1,17 +1,17 @@
 import fs from 'node:fs';
-import { loadWakeYaml } from '../config/wakeGate.js';
-import { yamlFirst } from '../config/yamlPrecedence.js';
+import { loadWakeYaml } from '../../../config/wakeGate.js';
+import { yamlFirst } from '../../../config/yamlPrecedence.js';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 VoiceWakeCommandEvent,
   VoiceWakeDetectorSnapshot,
   VoiceWakeMode,
   VoiceWakeReceipt,
   VoiceWakeSession,
-} from '../contracts/core/VoiceWakeContract.js';
+} from '../../../contracts/core/VoiceWakeContract.js';
 
 type VoiceWakeRuntimeOptions = {
   stateFile: string;

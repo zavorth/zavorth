@@ -1,13 +1,13 @@
 ﻿import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { ConnectionManageTool } from '../../../../src/tool-runtime/tools/connection/ConnectionManageTool.js';
+import { ConnectionManageTool } from '../../../../src/domain/ecosystem/tool-runtime/tools/connection/ConnectionManageTool.js';
 import {
   ConnectionTargetResolver,
   type ConnectionPluginRegistryPort,
-} from '../../../../src/services/connection/ConnectionTargetResolver.js';
-import { ConnectionVerificationService } from '../../../../src/services/connection/ConnectionVerificationService.js';
-import { ConnectionStateStore } from '../../../../src/services/connection/ConnectionStateStore.js';
+} from '../../../../src/domain/channels/connection/ConnectionTargetResolver.js';
+import { ConnectionVerificationService } from '../../../../src/domain/channels/connection/ConnectionVerificationService.js';
+import { ConnectionStateStore } from '../../../../src/domain/channels/connection/ConnectionStateStore.js';
 import type { PluginConnectionDescriptor } from '../../../../src/contracts/connection/index.js';
 
 describe('ConnectionManageTool', () => {

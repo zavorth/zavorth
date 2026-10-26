@@ -1,4 +1,4 @@
-import { ConversationalAgencyPresenter } from './ConversationalAgencyPresenter.js';
+import { ConversationalAgencyPresenter } from '../../../application/services/ConversationalAgencyPresenter.js';
 import {
   INTELLIGENCE_FABRIC_CONTRACT_VERSION,
   type IntelligenceCapabilityBuilderDraft,
@@ -18,21 +18,21 @@ import {
   type IntelligenceTaskKind,
   type IntelligenceVerifierFinding,
   type IntelligenceVerifierSnapshot,
-} from '../contracts/native/IntelligenceFabricContract.js';
-import type { CapabilityHubItem } from '../contracts/capability/CapabilityHubContract.js';
-import { UniversalIntentService } from '../runtime/uni/UniversalIntentService.js';
-import type { UniversalIntentDecision } from '../runtime/uni/UniversalIntentContracts.js';
-import { AiFirstRoutePlanContractService } from './AiFirstRoutePlanContractService.js';
-import { IntelligenceRiskGateService } from './IntelligenceRiskGateService.js';
+} from '../../../contracts/native/IntelligenceFabricContract.js';
+import type { CapabilityHubItem } from '../../../contracts/capability/CapabilityHubContract.js';
+import { UniversalIntentService } from '../../../shared/runtime/uni/UniversalIntentService.js';
+import type { UniversalIntentDecision } from '../../../shared/runtime/uni/UniversalIntentContracts.js';
+import { AiFirstRoutePlanContractService } from '../../gateway/application/AiFirstRoutePlanContractService.js';
+import { IntelligenceRiskGateService } from '../../security/application/IntelligenceRiskGateService.js';
 import {
   IntelligenceTrustModePolicyService,
   type IntelligenceTrustModePolicySnapshot,
-} from '../../src/domain/governance/infrastructure/trust/IntelligenceTrustModePolicyService.js';
+} from '../../governance/infrastructure/trust/IntelligenceTrustModePolicyService.js';
 
-import { ZavorthCapabilityHubApiService } from './ZavorthCapabilityHubApiService.js';
-import { ModelPickerService, type ModelPickerServiceResult } from './providers/catalog/ModelPickerService.js';
-import { logger } from '../logger.js';
-import { redactSecrets } from './secret-redaction.js';
+import { ZavorthCapabilityHubApiService } from '../../ecosystem/application/ZavorthCapabilityHubApiService.js';
+import { ModelPickerService, type ModelPickerServiceResult } from '../../providers/catalog/ModelPickerService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { redactSecrets } from '../../security/application/secret-redaction.js';
 
 type FabricRuntime = {
   now?: () => Date;

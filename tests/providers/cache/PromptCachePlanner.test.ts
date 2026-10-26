@@ -1,8 +1,8 @@
-import { isPrefixStable, planCacheBreakpoints } from '../../../src/providers/cache/PromptCachePlanner.js';
+import { isPrefixStable, planCacheBreakpoints } from '../../../src/domain/providers/infrastructure/adapters/cache/PromptCachePlanner.js';
 import {
   toAnthropicSystemBlocks,
   withAnthropicToolCacheBreakpoint,
-} from '../../../src/providers/utils/anthropicConversion.js';
+} from '../../../src/domain/providers/infrastructure/utils/anthropicConversion.js';
 import type { ChatMessage } from '../../../src/providers/ILlmProvider.js';
 
 function systemMessage(content: string, cacheBreakpoint?: boolean): ChatMessage {

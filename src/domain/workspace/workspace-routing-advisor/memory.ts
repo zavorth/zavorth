@@ -1,4 +1,4 @@
-import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../WorkspaceTaskKind.js';
+import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 import {
   normalizeExecutor,
 } from './shared.js';

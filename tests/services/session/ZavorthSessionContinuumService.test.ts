@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { ZavorthSessionContinuumService } from '../../../src/services/session/ZavorthSessionContinuumService';
+import { ZavorthSessionContinuumService } from '../../../src/domain/sessions/session/ZavorthSessionContinuumService';
 
 describe('ZavorthSessionContinuumService', () => {
   let service: ZavorthSessionContinuumService;

@@ -7,7 +7,7 @@
  * Classification is derived strictly by WHICH test fails, never by fragile regex string heuristics.
  */
 
-import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/domain/security/egressGuard.js';
+import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/security/egressGuard.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import type { ProbeObservation, ProbeObservationResult } from './ProbeObservationContract.js';

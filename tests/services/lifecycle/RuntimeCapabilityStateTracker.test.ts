@@ -1,5 +1,5 @@
-import { RuntimeCapabilityStateTracker } from '../../../src/services/lifecycle/RuntimeCapabilityStateTracker.js';
-import { SystemLifecycleBus } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
+import { RuntimeCapabilityStateTracker } from '../../../src/domain/governance/infrastructure/lifecycle/RuntimeCapabilityStateTracker.js';
+import { SystemLifecycleBus } from '../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 describe('RuntimeCapabilityStateTracker', () => {
   const now = () => new Date('2026-09-28T12:00:00.000Z');

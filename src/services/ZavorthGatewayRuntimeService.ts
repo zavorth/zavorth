@@ -1,4 +1,4 @@
-import { ModelPickerContractService } from '.././ProvidersFacade.js';
+import { ModelPickerContractService } from '../domain/providers/ProvidersFacade.js';
 import {
   AIGatewayNativeConvergenceService,
   type AIGatewayNativeConvergenceSnapshot,
@@ -25,12 +25,12 @@ import type { GatewaySessionReadModelService } from '../domain/surface/infrastru
 import type { GatewaySessionService } from '../domain/surface/infrastructure/session/GatewaySessionService.js';
 import type { GatewaySessionStoreService } from '../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 import type { IntegrationHubService } from './IntegrationHubService.js';
-import type { OperationsHealthService } from '../observability/OperationsHealthService.js';
+import type { OperationsHealthService } from '../domain/observability/application/OperationsHealthService.js';
 import type {
   ProviderCatalogEntry,
   ProviderControlPlaneService,
   ProviderProfile,
-} from './ProviderControlPlaneService.js';
+} from '../domain/providers/application/services/ProviderControlPlaneService.js';
 import type { FirstRunOnboardingContractSnapshot } from '../contracts/core/FirstRunOnboardingContract.js';
 import type { ModelPickerContract } from '../contracts/provider/ModelPickerContract.js';
 import type { WebsitePublicContractSnapshot } from '../contracts/core/WebsitePublicContract.js';

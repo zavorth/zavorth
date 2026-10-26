@@ -1,4 +1,4 @@
-import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory.js';
+import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
 import { loadChannelGatewayModules } from '../../../../../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 
 /**

@@ -2,7 +2,7 @@ import { logger } from '../logger.js';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import type { ExperienceReceipt } from './experience/ExperienceContracts.js';
+import type { ExperienceReceipt } from '../domain/surface/experience/ExperienceContracts.js';
 import {
   sanitize,
 } from './ZavorthSelfHealingUxService.js';

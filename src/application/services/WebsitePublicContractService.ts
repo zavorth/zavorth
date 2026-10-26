@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 WEBSITE_PUBLIC_FORBIDDEN_CLAIMS,
   WEBSITE_PUBLIC_REQUIRED_LINKS,
@@ -12,7 +12,7 @@ WEBSITE_PUBLIC_FORBIDDEN_CLAIMS,
   type WebsitePublicCheckStatus,
   type WebsitePublicContractSnapshot,
   type WebsitePublicRouteSpec,
-} from '../contracts/core/WebsitePublicContract.js';
+} from '../../contracts/core/WebsitePublicContract.js';
 
 type PackageLike = {
   name?: string;

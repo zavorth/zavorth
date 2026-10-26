@@ -1,7 +1,7 @@
 import { buildVerifiedActionHarnessTools } from '../../../../../../src/domain/ecosystem/tool-runtime/tools/web/ActionHarnessTools';
 import { ToolSchemaHelper } from '../../../../../../src/domain/ecosystem/tool-runtime/types/ToolSchemaHelper';
 
-jest.mock('../../../../../../src/runtime/actions/ZavorthActionGateway', () => ({
+jest.mock('../../../../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway', () => ({
   ZavorthActionGateway: class MockGateway {
     listActions = jest.fn();
     apply = jest.fn().mockResolvedValue({ ok: true, summary: 'mock', lines: [], data: {} });

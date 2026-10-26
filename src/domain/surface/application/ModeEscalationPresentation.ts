@@ -7,12 +7,12 @@ import {
   SURFACE_RESPONSE_CONTRACT_VERSION,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../domain/surface/application/surface-response/SurfaceResponseContract.js';
+} from '../../../contracts/surface/SurfaceResponseContract.js';
 import {
   isAffordanceEnabled,
   resolveSurfaceProfileForChannel,
-} from '../domain/surface/application/surface-affordance/index.js';
-import type { ModeEscalationRequest } from '../contracts/core/ModeEscalationContract.js';
+} from './approval-card/index.js';
+import type { ModeEscalationRequest } from '../../../contracts/core/ModeEscalationContract.js';
 
 export type ModeEscalationCardInput = {
   request: Pick<

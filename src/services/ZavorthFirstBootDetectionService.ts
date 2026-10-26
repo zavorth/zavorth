@@ -1,7 +1,7 @@
 import path from 'path';
 import fs from 'fs';
 
-import type { ProviderDoctorService } from './ProviderDoctorService.js';
+import type { ProviderDoctorService } from '../domain/providers/application/services/ProviderDoctorService.js';
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
 

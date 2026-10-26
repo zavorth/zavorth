@@ -11,7 +11,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 
-jest.mock('../../../../../src/providers/ProviderFactory', () => ({
+jest.mock('../../../../../src/domain/providers/infrastructure/adapters/ProviderFactory', () => ({
   ProviderFactory: {
     create: jest.fn(),
   },

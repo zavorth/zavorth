@@ -10,7 +10,7 @@ import {
 import { MediaJobFabricAdapter } from '../../../src/adapters/fabric/MediaJobFabricAdapter.js';
 import { AdapterFabricRegistry } from '../../../src/domain/providers/infrastructure/fabric/AdapterFabricRegistry.js';
 import { ProviderJobError, runProviderJob } from '../../../src/domain/providers/infrastructure/fabric/ProviderJobLifecycle.js';
-import type { MediaGenerationModality } from '../../../src/contracts/MediaGenerationContract.js';
+import type { MediaGenerationModality } from '../../../src/contracts/core/MediaGenerationContract.js';
 import {
   AsyncMediaJobGenerationLiveAdapter,
 } from '../../../src/adapters/media/MediaGenerationLiveAdapters.js';

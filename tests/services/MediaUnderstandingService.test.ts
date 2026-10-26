@@ -7,7 +7,7 @@ import type {
   AdapterAnalysisInput,
   AdapterAnalysisOutput,
   IMediaUnderstandingAdapter,
-} from '../../src/contracts/MediaUnderstandingContract';
+} from '../../src/contracts/core/MediaUnderstandingContract';
 
 describe('MediaUnderstandingService', () => {
   let artifactDir: string;

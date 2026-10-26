@@ -2,7 +2,7 @@ import {
   formatSharedSurfaceUnavailableReply,
   getDiscordSlashCommandManifest,
   isSharedSurfaceCommandType,
-} from '../../src/services/SharedSurfaceCommandContract';
+} from '../../src/domain/channels/domain/contracts/SharedSurfaceCommandContract';
 
 describe('SharedSurfaceCommandContract', () => {
   it('formats the canonical fallback hint with the shared command surface', () => {

@@ -1,7 +1,7 @@
 import {
   ToolExposurePolicy,
   type ToolExposurePolicyInput,
-} from '../../../../runtime/agent/ToolExposurePolicy.js';
+} from '../../../execution/infrastructure/agent/ToolExposurePolicy.js';
 
 export type ExternalAgentProviderWebSearchFetchMode = 'search' | 'fetch';
 

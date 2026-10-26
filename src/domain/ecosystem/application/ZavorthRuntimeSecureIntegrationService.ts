@@ -6,13 +6,13 @@ import type {
   ZavorthRuntimeStateBusSnapshot,
   ZavorthRuntimeStateDomain,
   ZavorthRuntimeStateReceipt,
-} from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
-import type { McpSecurityProfile } from '../domain/ecosystem/mcp/McpToolPolicy.js';
-import { McpToolPolicyFileService } from './McpToolPolicyFileService.js';
-import { SecureStorageService } from './SecureStorageService.js';
-import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustedWorkspacePolicyService.js';
-import { ZavorthRuntimeStateBusService } from './ZavorthRuntimeStateBusService.js';
-import { logger } from '../logger.js';
+} from '../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
+import type { McpSecurityProfile } from '../mcp/McpToolPolicy.js';
+import { McpToolPolicyFileService } from '../../workspace/application/McpToolPolicyFileService.js';
+import { SecureStorageService } from '../../../application/services/SecureStorageService.js';
+import { TrustedWorkspacePolicyService } from '../../governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
+import { ZavorthRuntimeStateBusService } from '../../infrastructure/application/ZavorthRuntimeStateBusService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type RuntimeStateBusLike = Pick<ZavorthRuntimeStateBusService, 'dispatch' | 'buildSnapshot' | 'appendReceipt'>;
 type SecureStorageLike = Pick<SecureStorageService, 'writeSecret' | 'readSecret'>;

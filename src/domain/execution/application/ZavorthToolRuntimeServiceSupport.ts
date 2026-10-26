@@ -1,7 +1,7 @@
 import {
   createBoundaryCorrelation,
   type ZavorthBoundaryCorrelation,
-} from '../contracts/core/InternalBoundaryContract.js';
+} from '../../../contracts/core/InternalBoundaryContract.js';
 import type {
   EchoPermissionResolverContext,
 } from '../domain/ecosystem/tool-runtime/types/EchoTypes.js';

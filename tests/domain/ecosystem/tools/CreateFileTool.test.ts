@@ -2,7 +2,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { CreateFileTool } from '../../../../src/tools/CreateFileTool.js';
+import { CreateFileTool } from '../../../../src/domain/ecosystem/tools/CreateFileTool.js';
 
 
 describe('CreateFileTool', () => {

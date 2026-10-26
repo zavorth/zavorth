@@ -1,5 +1,5 @@
-import { config } from '../../config/index.js';
-import type { CodexRemoteSessionRecord } from '../CodexRemoteSessionStoreService.js';
+import { config } from '../../../config/index.js';
+import type { CodexRemoteSessionRecord } from '../../sessions/application/CodexRemoteSessionStoreService.js';
 
 type CodexRemoteMetadataSessionShape = Pick<
   CodexRemoteSessionRecord,

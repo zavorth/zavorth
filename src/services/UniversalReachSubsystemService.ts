@@ -3,8 +3,8 @@ import {
   BUILTIN_PROTOCOL_PACKS,
   buildProtocolPackDoctor,
   type ProtocolPackDescriptor,
-} from './reach/ProtocolPackBase.js';
-import { ChannelSynthesisService, type ChannelSynthesisInput } from './reach/ChannelSynthesisService.js';
+} from '../domain/channels/reach/ProtocolPackBase.js';
+import { ChannelSynthesisService, type ChannelSynthesisInput } from '../domain/channels/reach/ChannelSynthesisService.js';
 /**
  * Universal Reach Fabric Service
  *
@@ -35,7 +35,7 @@ import { NodeOnboardingService } from './NodeOnboardingService.js';
 import { NodePairingService } from './NodePairingService.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 import { LiveNodeRegistryService, globalLiveNodeRegistry } from './LiveNodeRegistryService.js';
-import { buildNodeCapabilitiesRegistry } from '../nodes/capabilities/NodeCapabilities.js';
+import { buildNodeCapabilitiesRegistry } from '../domain/nodes/capabilities/NodeCapabilities.js';
 
 export type ReachFabricBuildInput = {
   projectRoot?: string;

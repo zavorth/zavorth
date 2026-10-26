@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { SessionHandoffService } from '../../../../src/domain/surface/application/services/session/SessionHandoffService';
 import type { SessionContinuitySnapshot } from '../../../../src/domain/surface/application/services/session/SessionContinuityService';
-import { ZavorthDelegateTool } from '../../../../src/tools/ZavorthDelegateTool';
+import { ZavorthDelegateTool } from '../../../../src/domain/ecosystem/tools/ZavorthDelegateTool';
 
 function continuityWithPrompt(prompt: string | null): SessionContinuitySnapshot {
   return {

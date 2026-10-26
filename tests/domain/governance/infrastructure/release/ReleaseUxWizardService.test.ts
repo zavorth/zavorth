@@ -1,4 +1,4 @@
-import { RELEASE_UX_PACKAGE_SCRIPTS } from '../../../../../src/contracts/ReleaseUxWizardContract';
+import { RELEASE_UX_PACKAGE_SCRIPTS } from '../../../../../src/contracts/release/ReleaseUxWizardContract';
 import { buildRuntimeShellHtml } from '../../../../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml';
 import type { ZavorthReleasePresenceSnapshot } from '../../../../../src/domain/governance/infrastructure/release/ZavorthReleasePresenceControlPlaneService';
 import { ReleaseUxWizardService } from '../../../../../src/domain/governance/infrastructure/release/ReleaseUxWizardService';

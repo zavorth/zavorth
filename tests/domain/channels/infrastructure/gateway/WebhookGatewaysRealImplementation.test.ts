@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory.js';
+import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
 import { config } from '../../../../../src/config/index.js';
 
 type AnyAsPartial = {

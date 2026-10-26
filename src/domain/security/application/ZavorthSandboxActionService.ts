@@ -4,16 +4,16 @@ import {
   type ZavorthSandboxControlPlaneSnapshot,
   type ZavorthSandboxEnvelopeInput,
 } from './ZavorthSandboxControlPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../infrastructure/mutation/ZavorthMutationPlaneService.js';
 
-import { TrustDecisionService, type TrustDecision } from '../../src/domain/security/application/services/TrustDecisionService.js';
-import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
+import { TrustDecisionService, type TrustDecision } from './services/TrustDecisionService.js';
+import { PermissionService } from './services/PermissionService.js';
 import type {
   ZavorthCapabilityRunEnvelope,
   ZavorthMutationPlan,
   ZavorthReadinessGate,
   ZavorthResourceImpact,
-} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
+} from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 
 type SandboxActionDeps = {
   now?: () => Date;

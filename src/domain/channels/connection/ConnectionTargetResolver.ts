@@ -8,7 +8,7 @@
 import type {
   PluginConnectionDescriptor,
   ConnectionCardDescriptor,
-} from '../../contracts/connection/index.js';
+} from '../../../contracts/connection/index.js';
 import {
   CLAUDE_CONFIG,
   CODEX_CONFIG,
@@ -19,7 +19,7 @@ import {
   KIMI_CODING_CONFIG,
   CLINE_CONFIG,
   ZAVORTH_BRIDGE_CONFIG,
-} from '../../ai-gateway/lib/oauth/constants/oauth.js';
+} from '../../../ai-gateway/lib/oauth/constants/oauth.js';
 
 export type ConnectionResolutionSource =
   | 'manifest'

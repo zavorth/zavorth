@@ -1,7 +1,7 @@
 import {
   validatePreferenceMutationOrigin,
   validateSelectionIds,
-} from '../../../src/services/selection/ProviderPreferenceRequestSecurity.js';
+} from '../../../src/domain/ecosystem/selection/ProviderPreferenceRequestSecurity.js';
 
 describe('provider preference route security', () => {
   function headers(values: Record<string, string>): Headers {

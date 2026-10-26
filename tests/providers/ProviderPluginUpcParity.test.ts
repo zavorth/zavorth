@@ -7,7 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { PackageManifestAdapterService } from '../../src/services/package-manifests/PackageManifestAdapterService.js';
+import { PackageManifestAdapterService } from '../../src/domain/ecosystem/package-manifests/PackageManifestAdapterService.js';
 import { ZavorthPackageManifestValidator } from '../../src/contracts/package/ZavorthPackageManifestValidator.js';
 import type { ProviderPlugin } from '../../src/domain/providers/infrastructure/plugin/ProviderPluginSeam.js';
 

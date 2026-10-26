@@ -14,20 +14,20 @@ import {
   type StudioPermissionRole,
   type StudioActor,
   type StudioContextTarget,
-} from '../../domain/studio/contracts/StudioContracts.js';
-import { StudioProposalWorkflowService } from '../../domain/studio/application/StudioProposalWorkflowService.js';
-import type { StudioProposalRepository } from '../../domain/studio/application/StudioProposalRepository.js';
-import { StudioSpaceService } from '../../domain/studio/application/StudioSpaceService.js';
-import type { StudioSpaceRepository } from '../../domain/studio/application/StudioSpaceRepository.js';
-import { StudioSurfaceRegistry } from '../../domain/studio/application/StudioSurfaceRegistry.js';
-import { SqliteStudioProposalRepository } from '../../infrastructure/studio/SqliteStudioProposalRepository.js';
-import { SqliteStudioSpaceRepository } from '../../infrastructure/studio/SqliteStudioSpaceRepository.js';
-import type { CanvasAttemptSnapshot, CanvasSessionSnapshot } from '../../contracts/runtime/ExecutionEngineContract.js';
-import { CanvasSessionService } from '../CanvasSessionService.js';
+} from '../../studio/contracts/StudioContracts.js';
+import { StudioProposalWorkflowService } from '../../studio/application/StudioProposalWorkflowService.js';
+import type { StudioProposalRepository } from '../../studio/application/StudioProposalRepository.js';
+import { StudioSpaceService } from '../../studio/application/StudioSpaceService.js';
+import type { StudioSpaceRepository } from '../../studio/application/StudioSpaceRepository.js';
+import { StudioSurfaceRegistry } from '../../studio/application/StudioSurfaceRegistry.js';
+import { SqliteStudioProposalRepository } from '../../../infrastructure/studio/SqliteStudioProposalRepository.js';
+import { SqliteStudioSpaceRepository } from '../../../infrastructure/studio/SqliteStudioSpaceRepository.js';
+import type { CanvasAttemptSnapshot, CanvasSessionSnapshot } from '../../../contracts/runtime/ExecutionEngineContract.js';
+import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
 import { getDefaultCanvasShareLinkService, type CanvasShareLinkService } from '../design/CanvasShareLinkService.js';
-import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
-import { ArtifactTreeSchema } from '../../domain/surface/application/contracts/artifact/ArtifactTreeContract.js';
-import { renderArtifactTree } from '../../domain/surface/application/renderers/index.js';
+import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
+import { ArtifactTreeSchema } from '../application/contracts/artifact/ArtifactTreeContract.js';
+import { renderArtifactTree } from '../application/renderers/index.js';
 import { createCanvasStudioSurfaceModule, createStudioTarget } from './CanvasStudioSurfaceModule.js';
 import { CanvasStudioShareService } from './CanvasStudioShareService.js';
 

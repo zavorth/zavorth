@@ -3,7 +3,7 @@ import path from 'node:path';
 import {
   BaileysWhatsAppChannelAdapter,
 } from '../../../../../../src/domain/channels/infrastructure/plugins/whatsapp/BaileysWhatsAppChannelAdapter.js';
-import { GatewayEventBus } from '../../../../../../src/gateways/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../../../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ChannelPolicyManager } from '../../../../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
 import { SecurityAuditLogger } from '../../../../../../src/domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../../../src/storage/LogRepository.js';

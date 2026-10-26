@@ -2,7 +2,7 @@ import {
   buildCliHelpSnapshot,
   formatCliHelp,
   resolveCliHelpTopic,
-} from '../../../src/cli/ZavorthCliSurfaceHelpers';
+} from '../../../src/presentation/cli/ZavorthCliSurfaceHelpers';
 
 describe('Zavorth premium CLI help', () => {
   test('keeps root help on four intents', () => {

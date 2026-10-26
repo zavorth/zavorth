@@ -1,4 +1,4 @@
-import { execCommandSync } from '../shared/runtime/core/CommandSpawn.js';
+import { execCommandSync } from '../../../shared/runtime/core/CommandSpawn.js';
 import {
   RuntimeBootstrapService,
   type RuntimeBootstrapReport,

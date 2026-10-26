@@ -1,7 +1,7 @@
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 import { asErrorLike } from '../../../../../utils/errorLike';
 
 export type AgentRunEvidenceStepId =

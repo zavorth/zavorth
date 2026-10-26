@@ -9,14 +9,14 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { SkillLocalRegistry } from '../skills/marketplace/SkillLocalRegistry.js';
-import { searchGitHubReposBroad } from '../skills/marketplace/SkillGitHubSearch.js';
-import type { GitHubRepoInfo } from '../skills/marketplace/SkillPackageTypes.js';
-import { detectSource } from '../skills/marketplace/SkillSourceDetector.js';
+import { SkillLocalRegistry } from '../domain/ecosystem/skills/marketplace/SkillLocalRegistry.js';
+import { searchGitHubReposBroad } from '../domain/ecosystem/skills/marketplace/SkillGitHubSearch.js';
+import type { GitHubRepoInfo } from '../domain/ecosystem/skills/marketplace/SkillPackageTypes.js';
+import { detectSource } from '../domain/ecosystem/skills/marketplace/SkillSourceDetector.js';
 import { WorkerMeshService } from './WorkerMeshService.js';
 import { SkillTrustScoreService } from './SkillTrustScoreService.js';
 import { SkillSearchIndexService } from './SkillSearchIndexService.js';
-import { LlmSkillRankService, type LlmSkillRankChat } from './LlmSkillRankService.js';
+import { LlmSkillRankService, type LlmSkillRankChat } from '../domain/providers/application/services/LlmSkillRankService.js';
 
 export type SkillDiscoveryHit = {
   kind: 'skill';

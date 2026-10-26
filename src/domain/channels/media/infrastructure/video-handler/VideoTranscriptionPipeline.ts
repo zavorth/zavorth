@@ -1,15 +1,15 @@
-import { logger } from '../../../logger.js';
-import { config, getModelForProvider } from '../../../config/index.js';
-import { GEMINI_PROVIDER_ID } from '../../../providers/ids.js';
+import { logger } from '../../../../../ai-gateway/shared/utils/logger.js';
+import { config, getModelForProvider } from '../../../../../adapters/codex/index.js';
+import { GEMINI_PROVIDER_ID } from '../../../../providers/infrastructure/adapters/ids.js';
 import { AudioChunker, type PreparedAudioChunk } from '../AudioChunker.js';
 import type {
   IVideoAnalysisProvider,
   VideoAnalysisResult,
   GeminiVideoAnalysis,
-} from '../../../domain/providers/domain/VideoAnalysisPort.js';
+} from '../../../../providers/domain/VideoAnalysisPort.js';
 import { VideoHandlerUrlSupport } from './VideoHandlerUrlSupport.js';
 import { VideoHandlerFormatSupport } from './VideoHandlerFormatSupport.js';
-import { asErrorLike } from '../../../utils/errorLike.js';
+import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 export { type VideoAnalysisResult, type GeminiVideoAnalysis };
 

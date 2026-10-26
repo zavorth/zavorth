@@ -4,13 +4,13 @@ import path from 'node:path';
 import {
   VoicePreferenceService,
   resetVoicePreferenceServiceForTests,
-} from '../../src/services/voice/VoicePreferenceService.js';
-import { VoiceProbeService } from '../../src/services/voice/VoiceProbeService.js';
-import { VoiceVadDecisionService } from '../../src/services/voice/VoiceVadDecisionService.js';
+} from '../../src/domain/channels/voice/VoicePreferenceService.js';
+import { VoiceProbeService } from '../../src/domain/channels/voice/VoiceProbeService.js';
+import { VoiceVadDecisionService } from '../../src/domain/channels/voice/VoiceVadDecisionService.js';
 import {
   getVoiceMetricsSnapshot,
   resetVoiceMetricsForTests,
-} from '../../src/services/voice/VoiceMetricsService.js';
+} from '../../src/domain/channels/voice/VoiceMetricsService.js';
 
 describe('VoiceProbeService (Desktop Settings → Test)', () => {
   let tmpDir: string;

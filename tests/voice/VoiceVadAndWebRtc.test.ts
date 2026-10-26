@@ -1,22 +1,22 @@
 import {
   estimateChunkEnergy,
   VoiceUtteranceAssembler,
-} from '../../src/services/voice/VoiceVad.js';
-import { buildWebRtcAnswerFromOffer, isLikelySdp } from '../../src/services/voice/VoiceWebRtcSdp.js';
+} from '../../src/domain/channels/voice/VoiceVad.js';
+import { buildWebRtcAnswerFromOffer, isLikelySdp } from '../../src/domain/channels/voice/VoiceWebRtcSdp.js';
 import {
   getVoiceWebRtcSignalingService,
   resetVoiceWebRtcSignalingForTests,
-} from '../../src/services/voice/VoiceWebRtcSignaling.js';
+} from '../../src/domain/channels/voice/VoiceWebRtcSignaling.js';
 import {
   VoiceRealtimeDuplexSessionService,
   resetVoiceRealtimeDuplexForTests,
-} from '../../src/services/voice/VoiceRealtimeDuplexSession.js';
+} from '../../src/domain/channels/voice/VoiceRealtimeDuplexSession.js';
 import {
   VoicePreferenceService,
   resetVoicePreferenceServiceForTests,
-} from '../../src/services/voice/VoicePreferenceService.js';
-import { VoiceDictationIngress } from '../../src/services/voice/VoiceDictationIngress.js';
-import { resetVoiceMetricsForTests } from '../../src/services/voice/VoiceMetricsService.js';
+} from '../../src/domain/channels/voice/VoicePreferenceService.js';
+import { VoiceDictationIngress } from '../../src/domain/channels/voice/VoiceDictationIngress.js';
+import { resetVoiceMetricsForTests } from '../../src/domain/channels/voice/VoiceMetricsService.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

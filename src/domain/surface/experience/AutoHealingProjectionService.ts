@@ -1,5 +1,5 @@
 import { EXPERIENCE_AUTO_HEALING_CONTRACT_VERSION, type ExperienceAutoHealing } from './ExperienceContracts.js';
-import type { UniversalAgentRun } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 export type AutoHealingProjectionInput = {
   activeRun?: UniversalAgentRun | null;

@@ -1,4 +1,4 @@
-import { CommandToToolAdapter } from '../../../src/domain/commands/CommandToToolAdapter.js';
+import { CommandToToolAdapter } from '../../../src/domain/execution/infrastructure/commands/CommandToToolAdapter.js';
 import type { UniversalCommandDescriptor } from '../../../src/contracts/commands/UniversalCommandContract.js';
 
 describe('CommandToToolAdapter', () => {

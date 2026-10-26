@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { runPlugins } from '../../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
-import { PackageCatalogSearchService } from '../../../src/services/package-manifests/PackageCatalogSearchService.js';
+import { runPlugins } from '../../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
+import { PackageCatalogSearchService } from '../../../src/domain/ecosystem/package-manifests/PackageCatalogSearchService.js';
 
 describe('ZavorthCliPluginsNamespace forge + mcp', () => {
   const tempRoots: string[] = [];

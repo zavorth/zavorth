@@ -5,10 +5,10 @@
  */
 
 import crypto from "crypto";
-import { assertPublicHttpTargetAllowed } from "./domain/security/egressGuard.ts";
+import { assertPublicHttpTargetAllowed } from "./security/egressGuard.js";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../utils/errorLike.js';
-import { computeRetryDelayMs } from '../../providers/protocols/RetryPolicyEngine.js';
+import { computeRetryDelayMs } from '../../domain/providers/infrastructure/protocols/RetryPolicyEngine.js';
 
 export type WebhookEvent =
   | "request.completed"

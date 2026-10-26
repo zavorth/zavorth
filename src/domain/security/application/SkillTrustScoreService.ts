@@ -8,8 +8,8 @@
  *
  * Owner may add trusted domains/publishers at runtime (generic patterns).
  */
-import { loadSkillsYaml } from '../config/skillsGate.js';
-import { yamlFirst } from '../config/yamlPrecedence.js';
+import { loadSkillsYaml } from '../../../config/skillsGate.js';
+import { yamlFirst } from '../../../config/yamlPrecedence.js';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +17,7 @@ import type {
   ZavorthSkillSourceKind,
   ZavorthSkillTrustScore,
   ZavorthTrustScoreBand,
-} from '../contracts/skill/ZavorthSkillWorkerMeshContract.js';
+} from '../../../contracts/skill/ZavorthSkillWorkerMeshContract.js';
 
 export type SkillTrustProfileId = 'safe' | 'daily' | 'power';
 

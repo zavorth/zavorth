@@ -1,17 +1,17 @@
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import type {
   NodeInvocationCompletion,
   NodeMeshHeartbeatResult,
   NodeMeshHostHints,
   NodeMeshPairingClaim,
   NodeMeshStatus,
-} from '../contracts/core/NodeMeshContract.js';
+} from '../../contracts/core/NodeMeshContract.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 
 import { NodePairingService } from './NodePairingService.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
 import { globalLiveNodeRegistry, LiveNodeRegistryService } from './LiveNodeRegistryService.js';
-import { NodeCapabilityReapprovalService } from '../domain/governance/infrastructure/approvals/NodeCapabilityReapprovalService.js';
+import { NodeCapabilityReapprovalService } from '../../domain/governance/infrastructure/approvals/NodeCapabilityReapprovalService.js';
 
 type NodeHeartbeatRuntime = {
   now?: () => Date;

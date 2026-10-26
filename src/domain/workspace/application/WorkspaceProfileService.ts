@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
-import { logger } from '../logger.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { config } from '../../../config/index.js';
+import { WorkspaceResolver } from '../../security/WorkspaceResolver.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)

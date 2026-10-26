@@ -3,7 +3,7 @@
  * Uses a minimal ContextEngine instance.
  */
 
-import { ContextEngine } from '../../../src/context-engine/ContextEngine.js';
+import { ContextEngine } from '../../../src/domain/memory/application/context-engine/ContextEngine.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

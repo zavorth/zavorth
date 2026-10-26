@@ -4,17 +4,17 @@ import type { ZavorthNodeMeshService } from '../../../services/ZavorthNodeMeshSe
 import type { ZavorthPlatformRegistryService } from '../../../services/ZavorthPlatformRegistryService.js';
 import type { ZavorthRemoteTransportService } from '../../../services/ZavorthRemoteTransportService.js';
 import type { ZavorthSessionPlaneService } from '../../../services/ZavorthSessionPlaneService.js';
-import type { OperationsHealthService } from '../../../observability/OperationsHealthService.js';
+import type { OperationsHealthService } from '../../../domain/observability/application/OperationsHealthService.js';
 import type { ZavorthLearningPlaneService } from '../../../services/ZavorthLearningPlaneService.js';
 import type { ZavorthLayeredMemoryService } from '../../../services/ZavorthLayeredMemoryService.js';
-import type { ProviderControlPlaneService } from '../../../services/ProviderControlPlaneService.js';
+import type { ProviderControlPlaneService } from '../../../domain/providers/application/services/ProviderControlPlaneService.js';
 import type { ZavorthChannelMeshService } from '../../../domain/channels/application/services/ZavorthChannelMeshService.js';
 import type { PermissionService } from '../../../../src/domain/security/application/services/PermissionService.js';
 import type { SupervisedExecutionGatewayService } from '../../../services/SupervisedExecutionGatewayService.js';
 import type { WebAppConversationService } from '../../../services/WebAppConversationService.js';
 import type { WebRealtimeService } from '../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { ZavorthChannelActionService } from '../../../domain/channels/application/services/ZavorthChannelActionService.js';
-import type { ZavorthProviderReadinessMatrixService } from '../../../services/ZavorthProviderReadinessMatrixService.js';
+import type { ZavorthProviderReadinessMatrixService } from '../../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
 
 export type CanonicalPublicApiRuntime = {
   getRuntime: () => SharedSurfaceRuntime | null;

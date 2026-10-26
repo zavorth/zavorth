@@ -5,7 +5,7 @@ import type {
   CapabilityReceipt,
   CapabilityRepairPlan,
   OriginalIntentEnvelope,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
 
 export type CapabilityFallbackCandidate = {
   id: string;

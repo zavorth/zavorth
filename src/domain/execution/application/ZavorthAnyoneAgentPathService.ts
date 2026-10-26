@@ -4,12 +4,12 @@ import {
   resolveLearningRuntimePolicy,
   setLearningRuntimeMode,
   type LearningRuntimePolicySnapshot,
-} from './ZavorthLearningRuntimePolicy.js';
-import { ZavorthAutonomousLearningWriteService } from './ZavorthAutonomousLearningWriteService.js';
-import { ZavorthFirstRunHumanOnboardingService } from './ZavorthFirstRunHumanOnboardingService.js';
-import { ZavorthLearningRuntimeHubService } from './ZavorthLearningRuntimeHubService.js';
-import { ZavorthHumanSuperpowersService } from './ZavorthHumanSuperpowersService.js';
-import { ZavorthHumanReachService } from './ZavorthHumanReachService.js';
+} from '../../governance/application/ZavorthLearningRuntimePolicy.js';
+import { ZavorthAutonomousLearningWriteService } from '../../governance/application/ZavorthAutonomousLearningWriteService.js';
+import { ZavorthFirstRunHumanOnboardingService } from '../../workspace/application/ZavorthFirstRunHumanOnboardingService.js';
+import { ZavorthLearningRuntimeHubService } from '../../infrastructure/application/ZavorthLearningRuntimeHubService.js';
+import { ZavorthHumanSuperpowersService } from '../../../application/services/ZavorthHumanSuperpowersService.js';
+import { ZavorthHumanReachService } from '../../../application/services/ZavorthHumanReachService.js';
 
 export type AnyonePathAreaId = 'learning' | 'first-run' | 'superpowers' | 'reach';
 

@@ -1,7 +1,7 @@
 import {
   DesignTokenExtractorService,
   BRAND_PRESETS,
-} from '../../src/services/design/DesignTokenExtractorService.js';
+} from '../../src/domain/surface/design/DesignTokenExtractorService.js';
 
 describe('DesignTokenExtractorService (Wave 7 - P11 Brand Ingestion & Anti-Homogenization)', () => {
   let service: DesignTokenExtractorService;

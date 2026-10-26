@@ -1,4 +1,4 @@
-import type { NodeMeshCapabilityId } from '../contracts/core/NodeMeshContract.js';
+import type { NodeMeshCapabilityId } from '../../contracts/core/NodeMeshContract.js';
 import type {
   ZavorthPairedDeviceActionResult,
   ZavorthPairedDeviceAuditAction,
@@ -9,8 +9,8 @@ import type {
   ZavorthPairedDeviceStatus,
   ZavorthPairedDeviceTransport,
   ZavorthPairedDeviceTrustMetadata,
-} from '../contracts/native/ZavorthNativeCompanionDeviceContract.js';
-import { NODE_HOST_SUPPORTED_CAPABILITY_IDS } from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityCatalog.js';
+} from '../../contracts/native/ZavorthNativeCompanionDeviceContract.js';
+import { NODE_HOST_SUPPORTED_CAPABILITY_IDS } from '../../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityCatalog.js';
 
 export const ZAVORTH_PAIRED_DEVICE_FOUNDATION_CONTRACT_VERSION =
   '2026-07-02.paired-device-foundation' as const;
@@ -28,8 +28,8 @@ export type ZavorthPairedDeviceFoundationSnapshot = {
   pairing: {
     draftCommand: 'zavorth satellite pair --kind mobile';
     claimEndpoint: '/api/node-mesh/pairing/claim';
-    approvalEndpoint: '/api/operations/nodes/pairing/approve';
-    revocationEndpoint: '/api/operations/nodes/pairing/revoke';
+    approvalEndpoint: '/api/operations/domain/nodes/pairing/approve';
+    revocationEndpoint: '/api/operations/domain/nodes/pairing/revoke';
   };
   heartbeat: {
     endpoint: '/api/node-mesh/heartbeat';
@@ -159,8 +159,8 @@ export class ZavorthPairedDeviceFoundationService {
       pairing: {
         draftCommand: 'zavorth satellite pair --kind mobile',
         claimEndpoint: '/api/node-mesh/pairing/claim',
-        approvalEndpoint: '/api/operations/nodes/pairing/approve',
-        revocationEndpoint: '/api/operations/nodes/pairing/revoke',
+        approvalEndpoint: '/api/operations/domain/nodes/pairing/approve',
+        revocationEndpoint: '/api/operations/domain/nodes/pairing/revoke',
       },
       heartbeat: {
         endpoint: '/api/node-mesh/heartbeat',

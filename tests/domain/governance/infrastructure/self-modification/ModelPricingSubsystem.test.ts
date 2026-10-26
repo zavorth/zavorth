@@ -4,7 +4,7 @@ import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { ModelPricingSubsystem } from '../../../../../src/domain/governance/infrastructure/self-modification/subsystems/ModelPricingSubsystem.js';
 import { DynamicModelCatalogService } from '../../../../../src/domain/providers/catalog/DynamicModelCatalogService.js';
-import { DynamicCostEstimator } from '../../../../../src/services/pricing/DynamicCostEstimator.js';
+import { DynamicCostEstimator } from '../../../../../src/domain/governance/pricing/DynamicCostEstimator.js';
 import { createDefaultSubsystemRegistry } from '../../../../../src/domain/governance/infrastructure/self-modification/createDefaultSubsystemRegistry.js';
 import { SystemConfigTool } from '../../../../../src/domain/ecosystem/tools/SystemConfigTool.js';
 

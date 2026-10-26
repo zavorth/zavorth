@@ -1,6 +1,6 @@
 import { ZavorthCapabilityHubApiService } from '../../src/services/ZavorthCapabilityHubApiService';
 import { ZavorthCapabilityHubService } from '../../src/services/ZavorthCapabilityHubService';
-import { CAPABILITY_HUB_CONTRACT_VERSION } from '../../src/contracts/CapabilityHubContract';
+import { CAPABILITY_HUB_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityHubContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

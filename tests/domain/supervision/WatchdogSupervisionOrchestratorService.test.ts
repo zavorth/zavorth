@@ -1,4 +1,4 @@
-import { WatchdogSupervisionOrchestratorService } from '../../../src/services/supervision/WatchdogSupervisionOrchestratorService.js';
+import { WatchdogSupervisionOrchestratorService } from '../../../src/domain/execution/supervision/WatchdogSupervisionOrchestratorService.js';
 
 describe('WatchdogSupervisionOrchestratorService', () => {
   let watchdog: WatchdogSupervisionOrchestratorService;

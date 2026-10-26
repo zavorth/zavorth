@@ -1,13 +1,13 @@
-import { getRuntimeEngineApiState } from './RuntimeEngineApiStateService.js';
+import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
 
 import type {
   CanvasSessionSnapshot,
   ExecutionEngineId,
-} from '../contracts/runtime/ExecutionEngineContract.js';
+} from '../../../contracts/runtime/ExecutionEngineContract.js';
 
-import type { ZavorthSpeculativeAutonomyResult } from '../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import type { ZavorthSpeculativeAutonomyResult } from '../../execution/autonomy/ZavorthSpeculativeAutonomyService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type CanvasSpeculativeAutonomySyncService = {
   createFromSpeculativeAutonomyResult(

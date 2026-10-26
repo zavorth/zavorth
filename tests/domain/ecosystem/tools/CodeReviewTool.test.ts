@@ -1,4 +1,4 @@
-import { CodeReviewTool } from '../../../../src/tools/CodeReviewTool';
+import { CodeReviewTool } from '../../../../src/domain/ecosystem/tools/CodeReviewTool';
 
 describe('CodeReviewTool', () => {
   let tool: CodeReviewTool;

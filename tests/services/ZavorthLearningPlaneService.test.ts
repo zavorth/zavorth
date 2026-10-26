@@ -1,5 +1,5 @@
 import { ZavorthLearningPlaneService } from '../../src/services/ZavorthLearningPlaneService.js';
-import type { UniversalAgentRun } from '../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

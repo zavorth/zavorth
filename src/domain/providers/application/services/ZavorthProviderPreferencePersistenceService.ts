@@ -10,7 +10,7 @@ import {
   type ZavorthProviderPreferenceValue,
 } from '../../../../contracts/provider/ZavorthProviderPreferencePersistenceContract.js';
 import type { ZavorthProviderSelectionUxSnapshot } from '../../../../contracts/provider/ZavorthProviderSelectionUxContract.js';
-import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+import { readProviderRuntimeConfig } from '../../domain/ports/ProviderRuntimeConfigPort.js';
 import { logger } from '../../../../logger.js';
 import {
 ZavorthProviderSelectionUxService,

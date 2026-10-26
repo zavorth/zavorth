@@ -1,4 +1,4 @@
-import { AsyncSandboxRunnerAdapter } from '../../src/infrastructure/autonomy/AsyncSandboxRunnerAdapter.js';
+import { AsyncSandboxRunnerAdapter } from '../../src/shared/infrastructure/autonomy/AsyncSandboxRunnerAdapter.js';
 
 const NODE_POLICY = {
   allowedPrefixes: [process.execPath] as readonly string[],

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthDelegateTool } from '../../../../src/tools/ZavorthDelegateTool';
+import { ZavorthDelegateTool } from '../../../../src/domain/ecosystem/tools/ZavorthDelegateTool';
 import { TaskRouteService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteService';
 import { TaskRouteStoreService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteStoreService';
 

@@ -2,9 +2,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { ZavorthLlmRuntimeService } from '../../src/services/ZavorthLlmRuntimeService.js';
-import { UserModelFactStore } from '../../src/services/user-model/UserModelFactStore.js';
-import { UserModelTrajectoryReflectionService } from '../../src/services/user-model/UserModelTrajectoryReflectionService.js';
+import { ZavorthLlmRuntimeService } from '../../src/domain/providers/application/services/ZavorthLlmRuntimeService.js';
+import { UserModelFactStore } from '../../src/domain/memory/user-model/UserModelFactStore.js';
+import { UserModelTrajectoryReflectionService } from '../../src/domain/memory/user-model/UserModelTrajectoryReflectionService.js';
 import { UserModelDialecticService } from '../../src/services/UserModelDialecticService.js';
 
 function makeTmpDir(): string {

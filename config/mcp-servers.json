@@ -1,19 +1,20 @@
 [
   {
     "id": "filesystem",
-    "enabled": false,
-    "command": "${npxCommand}",
+    "enabled": true,
+    "transport": "stdio",
+    "command": "npx.cmd",
     "args": [
       "-y",
       "@modelcontextprotocol/server-filesystem",
-      "${workspaceRoot}"
+      "C:\\DEV WORKSPACE\\Projetos\\Zavorth"
     ],
-    "env": {
-      "ZAVORTH_MCP_WORKSPACE": "${workspaceRoot}"
-    },
+    "env": {},
     "allowedEnv": [
       "PATH"
     ],
+    "headers": {},
+    "headerRefs": {},
     "capability": "filesystem"
   },
   {

@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/core/PluginManifestContract.js';
-import type { ZavorthPluginManifest, ZavorthPluginModuleKind } from '../contracts/core/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../../contracts/core/PluginManifestContract.js';
+import type { ZavorthPluginManifest, ZavorthPluginModuleKind } from '../../../contracts/core/PluginManifestContract.js';
 import { PluginTestHarnessService } from './PluginTestHarnessService.js';
 import { PluginStateBridgeService } from './PluginStateBridgeService.js';
 

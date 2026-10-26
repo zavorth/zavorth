@@ -1,4 +1,4 @@
-import { buildSupervisorGraph } from '../../../src/orchestrator/graph/SupervisorGraph.js';
+import { buildSupervisorGraph } from '../../../src/domain/execution/orchestrator/graph/SupervisorGraph.js';
 
 describe('SupervisorGraph security propagation', () => {
   it('marks tool calls influenced by untrusted graph context before execution', async () => {

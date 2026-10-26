@@ -6,18 +6,18 @@ import type {
   IntegrationHubMcpSnapshot,
   IntegrationInstallDraft,
   IntegrationHubProviderSnapshot,
-} from '../contracts/core/IntegrationHubContract.js';
+} from '../../../contracts/core/IntegrationHubContract.js';
 import { IntegrationActionService } from './IntegrationActionService.js';
 
 import { IntegrationHealthService } from './IntegrationHealthService.js';
 import { IntegrationInstallerService } from './IntegrationInstallerService.js';
-import { ProviderControlPlaneService } from './ProviderControlPlaneService.js';
-import { ProviderDoctorService } from './ProviderDoctorService.js';
+import { ProviderControlPlaneService } from '../../providers/application/services/ProviderControlPlaneService.js';
+import { ProviderDoctorService } from '../../providers/application/services/ProviderDoctorService.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import { IntegrationRouterService } from './IntegrationRouterService.js';
 import { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
-import { VendorLicenseGuardService } from '../domain/governance/infrastructure/release/VendorLicenseGuardService.js';
-import { VendorReleaseIndexService } from '../domain/governance/infrastructure/release/VendorReleaseIndexService.js';
+import { VendorLicenseGuardService } from '../../governance/infrastructure/release/VendorLicenseGuardService.js';
+import { VendorReleaseIndexService } from '../../governance/infrastructure/release/VendorReleaseIndexService.js';
 
 type IntegrationHubRuntime = {
   now?: () => Date;

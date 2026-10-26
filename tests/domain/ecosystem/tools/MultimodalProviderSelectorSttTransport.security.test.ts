@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { buildGeminiGenerateContentCurlArgs } from '../../../../src/services/plugins/MultimodalProviderSelector.js';
+import { buildGeminiGenerateContentCurlArgs } from '../../../../src/domain/providers/infrastructure/adapters/MultimodalProviderSelector.js';
 
 /**
  * Transport security regression for the Gemini STT path: the transcription

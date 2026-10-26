@@ -1,5 +1,5 @@
-import { ApprovalLeasePolicy, type ApprovalLeaseQuery } from '../../src/approval-leases/ApprovalLeasePolicy.js';
-import type { ApprovalLease } from '../../src/approval-leases/ApprovalLeaseTypes.js';
+import { ApprovalLeasePolicy, type ApprovalLeaseQuery } from '../../src/domain/governance/approval-leases/ApprovalLeasePolicy.js';
+import type { ApprovalLease } from '../../src/domain/governance/approval-leases/ApprovalLeaseTypes.js';
 
 describe('ApprovalLeasePolicy Tests', () => {
   const baseLease: ApprovalLease = {

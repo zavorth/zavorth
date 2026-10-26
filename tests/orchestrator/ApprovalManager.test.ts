@@ -1,5 +1,5 @@
-import { ApprovalManager } from '../../src/orchestrator/ApprovalManager';
-import type { Task } from '../../src/contracts/TaskContract';
+import { ApprovalManager } from '../../src/domain/execution/orchestrator/ApprovalManager';
+import type { Task } from '../../src/contracts/core/TaskContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

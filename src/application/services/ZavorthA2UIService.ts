@@ -1,4 +1,4 @@
-import { asErrorLike } from '../utils/errorLike.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type A2UIPropValue = string | number | boolean | null | A2UIPropValueArray | A2UIPropObject;
 export interface A2UIPropValueArray extends Array<A2UIPropValue> {}

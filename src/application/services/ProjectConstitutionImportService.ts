@@ -1,7 +1,7 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 PROJECT_CONSTITUTION_IMPORT_CONTRACT_VERSION,
   type ProjectConstitutionImportApplyResult,
@@ -11,7 +11,7 @@ PROJECT_CONSTITUTION_IMPORT_CONTRACT_VERSION,
   type ProjectConstitutionImportSource,
   type ProjectConstitutionImportStatus,
   type ProjectConstitutionImportedSourceSummary,
-} from '../contracts/core/ProjectConstitutionImportContract.js';
+} from '../../contracts/core/ProjectConstitutionImportContract.js';
 
 const SOURCE_FILENAMES = ['AGENTS.md', 'CLAUDE.md'] as const;
 const MAX_SOURCE_BYTES = 128_000;

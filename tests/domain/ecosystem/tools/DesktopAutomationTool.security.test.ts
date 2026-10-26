@@ -1,6 +1,6 @@
 
 import { execFile } from 'child_process';
-import { DesktopAutomationTool } from '../../../../src/tools/DesktopAutomationTool';
+import { DesktopAutomationTool } from '../../../../src/domain/ecosystem/tools/DesktopAutomationTool';
 
 jest.mock('child_process', () => ({
   execFile: jest.fn(),

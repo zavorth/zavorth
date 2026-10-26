@@ -1,5 +1,5 @@
-import { LocalExecutor } from '../../src/execution/LocalExecutor';
-import type { ExecutionRequest } from '../../src/contracts/ExecutionContract';
+import { LocalExecutor } from '../../src/domain/execution/infrastructure/executors/LocalExecutor';
+import type { ExecutionRequest } from '../../src/contracts/runtime/ExecutionContract';
 import { isOperatorContinuityEnvelope } from '../../src/runtime/operator/OperatorContinuityEnvelope';
 
 type AnyAsPartial = {

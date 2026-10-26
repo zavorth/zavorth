@@ -1,5 +1,5 @@
 
-import { EchoHandsTool } from '../../../../src/tools/ToolRuntimeHandsTool';
+import { EchoHandsTool } from '../../../../src/domain/ecosystem/tools/ToolRuntimeHandsTool';
 
 describe('EchoHandsTool', () => {
   it('exposes the echo_hands declarative action contract', async () => {

@@ -2,7 +2,7 @@
  *  E2 — hermetic AgentSmartnessService scoreboard importability.
  */
 
-import { AgentSmartnessService } from '../../../src/services/agent-smartness/AgentSmartnessService.js';
+import { AgentSmartnessService } from '../../../src/domain/governance/agent-smartness/AgentSmartnessService.js';
 
 describe(' AgentSmartnessService hermetic scoreboard', () => {
   it('runs hermetic unit missions without claiming live intelligence', async () => {

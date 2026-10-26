@@ -1,8 +1,8 @@
-import type { SkillCatalogEntry } from '../../src/skills/SkillCatalogContract.js';
-import type { ZavorthExternalAgentGatewayRegistrySnapshot } from '../../src/contracts/ZavorthExternalAgentGatewayContract.js';
+import type { SkillCatalogEntry } from '../../src/domain/ecosystem/skills/SkillCatalogContract.js';
+import type { ZavorthExternalAgentGatewayRegistrySnapshot } from '../../src/contracts/external/ZavorthExternalAgentGatewayContract.js';
 import {
   ZAVORTH_CAPABILITY_MESH_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthCapabilityMeshContract.js';
+} from '../../src/contracts/capability/ZavorthCapabilityMeshContract.js';
 import { ZavorthCapabilityMeshService } from '../../src/services/ZavorthCapabilityMeshService.js';
 
 

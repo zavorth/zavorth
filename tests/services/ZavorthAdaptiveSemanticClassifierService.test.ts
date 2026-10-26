@@ -1,5 +1,5 @@
 import { ZavorthAdaptiveSemanticClassifierService } from '../../src/services/ZavorthAdaptiveSemanticClassifierService.js';
-import type { ZavorthAdaptiveSemanticLlmGate } from '../../src/contracts/ZavorthAdaptiveLearningSemanticContract.js';
+import type { ZavorthAdaptiveSemanticLlmGate } from '../../src/contracts/native/ZavorthAdaptiveLearningSemanticContract.js';
 
 describe('ZavorthAdaptiveSemanticClassifierService', () => {
   it('uses an LLM gate for unknown-language sensitivity and returns governed provider classification', async () => {

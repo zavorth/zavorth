@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { NonInteractiveSetupService } from '../../../../src/services/plugins/NonInteractiveSetupService';
+import { NonInteractiveSetupService } from '../../../../src/domain/workspace/NonInteractiveSetupService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'non-interactive-'));
 

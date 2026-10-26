@@ -2,13 +2,13 @@ import {
   buildExecutionLifecycleRecord,
   type ZavorthExecutionLifecycleStatus,
   type ExecutionLifecycleRecord,
-} from '../../contracts/runtime/ExecutionLifecycleContract.js';
+} from '../../../contracts/runtime/ExecutionLifecycleContract.js';
 import type {
   SystemOverlordActionRecord,
   SystemOverlordActionRequest,
   SystemOverlordApprovalDecision,
 } from '../../contracts/core/SystemOverlordContract.js';
-import { redactSensitiveData, redactSensitiveText } from '../../domain/security/SensitiveDataGuard.js';
+import { redactSensitiveData, redactSensitiveText } from '../../security/SensitiveDataGuard.js';
 
 type BuildRecordInput = {
   actionId: string;

@@ -6,7 +6,7 @@ import { AutonomyRoutineWorkerService } from '../../../../../src/domain/executio
 import type { GoalLoopAgentRunner } from '../../../../../src/domain/execution/application/services/GoalLoopWorkerService.js';
 import { TaskPlaneService } from '../../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthOperationalStateDbService } from '../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
-import type { UniversalAgentRequest, UniversalAgentRunResult } from '../../../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRequest, UniversalAgentRunResult } from '../../../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 describe('AutonomyRoutineWorkerService', () => {
   let root: string;

@@ -494,6 +494,7 @@ export class ShowWidgetTool extends BaseTool {
     // 2. Stream if streamingService & eventBus are configured
     const streamPayload: WidgetStreamPayload = {
       widgetId,
+      progressive: false,
       motion: {
         token: requestedMotion,
         durationMs: motionPolicy.durationMs,

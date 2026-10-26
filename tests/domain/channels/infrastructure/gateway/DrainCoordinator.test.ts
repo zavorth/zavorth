@@ -1,4 +1,4 @@
-import { DrainCoordinator } from '../../../../../src/gateways/DrainCoordinator.js';
+import { DrainCoordinator } from '../../../../../src/infrastructure/gateway/src/gateways/DrainCoordinator';
 
 describe('DrainCoordinator', () => {
   let coordinator: DrainCoordinator;

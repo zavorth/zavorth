@@ -26,8 +26,8 @@ import {
   type ProviderAuthoringReceipt,
 } from '../../../../contracts/providers/ProviderAuthoringContract.js';
 import type { ChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { type UniversalContractHarnessReport } from '../../../../providers/harness/UniversalProviderContractHarness.js';
-import { loadDiskProviderPlugins } from '../../../../providers/plugins/PluginLoader.js';
+import { type UniversalContractHarnessReport } from '../harness/UniversalProviderContractHarness.js';
+import { loadDiskProviderPlugins } from '../plugins/PluginLoader.js';
 import { ProviderCredentialResolver } from '../../application/services/ProviderCredentialResolver.js';
 import type {
   ZavorthPackagePermission,
@@ -37,7 +37,7 @@ import { inspectAuthoredProviderSource } from './ProviderAuthoringSourcePolicy.j
 import { deriveProviderPluginProfile, type ProviderPluginProfile } from './ProviderAuthoringProfile.js';
 import { providerPluginSandboxSchema } from '../plugin/ProviderPluginManifestSchema.js';
 import { ProviderAuthoringPublicationLock } from './ProviderAuthoringPublicationLock.js';
-import { validatePluginEntrypointPath } from '../../../domain/security/PluginEntrypointSecurity.js';
+import { validatePluginEntrypointPath } from '../../../security/PluginEntrypointSecurity.js';
 import { logger } from '../../../../logger.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { killChildProcess, spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';

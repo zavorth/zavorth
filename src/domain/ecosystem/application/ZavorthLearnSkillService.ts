@@ -15,14 +15,14 @@ import {
   type ZavorthLearnSkillSnapshot,
   type ZavorthLearnSkillSourceKind,
   type ZavorthLearnSkillStatus,
-} from '../contracts/native/ZavorthLearnSkillContract.js';
-import { UNIVERSAL_CAPABILITY_FABRIC_CONTRACT_VERSION } from '../contracts/capability/UniversalCapabilityFabricContract.js';
+} from '../../../contracts/native/ZavorthLearnSkillContract.js';
+import { UNIVERSAL_CAPABILITY_FABRIC_CONTRACT_VERSION } from '../../../contracts/capability/UniversalCapabilityFabricContract.js';
 import {
   UniversalCapabilityFabricService,
   type UniversalCapabilityFabricInput,
 } from './UniversalCapabilitySubsystemService.js';
 import { SourceSearchFetchService } from './SourceSearchFetchService.js';
-import { redactSensitiveText } from '../domain/security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../security/SensitiveDataGuard.js';
 
 type Runtime = {
   projectRoot?: string;

@@ -9,21 +9,21 @@ import {
   ProviderNativeCapabilityMatrixService,
   type ProviderNativeCapabilityMatrixOptions,
 } from '../../domain/providers/infrastructure/llm/ProviderNativeCapabilityMatrixService.js';
-import type { TokenAuditRule } from '../../infrastructure/skills/TokenSkillAuditorAdapter.js';
+import type { TokenAuditRule } from '../../shared/infrastructure/skills/TokenSkillAuditorAdapter.js';
 import {
   RuleBasedExtractorAdapter,
   SemanticRuleRegistryAdapter,
-} from '../../infrastructure/memory/SemanticRuleRegistryAdapter.js';
-import { EmbeddingNodeMatcherAdapter } from '../../infrastructure/memory/EmbeddingNodeMatcherAdapter.js';
+} from '../../shared/infrastructure/memory/SemanticRuleRegistryAdapter.js';
+import { EmbeddingNodeMatcherAdapter } from '../../shared/infrastructure/memory/EmbeddingNodeMatcherAdapter.js';
 import { LocalEmbeddingService } from '../../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
-import { AsyncSandboxRunnerAdapter } from '../../infrastructure/autonomy/AsyncSandboxRunnerAdapter.js';
-import { ManifestCapabilityRegistryAdapter } from '../../infrastructure/capability/ManifestCapabilityRegistryAdapter.js';
+import { AsyncSandboxRunnerAdapter } from '../../shared/infrastructure/autonomy/AsyncSandboxRunnerAdapter.js';
+import { ManifestCapabilityRegistryAdapter } from '../../shared/infrastructure/capability/ManifestCapabilityRegistryAdapter.js';
 import { MessageActionRegistry } from '../../domain/surface/application/surface-response/MessageActionRegistry.js';
 import { TaskLifecycleAffordanceService } from '../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import {
   InMemorySkillRegistryAdapter,
   TokenSkillAuditorAdapter,
-} from '../../infrastructure/skills/TokenSkillAuditorAdapter.js';
+} from '../../shared/infrastructure/skills/TokenSkillAuditorAdapter.js';
 import { loadPolicies, type ZavorthPolicies } from './policies.js';
 
 export type CompositionInput = {

@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import type { DesktopResourceSnapshot } from '../contracts/external/DesktopResourceContract.js';
-import { compactDesktopResourceHistoryEntries } from '../shared/runtime/core/MinimalDesktopResourceHistoryCompactor.js';
+import { config } from '../../../config/index.js';
+import type { DesktopResourceSnapshot } from '../../../contracts/external/DesktopResourceContract.js';
+import { compactDesktopResourceHistoryEntries } from '../../../shared/runtime/core/MinimalDesktopResourceHistoryCompactor.js';
 import { DesktopResourceClassifierService } from './DesktopResourceClassifierService.js';
 import { DesktopResourceCollectorService } from './DesktopResourceCollectorService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type DesktopResourcePlaneRuntime = {
   latestFilePath?: string;

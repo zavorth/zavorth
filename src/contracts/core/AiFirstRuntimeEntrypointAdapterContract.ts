@@ -7,7 +7,7 @@ import type {
   ZavorthResponseDecisionMode,
   ZavorthResponseDecisionPath,
   ZavorthResponseDecisionTarget,
-} from '../ZavorthResponseDecisionContract.js';
+} from '../runtime/ZavorthResponseDecisionContract.js';
 
 export const AI_FIRST_RUNTIME_ENTRYPOINT_ADAPTER_CONTRACT_VERSION = '2026-05-06.gate-7' as const;
 

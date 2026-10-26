@@ -2,13 +2,13 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { Database } from '../storage/Database.js';
-import { WorkspaceSessionGrantCache } from './WorkspaceSessionGrantCache.js';
-import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
-import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
-import { WorkspaceTaskMandateService } from './WorkspaceTaskMandateService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
+import { WorkspaceSessionGrantCache } from '../../sessions/application/WorkspaceSessionGrantCache.js';
+import { WorkspaceResolver } from '../WorkspaceResolver.js';
+import { SecurityAuditLogger } from './services/SecurityAuditLogger.js';
+import { WorkspaceTaskMandateService } from '../../execution/application/WorkspaceTaskMandateService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export interface TrustedWorkspaceEntry {
   workspaceId: string;

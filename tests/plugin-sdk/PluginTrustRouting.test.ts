@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import type { ZavorthPluginManifest } from '../../src/contracts/PluginManifestContract.js';
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/PluginManifestContract.js';
+import type { ZavorthPluginManifest } from '../../src/contracts/core/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/core/PluginManifestContract.js';
 import type {
   ZavorthDiscoveredPlugin,
   ZavorthPluginCapabilityHandler,
@@ -12,7 +12,7 @@ import {
   PluginSandboxBrokerService,
   type BrokerActivateOptions,
   type BrokerActivationResult,
-} from '../../src/plugin-sdk/sandboxBroker.js';
+} from '../../src/domain/ecosystem/plugin-sdk/sandboxBroker.js';
 import { PluginLoadService } from '../../src/services/PluginLoadService.js';
 
 jest.setTimeout(30000);

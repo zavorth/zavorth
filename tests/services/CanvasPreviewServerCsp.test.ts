@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
 import { CanvasEgressGuardService } from '../../src/services/CanvasEgressGuardService.js';
-import type { CanvasSessionSnapshot } from '../../src/contracts/ExecutionEngineContract.js';
+import type { CanvasSessionSnapshot } from '../../src/contracts/runtime/ExecutionEngineContract.js';
 
 describe('CanvasPreviewServer Universal CSP Policy', () => {
   let previewServer: CanvasPreviewServer;

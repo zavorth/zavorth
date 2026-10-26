@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { redactSecretText, detectSecretKinds } from '../domain/security/SecretRedactionService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { redactSecretText, detectSecretKinds } from '../../security/SecretRedactionService.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 const SENSITIVE_PATH_PATTERNS = [
   /\.env(?:\.|$|\/|\\)?/i,

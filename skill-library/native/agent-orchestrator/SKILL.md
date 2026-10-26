@@ -1,5 +1,5 @@
 ---
-name: Agent Orchestrator
+name: agent-orchestrator
 description: Choose, combine, and sequence Zavorth skills or future subagents without inventing ungoverned workers.
 license: Zavorth-Internal
 ---

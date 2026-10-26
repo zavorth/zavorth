@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 
-import { ZavorthActionGateway } from '../../src/runtime/actions/ZavorthActionGateway.js';
+import { ZavorthActionGateway } from '../../src/domain/execution/infrastructure/actions/ZavorthActionGateway.js';
 import { ZavorthCapabilityActionExposureService } from '../../src/services/ZavorthCapabilityActionExposureService.js';
 import { ZavorthCapabilityAdapterDraftService } from '../../src/services/ZavorthCapabilityAdapterDraftService.js';
 import { ZavorthCapabilityAdapterVerificationService } from '../../src/services/ZavorthCapabilityAdapterVerificationService.js';

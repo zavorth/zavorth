@@ -8,7 +8,7 @@
  */
 
 import fs from 'node:fs';
-import { detectSecretKinds, redactSecretText } from '../../../domain/security/SecretRedactionService.js';
+import { detectSecretKinds, redactSecretText } from '../../../security/SecretRedactionService.js';
 import path from 'node:path';
 
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';

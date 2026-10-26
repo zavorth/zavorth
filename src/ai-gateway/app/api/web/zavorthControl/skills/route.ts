@@ -3,10 +3,10 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isUnsafeCrossSiteMutation, readJsonBody } from "../../runtime-engine-state";
 
 // Robust relative imports to reference the skills module outside the Next.js folder
-import { SkillCurationService } from "../../../../../../skills/SkillCurationService.js";
-import { readProviderRuntimeConfig } from "../../../../../../contracts/runtime/ProviderRuntimeConfigPort.js";
-import { SkillCuratorPlaneService } from "../../../../../../skills/SkillCuratorPlaneService.js";
-import { SkillCatalogService } from "../../../../../../skills/SkillCatalogService.js";
+import { SkillCurationService } from "../../../../../../domain/ecosystem/application/services/SkillCurationService.js";
+import { readProviderRuntimeConfig } from "../../../../../../domain/providers/domain/ports/ProviderRuntimeConfigPort.js";
+import { SkillCuratorPlaneService } from "../../../../../../domain/ecosystem/skills/SkillCuratorPlaneService.js";
+import { SkillCatalogService } from "../../../../../../domain/ecosystem/skills/SkillCatalogService.js";
 import { Database } from "../../../../../../storage/Database.js";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';

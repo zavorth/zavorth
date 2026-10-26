@@ -1,13 +1,13 @@
 import { WorkspaceHookService } from './WorkspaceHookService.js';
 import type { WorkspaceProfile } from './WorkspaceProfileService.js';
-import { ZavorthAutomationHookService } from './ZavorthAutomationHookService.js';
-import { SystemLifecycleBus } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
+import { ZavorthAutomationHookService } from '../../../application/services/ZavorthAutomationHookService.js';
+import { SystemLifecycleBus } from '../../governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 import {
   type ZavorthPluginRuntimeHookEvent,
-} from '../contracts/core/PluginRuntimeContract.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+} from '../../../contracts/core/PluginRuntimeContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export class HookVetoError extends Error {
   public readonly code = 'HOOK_VETO';

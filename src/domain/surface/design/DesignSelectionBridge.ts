@@ -4,8 +4,8 @@ import type {
   DesignAnchorKind,
   DesignSelection,
   TextQuoteAnchor,
-} from '../../contracts/design/DesignSelectionContract.js';
-import { deriveOperatorColor } from '../../application/actors/SessionPresenceService.js';
+} from '../../../contracts/design/DesignSelectionContract.js';
+import { deriveOperatorColor } from '../../../application/actors/SessionPresenceService.js';
 
 export interface OperatorCursorPosition {
   readonly x: number;

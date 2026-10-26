@@ -2,8 +2,8 @@ import http from 'node:http';
 import { Duplex, PassThrough } from 'node:stream';
 import Database from 'better-sqlite3';
 import * as Y from 'yjs';
-import { HocuspocusCollabServer } from '../../../src/services/collab/HocuspocusCollabServer.js';
-import { YjsSqlitePersistenceAdapter } from '../../../src/services/collab/YjsSqlitePersistenceAdapter.js';
+import { HocuspocusCollabServer } from '../../../src/domain/channels/collab/HocuspocusCollabServer.js';
+import { YjsSqlitePersistenceAdapter } from '../../../src/domain/channels/collab/YjsSqlitePersistenceAdapter.js';
 
 describe('HocuspocusCollabServer: Route Isolation, Coexistence & Eviction (PLANO-N Frente 2 / Passo 2)', () => {
   let db: Database.Database;

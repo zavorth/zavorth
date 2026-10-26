@@ -1,4 +1,4 @@
-import { TENANT_TEAM_OPS_PACKAGE_SCRIPTS } from '../../src/contracts/TenantTeamOpsContract';
+import { TENANT_TEAM_OPS_PACKAGE_SCRIPTS } from '../../src/contracts/core/TenantTeamOpsContract';
 import { buildRuntimeShellHtml } from '../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml';
 import type { ZavorthGovernanceControlPlaneSnapshot } from '../../src/services/ZavorthGovernanceControlPlaneService';
 import { TenantTeamOpsService } from '../../src/services/TenantTeamOpsService';

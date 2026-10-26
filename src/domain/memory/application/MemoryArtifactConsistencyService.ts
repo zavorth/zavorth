@@ -1,5 +1,5 @@
-import { ZAVORTH_MEMORY_ARTIFACT_CONSISTENCY_CONTRACT_VERSION } from '../contracts/memory/MemoryArtifactConsistencyContract.js';
-import { logger } from '../logger.js';
+import { ZAVORTH_MEMORY_ARTIFACT_CONSISTENCY_CONTRACT_VERSION } from '../../../contracts/memory/MemoryArtifactConsistencyContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import fs from 'fs';
 import path from 'path';
 import type {
@@ -11,14 +11,14 @@ import type {
   MemoryArtifactConsistencySurface,
   MemoryArtifactPrimitive,
   MemoryArtifactSourceModuleMapping,
-} from '../contracts/memory/MemoryArtifactConsistencyContract.js';
+} from '../../../contracts/memory/MemoryArtifactConsistencyContract.js';
 
-import type { ZavorthPluginManifest, ZavorthPluginPermission } from '../contracts/core/PluginManifestContract.js';
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/core/PluginManifestContract.js';
-import { ArtifactMemoryService } from '../runtime/agent/ArtifactMemoryService.js';
-import { MemoryWithReceiptsService } from '../runtime/agent/MemoryWithReceiptsService.js';
-import { RunArtifactReceiptReplayService } from '../runtime/agent/RunArtifactReceiptReplayService.js';
-import type { UniversalAgentRun } from '../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { ZavorthPluginManifest, ZavorthPluginPermission } from '../../../contracts/core/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../../contracts/core/PluginManifestContract.js';
+import { ArtifactMemoryService } from '../../execution/infrastructure/agent/ArtifactMemoryService.js';
+import { MemoryWithReceiptsService } from '../../execution/infrastructure/agent/MemoryWithReceiptsService.js';
+import { RunArtifactReceiptReplayService } from '../../execution/infrastructure/agent/RunArtifactReceiptReplayService.js';
+import type { UniversalAgentRun } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type MemoryArtifactConsistencyRuntime = {
   now?: () => Date;

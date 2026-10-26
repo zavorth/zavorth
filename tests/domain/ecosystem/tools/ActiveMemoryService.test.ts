@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ActiveMemoryService } from '../../../../src/services/plugins/ActiveMemoryService';
+import { ActiveMemoryService } from '../../../../src/domain/memory/infrastructure/stores/ActiveMemoryService';
 
 describe('ActiveMemoryService', () => {
   let service: ActiveMemoryService;

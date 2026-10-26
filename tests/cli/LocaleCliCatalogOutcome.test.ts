@@ -3,12 +3,12 @@ import { describe, it, expect } from '@jest/globals';
 import {
   classifyCatalogGenerationOutcome,
   countCatalogLeafComparison,
-} from '../../src/cli/LocaleCli.js';
+} from '../../src/presentation/cli/LocaleCli.js';
 import { ZavorthLlmTranslationBridge } from '../../src/services/localization/ZavorthLlmTranslationBridge.js';
 import {
   ZavorthLlmRuntimeService,
   type ZavorthLlmSynthesisResult,
-} from '../../src/services/ZavorthLlmRuntimeService.js';
+} from '../../src/domain/providers/application/services/ZavorthLlmRuntimeService.js';
 
 /**
  * Deterministic runtime stand-in for the injectable runtime seam the bridge

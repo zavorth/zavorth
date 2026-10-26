@@ -6,9 +6,9 @@
  * Live worker side effects still go through WorkerMeshService.invoke (approval).
  */
 
-import { wrapUntrustedContent } from '../domain/security/UntrustedContent.js';
-import type { WorkerProfile } from '../contracts/skill/ZavorthSkillWorkerMeshContract.js';
-import type { WorkerMeshService } from './WorkerMeshService.js';
+import { wrapUntrustedContent } from '../../security/UntrustedContent.js';
+import type { WorkerProfile } from '../../../contracts/skill/ZavorthSkillWorkerMeshContract.js';
+import type { WorkerMeshService } from '../../../application/services/WorkerMeshService.js';
 
 export type DelegationRouteKind = 'local_tools' | 'worker_dry_run' | 'worker_live' | 'ask_user';
 

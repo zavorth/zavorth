@@ -15,7 +15,7 @@ import type {
   HybridMemoryRecallInput,
   HybridMemoryRecallResult,
   HybridMemoryRecallSource,
-} from '../domain/memory/HybridMemoryContract.js';
+} from '../memory/HybridMemoryContract.js';
 import type {
   AgentMemoryRecord,
   AgentMemoryWriteInput,
@@ -182,7 +182,7 @@ function loadGovernanceMetricsModule(): GovernanceMetricsModule {
     return cachedGovernanceMetricsModule;
   }
   cachedGovernanceMetricsModule = lazyRequire(
-    '../../observability/governanceMetrics.js',
+    '../../domain/observability/governanceMetrics.js',
     'governanceMetrics',
   ) as GovernanceMetricsModule;
   return cachedGovernanceMetricsModule;

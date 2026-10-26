@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SkillCuratorPlaneService } from '../../src/skills/SkillCuratorPlaneService.js';
+import { SkillCuratorPlaneService } from '../../src/domain/ecosystem/skills/SkillCuratorPlaneService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

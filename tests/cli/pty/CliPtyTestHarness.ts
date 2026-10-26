@@ -1,9 +1,9 @@
-import { stripCliAnsi } from '../../../src/cli/ZavorthCliVisualTheme.js';
-import type { CliWriter } from '../../../src/cli/ZavorthCliContract.js';
+import { stripCliAnsi } from '../../../src/presentation/cli/ZavorthCliVisualTheme.js';
+import type { CliWriter } from '../../../src/presentation/cli/ZavorthCliContract.js';
 import {
   CentralChannelRuntimeService,
   type CentralAgentOrchestratorPort,
-} from '../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
+} from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import {
   createSurfaceResponse,
   type SurfaceResponse,
@@ -11,7 +11,7 @@ import {
 import {
   setSharedCentralRuntime,
   dispatchTerminalTurn,
-} from '../../../src/cli/chat/ZavorthChatChannelCommand.js';
+} from '../../../src/presentation/cli/chat/ZavorthChatChannelCommand.js';
 
 export interface PtyTurnResult {
   readonly rawText: string;

@@ -1,8 +1,8 @@
 import {
   createAutomationSchedulerCommandDescriptor,
   type AutomationSchedulerCommandDeps,
-} from '../../../src/domain/commands/builtin/AutomationSchedulerCommandDescriptor.js';
-import { UniversalCommandRegistry } from '../../../src/domain/commands/UniversalCommandRegistry.js';
+} from '../../../src/domain/execution/infrastructure/commands/builtin/AutomationSchedulerCommandDescriptor.js';
+import { UniversalCommandRegistry } from '../../../src/domain/execution/infrastructure/commands/UniversalCommandRegistry.js';
 
 function buildDeps(): AutomationSchedulerCommandDeps {
   return {

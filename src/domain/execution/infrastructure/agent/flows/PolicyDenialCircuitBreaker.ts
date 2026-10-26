@@ -1,5 +1,5 @@
 import type { ToolCall } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { ToolEffectMapping } from '../../../../../tools/governance/index.js';
+import type { ToolEffectMapping } from '../../../../governance/evaluation/index.js';
 
 export type PolicyDenialCircuitBreakerRecord = {
   signature: string;

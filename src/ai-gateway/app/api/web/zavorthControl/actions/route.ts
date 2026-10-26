@@ -4,7 +4,7 @@ import {
   ensureExperienceAgentReady,
   getExperienceCoreService,
 } from '../../../experience/experienceRouteSupport';
-import { ProviderConnectionTestService } from '../../../../../../services/ProviderConnectionTestService.js';
+import { ProviderConnectionTestService } from '../../../../../../domain/providers/application/services/ProviderConnectionTestService.js';
 import { ZavorthChannelActionService } from '../../../../../../domain/channels/application/services/ZavorthChannelActionService.js';
 import { readJsonBody } from '../../../experience/experienceRouteSupport';
 

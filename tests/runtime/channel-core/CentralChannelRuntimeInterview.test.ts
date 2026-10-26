@@ -2,9 +2,9 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { CentralChannelRuntimeService } from '../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
-import type { CanonicalChannelMessage, ChannelSessionContext } from '../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
-import { ProviderFactory } from '../../../src/providers/ProviderFactory.js';
+import { CentralChannelRuntimeService } from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
+import type { CanonicalChannelMessage, ChannelSessionContext } from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
+import { ProviderFactory } from '../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 
 describe('CentralChannelRuntimeService Provider Interview (Omnichannel Acceptance Test)', () => {
   let tempDir: string;

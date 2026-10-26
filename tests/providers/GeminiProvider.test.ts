@@ -23,7 +23,7 @@ jest.mock('@google/generative-ai', () => ({
 }));
 
 
-import { GeminiProvider } from '../../src/providers/GeminiProvider';
+import { GeminiProvider } from '../../src/domain/providers/infrastructure/adapters/GeminiProvider';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

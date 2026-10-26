@@ -1,4 +1,4 @@
-import { ToolExposurePolicy } from '../../../src/runtime/agent/ToolExposurePolicy.js';
+import { ToolExposurePolicy } from '../../../src/domain/execution/infrastructure/agent/ToolExposurePolicy.js';
 
 describe('ToolExposurePolicy', () => {
   it('keeps Cognitive Firewall quarantined tools blocked in the universal exposure profile', () => {

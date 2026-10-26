@@ -20,8 +20,8 @@ import {
   InMemorySessionModeStore,
   type TierSink,
 } from '../../../../../../src/domain/modes/index.js';
-import type { ExecutionGateway } from '../../../../../../src/execution/ExecutionGateway.js';
-import type { AuditLogger } from '../../../../../../src/monitoring/AuditLogger.js';
+import type { ExecutionGateway } from '../../../../../../src/domain/execution/infrastructure/gateway/ExecutionGateway.js';
+import type { AuditLogger } from '../../../../../../src/domain/observability/monitoring/AuditLogger.js';
 
 /**
  * The mounted /mode path (§14.5): the Telegram handler delegates everything

@@ -3,7 +3,7 @@ import { TelegramCanonicalAdapter } from '../../../../../../src/domain/channels/
 import { TelegramChannelContractService } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramChannelContractService.js';
 import { processTextMessage } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/bot-gateway/support/BotGatewayMessageProcessing.js';
 import type { BotGatewaySupportRuntime } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/bot-gateway/BotGatewaySupportTypes.js';
-import type { CentralChannelRuntimeContract } from '../../../../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
+import type { CentralChannelRuntimeContract } from '../../../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 
 describe('Telegram Canonical Convergence', () => {
   const originalEnv = process.env.ZAVORTH_CHANNEL_RUNTIME;

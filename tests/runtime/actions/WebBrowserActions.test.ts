@@ -4,9 +4,9 @@ import * as path from 'path';
 
 import { ZavorthActionCatalog, ZavorthActionGateway } from '../../../src/runtime/actions';
 import { SearchQueryService } from '../../../src/services/SearchQueryService';
-import { safeFetch } from '../../../src/security/SafeFetchService';
-import { assertPublicHttpTargetAllowed } from '../../../src/security/EgressGuard';
-import { MinimalBrowserSidecarClient } from '../../../src/core/MinimalBrowserSidecarClient';
+import { safeFetch } from '../../../src/domain/security/SafeFetchService';
+import { assertPublicHttpTargetAllowed } from '../../../src/domain/security/EgressGuard';
+import { MinimalBrowserSidecarClient } from '../../../src/shared/runtime/core/MinimalBrowserSidecarClient';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -18,7 +18,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 jest.mock('../../../src/services/SearchQueryService');
 jest.mock('../../../src/domain/security/SafeFetchService');
 jest.mock('../../../src/domain/security/EgressGuard');
-jest.mock('../../../src/core/MinimalBrowserSidecarClient');
+jest.mock('../../../src/shared/runtime/core/MinimalBrowserSidecarClient');
 
 describe('Web & Browser Actions Harness', () => {
   const roots: string[] = [];

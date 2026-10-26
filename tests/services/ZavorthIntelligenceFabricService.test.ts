@@ -1,7 +1,7 @@
 ﻿import fs from 'node:fs';
 import path from 'node:path';
-import type { CapabilityHubItem } from '../../src/contracts/CapabilityHubContract';
-import { INTELLIGENCE_FABRIC_CONTRACT_VERSION } from '../../src/contracts/IntelligenceFabricContract';
+import type { CapabilityHubItem } from '../../src/contracts/capability/CapabilityHubContract';
+import { INTELLIGENCE_FABRIC_CONTRACT_VERSION } from '../../src/contracts/native/IntelligenceFabricContract';
 import { ZavorthIntelligenceFabricApiService } from '../../src/services/ZavorthIntelligenceFabricApiService';
 import { ZavorthIntelligenceFabricLearningService } from '../../src/services/ZavorthIntelligenceFabricLearningService';
 import { ZavorthIntelligencePipelineService as ZavorthIntelligenceFabricService } from '../../src/services/ZavorthIntelligencePipelineService';

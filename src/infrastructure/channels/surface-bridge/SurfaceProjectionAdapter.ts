@@ -18,7 +18,7 @@ import type {
 } from '../../../domain/channels/domain/ports/ISurfaceProjection.js';
 import { SurfaceIdentityService } from '../../../domain/surface/infrastructure/session/context/SurfaceIdentityService.js';
 import { TenantContextService } from '../../../domain/surface/infrastructure/session/context/TenantContextService.js';
-import { ZavorthUserResponseRendererService } from '../../../domain/surface/application/domain/execution/compose/ZavorthUserResponseRendererService.js';
+import { ZavorthUserResponseRendererService } from '../../../domain/surface/application/services/compose/ZavorthUserResponseRendererService.js';
 
 class SurfaceProjectionAdapter implements ISurfaceProjection {
   private readonly identity: SurfaceIdentityService;

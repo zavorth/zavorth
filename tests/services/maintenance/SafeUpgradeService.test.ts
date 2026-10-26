@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
-import { SafeUpgradeService } from '../../../src/services/maintenance/SafeUpgradeService.js';
+import { SafeUpgradeService } from '../../../src/domain/workspace/maintenance/SafeUpgradeService.js';
 
 describe('SafeUpgradeService', () => {
   let tempDir: string;

@@ -1,7 +1,7 @@
 import type {
   SourcePluginRuntimeDoctorSnapshot,
-} from '../contracts/core/SourcePluginPackageContract.js';
-import { ZAVORTH_SOURCE_PLUGIN_PACKAGE_ABSORPTION_CONTRACT_VERSION } from '../contracts/core/SourcePluginPackageContract.js';
+} from '../../../contracts/core/SourcePluginPackageContract.js';
+import { ZAVORTH_SOURCE_PLUGIN_PACKAGE_ABSORPTION_CONTRACT_VERSION } from '../../../contracts/core/SourcePluginPackageContract.js';
 
 import { SourcePluginPackageAdapterService } from './SourcePluginPackageAdapterService.js';
 import { PluginRegistryService } from './PluginRegistryService.js';

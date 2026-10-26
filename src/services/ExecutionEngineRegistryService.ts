@@ -2,7 +2,7 @@ import type {
   ExecutionEngineAvailability,
   ExecutionEngineId,
   ExecutionEnginePolicy,
-} from '../contracts/ExecutionEngineContract';
+} from '../contracts/runtime/ExecutionEngineContract.js';
 
 export type ExecutionEngineRegistryOptions = {
   activeEngineId?: ExecutionEngineId;

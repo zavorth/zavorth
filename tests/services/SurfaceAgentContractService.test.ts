@@ -1,6 +1,6 @@
-import { SurfaceAgentContractService } from '../../src/services/surface/SurfaceAgentContractService.js';
+import { SurfaceAgentContractService } from '../../src/domain/surface/application/services/surface/SurfaceAgentContractService.js';
 import { ZAVORTH_SURFACE_AGENT_CONTRACT_VERSION } from '../../src/contracts/surface/SurfaceAgentContract.js';
-import type { Task } from '../../src/contracts/TaskContract.js';
+import type { Task } from '../../src/contracts/core/TaskContract.js';
 
 describe('SurfaceAgentContractService', () => {
   const envKeys = [

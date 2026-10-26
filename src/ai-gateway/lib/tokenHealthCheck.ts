@@ -1,5 +1,5 @@
 import { asErrorLike } from '../../utils/errorLike';
-import { computeRetryDelayMs } from '../../providers/protocols/RetryPolicyEngine';
+import { computeRetryDelayMs } from '../../domain/providers/infrastructure/protocols/RetryPolicyEngine.js';
 import {
   getAccessToken,
   supportsTokenRefresh,

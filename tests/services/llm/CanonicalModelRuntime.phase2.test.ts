@@ -1,4 +1,4 @@
-import { ProviderFactory, type ProviderFactoryRuntimeTarget } from '../../../src/providers/ProviderFactory.js';
+import { ProviderFactory, type ProviderFactoryRuntimeTarget } from '../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import type { ChatMessage, LlmResponse } from '../../../src/providers/ILlmProvider.js';
 import { config } from '../../../src/config/index.js';
 import {

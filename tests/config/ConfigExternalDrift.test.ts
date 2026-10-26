@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { ConfigWatchService } from '../../src/config/configWatch.js';
 import { ConfigAuditLedger } from '../../src/config/configAuditLedger.js';
-import { configIsolationStatusHandler } from '../../src/runtime/actions/ZavorthActionHandlersConfigIsolation.js';
-import { configAuditHandler } from '../../src/runtime/actions/ZavorthActionHandlersConfigAudit.js';
+import { configIsolationStatusHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigIsolation.js';
+import { configAuditHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigAudit.js';
 import { writeConfigSetting } from '../../src/config/configSettings.js';
 
 function makeTempRoot(prefix: string): string {

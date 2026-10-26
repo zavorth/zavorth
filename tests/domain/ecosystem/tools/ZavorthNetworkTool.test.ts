@@ -1,4 +1,4 @@
-import { ZavorthNetworkTool } from '../../../../src/tools/ZavorthNetworkTool';
+import { ZavorthNetworkTool } from '../../../../src/domain/ecosystem/tools/ZavorthNetworkTool';
 import { asErrorLike } from '../../../../src/utils/errorLike';
 
 describe('ZavorthNetworkTool', () => {

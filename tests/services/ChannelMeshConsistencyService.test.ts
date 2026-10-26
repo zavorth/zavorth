@@ -1,4 +1,4 @@
-import type { ChannelAdapterStatus, ChannelFeatureSet } from '../../src/contracts/ChannelMeshContract.js';
+import type { ChannelAdapterStatus, ChannelFeatureSet } from '../../src/contracts/channel/ChannelMeshContract.js';
 import { ChannelMeshConsistencyService } from '../../src/domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
 

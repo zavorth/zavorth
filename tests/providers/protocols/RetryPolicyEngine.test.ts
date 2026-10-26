@@ -3,11 +3,11 @@ import {
   computeRetryDelayMs,
   DEFAULT_RETRY_BUDGETS,
   isWithinRetryBudget,
-} from '../../../src/providers/protocols/RetryPolicyEngine.js';
+} from '../../../src/domain/providers/infrastructure/protocols/RetryPolicyEngine.js';
 import {
   HostErrorCatalog,
   HostErrorCatalogStore,
-} from '../../../src/providers/protocols/HostErrorCatalog.js';
+} from '../../../src/domain/providers/infrastructure/protocols/HostErrorCatalog.js';
 
 /**
  * Every delay expectation below was derived from the exact formula each call site

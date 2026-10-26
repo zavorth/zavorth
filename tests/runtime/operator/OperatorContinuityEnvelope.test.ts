@@ -8,7 +8,7 @@ import {
   resultFromActionResult,
   resultFromToolOutcome,
 } from '../../../src/runtime/operator/OperatorContinuityEnvelope';
-import { decideSecurityPolicy } from '../../../src/security/SecurityPolicyBroker';
+import { decideSecurityPolicy } from '../../../src/domain/security/SecurityPolicyBroker';
 
 describe('OperatorContinuityEnvelope', () => {
   const now = () => new Date('2026-07-10T12:00:00.000Z');

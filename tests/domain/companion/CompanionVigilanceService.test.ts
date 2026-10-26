@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { CompanionVigilanceService } from '../../../src/domain/companion/application/services/CompanionVigilanceService.js';
+import { CompanionVigilanceService } from '../../../src/domain/channels/companion/application/services/CompanionVigilanceService.js';
 import {
   COMPANION_EVENT_CYCLE,
   VigilanceCycleError,
@@ -8,7 +8,7 @@ import {
   type ICompanionLlmPort,
   type IVigilanceSource,
   type VigilanceSignal,
-} from '../../../src/domain/companion/contracts/CompanionVigilanceContracts.js';
+} from '../../../src/domain/channels/companion/contracts/CompanionVigilanceContracts.js';
 
 function makeSignal(overrides: Partial<VigilanceSignal> = {}): VigilanceSignal {
   return {

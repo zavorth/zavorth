@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { synthesizeVigilanceSource } from '../../../../src/domain/companion/infrastructure/McpVigilanceManifest.js';
+import { synthesizeVigilanceSource } from '../../../../src/domain/channels/companion/infrastructure/McpVigilanceManifest.js';
 
 describe('synthesizeVigilanceSource (born-vigilant)', () => {
   test('picks the most list-like read-only tool as the collect surface', () => {

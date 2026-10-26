@@ -6,18 +6,18 @@ import {
   GraphTraversalEngine,
   type GraphNodeCategory,
   type GraphRelationType,
-} from '../../../../../src/domain/memory/infrastructure/graph/index.js';
+} from '../../../../../src/adapters/codex/index.js';
 import {
   recordKnowledgeInvalidation,
   queryKnowledgeFacts,
-} from '../../../../../src/services/learned-knowledge/KnowledgeFactsRecall.js';
+} from '../../../../../src/domain/memory/learned-knowledge/KnowledgeFactsRecall.js';
 import {
   MemoryGraphConsolidator,
   SemanticRelationRuleRegistry,
   RuleBasedSemanticFactExtractor,
   LlmSemanticFactExtractor,
 } from '../../../../../src/domain/memory/infrastructure/graph/MemoryGraphConsolidator.js';
-import { AboutYouService } from '../../../../../src/services/learned-knowledge/AboutYouService.js';
+import { AboutYouService } from '../../../../../src/domain/memory/learned-knowledge/AboutYouService.js';
 
 
 describe('Causal Knowledge Graph Memory Integration (Phase 3)', () => {

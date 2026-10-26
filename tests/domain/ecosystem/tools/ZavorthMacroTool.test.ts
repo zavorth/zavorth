@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { ZavorthMacroTool } from '../../../../src/tools/ZavorthMacroTool.js';
+import { ZavorthMacroTool } from '../../../../src/domain/ecosystem/tools/ZavorthMacroTool.js';
 
 describe('ZavorthMacroTool (Workflow Macro Tool)', () => {
   const tool = new ZavorthMacroTool();

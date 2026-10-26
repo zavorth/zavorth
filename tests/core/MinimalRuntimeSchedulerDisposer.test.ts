@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { MinimalRuntimeEventBus } from '../../src/core/MinimalRuntimeEventBus.js';
-import { MinimalRuntimeScheduler } from '../../src/core/MinimalRuntimeScheduler.js';
-import type { MinimalRuntimeProfile } from '../../src/core/MinimalRuntimeProfileRegistry.js';
-import { MinimalRuntimeKernel } from '../../src/core/MinimalRuntimeKernel.js';
+import { MinimalRuntimeEventBus } from '../../src/shared/runtime/core/MinimalRuntimeEventBus.js';
+import { MinimalRuntimeScheduler } from '../../src/shared/runtime/core/MinimalRuntimeScheduler.js';
+import type { MinimalRuntimeProfile } from '../../src/shared/runtime/core/MinimalRuntimeProfileRegistry.js';
+import { MinimalRuntimeKernel } from '../../src/shared/runtime/core/MinimalRuntimeKernel.js';
 
 const PROFILE: MinimalRuntimeProfile = {
   id: 'test-profile',

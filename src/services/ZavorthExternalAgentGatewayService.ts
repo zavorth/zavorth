@@ -21,8 +21,8 @@ import {
 import { sanitizeTransportChain, type TransportChainEntry } from '../domain/ecosystem/domain/external-agents/TransportChain.js';
 import type { UnifiedToolObservation } from '../domain/ecosystem/domain/external-agents/UnifiedExternalReceipt.js';
 import type { SessionResumeProfileConfig } from '../domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
-import { UnifiedReceiptMapper } from '../infrastructure/external-agents/UnifiedReceiptMapper.js';
-import { ExternalAgentSessionStore } from '../infrastructure/external-agents/ExternalAgentSessionStore.js';
+import { UnifiedReceiptMapper } from '../shared/infrastructure/external-agents/UnifiedReceiptMapper.js';
+import { ExternalAgentSessionStore } from '../shared/infrastructure/external-agents/ExternalAgentSessionStore.js';
 import { SessionResumeService } from '../application/external-agents/SessionResumeService.js';
 import { TransportNegotiationPolicy } from '../application/external-agents/TransportNegotiationPolicy.js';
 import type { TransportDegradationNotice } from '../domain/ecosystem/domain/external-agents/TransportDegradationNotice.js';
@@ -34,7 +34,7 @@ import {
   type ProjectorSurfaceOptions,
 } from '../application/external-agents/ExternalAgentProgressProjector.js';
 import type { SurfaceResponse } from '../domain/surface/application/surface-response/SurfaceResponseContract.js';
-import { PtyTransportAdapter } from '../infrastructure/external-agents/PtyTransportAdapter.js';
+import { PtyTransportAdapter } from '../shared/infrastructure/external-agents/PtyTransportAdapter.js';
 
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';

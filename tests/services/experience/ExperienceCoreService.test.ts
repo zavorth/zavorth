@@ -1,19 +1,19 @@
-import { ContextRecoveryService } from '../../../src/services/experience/ContextRecoveryService.js';
-import { DiffReviewService } from '../../../src/services/experience/DiffReviewService.js';
-import { ExperienceCoreService } from '../../../src/services/experience/ExperienceCoreService.js';
-import { JourneyEngineService } from '../../../src/services/experience/JourneyEngineService.js';
-import { LearningOSService } from '../../../src/services/experience/LearningOSService.js';
-import { NaturalCommandRouterService } from '../../../src/services/experience/NaturalCommandRouterService.js';
-import { ReasoningSummaryService } from '../../../src/services/experience/ReasoningSummaryService.js';
-import { ResponseProfilePreferenceService } from '../../../src/services/experience/ResponseProfilePreferenceService.js';
-import { TrustLensService } from '../../../src/services/experience/TrustLensService.js';
+import { ContextRecoveryService } from '../../../src/domain/surface/experience/ContextRecoveryService.js';
+import { DiffReviewService } from '../../../src/domain/surface/experience/DiffReviewService.js';
+import { ExperienceCoreService } from '../../../src/domain/surface/experience/ExperienceCoreService.js';
+import { JourneyEngineService } from '../../../src/domain/surface/experience/JourneyEngineService.js';
+import { LearningOSService } from '../../../src/domain/surface/experience/LearningOSService.js';
+import { NaturalCommandRouterService } from '../../../src/domain/surface/experience/NaturalCommandRouterService.js';
+import { ReasoningSummaryService } from '../../../src/domain/surface/experience/ReasoningSummaryService.js';
+import { ResponseProfilePreferenceService } from '../../../src/domain/surface/experience/ResponseProfilePreferenceService.js';
+import { TrustLensService } from '../../../src/domain/surface/experience/TrustLensService.js';
 import { ZavorthSelfHealingReceiptService } from '../../../src/services/ZavorthSelfHealingReceiptService.js';
 import os from 'os';
 import path from 'path';
 import type {
   UniversalAgentRun,
   UniversalAgentRunResult,
-} from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

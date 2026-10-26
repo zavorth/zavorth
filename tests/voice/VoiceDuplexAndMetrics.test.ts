@@ -2,19 +2,19 @@ import {
   getVoiceMetricsSnapshot,
   recordVoiceMetric,
   resetVoiceMetricsForTests,
-} from '../../src/services/voice/VoiceMetricsService.js';
+} from '../../src/domain/channels/voice/VoiceMetricsService.js';
 import {
   VoiceRealtimeDuplexSessionService,
   resetVoiceRealtimeDuplexForTests,
-} from '../../src/services/voice/VoiceRealtimeDuplexSession.js';
+} from '../../src/domain/channels/voice/VoiceRealtimeDuplexSession.js';
 import {
   VoicePreferenceService,
   resetVoicePreferenceServiceForTests,
-} from '../../src/services/voice/VoicePreferenceService.js';
+} from '../../src/domain/channels/voice/VoicePreferenceService.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { VoiceDictationIngress } from '../../src/services/voice/VoiceDictationIngress.js';
+import { VoiceDictationIngress } from '../../src/domain/channels/voice/VoiceDictationIngress.js';
 
 describe('Voice duplex + metrics realtime foundation', () => {
   let tmpDir: string;

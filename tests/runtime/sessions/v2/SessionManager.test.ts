@@ -1,6 +1,6 @@
 import { EventEmitter, once } from 'events';
-import { SessionManager } from '../../../../src/runtime/sessions/v2/SessionManager.js';
-import { SessionRegistryService } from '../../../../src/runtime/sessions/v2/SessionRegistryService.js';
+import { SessionManager } from '../../../../src/domain/execution/infrastructure/sessions/v2/SessionManager.js';
+import { SessionRegistryService } from '../../../../src/domain/execution/infrastructure/sessions/v2/SessionRegistryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

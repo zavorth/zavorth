@@ -5,7 +5,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { FirstRunPersonalizationService } from '../../src/services/FirstRunPersonalizationService.js';
 import { ZavorthConversationalSetupService } from '../../src/services/ZavorthConversationalSetupService.js';
-import { ConversationalSetupStateStore } from '../../src/services/onboarding/ConversationalSetupStateStore.js';
+import { ConversationalSetupStateStore } from '../../src/domain/workspace/onboarding/ConversationalSetupStateStore.js';
 
 function makeService(projectRoot?: string): ZavorthConversationalSetupService {
   return new ZavorthConversationalSetupService({

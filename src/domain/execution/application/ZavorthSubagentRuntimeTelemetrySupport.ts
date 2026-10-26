@@ -1,8 +1,8 @@
 import type {
   ZavorthSubagentRuntimeSnapshot,
-} from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
-import type { ZavorthSubagentAutoInvocationTelemetry } from '../contracts/runtime/ZavorthSubagentAutoInvocationContract.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+} from '../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
+import type { ZavorthSubagentAutoInvocationTelemetry } from '../../../contracts/runtime/ZavorthSubagentAutoInvocationContract.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export function buildAutoInvocationZavorthControlProjection(
   latest: ZavorthSubagentAutoInvocationTelemetry | null,

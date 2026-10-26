@@ -2,7 +2,7 @@ import BetterSqlite3 from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { SkillCuratorPlaneService } from '../../../../src/skills/SkillCuratorPlaneService.js';
+import { SkillCuratorPlaneService } from '../../../../src/domain/ecosystem/skills/SkillCuratorPlaneService.js';
 
 describe('SkillCuratorPlaneService Applied Decisions History', () => {
   let tmpDir: string;

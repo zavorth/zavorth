@@ -1,7 +1,7 @@
 import {
   isDiscoveryTriageAssessment,
   parseDiscoveryTriageResponse,
-} from '../../../src/domain/discovery/DiscoveryTriage.js';
+} from '../../../src/domain/external-agents/discovery/DiscoveryTriage.js';
 
 const RESPONSE: Record<string, unknown> = {
   assessments: [

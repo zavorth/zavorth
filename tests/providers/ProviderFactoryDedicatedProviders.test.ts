@@ -1,5 +1,5 @@
 
-import { ProviderFactory } from '../../src/providers/ProviderFactory';
+import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory';
 
 describe('ProviderFactory dedicated provider routing', () => {
   afterEach(() => {

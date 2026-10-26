@@ -3,8 +3,8 @@ import type {
   EngineeringContextSnapshot,
   EngineeringIntent,
   RequirementGap,
-} from '../contracts/core/EngineeringCoreContract.js';
-import { SandboxExecutionService } from './SandboxExecutionService.js';
+} from '../../contracts/core/EngineeringCoreContract.js';
+import { SandboxExecutionService } from '../../domain/execution/application/SandboxExecutionService.js';
 
 type RequirementGapServiceOptions = {
   sandboxExecutionService?: Pick<SandboxExecutionService, 'isDockerAvailable' | 'getDockerImageForLanguage'>;

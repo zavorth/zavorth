@@ -1,5 +1,5 @@
-import { ZavorthMcpDoctorTool } from '../../../../src/tools/ZavorthMcpDoctorTool.js';
-import type { ResolvedMcpServerManifestEntry } from '../../../../src/mcp/McpManifest.js';
+import { ZavorthMcpDoctorTool } from '../../../../src/domain/ecosystem/tools/ZavorthMcpDoctorTool.js';
+import type { ResolvedMcpServerManifestEntry } from '../../../../src/domain/ecosystem/mcp/McpManifest.js';
 
 function configuredEntries(): ResolvedMcpServerManifestEntry[] {
   return [

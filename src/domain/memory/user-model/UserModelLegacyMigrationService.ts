@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { UserModelFact } from '../../contracts/user-model/UserModelFactContract.js';
-import { logger } from '../../logger.js';
+import type { UserModelFact } from '../../../contracts/user-model/UserModelFactContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type { UserModelFactStore } from './UserModelFactStore.js';
 
 export type MigrationDeps = {

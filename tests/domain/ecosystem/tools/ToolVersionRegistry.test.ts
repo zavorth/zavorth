@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { ToolVersionRegistry } from '../../../../src/tools/ToolVersionRegistry.js';
+import { ToolVersionRegistry } from '../../../../src/domain/ecosystem/tools/ToolVersionRegistry.js';
 
 describe('ToolVersionRegistry', () => {
   let registry: ToolVersionRegistry<string>;

@@ -3,7 +3,7 @@ import type {
   SalesIntent,
   SalesObjection,
   SalesRiskLevel,
-} from '../../contracts/core/SalesPackContract.js';
+} from '../../../contracts/core/SalesPackContract.js';
 import type {
   EvaluateSalesSignalInput,
   GenerateSalesReplyInput,
@@ -11,7 +11,7 @@ import type {
   SalesClassificationContext,
   SalesIntentClassificationResult,
   SalesReplyResult,
-} from '../../contracts/core/ISalesIntelligenceEngine.js';
+} from '../../../contracts/core/ISalesIntelligenceEngine.js';
 
 export class HeuristicSalesIntelligenceAdapter implements ISalesIntelligenceEngine {
   public async classifyIntent(

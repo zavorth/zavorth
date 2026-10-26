@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type { WorkspaceCommand, WorkspaceHook, WorkspaceProfile } from './WorkspaceProfileService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type WorkspaceExtensionRegistryRuntime = {
   now?: () => Date;

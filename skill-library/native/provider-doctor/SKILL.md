@@ -1,5 +1,5 @@
 ---
-name: Provider Doctor
+name: provider-doctor
 description: Diagnose provider, model, credential-ref, rate-limit, and routing readiness without exposing raw secrets.
 license: Zavorth-Internal
 ---

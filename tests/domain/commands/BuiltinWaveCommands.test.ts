@@ -1,8 +1,8 @@
 import {
   globalCommandRegistry,
   initializeBuiltinCommands,
-} from '../../../src/domain/commands/index.js';
-import { resolveToolGroupCatalogEntry } from '../../../src/runtime/agent/tools/ToolGroupCatalog.js';
+} from '../../../src/adapters/codex/index.js';
+import { resolveToolGroupCatalogEntry } from '../../../src/shared/runtime/agent/tools/ToolGroupCatalog.js';
 
 describe('Builtin Wave Commands & Capabilities', () => {
   beforeAll(() => {

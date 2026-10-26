@@ -1,7 +1,4 @@
-import type {
-  IPrismTemplateRepository,
-  PrismChannelTarget,
-} from '../contracts/IPrismTemplateRepository.js';
+import type { IPrismTemplateRepository } from '../contracts/IPrismTemplateRepository.js';
 import { PrismTemplateCatalog } from '../../infrastructure/templates/PrismTemplateCatalog.js';
 import { isRichAppSurface } from '../surface-affordance/SurfaceCapabilityPredicates.js';
 import { resolveSurfaceProfileForChannel } from '../surface-affordance/index.js';

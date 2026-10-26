@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { runZavorthCliHud } from '../../../src/cli/hud/ZavorthCliHudCommand.js';
+import { runZavorthCliHud } from '../../../src/presentation/cli/hud/ZavorthCliHudCommand.js';
 import { ZavorthMutationPlaneService } from '../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 function createMutationPlane() {

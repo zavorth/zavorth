@@ -1,6 +1,6 @@
 
-import { EnableMnemosTool } from '../../../../src/tools/EnableMnemosTool';
-import { PlanMnemosScopeTool } from '../../../../src/tools/PlanMnemosScopeTool';
+import { EnableMnemosTool } from '../../../../src/domain/ecosystem/tools/EnableMnemosTool';
+import { PlanMnemosScopeTool } from '../../../../src/domain/ecosystem/tools/PlanMnemosScopeTool';
 import fs from 'fs';
 import path from 'path';
 

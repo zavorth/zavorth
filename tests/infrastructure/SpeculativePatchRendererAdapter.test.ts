@@ -1,4 +1,4 @@
-import { SpeculativePatchRendererAdapter } from '../../src/infrastructure/autonomy/SpeculativePatchRendererAdapter.js';
+import { SpeculativePatchRendererAdapter } from '../../src/shared/infrastructure/autonomy/SpeculativePatchRendererAdapter.js';
 
 describe('SpeculativePatchRendererAdapter', () => {
   const renderer = new SpeculativePatchRendererAdapter();

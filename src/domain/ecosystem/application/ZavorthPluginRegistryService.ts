@@ -1,4 +1,4 @@
-import type { IntegrationCatalogEntry } from '../contracts/core/IntegrationHubContract.js';
+import type { IntegrationCatalogEntry } from '../../../contracts/core/IntegrationHubContract.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import {
   ZavorthPlatformCatalogSourceService,
@@ -6,7 +6,7 @@ import {
 } from './ZavorthPlatformCatalogSourceService.js';
 import { PluginStateService, type PluginTrustState } from './PluginStateService.js';
 
-import { WorkspaceExtensionRegistryService, type WorkspaceExtensionEntry } from './WorkspaceExtensionRegistryService.js';
+import { WorkspaceExtensionRegistryService, type WorkspaceExtensionEntry } from '../../workspace/application/WorkspaceExtensionRegistryService.js';
 
 type ZavorthPluginRegistryRuntime = {
   now?: () => Date;

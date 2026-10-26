@@ -1,13 +1,13 @@
 import path from 'node:path';
-import type { McpToolPolicyDocument } from '../domain/ecosystem/mcp/McpToolPolicy.js';
-import type { ZavorthRuntimeStateBusActionInput } from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
+import type { McpToolPolicyDocument } from '../../ecosystem/mcp/McpToolPolicy.js';
+import type { ZavorthRuntimeStateBusActionInput } from '../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 import { ZavorthRuntimeStateBusService } from './ZavorthRuntimeStateBusService.js';
-import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
-import { ZavorthScheduledTaskSurfaceService } from '../../src/domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.js';
-import { McpToolPolicyFileService } from './McpToolPolicyFileService.js';
-import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustedWorkspacePolicyService.js';
-import { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopService.js';
-import { ZavorthSessionPlaneService } from './ZavorthSessionPlaneService.js';
+import { ZavorthProviderModelCatalogService } from '../../providers/application/services/ZavorthProviderModelCatalogService.js';
+import { ZavorthScheduledTaskSurfaceService } from '../../execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.js';
+import { McpToolPolicyFileService } from '../../workspace/application/McpToolPolicyFileService.js';
+import { TrustedWorkspacePolicyService } from '../../governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
+import { ZavorthMemoryLearningLoopService } from '../../memory/application/ZavorthMemoryLearningLoopService.js';
+import { ZavorthSessionPlaneService } from '../../sessions/application/ZavorthSessionPlaneService.js';
 
 type ProviderCatalogLike = Pick<ZavorthProviderModelCatalogService, 'buildSnapshot'>;
 type SchedulerSurfaceLike = Pick<ZavorthScheduledTaskSurfaceService, 'list'>;

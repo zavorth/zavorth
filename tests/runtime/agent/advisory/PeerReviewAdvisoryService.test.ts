@@ -1,4 +1,4 @@
-import { PeerReviewAdvisoryService } from '../../../../src/runtime/agent/advisory/PeerReviewAdvisoryService.js';
+import { PeerReviewAdvisoryService } from '../../../../src/domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
 
 describe('PeerReviewAdvisoryService', () => {
   const advisory = new PeerReviewAdvisoryService();

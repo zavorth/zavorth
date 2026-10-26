@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 WatchModeRunBudget,
   WatchModeScreenshotRedactionMode,
   WatchModeSensitiveScreenPolicy,
-} from './computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
+} from '../../execution/computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
 
 export type ComputerUseWatchModePolicyDocument = {
   version: number;

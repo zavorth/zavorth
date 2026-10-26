@@ -1,4 +1,4 @@
-import type { NodeMeshCapabilityDescriptor, NodeMeshCapabilityId } from '../contracts/core/NodeMeshContract.js';
+import type { NodeMeshCapabilityDescriptor, NodeMeshCapabilityId } from '../../../contracts/core/NodeMeshContract.js';
 
 const NODE_MESH_CAPABILITY_CATALOG: Record<string, NodeMeshCapabilityDescriptor> = {
   'system.run': {

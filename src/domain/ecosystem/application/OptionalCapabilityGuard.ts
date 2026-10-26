@@ -1,4 +1,4 @@
-import { errorMessage } from '../utils/errorLike.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 
 export class CapabilityUnavailableError extends Error {
   public readonly capabilityId: string;

@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
-import { redactSensitiveText } from '../domain/security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../security/SensitiveDataGuard.js';
 
 export type ZavorthLocalProfilePreferenceValue =
   | boolean

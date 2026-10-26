@@ -1,5 +1,5 @@
-import { formatZavorthGoReport } from '../../src/cli/ZavorthCliGoRenderer';
-import { formatCliHelp } from '../../src/cli/ZavorthCliSurfaceHelpers';
+import { formatZavorthGoReport } from '../../src/presentation/cli/ZavorthCliGoRenderer';
+import { formatCliHelp } from '../../src/presentation/cli/ZavorthCliSurfaceHelpers';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

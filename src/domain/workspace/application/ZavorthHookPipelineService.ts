@@ -1,7 +1,7 @@
 import type { WorkspaceHook, WorkspaceProfile } from './WorkspaceProfileService.js';
 import { WorkspaceHookService } from './WorkspaceHookService.js';
 import { WorkspaceProfileService } from './WorkspaceProfileService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 type HookPipelineRuntime = {
   now?: () => Date;

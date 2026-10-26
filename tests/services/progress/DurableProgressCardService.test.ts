@@ -13,12 +13,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { DurableProgressCardSqliteStore } from '../../../src/storage/DurableProgressCardSqliteStore.js';
 import { ProgressCardEventBus } from '../../../src/runtime/progress/ProgressCardEventBus.js';
-import { DurableProgressCardService } from '../../../src/services/progress/DurableProgressCardService.js';
+import { DurableProgressCardService } from '../../../src/domain/sessions/progress/DurableProgressCardService.js';
 import {
   DurableProgressCardZod,
   type DurableProgressCard,
   type ProgressCardEvent,
-} from '../../../src/domain/progress/DurableProgressCard.js';
+} from '../../../src/domain/execution/domain/DurableProgressCard.js';
 import { projectProgressCardForChannel } from '../../../src/domain/surface/application/surface-projection/projectProgressCard.js';
 
 const CHANNELS = [

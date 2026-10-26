@@ -1,7 +1,7 @@
 import {
   TenantRegistryService,
   type TenantRegistryRecord,
-} from './TenantRegistryService.js';
+} from '../../../application/services/TenantRegistryService.js';
 
 type TenantRegistryLike = Pick<TenantRegistryService, 'list' | 'summarize'>;
 

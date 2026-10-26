@@ -6,7 +6,7 @@ import {
   type ZavorthEffortModelClass,
   type ZavorthInternalEffort,
   type ZavorthProviderReasoningEffort,
-} from '../contracts/runtime/ZavorthEffortControlContract.js';
+} from '../../contracts/runtime/ZavorthEffortControlContract.js';
 
 export type ZavorthEffortControlRuntime = {
   now?: () => Date;

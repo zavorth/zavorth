@@ -8,7 +8,7 @@ import {
   readDreamingPhaseReceipts,
   writeDreamingPhaseReceipt,
   scanVaultInventory,
-} from '../../../src/services/learned-knowledge/index.js';
+} from '../../../src/adapters/codex/index.js';
 
 describe('LearnedKnowledgeAdvanced', () => {
   let tmp: string;

@@ -1,5 +1,5 @@
 import { DesignDirectEditTool } from '../../../../src/domain/ecosystem/tools/DesignDirectEditTool.js';
-import type { DesignDirectEditService } from '../../../../src/services/design/DesignDirectEditService.js';
+import type { DesignDirectEditService } from '../../../../src/domain/surface/design/DesignDirectEditService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

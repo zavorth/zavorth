@@ -1,9 +1,9 @@
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ZavorthReplayLearningCard,
   ZavorthReplayLearningControlPlaneSnapshot,
   ZavorthReplayLearningPosture,
-} from '../ZavorthReplayLearningControlPlaneService.js';
+} from '../../workspace/application/ZavorthReplayLearningControlPlaneService.js';
 
 export async function safeAsync<T>(fn: () => T | Promise<T>, fallback: T): Promise<T> {
   try {

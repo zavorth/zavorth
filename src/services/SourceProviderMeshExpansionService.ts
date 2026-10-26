@@ -20,7 +20,7 @@ import type {
 
 
 import { SourceProviderCredentialRouteService } from './SourceProviderCredentialRouteService.js';
-import { resolveZavorthSourceRoot } from './ZavorthSourceRootResolver.js';
+import { resolveZavorthSourceRoot } from '../utils/ZavorthSourceRootResolver.js';
 import { logger } from '../logger.js';
 
 type Runtime = {

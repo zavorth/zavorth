@@ -4,8 +4,8 @@ import path from 'node:path';
 import {
   SystemLifecycleBus,
   type SystemLifecycleEvents,
-} from '../../../src/services/lifecycle/SystemLifecycleBus.js';
-import { attachSystemLifecycleJournal } from '../../../src/services/lifecycle/SystemLifecycleJournal.js';
+} from '../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
+import { attachSystemLifecycleJournal } from '../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleJournal.js';
 
 describe('SystemLifecycleJournal', () => {
   let tmp: string;

@@ -4,23 +4,23 @@ import path from 'node:path';
 import {
   VoiceDuplexSessionStore,
   resetVoiceDuplexSessionStoreForTests,
-} from '../../src/services/voice/VoiceDuplexSessionStore.js';
+} from '../../src/domain/channels/voice/VoiceDuplexSessionStore.js';
 import {
   listVoiceSurfaceCapabilities,
   registerVoiceSurface,
   surfaceSupportsVoice,
   resetVoiceSurfaceRegistryForTests,
-} from '../../src/services/voice/VoiceSurfaceCapabilityRegistry.js';
-import { extractAudioMediaFromPayload } from '../../src/services/voice/MessagingChannelVoiceIngest.js';
+} from '../../src/domain/channels/voice/VoiceSurfaceCapabilityRegistry.js';
+import { extractAudioMediaFromPayload } from '../../src/domain/channels/voice/MessagingChannelVoiceIngest.js';
 import {
   VoiceRealtimeDuplexSessionService,
   resetVoiceRealtimeDuplexForTests,
-} from '../../src/services/voice/VoiceRealtimeDuplexSession.js';
+} from '../../src/domain/channels/voice/VoiceRealtimeDuplexSession.js';
 import {
   VoicePreferenceService,
   resetVoicePreferenceServiceForTests,
-} from '../../src/services/voice/VoicePreferenceService.js';
-import { VoiceDictationIngress } from '../../src/services/voice/VoiceDictationIngress.js';
+} from '../../src/domain/channels/voice/VoicePreferenceService.js';
+import { VoiceDictationIngress } from '../../src/domain/channels/voice/VoiceDictationIngress.js';
 
 describe('Voice residual closeout', () => {
   let tmpDir: string;

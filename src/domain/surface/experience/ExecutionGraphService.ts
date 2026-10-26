@@ -4,7 +4,7 @@ import {
   type ExperienceExecutionGraphNode,
   type ExperienceTimelineItem,
 } from './ExperienceContracts.js';
-import type { UniversalAgentEvent, UniversalAgentRun } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentEvent, UniversalAgentRun } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 export type ExecutionGraphBuildInput = {
   activeRun?: UniversalAgentRun | null;

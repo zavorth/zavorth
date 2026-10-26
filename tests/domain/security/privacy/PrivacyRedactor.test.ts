@@ -1,4 +1,4 @@
-import { redactPrivacyText, redactPrivacyValue } from '../../../../src/privacy/PrivacyRedactor.js';
+import { redactPrivacyText, redactPrivacyValue } from '../../../../src/domain/security/privacy/PrivacyRedactor.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

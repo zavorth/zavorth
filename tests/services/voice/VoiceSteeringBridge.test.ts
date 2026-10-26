@@ -1,4 +1,4 @@
-import { VoiceSteeringBridge, createVoiceSteeringBridgeFromGateway, type VoiceSteeringGatewayLike } from '../../../src/services/voice/VoiceSteeringBridge';
+import { VoiceSteeringBridge, createVoiceSteeringBridgeFromGateway, type VoiceSteeringGatewayLike } from '../../../src/domain/channels/voice/VoiceSteeringBridge';
 
 function makeBridge(runs: Array<{ id: string; status: string; sessionId?: string | null }>) {
   const steered: Array<{ runId: string; text: string; source: string }> = [];

@@ -1,12 +1,12 @@
 import { sanitizeReceiptText } from './AgentMeshExecutionService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import * as fs from 'fs';
 import * as path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   AgentMeshExecutionReceipt,
   AgentMeshLedgerSnapshot,
-} from '../contracts/runtime/AgentMeshExecutionContract.js';
+} from '../../../contracts/runtime/AgentMeshExecutionContract.js';
 
 export class AgentMeshLedgerService {
   private readonly ledgerPath: string;

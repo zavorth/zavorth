@@ -3,8 +3,8 @@ import path from 'node:path';
 import os from 'node:os';
 import { DiscoveryRegistrationService } from '../../../src/infrastructure/discovery/DiscoveryRegistrationService.js';
 import { ZavorthExternalAgentGatewayService } from '../../../src/services/ZavorthExternalAgentGatewayService.js';
-import type { DiscoveredAgentCandidate } from '../../../src/domain/discovery/DiscoveredAgentCandidate.js';
-import type { DiscoveryTriageAssessment } from '../../../src/domain/discovery/DiscoveryTriage.js';
+import type { DiscoveredAgentCandidate } from '../../../src/domain/external-agents/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveryTriageAssessment } from '../../../src/domain/external-agents/discovery/DiscoveryTriage.js';
 
 function triaged(overrides: {
   manifest?: Record<string, unknown>;

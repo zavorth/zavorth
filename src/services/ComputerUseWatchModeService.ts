@@ -7,9 +7,9 @@ import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStab
 import { TrustDecisionService } from '../../src/domain/security/application/services/TrustDecisionService.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import type { ZavorthMutationPlan } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
-import { ComputerUseWatchModeLifecycleSupport } from './computer-use-watch-mode/ComputerUseWatchModeLifecycleSupport.js';
-import { ComputerUseWatchModeMutationSupport } from './computer-use-watch-mode/ComputerUseWatchModeMutationSupport.js';
-import { ComputerUseWatchModePolicySupport } from './computer-use-watch-mode/ComputerUseWatchModePolicySupport.js';
+import { ComputerUseWatchModeLifecycleSupport } from '../domain/execution/computer-use-watch-mode/ComputerUseWatchModeLifecycleSupport.js';
+import { ComputerUseWatchModeMutationSupport } from '../domain/execution/computer-use-watch-mode/ComputerUseWatchModeMutationSupport.js';
+import { ComputerUseWatchModePolicySupport } from '../domain/execution/computer-use-watch-mode/ComputerUseWatchModePolicySupport.js';
 import { logger } from '../logger.js';
 import type {
 ComputerUseWatchModeState,
@@ -19,7 +19,7 @@ ComputerUseWatchModeState,
   WatchModeRunBudget,
   WatchModeRunSnapshot,
   WatchModeSnapshot,
-} from './computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
+} from '../domain/execution/computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
 
 export type {
   ComputerUseWatchModeState,
@@ -31,7 +31,7 @@ export type {
   WatchModeRunSnapshot,
   WatchModeSnapshot,
   WatchModeTimelineEntry,
-} from './computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
+} from '../domain/execution/computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
 
 export type ComputerUseWatchModeServiceDeps = {
   createAgent: () => ComputerUseAgent;

@@ -6,7 +6,7 @@ import {
 } from '../../src/contracts/skill/ZavorthSkillWorkerMeshContract.js';
 import { WorkerMeshService } from '../../src/services/WorkerMeshService.js';
 import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
-import { AgentManagerTool } from '../../src/tools/AgentManagerTool.js';
+import { AgentManagerTool } from '../../src/domain/ecosystem/tools/AgentManagerTool.js';
 
 describe('W4 WorkerMeshService', () => {
   let tempRoot: string;

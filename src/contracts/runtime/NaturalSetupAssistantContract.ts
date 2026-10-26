@@ -1,5 +1,5 @@
-import type { CapabilityHubItem } from '../CapabilityHubContract.js';
-import type { GovernanceRecipeExecutionReceipt, GovernanceRecipePlan } from '../GovernanceRecipeContract.js';
+import type { CapabilityHubItem } from '../capability/CapabilityHubContract.js';
+import type { GovernanceRecipeExecutionReceipt, GovernanceRecipePlan } from '../core/GovernanceRecipeContract.js';
 
 export const NATURAL_SETUP_ASSISTANT_CONTRACT_VERSION = 'zavorth-natural-setup-assistant/v1';
 

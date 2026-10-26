@@ -7,8 +7,8 @@ import * as crypto from 'node:crypto';
 import * as os from 'node:os';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { Database } from '../../storage/Database.js';
-import { logger } from '../../logger.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type ConnectionHealthStatus = 'healthy' | 'degraded' | 'expiring' | 'error' | 'unknown';
 

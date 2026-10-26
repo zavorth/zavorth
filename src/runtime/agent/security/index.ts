@@ -6,7 +6,7 @@ export {
   SkillQuarantinePolicy,
   buildUntrustedContextBlock,
   sanitizeTrustPlaneText,
-} from '../../../domain/execution/infrastructure/agent/./SecurityFacade';
+} from '../../../domain/security/SecurityFacade.js';
 export type {
   ImportedCapabilityKind,
   ImportedCapabilityRiskLevel,
@@ -15,4 +15,4 @@ export type {
   ImportedCapabilityTrustState,
   ImportedCapabilityTrustSummary,
   TrustPlaneSanitizeOptions,
-} from '../../../domain/execution/infrastructure/agent/./SecurityFacade';
+} from '../../../domain/security/SecurityFacade.js';

@@ -2,7 +2,7 @@ import {
   MCP_ECOSYSTEM_INTAKE_VERSION,
   type McpEcosystemIntakeSnapshot,
   type McpEcosystemItem,
-} from '../contracts/core/McpEcosystemIntakeContract.js';
+} from '../../../contracts/core/McpEcosystemIntakeContract.js';
 import { UniversalSkillIntakeService } from '../skills/UniversalSkillIntakeService.js';
 
 type McpEcosystemIntakeDeps = {

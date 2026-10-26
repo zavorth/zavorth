@@ -101,7 +101,7 @@ describe('Web app node mesh transport routes', () => {
     const baseUrl = service.getUrl();
     const token = 'web-secret';
 
-    const claimResult = await fetchDashboardJson(baseUrl, '/api/web/nodes/pairing/claim', {
+    const claimResult = await fetchDashboardJson(baseUrl, '/api/web/domain/nodes/pairing/claim', {
       token,
       init: {
         method: 'POST',
@@ -244,7 +244,7 @@ describe('Web app node mesh transport routes', () => {
     await service.start();
     const baseUrl = service.getUrl();
 
-    const claimResult = await fetchNoKeepAlive(`${baseUrl}/api/web/nodes/pairing/claim`, {
+    const claimResult = await fetchNoKeepAlive(`${baseUrl}/api/web/domain/nodes/pairing/claim`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -375,7 +375,7 @@ describe('Web app node mesh transport routes', () => {
     const baseUrl = service.getUrl();
     const token = 'web-secret';
 
-    const approveResult = await fetchDashboardJson(baseUrl, '/api/web/nodes/pairing/approve', {
+    const approveResult = await fetchDashboardJson(baseUrl, '/api/web/domain/nodes/pairing/approve', {
       token,
       init: {
         method: 'POST',
@@ -388,7 +388,7 @@ describe('Web app node mesh transport routes', () => {
         }),
       },
     });
-    const approveInvalidResult = await fetchDashboardJson(baseUrl, '/api/web/nodes/pairing/approve', {
+    const approveInvalidResult = await fetchDashboardJson(baseUrl, '/api/web/domain/nodes/pairing/approve', {
       token,
       init: {
         method: 'POST',
@@ -401,7 +401,7 @@ describe('Web app node mesh transport routes', () => {
         }),
       },
     });
-    const revokeResult = await fetchDashboardJson(baseUrl, '/api/web/nodes/pairing/revoke', {
+    const revokeResult = await fetchDashboardJson(baseUrl, '/api/web/domain/nodes/pairing/revoke', {
       token,
       init: {
         method: 'POST',
@@ -414,7 +414,7 @@ describe('Web app node mesh transport routes', () => {
         }),
       },
     });
-    const revokeInvalidResult = await fetchDashboardJson(baseUrl, '/api/web/nodes/pairing/revoke', {
+    const revokeInvalidResult = await fetchDashboardJson(baseUrl, '/api/web/domain/nodes/pairing/revoke', {
       token,
       init: {
         method: 'POST',
@@ -1025,7 +1025,7 @@ describe('Web app node mesh transport routes', () => {
     await service.start();
     const baseUrl = service.getUrl();
 
-    const claimResult = await fetchJson(`${baseUrl}/api/web/nodes/pairing/claim`, {
+    const claimResult = await fetchJson(`${baseUrl}/api/web/domain/nodes/pairing/claim`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1066,7 +1066,7 @@ describe('Web app node mesh transport routes', () => {
         action: 'run',
       }),
     });
-    const approveResult = await fetchJson(`${baseUrl}/api/web/nodes/pairing/approve`, {
+    const approveResult = await fetchJson(`${baseUrl}/api/web/domain/nodes/pairing/approve`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1075,7 +1075,7 @@ describe('Web app node mesh transport routes', () => {
         nodeId: 'oracle-node',
       }),
     });
-    const revokeResult = await fetchJson(`${baseUrl}/api/web/nodes/pairing/revoke`, {
+    const revokeResult = await fetchJson(`${baseUrl}/api/web/domain/nodes/pairing/revoke`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1242,7 +1242,7 @@ describe('Web app node mesh transport routes', () => {
 
     await service.start();
     const baseUrl = service.getUrl();
-    const approveResult = await fetchDashboardJson(baseUrl, '/api/web/nodes/pairing/approve', {
+    const approveResult = await fetchDashboardJson(baseUrl, '/api/web/domain/nodes/pairing/approve', {
       token: 'web-secret',
       init: {
         method: 'POST',
@@ -1255,7 +1255,7 @@ describe('Web app node mesh transport routes', () => {
         }),
       },
     });
-    const revokeResult = await fetchDashboardJson(baseUrl, '/api/web/nodes/pairing/revoke', {
+    const revokeResult = await fetchDashboardJson(baseUrl, '/api/web/domain/nodes/pairing/revoke', {
       token: 'web-secret',
       init: {
         method: 'POST',
@@ -1322,7 +1322,7 @@ describe('Web app node mesh transport routes', () => {
 
     await service.start();
     const baseUrl = service.getUrl();
-    const approveResult = await fetchDashboardJson(baseUrl, '/api/web/nodes/pairing/approve', {
+    const approveResult = await fetchDashboardJson(baseUrl, '/api/web/domain/nodes/pairing/approve', {
       token: 'web-secret',
       init: {
         method: 'POST',
@@ -1334,7 +1334,7 @@ describe('Web app node mesh transport routes', () => {
         }),
       },
     });
-    const revokeResult = await fetchDashboardJson(baseUrl, '/api/web/nodes/pairing/revoke', {
+    const revokeResult = await fetchDashboardJson(baseUrl, '/api/web/domain/nodes/pairing/revoke', {
       token: 'web-secret',
       init: {
         method: 'POST',

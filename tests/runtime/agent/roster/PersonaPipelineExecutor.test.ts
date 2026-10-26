@@ -1,7 +1,7 @@
-import { PersonaPipelineExecutor } from '../../../../src/runtime/agent/roster/PersonaPipelineExecutor.js';
-import type { PersonaRegistryService } from '../../../../src/runtime/agent/roster/PersonaRegistryService.js';
-import type { PersonaTaskRunner } from '../../../../src/runtime/agent/roster/PersonaTaskRunnerContract.js';
-import type { Persona } from '../../../../src/runtime/agent/roster/PersonaContract.js';
+import { PersonaPipelineExecutor } from '../../../../src/domain/execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
+import type { PersonaRegistryService } from '../../../../src/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import type { PersonaTaskRunner } from '../../../../src/domain/execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
+import type { Persona } from '../../../../src/domain/execution/infrastructure/agent/roster/PersonaContract.js';
 
 describe('PersonaPipelineExecutor', () => {
   const researcher: Persona = {

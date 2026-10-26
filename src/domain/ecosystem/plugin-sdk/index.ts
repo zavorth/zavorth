@@ -7,4 +7,5 @@ export {
 export { DynamicMcpPluginTool, PluginMcpAdapter } from './mcp-adapter.js';
 export { PluginRemoteInstaller } from './installer.js';
 export { PluginHotReloadController } from './hot-reload.js';
+export { definePlugin } from './api.js';
 export * from './types.js';

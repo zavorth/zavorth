@@ -1,6 +1,6 @@
 import { ZavorthEchoOrchestrator } from '../../../src/tool-runtime/orchestrator/ZavorthEchoOrchestrator';
-import { ZavorthActionCatalog } from '../../../src/runtime/actions/ZavorthActionCatalog';
-import { ZavorthActionGateway } from '../../../src/runtime/actions/ZavorthActionGateway';
+import { ZavorthActionCatalog } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionCatalog';
+import { ZavorthActionGateway } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

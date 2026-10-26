@@ -8,8 +8,8 @@ import {
   type UserModelLifecycleEvent,
   userModelFactSchema,
   userModelLifecycleEventSchema,
-} from '../../contracts/user-model/UserModelFactContract.js';
-import { logger } from '../../logger.js';
+} from '../../../contracts/user-model/UserModelFactContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 const snapshotSchema = z.object({
   version: z.literal(1),

@@ -1,4 +1,4 @@
-import { InnerLoopGate } from '../../src/loop/innerLoopGate.js';
+import { InnerLoopGate } from '../../src/domain/execution/loop/innerLoopGate.js';
 
 const gate = new InnerLoopGate();
 

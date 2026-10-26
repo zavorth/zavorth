@@ -8,11 +8,11 @@ import {
 import type {
   ZavorthProviderReadinessEntry,
   ZavorthProviderReadinessMatrixSnapshot,
-} from '../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
+} from '../../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import {
   ZavorthProviderReadinessMatrixService,
   type ZavorthProviderReadinessMatrixInput,
-} from './ZavorthProviderReadinessMatrixService.js';
+} from './services/ZavorthProviderReadinessMatrixService.js';
 
 export type ZavorthControlProviderCockpitInput = ZavorthProviderReadinessMatrixInput & {
   selectedProviderId?: string | null;

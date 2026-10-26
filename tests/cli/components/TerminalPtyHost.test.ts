@@ -1,4 +1,4 @@
-import { SpawnPtyBackend, TerminalPtyHost } from '../../../src/cli/pty/TerminalPtyHost.js';
+import { SpawnPtyBackend, TerminalPtyHost } from '../../../src/presentation/cli/pty/TerminalPtyHost.js';
 
 function waitFor(predicate: () => boolean, timeoutMs = 8000): Promise<void> {
   const started = Date.now();

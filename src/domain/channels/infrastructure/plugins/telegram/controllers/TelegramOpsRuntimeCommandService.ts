@@ -18,7 +18,7 @@ import { WslControlResult, WslControlService } from '@zavorth/services/WslContro
 import {
   buildRuntimeSurfaceResponse,
   mapBooleanReceiptStatus,
-} from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
+} from '../../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import type { SurfaceReceiptStatus } from '@zavorth/contracts/surface/SurfaceResponseContract.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 import { EphemeralWebAccessTokenService } from '../../../../../../domain/security/EphemeralWebAccessTokenService.js';

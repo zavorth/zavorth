@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ZavorthYamlSchema } from '../../src/config/zavorthYaml.js';
 import { buildRuntimePathConfig } from '../../src/config/sections/runtimePathConfig.js';
-import { selectMnemosVaultDir } from '../../src/services/learned-knowledge/LearnedKnowledgeAdvanced.js';
+import { selectMnemosVaultDir } from '../../src/domain/memory/learned-knowledge/LearnedKnowledgeAdvanced.js';
 
 describe('zavorth.yml memory section', () => {
   it('parses windowSize and vaultDir', () => {

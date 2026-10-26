@@ -7,7 +7,7 @@ import {
   attachChangePreviewToEffects,
   createChangePreviewDemoImpact,
   createChangePreviewDemoPlanSteps,
-} from '../../../src/services/preview/ChangePreviewPresenter.js';
+} from '../../../src/domain/surface/preview/ChangePreviewPresenter.js';
 
 const FIXED_NOW = new Date('2026-07-11T12:00:00.000Z');
 

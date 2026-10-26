@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { DynamicSwarmPlanner } from '../../src/agents/DynamicSwarmPlanner.js';
+import { DynamicSwarmPlanner } from '../../src/domain/execution/agents/DynamicSwarmPlanner.js';
 
 describe('DynamicSwarmPlanner (Planning-Only Multi-Agent Decomposition)', () => {
   it('should decompose simple analytical tasks into architect and QA specialists', () => {

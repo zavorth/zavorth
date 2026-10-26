@@ -1,9 +1,9 @@
-import { AgentMeshPolicyService } from '../../src/domain/governance/infrastructure/policy/AgentMeshPolicyService.js';
-import { logger } from '../logger.js';
+import { AgentMeshPolicyService } from '../../governance/infrastructure/policy/AgentMeshPolicyService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createHash, randomUUID } from 'crypto';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   AgentMeshBridgeConfig,
   AgentMeshConnectionKind,
@@ -12,7 +12,7 @@ import type {
   AgentMeshOrchestrationSnapshot,
   AgentMeshProtocol,
   AgentMeshUserConsent,
-} from '../contracts/runtime/AgentMeshConsentContract.js';
+} from '../../../contracts/runtime/AgentMeshConsentContract.js';
 
 import {
   AgentMeshDriverRegistryService,

@@ -1,4 +1,4 @@
-import { RuntimeAccessLaunchService } from '../../src/runtime/access/RuntimeAccessLaunchService.js';
+import { RuntimeAccessLaunchService } from '../../src/domain/channels/infrastructure/runtime-access/RuntimeAccessLaunchService.js';
 
 describe('RuntimeAccessLaunchService', () => {
   it('prefers the remote app when best is requested and remote is ready', () => {

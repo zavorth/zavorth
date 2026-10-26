@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
-import { TelemetryRuntimeService } from '../../../../observability/telemetry/TelemetryRuntimeService.js';
+import { TelemetryRuntimeService } from '../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import { ToolRegistry } from '../../../../domain/ecosystem/tools/ToolRegistry.js';
 import { PluginSdkRegistry } from '../../../../domain/ecosystem/plugin-sdk/registry.js';
 import { type AgentSecurityPolicyEngine } from '../../../../domain/security/AgentSecurityPolicyEngine.js';
@@ -20,7 +20,7 @@ import {
   resultFromToolOutcome,
   type OperatorContinuityEnvelope,
 } from '../../../../runtime/operator/OperatorContinuityEnvelope.js';
-import type { GovernanceMetricsLedger } from '../../../../observability/governanceMetrics.js';
+import type { GovernanceMetricsLedger } from '../../../../domain/observability/governanceMetrics.js';
 
 import { logger } from '../../../../logger.js';
 import { ApprovalPostureResolver } from '../../../../domain/governance/posture/ApprovalPostureResolver.js';
@@ -36,8 +36,8 @@ import { extractToolSecurityApprovalEnvelope } from '../../../../domain/security
 import {
   ContainedSessionRegistry,
   globalContainedSessionRegistry,
-} from '../../../domain/security/sentinel/ContainedSessionRegistry.js';
-import { maskContainedText } from '../../../domain/security/sentinel/ContainedReadFilter.js';
+} from '../../../security/sentinel/ContainedSessionRegistry.js';
+import { maskContainedText } from '../../../security/sentinel/ContainedReadFilter.js';
 
 export {
   isSelfHealableErrorText,

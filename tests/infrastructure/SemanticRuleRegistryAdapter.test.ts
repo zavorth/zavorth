@@ -1,7 +1,7 @@
 import {
   RuleBasedExtractorAdapter,
   SemanticRuleRegistryAdapter,
-} from '../../src/infrastructure/memory/SemanticRuleRegistryAdapter.js';
+} from '../../src/shared/infrastructure/memory/SemanticRuleRegistryAdapter.js';
 
 const USES_RULE = {
   relation: 'uses' as const,

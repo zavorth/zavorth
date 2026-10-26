@@ -1,4 +1,4 @@
-import { ZavorthCli } from '../../src/cli/ZavorthCli';
+import { ZavorthCli } from '../../src/presentation/cli/ZavorthCli';
 
 describe('ZavorthCliDemoFlow Tests', () => {
   it('verifies that CLI status output shows workspace, provider, and security details', async () => {

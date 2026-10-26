@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ZavorthResidentDaemon } from '../../../src/services/resident/ZavorthResidentDaemon.js';
-import { ResidentDeploymentService } from '../../../src/services/resident/ResidentDeploymentService.js';
+import { ZavorthResidentDaemon } from '../../../src/domain/execution/resident/ZavorthResidentDaemon.js';
+import { ResidentDeploymentService } from '../../../src/domain/execution/resident/ResidentDeploymentService.js';
 
 describe('24/7 Sovereign Resident Daemon Process (F16.4)', () => {
   const testStateDir = path.resolve('data/test-runtime-daemon');

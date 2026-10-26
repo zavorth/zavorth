@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ZavorthQaSecurityReleaseCheckStatus,
   ZavorthQaSecurityReleaseEvidenceKind,
   ZavorthQaSecurityReleaseSeverity,
   ZavorthSecurityCertificationReceipt,
   ZavorthSecurityCertificationSnapshot,
-} from '../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
+} from '../../../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
 
 type Runtime = {
   now?: () => Date;

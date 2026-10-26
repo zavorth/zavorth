@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { MinimalRuntimeRetentionService } from '../../src/core/MinimalRuntimeRetentionService.js';
+import { MinimalRuntimeRetentionService } from '../../src/shared/runtime/core/MinimalRuntimeRetentionService.js';
 
 
 describe('MinimalRuntimeRetentionService', () => {

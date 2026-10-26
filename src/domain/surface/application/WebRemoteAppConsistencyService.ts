@@ -1,4 +1,4 @@
-import { ZAVORTH_SATELLITE_APP_CONSISTENCY_CONTRACT_VERSION } from '../contracts/SatelliteAppConsistencyContract.js';
+import { ZAVORTH_SATELLITE_APP_CONSISTENCY_CONTRACT_VERSION } from '../../../contracts/SatelliteAppConsistencyContract.js';
 import fs from 'fs';
 import path from 'path';
 import type {
@@ -8,12 +8,12 @@ import type {
   SatelliteAppConsistencySnapshot,
   SatelliteAppConsistencyStatus,
   SatelliteAppConsistencySurface,
-} from '../contracts/SatelliteAppConsistencyContract.js';
+} from '../../../contracts/SatelliteAppConsistencyContract.js';
 
-import type { NodeMeshCapabilityId } from '../contracts/core/NodeMeshContract.js';
-import type { ZavorthPluginManifest, ZavorthPluginPermission } from '../contracts/core/PluginManifestContract.js';
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/core/PluginManifestContract.js';
-import { logger } from '../logger.js';
+import type { NodeMeshCapabilityId } from '../../../contracts/core/NodeMeshContract.js';
+import type { ZavorthPluginManifest, ZavorthPluginPermission } from '../../../contracts/core/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../../contracts/core/PluginManifestContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type SatelliteAppConsistencyRuntime = {
   now?: () => Date;

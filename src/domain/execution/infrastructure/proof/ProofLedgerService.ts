@@ -18,7 +18,7 @@ import {
   type ProofLedgerSnapshot,
   type ProofRiskLevel,
 } from '../../../../contracts/proof/ProofLedgerContract.js';
-import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
+import { redactSecretText } from '../../../security/SecretRedactionService.js';
 import {
   desktopReceiptFromProofEvent,
   normalizeProofEventKind,
@@ -27,7 +27,7 @@ import {
   proofEventFromDesktopReceipt,
   proofEventFromEvidenceRecord,
 } from './proofEventMappers.js';
-import { safeWriteLocalTextFile } from '../../../domain/security/application/services/LocalStatePathGuard.js';
+import { safeWriteLocalTextFile } from '../../../security/application/services/LocalStatePathGuard.js';
 
 export type ProofLedgerPersistenceAdapter = {
   load(): ProofEvent[];

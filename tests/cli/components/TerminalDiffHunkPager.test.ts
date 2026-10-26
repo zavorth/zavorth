@@ -1,4 +1,4 @@
-import { DiffHunkPager } from '../../../src/cli/components/TerminalDiffViewerComponent.js';
+import { DiffHunkPager } from '../../../src/presentation/cli/components/TerminalDiffViewerComponent.js';
 
 const TWO_FILE_DIFF = `--- a/src/a.ts
 +++ b/src/a.ts

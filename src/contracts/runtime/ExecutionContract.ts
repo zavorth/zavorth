@@ -1,4 +1,4 @@
-import { ArtifactInput } from '../ArtifactContract.js';
+import { ArtifactInput } from '../core/ArtifactContract.js';
 
 /**
  * Execution isolation requirement declared by the producer of an

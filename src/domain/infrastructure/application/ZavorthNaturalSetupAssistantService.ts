@@ -1,4 +1,4 @@
-import type { CapabilityHubItem, CapabilityHubItemKind } from '../contracts/capability/CapabilityHubContract.js';
+import type { CapabilityHubItem, CapabilityHubItemKind } from '../../../contracts/capability/CapabilityHubContract.js';
 import {
   NATURAL_SETUP_ASSISTANT_CONTRACT_VERSION,
   type NaturalSetupAssistantInput,
@@ -10,20 +10,20 @@ import {
   type NaturalSetupReadinessCheck,
   type NaturalSetupSecretInput,
   type NaturalSetupSecretPlan,
-} from '../contracts/runtime/NaturalSetupAssistantContract.js';
+} from '../../../contracts/runtime/NaturalSetupAssistantContract.js';
 import {
   ZavorthCapabilityHubApiService,
   type CapabilityHubApiInspectResult,
   type CapabilityHubApiListInput,
-} from './ZavorthCapabilityHubApiService.js';
-import { ZavorthGovernanceRecipeApiService } from './ZavorthGovernanceRecipeApiService.js';
-import { tService } from '../i18n/services.js';
+} from '../../ecosystem/application/ZavorthCapabilityHubApiService.js';
+import { ZavorthGovernanceRecipeApiService } from '../../governance/application/ZavorthGovernanceRecipeApiService.js';
+import { tService } from '../../../i18n/services.js';
 
-import type { GovernanceRecipeExecutionReceipt, GovernanceRecipePlan } from '../contracts/core/GovernanceRecipeContract.js';
+import type { GovernanceRecipeExecutionReceipt, GovernanceRecipePlan } from '../../../contracts/core/GovernanceRecipeContract.js';
 
-import type { GovernanceRecipePlanInput } from './ZavorthGovernanceRecipeService.js';
-import type { ZavorthCapabilityHubRuntime } from './ZavorthCapabilityHubService.js';
-import { redactSecrets, SECRET_PATTERNS } from './secret-redaction.js';
+import type { GovernanceRecipePlanInput } from '../../governance/application/ZavorthGovernanceRecipeService.js';
+import type { ZavorthCapabilityHubRuntime } from '../../ecosystem/application/ZavorthCapabilityHubService.js';
+import { redactSecrets, SECRET_PATTERNS } from '../../security/application/secret-redaction.js';
 
 type CapabilityHubApiLike = {
   list(input?: CapabilityHubApiListInput): CapabilityHubItem[];

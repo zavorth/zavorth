@@ -1,11 +1,11 @@
 import { execFile, ExecException } from 'child_process';
 import crypto from 'crypto';
 import path from 'path';
-import { WorkspacePathGuard } from '../domain/ecosystem/mcp/workspace/WorkspacePathGuard.js';
+import { WorkspacePathGuard } from '../../ecosystem/mcp/workspace/WorkspacePathGuard.js';
 import { SecurityAuditLogger } from '../../security/application/services/SecurityAuditLogger.js';
-import { LogRepository } from '../storage/LogRepository.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export interface CommandExecutionResult {
   exitCode: number;

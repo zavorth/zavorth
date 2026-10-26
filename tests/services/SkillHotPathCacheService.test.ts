@@ -6,7 +6,7 @@ import {
   resetSkillHotPathCacheForTests,
   SkillHotPathCacheService,
 } from '../../src/services/SkillHotPathCacheService.js';
-import { SkillIrNormalizerService } from '../../src/skills/SkillIrNormalizerService.js';
+import { SkillIrNormalizerService } from '../../src/domain/ecosystem/skills/SkillIrNormalizerService.js';
 import { bindSkillDeclaredTools } from '../../src/services/SkillExecutorBindingService.js';
 import { SkillInstallPipelineService } from '../../src/services/SkillInstallPipelineService.js';
 

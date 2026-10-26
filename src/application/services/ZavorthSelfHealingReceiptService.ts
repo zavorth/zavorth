@@ -1,8 +1,8 @@
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import type { ExperienceReceipt } from './experience/ExperienceContracts.js';
+import type { ExperienceReceipt } from '../../domain/surface/experience/ExperienceContracts.js';
 import {
   sanitize,
 } from './ZavorthSelfHealingUxService.js';
@@ -11,7 +11,7 @@ import type {
 ZavorthSelfHealingAction,
   ZavorthSelfHealingIssueKind,
   ZavorthSelfHealingProjection,
-} from '../contracts/ui/ZavorthSelfHealingUxContract.js';
+} from '../../contracts/ui/ZavorthSelfHealingUxContract.js';
 
 export const ZAVORTH_SELF_HEALING_RECEIPT_CONTRACT_VERSION = 'ZavorthSelfHealingReceipt/v1' as const;
 

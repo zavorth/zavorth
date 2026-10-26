@@ -1,5 +1,5 @@
 import { GrantVaultSqliteStore } from '../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import type { ApprovalLease } from '../../src/approval-leases/ApprovalLeaseTypes.js';
+import type { ApprovalLease } from '../../src/domain/governance/approval-leases/ApprovalLeaseTypes.js';
 
 describe('GrantVaultSqliteStore Tests', () => {
   const mockLease: ApprovalLease = {

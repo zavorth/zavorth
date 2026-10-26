@@ -1,5 +1,5 @@
-import { Task } from '../contracts/core/TaskContract.js';
-import { asRecordLike, readString } from '../utils/metadataAccess.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
+import { asRecordLike, readString } from '../../../utils/metadataAccess.js';
 
 type ApprovalDecisionEntry = {
   action: 'approve' | 'reject';

@@ -5,11 +5,11 @@ import {
   type ZavorthAgentPracticalityStatus,
   type ZavorthAgentPracticalitySurface,
   type ZavorthAgentPracticalitySurfaceProjection,
-} from '../contracts/runtime/ZavorthAgentPracticalityCompletionContract.js';
-import type { SurfaceResponse } from '../domain/surface/application/surface-response/index.js';
+} from '../../../contracts/runtime/ZavorthAgentPracticalityCompletionContract.js';
+import type { SurfaceResponse } from '../../surface/application/approval-card/index.js';
 import { ZavorthAgentSurfaceUxService } from './ZavorthAgentSurfaceUxService.js';
-import { ZavorthSubagentRuntimeService } from '../domain/execution/agents/ZavorthSubagentRuntimeService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { ZavorthSubagentRuntimeService } from '../agents/ZavorthSubagentRuntimeService.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   now?: () => Date;

@@ -1,4 +1,4 @@
-import { ZavorthMcpServer } from '../../../../src/mcp/ZavorthMcpServer.js';
+import { ZavorthMcpServer } from '../../../../src/domain/ecosystem/mcp/ZavorthMcpServer.js';
 const registeredHandlers = new Map<string, (args: unknown) => unknown>();
 const connectMock = jest.fn(async () => undefined);
 const closeMock = jest.fn();
@@ -47,7 +47,7 @@ jest.mock('../../../../src/domain/ecosystem/mcp/tools/AutomaticBrowserTool.js', 
   })),
 }));
 
-import { McpToolPolicy } from '../../../../src/mcp/McpToolPolicy.js';
+import { McpToolPolicy } from '../../../../src/domain/ecosystem/mcp/McpToolPolicy.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

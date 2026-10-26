@@ -6,7 +6,7 @@ import {
   type ZavorthEndToEndMissionFlowPublicRuntimeCertificationSnapshot,
 } from '../contracts/release/ZavorthEndToEndMissionFlowPublicRuntimeCertificationContract.js';
 import type { CanonicalPublicApiRuntime } from '../api/public/canonical-public-api/types.js';
-import type { OperationsHealthSnapshot } from '../observability/OperationsHealthService.js';
+import type { OperationsHealthSnapshot } from '../domain/observability/application/OperationsHealthService.js';
 import { ZavorthSchedulerPerceptionDeviceLiveCompletionService } from './ZavorthSchedulerPerceptionDeviceLiveCompletionService.js';
 import { ZavorthSubagentSkillLiveCompletionService } from './ZavorthSubagentSkillLiveCompletionService.js';
 

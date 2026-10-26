@@ -1,13 +1,13 @@
 import {
   type UserModelConfig,
   resolveUserModelConfig,
-} from '../../contracts/user-model/UserModelConfigContract.js';
+} from '../../../contracts/user-model/UserModelConfigContract.js';
 import {
   type EvidenceReference,
   type UserModelFact,
   type UserModelFactSource,
   type UserModelFactStatus,
-} from '../../contracts/user-model/UserModelFactContract.js';
+} from '../../../contracts/user-model/UserModelFactContract.js';
 
 export type ObservationInput = {
   source: UserModelFactSource;

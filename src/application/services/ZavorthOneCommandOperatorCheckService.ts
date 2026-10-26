@@ -1,8 +1,8 @@
-import type { ZavorthControlExperienceHomeSnapshot } from '../contracts/ui/ZavorthControlExperienceHomeContract.js';
+import type { ZavorthControlExperienceHomeSnapshot } from '../../contracts/ui/ZavorthControlExperienceHomeContract.js';
 import { ZavorthControlExperienceHomeService } from './ZavorthControlExperienceHomeService.js';
 import { ZavorthDailyUseScenarioTestService, type ZavorthDailyUseScenarioTestSnapshot } from './ZavorthDailyUseScenarioTestService.js';
 import { ZavorthReadyToGoService, type ZavorthReadyToGoSnapshot, type ZavorthReadyToGoStatus } from './ZavorthReadyToGoService.js';
-import { ZavorthTrustApprovalUxFinalService, type ZavorthTrustApprovalUxFinalSnapshot } from '../../src/domain/governance/infrastructure/attestation/ZavorthTrustApprovalUxFinalService.js';
+import { ZavorthTrustApprovalUxFinalService, type ZavorthTrustApprovalUxFinalSnapshot } from '../../domain/governance/infrastructure/attestation/ZavorthTrustApprovalUxFinalService.js';
 
 export const ZAVORTH_ONE_COMMAND_OPERATOR_CHECK_CONTRACT_VERSION =
   'zavorth-one-command-operator-check/1' as const;

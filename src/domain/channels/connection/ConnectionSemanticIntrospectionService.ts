@@ -4,7 +4,7 @@
  * for unknown/unvetted connection targets without requesting or handling credentials.
  */
 
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface SemanticIntrospectionResult {
   enabled: boolean;

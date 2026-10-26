@@ -1,20 +1,20 @@
-import { DockerSandboxRuntime, type DockerSandboxStatus } from '../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+import { DockerSandboxRuntime, type DockerSandboxStatus } from '../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
 
 import crypto from 'crypto';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   ZavorthCapabilityRunEnvelope,
   ZavorthMutationRiskLevel,
   ZavorthSandboxProfile,
-} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
+} from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 
-import { FirecrackerSandboxRuntime, type FirecrackerSandboxStatus } from '../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
-import type { SandboxLanguage, SandboxSecurityLevel } from '../domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
-import { SandboxPolicyService } from '../domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
-import { WasmSandboxCapabilityService, type WasmSandboxStatus } from './WasmSandboxCapabilityService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { FirecrackerSandboxRuntime, type FirecrackerSandboxStatus } from '../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
+import type { SandboxLanguage, SandboxSecurityLevel } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
+import { SandboxPolicyService } from '../../governance/infrastructure/sandbox/SandboxPolicyService.js';
+import { WasmSandboxCapabilityService, type WasmSandboxStatus } from '../../ecosystem/application/WasmSandboxCapabilityService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type SandboxPosture = 'healthy' | 'attention' | 'critical';
 type SandboxProfileStatus = 'ready' | 'dormant' | 'disabled' | 'not_installed' | 'unsupported' | 'degraded';

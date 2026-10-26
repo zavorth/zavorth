@@ -11,11 +11,11 @@ import type {
   CanvasPreviewDiagnostics,
   CanvasSessionSnapshot,
   ExecutionEngineId,
-} from '../contracts/ExecutionEngineContract';
+} from '../contracts/runtime/ExecutionEngineContract.js';
 
 import { GlassBoxTraceService } from './GlassBoxTraceService';
-import { StaticHtmlRuntime } from './design/StaticHtmlRuntime';
-import { SandboxProcessRuntime } from './design/SandboxProcessRuntime';
+import { StaticHtmlRuntime } from '../domain/surface/design/StaticHtmlRuntime.js';
+import { SandboxProcessRuntime } from '../domain/governance/infrastructure/sandbox/SandboxProcessRuntime.js';
 import { resolvePreviewRuntime } from '../domain/ecosystem/application/contracts/PreviewRuntimeContract';
 import type { PreviewRuntimeHandle } from '../domain/ecosystem/application/contracts/PreviewRuntimeContract';
 import { logger } from '../logger.js';

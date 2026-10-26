@@ -1,10 +1,10 @@
 import type { SecurityPolicyBrokerReceipt, SecurityPolicyBrokerSurface } from '../../domain/security/SecurityPolicyBroker.js';
-import type { SubagentResultReceipt, SubagentScopeMode } from '../../domain/execution/infrastructure/agent/subagents/index.js';
+import type { SubagentResultReceipt, SubagentScopeMode } from '../../domain/execution/infrastructure/agent/context/index.js';
 import type {
   ZavorthNativeSkillPresetId,
   ZavorthNativeSkillRiskLevel,
-} from '../ZavorthNativeIntelligencePackContract.js';
-import type { ZavorthUniversalSkillPermissionProfileId } from '../ZavorthUniversalSkillIntakeContract.js';
+} from '../native/ZavorthNativeIntelligencePackContract.js';
+import type { ZavorthUniversalSkillPermissionProfileId } from '../skill/ZavorthUniversalSkillIntakeContract.js';
 
 export const ZAVORTH_GOVERNED_SUBAGENT_CONTRACT_VERSION =
   '2026-05-10.governed-subagent-gate-2' as const;

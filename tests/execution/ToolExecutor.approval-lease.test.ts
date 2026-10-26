@@ -1,8 +1,8 @@
-import { ToolExecutor } from '../../src/execution/ToolExecutor';
+import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor';
 import { GrantVaultSqliteStore } from '../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore';
 import { SessionApprovalLeaseCoordinator } from '../../src/application/governance/SessionApprovalLeaseCoordinator';
-import type { AgentToolSecurityDefinition } from '../../src/security/AgentSecurityPolicyEngine';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../src/security/AgentToolSecurityCatalog';
+import type { AgentToolSecurityDefinition } from '../../src/domain/security/AgentSecurityPolicyEngine';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../src/domain/security/AgentToolSecurityCatalog';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

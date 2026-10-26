@@ -1,11 +1,11 @@
-import { CanvasEgressGuardService } from './CanvasEgressGuardService';
-import { CanvasPreviewServer } from './CanvasPreviewServer';
-import { CanvasSessionService } from './CanvasSessionService';
-import { ExecutionEngineRegistryService } from './ExecutionEngineRegistryService';
-import { ExecutionEngineRouterService } from './ExecutionEngineRouterService';
-import { GlassBoxTraceService } from './GlassBoxTraceService';
-import { InteractiveDiffReviewService } from './InteractiveDiffReviewService';
-import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
+import { CanvasEgressGuardService } from '../../surface/application/CanvasEgressGuardService.js';
+import { CanvasPreviewServer } from '../../surface/application/CanvasPreviewServer.js';
+import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
+import { ExecutionEngineRegistryService } from '../../execution/application/ExecutionEngineRegistryService.js';
+import { ExecutionEngineRouterService } from '../../execution/application/ExecutionEngineRouterService.js';
+import { GlassBoxTraceService } from '../../observability/application/GlassBoxTraceService.js';
+import { InteractiveDiffReviewService } from '../../workspace/application/InteractiveDiffReviewService.js';
+import { TrustedWorkspacePolicyService } from '../../governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
 
 export type RuntimeEngineApiState = {
   registry: ExecutionEngineRegistryService;

@@ -5,8 +5,8 @@
  */
 
 import * as crypto from 'node:crypto';
-import { Database } from '../../storage/Database.js';
-import { logger } from '../../logger.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface HandshakeLockRecord {
   userId: string;

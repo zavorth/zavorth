@@ -1,4 +1,4 @@
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -13,14 +13,14 @@ import {
   type ZavorthCapabilityCandidateRegistrySnapshot,
   type ZavorthCapabilityCandidateRegistryTransitionInput,
   type ZavorthCapabilityCandidateStatus,
-} from '../contracts/capability/ZavorthCapabilityCandidateRegistryContract.js';
+} from '../../../contracts/capability/ZavorthCapabilityCandidateRegistryContract.js';
 import type {
   ZavorthInnovationRadarCandidate,
   ZavorthInnovationRadarSnapshot,
-} from '../contracts/native/ZavorthInnovationRadarContract.js';
+} from '../../../contracts/native/ZavorthInnovationRadarContract.js';
 
-import { logger } from '../logger.js';
-import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { collapseWhitespaceUnicode } from '../../../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   projectRoot?: string;

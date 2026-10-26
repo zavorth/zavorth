@@ -1,5 +1,5 @@
-import type { RemoteMeshSandboxReadinessSnapshot } from '../../src/contracts/RemoteMeshSandboxReadinessContract.js';
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R0_CONTRACT_VERSION } from '../../src/contracts/RemoteMeshSandboxReadinessContract.js';
+import type { RemoteMeshSandboxReadinessSnapshot } from '../../src/contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R0_CONTRACT_VERSION } from '../../src/contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
 import {
   MockRemoteMeshLiveProbeTransport,
   RemoteMeshSandboxLiveProbeExecutorService,
@@ -8,8 +8,8 @@ import {
 } from '../../src/services/RemoteMeshSandboxLiveProbeExecutorService.js';
 import { RemoteMeshSandboxLiveActivationService } from '../../src/services/RemoteMeshSandboxLiveActivationService.js';
 
-import type { RemoteMeshLiveProbeTransportResult } from '../../src/contracts/RemoteMeshSandboxLiveProbeContract.js';
-import type { RemoteMeshSandboxLiveActivationSnapshot } from '../../src/contracts/RemoteMeshSandboxLiveActivationContract.js';
+import type { RemoteMeshLiveProbeTransportResult } from '../../src/contracts/sandbox/RemoteMeshSandboxLiveProbeContract.js';
+import type { RemoteMeshSandboxLiveActivationSnapshot } from '../../src/contracts/sandbox/RemoteMeshSandboxLiveActivationContract.js';
 
 const readiness = (input: {
   target?: string | null;

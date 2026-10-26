@@ -10,7 +10,7 @@ import {
   hasAnyLlmProviderCredential,
   buildProviderCredentialHints,
 } from '../../src/services/AgentHarnessCredentialHints.js';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../src/security/AgentToolSecurityCatalog.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../src/domain/security/AgentToolSecurityCatalog.js';
 
 describe('P0/P1 agent harness readiness wiring', () => {
   afterEach(() => {

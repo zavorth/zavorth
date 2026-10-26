@@ -1,34 +1,34 @@
 import {
   WorkspaceOperationalMemoryService,
   type WorkspaceOperationalMemory,
-} from '../runtime/context/WorkspaceOperationalMemoryService.js';
-import type { GatewaySessionSnapshot } from '../runtime/sessions/GatewaySessionService.js';
-import { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';
-import { MemoryService, type MemoryEntry } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
-import { logger } from '../logger.js';
+} from './services/WorkspaceOperationalMemoryService.js';
+import type { GatewaySessionSnapshot } from '../../surface/infrastructure/session/GatewaySessionService.js';
+import { GatewaySessionReadModelService } from '../../surface/infrastructure/session/GatewaySessionReadModelService.js';
+import { MemoryService, type MemoryEntry } from '../infrastructure/persistence/MemoryService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
   SessionReplayArtifactSnapshot,
   SessionReplaySnapshot,
-} from '../runtime/context/SessionReplayService.js';
+} from '../../surface/application/services/session/SessionReplayService.js';
 import path from 'node:path';
 import {
   type IMemoryRecallScorer,
   type MemoryCandidate,
   type RecallAuditReceipt,
-} from '../contracts/memory/MemoryRecallScorerContract.js';
-import { MemoryRecallScorer } from '../domain/memory/application/scoring/MemoryRecallScorer.js';
+} from '../../../contracts/memory/MemoryRecallScorerContract.js';
+import { MemoryRecallScorer } from './scoring/MemoryRecallScorer.js';
 import type {
   IMemoryTrustLedger,
   MemoryTrustEntry,
-} from '../contracts/memory/MemoryTrustLedgerContract.js';
-import { MemoryTrustLedger } from '../domain/memory/infrastructure/persistence/MemoryTrustLedger.js';
+} from '../../../contracts/memory/MemoryTrustLedgerContract.js';
+import { MemoryTrustLedger } from '../infrastructure/persistence/MemoryTrustLedger.js';
 import crypto from 'node:crypto';
-import type { RecallCausalLineage, RecallCausalTrace } from '../contracts/memory/MemoryCausalLineageContract.js';
+import type { RecallCausalLineage, RecallCausalTrace } from '../../../contracts/memory/MemoryCausalLineageContract.js';
 import {
   resolveMemoryScoringRuntime,
   type RecallScoringMode,
   type RecallScoringSource,
-} from '../config/recallScoringMode.js';
+} from '../../../config/recallScoringMode.js';
 
 type GatewaySessionReadModelLike = Pick<GatewaySessionReadModelService, 'buildSnapshot' | 'buildSnapshotFast'>;
 type MemoryServiceLike =

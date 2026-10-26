@@ -2,10 +2,10 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export const TRUSTED_DEVICE_ACCESS_SCOPES = [
   'chat:send',

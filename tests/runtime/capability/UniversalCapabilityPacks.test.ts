@@ -4,7 +4,7 @@ import { CaldavCalendarAdapter } from '../../../src/shared/runtime/capability/pa
 import type { EmailCategory } from '../../../src/shared/runtime/capability/packs/office/InboxZeroIntelligenceEngine';
 import { InboxZeroIntelligenceEngine } from '../../../src/shared/runtime/capability/packs/office/InboxZeroIntelligenceEngine';;
 import { CapabilityEventWatcher } from '../../../src/shared/runtime/capability/packs/office/CapabilityEventWatcher';;
-import type { UnifiedEmailMessage } from '../../../src/runtime/capability/packs/office/UniversalMailboxContract.js';
+import type { UnifiedEmailMessage } from '../../../src/shared/runtime/capability/packs/office/UniversalMailboxContract.js';
 
 describe('Universal Personal Ops 2.0 (F13.5, F13.6, F13.7)', () => {
   describe('F13.5: EmailThreadHydratorService & Open Protocol Adapters', () => {

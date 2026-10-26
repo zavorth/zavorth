@@ -5,7 +5,7 @@ import {
   getConfigSnapshot,
   loadConfig,
   peekConfigGeneration,
-} from '../../../src/core/config/ConfigLoader.js';
+} from '../../../src/shared/runtime/core/config/ConfigLoader.js';
 
 const MISSING_CONFIG_PATH = path.join(os.tmpdir(), `zavorth-configgen-missing-${process.pid}.toml`);
 

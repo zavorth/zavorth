@@ -24,7 +24,7 @@ import {
   type CreateAgentCredentialGrantInput,
   isGrantActive,
 } from '../../domain/ecosystem/domain/external-agents/AgentCredentialGrant.js';
-import { AccessDecisionPolicy } from '../../domain/actors/policies/AccessDecisionPolicy.js';
+import { AccessDecisionPolicy } from '../../domain/governance/domain/actors/policies/AccessDecisionPolicy.js';
 import { UNIVERSAL_PROVIDER_CATALOG } from '../../domain/providers/catalog/UniversalProviderCatalog.js';
 
 export interface EncryptedVaultPayload {

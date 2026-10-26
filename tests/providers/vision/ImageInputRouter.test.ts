@@ -4,7 +4,7 @@ import {
   isImageInlineData,
   messagesContainImages,
   buildImageNote,
-} from '../../../src/providers/vision/ImageInputRouter.js';
+} from '../../../src/domain/providers/infrastructure/vision/ImageInputRouter.js';
 import type { ChatMessage } from '../../../src/providers/ILlmProvider.js';
 
 describe('ImageInputRouter', () => {

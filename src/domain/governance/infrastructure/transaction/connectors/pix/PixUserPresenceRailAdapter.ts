@@ -11,7 +11,7 @@ import type {
 import {
   AgentContextTaintTracker,
   globalAgentContextTaintTracker,
-} from '../../../../../domain/security/sentinel/AgentContextTaintTracker.js';
+} from '../../../../../security/sentinel/AgentContextTaintTracker.js';
 import { ZavorthTransactionApprovalLedgerService } from '../../ZavorthTransactionApprovalLedgerService.js';
 import { PixPayloadGenerator, type PixEmvPayloadResult } from './PixPayloadGenerator.js';
 

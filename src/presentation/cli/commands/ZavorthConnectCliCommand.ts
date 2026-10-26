@@ -3,11 +3,9 @@ import { LiveCaldavCalendarAdapter } from '../../../shared/runtime/capability/pa
 import { BaileysWhatsAppChannelAdapter } from '../../../domain/channels/infrastructure/plugins/whatsapp/BaileysWhatsAppChannelAdapter.js';
 import { GatewayEventBus } from '../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ChannelPolicyManager } from '../../../domain/channels/application/policies/ChannelPolicyManager';
-import {
-  StripePaymentConnector,
-  PixPaymentConnector,
-  OpenBankingPaymentConnector,
-} from '../../../domain/governance/infrastructure/transaction/connectors/index.js';
+import { StripePaymentConnector } from '../../../domain/governance/infrastructure/transaction/connectors/StripePaymentConnector.js';
+import { PixPaymentConnector } from '../../../domain/governance/infrastructure/transaction/connectors/PixPaymentConnector.js';
+import { OpenBankingPaymentConnector } from '../../../domain/governance/infrastructure/transaction/connectors/OpenBankingPaymentConnector.js';
 import { ZavorthTransactionConnectorRegistryService } from '../../../domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
 import { PhysicalAdapterRegistry } from '../../../shared/runtime/capability/packs/office/PhysicalAdapterRegistry.js';
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthCliContract.js';

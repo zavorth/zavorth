@@ -1,7 +1,7 @@
 import type {
   UniversalAgentRun,
   UniversalReplyPort,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../agent/UniversalAgentRuntimeTypes.js';
 
 export type OutboundPolicyInput = {
   run: UniversalAgentRun;

@@ -1,6 +1,6 @@
 import {
   ZAVORTH_NATIVE_ENGINE_ABSORPTION_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthNativeEngineAbsorptionContract.js';
+} from '../../src/contracts/native/ZavorthNativeEngineAbsorptionContract.js';
 import { ZavorthNativeEngineAbsorptionService } from '../../src/services/ZavorthNativeEngineAbsorptionService.js';
 
 describe('ZavorthNativeEngineAbsorptionService Preview engine', () => {

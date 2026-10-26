@@ -2,7 +2,7 @@ import { buildWebActionHarnessTools } from '../../../../../../src/domain/ecosyst
 import { ToolSchemaHelper } from '../../../../../../src/domain/ecosystem/tool-runtime/types/ToolSchemaHelper';
 
 // Mock the gateway so it doesn't try to load the full runtime
-jest.mock('../../../../../../src/runtime/actions/ZavorthActionGateway', () => ({
+jest.mock('../../../../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway', () => ({
   ZavorthActionGateway: class MockGateway {
     apply = jest.fn().mockResolvedValue({ ok: true, summary: 'mock', lines: [], data: {} });
   },

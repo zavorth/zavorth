@@ -1,5 +1,5 @@
-import { CoreOrchestrator } from '../../../../../../src/core/CoreOrchestrator.js';
-import type { IMessageBroker, IMessageContext } from '../../../../../../src/contracts/IMessageBroker.js';
+import { CoreOrchestrator } from '../../../../../../src/shared/runtime/core/CoreOrchestrator.js';
+import type { IMessageBroker, IMessageContext } from '../../../../../../src/contracts/core/IMessageBroker.js';
 import type {
   SurfaceApprovalDecisionOutcome,
   SurfaceApprovalDecisionRequest,
@@ -17,7 +17,7 @@ import type { LogRepository } from '../../../../../../src/storage/LogRepository.
 import {
   registerPendingSurfaceApproval,
   resetPendingSurfaceApprovalIndexForTests,
-} from '../../../../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../../../../src/domain/surface/application/approval-card/index.js';
 
 /**
  * Discord surface approval decision ingress (Phase C4.4 retarget).

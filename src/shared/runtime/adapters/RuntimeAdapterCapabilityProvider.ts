@@ -1,16 +1,16 @@
 import {
   ToolExposurePolicy,
-} from '../../../runtime/agent/ToolExposurePolicy.js';
+} from '../../../domain/execution/infrastructure/agent/ToolExposurePolicy.js';
 import type {
   ToolExposurePolicyInput,
-} from '../../../runtime/agent/ToolExposurePolicy.js';
+} from '../../../domain/execution/infrastructure/agent/ToolExposurePolicy.js';
 import type {
   UniversalToolExposureProfile,
   UniversalToolRiskLevel,
-} from '../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ImportedCapabilityTrustState,
-} from '../../../runtime/agent/./SecurityFacade';
+} from '../../../domain/security/SecurityFacade.js';
 import {
   buildToolExposurePolicyInputFromExternalCapabilities,
   normalizeRuntimeAdapterCapabilitiesToZavorthProviderContract,

@@ -8,13 +8,13 @@ import {
   type CapabilityHubCompletionCheckpoint,
   type CapabilityHubCompletionSnapshot,
   type CapabilityHubCompletionStatus,
-} from '../contracts/capability/CapabilityHubCompletionContract.js';
+} from '../../../contracts/capability/CapabilityHubCompletionContract.js';
 
 import {
   ZavorthCapabilitySetupQueueService,
   type ZavorthCapabilitySetupQueueRuntime,
 } from './ZavorthCapabilitySetupQueueService.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type ZavorthCapabilityHubCompletionRuntime = ZavorthCapabilitySetupQueueRuntime & {
   rootDir?: string;

@@ -2,7 +2,7 @@ import * as http from 'http';
 import type { ChannelMeshActionExecution, ChannelMeshSnapshot } from '../../../../../contracts/channel/ChannelMeshContract.js';
 import type { IntegrationInstallDraft } from '../../../../../contracts/core/IntegrationHubContract.js';
 import type { PlatformKey } from '../../../../../contracts/core/PlatformContract.js';
-import type { ZavorthPackagePublisher } from '../../../../../platform/publish/ZavorthPackagePublisher.js';
+import type { ZavorthPackagePublisher } from '../../../../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
 import type {
   ChannelSetupAssistantApplyResult,
   ChannelSetupAssistantDoctorResult,

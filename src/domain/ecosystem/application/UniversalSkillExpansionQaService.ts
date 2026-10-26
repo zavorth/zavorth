@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_UNIVERSAL_SKILL_EXPANSION_QA_CONTRACT_VERSION,
   type ZavorthUniversalSkillExpansionQaMatrixRow,
@@ -9,13 +9,13 @@ import {
   type ZavorthUniversalSkillExpansionQaSeverity,
   type ZavorthUniversalSkillExpansionQaSnapshot,
   type ZavorthUniversalSkillExpansionQaStatus,
-} from '../contracts/skill/ZavorthUniversalSkillExpansionQaContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillExpansionQaContract.js';
 import {
   UniversalSkillExpansionService,
   type UniversalSkillExpansionInput,
-} from './UniversalSkillExpansionService.js';
+} from './services/UniversalSkillExpansionService.js';
 
-import type { ZavorthUniversalSkillExpansionSnapshot } from '../contracts/skill/ZavorthUniversalSkillExpansionContract.js';
+import type { ZavorthUniversalSkillExpansionSnapshot } from '../../../contracts/skill/ZavorthUniversalSkillExpansionContract.js';
 
 type Runtime = {
   now?: () => Date;

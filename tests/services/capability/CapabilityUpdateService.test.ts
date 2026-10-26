@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { CapabilityUpdateService } from '../../../src/services/capability/CapabilityUpdateService.js';
+import { CapabilityUpdateService } from '../../../src/domain/ecosystem/capability/CapabilityUpdateService.js';
 
 function makeRoots(): { pluginsRoot: string; backupRoot: string } {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-update-'));

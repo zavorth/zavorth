@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
-import { SwarmTreeRenderer } from '../../../src/cli/presentation/SwarmTreeRenderer.js';
-import { stripCliAnsi } from '../../../src/cli/ZavorthCliVisualTheme.js';
+import { SwarmTreeRenderer } from '../../../src/presentation/cli/presentation/SwarmTreeRenderer.js';
+import { stripCliAnsi } from '../../../src/presentation/cli/ZavorthCliVisualTheme.js';
 
 describe('SwarmTreeRenderer', () => {
   it('should render hierarchical tree of swarm specialists', () => {

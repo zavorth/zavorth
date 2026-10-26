@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { ZavorthSkillMarketplaceService } from '../../../src/services/ZavorthSkillMarketplaceService.js';
-import type { EnvironmentReadinessReport } from '../../../src/services/onboarding/EnvironmentDiscoveryService.js';
+import type { EnvironmentReadinessReport } from '../../../src/domain/workspace/onboarding/EnvironmentDiscoveryService.js';
 
 describe('ZavorthSkillMarketplaceService - Curated First-Tasks based on Discovered Environment', () => {
   it('suggests sovereign local routing first-task when LM Studio is detected', () => {

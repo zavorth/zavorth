@@ -1,8 +1,8 @@
-import { ApprovalManager } from '../../src/orchestrator/ApprovalManager.js';
+import { ApprovalManager } from '../../src/domain/execution/orchestrator/ApprovalManager.js';
 import { HighRiskConfirmationService } from '../../src/services/HighRiskConfirmationService.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import { ApprovalPresentationService } from '../../src/domain/governance/infrastructure/approvals/ApprovalPresentationService.js';
-import type { Task } from '../../src/contracts/TaskContract.js';
+import type { Task } from '../../src/contracts/core/TaskContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

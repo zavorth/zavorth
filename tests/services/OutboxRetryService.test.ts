@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { OutboxRetryService } from '../../src/services/OutboxRetryService';
-import { ChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry';
+import { ChannelGatewayRegistry } from '../../src/domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,7 +1,7 @@
 import {
   setDynamicIntentToolMap,
   getDynamicIntentToolMap,
-} from '../../src/cognitive-firewall/ToolGatekeeper.js';
+} from '../../src/domain/security/cognitive-firewall/ToolGatekeeper.js';
 import { reconcileSkillToolsWithRegistry } from '../../src/services/SkillToolRegistryBridge.js';
 import { formatAgentToolModelGuidance } from '../../src/services/AgentToolModelGuidance.js';
 

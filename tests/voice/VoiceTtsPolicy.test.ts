@@ -4,11 +4,11 @@ import path from 'node:path';
 import {
   resolveVoiceTts,
   shouldAttemptPreferenceTts,
-} from '../../src/services/voice/VoiceTtsPolicy.js';
+} from '../../src/domain/channels/voice/VoiceTtsPolicy.js';
 import {
   VoicePreferenceService,
   resetVoicePreferenceServiceForTests,
-} from '../../src/services/voice/VoicePreferenceService.js';
+} from '../../src/domain/channels/voice/VoicePreferenceService.js';
 
 describe('VoiceTtsPolicy', () => {
   let tmpDir: string;

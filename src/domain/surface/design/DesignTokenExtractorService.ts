@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { DesignTokenSet } from '../../contracts/design/DesignArtifactContract.js';
-import { logger } from '../../logger.js';
+import type { DesignTokenSet } from '../../../contracts/design/DesignArtifactContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface TokenValidationReport {
   readonly valid: boolean;

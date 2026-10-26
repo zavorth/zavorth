@@ -1,5 +1,5 @@
-import type { IntelligenceCapabilityManifest } from '../contracts/native/IntelligenceFabricContract.js';
-import type { CapabilityLabCheck, CapabilityLabSnapshot } from '../contracts/runtime/PracticalAgencyContract.js';
+import type { IntelligenceCapabilityManifest } from '../../../contracts/native/IntelligenceFabricContract.js';
+import type { CapabilityLabCheck, CapabilityLabSnapshot } from '../../../contracts/runtime/PracticalAgencyContract.js';
 
 export class CapabilityLabService {
   public simulate(input: { manifest: IntelligenceCapabilityManifest | null }): CapabilityLabSnapshot {

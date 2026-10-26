@@ -61,11 +61,11 @@ import {
   searchMemory,
 } from './canonical-public-api/session-learning-memory.js';
 import type { ArtifactQuery, CanonicalPublicApiRuntime } from './canonical-public-api/types.js';
-import { ProviderControlPlaneService } from '../../services/ProviderControlPlaneService.js';
+import { ProviderControlPlaneService } from '../../domain/providers/application/services/ProviderControlPlaneService.js';
 import { ZavorthChannelMeshService } from '../../domain/channels/application/services/ZavorthChannelMeshService.js';
 import { ZavorthChannelActionService } from '../../domain/channels/application/services/ZavorthChannelActionService.js';
 import { PermissionService, formatPostApprovalEffectReply } from '../../../src/domain/security/application/services/PermissionService.js';
-import { ZavorthProviderReadinessMatrixService } from '../../services/ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderReadinessMatrixService } from '../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import { ZavorthProductizationProtectedRuntimeService } from '../../services/ZavorthProductizationProtectedRuntimeService.js';
 import { ZavorthVisualReceiptUxService } from '../../services/ZavorthVisualReceiptUxService.js';

@@ -1,5 +1,5 @@
 import { AdaptivePersonaEngine } from '../../../../../src/domain/memory/application/context-engine/AdaptivePersonaEngine';
-import type { IntentClassification } from '../../../../../src/cognitive-firewall/IntentClassifier';
+import type { IntentClassification } from '../../../../../src/domain/security/cognitive-firewall/IntentClassifier';
 
 describe('AdaptivePersonaEngine', () => {
   const engine = new AdaptivePersonaEngine();

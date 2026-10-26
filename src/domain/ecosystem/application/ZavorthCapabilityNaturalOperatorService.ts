@@ -6,18 +6,18 @@ import {
   type CapabilityNaturalOperatorDecision,
   type CapabilityNaturalOperatorInput,
   type CapabilityNaturalOperatorResult,
-} from '../contracts/capability/CapabilityNaturalOperatorContract.js';
-import type { CapabilityHubItem } from '../contracts/capability/CapabilityHubContract.js';
-import type { CapabilityConsoleView } from '../contracts/capability/CapabilityConsoleContract.js';
-import { ZavorthNaturalSetupAssistantService } from './ZavorthNaturalSetupAssistantService.js';
-import { redactSecrets } from './secret-redaction.js';
+} from '../../../contracts/capability/CapabilityNaturalOperatorContract.js';
+import type { CapabilityHubItem } from '../../../contracts/capability/CapabilityHubContract.js';
+import type { CapabilityConsoleView } from '../../../contracts/capability/CapabilityConsoleContract.js';
+import { ZavorthNaturalSetupAssistantService } from '../../infrastructure/application/ZavorthNaturalSetupAssistantService.js';
+import { redactSecrets } from '../../security/application/secret-redaction.js';
 import {
   ZavorthCapabilityConsoleService,
   type ZavorthCapabilityConsoleRuntime,
-} from './ZavorthCapabilityConsoleService.js';
+} from '../../surface/application/ZavorthCapabilityConsoleService.js';
 
-import { ZavorthCapabilitySetupExecutorService } from './ZavorthCapabilitySetupExecutorService.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { ZavorthCapabilitySetupExecutorService } from '../../execution/application/ZavorthCapabilitySetupExecutorService.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type ZavorthCapabilityNaturalOperatorRuntime = ZavorthCapabilityConsoleRuntime;
 

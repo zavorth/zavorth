@@ -1,8 +1,8 @@
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_EXTERNAL_AGENT_MIGRATION_PACK_CONTRACT_VERSION,
   type ZavorthExternalAgentMigrationAsset,
@@ -11,10 +11,10 @@ import {
   type ZavorthExternalAgentMigrationPreset,
   type ZavorthExternalAgentMigrationReceipt,
   type ZavorthExternalAgentMigrationStatus,
-} from '../contracts/external/ZavorthExternalAgentMigrationPackContract.js';
-import type { ZavorthExternalAgentGatewayReceipt } from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
-import { logger } from '../logger.js';
-import { MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
+} from '../../../contracts/external/ZavorthExternalAgentMigrationPackContract.js';
+import type { ZavorthExternalAgentGatewayReceipt } from '../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { MemoryService } from '../../memory/infrastructure/persistence/MemoryService.js';
 import {
 ZavorthExternalAgentOnboardingService,
   type ZavorthExternalAgentOnboardingInput,

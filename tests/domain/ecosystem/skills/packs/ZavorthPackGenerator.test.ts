@@ -5,7 +5,7 @@ import JSZip from 'jszip';
 import {
   ZavorthPackGenerator,
   type ZPackManifest,
-} from '../../../../../src/skills/packs/ZavorthPackGenerator.js';
+} from '../../../../../src/domain/ecosystem/skills/packs/ZavorthPackGenerator.js';
 
 describe('ZavorthPackGenerator (R8)', () => {
   let generator: ZavorthPackGenerator;

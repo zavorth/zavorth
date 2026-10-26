@@ -1,5 +1,5 @@
-import { CliTransportProbe } from '../../../src/infrastructure/external-agents/CliTransportProbe.js';
-import type { TransportProbeRequest } from '../../../src/domain/external-agents/TransportProbeResult.js';
+import { CliTransportProbe } from '../../../src/shared/infrastructure/external-agents/CliTransportProbe.js';
+import type { TransportProbeRequest } from '../../../src/domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 
 function requestFor(overrides: Partial<TransportProbeRequest> = {}): TransportProbeRequest {
   return { kind: 'cli', command: null, args: null, endpoint: null, cwd: null, ...overrides };

@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import type { ZavorthLearningArtifact } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
-import type { ZavorthEvalDatasetManifest } from './ZavorthEvalControlPlaneService.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import type { ZavorthLearningArtifact } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
+import type { ZavorthEvalDatasetManifest } from '../../governance/application/ZavorthEvalControlPlaneService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type ReplayLearningKind =
   | 'preference'

@@ -1,9 +1,9 @@
 import type {
   AgentOsImpactDryRun,
   AgentOsProjectTwinSnapshot,
-} from '../contracts/runtime/AgentOsContract.js';
-import type { IntelligenceExecutionProposal } from '../contracts/native/IntelligenceFabricContract.js';
-import { agentOsHash, isAgentOsSensitivePath, truncateAgentOsText } from './AgentOsTextSafety.js';
+} from '../../contracts/runtime/AgentOsContract.js';
+import type { IntelligenceExecutionProposal } from '../../contracts/native/IntelligenceFabricContract.js';
+import { agentOsHash, isAgentOsSensitivePath, truncateAgentOsText } from '../../domain/execution/application/AgentOsTextSafety.js';
 
 export class ImpactSimulatorService {
   public simulate(input: {

@@ -1,5 +1,5 @@
 import { CapabilityAutopilotMemoryRecallService } from '../../src/services/CapabilityAutopilotMemoryRecallService';
-import type { CapabilityMemoryRecord } from '../../src/contracts/CapabilityAutopilotContract';
+import type { CapabilityMemoryRecord } from '../../src/contracts/capability/CapabilityAutopilotContract';
 
 const FIXED_NOW = new Date('2026-04-26T03:00:00.000Z');
 const RAW_INTENT = 'PHASE-ALPHA-RAW-INTENT-MUST-STAY-OUT';

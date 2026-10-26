@@ -1,4 +1,4 @@
-import { routeEffort } from '../../src/services/execution/EffortRouterService.js';
+import { routeEffort } from '../../src/domain/execution/execution/EffortRouterService.js';
 
 describe('EffortRouterService', () => {
   it('prefers an available API over browser and desktop routes', () => {

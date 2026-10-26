@@ -3,22 +3,22 @@ import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
-import type { ChatMessage, ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { ZavorthI18nService } from '../../i18n/ZavorthI18nService.js';
-import { LlmRuntimeService, type LlmRuntimeResult } from '../../domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { resolveUserProviderSelection, type UserProviderSelection } from '../UserSelectionResolver.js';
+import type { ChatMessage, ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { ZavorthI18nService } from '../../../i18n/ZavorthI18nService.js';
+import { LlmRuntimeService, type LlmRuntimeResult } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
+import { resolveUserProviderSelection, type UserProviderSelection } from '../../ecosystem/application/UserSelectionResolver.js';
 import {
   liveProviderFamilyFromId as familyFromProviderId,
   resolveLiveCredentials,
   type LiveProviderFamily,
   type ResolvedLiveCredentials,
 } from './LiveProviderCredentials.js';
-import { getLiveProviderDefaults } from '../../config/index.js';
+import { getLiveProviderDefaults } from '../../../adapters/codex/index.js';
 import { selectModel } from '../../providers/infrastructure/selection/index.js';
-import { collectProviderKeyPool } from '../../config/sections/providerConfig';
-import { assertProviderRequestTargetAllowed } from '../../ai-gateway/lib/domain/security/egressGuard.js';
-import { computeRetryDelayMs } from '../../providers/protocols/RetryPolicyEngine.js';
-import { multiStepTextPasses } from '../../providers/adapters/LiveProviderResponseParsers.js';
+import { collectProviderKeyPool } from '../../../config/sections/providerConfig.js';
+import { assertProviderRequestTargetAllowed } from '../../../ai-gateway/lib/security/egressGuard.js';
+import { computeRetryDelayMs } from '../../providers/infrastructure/protocols/RetryPolicyEngine.js';
+import { multiStepTextPasses } from '../../providers/infrastructure/adapters/LiveProviderResponseParsers.js';
 import {
   getLiveProviderProbeAdapter,
   LIVE_PROBE_TOKEN,
@@ -26,13 +26,13 @@ import {
   looksLikeRateLimit,
   parseRetryAfterMs,
   redact,
-} from '../../providers/adapters/LiveProviderProbeAdapters.js';
+} from '../../providers/infrastructure/adapters/LiveProviderProbeAdapters.js';
 import type {
   LiveProbeRequestContext,
   LiveHttpRequest,
   LiveHttpResponse,
   LiveHarnessResult,
-} from '../../domain/providers/domain/LiveProviderProbePort.js';
+} from '../../providers/domain/LiveProviderProbePort.js';
 
 export {
   resolveLiveCredentials,
@@ -45,12 +45,12 @@ export {
   looksLikeRateLimit,
   looksLikeModelNotFound,
   parseRetryAfterMs,
-} from '../../providers/adapters/LiveProviderProbeAdapters.js';
+} from '../../providers/infrastructure/adapters/LiveProviderProbeAdapters.js';
 export type {
   LiveHttpRequest,
   LiveHttpResponse,
   LiveHarnessResult,
-} from '../../domain/providers/domain/LiveProviderProbePort.js';
+} from '../../providers/domain/LiveProviderProbePort.js';
 
 export type LiveHttpTransport = (req: LiveHttpRequest) => Promise<LiveHttpResponse>;
 type LiveLlmRuntime = Pick<LlmRuntimeService, 'chatDetailed'>;

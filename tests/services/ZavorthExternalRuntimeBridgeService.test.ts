@@ -1,6 +1,6 @@
 import {
   ZAVORTH_EXTERNAL_RUNTIME_BRIDGE_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthExternalRuntimeBridgeContract.js';
+} from '../../src/contracts/external/ZavorthExternalRuntimeBridgeContract.js';
 import { ZavorthExternalRuntimeBridgeService } from '../../src/services/ZavorthExternalRuntimeBridgeService.js';
 
 describe('ZavorthExternalRuntimeBridgeService Intent model0', () => {

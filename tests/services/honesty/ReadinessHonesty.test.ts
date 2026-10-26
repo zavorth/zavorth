@@ -8,7 +8,7 @@ import {
   classifyHonestReadiness,
   honestReadinessFromProvider,
   honestReadinessFromTool,
-} from '../../../src/services/honesty/ReadinessHonesty';
+} from '../../../src/domain/security/honesty/ReadinessHonesty';
 
 describe('ReadinessHonesty', () => {
   describe('classifyHonestReadiness', () => {

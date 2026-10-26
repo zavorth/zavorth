@@ -2,7 +2,7 @@ import type {
   UniversalAgentEvent,
   UniversalAgentRun,
   UniversalApprovalRequest,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 
 export function createAgentRunApprovalEventIfNeeded(input: {
   run: UniversalAgentRun;

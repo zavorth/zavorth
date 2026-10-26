@@ -3,10 +3,10 @@ import type {
   SandboxRequest,
   SandboxResult,
   SandboxSecurityLevel,
-} from '../../src/services/sandbox/ISandboxRuntime';
+} from '../../src/domain/governance/infrastructure/sandbox/ISandboxRuntime';
 import { SandboxExecutionService } from '../../src/services/SandboxExecutionService';
-import { SandboxPolicyService } from '../../src/services/sandbox/SandboxPolicyService';
-import { SecurityOrchestratorEngine } from '../../src/services/sandbox/SecurityOrchestratorEngine';
+import { SandboxPolicyService } from '../../src/domain/governance/infrastructure/sandbox/SandboxPolicyService';
+import { SecurityOrchestratorEngine } from '../../src/domain/governance/infrastructure/sandbox/SecurityOrchestratorEngine';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,9 +1,9 @@
 import crypto from 'crypto';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import {
   OperatorContinuityKernel,
   type OperatorContinuityEnvelope,
-} from '../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../../../runtime/operator/OperatorContinuityEnvelope.js';
 import { ZavorthMutationPlaneService } from '../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
   ZavorthSkillEvolutionRegistryService,

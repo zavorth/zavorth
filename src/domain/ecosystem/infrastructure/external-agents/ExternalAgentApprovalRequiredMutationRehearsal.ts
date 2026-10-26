@@ -1,6 +1,6 @@
 import {
   GOVERNED_EXECUTOR_BOUNDARY,
-} from '../../../../runtime/agent/executors/GovernedExecutorAdapter.js';
+} from '../../../execution/infrastructure/agent/executors/GovernedExecutorAdapter.js';
 import {
   normalizeFirstGovernedReadOnlyGatewayActionFixture,
 } from './ExternalAgentFirstGovernedReadOnlyGatewayAction.js';
@@ -11,10 +11,10 @@ import {
 
 import type {
   GovernedExecutorBoundary,
-} from '../../../../runtime/agent/executors/GovernedExecutorAdapter.js';
+} from '../../../execution/infrastructure/agent/executors/GovernedExecutorAdapter.js';
 import type {
   UniversalToolRiskLevel,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ExternalAgentLiveReadinessCapabilityRowKind,
 } from './ExternalAgentLiveReadinessAssimilationPack.js';

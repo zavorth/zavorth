@@ -1,4 +1,4 @@
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
   LEARNING_CANDIDATE_CONTRACT_VERSION,
   type ExperienceLearningCandidate,
@@ -6,9 +6,9 @@ import {
   type ExperienceLearningDecision,
 } from './ExperienceContracts.js';
 
-import type { LearningPlaneActionExecution, LearningPlaneSnapshot } from '../ZavorthLearningPlaneService.js';
-import { ZavorthLearningPlaneService } from '../ZavorthLearningPlaneService.js';
-import { errorMessage } from '../../utils/errorLike.js';
+import type { LearningPlaneActionExecution, LearningPlaneSnapshot } from '../../../application/services/ZavorthLearningPlaneService.js';
+import { ZavorthLearningPlaneService } from '../../../application/services/ZavorthLearningPlaneService.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 
 export type LearningOSExport = {
   generatedAt: string;

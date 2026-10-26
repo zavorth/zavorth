@@ -21,7 +21,8 @@ type CliOptions = {
   launchLiveAgents: boolean;
   approvalId: string | null;
   council: boolean;
-  councilModel: string | null;
+  fix: boolean;
+  patchFile: string | null;
 };
 
 function parseArgs(argv: string[]): CliOptions {
@@ -46,7 +47,8 @@ function parseArgs(argv: string[]): CliOptions {
     launchLiveAgents: argv.includes('--launch-live-agents'),
     approvalId: readFlexibleStringFlag(argv, 'approval') || readFlexibleStringFlag(argv, 'approval-id'),
     council: argv.includes('--council') || argv.includes('--conselho'),
-    councilModel: readFlexibleStringFlag(argv, 'model'),
+    fix: argv.includes('--fix'),
+    patchFile: readFlexibleStringFlag(argv, 'patch-file'),
   };
 }
 
@@ -62,7 +64,8 @@ async function main(): Promise<void> {
       '  zavorth agent-review --pr 42 --repo owner/repo',
       '  zavorth agent-review --diff-file review.patch --mode security-review',
       '  zavorth agent-review --council',
-      '  zavorth agent-review --council --model opus',
+      '  zavorth agent-review --council',
+      '  zavorth agent-review --council --fix --approval=<id> --patch-file fix.patch',
       '',
       'Safety:',
       '  Read-only by default.',
@@ -70,16 +73,65 @@ async function main(): Promise<void> {
       '  Without approval, the command only surfaces findings, zavorthControl lanes and receipts.',
       '',
       'Council:',
-      '  --council runs five independent reviewers (one blind) and reconciles their findings.',
-      '  --model <name> picks a model by the name you know; omit it for automatic selection.',
+      '  --council runs the reviewers declared in the reviewer registry and reconciles their findings.',
+      '  --fix drives the fix loop: it hands the fix brief to you, applies the patch you pass in',
+      '  --patch-file after approval, and re-reviews until the council approves or stops.',
       '',
     ].join('\n'));
     return;
   }
 
   const options = parseArgs(argv);
-  const service = new ZavorthAgentReviewService();
+  let swarmPlane = null as import('../src/domain/execution/infrastructure/SwarmScalePlaneService.js').SwarmScalePlaneService | null;
+  if (options.launchLiveAgents || options.fix) {
+    const { SwarmScalePlaneService } = await import('../src/domain/execution/infrastructure/SwarmScalePlaneService.js');
+    const { getRuntimeCompositionRoot } = await import('../src/runtime/agent/RuntimeCompositionRoot.js');
+    const llmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
+    swarmPlane = new SwarmScalePlaneService({
+      llmRuntime,
+      persistState: false,
+      stateFilePath: null,
+    });
+  }
+  const service = new ZavorthAgentReviewService({ swarmPlane });
   const diffText = options.diffFile ? fs.readFileSync(options.diffFile, 'utf8') : null;
+
+  if (options.council && options.fix) {
+    const { runCouncilFixLoop } = await import('../src/domain/execution/infrastructure/review/ReviewCouncilFixDriver.js');
+    const { ReviewCouncilService } = await import('../src/domain/execution/infrastructure/review/ReviewCouncilService.js');
+    const { loadReviewerRegistry } = await import('../src/domain/execution/infrastructure/review/ReviewCouncilRegistry.js');
+    const loop = await runCouncilFixLoop({
+      approvalId: options.approvalId,
+      councilService: new ReviewCouncilService({ swarmPlane }),
+      applier: () => {
+        if (!options.patchFile) {
+          process.stdout.write('Fix brief is in the report; write the approved patch and pass --patch-file to apply it.\n');
+          return [];
+        }
+        const patch = fs.readFileSync(options.patchFile, 'utf8');
+        return patch.trim() ? [{ filePath: options.patchFile as string, patch }] : [];
+      },
+      request: {
+        objective: options.objective || 'Council review of the current workspace changes',
+        workspace: options.workspace || process.cwd(),
+        mode: options.mode,
+        baseRef: options.baseRef,
+        targetRef: options.targetRef,
+        diffSummary: diffText || '',
+        files: [],
+        rawFindings: [],
+        reviewers: loadReviewerRegistry(process.cwd()),
+      },
+    });
+    process.stdout.write(options.json
+      ? `${JSON.stringify(loop, null, 2)}\n`
+      : `${loop.summary}\nRounds: ${loop.rounds.length} | Patches applied: ${loop.appliedPatches}\nFinal verdict: ${loop.final.verdict}\n`);
+    if (options.requirePass && loop.final.verdict === 'revise') {
+      process.exitCode = 1;
+    }
+    return;
+  }
+
   const snapshot = await service.run({
     objective: options.objective,
     workspace: options.workspace || process.cwd(),
@@ -95,7 +147,6 @@ async function main(): Promise<void> {
     launchLiveAgents: options.launchLiveAgents,
     approvalId: options.approvalId,
     council: options.council,
-    councilModel: options.councilModel,
     userId: readFlexibleStringFlag(argv, 'user-id') || 'operator',
     sessionId: readFlexibleStringFlag(argv, 'session-id') || 'agent-review',
   });

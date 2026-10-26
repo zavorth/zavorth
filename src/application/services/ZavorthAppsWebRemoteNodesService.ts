@@ -18,7 +18,7 @@ import {
   type ZavorthAppsSatelliteStatus,
   type ZavorthAppsSatelliteSurface,
   type ZavorthAppsSatelliteDesktopTraySpec,
-} from '../contracts/ZavorthAppsSatelliteNodesContract.js';
+} from '../../contracts/ZavorthAppsSatelliteNodesContract.js';
 
 type AppsSatelliteDeps = {
   now?: () => Date;
@@ -415,8 +415,8 @@ export class ZavorthAppsSatelliteNodesService {
       surface({
         id: 'desktop-companion',
         label: 'Desktop companion',
-        status: this.hasRepoFile('src/nodes/companion/CompanionBootstrapper.ts') ? 'ready' : 'needs-configuration',
-        liveClaim: this.hasRepoFile('src/nodes/companion/CompanionBootstrapper.ts') ? 'live-ready' : 'configurable',
+        status: this.hasRepoFile('src/domain/nodes/companion/CompanionBootstrapper.ts') ? 'ready' : 'needs-configuration',
+        liveClaim: this.hasRepoFile('src/domain/nodes/companion/CompanionBootstrapper.ts') ? 'live-ready' : 'configurable',
         capabilities: ['pairing', 'heartbeat', 'local capability report', 'approval relay'],
         setupCommand: 'npm run companion:start -- --passcode <node:code>',
         healthCommand: 'npm run zavorth-native-companion-device-pack:check --silent',

@@ -26,7 +26,7 @@ import {
   type ToolResourceBounds,
   type ToolSecurityApprovalEnvelope,
   type ToolSecurityBatchApprovalEnvelope,
-} from '../../../domain/security/ToolApprovalEnvelope.js';
+} from '../../../security/ToolApprovalEnvelope.js';
 import { ProofLedgerService, type ProofEventAppendInput } from '../proof/ProofLedgerService.js';
 
 /** Arg keys whose string values are treated as filesystem targets. */

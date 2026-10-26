@@ -5,8 +5,8 @@ import {
 import { GovernedTerminalRuntime } from '../../src/domain/surface/infrastructure/terminal/GovernedTerminalRuntime.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { SqliteVecMemoryBackend } from '../adapters/memory/SqliteVecMemoryBackend.js';
-import { SqliteFtsMemoryBackend } from '../adapters/memory/SqliteFtsMemoryAdapter.js';
+import { SqliteVecMemoryBackend } from '../domain/memory/infrastructure/persistence/SqliteVecMemoryBackend.js';
+import { SqliteFtsMemoryBackend } from '../domain/memory/infrastructure/persistence/SqliteFtsMemoryAdapter.js';
 import type {
   SourceMemoryDocumentTerminalPackSnapshot,
   SourceMemoryDocumentTerminalPackageName,
@@ -18,7 +18,7 @@ import type {
 import { SourceDocumentExtractionService } from './SourceDocumentExtractionService.js';
 import { SourceSearchFetchService } from './SourceSearchFetchService.js';
 import { ShellSafetyClassifier } from './ShellSafetyClassifier.js';
-import { resolveZavorthSourceRoot } from './ZavorthSourceRootResolver.js';
+import { resolveZavorthSourceRoot } from '../utils/ZavorthSourceRootResolver.js';
 import { logger } from '../logger.js';
 
 type Runtime = {

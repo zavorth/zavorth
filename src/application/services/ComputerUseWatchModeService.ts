@@ -1,16 +1,16 @@
-import type { ComputerUseAgent } from '../domain/execution/agents/ComputerUseAgent.js';
-import { ComputerUseWatchModePolicyFileService } from './ComputerUseWatchModePolicyFileService.js';
-import { ComputerUseWatchModeStateFileService } from './ComputerUseWatchModeStateFileService.js';
+import type { ComputerUseAgent } from '../../domain/execution/agents/ComputerUseAgent.js';
+import { ComputerUseWatchModePolicyFileService } from '../../domain/workspace/application/ComputerUseWatchModePolicyFileService.js';
+import { ComputerUseWatchModeStateFileService } from '../../domain/workspace/application/ComputerUseWatchModeStateFileService.js';
 import { ZavorthMutationPlaneService } from '../../domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { CapabilityLifecycleService, type CapabilityApprovalScope } from './CapabilityLifecycleService.js';
-import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStabilityControlPlaneService.js';
+import { CapabilityLifecycleService, type CapabilityApprovalScope } from '../../domain/ecosystem/application/CapabilityLifecycleService.js';
+import { ZavorthRuntimeStabilityControlPlaneService } from '../../domain/infrastructure/application/ZavorthRuntimeStabilityControlPlaneService.js';
 import { TrustDecisionService } from '../../domain/security/application/services/TrustDecisionService.js';
 import { PermissionService } from '../../domain/security/application/services/PermissionService.js';
-import type { ZavorthMutationPlan } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
-import { ComputerUseWatchModeLifecycleSupport } from './computer-use-watch-mode/ComputerUseWatchModeLifecycleSupport.js';
-import { ComputerUseWatchModeMutationSupport } from './computer-use-watch-mode/ComputerUseWatchModeMutationSupport.js';
-import { ComputerUseWatchModePolicySupport } from './computer-use-watch-mode/ComputerUseWatchModePolicySupport.js';
-import { logger } from '../logger.js';
+import type { ZavorthMutationPlan } from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
+import { ComputerUseWatchModeLifecycleSupport } from '../../domain/execution/computer-use-watch-mode/ComputerUseWatchModeLifecycleSupport.js';
+import { ComputerUseWatchModeMutationSupport } from '../../domain/execution/computer-use-watch-mode/ComputerUseWatchModeMutationSupport.js';
+import { ComputerUseWatchModePolicySupport } from '../../domain/execution/computer-use-watch-mode/ComputerUseWatchModePolicySupport.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import type {
 ComputerUseWatchModeState,
   StartWatchModeRunInput,
@@ -19,7 +19,7 @@ ComputerUseWatchModeState,
   WatchModeRunBudget,
   WatchModeRunSnapshot,
   WatchModeSnapshot,
-} from './computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
+} from '../../domain/execution/computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
 
 export type {
   ComputerUseWatchModeState,
@@ -31,7 +31,7 @@ export type {
   WatchModeRunSnapshot,
   WatchModeSnapshot,
   WatchModeTimelineEntry,
-} from './computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
+} from '../../domain/execution/computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
 
 export type ComputerUseWatchModeServiceDeps = {
   createAgent: () => ComputerUseAgent;

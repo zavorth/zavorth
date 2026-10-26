@@ -1,8 +1,8 @@
 import crypto from 'crypto';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
-import { Database } from '../storage/Database.js';
-import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../runtime/agent/./SecurityFacade';
-import { logger } from '../logger.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
+import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../../../contracts/security/TrustPlaneTextContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ZavorthLearningMemoryDecision,
   ZavorthLearningMemoryEntry,
@@ -11,7 +11,7 @@ ZavorthLearningMemoryDecision,
   ZavorthLearningMemoryRisk,
   ZavorthLearningMemorySearchResult,
   ZavorthSkillMemoryCandidateAssessment,
-} from '../contracts/memory/ZavorthMemoryLearningLoopContract.js';
+} from '../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 
 type MemoryLearningRuntime = {
   now?: () => Date;

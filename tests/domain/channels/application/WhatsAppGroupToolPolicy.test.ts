@@ -1,4 +1,4 @@
-import { ToolExposurePolicy } from '../../../../src/runtime/agent/ToolExposurePolicy.js';
+import { ToolExposurePolicy } from '../../../../src/domain/execution/infrastructure/agent/ToolExposurePolicy.js';
 
 describe('WhatsApp group tool policy', () => {
   it('safe-only exposes only safe tools to untrusted group participants', () => {

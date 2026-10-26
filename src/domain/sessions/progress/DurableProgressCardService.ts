@@ -15,13 +15,13 @@ import {
   type ProgressCardEventType,
   type ProgressCardStatus,
   type ProgressStep,
-} from '../../domain/execution/domain/DurableProgressCard.js';
+} from '../../execution/domain/DurableProgressCard.js';
 import {
   DurableProgressCardSqliteStore,
   createProgressCardId,
-} from '../../storage/DurableProgressCardSqliteStore.js';
-import { ProgressCardEventBus } from '../../runtime/progress/ProgressCardEventBus.js';
-import type { TaskStatus } from '../../contracts/core/TaskContract.js';
+} from '../../../shared/infrastructure/storage/DurableProgressCardSqliteStore.js';
+import { ProgressCardEventBus } from '../../../runtime/progress/ProgressCardEventBus.js';
+import type { TaskStatus } from '../../../contracts/core/TaskContract.js';
 
 export interface DurableProgressCardServiceOptions {
   readonly store?: DurableProgressCardSqliteStore;

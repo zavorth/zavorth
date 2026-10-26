@@ -1,4 +1,4 @@
-import { SpeculativeToolActionBuffer, type SpeculativeToolCall } from '../../../src/services/mission/SpeculativeToolActionBuffer.js';
+import { SpeculativeToolActionBuffer, type SpeculativeToolCall } from '../../../src/domain/execution/mission/SpeculativeToolActionBuffer.js';
 
 describe('SpeculativeToolActionBuffer', () => {
   it('pre-executes safe read-only calls and caches the result', async () => {

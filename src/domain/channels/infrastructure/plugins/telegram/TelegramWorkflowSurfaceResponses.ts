@@ -2,7 +2,7 @@ import type { Context } from 'grammy';
 import {
   buildOperationalSurfaceResponse,
   buildWorkflowStageSurfaceResponse,
-} from '../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
+} from '../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import { replyWithTelegramSurfaceResponse } from './TelegramSurfaceResponseSender.js';
 
 export type TelegramWorkflowSurfaceReceiptStatus =

@@ -16,7 +16,7 @@ describe('ZavorthSpeculativeAutonomyService', () => {
     const root = makeWorkspace({
       'src/types.ts': 'export interface User { id: string }\n',
       'src/service.ts': [
-        "import type { User } from './types';",
+        "import type { User } from '../../src/ai-gateway/domain/types';",
         "import fs from 'fs';",
         'export class UserService {',
         '  load(user: User) { return user.id; }',

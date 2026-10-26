@@ -1,7 +1,7 @@
 import {
   buildZavorthMnemosMemoryOsContractSnapshot,
   ZAVORTH_MNEMOS_WIKI_ROOT,
-} from '../../src/contracts/ZavorthMnemosMemoryOsContract';
+} from '../../src/contracts/memory/ZavorthMnemosMemoryOsContract';
 import {
   ContextCompactionService,
   type ContextCompactionMessage,

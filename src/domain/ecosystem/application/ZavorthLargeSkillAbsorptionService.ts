@@ -1,5 +1,5 @@
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_LARGE_SKILL_ABSORPTION_CONTRACT_VERSION,
   type ZavorthLargeSkillAbsorptionBatch,
@@ -12,23 +12,23 @@ import {
   type ZavorthLargeSkillAbsorptionSourceInput,
   type ZavorthLargeSkillAbsorptionSourceResult,
   type ZavorthLargeSkillAbsorptionStatus,
-} from '../contracts/native/ZavorthLargeSkillAbsorptionContract.js';
+} from '../../../contracts/native/ZavorthLargeSkillAbsorptionContract.js';
 import type {
   ZavorthGovernedSubagentProfileId,
-} from '../contracts/runtime/ZavorthGovernedSubagentContract.js';
+} from '../../../contracts/runtime/ZavorthGovernedSubagentContract.js';
 import type {
   ZavorthUniversalSkillCandidate,
   ZavorthUniversalSkillSourceKind,
-} from '../contracts/skill/ZavorthUniversalSkillIntakeContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillIntakeContract.js';
 import {
   decideSecurityPolicy,
   type SecurityPolicyBrokerDecision,
   type SecurityPolicyBrokerRequest,
-} from '../domain/security/SecurityPolicyBroker.js';
+} from '../../security/SecurityPolicyBroker.js';
 
-import type { SecurityProfileId } from '../domain/security/SecurityProfile.js';
+import type { SecurityProfileId } from '../../security/SecurityProfile.js';
 import { UniversalSkillIntakeService } from '../skills/UniversalSkillIntakeService.js';
-import { ZavorthGovernedSubagentService } from './ZavorthGovernedSubagentService.js';
+import { ZavorthGovernedSubagentService } from '../../execution/application/ZavorthGovernedSubagentService.js';
 
 type DecideSecurityPolicy = (
   request: SecurityPolicyBrokerRequest,

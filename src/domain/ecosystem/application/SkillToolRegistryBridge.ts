@@ -1,10 +1,10 @@
-import { getDynamicIntentToolMap, setDynamicIntentToolMap } from '../domain/governance/cognitive-firewall/ToolGatekeeper.js';
+import { getDynamicIntentToolMap, setDynamicIntentToolMap } from '../../security/cognitive-firewall/ToolGatekeeper.js';
 import {
   GATEWAY_FALLBACK_TOOLS,
   reconcileSkillToolsWithExecutorBindings,
   bindSkillDeclaredTools,
   type SkillExecutorBindingReport,
-} from './SkillExecutorBindingService.js';
+} from '../../execution/application/SkillExecutorBindingService.js';
 
 export type SkillToolRegistryLike = {
   hasTool?(name: string): boolean;

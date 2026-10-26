@@ -3,18 +3,18 @@ import type {
   RemoteMeshNotebookDockerControlReceiptPayload,
   RemoteMeshNotebookProjectFileReadPreviewPayload,
   RemoteMeshNotebookProjectFileReadReceiptPayload,
-} from '../contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
+} from '../../../contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
 import type {
   RemoteMeshNotebookApprovalUxCard,
   RemoteMeshNotebookApprovalUxFixture,
   RemoteMeshNotebookApprovalUxSnapshot,
   RemoteMeshNotebookApprovalUxSource,
   RemoteMeshNotebookApprovalUxSurface,
-} from '../contracts/sandbox/RemoteMeshNotebookApprovalUxContract.js';
+} from '../../../contracts/sandbox/RemoteMeshNotebookApprovalUxContract.js';
 import {
   buildRemoteMeshNotebookApprovalUxCard,
   ZAVORTH_REMOTE_MESH_R11_APPROVAL_UX_VERSION,
-} from '../contracts/sandbox/RemoteMeshNotebookApprovalUxContract.js';
+} from '../../../contracts/sandbox/RemoteMeshNotebookApprovalUxContract.js';
 
 type RemoteMeshNotebookApprovalUxRuntime = {
   now?: () => Date;

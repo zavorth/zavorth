@@ -1,4 +1,4 @@
-import { UniversalSemanticToolSynthesizer } from '../../../../../src/skills/synthesis/UniversalSemanticToolSynthesizer.js';
+import { UniversalSemanticToolSynthesizer } from '../../../../../src/domain/ecosystem/skills/synthesis/UniversalSemanticToolSynthesizer.js';
 
 describe('UniversalSemanticToolSynthesizer (F18.1)', () => {
   const fixedDate = new Date('2026-09-17T12:00:00Z');

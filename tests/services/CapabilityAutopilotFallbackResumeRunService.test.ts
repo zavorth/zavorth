@@ -5,9 +5,9 @@ import type {
   CapabilityRepairPlan,
   CapabilityValidationResult,
   OriginalIntentEnvelope,
-} from '../../src/contracts/CapabilityAutopilotContract';
-import type { ExecutionResult } from '../../src/contracts/ExecutionContract';
-import type { GatewayDecision } from '../../src/execution/ExecutionGateway';
+} from '../../src/contracts/capability/CapabilityAutopilotContract';
+import type { ExecutionResult } from '../../src/contracts/runtime/ExecutionContract';
+import type { GatewayDecision } from '../../src/domain/execution/infrastructure/gateway/ExecutionGateway';
 import type { CapabilityFallbackSelectionResult } from '../../src/services/CapabilityAutopilotFallbackSelectionService';
 import type { CapabilityFallbackHandoffResult } from '../../src/services/CapabilityAutopilotFallbackHandoffService';
 import type { CapabilityAutopilotValidationResumeResult } from '../../src/services/CapabilityAutopilotValidationResumeService';

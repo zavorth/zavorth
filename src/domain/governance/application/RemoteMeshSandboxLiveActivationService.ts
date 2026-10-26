@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R4_LIVE_ACTIVATION_VERSION } from '../contracts/sandbox/RemoteMeshSandboxLiveActivationContract.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R4_LIVE_ACTIVATION_VERSION } from '../../../contracts/sandbox/RemoteMeshSandboxLiveActivationContract.js';
 
 import type {
   RemoteExecutionReceipt,
   RemoteMeshJson,
-} from '../contracts/sandbox/RemoteMeshSandboxContract.js';
-import type { RemoteMeshSandboxAdapterSnapshot } from '../contracts/sandbox/RemoteMeshSandboxAdapterContract.js';
+} from '../../../contracts/sandbox/RemoteMeshSandboxContract.js';
+import type { RemoteMeshSandboxAdapterSnapshot } from '../../../contracts/sandbox/RemoteMeshSandboxAdapterContract.js';
 import type {
   RemoteMeshLiveActivationGate,
   RemoteMeshLiveActivationGateId,
@@ -14,14 +14,14 @@ import type {
   RemoteMeshLiveActivationStatus,
   RemoteMeshOwnerTrustProof,
   RemoteMeshSandboxLiveActivationSnapshot,
-} from '../contracts/sandbox/RemoteMeshSandboxLiveActivationContract.js';
+} from '../../../contracts/sandbox/RemoteMeshSandboxLiveActivationContract.js';
 
-import type { RemoteMeshPolicyEvaluation } from '../contracts/sandbox/RemoteMeshSandboxPolicyContract.js';
-import type { RemoteMeshSandboxReadinessSnapshot } from '../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
-import { RemoteMeshSandboxAdapterDryRunService } from './RemoteMeshSandboxAdapterDryRunService.js';
-import { RemoteMeshSandboxContractService } from './RemoteMeshSandboxContractService.js';
+import type { RemoteMeshPolicyEvaluation } from '../../../contracts/sandbox/RemoteMeshSandboxPolicyContract.js';
+import type { RemoteMeshSandboxReadinessSnapshot } from '../../../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
+import { RemoteMeshSandboxAdapterDryRunService } from '../../security/application/RemoteMeshSandboxAdapterDryRunService.js';
+import { RemoteMeshSandboxContractService } from '../../security/application/RemoteMeshSandboxContractService.js';
 import { RemoteMeshSandboxPolicyService } from './RemoteMeshSandboxPolicyService.js';
-import { RemoteMeshSandboxReadinessService } from './RemoteMeshSandboxReadinessService.js';
+import { RemoteMeshSandboxReadinessService } from '../../security/application/RemoteMeshSandboxReadinessService.js';
 
 type RemoteMeshSandboxLiveActivationRuntime = {
   now?: () => Date;

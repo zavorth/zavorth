@@ -1,6 +1,6 @@
 import { TransportProbeService } from '../../../src/application/external-agents/TransportProbeService.js';
 import type { TransportProbe } from '../../../src/application/external-agents/TransportProbeService.js';
-import type { TransportProbeDetail, TransportProbeRequest } from '../../../src/domain/external-agents/TransportProbeResult.js';
+import type { TransportProbeDetail, TransportProbeRequest } from '../../../src/domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 
 function okDetail(kind: TransportProbeDetail['kind'], latencyMs: number): TransportProbeDetail {
   return { kind, status: 'ok', at: new Date().toISOString(), latencyMs, error: null, metadata: {} };

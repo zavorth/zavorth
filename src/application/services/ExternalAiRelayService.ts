@@ -1,9 +1,9 @@
 
-import { config, getModelForProvider } from '../config/index.js';
-import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
-import { ChatMessage, ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { ProviderRegistry } from '../domain/providers/infrastructure/adapters/ProviderRegistry.ts';
-import { logger } from '../logger.js';
+import { config, getModelForProvider } from '../../adapters/codex/index.js';
+import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.js';
+import { ChatMessage, ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import { ProviderRegistry } from '../../domain/providers/infrastructure/adapters/ProviderRegistry.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export type ExternalAiRelayTask = 'chat' | 'youtube_transcription';
 type NormalizedRelayProvider = string;

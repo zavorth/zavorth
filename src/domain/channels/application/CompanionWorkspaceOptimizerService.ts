@@ -1,8 +1,8 @@
-import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../security/WorkspaceResolver.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import type { ZavorthMutationPlan } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
+import { config } from '../../../config/index.js';
+import type { ZavorthMutationPlan } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type {
   IDECompanionPreset,
   IDECompanionPresetId,
@@ -11,12 +11,12 @@ import type {
   WorkspaceOptimizationApplyResult,
   WorkspaceOptimizationChange,
   WorkspaceOptimizationPreview,
-} from '../contracts/core/WorkspaceOptimizerContract.js';
+} from '../../../contracts/core/WorkspaceOptimizerContract.js';
 
 import { ZavorthMutationPlaneService } from '../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { TrustDecisionService, type TrustDecision } from '../../security/application/services/TrustDecisionService.js';
-import { WorkspaceProfileService } from './WorkspaceProfileService.js';
-import { logger } from '../logger.js';
+import { WorkspaceProfileService } from '../../workspace/application/WorkspaceProfileService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type CompanionWorkspaceOptimizerRuntime = {
   now?: () => Date;

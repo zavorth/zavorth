@@ -15,7 +15,7 @@ import {
   resolveExposureProfileName,
   resolveMaxExposedTools,
   type ToolExposureSubject,
-} from '../../../src/runtime/agent/tools/ToolExposureProfile.js';
+} from '../../../src/shared/runtime/agent/tools/ToolExposureProfile.js';
 import type { ToolDeclarativeMetadata } from '../../../src/domain/ecosystem/tools/ToolDeclarativeMetadata.js';
 
 function declared(overrides: Partial<ToolDeclarativeMetadata>): ToolExposureSubject {

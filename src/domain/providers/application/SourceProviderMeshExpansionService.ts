@@ -1,8 +1,8 @@
 import {
   SOURCE_PROVIDER_MESH_PACKAGES,
   ZAVORTH_SOURCE_PROVIDER_MESH_EXPANSION_CONTRACT_VERSION,
-} from '../contracts/provider/SourceProviderMeshExpansionContract.js';
-import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
+} from '../../../contracts/provider/SourceProviderMeshExpansionContract.js';
+import { ProviderFactory } from '../infrastructure/adapters/ProviderFactory.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
@@ -16,12 +16,12 @@ import type {
   SourceProviderRuntimeId,
   SourceProviderRuntimeStatus,
   ProviderRuntimeContract,
-} from '../contracts/provider/SourceProviderMeshExpansionContract.js';
+} from '../../../contracts/provider/SourceProviderMeshExpansionContract.js';
 
 
 import { SourceProviderCredentialRouteService } from './SourceProviderCredentialRouteService.js';
-import { resolveZavorthSourceRoot } from './ZavorthSourceRootResolver.js';
-import { logger } from '../logger.js';
+import { resolveZavorthSourceRoot } from '../../../utils/ZavorthSourceRootResolver.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type Runtime = {
   now?: () => Date;

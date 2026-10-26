@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { LazyCommandRegistry } from '../../../src/cli/registry/LazyCommandRegistry.js';
+import { LazyCommandRegistry } from '../../../src/presentation/cli/descriptor/LazyCommandRegistry.js';
 
 describe('CLI Safety: Option and Flag Collision Gate', () => {
   const registry = new LazyCommandRegistry();

@@ -1,6 +1,6 @@
 import { DomainFacadeBase, type DomainSnapshot } from '../DomainFacadeBase.js';
 import { PLUGIN_PERMISSIONS } from './plugin-sdk/manifest.js';
-import { SecurityEngine } from './tool-runtime/domain/security/SecurityEngine.js';
+import { SecurityEngine } from './tool-runtime/security/SecurityEngine.js';
 
 type EcosystemFacadeRuntime = {
   now?: () => Date;

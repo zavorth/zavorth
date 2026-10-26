@@ -8,9 +8,9 @@ import {
   type ZavorthLiveCanaryExecutionAdapterReviewInput,
   type ZavorthLiveCanaryExecutionAdapterReviewSnapshot,
   type ZavorthLiveCanaryExecutionEnvelope,
-} from '../contracts/release/ZavorthLiveCanaryExecutionAdapterReviewContract.js';
-import type { ZavorthUxRolloutEvidenceCanaryInput } from '../contracts/release/ZavorthUxRolloutEvidenceCanaryContract.js';
-import { ZavorthUxRolloutEvidenceCanaryService } from '../../src/domain/governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService.js';
+} from '../../../contracts/release/ZavorthLiveCanaryExecutionAdapterReviewContract.js';
+import type { ZavorthUxRolloutEvidenceCanaryInput } from '../../../contracts/release/ZavorthUxRolloutEvidenceCanaryContract.js';
+import { ZavorthUxRolloutEvidenceCanaryService } from '../../governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService.js';
 
 type Runtime = {
   now?: () => Date;

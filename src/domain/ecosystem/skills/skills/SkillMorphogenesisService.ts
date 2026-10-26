@@ -17,14 +17,14 @@ import yaml from 'js-yaml';
 import {
   AgentSmartnessService,
   type AgentSmartnessReport,
-} from '../agent-smartness/AgentSmartnessService.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
-import { PromoteSkillUseCase } from '../../domain/ecosystem/skills/application/PromoteSkillUseCase.js';
-import type { SkillTestRunnerPort } from '../../domain/ecosystem/skills/domain/SkillAuditPorts.js';
-import { MorphogenesisAuditorAdapter } from '../../infrastructure/skills/MorphogenesisAuditorAdapter.js';
-import { VmHermeticTestRunnerAdapter } from '../../infrastructure/skills/VmHermeticTestRunnerAdapter.js';
-import { FsSkillRegistryAdapter } from '../../infrastructure/skills/FsSkillRegistryAdapter.js';
+} from '../../../governance/agent-smartness/AgentSmartnessService.js';
+import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
+import { PromoteSkillUseCase } from '../../application/PromoteSkillUseCase.js';
+import type { SkillTestRunnerPort } from '../../domain/SkillAuditPorts.js';
+import { MorphogenesisAuditorAdapter } from '../../../../shared/infrastructure/skills/MorphogenesisAuditorAdapter.js';
+import { VmHermeticTestRunnerAdapter } from '../../../../shared/infrastructure/skills/VmHermeticTestRunnerAdapter.js';
+import { FsSkillRegistryAdapter } from '../../../../shared/infrastructure/skills/FsSkillRegistryAdapter.js';
 
 export interface AdversarialAuditFinding {
   readonly passed: boolean;

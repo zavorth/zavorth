@@ -3,7 +3,7 @@ import { SkillMcpSidecarService } from '../../../../../../services/SkillMcpSidec
 import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';
 import { SkillInstallPlanPresentationService } from '../../../../../../services/SkillInstallPlanPresentationService.js';
 import { UniversalSkillBridgeActivationService } from '../../../../../../services/UniversalSkillBridgeActivationService.js';
-import { buildReportSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
+import { buildReportSurfaceResponse } from '../../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 
 type TelegramSkillCatalogControllerDeps = {

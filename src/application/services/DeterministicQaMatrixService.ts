@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 DETERMINISTIC_QA_CONTRACTS,
   DETERMINISTIC_QA_GATES,
@@ -10,7 +10,7 @@ DETERMINISTIC_QA_CONTRACTS,
   type DeterministicQaGateSpec,
   type DeterministicQaMatrixSnapshot,
   type DeterministicQaTier,
-} from '../contracts/core/DeterministicQaContract.js';
+} from '../../contracts/core/DeterministicQaContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

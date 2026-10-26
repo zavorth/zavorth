@@ -7,7 +7,7 @@
  * declares its own defaults in its profile and works with zero changes here.
  */
 
-import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
+import { resolveSurfaceProfileForChannel } from './surface-affordance/SurfaceProfileRegistry.js';
 
 type DispatchIdentityDefaults = {
   linkedBy: string;

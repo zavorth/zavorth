@@ -1,5 +1,5 @@
-import { BaseTool } from '../../../../src/tools/BaseTool.js';
-import { ToolRegistry } from '../../../../src/tools/ToolRegistry.js';
+import { BaseTool } from '../../../../src/domain/ecosystem/tools/BaseTool.js';
+import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry.js';
 
 class DummyTool extends BaseTool {
   readonly name = 'test.toolx';

@@ -1,8 +1,8 @@
-import { ExecutionGateway } from '../../../../execution/ExecutionGateway.js';
+import { ExecutionGateway } from '../gateway/ExecutionGateway.js';
 import { ExternalAgentGatewayExecutorAdapter } from '../executors/ExternalAgentGatewayExecutorAdapter.js';
 import { resolveExternalAgentGateway } from '../executors/resolveExternalAgentGateway.js';
-import { SwarmExecutor } from '../../../../execution/SwarmExecutor.js';
-import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
+import { SwarmExecutor } from '../executors/SwarmExecutor.js';
+import { getRuntimeCompositionRoot } from '../agent/RuntimeCompositionRoot.js';
 
 export function createMultiAgentExecutionGateway(): ExecutionGateway {
   const gateway = new ExecutionGateway({ log: () => undefined } as never);

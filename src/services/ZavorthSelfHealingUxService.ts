@@ -10,8 +10,8 @@ import type {
   ZavorthProviderReadinessEntry,
   ZavorthProviderReadinessMatrixSnapshot,
 } from '../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
-import type { ExperienceSnapshot } from './experience/ExperienceContracts.js';
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+import type { ExperienceSnapshot } from '../domain/surface/experience/ExperienceContracts.js';
+import { ZavorthProviderReadinessMatrixService } from '../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { logger } from '../logger.js';
 import { redactSecrets } from './secret-redaction.js';

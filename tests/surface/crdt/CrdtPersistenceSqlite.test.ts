@@ -3,7 +3,7 @@ import * as Y from 'yjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { YjsSqlitePersistenceAdapter } from '../../../src/services/collab/YjsSqlitePersistenceAdapter.js';
+import { YjsSqlitePersistenceAdapter } from '../../../src/domain/channels/collab/YjsSqlitePersistenceAdapter.js';
 
 describe('YjsSqlitePersistenceAdapter (PLANO-N Frente 2 / Passo 2)', () => {
   let db: Database.Database;

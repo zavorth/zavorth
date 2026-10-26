@@ -3,7 +3,7 @@ import type {
   ExecutionEngineId,
   GlassBoxTraceEvent,
   GlassBoxTraceEventKind,
-} from '../contracts/ExecutionEngineContract';
+} from '../contracts/runtime/ExecutionEngineContract.js';
 
 export type GlassBoxTraceInput = {
   kind: GlassBoxTraceEventKind;

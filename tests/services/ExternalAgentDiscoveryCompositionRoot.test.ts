@@ -12,7 +12,7 @@ import {
 } from '../../src/domain/ecosystem/infrastructure/retrieval/SharedComposedCapabilitySearchAdapter.js';
 import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
 import type { GatewayCompositionPort } from '../../src/services/ExternalAgentDiscoveryCompositionRoot.js';
-import { buildCandidateDiscoveryBatch } from '../../src/domain/discovery/CandidateDiscoveryBatch.js';
+import { buildCandidateDiscoveryBatch } from '../../src/domain/external-agents/discovery/CandidateDiscoveryBatch.js';
 import type { DiscoveryTriageChat } from '../../src/infrastructure/discovery/BatchDiscoveryTriageService.js';
 import type { ISemanticEnrichmentPort } from '../../src/domain/ecosystem/domain/contracts/ISemanticEnrichmentPort.js';
 

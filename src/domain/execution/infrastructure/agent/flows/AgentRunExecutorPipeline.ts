@@ -1,4 +1,4 @@
-import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRequest, UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 
 export type AgentRunPipelineStageName =
   | 'input'

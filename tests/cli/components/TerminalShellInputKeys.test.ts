@@ -1,4 +1,4 @@
-import { reduceTerminalShellInput } from '../../../src/cli/ZavorthCliTerminalShell.js';
+import { reduceTerminalShellInput } from '../../../src/presentation/cli/ZavorthCliTerminalShell.js';
 
 function state(value: string, cursor: number, history: string[] = []) {
   return { value, cursor, paletteOpen: false, voiceArmed: false, history, historyIndex: null as number | null };

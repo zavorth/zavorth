@@ -3,7 +3,7 @@ import {
   formatCliOperationsDoctorSnapshot,
   formatRuntimeAccessReadinessReport,
   formatRuntimeBootstrapReport,
-} from '../../src/cli/ZavorthCliNativeRenderers.runtime';
+} from '../../src/presentation/cli/ZavorthCliNativeRenderers.runtime';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

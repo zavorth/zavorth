@@ -2,8 +2,8 @@ import {
   claudeAgentSdkProviderPlugin,
   registerClaudeAgentSdkPlugin,
   CLAUDE_AGENT_SDK_PLUGIN_ID,
-} from '../../src/providers/plugin/ClaudeAgentSdkProviderPlugin.js';
-import { ProviderPluginSeam } from '../../src/providers/plugin/ProviderPluginSeam.js';
+} from '../../src/domain/providers/infrastructure/plugin/ClaudeAgentSdkProviderPlugin.js';
+import { ProviderPluginSeam } from '../../src/domain/providers/infrastructure/plugin/ProviderPluginSeam.js';
 
 const mockChatDetailed = jest.fn();
 const mockIsAvailable = jest.fn().mockReturnValue(true);

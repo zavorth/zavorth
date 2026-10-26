@@ -2,7 +2,7 @@ import {
   detectSystemLanguage,
   getCommandAliases,
   normalizeCliLocale,
-} from '../../src/cli/locales/localeManager';
+} from '../../src/presentation/cli/locales/localeManager';
 
 describe('Zavorth CLI locale manager (EN-only command aliases)', () => {
   it('always reports English for CLI command locale', () => {

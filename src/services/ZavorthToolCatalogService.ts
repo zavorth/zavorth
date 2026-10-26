@@ -12,7 +12,7 @@ import {
 import {
   ToolCatalogService,
   type RuntimeToolCatalogEntry,
-} from './tools/ToolCatalogService.js';
+} from '../domain/ecosystem/tools/tools/ToolCatalogService.js';
 
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'getAll'>;
 type TeamCatalogLike = Pick<ZavorthTeamCatalogService, 'buildSnapshot'>;

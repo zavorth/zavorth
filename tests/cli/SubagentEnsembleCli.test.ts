@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { formatSubagentsHelp, resolveSubagentsIntent } from '../../src/cli/SubagentEnsembleCli.js';
+import { formatSubagentsHelp, resolveSubagentsIntent } from '../../src/presentation/cli/SubagentEnsembleCli.js';
 
 
 jest.mock('../../src/presentation/cli/SubagentEnsembleCli.js', () => ({

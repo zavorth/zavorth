@@ -1,4 +1,4 @@
-import { TokenEfficientOutputFilterService } from '../../../src/services/terminal/TokenEfficientOutputFilterService.js';
+import { TokenEfficientOutputFilterService } from '../../../src/domain/surface/application/services/terminal/TokenEfficientOutputFilterService.js';
 
 describe('TokenEfficientOutputFilterService', () => {
   let filterService: TokenEfficientOutputFilterService;

@@ -1,4 +1,4 @@
-import type { Persona } from '../../../runtime/agent/roster/PersonaContract.js';
+import type { Persona } from '../../execution/infrastructure/agent/roster/PersonaContract.js';
 import {
   AgentContextTaintTracker,
   globalAgentContextTaintTracker,

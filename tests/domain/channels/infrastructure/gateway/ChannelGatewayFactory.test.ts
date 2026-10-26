@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory.js';
+import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
 import { loadChannelGatewayModules } from '../../../../../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 import { PLATFORM_KEYS } from '../../../../../src/contracts/core/PlatformContract.js';
-import { GatewayRuntime } from '../../../../../src/gateways/core/GatewayRuntime.js';
+import { GatewayRuntime } from '../../../../../src/infrastructure/gateway/src/gateways/core/GatewayRuntime';
 import { ZavorthPresentationAdapterService } from '../../../../../src/services/ZavorthPresentationAdapterService.js';
 import { getChannelCapabilitiesService } from '../../../../../src/domain/channels/application/capabilities/ZavorthChannelCapabilitiesService.js';
 

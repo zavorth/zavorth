@@ -1,7 +1,7 @@
 import * as http from 'http';
 import { createDefaultDesignExportRendererRegistry } from '../../../../domain/ecosystem/application/services/design-export/DefaultDesignExportRendererRegistry.js';
 import { DesignConnectorsService } from '../../../../domain/ecosystem/application/services/design-export/DesignConnectorsService.js';
-import { ZavorthEvalControlPlaneService } from '../../../../observability/ZavorthEvalControlPlaneService.js';
+import { ZavorthEvalControlPlaneService } from '../../../governance/application/ZavorthEvalControlPlaneService.js';
 import { ZavorthEvalHistoryFileService } from '../../../../services/ZavorthEvalHistoryFileService.js';
 import { ZavorthTelemetryLedgerService } from '../../../../services/ZavorthTelemetryLedgerService.js';
 import { ZavorthTrustPlaneActionService } from '../../../../domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js';
@@ -9,7 +9,7 @@ import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlane
 import { McpToolPolicy } from '../../../../domain/ecosystem/mcp/McpToolPolicy.js';
 import { McpToolPolicyFileService } from '../../../../services/McpToolPolicyFileService.js';
 import { NaturalChannelSetupTurnService } from '../../../../domain/channels/application/setup-guidance/NaturalChannelSetupTurnService.js';
-import { SkillTrustPolicyService } from '../../../../services/SkillTrustPolicyService.js';
+import { SkillTrustPolicyService } from '../../../ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 import type { GatewayControlSocketDeps } from '../../../../services/ZavorthGatewayControlSocketService.js';
 import type { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
@@ -34,7 +34,7 @@ import type {
   AutomationControlPlane,
   AutomationActions,
   WatchModeControlPlane,
-} from '../../../../domain/surface/web-app-surface-route/WebAppSurfaceRouteTypes.js';
+} from '../../application/services/web-app-surface-route/WebAppSurfaceRouteTypes.js';
 import type { WebAppRuntimeContextBridge } from './WebAppRuntimeContextBridge.js';
 import type { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import { createInternalSurfaceCommandApi } from '../../../../api/internal/InternalSurfaceApiCompat.js';

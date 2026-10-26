@@ -9,7 +9,7 @@ import { CanonicalToolExtractionPipeline } from '../../../../src/domain/provider
 import type { AdapterConfig } from '../../../../src/domain/providers/infrastructure/protocols/ProtocolAdapter.js';
 import type { ToolDefinition } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
-jest.mock('../../../../src/security/SanitizedProviderFetch.js', () => ({
+jest.mock('../../../../src/domain/security/SanitizedProviderFetch.js', () => ({
   sanitizedProviderFetch: jest.fn(),
 }));
 
@@ -17,7 +17,7 @@ jest.mock('node:child_process', () => ({
   spawn: jest.fn(),
 }));
 
-import { sanitizedProviderFetch } from '../../../../src/security/SanitizedProviderFetch.js';
+import { sanitizedProviderFetch } from '../../../../src/domain/security/SanitizedProviderFetch.js';
 import { spawn } from 'node:child_process';
 
 const mockFetch = sanitizedProviderFetch as unknown as jest.Mock;

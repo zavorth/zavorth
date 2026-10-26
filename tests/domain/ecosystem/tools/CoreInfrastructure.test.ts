@@ -2,8 +2,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { ToolRegistry } from '../../../../src/tools/ToolRegistry';
-import { ToolExecutor } from '../../../../src/execution/ToolExecutor';
+import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry';
+import { ToolExecutor } from '../../../../src/domain/execution/infrastructure/executors/ToolExecutor';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'core-test-'));
 

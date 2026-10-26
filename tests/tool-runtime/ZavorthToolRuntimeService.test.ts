@@ -1,6 +1,6 @@
 import { ZavorthEchoService } from '../../src/services/ZavorthEchoService';
-import { ProviderFactory } from '../../src/providers/ProviderFactory';
-import { HomeAssistantBridge } from '../../src/tool-runtime/tools/iot/HomeAssistantBridge.js';
+import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory';
+import { HomeAssistantBridge } from '../../src/domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge.js';
 import { EchoVoiceTelemetryService } from '../../src/domain/observability/infrastructure/EchoVoiceTelemetryService.js';
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 

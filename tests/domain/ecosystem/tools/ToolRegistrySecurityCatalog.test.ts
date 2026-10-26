@@ -1,7 +1,7 @@
 
-import { DateTimeTool } from '../../../../src/tools/DateTimeTool';
-import { ToolRegistry } from '../../../../src/tools/ToolRegistry';
-import { createMcpAgentToolSecurityDefinition } from '../../../../src/security/AgentToolSecurityCatalog';
+import { DateTimeTool } from '../../../../src/domain/ecosystem/tools/DateTimeTool';
+import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry';
+import { createMcpAgentToolSecurityDefinition } from '../../../../src/domain/security/AgentToolSecurityCatalog';
 
 describe('ToolRegistry security catalog', () => {
   it('attaches explicit security metadata to native tools', () => {

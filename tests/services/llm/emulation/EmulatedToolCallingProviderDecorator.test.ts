@@ -1,4 +1,4 @@
-import { EmulatedToolCallingProviderDecorator } from '../../../../src/providers/EmulatedToolCallingProviderDecorator.js';
+import { EmulatedToolCallingProviderDecorator } from '../../../../src/domain/providers/infrastructure/adapters/EmulatedToolCallingProviderDecorator.js';
 import type { ILlmProvider, LlmResponse, LlmStreamEvent } from '../../../../src/providers/ILlmProvider.js';
 import { ModelToolCallingCapabilityTracker } from '../../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
 import { DialectLearningService } from '../../../../src/domain/providers/infrastructure/llm/emulation/DialectLearningService.js';

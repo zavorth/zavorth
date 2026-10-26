@@ -5,15 +5,15 @@ import {
   type ZavorthLiveCertificationItemStatus,
   type ZavorthLiveCertificationMatrixItem,
   type ZavorthLiveCertificationMatrixSnapshot,
-} from '../contracts/release/ZavorthLiveCertificationMatrixContract.js';
+} from '../../contracts/release/ZavorthLiveCertificationMatrixContract.js';
 import { ZavorthCliFinalProductPolishService } from './ZavorthCliFinalProductPolishService.js';
 
 import { ZavorthControlFinalProductPolishService } from './ZavorthControlFinalProductPolishService.js';
-import { ZavorthEndToEndMissionFlowPublicRuntimeCertificationService } from './ZavorthEndToEndMissionFlowPublicRuntimeCertificationService.js';
-import { ZavorthLiveReadinessEvidenceProofPackService } from '../../src/domain/governance/infrastructure/attestation/ZavorthLiveReadinessEvidenceProofPackService.js';
-import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
+import { ZavorthEndToEndMissionFlowPublicRuntimeCertificationService } from '../../domain/execution/application/ZavorthEndToEndMissionFlowPublicRuntimeCertificationService.js';
+import { ZavorthLiveReadinessEvidenceProofPackService } from '../../domain/governance/infrastructure/attestation/ZavorthLiveReadinessEvidenceProofPackService.js';
+import { ZavorthSandboxControlPlaneService } from '../../domain/security/application/ZavorthSandboxControlPlaneService.js';
 import { ZavorthSchedulerPerceptionDeviceLiveCompletionService } from './ZavorthSchedulerPerceptionDeviceLiveCompletionService.js';
-import { ZavorthSubagentSkillLiveCompletionService } from './ZavorthSubagentSkillLiveCompletionService.js';
+import { ZavorthSubagentSkillLiveCompletionService } from '../../domain/execution/application/ZavorthSubagentSkillLiveCompletionService.js';
 
 type Runtime = {
   now?: () => Date;

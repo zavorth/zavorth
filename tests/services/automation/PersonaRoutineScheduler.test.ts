@@ -1,9 +1,9 @@
 import { matchesCron, PersonaRoutineScheduler } from '../../../src/domain/execution/application/services/automation/PersonaRoutineScheduler.js';
 import { AutomationBlueprintService } from '../../../src/domain/execution/application/services/automation/AutomationBlueprintService.js';
-import type { Persona, PersonaRoutine } from '../../../src/runtime/agent/roster/PersonaContract.js';
-import type { PersonaRegistryService } from '../../../src/runtime/agent/roster/PersonaRegistryService.js';
-import type { PersonaTaskRunner } from '../../../src/runtime/agent/roster/PersonaTaskRunnerContract.js';
-import type { PersonaPipelineExecutor } from '../../../src/runtime/agent/roster/PersonaPipelineExecutor.js';
+import type { Persona, PersonaRoutine } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaContract.js';
+import type { PersonaRegistryService } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import type { PersonaTaskRunner } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
+import type { PersonaPipelineExecutor } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
 
 describe('PersonaRoutineScheduler', () => {
   beforeEach(() => {

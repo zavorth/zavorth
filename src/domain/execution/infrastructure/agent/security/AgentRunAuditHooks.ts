@@ -1,7 +1,7 @@
 import type {
   UniversalAgentEvent,
   UniversalAgentRun,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 import type { AgentRunRiskReview } from './AgentRunRiskHooks.js';
 
 export class AgentRunAuditHooks {

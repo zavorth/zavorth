@@ -4,7 +4,7 @@ import path from 'path';
 import { Database } from '../../src/storage/Database';
 import { TrustedWorkspaceService } from '../../src/services/TrustedWorkspaceService';
 import { WorkspaceSessionGrantCache } from '../../src/services/WorkspaceSessionGrantCache';
-import { WorkspaceResolver } from '../../src/security/WorkspaceResolver';
+import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';
 import { LogRepository } from '../../src/storage/LogRepository';
 import { config } from '../../src/config/index';
 

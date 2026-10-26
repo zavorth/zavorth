@@ -1,13 +1,13 @@
 import type {
   ExecutionIntentClassifierService,
-} from '../ExecutionIntentClassifierService.js';
-import type { ProviderStrategyDecision, ProviderStrategyService } from '../ProviderStrategyService.js';
-import type { SkillRoutingDecision, SkillRoutingService } from '../SkillRoutingService.js';
+} from '../../execution/application/ExecutionIntentClassifierService.js';
+import type { ProviderStrategyDecision, ProviderStrategyService } from '../../providers/application/services/ProviderStrategyService.js';
+import type { SkillRoutingDecision, SkillRoutingService } from '../../ecosystem/application/SkillRoutingService.js';
 import type {
   WorkspaceResponseStyle,
   WorkspaceTaskKind,
   WorkspaceTaskSubtype,
-} from '../WorkspaceTaskKind.js';
+} from '../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 import { resolveToolSelectionStrategy, toGraphRecord } from './GraphRuntimeDirectives.js';
 
 import type { GraphExecutionProfile } from './GraphRuntimeTypes.js';

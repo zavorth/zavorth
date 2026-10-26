@@ -19,7 +19,7 @@ import {
   normalizeNamespace,
   resolveAtRestEncryptionKey,
   sanitizeMetadata,
-} from '../../../../adapters/memory/SqliteVecMemoryBackend.js';
+} from './SqliteVecMemoryBackend.js';
 
 type SqliteStatement = {
   run(...params: unknown[]): { changes?: number };

@@ -1,4 +1,4 @@
-import type { ZavorthBridgeRemoteNativeStatus } from './ZavorthBridgeRemoteNativeService.js';
+import type { ZavorthBridgeRemoteNativeStatus } from '../../domain/platform-ecosystem/application/ZavorthBridgeRemoteNativeService.js';
 import type { ZavorthBridgeRemoteDoctorActionKey } from './ZavorthBridgeRemoteDoctorService.js';
 
 export type ZavorthBridgeRemoteIncidentCode =

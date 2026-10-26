@@ -1,7 +1,7 @@
 import { execFile } from 'child_process';
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 export type RemoteModeCommand = 'status' | 'activate' | 'restore';
-import { asErrorLike } from '../utils/errorLike.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type RemoteModeSnapshot = {
   schemeGuid: string | null;

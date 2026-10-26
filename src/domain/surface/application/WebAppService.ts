@@ -4,30 +4,30 @@ import {
   type WebAppOperationsDeps,
   type WebAppOperationsState,
   type WebAppRuntimeServiceState,
-} from '../domain/surface/presentation/web-app/WebAppServiceState.js';
-import { ExecutionEngineRegistryService } from './ExecutionEngineRegistryService.js';
+} from '../presentation/web-app/WebAppServiceState.js';
+import { ExecutionEngineRegistryService } from '../../execution/application/ExecutionEngineRegistryService.js';
 import * as http from 'http';
-import { configureCanonicalPublicApi } from '../api/public/endpoints.js';
-import { ZavorthControlAuthService } from './ZavorthControlAuthService.js';
-import { SharedSurfaceCommandService } from './SharedSurfaceCommandService.js';
-import type { SharedSurfaceRuntime } from '../domain/execution/orchestrator/SurfaceRuntime.js';
+import { configureCanonicalPublicApi } from '../../../api/public/endpoints.js';
+import { ZavorthControlAuthService } from '../../security/application/ZavorthControlAuthService.js';
+import { SharedSurfaceCommandService } from '../../workspace/application/SharedSurfaceCommandService.js';
+import type { SharedSurfaceRuntime } from '../../execution/orchestrator/SurfaceRuntime.js';
 import { WebAppConversationService } from './WebAppConversationService.js';
-import type { WebAppRealtimeInfrastructure } from '../domain/surface/presentation/web-app/WebAppRuntimeInfrastructureService.js';
-import type { WebAppSharedSurfaceFactorySource } from '../domain/surface/presentation/web-app/WebAppSharedSurfaceFactoryService.js';
-import type { UniversalAgentToolRuntime, ZavorthAgentGateway } from '../runtime/agent/index.js';
+import type { WebAppRealtimeInfrastructure } from '../presentation/web-app/WebAppRuntimeInfrastructureService.js';
+import type { WebAppSharedSurfaceFactorySource } from '../presentation/web-app/WebAppSharedSurfaceFactoryService.js';
+import type { UniversalAgentToolRuntime, ZavorthAgentGateway } from '../../../adapters/codex/index.js';
 import {
   createWebAppServiceComposition,
   type WebAppServiceComposition,
-} from '../domain/surface/presentation/web-app/WebAppServiceComposition.js';
+} from '../presentation/web-app/WebAppServiceComposition.js';
 
-import { ExecutionEngineRouterService } from './ExecutionEngineRouterService.js';
-import { resolveProofLedgerOnce } from '../domain/execution/infrastructure/proof/ProofLedgerComposition.js';
-import { GlassBoxTraceService } from './GlassBoxTraceService.js';
-import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustedWorkspacePolicyService.js';
-import { errorMessage } from '../utils/errorLike.js';
-import { loadComputerUseYaml, resolveComputerUseAllowed } from '../config/computerUseGate.js';
+import { ExecutionEngineRouterService } from '../../execution/application/ExecutionEngineRouterService.js';
+import { resolveProofLedgerOnce } from '../../execution/infrastructure/proof/ProofLedgerComposition.js';
+import { GlassBoxTraceService } from '../../observability/application/GlassBoxTraceService.js';
+import { TrustedWorkspacePolicyService } from '../../governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
+import { errorMessage } from '../../../utils/errorLike.js';
+import { loadComputerUseYaml, resolveComputerUseAllowed } from '../../../config/computerUseGate.js';
 export type WebAppRuntime = SharedSurfaceRuntime;
-export type { WebAppOperationsDeps } from '../domain/surface/presentation/web-app/WebAppServiceState.js';
+export type { WebAppOperationsDeps } from '../presentation/web-app/WebAppServiceState.js';
 export type WebAppServiceOptions = {
   agentGateway?: ZavorthAgentGateway | null;
   toolRuntime?: UniversalAgentToolRuntime | null;
@@ -370,7 +370,7 @@ export class WebAppService {
     }
 
     const isNodeMeshPublicRoute =
-      (pathname === '/api/domain/surface/web/nodes/pairing/claim' && req.method === 'POST')
+      (pathname === '/api/domain/surface/web/domain/nodes/pairing/claim' && req.method === 'POST')
       || (pathname === '/api/domain/surface/web/nodes/heartbeat' && req.method === 'POST');
 
     if (

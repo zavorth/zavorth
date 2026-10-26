@@ -3,7 +3,7 @@ import {
   isOperatorContinuityEnvelope,
 } from '../../../src/runtime/operator/OperatorContinuityEnvelope';
 import type { OperatorContinuityEnvelope } from '../../../src/runtime/operator/OperatorContinuityEnvelope';
-import { ToolRuntimeService } from '../../../src/services/tools/ToolRuntimeService';
+import { ToolRuntimeService } from '../../../src/domain/ecosystem/tools/tools/ToolRuntimeService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

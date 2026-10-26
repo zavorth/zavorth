@@ -24,8 +24,8 @@ import {
 import {
   UniversalSkillTrustImportService,
   type UniversalSkillTrustImportInput,
-} from '../skills/UniversalSkillTrustImportService.js';
-import { UniversalSkillBridgeRuntimeService } from '../skills/UniversalSkillBridgeRuntimeService.js';
+} from '../domain/ecosystem/skills/UniversalSkillTrustImportService.js';
+import { UniversalSkillBridgeRuntimeService } from '../domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.js';
 
 
 

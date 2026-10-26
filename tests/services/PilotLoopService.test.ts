@@ -8,7 +8,7 @@ import {
   PILOT_LOOP_REQUIRED_CORE_SCRIPTS,
   PILOT_SUPPORT_POLICY,
   PILOT_TRIAGE_RULES,
-} from '../../src/contracts/PilotLoopContract';
+} from '../../src/contracts/core/PilotLoopContract';
 
 describe('PilotLoopService', () => {
   it('builds an ok Credential vault7 snapshot from pilot loop artifacts', () => {

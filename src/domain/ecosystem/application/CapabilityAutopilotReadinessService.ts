@@ -1,11 +1,11 @@
 import {
   getDefaultCapabilityRegistry,
   type CapabilityRegistry,
-} from '../capabilities/CapabilityRegistry.js';
+} from '../../../capabilities/CapabilityRegistry.js';
 import type {
   CapabilityDefinition,
   CapabilityType,
-} from '../contracts/capability/CapabilityContract.js';
+} from '../../../contracts/capability/CapabilityContract.js';
 import type {
   CapabilityCheckedTarget,
   CapabilityEvidence,
@@ -18,14 +18,14 @@ import type {
   CapabilityReadinessSeverity,
   CapabilityReadinessSnapshot,
   CapabilityReadinessStatus,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
 import type {
   InstalledIntegrationState,
   IntegrationManifest,
   IntegrationProbeSnapshot,
   IntegrationRequirement,
   IntegrationRequirementType,
-} from '../contracts/core/IntegrationHubContract.js';
+} from '../../../contracts/core/IntegrationHubContract.js';
 import {
   CapabilityLifecycleService,
   type CapabilityManifest,

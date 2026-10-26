@@ -5,8 +5,8 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { PluginConnectionDescriptor } from '../../contracts/connection/index.js';
-import { logger } from '../../logger.js';
+import type { PluginConnectionDescriptor } from '../../../contracts/connection/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface ConnectionCredentials {
   apiKey?: string;

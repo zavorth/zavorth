@@ -1,10 +1,10 @@
 ﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SkillImportService } from '../../../../src/skills/SkillImportService.js';
+import { SkillImportService } from '../../../../src/domain/ecosystem/skills/SkillImportService.js';
 import { CanonicalSkillLoader } from '../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { SkillSourceRegistryService } from '../../../../src/services/SkillSourceRegistryService.js';
-import { SkillTrustPolicyService } from '../../../../src/services/SkillTrustPolicyService.js';
+import { SkillSourceRegistryService } from '../../../../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js';
+import { SkillTrustPolicyService } from '../../../../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 
 function writeSkill(skillDir: string, name: string, description: string): void {
   fs.mkdirSync(skillDir, { recursive: true });

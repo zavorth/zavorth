@@ -6,16 +6,16 @@ import { Database } from '../../../../storage/Database.js';
 import { ErrorNormalizationService } from '../../../../services/ErrorNormalizationService.js';
 
 import { AgentWorkspaceConfigService } from '../../../../services/AgentWorkspaceConfigService.js';
-import { SecurityAuditLogger } from '../../../domain/security/application/services/SecurityAuditLogger.js';
-import { WorkspaceResolver } from '../../../domain/security/WorkspaceResolver.js';
-import { ProviderConfigService } from '../../../../services/ProviderConfigService.js';
-import { LocalEncryptedProviderSecretStore } from '../../../../services/ProviderSecretStore.js';
-import { ProviderConnectionTestService } from '../../../../services/ProviderConnectionTestService.js';
+import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
+import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
+import { ProviderConfigService } from '../../../providers/application/services/ProviderConfigService.js';
+import { LocalEncryptedProviderSecretStore } from '../../../providers/application/services/ProviderSecretStore.js';
+import { ProviderConnectionTestService } from '../../../providers/application/services/ProviderConnectionTestService.js';
 import { WorkspaceRuntimeReadinessService } from '../health/WorkspaceRuntimeReadinessService.js';
-import { WorkspacePolicyPreviewService } from '../domain/governance/policy/WorkspacePolicyPreviewService.js';
+import { WorkspacePolicyPreviewService } from '../policy/WorkspacePolicyPreviewService.js';
 import { InternalBetaDiagnosticsService } from '../health/InternalBetaDiagnosticsService.js';
 import { InternalBetaChecklistService } from '../../../../services/InternalBetaChecklistService.js';
-import * as schemas from '../../../validation/controlSchemas.js';
+import * as schemas from '../../../../contracts/controlSchemas.js';
 
 import { randomUUID } from 'node:crypto';
 import type { ZavorthControlCoreRouteDeps } from '../../../../services/ZavorthControlCoreRouteService.js';

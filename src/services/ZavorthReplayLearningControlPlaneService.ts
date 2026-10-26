@@ -16,11 +16,11 @@ import {
   ExecutionLifecycleReadModelService,
   type ExecutionLifecycleReadModelSnapshot,
 } from './ExecutionLifecycleReadModelService.js';
-import { buildReplayLearningActions } from './replay-learning-control-plane/ReplayLearningControlPlaneActions.js';
+import { buildReplayLearningActions } from '../domain/governance/replay-learning-control-plane/ReplayLearningControlPlaneActions.js';
 import {
   resolveReplayLearningRestoreReady,
   resolveReplayLearningResumeReady,
-} from './replay-learning-control-plane/ReplayLearningControlPlaneReadiness.js';
+} from '../domain/governance/replay-learning-control-plane/ReplayLearningControlPlaneReadiness.js';
 import {
   buildReplayLearningOperatorSummary,
   normalizeReplayLearningLimit,
@@ -29,18 +29,18 @@ import {
   safeAsync,
   safeSync,
   text,
-} from './replay-learning-control-plane/ReplayLearningControlPlaneSupport.js';
+} from '../domain/governance/replay-learning-control-plane/ReplayLearningControlPlaneSupport.js';
 
 
 
 
 
-import { buildReplayLearningCards } from './replay-learning-control-plane/ReplayLearningControlPlaneCards.js';
+import { buildReplayLearningCards } from '../domain/governance/replay-learning-control-plane/ReplayLearningControlPlaneCards.js';
 import {
   collectReplayLearningArtifacts,
   collectReplayLearningCandidates,
   collectReplayLearningTimeline,
-} from './replay-learning-control-plane/ReplayLearningControlPlaneCollections.js';
+} from '../domain/governance/replay-learning-control-plane/ReplayLearningControlPlaneCollections.js';
 
 
 export type ZavorthReplayLearningPosture = 'healthy' | 'attention' | 'critical';

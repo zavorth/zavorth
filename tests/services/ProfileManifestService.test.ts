@@ -8,7 +8,7 @@ import {
   ZAVORTH_PROFILE_BUNDLE_VERSION,
   ZAVORTH_RUNTIME_POLICY_BUNDLE_VERSION,
   ZAVORTH_SURFACE_EXPERIENCE_BUNDLE_VERSION,
-} from '../../src/contracts/ProfileManifestContract';
+} from '../../src/contracts/core/ProfileManifestContract';
 
 describe('ProfileManifestService', () => {
   it('loads the built-in declarative profiles as neutral runtime bundles', () => {

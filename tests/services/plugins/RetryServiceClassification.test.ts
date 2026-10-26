@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { RetryService } from '../../../src/services/plugins/RetryService.js';
+import { RetryService } from '../../../src/domain/execution/RetryService.js';
 
 function providerError(statusCode: number, retryAfterMs?: number): Error {
   const error = new Error(`provider request failed with status ${statusCode}`) as Error & {

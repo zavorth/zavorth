@@ -2,7 +2,7 @@ import { CodexAppServerRpcAdapter } from '../../src/adapters/codex/CodexAppServe
 import { CodexModelCatalogAdapter } from '../../src/adapters/codex/CodexModelCatalogAdapter.js';
 import { CodexStdioTransportAdapter } from '../../src/adapters/codex/CodexStdioTransportAdapter.js';
 import { CodexWebSocketTransportAdapter } from '../../src/adapters/codex/CodexWebSocketTransportAdapter.js';
-import type { CodexResumeStepRecord, CodexRuntimeRpcRequest } from '../../src/contracts/CodexRuntimeContract.js';
+import type { CodexResumeStepRecord, CodexRuntimeRpcRequest } from '../../src/contracts/runtime/CodexRuntimeContract.js';
 import { CapabilityNormalizationService } from '../../src/services/CapabilityNormalizationService.js';
 import { CodexRuntimePlaneService } from '../../src/services/CodexRuntimePlaneService.js';
 

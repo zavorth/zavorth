@@ -7,8 +7,8 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../src/services/ProviderConfigService');
-jest.mock('../../src/services/ProviderSecretStore');
+jest.mock('../../src/domain/providers/application/services/ProviderConfigService');
+jest.mock('../../src/domain/providers/application/services/ProviderSecretStore');
 jest.mock('../../src/domain/security/WorkspaceResolver');
 jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
 

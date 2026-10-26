@@ -63,7 +63,7 @@ import {
 } from '../../../channels/domain/contracts/ChannelMessageContract';
 import type { ApprovalMenuRegistrationOptions } from '../../../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import { config } from '../../../../config/index.js';
-import { computeRetryDelayMs } from '../../../../providers/protocols/RetryPolicyEngine.js';
+import { computeRetryDelayMs } from '../../../providers/infrastructure/protocols/RetryPolicyEngine.js';
 
 import type { StrongCapabilityLoopSnapshot } from './CapabilityLoopGovernanceService.js';
 import {

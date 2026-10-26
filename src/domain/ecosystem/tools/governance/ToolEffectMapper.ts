@@ -1,6 +1,6 @@
 import type { ToolCall } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { analyzeActionIntent, type EffectAnalysis } from '../../../../runtime/effects/EffectAnalyzer.js';
-import type { ActionIntent, ActionIntentSourceTrust } from '../../../../runtime/effects/ActionIntent.js';
+import { analyzeActionIntent, type EffectAnalysis } from '../../../../shared/runtime/effects/EffectAnalyzer.js';
+import type { ActionIntent, ActionIntentSourceTrust } from '../../../../shared/runtime/effects/ActionIntent.js';
 import { decideEffectPolicy } from '../../../../domain/security/EffectPolicyKernel.js';
 import type { EffectPolicyContext } from '../../../../domain/security/EffectPolicyContext.js';
 import type { SecurityEffectPolicyDecision } from '../../../../domain/security/EffectPolicyDecision.js';

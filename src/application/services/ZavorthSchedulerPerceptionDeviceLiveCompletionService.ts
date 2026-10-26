@@ -3,11 +3,11 @@ import {
   type ZavorthSchedulerPerceptionDeviceCompletionEntry,
   type ZavorthSchedulerPerceptionDeviceCompletionStatus,
   type ZavorthSchedulerPerceptionDeviceLiveCompletionSnapshot,
-} from '../contracts/scheduler/ZavorthSchedulerPerceptionDeviceLiveCompletionContract.js';
-import { ZavorthNativeCompanionDevicePackService } from './ZavorthNativeCompanionDevicePackService.js';
+} from '../../contracts/scheduler/ZavorthSchedulerPerceptionDeviceLiveCompletionContract.js';
+import { ZavorthNativeCompanionDevicePackService } from '../../domain/channels/application/ZavorthNativeCompanionDevicePackService.js';
 
-import { ZavorthPerceptionCrossSurfaceCertificationService } from './ZavorthPerceptionCrossSurfaceCertificationService.js';
-import { ZavorthScheduledTaskDailyOpsReadinessService } from '../../src/domain/governance/infrastructure/health/ZavorthScheduledTaskDailyOpsReadinessService.js';
+import { ZavorthPerceptionCrossSurfaceCertificationService } from '../../domain/surface/application/ZavorthPerceptionCrossSurfaceCertificationService.js';
+import { ZavorthScheduledTaskDailyOpsReadinessService } from '../../domain/governance/infrastructure/health/ZavorthScheduledTaskDailyOpsReadinessService.js';
 
 type Runtime = {
   now?: () => Date;

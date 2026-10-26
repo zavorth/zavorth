@@ -1,5 +1,5 @@
-import { buildDefaultZavorthGuidedMissionTemplates } from '../../src/contracts/ZavorthFirstRunProductJourneyContract.js';
-import { buildZavorthProductModeContract } from '../../src/contracts/ZavorthProductModeContract.js';
+import { buildDefaultZavorthGuidedMissionTemplates } from '../../src/contracts/release/ZavorthFirstRunProductJourneyContract.js';
+import { buildZavorthProductModeContract } from '../../src/contracts/release/ZavorthProductModeContract.js';
 import { ZavorthUnifiedOnboardingService } from '../../src/services/ZavorthUnifiedOnboardingService.js';
 import type { ZavorthProductizationProtectedRuntimeSnapshot } from '../../src/services/ZavorthProductizationProtectedRuntimeService.js';
 

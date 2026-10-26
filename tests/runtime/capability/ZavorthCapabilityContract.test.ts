@@ -2,7 +2,7 @@ import {
   buildNamespacedCapabilities,
   providerSupportsCapability,
   type ZavorthCapabilityDescriptor,
-} from '../../../src/runtime/capability/ZavorthCapabilityContract.js';
+} from '../../../src/shared/runtime/capability/ZavorthCapabilityContract.js';
 
 describe('ZavorthCapabilityContract', () => {
   it('describes the universal capability surface with namespaced ids', () => {

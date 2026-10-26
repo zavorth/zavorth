@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { AgentRunCanonicalContextService } from '../../../src/domain/execution/infrastructure/agent/AgentRunCanonicalContextService';;
 import { AgentRunFactory } from '../../../src/domain/execution/infrastructure/agent/AgentRunFactory';;
 import { AgentRunLlmRequestBuilder } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder';;
-import { ToolExposurePolicy } from '../../../src/runtime/agent/ToolExposurePolicy.js';
+import { ToolExposurePolicy } from '../../../src/domain/execution/infrastructure/agent/ToolExposurePolicy.js';
 
 
 describe('AgentRun kernel snapshot binding', () => {

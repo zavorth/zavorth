@@ -2,7 +2,7 @@ import path from 'node:path';
 import type {
   ZavorthRuntimeStateWorkspace,
   ZavorthRuntimeWorkspaceKnowledge,
-} from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
+} from '../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 
 export type ZavorthWorkspaceKnowledgeSourceInput = {
   id?: string | null;

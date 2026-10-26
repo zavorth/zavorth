@@ -6,7 +6,7 @@ import type {
   ZavorthMissionEvidenceKind,
   ZavorthMissionVerificationReceipt,
   ZavorthMissionVerificationStatus,
-} from '../contracts/runtime/ZavorthMissionContract.js';
+} from '../../../contracts/runtime/ZavorthMissionContract.js';
 
 export type ZavorthMissionValidationResult<T> = { ok: true; value: T } | { ok: false; errors: string[] };
 

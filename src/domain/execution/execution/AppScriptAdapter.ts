@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { RiskPolicyCategoryId } from '../../domain/security/RiskPolicyEngine.js';
+import type { RiskPolicyCategoryId } from '../../security/RiskPolicyEngine.js';
 
 export type AppScriptTargetKind = 'application' | 'website' | 'cli' | 'unknown';
 

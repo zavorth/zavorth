@@ -1,4 +1,4 @@
-import { AgentChainBuilder, type AgentChainConfig, type AgentChainExecutor } from '../../src/agents/AgentChainBuilder';
+import { AgentChainBuilder, type AgentChainConfig, type AgentChainExecutor } from '../../src/domain/execution/agents/AgentChainBuilder';
 
 function createMockExecutor(overrides: Partial<AgentChainExecutor> = {}): AgentChainExecutor {
   return {

@@ -10,14 +10,14 @@ import {
   type ZavorthCapabilityPrototypeSandboxRunInput,
   type ZavorthCapabilityPrototypeSandboxSnapshot,
   type ZavorthCapabilityPrototypeStatus,
-} from '../contracts/capability/ZavorthCapabilityPrototypeSandboxContract.js';
-import type { SandboxExecutionReceipt } from '../contracts/sandbox/SandboxExecutionReceiptContract.js';
-import type { ZavorthCapabilityCandidate } from '../contracts/capability/ZavorthCapabilityCandidateRegistryContract.js';
-import { SandboxExecutionReceiptService } from './SandboxExecutionReceiptService.js';
+} from '../../../contracts/capability/ZavorthCapabilityPrototypeSandboxContract.js';
+import type { SandboxExecutionReceipt } from '../../../contracts/sandbox/SandboxExecutionReceiptContract.js';
+import type { ZavorthCapabilityCandidate } from '../../../contracts/capability/ZavorthCapabilityCandidateRegistryContract.js';
+import { SandboxExecutionReceiptService } from '../../execution/application/SandboxExecutionReceiptService.js';
 import { ZavorthCapabilityCandidateRegistryService } from './ZavorthCapabilityCandidateRegistryService.js';
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
-import { logger } from '../logger.js';
-import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
+import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { collapseWhitespaceUnicode } from '../../../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   projectRoot?: string;

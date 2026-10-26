@@ -12,7 +12,7 @@ import {
   previewDraftWorkspacePatches,
 } from './AgentRunIntelligenceFabricDraftWorkspaceExecutor.js';
 import type { AgentRunIntelligenceFabricDraftExecutionResult } from './AgentRunIntelligenceFabricDraftWorkspaceExecutor.js';
-import type { UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 
 export type AgentRunIntelligenceFabricDraftGuidance = {
   source: 'IntelligenceFabricCanary';

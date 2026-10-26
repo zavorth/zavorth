@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { SessionPersistenceStore } from '../../../src/runtime/sessions/SessionPersistenceStore.js';
+import { SessionPersistenceStore } from '../../../src/domain/execution/infrastructure/sessions/SessionPersistenceStore.js';
 
 describe('SessionPersistenceStore', () => {
   let store: SessionPersistenceStore;

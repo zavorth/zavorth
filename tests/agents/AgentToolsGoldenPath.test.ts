@@ -1,6 +1,6 @@
-import { ConversationalAgent } from '../../src/agents/ConversationalAgent';
+import { ConversationalAgent } from '../../src/domain/execution/agents/ConversationalAgent';
 import { config } from '../../src/config/index';
-import { ProviderFactory } from '../../src/providers/ProviderFactory';
+import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

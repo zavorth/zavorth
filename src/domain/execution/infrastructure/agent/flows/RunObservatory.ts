@@ -2,7 +2,7 @@ import type {
   UniversalAgentEvent,
   UniversalAgentRun,
   UniversalAgentRunStatus,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 import {
   SidecarExecutionReceiptService,
   type SidecarExecutionReceiptSnapshot,

@@ -3,25 +3,25 @@ import type {
   ZavorthSecurityMeshService,
   ZavorthSecurityMeshSnapshot,
 } from './ZavorthSecurityMeshService.js';
-import type { ZavorthPluginRegistryService, ZavorthPluginRegistrySnapshot } from './ZavorthPluginRegistryService.js';
-import type { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
-import type { NodeMeshSnapshot, NodeMeshSnapshotEntry } from '../contracts/core/NodeMeshContract.js';
-import { McpToolPolicy, type McpSecurityProfile } from '../domain/ecosystem/mcp/McpToolPolicy.js';
-import type { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
+import type { ZavorthPluginRegistryService, ZavorthPluginRegistrySnapshot } from '../../ecosystem/application/ZavorthPluginRegistryService.js';
+import type { ZavorthNodeMeshService } from '../../../application/services/ZavorthNodeMeshService.js';
+import type { NodeMeshSnapshot, NodeMeshSnapshotEntry } from '../../../contracts/core/NodeMeshContract.js';
+import { McpToolPolicy, type McpSecurityProfile } from '../../ecosystem/mcp/McpToolPolicy.js';
+import type { McpCapabilityControlPlaneService } from '../../ecosystem/application/McpCapabilityControlPlaneService.js';
 import {
   SkillTrustPolicyService,
   type SkillTrustPolicyDefault,
   type SkillTrustPolicyDocument,
-} from './SkillTrustPolicyService.js';
-import type { SystemOverlordControlService } from './SystemSupervisorControlService.js';
+} from '../../ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
+import type { SystemOverlordControlService } from '../../execution/application/SystemSupervisorControlService.js';
 import type { SystemOverlordRiskLevel, SystemOverlordControlSnapshot, SystemOverlordProfileDescriptor, SystemOverlordCapabilityDescriptor } from '../contracts/core/SystemOverlordContract.js';
-import type { WorkspaceExtensionRegistryService } from './WorkspaceExtensionRegistryService.js';
+import type { WorkspaceExtensionRegistryService } from '../../workspace/application/WorkspaceExtensionRegistryService.js';
 import {
   TrustPlanePolicyLedgerService,
   type TrustPlanePolicyDomain,
   type TrustPlanePolicyLedgerSummary,
-} from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustPlanePolicyLedgerService.js';
-import { tService } from '../i18n/services.js';
+} from '../../governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
+import { tService } from '../../../i18n/services.js';
 
 type TrustPlaneSeverity = 'info' | 'warn' | 'critical';
 

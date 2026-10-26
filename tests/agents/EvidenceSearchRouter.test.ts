@@ -1,4 +1,4 @@
-import { EvidenceSearchRouter } from '../../src/agents/EvidenceSearchRouter';
+import { EvidenceSearchRouter } from '../../src/domain/execution/agents/EvidenceSearchRouter';
 
 describe('EvidenceSearchRouter', () => {
   const router = new EvidenceSearchRouter();

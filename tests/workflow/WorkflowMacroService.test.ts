@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { WorkflowMacroService } from '../../src/services/workflow/WorkflowMacroService.js';
+import { WorkflowMacroService } from '../../src/domain/execution/workflow/WorkflowMacroService.js';
 
 describe('WorkflowMacroService (CLI Workflow Automation)', () => {
   const testMacroName = 'test-deploy-flow';

@@ -9,17 +9,17 @@ import {
   type ZavorthOperationalRolloutScenarioEval,
   type ZavorthOperationalRolloutScenarioInput,
   type ZavorthOperationalRolloutSurfaceCoverage,
-} from '../contracts/release/ZavorthOperationalRolloutEvalContract.js';
+} from '../../../contracts/release/ZavorthOperationalRolloutEvalContract.js';
 import type {
   ZavorthCrossSurfaceActionKind,
   ZavorthCrossSurfaceProjectionCard,
   ZavorthCrossSurfaceProjectionSurface,
   ZavorthCrossSurfaceRuntimeProjectionSnapshot,
-} from '../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
-import type { ZavorthToolOrchestrationVerificationStatus } from '../contracts/runtime/ZavorthToolOrchestrationVerificationContract.js';
-import { ZavorthCrossSurfaceRuntimeProjectionService } from './ZavorthCrossSurfaceRuntimeProjectionService.js';
-import { isInteractiveWidgetSurface } from '../domain/surface/application/surface-affordance/SurfaceCapabilityPredicates.js';
-import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
+} from '../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+import type { ZavorthToolOrchestrationVerificationStatus } from '../../../contracts/runtime/ZavorthToolOrchestrationVerificationContract.js';
+import { ZavorthCrossSurfaceRuntimeProjectionService } from '../../surface/application/ZavorthCrossSurfaceRuntimeProjectionService.js';
+import { isInteractiveWidgetSurface } from '../../surface/application/surface-affordance/SurfaceCapabilityPredicates.js';
+import { resolveSurfaceProfileForChannel } from '../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 type Runtime = {
   now?: () => Date;

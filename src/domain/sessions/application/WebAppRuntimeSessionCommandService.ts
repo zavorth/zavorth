@@ -1,18 +1,18 @@
 import { renderSessionCommandMarkdown } from './WebAppRuntimeSessionCommandMarkdown.js';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { randomUUID } from 'crypto';
 import { redactSecretText } from '../../security/SecretRedactionService.js';
 import * as http from 'http';
-import type { GatewayCanonicalStatePayload } from '../contracts/channel/GatewayContract.js';
+import type { GatewayCanonicalStatePayload } from '../../../contracts/channel/GatewayContract.js';
 import type {
   WebAppRuntimeRouteDeps,
-} from '../domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
+} from '../../surface/presentation/web-app/WebAppRuntimeRouteService.js';
 import type {
   WebAppRuntimeSessionMutationHelpers,
 } from './WebAppRuntimeSessionMutationService.js';
 
-import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { ZavorthProviderModelCatalogService } from '../../providers/application/services/ZavorthProviderModelCatalogService.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 type RuntimeRecord = Record<string, unknown>;
 

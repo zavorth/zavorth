@@ -1,5 +1,5 @@
-import { ToolExecutor } from '../../../../src/execution/ToolExecutor';
-import { ToolRegistry } from '../../../../src/tools/ToolRegistry';
+import { ToolExecutor } from '../../../../src/domain/execution/infrastructure/executors/ToolExecutor';
+import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry';
 import { LogRepository } from '../../../../src/storage/LogRepository';
 
 jest.mock('../../../../src/domain/ecosystem/tools/ToolRegistry');

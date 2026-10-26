@@ -1,5 +1,5 @@
 import { joinBaseUrlAndPath } from "@zavorth/ai-gateway/open-sse/services/claudeCodeCompatible.ts";
-import { assertProviderValidationTargetAllowed } from "../../domain/security/egressGuard.ts";
+import { assertProviderValidationTargetAllowed } from "../../security/egressGuard.js";
 import { applyCustomUserAgent } from "../validationHttpSupport.ts";
 import {
   connectionFailed,

@@ -4,7 +4,7 @@ import {
   type StudioProposal,
   type StudioProposalRepository,
   type StudioSurfaceModulePort,
-} from '../../../src/domain/studio/index.js';
+} from '../../../src/adapters/codex/index.js';
 
 const actor = { kind: 'user' as const, actorId: 'user-1' };
 const target = {

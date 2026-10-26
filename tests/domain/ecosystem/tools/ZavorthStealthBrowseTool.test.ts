@@ -1,4 +1,4 @@
-import { ZavorthStealthBrowseTool } from '../../../../src/tools/ZavorthStealthBrowseTool.js';
+import { ZavorthStealthBrowseTool } from '../../../../src/domain/ecosystem/tools/ZavorthStealthBrowseTool.js';
 
 describe('ZavorthStealthBrowseTool', () => {
   it('should generate anti-detection fingerprint headers', async () => {

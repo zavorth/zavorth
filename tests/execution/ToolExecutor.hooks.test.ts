@@ -1,4 +1,4 @@
-import { ToolExecutor } from '../../src/execution/ToolExecutor';
+import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

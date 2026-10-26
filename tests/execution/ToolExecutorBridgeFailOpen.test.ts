@@ -1,5 +1,5 @@
 import { describe, it, expect, jest } from '@jest/globals';
-import { ToolExecutor } from '../../src/execution/ToolExecutor.js';
+import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

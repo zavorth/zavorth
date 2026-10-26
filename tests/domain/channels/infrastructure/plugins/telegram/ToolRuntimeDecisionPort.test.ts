@@ -11,7 +11,7 @@ import {
   registerPendingSurfaceApproval,
   resetPendingSurfaceApprovalIndexForTests,
   resolvePendingSurfaceApproval,
-} from '../../../../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../../../../src/domain/surface/application/approval-card/index.js';
 import * as pendingSurfaceApprovalIndex from '../../../../../../src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
 
 const FULL_ID = 'approval-echo-1234567890';

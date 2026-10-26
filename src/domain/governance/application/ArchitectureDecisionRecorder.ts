@@ -1,5 +1,5 @@
-import type { AgentOsArchitectureDecisionDraft } from '../contracts/runtime/AgentOsContract.js';
-import { safeAgentOsId, truncateAgentOsText } from './AgentOsTextSafety.js';
+import type { AgentOsArchitectureDecisionDraft } from '../../../contracts/runtime/AgentOsContract.js';
+import { safeAgentOsId, truncateAgentOsText } from '../../execution/application/AgentOsTextSafety.js';
 
 export class ArchitectureDecisionRecorder {
   public createDraft(input: {

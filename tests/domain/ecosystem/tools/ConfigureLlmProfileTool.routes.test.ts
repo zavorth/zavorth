@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ConfigureLlmProfileTool } from '../../../../src/tools/ConfigureLlmProfileTool';
+import { ConfigureLlmProfileTool } from '../../../../src/domain/ecosystem/tools/ConfigureLlmProfileTool';
 import { TaskRouteStoreService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteStoreService';
 import { TaskRouteService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteService';
 

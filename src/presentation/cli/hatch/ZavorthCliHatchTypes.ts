@@ -1,4 +1,4 @@
-import type { ZavorthCliHomeSnapshot } from '../home/index.js';
+import type { ZavorthCliHomeSnapshot } from '../../../adapters/codex/index.js';
 
 export type ZavorthCliHatchStatus = 'ready' | 'needs_setup' | 'needs_approval' | 'blocked';
 

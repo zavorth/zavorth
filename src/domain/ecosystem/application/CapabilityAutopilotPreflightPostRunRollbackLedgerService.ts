@@ -3,7 +3,7 @@ import type { CapabilityAutopilotPreflightCheck } from './CapabilityAutopilotPre
 import type {
   CapabilityPreflightControlledRealApplyExecution,
   CapabilityPreflightControlledRealApplyExecutorSnapshot,
-} from './CapabilityAutopilotPreflightControlledRealApplyExecutorService.js';
+} from '../../execution/application/CapabilityAutopilotPreflightControlledRealApplyExecutorService.js';
 
 export type CapabilityPreflightPostRunRollbackLedgerStatus =
   | 'post_run_verified'

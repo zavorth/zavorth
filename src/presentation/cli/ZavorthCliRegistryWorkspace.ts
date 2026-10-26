@@ -6,8 +6,8 @@ import {
   ProjectManifestLoader,
   ProjectProcessSupervisor,
   type ResolvedProjectManifest,
-} from '../../project-workspace/index.js';
-import { DeveloperWorkspaceSurfaceService } from '../../domain/surface/application/developer-workspace/index.js';
+} from '../../adapters/codex/index.js';
+import { DeveloperWorkspaceSurfaceService } from '../../domain/surface/application/approval-card/index.js';
 
 import { config } from '../../config/index.js';
 import { logger } from '../../logger.js';

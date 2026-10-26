@@ -1,13 +1,13 @@
 import type {
   IntegrationCapability,
   IntegrationCatalogEntry,
-} from '../contracts/core/IntegrationHubContract.js';
+} from '../../../contracts/core/IntegrationHubContract.js';
 import { IntegrationHealthService } from './IntegrationHealthService.js';
 
 import { IntegrationInstallerService } from './IntegrationInstallerService.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
-import { VendorLicenseGuardService } from '../domain/governance/infrastructure/release/VendorLicenseGuardService.js';
-import { VendorReleaseIndexService } from '../domain/governance/infrastructure/release/VendorReleaseIndexService.js';
+import { VendorLicenseGuardService } from '../../governance/infrastructure/release/VendorLicenseGuardService.js';
+import { VendorReleaseIndexService } from '../../governance/infrastructure/release/VendorReleaseIndexService.js';
 
 type RouterRuntime = {
   registryService?: IntegrationRegistryService;

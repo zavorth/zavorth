@@ -1,4 +1,4 @@
-import { UserModelConfidenceEngine } from '../../../src/services/user-model/UserModelConfidenceEngine.js';
+import { UserModelConfidenceEngine } from '../../../src/domain/memory/user-model/UserModelConfidenceEngine.js';
 import type { UserModelFact } from '../../../src/contracts/user-model/UserModelFactContract.js';
 
 describe('UserModelConfidenceEngine', () => {

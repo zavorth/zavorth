@@ -1,8 +1,8 @@
 import {
   SkillMorphogenesisService,
   type SkillMorphogenesisProposal,
-} from '../../../src/services/skills/SkillMorphogenesisService.js';
-import { AgentSmartnessService, type AgentSmartnessReport } from '../../../src/services/agent-smartness/AgentSmartnessService.js';
+} from '../../../src/domain/ecosystem/skills/skills/SkillMorphogenesisService.js';
+import { AgentSmartnessService, type AgentSmartnessReport } from '../../../src/domain/governance/agent-smartness/AgentSmartnessService.js';
 import { ExperienceSkillLearningLoopService } from '../../../src/services/ExperienceSkillLearningLoopService.js';
 
 describe('Test-First Skill Morphogenesis (Phase 5)', () => {

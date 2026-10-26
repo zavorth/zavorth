@@ -5,23 +5,23 @@ import {
 import {
   CodexRemoteProfileRegistryService,
   type CodexRemoteExecutionProfile,
-} from './CodexRemoteProfileRegistryService.js';
+} from '../../workspace/application/CodexRemoteProfileRegistryService.js';
 import { PermissionService } from '../../security/application/services/PermissionService.js';
 import {
   CodexRemoteSessionBrokerService,
   type CodexRemoteBrokerSessionDetail,
-} from './CodexRemoteSessionBrokerService.js';
+} from '../../sessions/application/CodexRemoteSessionBrokerService.js';
 
 
-import type { PermissionRequest } from '../contracts/core/PermissionRequest.js';
+import type { PermissionRequest } from '../../../contracts/core/PermissionRequest.js';
 import {
   GatewaySessionStoreService,
   type GatewaySessionSpawnSnapshot,
-} from '../runtime/sessions/GatewaySessionStoreService.js';
+} from '../../surface/infrastructure/session/GatewaySessionStoreService.js';
 import type {
   CodexRemoteActionId,
   CodexRemoteActionExecution,
-} from '../contracts/CodexRemoteActionContract.js';
+} from '../../../contracts/CodexRemoteActionContract.js';
 
 export type {
   CodexRemoteActionId,

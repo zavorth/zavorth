@@ -3,7 +3,7 @@ import type {
   UniversalAgentRunResult,
   UniversalReplyPacket,
   UniversalReplyPort,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../agent/UniversalAgentRuntimeTypes.js';
 import { ChannelCapabilityMatrix } from './ChannelCapabilityMatrix.js';
 
 import { OutboundPolicy } from './OutboundPolicy.js';

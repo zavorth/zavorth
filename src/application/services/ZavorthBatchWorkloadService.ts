@@ -1,4 +1,4 @@
-import { redactSensitiveText } from '../domain/security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../domain/security/SensitiveDataGuard.js';
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -11,9 +11,9 @@ import {
   type ZavorthBatchWorkloadReceipt,
   type ZavorthBatchWorkloadSnapshot,
   type ZavorthBatchWorkloadStatus,
-} from '../contracts/runtime/ZavorthBatchWorkloadContract.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+} from '../../contracts/runtime/ZavorthBatchWorkloadContract.js';
+import { asErrorLike } from '../../utils/errorLike.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   projectRoot?: string;

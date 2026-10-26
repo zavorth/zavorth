@@ -3,7 +3,7 @@ import { registerCodingTools } from '../../../../src/bootstrap/bootstrapToolRunt
 import { ReviewCouncilTool } from '../../../../src/domain/ecosystem/tools/ReviewCouncilTool.js';
 import {
   BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST,
-} from '../../../../src/security/AgentToolSecurityCatalog.js';
+} from '../../../../src/domain/security/AgentToolSecurityCatalog.js';
 import { AgentRunAutomaticSkillInvocationService } from '../../../../src/domain/execution/infrastructure/agent/AgentRunAutomaticSkillInvocationService.js';
 
 describe('Review council tool in the agent loop', () => {

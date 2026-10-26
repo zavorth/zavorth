@@ -4,7 +4,7 @@ import path from 'path';
 import { SkillPromotionGate } from '../../src/services/SkillPromotionGate';
 import { ZavorthSkillEvolutionService } from '../../src/services/ZavorthSkillEvolutionService';
 import { ZavorthSkillEvolutionRegistryService } from '../../src/services/ZavorthSkillEvolutionRegistryService';
-import type { ZavorthCapabilityRunEnvelope } from '../../src/contracts/ZavorthMutationPlaneContract';
+import type { ZavorthCapabilityRunEnvelope } from '../../src/contracts/runtime/ZavorthMutationPlaneContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

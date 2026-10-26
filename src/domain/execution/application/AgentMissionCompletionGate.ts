@@ -8,7 +8,7 @@ import type {
   ZavorthMissionEvidence,
   ZavorthMissionStatus,
   ZavorthMissionVerificationReceipt,
-} from '../contracts/runtime/ZavorthMissionContract.js';
+} from '../../../contracts/runtime/ZavorthMissionContract.js';
 import { validateZavorthMissionDefinition, verifyZavorthMission } from './ZavorthMissionVerificationService.js';
 
 export type MissionCompletionGateInput = {

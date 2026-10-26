@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import type { ActorIdentity } from '../../../src/domain/actors/ActorIdentity.js';
-import type { CapabilityBundle } from '../../../src/domain/actors/CapabilityBundle.js';
+import type { ActorIdentity } from '../../../src/domain/governance/domain/actors/ActorIdentity.js';
+import type { CapabilityBundle } from '../../../src/domain/governance/domain/actors/CapabilityBundle.js';
 import { ActorMenuRenderer } from '../../../src/presentation/actors/ActorMenuRenderer.js';
 import { OwnerActorAdminRenderer } from '../../../src/presentation/actors/OwnerActorAdminRenderer.js';
 import { renderSurfaceResponseForTarget } from '../../../src/domain/surface/application/surface-response/SurfaceResponseRenderers.js';

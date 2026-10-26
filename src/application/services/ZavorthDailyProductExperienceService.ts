@@ -7,12 +7,12 @@ import {
   type ZavorthDailyProductExperienceSnapshot,
   type ZavorthDailyProductExperienceStatus,
   type ZavorthDailyProductExperienceStepStatus,
-} from '../contracts/ui/ZavorthDailyProductExperienceContract.js';
-import type { ZavorthControlSetupChecklistSnapshot } from '../contracts/runtime/ZavorthControlSetupChecklistContract.js';
-import type { ZavorthDailyCapabilityFlowSnapshot } from '../contracts/ui/ZavorthDailyCapabilityFlowContract.js';
-import { ZavorthControlSetupChecklistService } from './ZavorthControlSetupChecklistService.js';
-import { ZavorthDailyCapabilityFlowService, type ZavorthDailyCapabilityFlowInput } from './ZavorthDailyCapabilityFlowService.js';
-import { ZavorthExperienceProfileService, type ZavorthExperienceProfileInput } from './ZavorthExperienceProfileService.js';
+} from '../../contracts/ui/ZavorthDailyProductExperienceContract.js';
+import type { ZavorthControlSetupChecklistSnapshot } from '../../contracts/runtime/ZavorthControlSetupChecklistContract.js';
+import type { ZavorthDailyCapabilityFlowSnapshot } from '../../contracts/ui/ZavorthDailyCapabilityFlowContract.js';
+import { ZavorthControlSetupChecklistService } from '../../domain/infrastructure/application/ZavorthControlSetupChecklistService.js';
+import { ZavorthDailyCapabilityFlowService, type ZavorthDailyCapabilityFlowInput } from '../../domain/ecosystem/application/ZavorthDailyCapabilityFlowService.js';
+import { ZavorthExperienceProfileService, type ZavorthExperienceProfileInput } from '../../domain/workspace/application/ZavorthExperienceProfileService.js';
 
 type Runtime = {
   now?: () => Date;

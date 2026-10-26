@@ -14,17 +14,17 @@ import {
   type ZavorthAdaptiveTechnicalScan,
   type ZavorthAdaptiveUserModelRecord,
   type ZavorthUserModelUse,
-} from '../contracts/native/ZavorthAdaptiveLearningOsContract.js';
+} from '../../contracts/native/ZavorthAdaptiveLearningOsContract.js';
 import type {
   ZavorthAdaptiveSemanticClassification,
   ZavorthAdaptiveSemanticClassifier,
   ZavorthAdaptiveSemanticLlmGate,
-} from '../contracts/native/ZavorthAdaptiveLearningSemanticContract.js';
+} from '../../contracts/native/ZavorthAdaptiveLearningSemanticContract.js';
 import type {
   ZavorthLearningMemoryReceipt,
   ZavorthLearningMemoryRisk,
-} from '../contracts/memory/ZavorthMemoryLearningLoopContract.js';
-import { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopService.js';
+} from '../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
+import { ZavorthMemoryLearningLoopService } from '../../domain/memory/application/ZavorthMemoryLearningLoopService.js';
 import { ZavorthAdaptiveMultilingualRecallService } from './ZavorthAdaptiveMultilingualRecallService.js';
 
 import {
@@ -34,7 +34,7 @@ import {
 
 import { ZavorthAdaptiveSemanticClassifierService } from './ZavorthAdaptiveSemanticClassifierService.js';
 import { ZavorthAdaptiveTechnicalSafetyScannerService } from './ZavorthAdaptiveTechnicalSafetyScannerService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 type AdaptiveLearningRuntime = {
   now?: () => Date;

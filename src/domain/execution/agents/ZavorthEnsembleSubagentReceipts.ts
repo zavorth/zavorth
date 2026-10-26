@@ -1,4 +1,4 @@
-import type { SwarmRole, SwarmSnapshot, SwarmTaskResult } from '../../../runtime/sessions/v2/SwarmOrchestrator.js';
+import type { SwarmRole, SwarmSnapshot, SwarmTaskResult } from '../infrastructure/sessions/v2/SwarmOrchestrator.js';
 import {
   createSubagentApprovalBoundary,
   createSubagentBudget,
@@ -8,7 +8,7 @@ import {
   type SubagentBudgetInput,
   type SubagentResultReceipt,
   type SubagentResultStatus,
-} from '../../../runtime/agent/subagents/index.js';
+} from '../infrastructure/agent/subagents/index.js';
 
 export function resolveRoleTools(role: SwarmRole): string[] {
   const command = String(role.command || '').trim();

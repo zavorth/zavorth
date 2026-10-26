@@ -1,10 +1,10 @@
 
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import { AIGatewayProxyService } from './AIGatewayProxyService.js';
-import { logger } from '../logger.js';
-import { asErrorLike, errorMessage } from '../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike, errorMessage } from '../../../utils/errorLike.js';
 export type AIGatewayCompatibilityDoctorReport = {
   ok: boolean;
   status: 'passed' | 'failed' | 'missing';

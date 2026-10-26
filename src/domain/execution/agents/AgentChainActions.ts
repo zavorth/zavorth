@@ -1,4 +1,4 @@
-import type { ZavorthActionDefinition, ZavorthActionHandlerInput, ZavorthActionResult, ZavorthActionSchema } from '../../../runtime/actions/ZavorthActionContracts.js';
+import type { ZavorthActionDefinition, ZavorthActionHandlerInput, ZavorthActionResult, ZavorthActionSchema } from '../infrastructure/actions/ZavorthActionContracts.js';
 import { AgentChainBuilder, type AgentChainConfig } from './AgentChainBuilder.js';
 import { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
 import { logger } from '../../../logger.js';

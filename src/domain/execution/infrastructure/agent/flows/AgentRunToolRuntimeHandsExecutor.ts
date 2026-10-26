@@ -2,7 +2,7 @@ import type {
   UniversalAgentExecutorResult,
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { OperatorContinuityEnvelope } from '../../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';

@@ -14,7 +14,7 @@
 
 import type { ChannelSurfaceOpsPort } from './ChannelSurfaceOpsPort.js';
 import { ChannelSurfaceOpsRegistry } from './ChannelSurfaceOpsRegistry.js';
-import { registerDefaultChannelSurfaceOps } from '../../../../infrastructure/channels/surface-bridge/ChannelSurfaceOpsAdapter.js';
+import { registerDefaultChannelSurfaceOps } from '../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceOpsAdapter.js';
 
 export function resolveChannelSurfaceOps(): ChannelSurfaceOpsPort {
   return ChannelSurfaceOpsRegistry.getInstance().resolveOrNull()

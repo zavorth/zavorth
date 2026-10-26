@@ -11,12 +11,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { handleZavorthPackageCliCommand } from '../../src/cli/commands/ZavorthPackageCliCommand.js';
-import { runSkills } from '../../src/cli/skills/ZavorthCliSkillsNamespace.js';
-import { runPlugins } from '../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
-import { ZavorthPackageManagementTool } from '../../src/tools/ZavorthPackageManagementTool.js';
-import { PluginSdkRegistry } from '../../src/plugin-sdk/registry.js';
-import type { ZavorthCliFlags, CliWriter } from '../../src/cli/ZavorthCliContract.js';
+import { handleZavorthPackageCliCommand } from '../../src/presentation/cli/commands/ZavorthPackageCliCommand.js';
+import { runSkills } from '../../src/presentation/cli/skills/ZavorthCliSkillsNamespace.js';
+import { runPlugins } from '../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
+import { ZavorthPackageManagementTool } from '../../src/domain/ecosystem/tools/ZavorthPackageManagementTool.js';
+import { PluginSdkRegistry } from '../../src/ai-gateway/lib/acp/registry.js';
+import type { ZavorthCliFlags, CliWriter } from '../../src/presentation/cli/ZavorthCliContract.js';
 
 function makeFlags(overrides: Partial<ZavorthCliFlags> = {}): ZavorthCliFlags {
   return {

@@ -8,8 +8,8 @@ import {
   resolvePreferenceLifecycleStatus,
 } from '../../src/services/ZavorthAutonomousLearningWriteService.js';
 import { formatPreferenceHelp } from '../../src/services/ZavorthLearningRuntimeHubService.js';
-import { formatRecallHelp } from '../../src/cli/RecallCli.js';
-import { PUBLIC_COMMANDS } from '../../src/cli/ZavorthCliCommonInfrastructure.js';
+import { formatRecallHelp } from '../../src/presentation/cli/RecallCli.js';
+import { PUBLIC_COMMANDS } from '../../src/presentation/cli/ZavorthCliCommonInfrastructure.js';
 
 jest.mock('../../src/services/SessionContinuumService.js', () => ({
   buildSessionRecallCite(input: { sessionId: string; messageId: string | null }, index?: number) {

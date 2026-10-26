@@ -1,4 +1,4 @@
-import type { SelectedModelProfile } from '../../../../src/contracts/ModelPickerContract.js';
+import type { SelectedModelProfile } from '../../../../src/contracts/provider/ModelPickerContract.js';
 import { ProviderCompatibilityClassifier } from '../../../../src/domain/providers/catalog/ProviderCompatibilityClassifier.js';
 
 function selected(overrides: Partial<SelectedModelProfile>): SelectedModelProfile {

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { DiagnosticsOtelService } from '../../../../src/services/plugins/DiagnosticsOtelService';
+import { DiagnosticsOtelService } from '../../../../src/domain/observability/DiagnosticsOtelService';
 
 describe('DiagnosticsOtelService', () => {
   let service: DiagnosticsOtelService;

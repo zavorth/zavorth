@@ -1,5 +1,5 @@
-import { StructuredPlanner } from '../../src/agents/StructuredPlanner';
-import { ProviderFactory } from '../../src/providers/ProviderFactory';
+import { StructuredPlanner } from '../../src/domain/execution/agents/StructuredPlanner';
+import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory';
 import { config } from '../../src/config';
 
 type AnyAsPartial = {

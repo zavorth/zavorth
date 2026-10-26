@@ -20,8 +20,8 @@ import {
   InMemoryProofLedgerAdapter,
   ProofLedgerService,
 } from '../../../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
-import type { ApprovalLease } from '../../../../../src/approval-leases/ApprovalLeaseTypes.js';
-import { shouldRunApprovalPresentationCli } from '../../../../../src/cli/ApprovalPresentationCli.js';
+import type { ApprovalLease } from '../../../../../src/domain/governance/approval-leases/ApprovalLeaseTypes.js';
+import { shouldRunApprovalPresentationCli } from '../../../../../src/presentation/cli/ApprovalPresentationCli.js';
 
 const FIXED_NOW = new Date('2026-07-11T12:00:00.000Z');
 

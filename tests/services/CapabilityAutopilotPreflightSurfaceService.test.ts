@@ -3,7 +3,7 @@ import type { CapabilityPreflightHintResult } from '../../src/services/Capabilit
 import type {
   CapabilityMemoryRecord,
   CapabilityReadinessSnapshot,
-} from '../../src/contracts/CapabilityAutopilotContract';
+} from '../../src/contracts/capability/CapabilityAutopilotContract';
 
 const FIXED_NOW = new Date('2026-04-26T02:00:00.000Z');
 

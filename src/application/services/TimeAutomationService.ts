@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import type {
 ZavorthDaySchedule,
   ZavorthTimeWindow,
-} from '../contracts/core/TimeAutomationContract.js';
+} from '../../contracts/core/TimeAutomationContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

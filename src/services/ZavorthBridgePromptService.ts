@@ -7,8 +7,8 @@ import { ZavorthBridgeWindowAutomator } from '../domain/execution/agents/Zavorth
 import {
   ZavorthBridgePromptArtifactSupport,
   type ZavorthBridgeArtifact,
-} from './zavorth-bridge-prompt/ZavorthBridgePromptArtifactSupport.js';
-import { ZavorthBridgePromptSurfaceSupport } from './zavorth-bridge-prompt/ZavorthBridgePromptSurfaceSupport.js';
+} from '../domain/channels/zavorth-bridge-prompt/ZavorthBridgePromptArtifactSupport.js';
+import { ZavorthBridgePromptSurfaceSupport } from '../domain/channels/zavorth-bridge-prompt/ZavorthBridgePromptSurfaceSupport.js';
 import { Task } from '../contracts/core/TaskContract.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { config } from '../config/index.js';

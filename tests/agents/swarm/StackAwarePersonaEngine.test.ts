@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { StackAwarePersonaEngine } from '../../../src/agents/swarm/StackAwarePersonaEngine.js';
+import { StackAwarePersonaEngine } from '../../../src/domain/execution/agents/swarm/StackAwarePersonaEngine.js';
 
 describe('StackAwarePersonaEngine', () => {
   it('should detect TypeScript/Jest stack in the current project', () => {

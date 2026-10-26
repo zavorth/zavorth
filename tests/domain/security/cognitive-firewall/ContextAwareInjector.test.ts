@@ -1,6 +1,6 @@
-import { ContextAwareInjector } from '../../../../src/cognitive-firewall/ContextAwareInjector';
+import { ContextAwareInjector } from '../../../../src/domain/security/cognitive-firewall/ContextAwareInjector';
 import type { ToolDefinition } from '../../../../src/providers/ILlmProvider';
-import type { IntentClassification } from '../../../../src/cognitive-firewall/IntentClassifier';
+import type { IntentClassification } from '../../../../src/domain/security/cognitive-firewall/IntentClassifier';
 
 function buildTool(name: string): ToolDefinition {
   return {

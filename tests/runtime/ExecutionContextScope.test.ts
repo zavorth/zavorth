@@ -1,4 +1,4 @@
-import { executionContextScope, ExecutionContextScope } from '../../src/runtime/context/ExecutionContextScope';
+import { executionContextScope, ExecutionContextScope } from '../../src/domain/execution/infrastructure/context/ExecutionContextScope';
 
 describe('ExecutionContextScope', () => {
   it('keeps async execution contexts isolated', async () => {

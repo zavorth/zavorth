@@ -4,16 +4,16 @@ import {
   type ZavorthAutonomySliderContract,
   type ZavorthAutonomySliderLevel,
   type ZavorthAutonomySliderLevelCard,
-} from '../contracts/native/ZavorthAutonomySliderContract.js';
-import type { ZavorthExperienceAutonomyLevel } from '../contracts/ui/ZavorthExperienceProfileContract.js';
+} from '../../../contracts/native/ZavorthAutonomySliderContract.js';
+import type { ZavorthExperienceAutonomyLevel } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
 import {
   ZavorthExperienceProfileService,
   type ZavorthExperienceProfileInput,
-} from './ZavorthExperienceProfileService.js';
+} from '../../workspace/application/ZavorthExperienceProfileService.js';
 import {
   ZavorthTrustPanelService,
   type ZavorthTrustPanelInput,
-} from '../../src/domain/governance/infrastructure/attestation/ZavorthTrustPanelService.js';
+} from '../infrastructure/attestation/ZavorthTrustPanelService.js';
 
 export type ZavorthAutonomySliderInput = {
   profile?: unknown;

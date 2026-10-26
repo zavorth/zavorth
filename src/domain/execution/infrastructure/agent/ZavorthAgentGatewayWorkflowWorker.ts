@@ -1,6 +1,6 @@
 import type { AgentRunExecutionOptions, AgentRunService } from './AgentRunService.js';
 import type { AgentWorkflowQueueStore } from './AgentWorkflowQueueStore.js';
-import { computeRetryDelayMs } from '../../../../providers/protocols/RetryPolicyEngine.js';
+import { computeRetryDelayMs } from '../../../providers/infrastructure/protocols/RetryPolicyEngine.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,

@@ -1,5 +1,5 @@
-import type { UniversalAgentRequest, UniversalAgentRun } from '../runtime/agent/UniversalAgentRuntimeTypes.js';
-import { resolveLearningRuntimePolicy } from './ZavorthLearningRuntimePolicy.js';
+import type { UniversalAgentRequest, UniversalAgentRun } from '../infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import { resolveLearningRuntimePolicy } from '../../governance/application/ZavorthLearningRuntimePolicy.js';
 
 export type ZavorthAgentMaturitySnapshot = {
   contractVersion: 'zavorth-agent-maturity/1';

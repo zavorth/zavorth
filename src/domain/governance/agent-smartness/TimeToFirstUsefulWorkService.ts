@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { resolveUserProviderSelection } from '../UserSelectionResolver.js';
+import { resolveUserProviderSelection } from '../../ecosystem/application/UserSelectionResolver.js';
 
 /** Product target: first useful assistant work under 3 minutes when provider is already set. */
 export const TTFU_BUDGET_MS = 180_000;

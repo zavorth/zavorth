@@ -2,7 +2,7 @@ import {
   getDiscordSlashCommandManifest,
   getSharedSurfaceCommandContract,
   type SharedSurfaceCommandContractEntry,
-} from './SharedSurfaceCommandContract.js';
+} from '../domain/channels/domain/contracts/SharedSurfaceCommandContract.js';
 import { buildActions } from '../domain/surface/infrastructure/shared-surface-consistency/SharedSurfaceConsistencyActions.js';
 import {
   buildDiscordReadiness,

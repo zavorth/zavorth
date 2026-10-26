@@ -3,12 +3,12 @@ import os from 'os';
 import path from 'path';
 import { config } from '../../../../../../src/config/index';
 import { VideoHandler } from '../../../../../../src/domain/channels/infrastructure/telegram/media/VideoHandler';
-import { VideoHandlerFetchSupport } from '../../../../../../src/services/media/video-handler/VideoHandlerFetchSupport';
+import { VideoHandlerFetchSupport } from '../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerFetchSupport';
 import { VideoHandlerHelpers } from '../../../../../../src/domain/channels/infrastructure/telegram/media/video-handler/VideoHandlerHelpers';
 import {
   MAX_REMOTE_DOWNLOAD_BYTES,
   MAX_TRANSCRIPT_EXCERPT_CHARS,
-} from '../../../../../../src/services/media/video-handler/VideoHandlerTypes';
+} from '../../../../../../src/domain/channels/media/infrastructure/video-handler/VideoHandlerTypes';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

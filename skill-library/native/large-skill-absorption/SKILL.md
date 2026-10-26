@@ -1,5 +1,5 @@
 ---
-name: Large Skill Absorption
+name: large-skill-absorption
 description: Plan safe chunking, indexing, summarization, and normalization for oversized skill libraries.
 license: Zavorth-Internal
 ---

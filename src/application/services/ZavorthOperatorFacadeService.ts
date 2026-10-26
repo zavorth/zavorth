@@ -1,29 +1,29 @@
 import type { ZavorthEchoService } from './ZavorthEchoService.js';
-import type { PermissionRequest } from './ZavorthProactivePermissionService.js';
-import type { EchoExecutionEntry, EchoToolCall } from '../domain/ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
+import type { PermissionRequest } from '../../domain/execution/application/ZavorthProactivePermissionService.js';
+import type { EchoExecutionEntry, EchoToolCall } from '../../domain/ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 import type {
   NormalizedInboundMessage,
   UniversalApprovalIntentDecisionResult,
   UniversalApprovalIntentResolveInput,
   UniversalAgentRunResult,
-} from '../domain/execution/infrastructure/agent/index.js';
+} from '../../domain/execution/infrastructure/agent/context/index.js';
 import {
   presentUniversalApprovalIntentDecision,
   renderUniversalApprovalIntentDecisionResult,
-} from '../domain/execution/infrastructure/agent/index.js';
-import { OperationalMaturityService } from '../domain/platform-ecosystem/application/OperationalMaturityService.js';
+} from '../../domain/execution/infrastructure/agent/context/index.js';
+import { OperationalMaturityService } from '../../domain/ecosystem/application/OperationalMaturityService.js';
 
-import type { OperationalMaturitySnapshot } from '../contracts/core/OperationalMaturityContract.js';
+import type { OperationalMaturitySnapshot } from '../../contracts/core/OperationalMaturityContract.js';
 import type { NexusExecuteRequestDto } from './ZavorthControlEchoRouteSchemas.js';
-import { AgentMeshOrchestrationService } from './AgentMeshOrchestrationService.js';
-import { AgentMeshLedgerService } from './AgentMeshLedgerService.js';
-import { AgentMeshExecutionService } from './AgentMeshExecutionService.js';
-import { SalesPackChannelIoService } from './SalesPackChannelIoService.js';
-import { ZavorthCapabilityPackReadinessDoctorService } from './ZavorthCapabilityPackReadinessDoctorService.js';
+import { AgentMeshOrchestrationService } from '../../domain/execution/application/AgentMeshOrchestrationService.js';
+import { AgentMeshLedgerService } from '../../domain/execution/application/AgentMeshLedgerService.js';
+import { AgentMeshExecutionService } from '../../domain/execution/application/AgentMeshExecutionService.js';
+import { SalesPackChannelIoService } from '../../domain/channels/application/SalesPackChannelIoService.js';
+import { ZavorthCapabilityPackReadinessDoctorService } from '../../domain/ecosystem/application/ZavorthCapabilityPackReadinessDoctorService.js';
 import type {
   CapabilityPackItemReadiness,
   CapabilityPackReadinessSnapshot,
-} from '../contracts/capability/CapabilityPackReadinessContract.js';
+} from '../../contracts/capability/CapabilityPackReadinessContract.js';
 
 type AgentGatewayLike = {
   handle(input: NormalizedInboundMessage): Promise<UniversalAgentRunResult>;

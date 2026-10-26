@@ -1,5 +1,5 @@
 
-import { buildOpenAiCompatibleNativeToolPayload } from '../../src/providers/ProviderNativeToolPayload.js';
+import { buildOpenAiCompatibleNativeToolPayload } from '../../src/domain/providers/infrastructure/adapters/ProviderNativeToolPayload.js';
 
 describe('ProviderNativeToolPayload', () => {
   it('activates xAI/Grok native search parameters without dropping Zavorth function tools', () => {

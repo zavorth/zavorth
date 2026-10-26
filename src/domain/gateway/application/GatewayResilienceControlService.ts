@@ -1,15 +1,15 @@
 import {
   ProviderConfig,
   ProviderConfigService,
-} from './ProviderConfigService.js';
-import { ProviderFallbackPolicyService } from '../domain/providers/application/services/ProviderFallbackPolicyService.js';
+} from '../../providers/application/services/ProviderConfigService.js';
+import { ProviderFallbackPolicyService } from '../../providers/application/services/ProviderFallbackPolicyService.js';
 
 import {
   ResilientRouteAttempt,
   ResilientRouteBudgetEvaluation,
   ResilientRoutePolicy,
   ResilientRoutePolicyService,
-} from '../domain/governance/infrastructure/policy/ResilientRoutePolicyService.js';
+} from '../../governance/infrastructure/policy/ResilientRoutePolicyService.js';
 
 export const GATEWAY_RESILIENCE_CONTROL_CONTRACT_VERSION = '2026-06-16.gateway-resilience-control.v1';
 

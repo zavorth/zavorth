@@ -57,11 +57,11 @@ import {
   nullableText,
   riskRank,
   statusFromPosture,
-} from './autonomous-partner/AutonomousPartnerUtils.js';
+} from '../domain/channels/autonomous-partner/AutonomousPartnerUtils.js';
 import {
   evaluateAutonomyBudget,
   normalizeAutonomyBudget,
-} from './autonomous-partner/AutonomousPartnerBudget.js';
+} from '../domain/channels/autonomous-partner/AutonomousPartnerBudget.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { AgentRuntimeBudgetEnforcementService } from '../../src/domain/governance/application/services/AgentRuntimeBudgetEnforcementService.js';
 

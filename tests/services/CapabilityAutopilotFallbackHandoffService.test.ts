@@ -5,8 +5,8 @@ import type {
   CapabilityRepairPlan,
   CapabilityValidationResult,
   OriginalIntentEnvelope,
-} from '../../src/contracts/CapabilityAutopilotContract';
-import type { PermissionRequest } from '../../src/contracts/PermissionRequest';
+} from '../../src/contracts/capability/CapabilityAutopilotContract';
+import type { PermissionRequest } from '../../src/contracts/core/PermissionRequest';
 import type { CapabilityAutopilotPermissionRequestResult } from '../../src/services/CapabilityAutopilotPermissionService';
 import type { CapabilityAutopilotValidationResumeResult } from '../../src/services/CapabilityAutopilotValidationResumeService';
 

@@ -1,4 +1,4 @@
-import { ZavorthReadyToGoService, type ZavorthReadyToGoSnapshot } from './ZavorthReadyToGoService.js';
+import { ZavorthReadyToGoService, type ZavorthReadyToGoSnapshot } from '../../../application/services/ZavorthReadyToGoService.js';
 import figlet from 'figlet';
 
 import {
@@ -6,12 +6,12 @@ import {
   paintCliDivider,
   paintCliTone,
   stripCliAnsi,
-} from '../presentation/cli/ZavorthCliVisualTheme.js';
+} from '../../../presentation/cli/ZavorthCliVisualTheme.js';
 
-import { ZavorthRuntimeReadinessService, type ZavorthRuntimeReadinessSnapshot } from '../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
-import { ZavorthRuntimeGuidedFixesService, type ZavorthRuntimeGuidedFix } from './ZavorthRuntimeGuidedFixesService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
-import { logger } from '../logger.js';
+import { ZavorthRuntimeReadinessService, type ZavorthRuntimeReadinessSnapshot } from '../../governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
+import { ZavorthRuntimeGuidedFixesService, type ZavorthRuntimeGuidedFix } from '../../infrastructure/application/ZavorthRuntimeGuidedFixesService.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export const ZAVORTH_CLI_TUI_POLISH_CONTRACT_VERSION = 'zavorth-cli-tui-polish/1' as const;
 

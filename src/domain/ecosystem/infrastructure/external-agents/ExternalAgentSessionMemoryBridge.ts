@@ -7,7 +7,7 @@ import type {
   UniversalAgentRequest,
   UniversalArtifactSummary,
   UniversalMemorySignal,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ExternalAgentAdapter,
   ExternalAgentSessionDescriptor,

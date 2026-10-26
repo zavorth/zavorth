@@ -16,7 +16,7 @@ import type {
   SystemOverlordProfileDescriptor,
   SystemOverlordRiskLevel,
 } from '../contracts/core/SystemOverlordContract.js';
-import { CapabilityPolicyService } from './CapabilityPolicyService.js';
+import { CapabilityPolicyService } from '../../governance/application/CapabilityPolicyService.js';
 
 import { SupervisedExecutionGatewayService } from './SupervisedExecutionGatewayService.js';
 

@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 buildGovernedReviewZavorthControlSnapshot,
   GovernedReviewGitHubService,
@@ -13,7 +13,7 @@ buildGovernedReviewZavorthControlSnapshot,
   type GovernedReviewMode,
   type GovernedReviewPatchRequest,
   type GovernedReviewResult,
-} from '../runtime/review/index.js';
+} from '../../../adapters/codex/index.js';
 import {
   ReviewCouncilService,
   buildReviewCouncilZavorthControlSnapshot,
@@ -26,8 +26,8 @@ import {
   type ReviewCouncilModelCatalog,
   type ReviewCouncilResult,
   type ReviewCouncilSwarmPlanePort,
-} from '../runtime/review/index.js';
-import { DynamicModelCatalogService } from '../domain/providers/catalog/DynamicModelCatalogService.js';
+} from '../../../adapters/codex/index.js';
+import { DynamicModelCatalogService } from '../../providers/catalog/DynamicModelCatalogService.js';
 
 const execFileAsync = promisify(execFile);
 

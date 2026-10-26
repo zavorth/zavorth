@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 import { UniversalDocumentExtractionAdapter } from '../../../src/adapters/documents/UniversalDocumentExtractionAdapter.js';
-import { SqliteVecMemoryBackend } from '../../../src/adapters/memory/SqliteVecMemoryBackend.js';
+import { SqliteVecMemoryBackend } from '../../../src/domain/memory/infrastructure/persistence/SqliteVecMemoryBackend.js';
 
 describe('UniversalDocumentExtractionAdapter', () => {
   const now = () => new Date('2026-06-01T12:00:00.000Z');

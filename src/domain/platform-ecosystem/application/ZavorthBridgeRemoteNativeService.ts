@@ -1,11 +1,11 @@
 import fs from 'fs';
-import { config } from '../config/index.js';
-import { ZavorthBridgeCompanionBridge } from '../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
-import type { TerminalSidecarSnapshot } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
-import { RemoteModeManager, type RemoteModeResult } from './RemoteModeManager.js';
-import { WindowsSessionService, type WindowsSessionStatus } from './WindowsSessionService.js';
-import { safeFetch } from '../domain/security/SafeFetchService.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { ZavorthBridgeCompanionBridge } from '../../execution/agents/ZavorthBridgeCompanionBridge.js';
+import type { TerminalSidecarSnapshot } from '../../surface/infrastructure/terminal/TerminalSidecarService.js';
+import { RemoteModeManager, type RemoteModeResult } from '../../../application/services/RemoteModeManager.js';
+import { WindowsSessionService, type WindowsSessionStatus } from '../../sessions/application/WindowsSessionService.js';
+import { safeFetch } from '../../security/SafeFetchService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type ZavorthBridgeRemoteNativeStatus = {
   checkedAt: string;

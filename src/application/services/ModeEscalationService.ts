@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import type {
   ModeEscalationEvaluation,
   ModeEscalationGrant,
@@ -9,10 +9,10 @@ import type {
   ModeEscalationResolution,
   ModeEscalationScope,
   ModeEscalationSnapshot,
-} from '../contracts/core/ModeEscalationContract.js';
-import type { TaskResourceImpact } from '../contracts/core/TaskResourcePlannerContract.js';
-import type { CapabilityLifecycleService } from './CapabilityLifecycleService.js';
-import { logger } from '../logger.js';
+} from '../../contracts/core/ModeEscalationContract.js';
+import type { TaskResourceImpact } from '../../contracts/core/TaskResourcePlannerContract.js';
+import type { CapabilityLifecycleService } from '../../domain/ecosystem/application/CapabilityLifecycleService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
   buildZavorthProductModeSnapshot,
   type ZavorthProductMode,

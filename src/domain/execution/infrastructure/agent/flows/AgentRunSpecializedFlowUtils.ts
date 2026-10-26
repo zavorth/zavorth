@@ -3,8 +3,8 @@
 // - AgentRunFlowHost: the typed `this` inside installed flow methods.
 // - AgentRunFlowTarget: the mutable prototype surface flows write to.
 // Type-only import keeps the compiler cycle safe.
-import type { UniversalAgentRequest } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import type { AgentRunService } from '../../../../../runtime/agent/AgentRunService.js';
+import type { UniversalAgentRequest } from '../UniversalAgentRuntimeTypes.js';
+import type { AgentRunService } from '../AgentRunService.js';
 
 export type AgentRunFlowHost = AgentRunService;
 export type AgentRunFlowTarget = Record<string, unknown>;

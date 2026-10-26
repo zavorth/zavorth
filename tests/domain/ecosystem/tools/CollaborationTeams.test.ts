@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SharedWorkspaceService } from '../../../../src/services/plugins/SharedWorkspaceService';
-import { RoleBasedAccessService } from '../../../../src/services/plugins/RoleBasedAccessService';
+import { SharedWorkspaceService } from '../../../../src/domain/workspace/SharedWorkspaceService';
+import { RoleBasedAccessService } from '../../../../src/domain/security/RoleBasedAccessService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'collab-'));
 

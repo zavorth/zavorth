@@ -4,24 +4,24 @@ import path from 'node:path';
 import {
   VoiceRealtimeDuplexSessionService,
   resetVoiceRealtimeDuplexForTests,
-} from '../../src/services/voice/VoiceRealtimeDuplexSession.js';
+} from '../../src/domain/channels/voice/VoiceRealtimeDuplexSession.js';
 import {
   VoicePreferenceService,
   resetVoicePreferenceServiceForTests,
-} from '../../src/services/voice/VoicePreferenceService.js';
-import { VoiceDictationIngress } from '../../src/services/voice/VoiceDictationIngress.js';
+} from '../../src/domain/channels/voice/VoicePreferenceService.js';
+import { VoiceDictationIngress } from '../../src/domain/channels/voice/VoiceDictationIngress.js';
 import {
   resetVoiceDuplexEventBusForTests,
   subscribe,
   type VoiceDuplexEvent,
-} from '../../src/services/voice/VoiceDuplexEventBus.js';
-import { resetVoiceMetricsForTests, recordVoiceMetric, getVoiceMetricsSnapshot } from '../../src/services/voice/VoiceMetricsService.js';
-import { resolveVoiceIceConfig, publicVoiceIceConfig } from '../../src/services/voice/VoiceWebRtcIceConfig.js';
+} from '../../src/domain/channels/voice/VoiceDuplexEventBus.js';
+import { resetVoiceMetricsForTests, recordVoiceMetric, getVoiceMetricsSnapshot } from '../../src/domain/channels/voice/VoiceMetricsService.js';
+import { resolveVoiceIceConfig, publicVoiceIceConfig } from '../../src/domain/channels/voice/VoiceWebRtcIceConfig.js';
 import {
   extractAudioMediaFromPayload,
   isMessagingAudioAttachment,
   mergeMessagingVoiceText,
-} from '../../src/services/voice/MessagingChannelVoiceIngest.js';
+} from '../../src/domain/channels/voice/MessagingChannelVoiceIngest.js';
 
 describe('Voice backend gaps 1–7', () => {
   let tmpDir: string;

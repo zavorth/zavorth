@@ -17,11 +17,11 @@ import {
   type ZavorthSkillIr,
   type ZavorthSkillSourceKind,
 } from '../contracts/skill/ZavorthSkillWorkerMeshContract.js';
-import { detectSource, getSourceHint } from '../skills/marketplace/SkillSourceDetector.js';
-import { validateSkillPackage } from '../skills/marketplace/SkillPackageValidator.js';
-import { scanSkillForSecurity } from '../skills/marketplace/SkillMarketplaceSecurity.js';
-import { SkillGitRegistry } from '../skills/marketplace/SkillGitRegistry.js';
-import { SkillIrNormalizerService } from '../skills/SkillIrNormalizerService.js';
+import { detectSource, getSourceHint } from '../domain/ecosystem/skills/marketplace/SkillSourceDetector.js';
+import { validateSkillPackage } from '../domain/ecosystem/skills/marketplace/SkillPackageValidator.js';
+import { scanSkillForSecurity } from '../domain/ecosystem/skills/marketplace/SkillMarketplaceSecurity.js';
+import { SkillGitRegistry } from '../domain/ecosystem/skills/marketplace/SkillGitRegistry.js';
+import { SkillIrNormalizerService } from '../domain/ecosystem/skills/SkillIrNormalizerService.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import {
   SkillTrustScoreService,

@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { ZavorthComposeParserService } from '../../src/services/compose/ZavorthComposeParserService.js';
+import { ZavorthComposeParserService } from '../../src/domain/surface/application/services/compose/ZavorthComposeParserService.js';
 
 describe('ZavorthComposeParserService', () => {
   it('parses a valid YAML compose configuration string', () => {

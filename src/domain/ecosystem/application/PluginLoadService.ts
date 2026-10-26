@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import type {
   ZavorthPluginManifest,
   ZavorthPluginPermissionKind,
-} from '../contracts/core/PluginManifestContract.js';
+} from '../../../contracts/core/PluginManifestContract.js';
 import {
   ZAVORTH_PLUGIN_RUNTIME_CONTRACT_VERSION,
   ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS,
@@ -20,7 +20,7 @@ import {
   type ZavorthPluginProviderBinding,
   type ZavorthPluginRegistrationContext,
   type ZavorthPluginRuntimeHookEvent,
-} from '../contracts/shared/runtime/core/PluginRuntimeContract.js';
+} from '../../../contracts/core/PluginRuntimeContract.js';
 import type { PluginRuntimeHandler } from './PluginRegistryService.js';
 import {
   createChannelCapabilityHandler,
@@ -32,16 +32,16 @@ import {
   normalizeToolBinding,
 } from './PluginModuleKindAdapters.js';
 import { createSpecializedRegistrars } from './PluginSpecializedRegistrars.js';
-import { PluginSandboxPolicyService } from './PluginSandboxPolicyService.js';
+import { PluginSandboxPolicyService } from '../../governance/application/PluginSandboxPolicyService.js';
 import { withHumanizedPluginLoadFindings } from './PluginLoadErrorMessages.js';
-import type { ZavorthPluginSpecializedBinding } from '../contracts/shared/runtime/core/PluginRuntimeContract.js';
-import { validatePluginEntrypointPath } from '../domain/security/PluginEntrypointSecurity.js';
-import { PluginSandbox } from '../domain/ecosystem/plugin-sdk/sandbox.js';
+import type { ZavorthPluginSpecializedBinding } from '../../../contracts/core/PluginRuntimeContract.js';
+import { validatePluginEntrypointPath } from '../../security/PluginEntrypointSecurity.js';
+import { PluginSandbox } from '../plugin-sdk/sandbox.js';
 import {
   PluginSandboxBrokerService,
   type BrokerActivationResult,
-} from '../domain/ecosystem/plugin-sdk/sandboxBroker.js';
-import type { PluginManifest, PluginPermission } from '../domain/ecosystem/plugin-sdk/manifest.js';
+} from '../plugin-sdk/sandboxBroker.js';
+import type { PluginManifest, PluginPermission } from '../plugin-sdk/manifest.js';
 import type {
   LoadedPluginRuntimeRecord as LoadedRuntimeRecord,
   PluginHookBinding as HookBinding,

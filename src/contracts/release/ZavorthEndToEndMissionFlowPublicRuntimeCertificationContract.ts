@@ -9,8 +9,8 @@ import type {
   CanonicalRuntimeStatusDTO,
 } from '../public/rest/runtime-api-v1-dto.js';
 import type { PublicRuntimeEvent } from '../public/events/sse.js';
-import type { ZavorthSchedulerPerceptionDeviceLiveCompletionSnapshot } from '../ZavorthSchedulerPerceptionDeviceLiveCompletionContract.js';
-import type { ZavorthSubagentSkillLiveCompletionSnapshot } from '../ZavorthSubagentSkillLiveCompletionContract.js';
+import type { ZavorthSchedulerPerceptionDeviceLiveCompletionSnapshot } from '../scheduler/ZavorthSchedulerPerceptionDeviceLiveCompletionContract.js';
+import type { ZavorthSubagentSkillLiveCompletionSnapshot } from '../core/ZavorthSubagentSkillLiveCompletionContract.js';
 
 export const ZAVORTH_END_TO_END_MISSION_FLOW_PUBLIC_RUNTIME_CERTIFICATION_CONTRACT_VERSION =
   '2026-05-14.gate-8-end-to-end-mission-flow-public-runtime-certification' as const;

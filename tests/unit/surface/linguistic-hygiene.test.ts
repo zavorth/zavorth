@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { en } from '../../../src/services/localization/catalogs/en.js';
-import { pt } from '../../../src/services/localization/catalogs/pt.js';
+import { en } from '../../../src/i18n/catalogs/en.js';
+import { pt } from '../../../src/i18n/catalogs/gateway/pt.js';
 
 describe('Linguistic Hygiene & Localization Boundary Invariant', () => {
   const SRC_ROOT = path.resolve(__dirname, '../../../src');

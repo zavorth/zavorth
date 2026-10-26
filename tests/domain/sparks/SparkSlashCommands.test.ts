@@ -2,10 +2,10 @@ import { describe, expect, it, beforeEach, afterEach } from '@jest/globals';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { SparkRegistryService } from '../../../src/domain/sparks/application/services/SparkRegistryService.js';
+import { SparkRegistryService } from '../../../src/domain/ecosystem/sparks/application/services/SparkRegistryService.js';
 import { SparkCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/builtin/SparkCommandDescriptor.js';
 import { UnifiedSlashCommandHandler } from '../../../src/presentation/cli/commands/UnifiedSlashCommandHandler.js';
-import { globalCommandRegistry, initializeBuiltinCommands } from '../../../src/domain/commands/index.js';
+import { globalCommandRegistry, initializeBuiltinCommands } from '../../../src/adapters/codex/index.js';
 import type { CliWriter, ZavorthCliRuntime, ZavorthCliFlags } from '../../../src/presentation/cli/ZavorthCliContract.js';
 
 describe('Marco 3: Chat-First Slash Commands & @mention Routing', () => {

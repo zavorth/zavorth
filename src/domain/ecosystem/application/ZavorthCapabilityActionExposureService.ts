@@ -12,13 +12,13 @@ import {
   type ZavorthCapabilityActionExposureRecord,
   type ZavorthCapabilityActionExposureSnapshot,
   type ZavorthCapabilityActionExposureStatus,
-} from '../contracts/capability/ZavorthCapabilityActionExposureContract.js';
-import type { ZavorthCapabilityAdapterVerificationRecord } from '../contracts/capability/ZavorthCapabilityAdapterVerificationContract.js';
+} from '../../../contracts/capability/ZavorthCapabilityActionExposureContract.js';
+import type { ZavorthCapabilityAdapterVerificationRecord } from '../../../contracts/capability/ZavorthCapabilityAdapterVerificationContract.js';
 import { ZavorthCapabilityAdapterVerificationService } from './ZavorthCapabilityAdapterVerificationService.js';
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
+import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { collapseWhitespaceUnicode } from '../../../i18n/caseInsensitiveReplace.js';
 type Runtime = {
   projectRoot?: string;
   env?: Record<string, string | undefined>;

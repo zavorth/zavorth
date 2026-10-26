@@ -1,4 +1,4 @@
-import { ToolResultCache } from '../../../../src/cognitive-firewall/ToolResultCache';
+import { ToolResultCache } from '../../../../src/domain/security/cognitive-firewall/ToolResultCache';
 
 describe('ToolResultCache', () => {
   let cache: ToolResultCache;

@@ -1,8 +1,8 @@
-import type { ZavorthCliFlags, ZavorthCliRuntime } from '../../../src/cli/ZavorthCliContract.js';
+import type { ZavorthCliFlags, ZavorthCliRuntime } from '../../../src/presentation/cli/ZavorthCliContract.js';
 import {
   executeCliUniversalApprovalDecision,
   parseCliApprovalReason,
-} from '../../../src/cli/ZavorthCliRuntimeFlowHelpers.js';
+} from '../../../src/presentation/cli/ZavorthCliRuntimeFlowHelpers.js';
 
 type RecordedRejection = {
   ref: string;

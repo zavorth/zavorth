@@ -10,7 +10,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import type { SwarmRole } from '../../../runtime/sessions/v2/SwarmOrchestrator.js';
+import type { SwarmRole } from '../infrastructure/sessions/v2/SwarmOrchestrator.js';
 import type { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { logger } from '../../../logger.js';
 import {

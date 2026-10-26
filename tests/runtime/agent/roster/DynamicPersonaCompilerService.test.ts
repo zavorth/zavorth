@@ -1,4 +1,4 @@
-import { DynamicPersonaCompilerService } from '../../../../src/runtime/agent/roster/DynamicPersonaCompilerService.js';
+import { DynamicPersonaCompilerService } from '../../../../src/domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
 
 describe('DynamicPersonaCompilerService', () => {
   const compiler = new DynamicPersonaCompilerService();

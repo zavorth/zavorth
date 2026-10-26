@@ -3,12 +3,12 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { createTwoFilesPatch } from 'diff';
-import { ToolRuntimeService } from '../../../../src/services/tools/ToolRuntimeService.js';
+import { ToolRuntimeService } from '../../../../src/domain/ecosystem/tools/tools/ToolRuntimeService.js';
 
 import {
   WorkspaceApplyPatchTool,
   WorkspaceEditTool,
-} from '../../../../src/tools/workspace/index.js';
+} from '../../../../src/adapters/codex/index.js';
 
 describe('Workspace patch/edit tools', () => {
   const originalCwd = path.resolve(__dirname, '../../../../');

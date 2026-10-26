@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ZavorthKnowledgeEntry,
   ZavorthKnowledgeSourceType,
   ZavorthKnowledgeCategory,
-} from '../contracts/memory/KnowledgeInjectionContract.js';
+} from '../../../contracts/memory/KnowledgeInjectionContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

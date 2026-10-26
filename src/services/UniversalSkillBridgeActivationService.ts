@@ -9,7 +9,7 @@ import type {
   ZavorthUniversalSkillBridgeRegistryAction,
   ZavorthUniversalSkillBridgeRegistrySnapshot,
 } from '../contracts/skill/ZavorthUniversalSkillBridgeRegistryContract.js';
-import { UniversalSkillBridgeRegistryService } from './UniversalSkillBridgeRegistryService.js';
+import { UniversalSkillBridgeRegistryService } from '../domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.js';
 
 type Runtime = {
   now?: () => Date;

@@ -5,7 +5,7 @@ import { config } from '../../src/config/index';
 import { OperationsHealthService } from '../../src/services/OperationsHealthService';
 import { SandboxExecutionService } from '../../src/services/SandboxExecutionService';
 import { OperationalSecurityService } from '../../src/services/OperationalSecurityService';
-import { OperationsHealthOpsSnapshotSupport } from '../../src/services/operations-health/OperationsHealthOpsSnapshotSupport';
+import { OperationsHealthOpsSnapshotSupport } from '../../src/domain/observability/operations-health/OperationsHealthOpsSnapshotSupport';
 import { SidecarStatusService } from '../../src/services/SidecarStatusService';
 
 type AnyAsPartial = {

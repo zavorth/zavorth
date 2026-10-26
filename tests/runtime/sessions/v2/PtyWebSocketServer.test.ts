@@ -2,9 +2,9 @@ import * as http from 'http';
 import { EventEmitter } from 'events';
 import { once } from 'events';
 import { WebSocket } from 'ws';
-import type { AgentState, SessionEventMap } from '../../../../src/runtime/sessions/v2/AgentState.js';
-import { PtyWebSocketServer } from '../../../../src/runtime/sessions/v2/PtyWebSocketServer.js';
-import { SessionRegistryService } from '../../../../src/runtime/sessions/v2/SessionRegistryService.js';
+import type { AgentState, SessionEventMap } from '../../../../src/domain/execution/infrastructure/sessions/v2/AgentState.js';
+import { PtyWebSocketServer } from '../../../../src/domain/execution/infrastructure/sessions/v2/PtyWebSocketServer.js';
+import { SessionRegistryService } from '../../../../src/domain/execution/infrastructure/sessions/v2/SessionRegistryService.js';
 
 
 class FakeSocketSession {

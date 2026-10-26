@@ -11,11 +11,11 @@ import type {
 import {
   AgentContextTaintTracker,
   globalAgentContextTaintTracker,
-} from '../../../../../domain/security/sentinel/AgentContextTaintTracker.js';
+} from '../../../../../security/sentinel/AgentContextTaintTracker.js';
 import { ZavorthTransactionApprovalLedgerService } from '../../ZavorthTransactionApprovalLedgerService.js';
 import { PixPayloadGenerator, type PixKeyType } from './PixPayloadGenerator.js';
 import { TransactionCredentialResolverService } from '../../TransactionCredentialResolverService.js';
-import type { UserCredentialVaultService } from '../../../../../domain/security/vault/UserCredentialVaultService.js';
+import type { UserCredentialVaultService } from '../../../../../security/vault/UserCredentialVaultService.js';
 
 export interface PixBaaSRailAdapterOptions {
   readonly id?: string;

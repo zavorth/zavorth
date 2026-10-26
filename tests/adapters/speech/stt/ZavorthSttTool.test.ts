@@ -1,7 +1,7 @@
 import os from 'os';
 import path from 'path';
 import fs from 'fs';
-import { ZavorthSttTool } from '../../../../src/tools/ZavorthSttTool';
+import { ZavorthSttTool } from '../../../../src/domain/ecosystem/tools/ZavorthSttTool';
 import { SttBackendRegistry } from '../../../../src/adapters/speech/stt/SttBackendRegistry';
 import type { ISpeechTranscriptionAdapter, SttTranscribeInput, SttTranscribeOutput } from '../../../../src/adapters/speech/stt/SpeechTranscriptionContract';
 

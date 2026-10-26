@@ -1,8 +1,8 @@
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ProceduralSkillSynthesizer } from '../../../../src/skills/ProceduralSkillSynthesizer.js';
-import type { TrajectoryTurn } from '../../../../src/skills/ZavorthSkillLearningEngine.js';
+import { ProceduralSkillSynthesizer } from '../../../../src/domain/ecosystem/skills/ProceduralSkillSynthesizer.js';
+import type { TrajectoryTurn } from '../../../../src/domain/ecosystem/skills/ZavorthSkillLearningEngine.js';
 
 function trajectory(tools: string[]): TrajectoryTurn[] {
   return [

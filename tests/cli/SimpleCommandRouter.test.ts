@@ -1,4 +1,4 @@
-import { resolveZavorthSimpleCommand } from '../../src/cli/SimpleCommandRouter.js';
+import { resolveZavorthSimpleCommand } from '../../src/presentation/cli/SimpleCommandRouter.js';
 
 describe('SimpleCommandRouter', () => {
   it('keeps core aliases', () => {

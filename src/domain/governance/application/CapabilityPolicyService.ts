@@ -1,5 +1,5 @@
-import { DangerousCommandBlocker } from '../domain/security/DangerousCommandBlocker.js';
-import { logger } from '../logger.js';
+import { DangerousCommandBlocker } from '../../security/DangerousCommandBlocker.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 SystemOverlordActionRequest,
   SystemOverlordAutonomyLevel,

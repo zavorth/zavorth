@@ -1,6 +1,6 @@
 import type { ProviderNativeToolRequest } from '../../domain/ports/ILanguageModelProvider.js';
 import type { ProviderNativeExecutionMode } from '../../../../contracts/provider/ProviderNativeCapabilityContract.js';
-import { createProviderCapabilityMatrix } from '../../../../composition/container.js';
+import { createProviderCapabilityMatrix } from '../../../../bootstrap/composition/container.js';
 
 export type ProviderNativeToolPlanInput = {
   providerName?: string | null;

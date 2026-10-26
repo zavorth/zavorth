@@ -4,8 +4,8 @@ import type {
   ZavorthPluginRuntimeHookEvent,
   ZavorthPluginSpecializedBinding,
   ZavorthPluginSpecializedKind,
-} from '../contracts/core/PluginRuntimeContract.js';
-import { ZAVORTH_PLUGIN_SPECIALIZED_KINDS } from '../contracts/core/PluginRuntimeContract.js';
+} from '../../../contracts/core/PluginRuntimeContract.js';
+import { ZAVORTH_PLUGIN_SPECIALIZED_KINDS } from '../../../contracts/core/PluginRuntimeContract.js';
 
 export type SpecializedRegistrarHost = {
   bindCapability(capabilityId: string, handler: ZavorthPluginCapabilityHandler): void;

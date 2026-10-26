@@ -2,8 +2,8 @@ import { resolveCheapUserStackHop } from '../../../src/domain/providers/infrastr
 import {
   applyCostEffortRouteToLlmOptions,
   classifyAgentRunCostEffortRoute,
-} from '../../../src/runtime/agent/AgentRunCostEffortRouting.js';
-import type { UniversalAgentRequest, UniversalAgentRun } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../src/domain/execution/infrastructure/agent/AgentRunCostEffortRouting.js';
+import type { UniversalAgentRequest, UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function makeRun(overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
   return {

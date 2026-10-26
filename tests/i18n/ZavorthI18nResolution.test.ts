@@ -15,7 +15,7 @@ import { ZavorthI18nService, getI18nService } from '../../src/i18n/ZavorthI18nSe
 import { tService } from '../../src/i18n/services.js';
 import type { ZavorthLocalizationService } from '../../src/services/localization/ZavorthLocalizationService.js';
 import type { LocalizationCatalog } from '../../src/services/localization/localeContracts.js';
-import { en } from '../../src/services/localization/catalogs/en.js';
+import { en } from '../../src/i18n/catalogs/en.js';
 
 const LEGACY_EN_CARDS_TITLE = 'Approval needed: {subject}';
 const LEGACY_PT_CARDS_TITLE = 'Aprovação necessária: {subject}';

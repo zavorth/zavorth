@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
-import { DynamicCommandHelpRenderer } from '../../../src/cli/help/DynamicCommandHelpRenderer.js';
-import { LazyCommandRegistry } from '../../../src/cli/registry/LazyCommandRegistry.js';
+import { DynamicCommandHelpRenderer } from '../../../src/presentation/cli/help/DynamicCommandHelpRenderer.js';
+import { LazyCommandRegistry } from '../../../src/presentation/cli/descriptor/LazyCommandRegistry.js';
 
 describe('DynamicCommandHelpRenderer', () => {
   const registry = new LazyCommandRegistry();

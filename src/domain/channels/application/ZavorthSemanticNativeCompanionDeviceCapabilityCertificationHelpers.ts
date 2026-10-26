@@ -5,13 +5,13 @@ import type {
   ZavorthNativeCompanionDeviceSnapshot,
   ZavorthNativePermissionMode,
   ZavorthNativeRuntimeTarget,
-} from '../contracts/native/ZavorthNativeCompanionDeviceContract.js';
+} from '../../../contracts/native/ZavorthNativeCompanionDeviceContract.js';
 import type {
   ZavorthSemanticNativeCompanionDeviceCapabilityClaim,
   ZavorthSemanticNativeCompanionDeviceCapabilityClaimPriority,
   ZavorthSemanticNativeCompanionDeviceCapabilityClaimStatus,
   ZavorthSemanticNativeCompanionDeviceCapabilityScenario,
-} from '../contracts/core/ZavorthSemanticNativeCompanionDeviceCapabilityCertificationContract.js';
+} from '../../../contracts/core/ZavorthSemanticNativeCompanionDeviceCapabilityCertificationContract.js';
 
 export function allReceipts(pack: ZavorthNativeCompanionDeviceSnapshot): ZavorthNativeCapabilityReceipt[] {
   return pack.consistency.flatMap((entry) => entry.receipts);

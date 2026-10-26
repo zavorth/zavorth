@@ -1,17 +1,17 @@
 import {
   TerminalSidecarService,
   type TerminalSidecarSnapshot,
-} from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
+} from '../../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import { RemoteModeManager, type RemoteModeResult } from './RemoteModeManager.js';
 
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { ZavorthBridgeAppLauncherService, type ZavorthBridgeAppLaunchResult } from './ZavorthBridgeAppLauncherService.js';
+import { config } from '../../config/index.js';
+import { ZavorthBridgeAppLauncherService, type ZavorthBridgeAppLaunchResult } from '../../domain/channels/application/ZavorthBridgeAppLauncherService.js';
 import {
   ZavorthBridgeRemoteNativeService,
   type ZavorthBridgeRemoteNativeStatus,
-} from './ZavorthBridgeRemoteNativeService.js';
+} from '../../domain/platform-ecosystem/application/ZavorthBridgeRemoteNativeService.js';
 
 import { ZavorthBridgeRemoteDoctorHistoryService } from './ZavorthBridgeRemoteDoctorHistoryService.js';
 import {
@@ -19,12 +19,12 @@ import {
   type ZavorthBridgeRemoteIncidentSummary,
 } from './ZavorthBridgeRemoteIncidentService.js';
 import type { ZavorthBridgeRemoteDoctorRepairPolicy } from './ZavorthBridgeRemoteDoctorHistoryService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 ZavorthBridgeRemotePlaybookService,
   type ZavorthBridgeRemotePlaybook,
 } from './ZavorthBridgeRemotePlaybookService.js';
-import { errorMessage } from '../utils/errorLike.js';
+import { errorMessage } from '../../utils/errorLike.js';
 export type ZavorthBridgeRemoteDoctorActionKey =
   | 'launch-zavorth-bridge-app'
   | 'start-sidecar'

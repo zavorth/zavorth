@@ -4,7 +4,7 @@ import * as os from 'node:os';
 import {
   HashlineAnchorPatcherService,
   type HashlineChunkReplacement,
-} from '../../../src/services/editor/HashlineAnchorPatcherService.js';
+} from '../../../src/domain/surface/editor/HashlineAnchorPatcherService.js';
 
 describe('HashlineAnchorPatcherService', () => {
   let tempRoot: string;

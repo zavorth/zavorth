@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { AgentSmartnessService, buildStructuredToolFailurePlan } from '../../../src/services/agent-smartness/AgentSmartnessService.js';
+import { AgentSmartnessService, buildStructuredToolFailurePlan } from '../../../src/domain/governance/agent-smartness/AgentSmartnessService.js';
 import { ProfileManifestService } from '../../../src/services/ProfileManifestService.js';
 import { resolveRuntimeProfileId } from '../../../src/services/ExperienceRuntimeProfileMap.js';
 import { DailyReturnContinuityService } from '../../../src/services/DailyReturnContinuityService.js';

@@ -30,11 +30,11 @@ import {
 } from '../domain/security/SecurityPolicyBroker.js';
 import type { SecurityProfileId } from '../domain/security/SecurityProfile.js';
 import { CanonicalSkillLoader, type SkillMetadata } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { ZavorthPathCompactor } from '../skills/ZavorthPathCompactor.js';
+import { ZavorthPathCompactor } from '../domain/ecosystem/skills/ZavorthPathCompactor.js';
 import {
   UniversalSkillBridgeRuntimeService,
   type UniversalSkillBridgeRuntimeInput,
-} from '../skills/UniversalSkillBridgeRuntimeService.js';
+} from '../domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.js';
 
 
 import { ZavorthSandboxLifecycleManager } from './ZavorthSandboxLifecycleManager.js';

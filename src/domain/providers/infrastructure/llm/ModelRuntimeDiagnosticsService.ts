@@ -21,7 +21,7 @@ import {
   type RuntimeFailureClass,
   type RuntimeRouteInput,
 } from '../../../../contracts/runtime/model/index.js';
-import { ProviderPluginSeam } from '../../../../providers/plugin/ProviderPluginSeam.js';
+import { ProviderPluginSeam } from '../plugin/ProviderPluginSeam.js';
 import type { ContextPressureSnapshot } from '../../../../domain/observability/diagnostics/ContextPressureTelemetryService.js';
 import { LlmRuntimeService } from './LlmRuntimeService.js';
 import { RuntimeFailurePolicy } from './RuntimeFailurePolicy.js';

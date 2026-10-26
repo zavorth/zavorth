@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { logger } from '../logger.js';
-import type { UserModelFactStore } from './user-model/UserModelFactStore.js';
+import type { UserModelFactStore } from '../domain/memory/user-model/UserModelFactStore.js';
 
 export type DialecticQuestionCategory =
   | 'communication_style'

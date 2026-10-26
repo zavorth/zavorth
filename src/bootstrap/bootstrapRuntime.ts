@@ -2,7 +2,7 @@ import { RuntimeArtifactMaintenanceService } from '../services/RuntimeArtifactMa
 import { RuntimeLogMaintenanceService } from '../services/RuntimeLogMaintenanceService.js';
 import { ServiceCompositionRoot } from './ServiceCompositionRoot.js';
 import { composeOperatorSurface } from './operatorSurfaceComposition.js';
-import { ensureProviderPluginsLoaded } from '../providers/plugin/ProviderPluginDiscovery.js';
+import { ensureProviderPluginsLoaded } from '../domain/providers/infrastructure/plugin/ProviderPluginDiscovery.js';
 import { logger } from '../logger.js';
 import { initializeBootstrapFoundation, runCapabilityPreflight, startRemoteRuntimeServices } from './bootstrapFoundation.js';
 import {

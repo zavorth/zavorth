@@ -18,7 +18,7 @@ import {
   GroundingAdapterError,
 } from '../../../src/adapters/search/GeminiGroundingSearchAdapter';
 import { logger } from '../../../src/logger';
-import type { SearchQueryRequest } from '../../../src/contracts/SearchQueryContract';
+import type { SearchQueryRequest } from '../../../src/contracts/core/SearchQueryContract';
 import type { SemanticIntent } from '../../../src/contracts/search/SemanticIntentContract';
 
 type CitationFixture = { uri: string; title?: string };

@@ -4,8 +4,8 @@ import {
   HYBRID_MEMORY_CONTRACT_VERSION,
   type HybridMemoryRecallResult,
   type HybridMemoryRecallSource,
-} from '../../../src/contracts/HybridMemoryContract.js';
-import type { GraphNode } from '../../../src/memory/graph/types.js';
+} from '../../../src/contracts/memory/HybridMemoryContract.js';
+import type { GraphNode } from '../../../src/ai-gateway/domain/types.js';
 
 const FIXED_NOW = () => new Date('2026-09-29T12:00:00.000Z');
 

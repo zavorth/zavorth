@@ -7,20 +7,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { FirstRunPersonalizationService } from '../FirstRunPersonalizationService.js';
-import { UserModelDialecticService } from '../UserModelDialecticService.js';
-import { ExperienceSkillLearningLoopService } from '../ExperienceSkillLearningLoopService.js';
+import { FirstRunPersonalizationService } from '../../../application/services/FirstRunPersonalizationService.js';
+import { UserModelDialecticService } from '../application/UserModelDialecticService.js';
+import { ExperienceSkillLearningLoopService } from '../../execution/application/ExperienceSkillLearningLoopService.js';
 import {
   isUserModelEnabled,
   resolveLearnedKnowledgeFlags,
 } from './LearnedKnowledgeFlags.js';
 import { redactConversationText } from './ConversationContinuumCapture.js';
-import { detectSecretKinds } from '../../domain/security/SecretRedactionService.js';
-import { KnowledgeGraphStore } from '../../domain/memory/graph/KnowledgeGraphStore.js';
-import { GraphTraversalEngine } from '../../domain/memory/graph/GraphTraversalEngine.js';
+import { detectSecretKinds } from '../../security/SecretRedactionService.js';
+import { KnowledgeGraphStore } from '../infrastructure/graph/KnowledgeGraphStore.js';
+import { GraphTraversalEngine } from '../infrastructure/graph/GraphTraversalEngine.js';
 import { recordKnowledgeInvalidation } from './KnowledgeFactsRecall.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type AboutYouFactSource =
   | 'user-md'

@@ -8,27 +8,27 @@ import {
   type ZavorthBrowserVisionPlanStep,
   type ZavorthBrowserVisionReceipt,
   type ZavorthBrowserVisionStatus,
-} from '../contracts/external/ZavorthBrowserVisionBridgeContract.js';
-import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';
+} from '../../../contracts/external/ZavorthBrowserVisionBridgeContract.js';
+import { ZavorthVisionControlPlaneService } from '../../../application/services/ZavorthVisionControlPlaneService.js';
 
 import crypto from 'node:crypto';
-import { assertPublicHttpTargetAllowed } from '../ai-gateway/lib/domain/security/egressGuard.js';
+import { assertPublicHttpTargetAllowed } from '../../../ai-gateway/lib/security/egressGuard.js';
 import {
   createSurfaceResponse,
   type SurfaceReceiptStatus,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../domain/surface/application/surface-response/index.js';
+} from '../../surface/application/approval-card/index.js';
 
-import type { ZavorthVisionPolicyDecision } from '../contracts/external/ZavorthVisionControlPlaneContract.js';
+import type { ZavorthVisionPolicyDecision } from '../../../contracts/external/ZavorthVisionControlPlaneContract.js';
 import {
   RuntimeBrowserSidecarService,
   type RuntimeBrowserSidecarResponse,
 } from './RuntimeBrowserSidecarService.js';
 
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 type BrowserSidecarLike = Pick<RuntimeBrowserSidecarService, 'execute' | 'isConfigured'>;
 

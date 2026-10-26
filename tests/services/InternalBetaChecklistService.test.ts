@@ -2,12 +2,12 @@ import { InternalBetaChecklistService } from '../../src/services/InternalBetaChe
 import { Database } from '../../src/storage/Database';
 import { TrustedWorkspaceService } from '../../src/services/TrustedWorkspaceService';
 import { AgentWorkspaceConfigService } from '../../src/services/AgentWorkspaceConfigService';
-import { ProviderConfigService } from '../../src/services/ProviderConfigService';
+import { ProviderConfigService } from '../../src/domain/providers/application/services/ProviderConfigService';
 
 jest.mock('../../src/storage/Database');
 jest.mock('../../src/services/TrustedWorkspaceService');
 jest.mock('../../src/services/AgentWorkspaceConfigService');
-jest.mock('../../src/services/ProviderConfigService');
+jest.mock('../../src/domain/providers/application/services/ProviderConfigService');
 jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
 
 describe('InternalBetaChecklistService Tests', () => {

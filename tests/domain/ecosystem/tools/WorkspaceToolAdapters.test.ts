@@ -2,13 +2,13 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ToolRuntimeService } from '../../../../src/services/tools/ToolRuntimeService.js';
+import { ToolRuntimeService } from '../../../../src/domain/ecosystem/tools/tools/ToolRuntimeService.js';
 
 import {
   WorkspaceListTool,
   WorkspaceReadTool,
   WorkspaceWriteTool,
-} from '../../../../src/tools/workspace/index.js';
+} from '../../../../src/adapters/codex/index.js';
 
 describe('Workspace tool adapters', () => {
   const originalCwd = path.resolve(__dirname, '../../../../');

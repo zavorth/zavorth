@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { PersistentMemoryBridge } from '../../../src/domain/execution/infrastructure/sessions/PersistentMemoryBridge';;
-import { SessionPersistenceStore } from '../../../src/runtime/sessions/SessionPersistenceStore.js';
+import { SessionPersistenceStore } from '../../../src/domain/execution/infrastructure/sessions/SessionPersistenceStore.js';
 
 describe('PersistentMemoryBridge', () => {
   let bridge: PersistentMemoryBridge;

@@ -16,7 +16,7 @@
  *  - sanitized output contains no forbidden markers
  */
 
-import { ApprovalLeaseFeedbackSanitizer, REDACTION_TOKENS } from '../../src/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
+import { ApprovalLeaseFeedbackSanitizer, REDACTION_TOKENS } from '../../src/domain/governance/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
 
 describe('ExtensionLeaseFeedbackSanitization', () => {
   const baseFeedback = {

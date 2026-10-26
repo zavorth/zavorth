@@ -1,10 +1,10 @@
-import { IntegrationHubService } from './IntegrationHubService.js';
-import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
-import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
-import { SkillLibraryPresentationService } from './SkillLibraryPresentationService.js';
-import { SkillInstallPlanPresentationService } from './SkillInstallPlanPresentationService.js';
-import { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
-import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
+import { IntegrationHubService } from '../../domain/ecosystem/application/IntegrationHubService.js';
+import { ZavorthPluginRegistryService } from '../../domain/ecosystem/application/ZavorthPluginRegistryService.js';
+import { ZavorthPlatformRegistryService } from '../../domain/platform-ecosystem/application/ZavorthPlatformRegistryService.js';
+import { SkillLibraryPresentationService } from '../../domain/surface/application/SkillLibraryPresentationService.js';
+import { SkillInstallPlanPresentationService } from '../../domain/surface/application/SkillInstallPlanPresentationService.js';
+import { McpCapabilityControlPlaneService } from '../../domain/ecosystem/application/McpCapabilityControlPlaneService.js';
+import type { McpRuntimeService } from '../../domain/ecosystem/mcp/McpRuntimeService.js';
 
 type HubRuntime = {
   now?: () => Date;

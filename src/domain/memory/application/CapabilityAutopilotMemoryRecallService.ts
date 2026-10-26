@@ -1,11 +1,11 @@
 import { createHash } from 'crypto';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import type {
   CapabilityMemoryOutcome,
   CapabilityMemoryRecord,
   CapabilityReceipt,
   OriginalIntentEnvelope,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
 
 export type CapabilityMemoryRecallReasonKind =
   | 'capability'

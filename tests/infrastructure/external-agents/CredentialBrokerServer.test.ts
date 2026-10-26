@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { AgentCredentialGrantService } from '../../../src/application/external-agents/AgentCredentialGrantService.js';
-import { CredentialBrokerServer } from '../../../src/infrastructure/external-agents/CredentialBrokerServer.js';
-import { SpendLedgerStore } from '../../../src/infrastructure/external-agents/SpendLedgerStore.js';
+import { CredentialBrokerServer } from '../../../src/shared/infrastructure/external-agents/CredentialBrokerServer.js';
+import { SpendLedgerStore } from '../../../src/shared/infrastructure/external-agents/SpendLedgerStore.js';
 
 describe('CredentialBrokerServer (PLANO-5 L5 / U6)', () => {
   let tempDir: string;

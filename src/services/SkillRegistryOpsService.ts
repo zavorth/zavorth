@@ -12,12 +12,12 @@ import {
   signSkillPackage,
   verifySkillPackageSignature,
   scanSkillForSecurity,
-} from '../skills/marketplace/SkillMarketplaceSecurity.js';
-import { validateSkillPackage } from '../skills/marketplace/SkillPackageValidator.js';
+} from '../domain/ecosystem/skills/marketplace/SkillMarketplaceSecurity.js';
+import { validateSkillPackage } from '../domain/ecosystem/skills/marketplace/SkillPackageValidator.js';
 import {
   assertTrustedGitSource,
   getTrustedSkillGitDomains,
-} from '../skills/marketplace/SkillGitRegistry.js';
+} from '../domain/ecosystem/skills/marketplace/SkillGitRegistry.js';
 
 export const ZAVORTH_SKILL_REGISTRY_INDEX_SCHEMA = 'zavorth.skill-registry-index/v1' as const;
 export const ZAVORTH_SKILL_PUBLISH_PLAN_SCHEMA = 'zavorth.skill-publish-plan/v1' as const;

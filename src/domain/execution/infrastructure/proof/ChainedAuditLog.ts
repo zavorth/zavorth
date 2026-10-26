@@ -1,5 +1,5 @@
-import { resolveToolApprovalSigningKey } from '../../../domain/security/ApprovalSigningKeyService.js';
-import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
+import { resolveToolApprovalSigningKey } from '../../../security/ApprovalSigningKeyService.js';
+import { redactSecretText } from '../../../security/SecretRedactionService.js';
 import {
   AUDIT_CHAIN_GENESIS_HASH,
   buildChainedEntry,

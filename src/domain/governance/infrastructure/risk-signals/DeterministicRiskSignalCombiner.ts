@@ -1,4 +1,4 @@
-import { globalAgentContextTaintTracker } from '../../../domain/security/sentinel/AgentContextTaintTracker.js';
+import { globalAgentContextTaintTracker } from '../../../security/sentinel/AgentContextTaintTracker.js';
 import { AmortizedTrustLedger } from './AmortizedTrustLedger.js';
 import { AmortizedTrustSignalProvider } from './AmortizedTrustSignalProvider.js';
 import { DeclaredCapabilitySignalProvider } from './DeclaredCapabilitySignalProvider.js';

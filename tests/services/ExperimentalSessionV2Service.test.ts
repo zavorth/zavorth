@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import type { AgentState, SessionEventMap } from '../../src/runtime/sessions/v2/AgentState.js';
+import type { AgentState, SessionEventMap } from '../../src/domain/execution/infrastructure/sessions/v2/AgentState.js';
 
 import {
   ExperimentalSessionV2Service,

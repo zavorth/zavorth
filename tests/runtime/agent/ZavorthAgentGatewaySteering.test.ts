@@ -1,4 +1,4 @@
-import { ZavorthAgentGateway } from '../../../src/runtime/agent/ZavorthAgentGateway.js';
+import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
 
 describe('ZavorthAgentGateway native steering', () => {
   it('records add, replace, and cancel steering directly on the active run', async () => {

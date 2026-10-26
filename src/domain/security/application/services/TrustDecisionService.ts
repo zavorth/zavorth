@@ -1,5 +1,5 @@
 import os from 'os';
-import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+import { readProviderRuntimeConfig } from '../../../providers/domain/ports/ProviderRuntimeConfigPort.js';
 import type { PermissionRequest, PermissionScope } from '../../../../contracts/core/PermissionRequest.js';
 import type {
   ZavorthApprovalScope,

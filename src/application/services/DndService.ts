@@ -1,6 +1,6 @@
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import { execFile } from 'child_process';
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export class DndService {
   private static buffer: { chatId: string | number, message: string }[] = [];

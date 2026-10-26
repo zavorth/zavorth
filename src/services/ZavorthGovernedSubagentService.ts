@@ -15,12 +15,10 @@ import {
   type SecurityPolicyBrokerRequest,
 } from '../domain/security/SecurityPolicyBroker.js';
 import type { SecurityProfileId } from '../domain/security/SecurityProfile.js';
-import {
-  createSubagentApprovalBoundary,
-  createSubagentBudget,
-  createSubagentCapabilityScope,
-  createSubagentResultReceipt,
-} from '../domain/execution/infrastructure/agent/subagents/index.js';
+import { createSubagentApprovalBoundary } from '../domain/execution/infrastructure/agent/subagents/SubagentApprovalBoundary.js';
+import { createSubagentBudget } from '../domain/execution/infrastructure/agent/subagents/SubagentBudget.js';
+import { createSubagentCapabilityScope } from '../domain/execution/infrastructure/agent/subagents/SubagentCapabilityScope.js';
+import { createSubagentResultReceipt } from '../domain/execution/infrastructure/agent/subagents/SubagentResultReceipt.js';
 import { ZavorthNativeIntelligencePackService } from './ZavorthNativeIntelligencePackService.js';
 
 type DecideSecurityPolicy = (

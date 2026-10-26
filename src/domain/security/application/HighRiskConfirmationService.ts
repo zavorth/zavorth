@@ -1,4 +1,4 @@
-import { Task } from '../contracts/core/TaskContract.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
 
 export type HighRiskGateResult = {
   ok: boolean;

@@ -1,4 +1,4 @@
-import type { AgentHealthDiagnostic, AgentHealthSnapshot, AgentHealthStatus } from '../contracts/runtime/AgentRuntimeGovernanceContract.js';
+import type { AgentHealthDiagnostic, AgentHealthSnapshot, AgentHealthStatus } from '../../../contracts/runtime/AgentRuntimeGovernanceContract.js';
 
 export type AgentHealthProvider = {
   id: string;

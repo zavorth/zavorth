@@ -92,7 +92,7 @@ describe('ZavorthControlResizableSidebar PDF Slot Integration (SPEC-001 Section 
   });
 
   it('renders ZavorthPdfViewer when currentSlot is pdf', () => {
-    expect(sidebarSrc).toContain("import { ZavorthPdfViewer } from './ZavorthPdfViewer'");
+    expect(sidebarSrc).toContain("import { ZavorthPdfViewer } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthPdfViewer'");
     expect(sidebarSrc).toContain("case 'pdf':");
     expect(sidebarSrc).toContain('<ZavorthPdfViewer');
   });
@@ -107,7 +107,7 @@ describe('ZavorthControlDeveloperWorkspace File Tree & Git Colors (SPEC-001 Sect
   const workspaceSrc = readFileSync(join(componentsDir, 'ZavorthControlDeveloperWorkspace.tsx'), 'utf8');
 
   it('integrates ZavorthFileIcon for hierarchical tree and Quick Open palette', () => {
-    expect(workspaceSrc).toContain("import { ZavorthFileIcon } from './ZavorthFileIcon'");
+    expect(workspaceSrc).toContain("import { ZavorthFileIcon } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthFileIcon'");
     expect(workspaceSrc).toContain('<ZavorthFileIcon path={node.name} isDirectory={true}');
     expect(workspaceSrc).toContain('<ZavorthFileIcon path={node.path} size={14}');
     expect(workspaceSrc).toContain('buildTreeFromFiles(openFiles)');

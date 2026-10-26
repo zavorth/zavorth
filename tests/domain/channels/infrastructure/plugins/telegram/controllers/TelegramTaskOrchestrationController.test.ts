@@ -1,4 +1,4 @@
-import type { Task } from '../../../../../../../src/contracts/TaskContract';
+import type { Task } from '../../../../../../../src/contracts/core/TaskContract';
 import type { Context } from 'grammy';
 import type { TelegramWorkspaceLearnedRoute } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramTaskWorkflowRoutingService';
 import type { TelegramTaskPreparationService } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramTaskPreparationService';
@@ -27,7 +27,7 @@ function operationalResponseText(task: Task): string {
 jest.mock('../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramTaskPreparationService.js', () => {
   // jest.mock factories run before imports; require is the only hoisting-safe loader here.
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { WorkspaceRoutingAdvisor } = require('../../../../../../../src/services/workspace-routing-advisor/engine.js');
+  const { WorkspaceRoutingAdvisor } = require('../../../../../../../src/domain/workspace/workspace-routing-advisor/engine.js');
   const advisor = new WorkspaceRoutingAdvisor();
   return {
     TelegramTaskPreparationService: class {

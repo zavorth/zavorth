@@ -1,4 +1,4 @@
-import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
+import { SwarmScalePlaneService } from '../infrastructure/SwarmScalePlaneService.js';
 
 export class SwarmScalePlaneRuntimeService extends SwarmScalePlaneService {}
 

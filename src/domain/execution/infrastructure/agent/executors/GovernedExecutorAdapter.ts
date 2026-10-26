@@ -2,7 +2,7 @@ import type {
   UniversalAgentExecutor,
   UniversalAgentExecutorInput,
   UniversalAgentExecutorResult,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 
 export type GovernedExecutorBoundary = {
   entrypoint: 'AgentRunService';

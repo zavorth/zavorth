@@ -3,7 +3,7 @@ import {
   buildZavorthSetupStudioPlan,
   mergeEnvContent,
   renderZavorthSetupStudioPlan,
-} from '../../src/cli/ZavorthSetupStudioService';
+} from '../../src/presentation/cli/ZavorthSetupStudioService';
 
 describe('Zavorth Setup Studio service', () => {
   it('builds provider, model, channel and Mnemos env updates without leaking secrets in text', () => {

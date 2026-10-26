@@ -3,7 +3,7 @@ import net from 'node:net';
 import process from 'node:process';
 import {
   ZavorthProcessKillswitch,
-} from '../../src/execution/ZavorthProcessKillswitch.js';
+} from '../../src/domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 
 describe('ZavorthProcessKillswitch', () => {
   jest.setTimeout(20000);

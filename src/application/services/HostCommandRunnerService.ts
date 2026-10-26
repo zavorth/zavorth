@@ -1,9 +1,9 @@
 import { execFile, type ExecException } from 'child_process';
 import crypto from 'crypto';
 import { SecurityAuditLogger } from '../../domain/security/application/services/SecurityAuditLogger.js';
-import { LogRepository } from '../storage/LogRepository.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { LogRepository } from '../../shared/infrastructure/storage/LogRepository.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export interface HostCommandExecutionResult {
   exitCode: number;

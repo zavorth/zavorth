@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { ExplicitIntentExtractor } from './explicitIntentExtractor.js';
 import { HandoffAuditor } from './handoffAuditor.js';
-import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../../../observability/governanceMetrics.js';
+import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../../../domain/observability/governanceMetrics.js';
 import { HardDenyDetector, ObservationBypassDetector, SoftDenyDetector } from './policyDetectors.js';
 import type { IClassifierModel, IPolicyDetector, PolicyContext, PolicyDecision, PolicyReceipt, PolicySignal } from './policyTypes.js';
 import { parsePolicyContext } from './policyTypes.js';

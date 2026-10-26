@@ -5,10 +5,10 @@ import {
   type HarnessSnapshotMap,
 } from '../../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { GrantVaultSqliteStore } from '../../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import { SystemLifecycleBus } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
+import { SystemLifecycleBus } from '../../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import type { ApprovalSnapshotStore } from '../../../../../src/contracts/approval/ApprovalPersistenceContract.js';
 import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
-import type { PermissionRequest } from '../../../../../src/contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../../../src/contracts/core/PermissionRequest.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

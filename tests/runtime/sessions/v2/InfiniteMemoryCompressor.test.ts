@@ -1,4 +1,4 @@
-import { InfiniteMemoryCompressor } from '../../../../src/runtime/sessions/v2/InfiniteMemoryCompressor.js';
+import { InfiniteMemoryCompressor } from '../../../../src/domain/execution/infrastructure/sessions/v2/InfiniteMemoryCompressor.js';
 
 describe('InfiniteMemoryCompressor', () => {
   it('compresses old context and recalls memories by keyword overlap', () => {

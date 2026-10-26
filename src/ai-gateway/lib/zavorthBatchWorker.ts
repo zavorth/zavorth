@@ -1,4 +1,4 @@
-import { computeRetryDelayMs } from '../../providers/protocols/RetryPolicyEngine.js';
+import { computeRetryDelayMs } from '../../domain/providers/infrastructure/protocols/RetryPolicyEngine.js';
 
 export type ZavorthBatchRequestLine = {
   custom_id?: string;

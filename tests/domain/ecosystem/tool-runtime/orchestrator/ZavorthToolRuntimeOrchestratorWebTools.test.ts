@@ -1,5 +1,5 @@
 import { ZavorthEchoOrchestrator } from '../../../../../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator';
-import type { ZavorthActionGateway } from '../../../../../src/runtime/actions/ZavorthActionGateway';
+import type { ZavorthActionGateway } from '../../../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway';
 
 jest.mock('../../../../../src/domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge', () => ({
   HomeAssistantBridge: class MockHomeAssistantBridge {

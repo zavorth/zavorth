@@ -3,8 +3,8 @@ import type {
   OpenShellRemoteSandboxConfig,
   OpenShellWorkspaceSyncPlan,
   RemoteSandboxMode,
-} from '../contracts/sandbox/RemoteSandboxContract.js';
-import { OpenShellConfigAdapter } from '../adapters/sandbox/OpenShellConfigAdapter.js';
+} from '../../../contracts/sandbox/RemoteSandboxContract.js';
+import { OpenShellConfigAdapter } from '../../../adapters/sandbox/OpenShellConfigAdapter.js';
 
 type OpenShellWorkspaceBridgeRuntime = {
   configAdapter?: Pick<OpenShellConfigAdapter, 'normalizeRemotePath'>;

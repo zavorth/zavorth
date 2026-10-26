@@ -1,5 +1,7 @@
 import { ShowWidgetTool } from '../../../../src/domain/ecosystem/tools/ShowWidgetTool.js';
 import { ChatWidgetStreamingService } from '../../../../src/domain/surface/application/services/ChatWidgetStreamingService.js';
+import { PrismTemplateCatalog } from '../../../../src/domain/surface/infrastructure/templates/PrismTemplateCatalog.js';
+import { DeclarativePrismTemplate } from '../../../../src/domain/surface/infrastructure/templates/DeclarativeTemplateFactory.js';
 import type { AgentRunRuntimeEventBus } from '../../../../src/domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { ServiceRegistry } from '../../../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../src/bootstrap/ServiceTokens.js';
@@ -337,6 +339,87 @@ describe('ShowWidgetTool', () => {
 
     const summary = orphanTool.getReliabilityService().getHealthSummary();
     expect(summary.failuresByType.no_live_surface).toBeGreaterThanOrEqual(1);
+  });
+
+  it('rejects an unknown template with a structured error listing the available ones', async () => {
+    const response = await tool.execute({
+      title: 'No Such Template',
+      template: 'totally-unknown-template',
+    });
+
+    const parsed = JSON.parse(response);
+    expect(parsed.status).toBe('error');
+    expect(parsed.code).toBe('TEMPLATE_UNKNOWN');
+    expect(parsed.availableTemplates).toContain('metric-card');
+    expect(parsed.recoveryHint).toContain('metric-card');
+  });
+
+  it('emits the motion intent as the first stream chunk and marks the markup', async () => {
+    const emitted: Array<{ type: string; payload: unknown }> = [];
+    const motionBus: AgentRunRuntimeEventBus = {
+      emit: jest.fn(async (event, payload) => {
+        emitted.push({ type: String(event), payload });
+      }),
+    } as unknown as AgentRunRuntimeEventBus;
+
+    const motionTool = new ShowWidgetTool(streamingService, motionBus);
+    const response = await motionTool.execute({
+      title: 'Animated Panel',
+      widget_code: '<div>Panel</div>',
+      motion: 'reveal',
+    });
+
+    const parsed = JSON.parse(response);
+    expect(parsed.status).toBe('success');
+    expect(parsed.motion).toBe('reveal');
+
+    const widgetChunks = emitted.filter((event) => event.type === 'agent.widget.stream');
+    expect(widgetChunks.length).toBeGreaterThan(0);
+    const first = widgetChunks[0]?.payload as { channel?: string; content?: unknown };
+    expect(first.channel).toBe('motion');
+    expect(first.content).toMatchObject({ token: 'reveal' });
+  });
+
+  it('rejects an unknown motion token through schema validation', async () => {
+    const response = await tool.execute({
+      title: 'Bad Motion',
+      widget_code: '<div>x</div>',
+      motion: 'spin-cycle',
+    });
+
+    const parsed = JSON.parse(response);
+    expect(parsed.status).toBe('error');
+  });
+
+  it('renders through a template registered at runtime by a mod', async () => {
+    const dynamicTemplateId = 'mod.demo-template.status-strip';
+    PrismTemplateCatalog.getInstance().register(
+      new DeclarativePrismTemplate(
+        {
+          id: 'status-strip',
+          name: 'Status Strip',
+          description: 'Compact status pills.',
+          category: 'metric',
+          supportedChannels: ['web'],
+          fields: [{ key: 'items', label: 'Items', type: 'string', list: true }],
+          bodyHtml: '<div>{{#each items}}<span>{{items}}</span>{{/each}}</div>',
+        },
+        dynamicTemplateId,
+      ),
+    );
+
+    const dynamicTool = new ShowWidgetTool(streamingService, liveBus());
+    const response = await dynamicTool.execute({
+      title: 'Deploy Status',
+      template: dynamicTemplateId,
+      report: { items: ['build ok', 'tests ok'] },
+    });
+
+    const parsed = JSON.parse(response);
+    expect(parsed.status).toBe('success');
+    expect(parsed.template).toBe(dynamicTemplateId);
+
+    PrismTemplateCatalog.getInstance().unregister(dynamicTemplateId);
   });
 });
 

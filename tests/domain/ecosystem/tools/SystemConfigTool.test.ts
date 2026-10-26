@@ -2,14 +2,14 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { SystemConfigTool, ConfigRateLimitError } from '../../../../src/domain/ecosystem/tools/SystemConfigTool.js';
-import { SubsystemRegistry } from '../../../../src/services/selfconfig/SubsystemRegistry';
-import { TaskRouteSubsystem } from '../../../../src/services/selfconfig/TaskRouteSubsystem';
+import { SubsystemRegistry } from '../../../../src/domain/governance/infrastructure/self-modification/SubsystemRegistry';
+import { TaskRouteSubsystem } from '../../../../src/domain/governance/infrastructure/self-modification/TaskRouteSubsystem';
 import { TaskRouteService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteService';
 import { TaskRouteStoreService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteStoreService';
 import { OrderedApprovalQueueService } from '../../../../src/application/governance/OrderedApprovalQueueService';
 import { ConfigSensitivityGate } from '../../../../src/config/configSensitivity';
 import type { SelfConfigSubsystem } from '../../../../src/contracts/selfconfig/SelfConfigSubsystemContract';
-import { SystemLifecycleBus } from '../../../../src/services/lifecycle/SystemLifecycleBus';
+import { SystemLifecycleBus } from '../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus';
 import { UnifiedApprovalHarnessService } from '../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService';
 import { GrantVaultSqliteStore } from '../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore';
 

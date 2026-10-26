@@ -1,9 +1,9 @@
 import crypto from 'crypto';
-import { SandboxExecutionService } from './SandboxExecutionService.js';
-import { SidecarExecutionReceiptService } from './SidecarExecutionReceiptService.js';
-import { SandboxPolicyService } from '../domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
-import type { SandboxResult, SandboxSecurityLevel } from '../domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
-import { logger } from '../logger.js';
+import { SandboxExecutionService } from '../../execution/application/SandboxExecutionService.js';
+import { SidecarExecutionReceiptService } from '../../execution/application/SidecarExecutionReceiptService.js';
+import { SandboxPolicyService } from '../../governance/infrastructure/sandbox/SandboxPolicyService.js';
+import type { SandboxResult, SandboxSecurityLevel } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type RuntimeShellSidecarLevel = 'auto' | 'container' | 'microvm';
 

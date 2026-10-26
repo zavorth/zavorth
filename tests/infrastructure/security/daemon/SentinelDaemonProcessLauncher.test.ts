@@ -6,7 +6,7 @@ import {
 import {
   getSentinelHarness,
   resetProductionSentinelHarness,
-} from '../../../../src/security/sentinel/SentinelHarnessComposition.js';
+} from '../../../../src/domain/security/sentinel/SentinelHarnessComposition.js';
 
 jest.setTimeout(180_000);
 

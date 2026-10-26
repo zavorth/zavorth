@@ -1,10 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { LLMSelfEditContextService } from '../../../../src/services/plugins/LLMSelfEditContextService';
-import { LLMModelSwitcherService } from '../../../../src/services/plugins/LLMModelSwitcherService';
-import { LLMDriftDetectorService } from '../../../../src/services/plugins/LLMDriftDetectorService';
-import { StreamingLLMService } from '../../../../src/services/plugins/StreamingLLMService';
+import { LLMSelfEditContextService } from '../../../../src/domain/providers/infrastructure/adapters/LLMSelfEditContextService';
+import { LLMModelSwitcherService } from '../../../../src/domain/providers/infrastructure/adapters/LLMModelSwitcherService';
+import { LLMDriftDetectorService } from '../../../../src/domain/providers/infrastructure/adapters/LLMDriftDetectorService';
+import { StreamingLLMService } from '../../../../src/domain/providers/infrastructure/adapters/StreamingLLMService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'llm-advanced-'));
 

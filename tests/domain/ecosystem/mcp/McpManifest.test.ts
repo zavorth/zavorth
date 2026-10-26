@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { McpManifestLoader } from '../../../../src/mcp/McpManifest';
+import { McpManifestLoader } from '../../../../src/domain/ecosystem/mcp/McpManifest';
 
 function writeManifest(entries: unknown[]): string {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mcp-manifest-'));

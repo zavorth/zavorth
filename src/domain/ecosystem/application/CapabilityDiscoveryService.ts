@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { logger } from '../logger.js';
-import { ResidentDeploymentService } from './resident/ResidentDeploymentService.js';
-import { ZavorthTransactionConnectorRegistryService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { ResidentDeploymentService } from '../../execution/resident/ResidentDeploymentService.js';
+import { ZavorthTransactionConnectorRegistryService } from '../../governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
 
 export type CapabilityCategory =
   | 'tool'

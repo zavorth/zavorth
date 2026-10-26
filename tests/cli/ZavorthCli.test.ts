@@ -1,5 +1,5 @@
-import { ZavorthCli, parseZavorthCliFlags, runZavorthCli } from '../../src/cli/ZavorthCli';
-import { resolveZavorthSimpleCommand } from '../../src/cli/SimpleCommandRouter';
+import { ZavorthCli, parseZavorthCliFlags, runZavorthCli } from '../../src/presentation/cli/ZavorthCli';
+import { resolveZavorthSimpleCommand } from '../../src/presentation/cli/SimpleCommandRouter';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

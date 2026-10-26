@@ -9,8 +9,8 @@ import {
  resetConversationContinuumCache,
  resolveLearnedKnowledgeFlags,
  isContinuumCaptureEnabled,
-} from '../../../src/services/learned-knowledge/index.js';
-import { ConversationRecallTool } from '../../../src/tools/ConversationRecallTool.js';
+} from '../../../src/adapters/codex/index.js';
+import { ConversationRecallTool } from '../../../src/domain/ecosystem/tools/ConversationRecallTool.js';
 
 describe('Conversation continuum capture (Learned Knowledge)', () => {
  let tmp: string;

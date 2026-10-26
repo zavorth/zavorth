@@ -13,16 +13,16 @@ import {
   collectWorkspaceStats,
   collectWorkflowOverviews,
   collectWorkflowResumeStages,
-} from './product-observability/builders.js';
-import { buildInsights } from './product-observability/narrative.js';
-import { isSince, normalizeOptionalString } from './product-observability/shared.js';
+} from '../domain/ecosystem/infrastructure/integration-registry/builders.js';
+import { buildInsights } from '../domain/observability/product-observability/narrative.js';
+import { isSince, normalizeOptionalString } from '../ai-gateway/shared/components/analytics/charts/shared.js';
 
 import {
   isHighRiskTask,
   matchesPermissionScope,
   matchesTaskScope,
   matchesWorkflowScope,
-} from './product-observability/readers.js';
+} from '../domain/observability/product-observability/readers.js';
 
 import type {
   PermissionServiceLike,
@@ -31,9 +31,9 @@ import type {
   ProductObservabilityScope,
   ProductObservabilitySnapshot,
   TaskManagerLike,
-} from './product-observability/types.js';
+} from '../ai-gateway/domain/types.js';
 
-export type { ProductObservabilitySnapshot } from './product-observability/types.js';
+export type { ProductObservabilitySnapshot } from '../ai-gateway/domain/types.js';
 
 export class ProductObservabilityService {
   private readonly now: () => Date;

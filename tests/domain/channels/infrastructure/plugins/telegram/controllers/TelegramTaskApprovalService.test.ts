@@ -3,13 +3,13 @@ import { TaskApprovalService } from '../../../../../../../src/domain/governance/
 import { TaskSecurityPostureService } from '../../../../../../../src/services/TaskSecurityPostureService';
 import {
   AgentPermissionService,
-} from '../../../../../../../src/services/permission/AgentPermissionService';
+} from '../../../../../../../src/domain/governance/infrastructure/permissions/AgentPermissionService';
 import {
   ZAVORTH_AGENT_PERMISSION_CONTRACT_VERSION,
   type AgentPermissionRespondResult,
 } from '../../../../../../../src/contracts/permission/AgentPermissionContract';
-import type { Task, TaskStatus } from '../../../../../../../src/contracts/TaskContract';
-import type { TaskManager } from '../../../../../../../src/orchestrator/TaskManager';
+import type { Task, TaskStatus } from '../../../../../../../src/contracts/core/TaskContract';
+import type { TaskManager } from '../../../../../../../src/domain/execution/orchestrator/TaskManager';
 
 const USER_ID = 777;
 const CHAT_ID = 100;

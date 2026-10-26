@@ -2,9 +2,9 @@
  * Unit tests for AgentConsensusEngine + ConsensusWithFallback with mock LlmChatPort.
  */
 
-import { AgentConsensusEngine } from '../../src/agents/AgentConsensusEngine.js';
-import { ConsensusWithFallback } from '../../src/agents/ConsensusWithFallback.js';
-import type { LlmChatPort } from '../../src/agents/LlmChatPort.js';
+import { AgentConsensusEngine } from '../../src/domain/execution/agents/AgentConsensusEngine.js';
+import { ConsensusWithFallback } from '../../src/domain/execution/agents/ConsensusWithFallback.js';
+import type { LlmChatPort } from '../../src/domain/execution/agents/LlmChatPort.js';
 
 describe('AgentConsensusEngine', () => {
   it('deliberates with injected LlmChatPort and synthesizes', async () => {

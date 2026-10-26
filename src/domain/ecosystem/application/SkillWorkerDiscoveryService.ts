@@ -13,10 +13,10 @@ import { SkillLocalRegistry } from '../skills/marketplace/SkillLocalRegistry.js'
 import { searchGitHubReposBroad } from '../skills/marketplace/SkillGitHubSearch.js';
 import type { GitHubRepoInfo } from '../skills/marketplace/SkillPackageTypes.js';
 import { detectSource } from '../skills/marketplace/SkillSourceDetector.js';
-import { WorkerMeshService } from './WorkerMeshService.js';
-import { SkillTrustScoreService } from './SkillTrustScoreService.js';
+import { WorkerMeshService } from '../../../application/services/WorkerMeshService.js';
+import { SkillTrustScoreService } from '../skills/skills/SkillTrustScoreService.js';
 import { SkillSearchIndexService } from './SkillSearchIndexService.js';
-import { LlmSkillRankService, type LlmSkillRankChat } from './LlmSkillRankService.js';
+import { LlmSkillRankService, type LlmSkillRankChat } from '../../providers/application/services/LlmSkillRankService.js';
 
 export type SkillDiscoveryHit = {
   kind: 'skill';

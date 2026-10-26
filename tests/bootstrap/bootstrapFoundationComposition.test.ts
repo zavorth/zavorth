@@ -42,7 +42,7 @@ jest.mock('../../src/bootstrap/bootstrapSupervisor.js', () => ({
 jest.mock('../../src/bootstrap/operatorSurfaceComposition.js', () => ({
   composeOperatorSurface: jest.fn(),
 }));
-jest.mock('../../src/providers/plugin/ProviderPluginDiscovery.js', () => ({
+jest.mock('../../src/domain/providers/infrastructure/plugin/ProviderPluginDiscovery.js', () => ({
   ensureProviderPluginsLoaded: jest.fn().mockResolvedValue(undefined),
 }));
 

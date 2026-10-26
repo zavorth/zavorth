@@ -2,12 +2,12 @@ import {
   ZAVORTH_ZAVORTH_CONTROL_VISUAL_APPROVAL_PACK_CONTRACT_VERSION,
   type ZavorthControlVisualApprovalBlock,
   type ZavorthControlVisualApprovalPack,
-} from '../contracts/ui/ZavorthControlVisualApprovalPackContract.js';
+} from '../../../contracts/ui/ZavorthControlVisualApprovalPackContract.js';
 import type { ZavorthControlProviderCockpitProjection } from '../contracts/ui/ZavorthControlProviderCockpitContract.js';
 import {
   ZavorthControlProviderCockpitService,
   type ZavorthControlProviderCockpitInput,
-} from './ZavorthControlProviderCockpitService.js';
+} from '../../providers/application/ZavorthControlProviderCockpitService.js';
 
 export type ZavorthControlVisualApprovalPackInput = ZavorthControlProviderCockpitInput & {
   includeDetailsDrawer?: boolean;

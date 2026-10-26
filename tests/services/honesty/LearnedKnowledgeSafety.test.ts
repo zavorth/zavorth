@@ -6,7 +6,7 @@ import {
   wrapUntrustedLearnedKnowledge,
   AboutYouService,
   buildLearnedKnowledgeInject,
-} from '../../../src/services/learned-knowledge/index.js';
+} from '../../../src/adapters/codex/index.js';
 import fs from 'node:fs';
 import os from 'node:os';
 

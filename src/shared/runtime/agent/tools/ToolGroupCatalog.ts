@@ -1,5 +1,8 @@
-import type { UniversalToolRiskLevel } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import { globalCommandRegistry, initializeBuiltinCommands } from '../../../../domain/execution/infrastructure/commands/index.js';
+import type { UniversalToolRiskLevel } from '../../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import {
+  globalCommandRegistry,
+  initializeBuiltinCommands,
+} from '../../../../domain/execution/infrastructure/commands/index.js';
 import { CommandToToolAdapter } from '../../../../domain/execution/infrastructure/commands/CommandToToolAdapter.js';
 
 export type RuntimeAgentToolGroup =

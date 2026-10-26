@@ -3,7 +3,7 @@ import { SentinelHarnessComposition } from '../../../../src/domain/security/sent
 import { SentinelIpcClient } from '../../../../src/domain/security/sentinel/SentinelIpcClient.js';
 import { ZavorthSentinelDaemon } from '../../../../src/domain/security/sentinel/ZavorthSentinelDaemon.js';
 import { LocalEgressViolationError } from '../../../../src/domain/security/sentinel/LocalEgressProxy.js';
-import type { Persona } from '../../../../src/runtime/agent/roster/PersonaContract.js';
+import type { Persona } from '../../../../src/domain/execution/infrastructure/agent/roster/PersonaContract.js';
 
 const samplePersona: Persona = {
   id: 'analyst',

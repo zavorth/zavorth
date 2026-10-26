@@ -1,15 +1,15 @@
 import type { ChannelAdapterContract } from '../../../../contracts/channel/ChannelMeshContract.js';
 import type { AutomaticBrowserDoctorService } from '../../../../domain/ecosystem/mcp/AutomaticBrowserDoctorService.js';
 import type { McpRuntimeService } from '../../../../domain/ecosystem/mcp/McpRuntimeService.js';
-import type { OperatorBriefService } from '../../../../observability/OperatorBriefService.js';
-import type { OperationsHealthService } from '../../../../observability/OperationsHealthService.js';
-import type { ProductObservabilityService } from '../../../../observability/ProductObservabilityService.js';
-import type { ZavorthPackagePublisher } from '../../../../platform/publish/ZavorthPackagePublisher.js';
-import type { ZavorthSessionToolsService } from '../../../../runtime/sessions/ZavorthSessionToolsService.js';
-import type { GatewaySessionReadModelService } from '../../../../runtime/sessions/GatewaySessionReadModelService.js';
-import type { GatewaySessionService } from '../../../../runtime/sessions/GatewaySessionService.js';
-import type { GatewaySessionStoreService } from '../../../../runtime/sessions/GatewaySessionStoreService.js';
-import type { GatewaySessionToolsService } from '../../../../runtime/sessions/GatewaySessionToolsService.js';
+import type { OperatorBriefService } from '../../../../application/services/OperatorBriefService.js';
+import type { OperationsHealthService } from '../../../observability/application/OperationsHealthService.js';
+import type { ProductObservabilityService } from '../../../observability/application/ProductObservabilityService.js';
+import type { ZavorthPackagePublisher } from '../../../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
+import type { ZavorthSessionToolsService } from '../../infrastructure/session/ZavorthSessionToolsService.js';
+import type { GatewaySessionReadModelService } from '../../infrastructure/session/GatewaySessionReadModelService.js';
+import type { GatewaySessionService } from '../../infrastructure/session/GatewaySessionService.js';
+import type { GatewaySessionStoreService } from '../../infrastructure/session/GatewaySessionStoreService.js';
+import type { GatewaySessionToolsService } from '../../infrastructure/session/GatewaySessionToolsService.js';
 import type { AIGatewayProxyService } from '../../../../services/AIGatewayProxyService.js';
 import type { ZavorthBridgeMobileAccessService } from '../../../../services/ZavorthBridgeMobileAccessService.js';
 import type { ZavorthAgentOperatingSystemActionService } from '../../../../services/ZavorthAgentOperatingSystemActionService.js';
@@ -51,7 +51,7 @@ import type { NodeHeartbeatService } from '../../../../services/NodeHeartbeatSer
 import type { NodeInvokeService } from '../../../../services/NodeInvokeService.js';
 import type { NodePairingService } from '../../../../services/NodePairingService.js';
 import type { OperationsActionService } from '../../../../../src/domain/execution/infrastructure/action/OperationsActionService.js';
-import type { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
+import type { ProviderControlPlaneService } from '../../../providers/application/services/ProviderControlPlaneService.js';
 import type { RemoteTransportDoctorService } from '../../../../services/RemoteTransportDoctorService.js';
 import type { WorkspaceExtensionRegistryService } from '../../../../services/WorkspaceExtensionRegistryService.js';
 

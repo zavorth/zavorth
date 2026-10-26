@@ -3,7 +3,7 @@ import {
   buildCliModelPicker,
   resolveCliUniversalModelLabel,
   resolveCliUniversalModelProfile,
-} from '../../src/cli/ZavorthCliModelPickerHelpers.js';
+} from '../../src/presentation/cli/ZavorthCliModelPickerHelpers.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

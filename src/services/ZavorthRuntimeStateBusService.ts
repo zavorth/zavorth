@@ -24,7 +24,7 @@ import {
 } from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 
 import { logger } from '../logger.js';
-import { DEFAULT_MODEL_SPECS, type PersistedStore } from './runtime-state-bus-helpers/RuntimeStateBusDefaults.js';
+import { DEFAULT_MODEL_SPECS, type PersistedStore } from '../infrastructure/runtime-state-bus-helpers/RuntimeStateBusDefaults.js';
 import * as runtimeStateCoreHelpers from './ZavorthRuntimeStateCoreHelpers.js';
 import * as runtimeStateNormalizationHelpers from './ZavorthRuntimeStateNormalizationHelpers.js';
 import * as runtimeWorkboardHelpers from './ZavorthRuntimeWorkboardHelpers.js';

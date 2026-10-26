@@ -2,8 +2,8 @@ import type {
   CapabilityNormalizationSnapshot,
   CapabilityPrimitiveDefinition,
   CapabilitySourceMapping,
-} from '../CapabilityNormalizationContract.js';
-import type { ReleaseCertificationSnapshot } from '../ReleaseCertificationContract.js';
+} from '../capability/CapabilityNormalizationContract.js';
+import type { ReleaseCertificationSnapshot } from '../release/ReleaseCertificationContract.js';
 
 export const ZAVORTH_NATIVE_CAPABILITY_CLOSURE_CONTRACT_VERSION = '2026-05-04.gate-12';
 

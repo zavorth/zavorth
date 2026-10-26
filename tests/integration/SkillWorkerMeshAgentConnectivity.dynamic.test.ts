@@ -10,7 +10,7 @@ import {
   isProfileAlwaysExpose,
   resolveExposureProfileName,
   type ToolExposureSubject,
-} from '../../src/runtime/agent/tools/ToolExposureProfile.js';
+} from '../../src/shared/runtime/agent/tools/ToolExposureProfile.js';
 import { formatAgentToolModelGuidance } from '../../src/services/AgentToolModelGuidance.js';
 import { preDispatchSharedSurfaceCommand } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceCommandDispatch.js';
 import {
@@ -18,9 +18,9 @@ import {
   getSurfaceAgentFirstMetrics,
 } from '../../src/domain/surface/presentation/shared-surface/SurfaceAgentFirstMode.js';
 import { SkillInstallPipelineService } from '../../src/services/SkillInstallPipelineService.js';
-import { AgentManagerTool } from '../../src/tools/AgentManagerTool.js';
-import { ZavorthSkillMarketplaceTool } from '../../src/tools/ZavorthSkillMarketplaceTool.js';
-import { assertTrustedGitSource } from '../../src/skills/marketplace/SkillGitRegistry.js';
+import { AgentManagerTool } from '../../src/domain/ecosystem/tools/AgentManagerTool.js';
+import { ZavorthSkillMarketplaceTool } from '../../src/domain/ecosystem/tools/ZavorthSkillMarketplaceTool.js';
+import { assertTrustedGitSource } from '../../src/domain/ecosystem/skills/marketplace/SkillGitRegistry.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

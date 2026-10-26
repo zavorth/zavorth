@@ -309,7 +309,7 @@ export class ZavorthControlOperationsNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/operations/nodes/pairing/approve' && req.method === 'POST') {
+    if (pathname === '/api/operations/domain/nodes/pairing/approve' && req.method === 'POST') {
       if (!deps.ensureAuthorized(req, res, 'Unauthorized', 401)) {
         return true;
       }
@@ -339,7 +339,7 @@ export class ZavorthControlOperationsNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/operations/nodes/pairing/revoke' && req.method === 'POST') {
+    if (pathname === '/api/operations/domain/nodes/pairing/revoke' && req.method === 'POST') {
       if (!deps.ensureAuthorized(req, res, 'Unauthorized', 401)) {
         return true;
       }
@@ -366,7 +366,7 @@ export class ZavorthControlOperationsNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/operations/nodes/pairing/claim' && req.method === 'POST') {
+    if (pathname === '/api/operations/domain/nodes/pairing/claim' && req.method === 'POST') {
       if (!deps.ensureAuthorized(req, res, 'Unauthorized', 401)) {
         return true;
       }

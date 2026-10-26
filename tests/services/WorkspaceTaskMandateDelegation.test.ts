@@ -8,7 +8,7 @@ import {
   ReversibilityProviderRegistry,
   ShadowStashReversibilityProvider,
 } from '../../src/domain/governance/infrastructure/reversibility/ReversibilityProvider';
-import { WorkspaceResolver } from '../../src/security/WorkspaceResolver';
+import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';
 import type { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger';
 
 type AnyAsPartial = {

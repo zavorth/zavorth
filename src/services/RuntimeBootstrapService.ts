@@ -4,7 +4,7 @@ import { config } from '../config/index.js';
 import type { ModelPickerContract, SelectedModelProfile } from '../contracts/provider/ModelPickerContract.js';
 import type { PlatformCapability } from '../contracts/core/PlatformContract.js';
 import { PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
-import { ModelPickerContractService } from '.././ProvidersFacade.js';
+import { ModelPickerContractService } from '../domain/providers/ProvidersFacade.js';
 import { PlatformCapabilityService } from './PlatformCapabilityService.js';
 import { logger } from '../logger.js';
 import { asRecordLike } from '../utils/metadataAccess.js';

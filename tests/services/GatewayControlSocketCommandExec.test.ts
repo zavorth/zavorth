@@ -1,8 +1,8 @@
-import { handleGatewayControlSocketMessage } from '../../src/services/zavorth-gateway-control-socket/controlSocketDispatch';
+import { handleGatewayControlSocketMessage } from '../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketDispatch';
 import {
   GATEWAY_CONTROL_SOCKET_METHODS,
   buildGatewayControlReadyEvent,
-} from '../../src/services/zavorth-gateway-control-socket/controlSocketProtocol';
+} from '../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketProtocol';
 
 type DispatchHarness = {
   responses: Array<{ id: string | null; result: unknown }>;

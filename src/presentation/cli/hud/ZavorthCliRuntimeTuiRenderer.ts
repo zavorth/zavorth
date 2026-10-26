@@ -12,7 +12,7 @@ import {
   type ZavorthPremiumCliAction,
   type ZavorthPremiumCliPanel,
   type ZavorthPremiumCliStatusRow,
-} from '../premium/index.js';
+} from '../../../adapters/codex/index.js';
 
 import type { ZavorthCliRuntimeTuiItem, ZavorthCliRuntimeTuiSnapshot, ZavorthCliRuntimeTuiStatus } from './ZavorthCliRuntimeTuiTypes.js';
 

@@ -1,4 +1,4 @@
-import { AgentSwarmMeshService } from '../../../src/runtime/external-agents/AgentSwarmMeshService.js';
+import { AgentSwarmMeshService } from '../../../src/domain/ecosystem/infrastructure/external-agents/AgentSwarmMeshService.js';
 import type {
   AgentPeerDescriptor,
   TaskAuctionRequest,

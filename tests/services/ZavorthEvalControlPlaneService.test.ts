@@ -1,5 +1,5 @@
 import { ZavorthEvalControlPlaneService } from '../../src/services/ZavorthEvalControlPlaneService.js';
-import { buildEvalScorecards } from '../../src/services/eval-control-plane/ZavorthEvalControlPlaneKit.js';
+import { buildEvalScorecards } from '../../src/domain/governance/eval-control-plane/ZavorthEvalControlPlaneKit.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

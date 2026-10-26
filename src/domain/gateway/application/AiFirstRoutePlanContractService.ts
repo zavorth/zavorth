@@ -20,8 +20,8 @@ import {
   type AiFirstRouteQuestion,
   type AiFirstRouteRiskNote,
   type AiFirstRouteTarget,
-} from '../contracts/core/AiFirstRoutePlanContract.js';
-import { redactSecretText } from '../domain/security/SecretRedactionService.js';
+} from '../../../contracts/core/AiFirstRoutePlanContract.js';
+import { redactSecretText } from '../../security/SecretRedactionService.js';
 
 type AiFirstRoutePlanContractRuntime = {
   now?: () => Date;

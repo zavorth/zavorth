@@ -17,7 +17,7 @@ import {
   CouponService,
   ActorAuditService,
   ActorCommandDispatcher,
-} from '../application/actors/index.js';
+} from '../adapters/codex/index.js';
 import { GoalLoopStatusProjectionService } from '../services/GoalLoopStatusProjectionService.js';
 import { ZavorthMemoryPlaneService } from '../services/ZavorthMemoryPlaneService.js';
 import { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneService.js';
@@ -43,6 +43,10 @@ import {
   type PrismRuntimeStateBusDispatcher,
 } from '../domain/surface/application/services/PrismStateService.js';
 import { GenerativeUIReliabilityService } from '../domain/surface/application/services/GenerativeUIReliabilityService.js';
+import {
+  WidgetStreamRenderService,
+  type WidgetStreamChunk,
+} from '../domain/surface/application/services/WidgetStreamRenderService.js';
 import { ZavorthRuntimeStateBusService } from '../services/ZavorthRuntimeStateBusService.js';
 import type {
   AgentRunRuntimeEventBus,
@@ -189,6 +193,35 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   });
   ServiceRegistry.registerOnce(ServiceTokens.WidgetStateBridgeService, (resolver) => {
     return resolver.get(ServiceTokens.PrismStateService);
+  });
+  // The render mile: streamed widget chunks are assembled into renderable
+  // payloads and announced as `agent.widget.render`, where a surface paints
+  // them (or degrades them to text through the channel engine).
+  ServiceRegistry.registerOnce(ServiceTokens.WidgetRenderService, (resolver) => {
+    const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)
+      ? resolver.get(ServiceTokens.AgentRunRuntimeEventBus)
+      : null;
+    const renderBus = eventBus
+      ? {
+          emit: (type: string, payload?: Record<string, unknown>) => eventBus.emit(type as never, payload),
+        }
+      : null;
+    const renderService = new WidgetStreamRenderService(renderBus);
+    if (eventBus) {
+      eventBus.subscribe((type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => {
+        if (type !== 'agent.widget.stream' || !payload) return;
+        const chunk = payload as unknown as WidgetStreamChunk;
+        if (!renderService.observe(chunk)) return;
+        const channel = typeof payload.channel === 'string' ? payload.channel : null;
+        void renderService.render(chunk.widgetId, channel).catch((error: unknown) => {
+          logger.warn('[WidgetStreamRenderService] Render failed', {
+            widgetId: chunk.widgetId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      });
+    }
+    return renderService;
   });
   registerOnce(ServiceTokens.CoreOrchestrator, (resolver) =>
     new CoreOrchestrator(

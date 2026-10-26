@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { CAPABILITY_HUB_COMPLETION_CONTRACT_VERSION } from '../../src/contracts/CapabilityHubCompletionContract';
+import { CAPABILITY_HUB_COMPLETION_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityHubCompletionContract';
 import { ZavorthCapabilityHubCompletionApiService } from '../../src/services/ZavorthCapabilityHubCompletionApiService';
 import { ZavorthCapabilityHubCompletionService } from '../../src/services/ZavorthCapabilityHubCompletionService';
 

@@ -1,5 +1,5 @@
 import { ActionCardService } from './ActionCardService.js';
-import { readExplicitProviderSelection } from '../../config/sections/providerConfig.js';
+import { readExplicitProviderSelection } from '../../../config/sections/providerConfig.js';
 
 /**
  * Explicit operator env (LLM_PROVIDER / ZAVORTH_MODEL_ID and aliases) outranks
@@ -21,20 +21,20 @@ export function applyExplicitProviderProfile(
     ...(explicit.model ? { modelLabel: explicit.model } : {}),
   };
 }
-import { ZavorthRuntimeStateBusService } from '../ZavorthRuntimeStateBusService.js';
+import { ZavorthRuntimeStateBusService } from '../../infrastructure/application/ZavorthRuntimeStateBusService.js';
 import {
   ZavorthRuntimeCapabilitiesService,
   type ZavorthRuntimeCapabilitiesSnapshot,
-} from '../ZavorthRuntimeCapabilitiesService.js';
+} from '../../infrastructure/application/ZavorthRuntimeCapabilitiesService.js';
 import {
   ZavorthRuntimeOperationalSpineService,
   type ZavorthRuntimeOperationalSpineSyncInput,
   type ZavorthRuntimeOperationalSpineSyncResult,
-} from '../ZavorthRuntimeOperationalSpineService.js';
-import { ZavorthRuntimeSecureIntegrationService } from '../ZavorthRuntimeSecureIntegrationService.js';
+} from '../../infrastructure/application/ZavorthRuntimeOperationalSpineService.js';
+import { ZavorthRuntimeSecureIntegrationService } from '../../ecosystem/application/ZavorthRuntimeSecureIntegrationService.js';
 
-import { logger } from '../../logger.js';
-import { tService } from '../../i18n/services.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { tService } from '../../../i18n/services.js';
 import {
   EXPERIENCE_COMMAND_CONTRACT_VERSION,
   EXPERIENCE_SNAPSHOT_CONTRACT_VERSION,
@@ -70,36 +70,36 @@ import type {
   UniversalAgentRun,
   UniversalAgentRunResult,
   UniversalApprovalRequest,
-} from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ZavorthAgentGateway,
   ZavorthAgentGatewaySnapshot,
   ZavorthAgentGatewaySnapshotOptions,
-} from '../../runtime/agent/ZavorthAgentGateway.js';
+} from '../../execution/infrastructure/agent/ZavorthAgentGateway.js';
 
-import { ZavorthProviderReadinessMatrixService } from '../ZavorthProviderReadinessMatrixService.js';
-import { ZavorthSelfHealingUxService } from '../ZavorthSelfHealingUxService.js';
+import { ZavorthProviderReadinessMatrixService } from '../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
+import { ZavorthSelfHealingUxService } from '../../../application/services/ZavorthSelfHealingUxService.js';
 import {
   ZavorthSelfHealingReceiptService,
   type ZavorthSelfHealingReceipt,
-} from '../ZavorthSelfHealingReceiptService.js';
-import type { ZavorthMemoryPlaneService } from '../ZavorthMemoryPlaneService.js';
-import type { ZavorthLearningPlaneService } from '../ZavorthLearningPlaneService.js';
-import type { RuntimeAccessReadinessService } from '../../runtime/access/RuntimeAccessReadinessService.js';
+} from '../../../application/services/ZavorthSelfHealingReceiptService.js';
+import type { ZavorthMemoryPlaneService } from '../../memory/application/ZavorthMemoryPlaneService.js';
+import type { ZavorthLearningPlaneService } from '../../../application/services/ZavorthLearningPlaneService.js';
+import type { RuntimeAccessReadinessService } from '../../channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import type {
   ZavorthSelfHealingAction,
   ZavorthSelfHealingProjection,
-} from '../../contracts/ui/ZavorthSelfHealingUxContract.js';
-import type { ZavorthLlmBrainSnapshot } from '../../contracts/runtime/ZavorthLlmBrainContract.js';
-import type { UniversalAgentRequest } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import { ZavorthAgentMaturityService, type ZavorthAgentMaturitySnapshot } from '../ZavorthAgentMaturityService.js';
+} from '../../../contracts/ui/ZavorthSelfHealingUxContract.js';
+import type { ZavorthLlmBrainSnapshot } from '../../../contracts/runtime/ZavorthLlmBrainContract.js';
+import type { UniversalAgentRequest } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import { ZavorthAgentMaturityService, type ZavorthAgentMaturitySnapshot } from '../../execution/application/ZavorthAgentMaturityService.js';
 
 import type {
   ZavorthRuntimeStateBusActionInput,
   ZavorthRuntimeStateBusDispatchResult,
   ZavorthRuntimeStateBusSnapshot,
-} from '../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
-import { errorMessage } from '../../utils/errorLike.js';
+} from '../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 import { ExperienceProjectionSupport } from './ExperienceProjectionSupport.js';
 import { ExperienceContinuitySupport } from './ExperienceContinuitySupport.js';
 import { ExperienceActionDecisionSupport } from './ExperienceActionDecisionSupport.js';

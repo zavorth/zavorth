@@ -1,12 +1,12 @@
-import { config } from '../config/index.js';
-import { CodexRemoteProfileRegistryService } from './CodexRemoteProfileRegistryService.js';
+import { config } from '../../../config/index.js';
+import { CodexRemoteProfileRegistryService } from '../../workspace/application/CodexRemoteProfileRegistryService.js';
 import { PermissionService } from '../../security/application/services/PermissionService.js';
 import {
   CodexRemoteSessionBrokerService,
   type CodexRemoteBrokerSessionDetail,
-} from './CodexRemoteSessionBrokerService.js';
-import type { CodexRemoteSessionRecord } from './CodexRemoteSessionStoreService.js';
-import type { PermissionRequest } from '../contracts/core/PermissionRequest.js';
+} from '../../sessions/application/CodexRemoteSessionBrokerService.js';
+import type { CodexRemoteSessionRecord } from '../../sessions/application/CodexRemoteSessionStoreService.js';
+import type { PermissionRequest } from '../../../contracts/core/PermissionRequest.js';
 
 type CodexRemoteReadModelRuntime = {
   now?: () => Date;

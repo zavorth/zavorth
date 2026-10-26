@@ -6,8 +6,8 @@ import {
   LimitOverflowError,
   DomainEgressViolationError,
 } from '../../../../../src/domain/governance/infrastructure/transaction/DisposableVirtualCardService';
-import { AgentContextTaintTracker, TaintViolationError } from '../../../../../src/security/sentinel/AgentContextTaintTracker.js';
-import { LocalEgressProxy } from '../../../../../src/security/sentinel/LocalEgressProxy.js';
+import { AgentContextTaintTracker, TaintViolationError } from '../../../../../src/domain/security/sentinel/AgentContextTaintTracker.js';
+import { LocalEgressProxy } from '../../../../../src/domain/security/sentinel/LocalEgressProxy.js';
 import { ZavorthTransactionApprovalLedgerService } from '../../../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService';
 
 describe('Phase 14 F14.4: Disposable Single-Use Virtual Card under Sentinel', () => {

@@ -11,8 +11,8 @@ import { IntegrationActionService } from './IntegrationActionService.js';
 
 import { IntegrationHealthService } from './IntegrationHealthService.js';
 import { IntegrationInstallerService } from './IntegrationInstallerService.js';
-import { ProviderControlPlaneService } from './ProviderControlPlaneService.js';
-import { ProviderDoctorService } from './ProviderDoctorService.js';
+import { ProviderControlPlaneService } from '../domain/providers/application/services/ProviderControlPlaneService.js';
+import { ProviderDoctorService } from '../domain/providers/application/services/ProviderDoctorService.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import { IntegrationRouterService } from './IntegrationRouterService.js';
 import { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';

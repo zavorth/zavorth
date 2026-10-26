@@ -1,8 +1,8 @@
-import { buildRuntimeShellHtml } from '../domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml.js';
-import { logger } from '../logger.js';
+import { buildRuntimeShellHtml } from '../../surface/presentation/web-console/WebConsoleRuntimeShellHtml.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ARTIFACT_REPLAY_WORKBENCH_CONTRACTS,
   ARTIFACT_REPLAY_WORKBENCH_PACKAGE_SCRIPTS,
@@ -16,7 +16,7 @@ import {
   type ArtifactReplayWorkbenchLearningMark,
   type ArtifactReplayWorkbenchSnapshot,
   type ArtifactReplayWorkbenchSource,
-} from '../contracts/core/ArtifactReplayWorkbenchContract.js';
+} from '../../../contracts/core/ArtifactReplayWorkbenchContract.js';
 
 import {
   ZavorthReplayLearningControlPlaneService,

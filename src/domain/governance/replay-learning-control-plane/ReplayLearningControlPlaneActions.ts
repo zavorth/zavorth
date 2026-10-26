@@ -1,8 +1,8 @@
 import type {
   ZavorthReplayLearningArtifactEntry,
   ZavorthReplayLearningControlPlaneSnapshot,
-} from '../ZavorthReplayLearningControlPlaneService.js';
-import type { WorkflowRunSnapshot } from '../WorkflowRunService.js';
+} from '../../workspace/application/ZavorthReplayLearningControlPlaneService.js';
+import type { WorkflowRunSnapshot } from '../../execution/application/WorkflowRunService.js';
 
 export function buildReplayLearningActions(input: {
   summary: ZavorthReplayLearningControlPlaneSnapshot['summary'];

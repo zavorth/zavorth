@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import type { ZavorthConversationalSetupInput } from '../ZavorthConversationalSetupService.js';
+import type { ZavorthConversationalSetupInput } from '../../infrastructure/application/ZavorthConversationalSetupService.js';
 
 export type ConversationalSetupDraft = {
   schemaVersion: 1;

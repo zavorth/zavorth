@@ -1,6 +1,6 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
-import { BackgroundSwarmManager } from '../../../src/agents/swarm/BackgroundSwarmManager.js';
-import { GitWorktreeManager } from '../../../src/agents/worktree/GitWorktreeManager.js';
+import { BackgroundSwarmManager } from '../../../src/domain/execution/agents/swarm/BackgroundSwarmManager.js';
+import { GitWorktreeManager } from '../../../src/domain/execution/agents/worktree/GitWorktreeManager.js';
 import type { SwarmExecutionReport } from '../../../src/agents/DynamicSwarmCoordinator.js';
 
 describe('BackgroundSwarmWorktreeIntegration', () => {

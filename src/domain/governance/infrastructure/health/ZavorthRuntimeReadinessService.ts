@@ -7,13 +7,13 @@ import type { ZavorthControlExperienceHomeSnapshot } from '../../../../contracts
 import type { ZavorthApprovalActionCardsUxSnapshot } from '../../../../contracts/ui/ZavorthApprovalActionCardsUxContract.js';
 import type { ZavorthTransactionJustInTimeContractSnapshot } from '../../../../contracts/transaction/ZavorthTransactionJustInTimeContract.js';
 import type { ZavorthMemoryPlaneSnapshot } from '../../../../services/ZavorthMemoryPlaneService.js';
-import { NaturalFirstRunClassifier } from '../../../../runtime/agent/NaturalFirstRunClassifier.js';
+import { NaturalFirstRunClassifier } from '../../../execution/infrastructure/agent/NaturalFirstRunClassifier.js';
 import { ZavorthProviderReadinessMatrixService } from '../../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import { ZavorthControlExperienceHomeService } from '../../../../services/ZavorthControlExperienceHomeService.js';
 import { ZavorthApprovalActionCardsUxService } from '../../../../services/ZavorthApprovalActionCardsUxService.js';
 import { ZavorthTransactionJustInTimeExecutionService } from '../transaction/ZavorthTransactionJustInTimeExecutionService.js';
 import { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
-import { SkillSourceRegistryService, type SkillSourceRegistryDocument } from '../../../../services/SkillSourceRegistryService.js';
+import { SkillSourceRegistryService, type SkillSourceRegistryDocument } from '../../../ecosystem/infrastructure/skills/SkillSourceRegistryService.js';
 import { logger } from '../../../../logger.js';
 
 export const ZAVORTH_RUNTIME_READINESS_CONTRACT_VERSION = 'zavorth-runtime-readiness/1' as const;

@@ -1,4 +1,4 @@
-import { formatKnowledgeHomeReport } from '../../../src/services/learned-knowledge/index.js';
+import { formatKnowledgeHomeReport } from '../../../src/adapters/codex/index.js';
 
 
 describe('formatKnowledgeHomeReport', () => {

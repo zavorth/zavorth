@@ -2,7 +2,7 @@ import type { LlmRuntimeRouteReceipt } from '../../../../../../src/domain/provid
 import type {
   UniversalAgentModelProfile,
   UniversalAgentRun,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 
 function normalizeText(value: unknown, fallback = ''): string {
   const text = String(value ?? '').trim();

@@ -15,7 +15,7 @@
  *  - no P0/P1 allows feedback cycle to advance
  */
 
-import { ApprovalLeaseFeedbackSanitizer, BetaTesterFeedback } from '../../src/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
+import { ApprovalLeaseFeedbackSanitizer, BetaTesterFeedback } from '../../src/domain/governance/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
 
 class FeedbackTriageManager {
   private feedbackRecords: BetaTesterFeedback[] = [];

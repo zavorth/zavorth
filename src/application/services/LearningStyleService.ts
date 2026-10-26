@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import type {
 ZavorthLearningStyle,
   ZavorthLearningPreferences,
-} from '../contracts/core/LearningStyleContract.js';
+} from '../../contracts/core/LearningStyleContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

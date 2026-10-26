@@ -1,7 +1,7 @@
-import { buildRuntimeShellHtml } from '../domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml.js';
+import { buildRuntimeShellHtml } from '../../domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import {
   TENANT_TEAM_OPS_CONTRACTS,
   TENANT_TEAM_OPS_PACKAGE_SCRIPTS,
@@ -16,13 +16,13 @@ import {
   type TenantTeamOpsProjectReport,
   type TenantTeamOpsSnapshot,
   type TenantTeamOpsSource,
-} from '../contracts/core/TenantTeamOpsContract.js';
+} from '../../contracts/core/TenantTeamOpsContract.js';
 
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 ZavorthGovernanceControlPlaneService,
   type ZavorthGovernanceControlPlaneSnapshot,
-} from './ZavorthGovernanceControlPlaneService.js';
+} from '../../domain/governance/application/ZavorthGovernanceControlPlaneService.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

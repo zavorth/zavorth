@@ -1,7 +1,7 @@
 import { SessionPresenceService } from '../../../src/application/actors/SessionPresenceService.js';
-import { AgentContextTaintTracker } from '../../../src/security/sentinel/AgentContextTaintTracker.js';
+import { AgentContextTaintTracker } from '../../../src/domain/security/sentinel/AgentContextTaintTracker.js';
 import { ActorRegistryService } from '../../../src/application/actors/ActorRegistryService.js';
-import { ScopedCapabilityGrantService } from '../../../src/security/ScopedCapabilityGrantService.js';
+import { ScopedCapabilityGrantService } from '../../../src/domain/security/ScopedCapabilityGrantService.js';
 import type { ActorSqliteStore } from '../../../src/infrastructure/actors/ActorSqliteStore.js';
 
 describe('SessionPresenceService & Session Invite Sharing', () => {

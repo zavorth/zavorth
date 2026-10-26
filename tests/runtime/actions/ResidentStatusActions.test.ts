@@ -10,7 +10,7 @@ import {
   type ZavorthResidentSentinelStatus,
   type ZavorthResidentStatusSource,
 } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersResident.js';
-import type { ResidentStatusSnapshot } from '../../../src/services/resident/ResidentDeploymentService.js';
+import type { ResidentStatusSnapshot } from '../../../src/domain/execution/resident/ResidentDeploymentService.js';
 
 const FIXED_NOW = new Date('2026-10-18T12:00:00.000Z');
 const STARTED_AT = new Date('2026-10-18T11:58:30.000Z').toISOString();

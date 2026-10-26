@@ -1,6 +1,6 @@
 
 import * as http from 'http';
-import { asErrorLike, errorMessage } from '../utils/errorLike.js';
+import { asErrorLike, errorMessage } from '../../../utils/errorLike.js';
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, any>>; // eslint-disable-line @typescript-eslint/no-explicit-any
 type EnsureAuthorized = (

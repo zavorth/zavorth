@@ -14,15 +14,15 @@ import {
   type ExternalAgentCapabilityImportReceipt,
   type ExternalAgentCapabilityImportResult,
   type ExternalAgentListCapabilitiesResult,
-} from '../contracts/external/ZavorthExternalAgentCapabilityImportContract.js';
-import { FORMAT_VERSIONS } from '../shared/runtime/core/formatVersions.js';
+} from '../../../contracts/external/ZavorthExternalAgentCapabilityImportContract.js';
+import { FORMAT_VERSIONS } from '../../../shared/runtime/core/formatVersions.js';
 import type {
   ZavorthExternalAgentAdapterKind,
   ZavorthExternalAgentProfile,
-} from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
+} from '../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { ZavorthExternalAgentGatewayService } from './ZavorthExternalAgentGatewayService.js';
-import { SkillIrNormalizerService } from '../skills/SkillIrNormalizerService.js';
-import { SkillSearchIndexService } from './SkillSearchIndexService.js';
+import { SkillIrNormalizerService } from '../../ecosystem/skills/SkillIrNormalizerService.js';
+import { SkillSearchIndexService } from '../../ecosystem/application/SkillSearchIndexService.js';
 
 export type ExternalAgentCapabilityImportRuntime = {
   projectRoot?: string;

@@ -1,5 +1,5 @@
 import { SessionGarbageCollector } from '../../../../src/domain/execution/infrastructure/sessions/v2/SessionGarbageCollector';;
-import { SessionRegistryService } from '../../../../src/runtime/sessions/v2/SessionRegistryService.js';
+import { SessionRegistryService } from '../../../../src/domain/execution/infrastructure/sessions/v2/SessionRegistryService.js';
 
 function createIdFactory() {
   let index = 0;

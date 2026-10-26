@@ -1,13 +1,13 @@
-import { config } from '../config/index.js';
-import type { ToolExecutor } from '../domain/execution/infrastructure/executors/ToolExecutor.js';
-import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
-import { GraphRuntimeService } from './graph/GraphRuntimeService.js';
-import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
-import { MemoryRuntimeService } from '../domain/memory/infrastructure/persistence/MemoryRuntimeService.js';
-import { SandboxExecutionService } from './SandboxExecutionService.js';
-import { TelemetryRuntimeService } from '../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
-import { ToolRuntimeService } from './tools/ToolRuntimeService.js';
+import { config } from '../../../config/index.js';
+import type { ToolExecutor } from '../../execution/infrastructure/executors/ToolExecutor.js';
+import type { ToolRegistry } from '../../ecosystem/tools/ToolRegistry.js';
+import { GraphRuntimeService } from '../../memory/graph/GraphRuntimeService.js';
+import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
+import { MemoryRuntimeService } from '../../memory/infrastructure/persistence/MemoryRuntimeService.js';
+import { SandboxExecutionService } from '../../execution/application/SandboxExecutionService.js';
+import { TelemetryRuntimeService } from '../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
+import { ToolRuntimeService } from '../../ecosystem/tools/tools/ToolRuntimeService.js';
 
 type RuntimeCompositionOptions = {
   toolRegistry?: ToolRegistry;

@@ -11,17 +11,17 @@
  *  - riskClassResolved/toolFingerprintVerified cross-checks enforced
  */
 
-import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter';
+import { ApprovalLeaseDecisionAdapter } from '../../src/domain/governance/approval-leases/ApprovalLeaseDecisionAdapter';
 import { GrantVaultSqliteStore } from '../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService';
+import { ApprovalLeaseService } from '../../src/domain/governance/approval-leases/ApprovalLeaseService';
 import {
   validateGateReceipt,
   APPROVAL_LEASE_INTEGRATION_INVARIANTS,
   APPROVAL_LEASE_INTEGRATION_ORDER,
-} from '../../src/approval-leases/ApprovalLeaseIntegrationPolicy';
-import type { ApprovalLeaseDecisionContext } from '../../src/approval-leases/ApprovalLeaseDecisionResult';
-import type { ApprovalLeaseIntegrationAuditEvent } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter';
-import type { ApprovalLeaseGateReceipt } from '../../src/approval-leases/ApprovalLeaseIntegrationPolicy';
+} from '../../src/domain/governance/approval-leases/ApprovalLeaseIntegrationPolicy';
+import type { ApprovalLeaseDecisionContext } from '../../src/domain/governance/approval-leases/ApprovalLeaseDecisionResult';
+import type { ApprovalLeaseIntegrationAuditEvent } from '../../src/domain/governance/approval-leases/ApprovalLeaseDecisionAdapter';
+import type { ApprovalLeaseGateReceipt } from '../../src/domain/governance/approval-leases/ApprovalLeaseIntegrationPolicy';
 import fs from 'node:fs';
 import path from 'node:path';
 

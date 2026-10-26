@@ -12,7 +12,7 @@ import type {
 import { MQTTPublisher } from '../domain/ecosystem/tool-runtime/tools/iot/MQTTPublisher.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { TrustDecisionService } from '../../src/domain/security/application/services/TrustDecisionService.js';
-import { TrustPlanePolicyLedgerService } from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustPlanePolicyLedgerService.js';
+import { TrustPlanePolicyLedgerService } from '../domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
 import { logger } from '../logger.js';
 import {
   PROVIDERS,
@@ -37,7 +37,7 @@ import {
   type HardwareProviderId,
   type HardwareProviderStatus,
   type HardwareProviderView,
-} from './hardware-action-plane-helpers/HardwareActionPlaneTypes.js';
+} from '../domain/channels/hardware-action-plane-helpers/HardwareActionPlaneTypes.js';
 
 export type {
   HardwareActionPlaneSnapshot,

@@ -5,7 +5,7 @@ import {
 } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/collab/CanvasCollabClient.js';
 import {
   DesignSelectionBridge,
-} from '../../../src/services/design/DesignSelectionBridge.js';
+} from '../../../src/domain/surface/design/DesignSelectionBridge.js';
 import {
   deriveOperatorColor,
   DEFAULT_OPERATOR_COLORS,

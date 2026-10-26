@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import {
   ZavorthMediaUnfurlPipeline,
   SsrfSecurityValidator,
-} from '../../../src/services/media/ZavorthMediaUnfurlPipeline.js';
+} from '../../../src/domain/channels/media/infrastructure/ZavorthMediaUnfurlPipeline.js';
 
 describe('ZavorthMediaUnfurlPipeline (R7)', () => {
   let server: http.Server;

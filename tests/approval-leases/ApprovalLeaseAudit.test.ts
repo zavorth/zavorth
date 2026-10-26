@@ -1,4 +1,4 @@
-import { validateNoSecrets, type SafeApprovalLeaseAuditEvent } from '../../src/approval-leases/ApprovalLeaseAudit.js';
+import { validateNoSecrets, type SafeApprovalLeaseAuditEvent } from '../../src/domain/governance/approval-leases/ApprovalLeaseAudit.js';
 
 describe('ApprovalLeaseAudit Tests', () => {
   const safeEvent: SafeApprovalLeaseAuditEvent = {

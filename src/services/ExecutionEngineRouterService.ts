@@ -2,7 +2,7 @@ import type {
   ExecutionEngineDecision,
   ExecutionEngineId,
   TrustedWorkspaceState,
-} from '../contracts/ExecutionEngineContract';
+} from '../contracts/runtime/ExecutionEngineContract.js';
 import { ExecutionEngineRegistryService } from './ExecutionEngineRegistryService';
 
 import { GlassBoxTraceService } from './GlassBoxTraceService';

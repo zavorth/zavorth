@@ -4,11 +4,11 @@
  * Verifies stability RC verdicts and output safety.
  */
 
-import { ApprovalLeaseFeedbackSanitizer } from '../../src/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
-import { ApprovalLeaseFeedbackTriage } from '../../src/approval-leases/ApprovalLeaseFeedbackTriage.js';
-import { ApprovalLeaseFeedbackFixSelection } from '../../src/approval-leases/ApprovalLeaseFeedbackFixSelection.js';
-import { ApprovalLeaseBetaContinuation } from '../../src/approval-leases/ApprovalLeaseBetaContinuation.js';
-import { ApprovalLeaseBetaStabilityRc } from '../../src/approval-leases/ApprovalLeaseBetaStabilityRc.js';
+import { ApprovalLeaseFeedbackSanitizer } from '../../src/domain/governance/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
+import { ApprovalLeaseFeedbackTriage } from '../../src/domain/governance/approval-leases/ApprovalLeaseFeedbackTriage.js';
+import { ApprovalLeaseFeedbackFixSelection } from '../../src/domain/governance/approval-leases/ApprovalLeaseFeedbackFixSelection.js';
+import { ApprovalLeaseBetaContinuation } from '../../src/domain/governance/approval-leases/ApprovalLeaseBetaContinuation.js';
+import { ApprovalLeaseBetaStabilityRc } from '../../src/domain/governance/approval-leases/ApprovalLeaseBetaStabilityRc.js';
 
 describe('ExtensionLeaseBetaStabilityRc', () => {
   test('no P0/P1 pending allows READY_FOR_EXTENSION_LEASE_BETA_CLOSEOUT_GO_NO_GO, P2/P3/info remain non-blocking', () => {

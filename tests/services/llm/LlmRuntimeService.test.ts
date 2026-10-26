@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ProviderFactory } from '../../../src/providers/ProviderFactory.js';
+import { ProviderFactory } from '../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import type { ChatMessage, LlmResponse } from '../../../src/providers/ILlmProvider.js';
 import { config } from '../../../src/config/index.js';
 import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';

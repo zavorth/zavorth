@@ -1,4 +1,4 @@
-import type { SecureStorageService } from '../services/SecureStorageService.js';
+import type { SecureStorageService } from '../../../application/services/SecureStorageService.js';
 
 /**
  * Conversation-driven capability connection configuration governed by the

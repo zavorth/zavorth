@@ -8,30 +8,30 @@ import {
   type ZavorthComputerPlanStep,
   type ZavorthComputerPlanStepKind,
   type ZavorthComputerRiskKind,
-} from '../contracts/external/ZavorthComputerControlPlaneContract.js';
+} from '../../contracts/external/ZavorthComputerControlPlaneContract.js';
 
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import crypto from 'node:crypto';
 import {
   createSurfaceResponse,
   type SurfaceReceiptStatus,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../domain/surface/application/surface-response/index.js';
+} from '../../domain/surface/application/approval-card/index.js';
 
-import type { ZavorthVisionPolicyDecision } from '../contracts/external/ZavorthVisionControlPlaneContract.js';
+import type { ZavorthVisionPolicyDecision } from '../../contracts/external/ZavorthVisionControlPlaneContract.js';
 import type { ComputerUseWatchModeService } from './ComputerUseWatchModeService.js';
-import type { WatchModeSnapshot } from './computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
+import type { WatchModeSnapshot } from '../../domain/execution/computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
 import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';
 import {
   decideDesktopRiskPolicy,
   matchDesktopRisks,
   type RiskPolicyDecision,
   type RiskPolicyPostureSource,
-} from '../domain/security/RiskPolicyEngine.js';
-import { DEFAULT_POSTURE_SOURCE } from '../domain/security/RiskPolicyEngine.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+} from '../../domain/security/RiskPolicyEngine.js';
+import { DEFAULT_POSTURE_SOURCE } from '../../domain/security/RiskPolicyEngine.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 type WatchModeLike = Pick<
   ComputerUseWatchModeService,

@@ -4,7 +4,7 @@ import * as path from 'path';
 import { ZavorthHomePathService } from '../../../services/ZavorthHomePathService.js';
 import { ZavorthOperationalStateDbService } from '../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 import { ZavorthXaiRuntimeService } from '../../../services/ZavorthXaiRuntimeService.js';
-import { ZavorthActionGateway } from '../../../domain/execution/infrastructure/actions/index.js';
+import { ZavorthActionGateway } from '../../../domain/execution/infrastructure/actions/ZavorthActionGateway.js';
 import {
   SessionContinuumService,
   resolveSessionContinuumStorePath,

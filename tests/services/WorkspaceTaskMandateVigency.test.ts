@@ -6,7 +6,7 @@ import {
   MANDATE_MAX_DURATION_MS_BY_RISK,
   WorkspaceTaskMandateService,
 } from '../../src/services/WorkspaceTaskMandateService';
-import { WorkspaceResolver } from '../../src/security/WorkspaceResolver';
+import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';
 import type { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger';
 
 type AnyAsPartial = {

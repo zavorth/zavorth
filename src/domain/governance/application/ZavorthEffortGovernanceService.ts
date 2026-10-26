@@ -2,10 +2,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import yaml from 'js-yaml';
 
-import { findProjectRoot } from '../config/configHelpers.js';
-import { logger } from '../logger.js';
-import { resolveProofLedgerOnce } from '../../src/domain/execution/infrastructure/proof/ProofLedgerComposition.js';
-import type { ProofEventAppendInput, ProofLedgerService } from '../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
+import { findProjectRoot } from '../../../config/configHelpers.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { resolveProofLedgerOnce } from '../../execution/infrastructure/proof/ProofLedgerComposition.js';
+import type { ProofEventAppendInput, ProofLedgerService } from '../../execution/infrastructure/proof/ProofLedgerService.js';
 
 /**
  * The reasoning-effort law, runtime-authoritative.

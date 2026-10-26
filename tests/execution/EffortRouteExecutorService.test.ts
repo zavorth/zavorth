@@ -1,5 +1,5 @@
-import { EffortRouteExecutorService } from '../../src/services/execution/EffortRouteExecutorService.js';
-import type { EffortRouterInput } from '../../src/services/execution/EffortRouterService.js';
+import { EffortRouteExecutorService } from '../../src/domain/execution/execution/EffortRouteExecutorService.js';
+import type { EffortRouterInput } from '../../src/domain/execution/execution/EffortRouterService.js';
 
 describe('EffortRouteExecutorService', () => {
   it('prefers and executes available api route over script and browser', async () => {

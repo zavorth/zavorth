@@ -12,11 +12,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SkillPackageService } from '../../../src/services/skills/SkillPackageService.js';
+import { SkillPackageService } from '../../../src/domain/ecosystem/skills/skills/SkillPackageService.js';
 import {
   SkillTrustScoreService,
   type SkillTrustScore,
-} from '../../../src/services/skills/SkillTrustScoreService.js';
+} from '../../../src/domain/ecosystem/skills/skills/SkillTrustScoreService.js';
 
 const FIXED_NOW = new Date('2026-09-28T15:00:00.000Z');
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -4,8 +4,8 @@ import {
   type IPtyModule,
   type IPtyProcess,
   type IPtyForkOptions,
-} from '../../../src/infrastructure/external-agents/PtyTransportAdapter.js';
-import { ZavorthProcessKillswitch } from '../../../src/execution/ZavorthProcessKillswitch.js';
+} from '../../../src/shared/infrastructure/external-agents/PtyTransportAdapter.js';
+import { ZavorthProcessKillswitch } from '../../../src/domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 import { ZavorthExternalAgentGatewayService } from '../../../src/services/ZavorthExternalAgentGatewayService.js';
 
 class MockPtyProcess extends EventEmitter implements IPtyProcess {

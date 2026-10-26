@@ -1,5 +1,5 @@
-import { ToolExposurePolicy } from '../../../runtime/agent/ToolExposurePolicy.js';
-import type { ToolExposurePolicyInput } from '../../../runtime/agent/ToolExposurePolicy.js';
+import { ToolExposurePolicy } from '../../../domain/execution/infrastructure/agent/ToolExposurePolicy.js';
+import type { ToolExposurePolicyInput } from '../../../domain/execution/infrastructure/agent/ToolExposurePolicy.js';
 import type {
   NormalizedInboundMessage,
 } from '../../../runtime/agent/contracts/index.js';
@@ -8,7 +8,7 @@ import type {
   UniversalApprovalRequest,
   UniversalArtifactSummary,
   UniversalToolExposureProfile,
-} from '../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import {
   RUNTIME_ADAPTER_ADAPTER_BOUNDARY_POLICY,
   RUNTIME_ADAPTER_ADAPTER_LIFECYCLE_CONTRACT,

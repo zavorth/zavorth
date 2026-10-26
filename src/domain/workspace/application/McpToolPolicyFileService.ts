@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   McpToolPolicy,
   type McpSecurityProfile,
   type McpToolEntry,
   type McpToolPolicyDocument,
-} from '../domain/ecosystem/mcp/McpToolPolicy.js';
+} from '../../ecosystem/mcp/McpToolPolicy.js';
 
 type McpToolPolicyFileRuntime = {
   now?: () => Date;

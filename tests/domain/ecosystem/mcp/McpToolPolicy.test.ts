@@ -1,4 +1,4 @@
-import { McpToolPolicy } from '../../../../src/mcp/McpToolPolicy.js';
+import { McpToolPolicy } from '../../../../src/domain/ecosystem/mcp/McpToolPolicy.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

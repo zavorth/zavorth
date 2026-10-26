@@ -2,8 +2,8 @@ import { logger } from '../logger.js';
 import {
   SkillCatalogService,
 } from '../domain/ecosystem/skills/SkillCatalogService.js';
-import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
-import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from './WorkspaceTaskKind.js';
+import type { SkillCatalogEntry } from '../domain/ecosystem/skills/SkillCatalogContract.js';
+import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../shared/kernel/contracts/WorkspaceTaskKind.js';
 import type { ExecutionModeHint } from './ExecutionIntentClassifierService.js';
 
 export type SkillRoutingDecision = {

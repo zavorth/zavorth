@@ -3,7 +3,7 @@ import {
   type SurfaceRenderedResponse,
   type SurfaceRenderOptions,
   type SurfaceResponse,
-} from '../../domain/surface/application/surface-response/index.js';
+} from '../../domain/surface/application/approval-card/index.js';
 
 export function formatCliSurfaceResponse(
   response: SurfaceResponse,

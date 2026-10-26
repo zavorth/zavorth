@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach } from '@jest/globals';
-import { SystemIntrospectionService } from '../../../../src/services/introspection/SystemIntrospectionService.js';
+import { SystemIntrospectionService } from '../../../../src/domain/observability/introspection/SystemIntrospectionService.js';
 import { SystemIntrospectTool } from '../../../../src/domain/ecosystem/tools/SystemIntrospectTool.js';
 import { UiExtensionTool } from '../../../../src/domain/ecosystem/tools/UiExtensionTool.js';
-import { UiExtensionRegistry } from '../../../../src/services/ui-extensions/UiExtensionRegistry.js';
+import { UiExtensionRegistry } from '../../../../src/domain/surface/ui-extensions/UiExtensionRegistry.js';
 import type { SystemIntrospectionView } from '../../../../src/contracts/introspection/SystemIntrospectionContract.js';
 
 describe('SystemIntrospect Visual Components & Custom UI Slots Suite', () => {

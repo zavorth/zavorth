@@ -1,4 +1,4 @@
-import { ZavorthCliPostureCommand } from '../../../src/cli/commands/ZavorthCliPostureCommand.js';
+import { ZavorthCliPostureCommand } from '../../../src/presentation/cli/commands/ZavorthCliPostureCommand.js';
 
 describe('ZavorthCliPostureCommand (CLI Diagnostics)', () => {
   it('outputs posture table for default tools in text format', () => {

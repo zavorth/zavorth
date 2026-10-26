@@ -1,5 +1,5 @@
 ﻿import { config } from '../../../src/config/index';
-import { WasmSandboxRuntime } from '../../../src/services/sandbox/WasmSandboxRuntime';
+import { WasmSandboxRuntime } from '../../../src/domain/governance/infrastructure/sandbox/WasmSandboxRuntime';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

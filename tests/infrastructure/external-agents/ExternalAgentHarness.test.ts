@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { ExternalAgentHarnessAdapterRegistry } from '../../../src/infrastructure/external-agents/harness/ExternalAgentHarnessAdapterRegistry.js';
-import { AcpProtocolAdapter } from '../../../src/infrastructure/external-agents/harness/AcpProtocolAdapter.js';
-import { McpToolBridgeAdapter } from '../../../src/infrastructure/external-agents/harness/McpToolBridgeAdapter.js';
-import { StructuredCliProcessAdapter } from '../../../src/infrastructure/external-agents/harness/StructuredCliProcessAdapter.js';
+import { ExternalAgentHarnessAdapterRegistry } from '../../../src/shared/infrastructure/external-agents/harness/ExternalAgentHarnessAdapterRegistry.js';
+import { AcpProtocolAdapter } from '../../../src/shared/infrastructure/external-agents/harness/AcpProtocolAdapter.js';
+import { McpToolBridgeAdapter } from '../../../src/shared/infrastructure/external-agents/harness/McpToolBridgeAdapter.js';
+import { StructuredCliProcessAdapter } from '../../../src/shared/infrastructure/external-agents/harness/StructuredCliProcessAdapter.js';
 import { ExternalAgentSupervisorService } from '../../../src/application/external-agents/ExternalAgentSupervisorService.js';
 import { ExternalAgentDiscoveryCoordinator } from '../../../src/application/external-agents/ExternalAgentDiscoveryCoordinator.js';
-import { ZavorthCliAgentOnboardingCommand } from '../../../src/cli/commands/ZavorthCliAgentOnboardingCommand.js';
-import { InterjectionQueue } from '../../../src/runtime/agent/InterjectionQueue.js';
+import { ZavorthCliAgentOnboardingCommand } from '../../../src/presentation/cli/commands/ZavorthCliAgentOnboardingCommand.js';
+import { InterjectionQueue } from '../../../src/domain/execution/infrastructure/agent/InterjectionQueue.js';
 
 describe('Universal External Agent Harness & Active Supervision', () => {
   let registry: ExternalAgentHarnessAdapterRegistry;

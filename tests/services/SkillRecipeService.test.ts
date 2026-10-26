@@ -1,4 +1,4 @@
-import type { SkillCatalogEntry } from '../../src/skills/SkillCatalogContract.js';
+import type { SkillCatalogEntry } from '../../src/domain/ecosystem/skills/SkillCatalogContract.js';
 import { SkillRecipeService } from '../../src/services/SkillRecipeService.js';
 
 type AnyAsPartial = {

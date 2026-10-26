@@ -9,9 +9,9 @@ import {
 } from '../../src/config/configSettings.js';
 import { ConfigWatchService } from '../../src/config/configWatch.js';
 import { ConfigAuditLedger } from '../../src/config/configAuditLedger.js';
-import { configSettingsListHandler, configSettingsSetHandler } from '../../src/runtime/actions/ZavorthActionHandlersConfigSettings.js';
-import { configIsolationStatusHandler } from '../../src/runtime/actions/ZavorthActionHandlersConfigIsolation.js';
-import type { ZavorthActionHandlerInput } from '../../src/runtime/actions/ZavorthActionContracts.js';
+import { configSettingsListHandler, configSettingsSetHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigSettings.js';
+import { configIsolationStatusHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigIsolation.js';
+import type { ZavorthActionHandlerInput } from '../../src/domain/execution/infrastructure/actions/ZavorthActionContracts.js';
 
 function makeTempRoot(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

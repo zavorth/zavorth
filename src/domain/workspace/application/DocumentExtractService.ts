@@ -1,20 +1,20 @@
-import { DOCUMENT_EXTRACT_CONTRACT_VERSION } from '../contracts/memory/DocumentExtractContract.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { DOCUMENT_EXTRACT_CONTRACT_VERSION } from '../../../contracts/memory/DocumentExtractContract.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 import type {
   DocumentExtractRequest,
   DocumentExtractResult,
   DocumentExtractTable,
-} from '../contracts/memory/DocumentExtractContract.js';
+} from '../../../contracts/memory/DocumentExtractContract.js';
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import JSZip from 'jszip';
-import { config } from '../config/index.js';
-import { LocalDocumentTextExtractionAdapter } from '../adapters/files/FileDocumentDiffLiveAdapters.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { config } from '../../../config/index.js';
+import { LocalDocumentTextExtractionAdapter } from '../../../adapters/files/FileDocumentDiffLiveAdapters.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type DocumentExtractServiceOptions = {
   artifactDir?: string;

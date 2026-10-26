@@ -1,6 +1,6 @@
-import { AcpLiveBridgeService } from './AcpLiveBridgeService.js';
-import { loadGatewayYaml } from '../config/gatewayGate.js';
-import { warnDeprecatedEnvVar, yamlFirst } from '../config/yamlPrecedence.js';
+import { AcpLiveBridgeService } from '../../execution/application/AcpLiveBridgeService.js';
+import { loadGatewayYaml } from '../../../config/gatewayGate.js';
+import { warnDeprecatedEnvVar, yamlFirst } from '../../../config/yamlPrecedence.js';
 
 import { createHash, randomUUID } from 'node:crypto';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
@@ -17,11 +17,11 @@ import {
   type AcpLiveSessionStatus,
   type AcpLiveSessionToolDecision,
   type AcpLiveSessionTransportKind,
-} from '../contracts/core/AcpLiveBridgeContract.js';
+} from '../../../contracts/core/AcpLiveBridgeContract.js';
 
-import { SourceAgentRuntimeToolPolicyService } from './SourceAgentRuntimeToolPolicyService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { SourceAgentRuntimeToolPolicyService } from '../../execution/application/SourceAgentRuntimeToolPolicyService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 interface AcpElevatedApprovalRequest {
   id: string | number | null;

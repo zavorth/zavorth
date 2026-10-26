@@ -1,7 +1,7 @@
 import type {
   SkillCatalogBundle,
   SkillCatalogEntry,
-} from '../skills/SkillCatalogContract.js';
+} from '../domain/ecosystem/skills/SkillCatalogContract.js';
 import { SkillCatalogService } from '../domain/ecosystem/skills/SkillCatalogService.js';
 import {
   SkillMcpSidecarService,

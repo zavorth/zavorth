@@ -1,10 +1,10 @@
 import { describe, expect, test } from '@jest/globals';
-import { CompanionBoardService } from '../../../src/domain/companion/application/services/CompanionBoardService.js';
+import { CompanionBoardService } from '../../../src/domain/channels/companion/application/services/CompanionBoardService.js';
 import {
   CompanionBoardError,
   type CompanionBoardRunView,
   type ICompanionBoardReader,
-} from '../../../src/domain/companion/contracts/CompanionBoardContracts.js';
+} from '../../../src/domain/channels/companion/contracts/CompanionBoardContracts.js';
 
 function makeRun(overrides: Partial<CompanionBoardRunView> = {}): CompanionBoardRunView {
   return {

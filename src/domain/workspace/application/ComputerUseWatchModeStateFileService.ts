@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import type { WatchModeSnapshot } from './ComputerUseWatchModeService.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import type { WatchModeSnapshot } from '../../../application/services/ComputerUseWatchModeService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type ComputerUseWatchModeStateFileRuntime = {
   now?: () => Date;

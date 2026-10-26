@@ -12,19 +12,19 @@ import {
   type ZavorthCapabilityAdapterDraftRecord,
   type ZavorthCapabilityAdapterDraftSnapshot,
   type ZavorthCapabilityAdapterDraftStatus,
-} from '../contracts/capability/ZavorthCapabilityAdapterDraftContract.js';
-import type { IntelligenceCapabilityManifest } from '../contracts/native/IntelligenceFabricContract.js';
-import type { CapabilityLabSnapshot } from '../contracts/runtime/PracticalAgencyContract.js';
-import type { ZavorthInnovationRadarCategory } from '../contracts/native/ZavorthInnovationRadarContract.js';
+} from '../../../contracts/capability/ZavorthCapabilityAdapterDraftContract.js';
+import type { IntelligenceCapabilityManifest } from '../../../contracts/native/IntelligenceFabricContract.js';
+import type { CapabilityLabSnapshot } from '../../../contracts/runtime/PracticalAgencyContract.js';
+import type { ZavorthInnovationRadarCategory } from '../../../contracts/native/ZavorthInnovationRadarContract.js';
 import type {
   ZavorthCapabilityPrototypeRecord,
   ZavorthCapabilityPrototypeSandboxSnapshot,
-} from '../contracts/capability/ZavorthCapabilityPrototypeSandboxContract.js';
+} from '../../../contracts/capability/ZavorthCapabilityPrototypeSandboxContract.js';
 
 import { ZavorthCapabilityPrototypeSandboxService } from './ZavorthCapabilityPrototypeSandboxService.js';
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
-import { logger } from '../logger.js';
-import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
+import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { collapseWhitespaceUnicode } from '../../../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   projectRoot?: string;

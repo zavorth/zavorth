@@ -1,5 +1,5 @@
-import type { IntelligenceFabricSnapshot, IntelligenceRiskLevel } from '../contracts/native/IntelligenceFabricContract.js';
-import type { FabricToolIntentSnapshot } from '../contracts/runtime/PracticalAgencyContract.js';
+import type { IntelligenceFabricSnapshot, IntelligenceRiskLevel } from '../../contracts/native/IntelligenceFabricContract.js';
+import type { FabricToolIntentSnapshot } from '../../contracts/runtime/PracticalAgencyContract.js';
 
 export class FabricToolIntentService {
   public buildSnapshot(input: { fabric: IntelligenceFabricSnapshot }): FabricToolIntentSnapshot {

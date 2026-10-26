@@ -1,12 +1,12 @@
-import type { ZavorthExtensionManifest } from '../../contracts/core/ZavorthExtensionContract.js';
+import type { ZavorthExtensionManifest } from '../../../contracts/ZavorthExtensionContract.js';
 import type {
   BenchmarkBaseline,
   BenchmarkGateReceipt,
   BenchmarkGateStatus,
   BenchmarkScenarioDefinition,
   BenchmarkScenarioRun,
-} from '../../contracts/evaluation/index.js';
-import { ZavorthExtensionRegistryService } from '../ZavorthExtensionRegistryService.js';
+} from '../../../contracts/connection/index.js';
+import { ZavorthExtensionRegistryService } from '../../../application/services/ZavorthExtensionRegistryService.js';
 
 const MINIMUM_SAMPLE_SIZE = 5;
 const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;

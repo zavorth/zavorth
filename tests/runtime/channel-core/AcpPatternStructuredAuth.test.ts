@@ -4,11 +4,11 @@ import {
   type SessionLineageMeta,
   type SessionInteractionMode,
 } from '../../../src/contracts/core/AcpSessionContract.js';
-import { CentralChannelRuntimeService } from '../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
+import { CentralChannelRuntimeService } from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import type {
   CanonicalChannelEvent,
   ChannelSessionContext,
-} from '../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
+} from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 
 describe('16.2.3 ACP Pattern - Structured Auth Redaction and Session Lineage', () => {
   describe('redactStructuredAuth', () => {

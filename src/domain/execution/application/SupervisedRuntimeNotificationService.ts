@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
-import { errorMessage } from '../utils/errorLike.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 export interface PendingSupervisedRuntimeNotification {
   chatId: string;
   message: string;

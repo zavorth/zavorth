@@ -1,4 +1,4 @@
-import { ExecutionRequest, ExecutionResult } from '../ExecutionContract.js';
+import { ExecutionRequest, ExecutionResult } from '../runtime/ExecutionContract.js';
 
 /**
  * IExecutor - common interface for all Zavorth executors.

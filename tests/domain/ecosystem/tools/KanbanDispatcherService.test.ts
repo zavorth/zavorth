@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { KanbanSQLiteDispatcherService } from '../../../../src/services/plugins/KanbanSQLiteDispatcherService.js';
+import { KanbanSQLiteDispatcherService } from '../../../../src/domain/workspace/KanbanSQLiteDispatcherService.js';
 
 describe('KanbanSQLiteDispatcherService', () => {
   let service: KanbanSQLiteDispatcherService;

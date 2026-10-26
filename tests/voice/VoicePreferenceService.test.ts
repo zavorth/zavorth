@@ -4,7 +4,7 @@ import path from 'node:path';
 import {
   VoicePreferenceService,
   resetVoicePreferenceServiceForTests,
-} from '../../src/services/voice/VoicePreferenceService.js';
+} from '../../src/domain/channels/voice/VoicePreferenceService.js';
 import { AudioTranscriptionService } from '../../src/services/AudioTranscriptionService.js';
 import { isVoiceSttConfigured } from '../../src/contracts/voice/VoicePreferenceContract.js';
 

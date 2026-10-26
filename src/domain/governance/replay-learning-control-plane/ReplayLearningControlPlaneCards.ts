@@ -6,8 +6,8 @@ import type {
   LayeredMemoryStatusSnapshot,
   LearningPlaneSnapshot,
   MemoryPlaneSnapshot,
-} from '../ZavorthReplayLearningControlPlaneService.js';
-import type { ExecutionLifecycleReadModelSnapshot } from '../ExecutionLifecycleReadModelService.js';
+} from '../../workspace/application/ZavorthReplayLearningControlPlaneService.js';
+import type { ExecutionLifecycleReadModelSnapshot } from '../../execution/application/ExecutionLifecycleReadModelService.js';
 import { isReplayLearningColdStart, text } from './ReplayLearningControlPlaneSupport.js';
 
 export function buildReplayLearningCards(input: {

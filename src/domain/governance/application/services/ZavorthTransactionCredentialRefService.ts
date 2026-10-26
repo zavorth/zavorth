@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
+import { redactSecretText } from '../../../security/SecretRedactionService.js';
 import {
   buildZavorthTransactionCredentialContractSnapshot,
   ZAVORTH_TRANSACTION_CREDENTIAL_CONTRACT_VERSION,

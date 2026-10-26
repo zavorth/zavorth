@@ -6,8 +6,8 @@ import type {
   EngineRegistrySnapshot,
   PreviewRuntimeAdapter,
   PreviewRuntimeKind,
-} from '../../domain/ecosystem/application/contracts/EngineRegistryContract.js';
-import { logger } from '../../logger.js';
+} from '../../../contracts/design/EngineRegistryContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type RegisteredEngine = {
   readonly manifest: EngineManifest;

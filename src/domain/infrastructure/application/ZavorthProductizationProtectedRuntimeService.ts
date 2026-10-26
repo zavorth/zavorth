@@ -5,13 +5,13 @@ import {
   type ZavorthFirstRunProductJourneyStep,
   type ZavorthGuidedMissionTemplate,
   type ZavorthGuidedMissionTemplateId,
-} from '../contracts/release/ZavorthFirstRunProductJourneyContract.js';
-import type { ZavorthExperienceProfileContract } from '../contracts/ui/ZavorthExperienceProfileContract.js';
+} from '../../../contracts/release/ZavorthFirstRunProductJourneyContract.js';
+import type { ZavorthExperienceProfileContract } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
 import {
   buildZavorthProductModeContract,
   type ZavorthProductModeContract,
-} from '../contracts/release/ZavorthProductModeContract.js';
-import { ZavorthExperienceProfileService } from './ZavorthExperienceProfileService.js';
+} from '../../../contracts/release/ZavorthProductModeContract.js';
+import { ZavorthExperienceProfileService } from '../../workspace/application/ZavorthExperienceProfileService.js';
 
 import type {
   ZavorthMissionApproval,
@@ -19,17 +19,17 @@ import type {
   ZavorthMissionContract,
   ZavorthMissionRiskLevel,
   ZavorthMissionTimelineEvent,
-} from '../contracts/runtime/ZavorthMissionContract.js';
+} from '../../../contracts/runtime/ZavorthMissionContract.js';
 import type {
   ZavorthSandboxReadinessContract,
   ZavorthSandboxReadinessStatus,
-} from '../contracts/sandbox/ZavorthSandboxReadinessContract.js';
-import type { ZavorthVisualReceiptContract } from '../contracts/ui/ZavorthVisualReceiptContract.js';
+} from '../../../contracts/sandbox/ZavorthSandboxReadinessContract.js';
+import type { ZavorthVisualReceiptContract } from '../../../contracts/ui/ZavorthVisualReceiptContract.js';
 import {
   SandboxHostReadinessService,
   type SandboxHostReadinessSnapshot,
   type SandboxHostTierId,
-} from '../../src/domain/governance/infrastructure/health/SandboxHostReadinessService.js';
+} from '../../governance/infrastructure/health/SandboxHostReadinessService.js';
 
 export type ZavorthProductizationProtectedRuntimeView =
   | 'all'
@@ -559,7 +559,7 @@ export class ZavorthProductizationProtectedRuntimeService {
     verifiedAt?: string;
   }): ZavorthMissionContract {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { gateMissionCompletion } = require('./AgentMissionCompletionGate.js') as typeof import('./AgentMissionCompletionGate.js');
+    const { gateMissionCompletion } = require('../../execution/application/AgentMissionCompletionGate.js') as typeof import('./AgentMissionCompletionGate.js');
     const definition = input.mission.definition;
     if (!definition) {
       return {

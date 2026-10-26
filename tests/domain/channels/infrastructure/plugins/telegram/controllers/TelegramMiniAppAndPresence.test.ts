@@ -1,5 +1,5 @@
-import { EphemeralWebAccessTokenService } from '../../../../../../../src/security/EphemeralWebAccessTokenService';
-import { OperatorPresenceService } from '../../../../../../../src/services/presence/OperatorPresenceService';
+import { EphemeralWebAccessTokenService } from '../../../../../../../src/domain/security/EphemeralWebAccessTokenService';
+import { OperatorPresenceService } from '../../../../../../../src/domain/channels/presence/OperatorPresenceService';
 import { TelegramOpsRuntimeCommandService } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramOpsRuntimeCommandService';
 import type { Context } from 'grammy';
 

@@ -1,6 +1,6 @@
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { randomUUID } from 'node:crypto';
-import type { CanvasEgressEvent } from '../contracts/ExecutionEngineContract';
+import type { CanvasEgressEvent } from '../../../contracts/runtime/ExecutionEngineContract.js';
 
 export type CanvasEgressDecision = {
   allowed: boolean;

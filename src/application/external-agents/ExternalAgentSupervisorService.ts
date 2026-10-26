@@ -4,7 +4,7 @@ import type {
   ExternalAgentHarnessAdapter,
   HarnessSessionEvent,
   HarnessSessionInput,
-} from '../../infrastructure/external-agents/harness/ExternalAgentHarnessAdapter.js';
+} from '../../shared/infrastructure/external-agents/harness/ExternalAgentHarnessAdapter.js';
 import { ApprovalPostureResolver } from '../../domain/governance/posture/ApprovalPostureResolver.js';
 
 export type ExternalAgentSupervisorOptions = {

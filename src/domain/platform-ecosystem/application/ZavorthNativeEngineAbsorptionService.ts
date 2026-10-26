@@ -15,10 +15,10 @@ import {
   type ZavorthToolArgumentRepairReceipt,
   type ZavorthToolParallelismReceipt,
   type ZavorthToolParallelismTask,
-} from '../contracts/native/ZavorthNativeEngineAbsorptionContract.js';
+} from '../../../contracts/native/ZavorthNativeEngineAbsorptionContract.js';
 import type {
   ZavorthExternalContractLayerStatus,
-} from '../contracts/external/ZavorthExternalContractLayerContract.js';
+} from '../../../contracts/external/ZavorthExternalContractLayerContract.js';
 
 type Runtime = {
   now?: () => Date;

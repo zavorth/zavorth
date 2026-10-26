@@ -1,7 +1,7 @@
 import {
   InterruptSteeringController,
   type InterruptSteeringEvent,
-} from '../../../src/runtime/channel-core/InterruptSteeringController.js';
+} from '../../../src/domain/channels/infrastructure/channel-core/InterruptSteeringController.js';
 
 const FIXED_NOW = () => new Date('2026-09-29T12:00:00.000Z');
 

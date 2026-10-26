@@ -4,7 +4,7 @@ import type {
   SmartDecisionInput,
 } from '../../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import { SmartDecisionAdvisor } from '../../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
-import type { AgentPermissionService } from '../../../src/services/permission/AgentPermissionService.js';
+import type { AgentPermissionService } from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionService.js';
 
 function buildSpine(smartAdvisor?: Pick<SmartDecisionAdvisor, 'advise'>): SurfaceDecisionSpine {
   return new SurfaceDecisionSpine({

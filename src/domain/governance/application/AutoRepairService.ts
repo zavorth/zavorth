@@ -1,42 +1,42 @@
-import { RuntimeBootstrapService } from '../runtime/access/RuntimeBootstrapService.js';
-import { AutoRepairIncidentMemoryService } from './AutoRepairIncidentMemoryService.js';
+import { RuntimeBootstrapService } from '../../infrastructure/application/RuntimeBootstrapService.js';
+import { AutoRepairIncidentMemoryService } from '../../memory/application/AutoRepairIncidentMemoryService.js';
 import {
   buildAutoRepairRunSummary,
   describeAutoRepairIncidentMemoryStatus,
   summarizeLastAutoRepairRun,
-} from '../domain/governance/infrastructure/self-modification/AutoRepairSummarySupport.js';
+} from '../infrastructure/self-modification/AutoRepairSummarySupport.js';
 import {
   normalizeAutoRepairError,
   readOptionalAutoRepairText,
-} from '../domain/governance/infrastructure/self-modification/AutoRepairTextUtils.js';
-import { logger } from '../logger.js';
-import { tService } from '../i18n/services.js';
+} from '../infrastructure/self-modification/AutoRepairTextUtils.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { tService } from '../../../i18n/services.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { execCommandSync } from '../shared/runtime/core/CommandSpawn.js';
-import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
-import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
-import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { config } from '../../../config/index.js';
+import { execCommandSync } from '../../../shared/runtime/core/CommandSpawn.js';
+import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
+import { ProviderFactory } from '../../providers/infrastructure/adapters/ProviderFactory.js';
+import type { ILlmProvider } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import {
   RuntimeBootstrapRepairService,
   type RuntimeBootstrapRepairReport,
-} from '../runtime/access/RuntimeBootstrapRepairService.js';
+} from '../../infrastructure/application/RuntimeBootstrapRepairService.js';
 
-import { SafeModificationService } from './SafeModificationService.js';
-import { SelfModificationService } from './SelfModificationService.js';
+import { SafeModificationService } from '../../../application/services/SafeModificationService.js';
+import { SelfModificationService } from '../../../application/services/SelfModificationService.js';
 import {
   SupervisedRuntimeService,
   type SupervisedReloadRequestResult,
-} from './SupervisedRuntimeService.js';
+} from '../../execution/application/SupervisedRuntimeService.js';
 
-import { AutoRepairValidationService } from '../domain/governance/infrastructure/self-modification/AutoRepairValidationService.js';
-import { ExternalServiceSmokeService } from '../domain/governance/infrastructure/health/ExternalServiceSmokeService.js';
-import { AutoRepairCodeAttemptRunner } from '../domain/governance/infrastructure/self-modification/AutoRepairCodeAttemptRunner.js';
+import { AutoRepairValidationService } from '../infrastructure/self-modification/AutoRepairValidationService.js';
+import { ExternalServiceSmokeService } from '../infrastructure/health/ExternalServiceSmokeService.js';
+import { AutoRepairCodeAttemptRunner } from '../infrastructure/self-modification/AutoRepairCodeAttemptRunner.js';
 import {
   buildAutoRepairPlannerMessages,
   parseAutoRepairPlannerResponse,
-} from '../domain/governance/infrastructure/self-modification/AutoRepairPlannerSupport.js';
+} from '../infrastructure/self-modification/AutoRepairPlannerSupport.js';
 
 
 
@@ -48,7 +48,7 @@ AutoRepairAttempt,
   AutoRepairRunInput,
   AutoRepairRunResult,
   AutoRepairStatus,
-} from '../domain/governance/infrastructure/self-modification/AutoRepairTypes.js';
+} from '../infrastructure/self-modification/AutoRepairTypes.js';
 
 export type {
   AutoRepairAttempt,
@@ -59,7 +59,7 @@ export type {
   AutoRepairRunResult,
   AutoRepairStatus,
   AutoRepairValidationStep,
-} from '../domain/governance/infrastructure/self-modification/AutoRepairTypes.js';
+} from '../infrastructure/self-modification/AutoRepairTypes.js';
 
 const NON_RELOAD_BOOTSTRAP_ACTIONS = new Set([
   'validate-node-mesh-smoke',

@@ -1,5 +1,5 @@
-import { config } from '../config/index.js';
-import { CodexRemoteProfileRegistryService } from './CodexRemoteProfileRegistryService.js';
+import { config } from '../../../config/index.js';
+import { CodexRemoteProfileRegistryService } from '../../workspace/application/CodexRemoteProfileRegistryService.js';
 import {
   CodexRemoteSessionStoreService,
   type CodexRemoteSessionRecord,
@@ -7,11 +7,11 @@ import {
 import {
   CodexRemoteSidecarService,
   type CodexRemoteSessionTailSnapshot,
-} from './CodexRemoteSidecarService.js';
+} from '../../execution/application/CodexRemoteSidecarService.js';
 import {
   GatewaySessionStoreService,
   type GatewaySessionSpawnSnapshot,
-} from '../../src/domain/surface/infrastructure/session/GatewaySessionStoreService.js';
+} from '../../surface/infrastructure/session/GatewaySessionStoreService.js';
 
 
 type CodexRemoteSessionBrokerRuntime = {

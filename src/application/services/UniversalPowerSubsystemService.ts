@@ -1,4 +1,4 @@
-import { ZavorthTerminalBackendsService } from '../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
+import { ZavorthTerminalBackendsService } from '../../domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 /**
  * Universal Power Fabric — elastic backends, trusted operator, learning promote,
  * external harness registry, context discipline.
@@ -15,15 +15,15 @@ import {
   type PowerElasticProfileId,
   type PowerFabricReceipt,
   type PowerFabricSnapshot,
-} from '../contracts/capability/UniversalPowerFabricContract.js';
+} from '../../contracts/capability/UniversalPowerFabricContract.js';
 
-import { TrustedOperatorModeService } from '../domain/governance/infrastructure/telemetry/TrustedOperatorModeService.js';
-import { LearningPromoteService } from '../domain/governance/infrastructure/telemetry/LearningPromoteService.js';
-import { ExternalHarnessRegistryService } from '../domain/governance/infrastructure/telemetry/ExternalHarnessRegistryService.js';
-import { ContextDisciplineService } from '../domain/governance/infrastructure/telemetry/ContextDisciplineService.js';
+import { TrustedOperatorModeService } from '../../domain/governance/infrastructure/telemetry/TrustedOperatorModeService.js';
+import { LearningPromoteService } from '../../domain/governance/infrastructure/telemetry/LearningPromoteService.js';
+import { ExternalHarnessRegistryService } from '../../domain/governance/infrastructure/telemetry/ExternalHarnessRegistryService.js';
+import { ContextDisciplineService } from '../../domain/governance/infrastructure/telemetry/ContextDisciplineService.js';
 import { ZavorthAdaptiveLearningOsService } from './ZavorthAdaptiveLearningOsService.js';
-import { getConfig } from '../shared/runtime/core/config/ConfigLoader.js';
-import { logger } from '../logger.js';
+import { getConfig } from '../../shared/runtime/core/config/ConfigLoader.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export type PowerFabricBuildInput = {
   projectRoot?: string;

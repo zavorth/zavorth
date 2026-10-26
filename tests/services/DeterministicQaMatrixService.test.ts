@@ -1,5 +1,5 @@
 import { DeterministicQaMatrixService } from '../../src/services/DeterministicQaMatrixService';
-import type { DeterministicQaGateSpec } from '../../src/contracts/DeterministicQaContract';
+import type { DeterministicQaGateSpec } from '../../src/contracts/core/DeterministicQaContract';
 
 describe('DeterministicQaMatrixService', () => {
   it('passes against the current repository QA matrix', () => {

@@ -2,12 +2,12 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { BaseTool } from '../../domain/ecosystem/tools/BaseTool.js';
-import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { getBestProvider, callVisionProvider } from './MultimodalProviderSelector.js';
-import { safeParseInt } from '../../ai-gateway/shared/utils/safeParseInt.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { BaseTool } from '../../ecosystem/tools/BaseTool.js';
+import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { getBestProvider, callVisionProvider } from '../../providers/infrastructure/adapters/MultimodalProviderSelector.js';
+import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export class ZavorthVideoAnalyzerService extends BaseTool {
   public readonly name = 'zavorth_video_analyzer';

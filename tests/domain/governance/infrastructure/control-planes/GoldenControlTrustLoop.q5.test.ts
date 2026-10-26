@@ -11,7 +11,7 @@ import {
   formatRiskBudgetLine,
   normalizeProofEvents,
   selectLatestProof,
-} from '../../../../../src/services/control/ControlTrustLoopModel.js';
+} from '../../../../../src/domain/surface/application/services/control/ControlTrustLoopModel.js';
 
 
 describe('Q5 Control Trust Loop golden loop', () => {

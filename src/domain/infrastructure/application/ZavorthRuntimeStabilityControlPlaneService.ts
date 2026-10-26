@@ -1,21 +1,21 @@
-import { config } from '../config/index.js';
-import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
+import { config } from '../../../config/index.js';
+import { ZavorthNodeMeshService } from '../../../application/services/ZavorthNodeMeshService.js';
 import {
   ZavorthRemoteTransportService,
   type ZavorthRemoteTransportSnapshot,
-} from './ZavorthRemoteTransportService.js';
-import { KeepaliveStatusService, type KeepaliveStatusSnapshot } from './KeepaliveStatusService.js';
-import { NodeMeshRecoveryService } from './NodeMeshRecoveryService.js';
+} from '../../../application/services/ZavorthRemoteTransportService.js';
+import { KeepaliveStatusService, type KeepaliveStatusSnapshot } from '../../../application/services/KeepaliveStatusService.js';
+import { NodeMeshRecoveryService } from '../../../application/services/NodeMeshRecoveryService.js';
 import type {
   NodeMeshSnapshot,
   NodeMeshDoctorReport,
   NodeMeshDoctorIssue,
-} from '../contracts/core/NodeMeshContract.js';
+} from '../../../contracts/core/NodeMeshContract.js';
 import {
   RemoteTransportDoctorService,
   type RemoteTransportDoctorReport,
-} from './RemoteTransportDoctorService.js';
-import { logger } from '../logger.js';
+} from '../../../application/services/RemoteTransportDoctorService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type RuntimeStabilityPosture = 'healthy' | 'attention' | 'critical';
 type RuntimeStabilitySeverity = 'info' | 'warn' | 'critical';

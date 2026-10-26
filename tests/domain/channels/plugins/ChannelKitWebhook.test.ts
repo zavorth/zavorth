@@ -1,5 +1,5 @@
 import { defineWebhookChannel } from '../../../../src/domain/channels/application/plugins/defineWebhookChannel.js';
-import type { WebhookGatewayOptions } from '../../../../src/gateways/WebhookGateway.js';
+import type { WebhookGatewayOptions } from '../../../../src/infrastructure/gateway/src/gateways/WebhookGateway';
 
 /**
  * Channel-kit conformance (P8/S2.a): the webhook archetype generates the

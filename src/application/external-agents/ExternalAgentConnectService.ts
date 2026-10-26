@@ -15,10 +15,10 @@ import { ZavorthExternalAgentGatewayService } from '../../services/ZavorthExtern
 import type { ZavorthExternalAgentGatewayReceipt } from '../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { TransportNegotiationService } from './TransportNegotiationService.js';
 import { TransportProbeService } from './TransportProbeService.js';
-import { CliTransportProbe } from '../../infrastructure/external-agents/CliTransportProbe.js';
-import { HttpTransportProbe } from '../../infrastructure/external-agents/HttpTransportProbe.js';
-import { McpTransportProbe } from '../../infrastructure/external-agents/McpTransportProbe.js';
-import { AcpTransportProbe } from '../../infrastructure/external-agents/AcpTransportProbe.js';
+import { CliTransportProbe } from '../../shared/infrastructure/external-agents/CliTransportProbe.js';
+import { HttpTransportProbe } from '../../shared/infrastructure/external-agents/HttpTransportProbe.js';
+import { McpTransportProbe } from '../../shared/infrastructure/external-agents/McpTransportProbe.js';
+import { AcpTransportProbe } from '../../shared/infrastructure/external-agents/AcpTransportProbe.js';
 import type { TransportChain } from '../../domain/ecosystem/domain/external-agents/TransportChain.js';
 import type { TransportProbeDetail } from '../../domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 

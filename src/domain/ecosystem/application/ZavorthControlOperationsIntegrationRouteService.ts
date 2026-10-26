@@ -1,5 +1,5 @@
 import * as http from 'http';
-import { errorMessage } from '../utils/errorLike.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 import type { IntegrationHubService } from './IntegrationHubService.js';
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, unknown>>;

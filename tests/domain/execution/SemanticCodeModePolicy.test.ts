@@ -1,7 +1,7 @@
 import {
   SemanticCodeModePolicy,
   CodeModeCandidateOperation,
-} from '../../../src/runtime/agent/tools/SemanticCodeModePolicy.js';
+} from '../../../src/shared/runtime/agent/tools/SemanticCodeModePolicy.js';
 
 describe('SemanticCodeModePolicy', () => {
   let policy: SemanticCodeModePolicy;

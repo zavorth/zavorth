@@ -1,4 +1,4 @@
-import type { UniversalAgentRequest } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRequest } from '../UniversalAgentRuntimeTypes.js';
 import { resolveRunContextProfile, type RunContextProfile } from './RunContextProfile.js';
 
 export type LightweightRunProfileClassifierInput = {

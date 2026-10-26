@@ -1,6 +1,6 @@
-import { ZavorthSurfaceMatrixAdapterService } from '../../../src/services/surface/ZavorthSurfaceMatrixAdapterService';
-import { ZavorthKanbanBoardService } from '../../../src/services/kanban/ZavorthKanbanBoardService';
-import { ZavorthDiagramRendererService } from '../../../src/services/diagram/ZavorthDiagramRendererService';
+import { ZavorthSurfaceMatrixAdapterService } from '../../../src/domain/surface/application/services/surface/ZavorthSurfaceMatrixAdapterService';
+import { ZavorthKanbanBoardService } from '../../../src/domain/workspace/kanban/ZavorthKanbanBoardService';
+import { ZavorthDiagramRendererService } from '../../../src/domain/surface/diagram/ZavorthDiagramRendererService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -7,8 +7,8 @@ import type {
 } from '@zavorth/mesh/RemoteMeshNotebookScopedMcpServerService.js';
 
 import { RemoteMeshSandboxScopedMcpStatusTransportService } from '../../src/services/RemoteMeshSandboxScopedMcpStatusTransportService.js';
-import type { RemoteMeshSandboxReadinessSnapshot } from '../../src/contracts/RemoteMeshSandboxReadinessContract.js';
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R0_CONTRACT_VERSION } from '../../src/contracts/RemoteMeshSandboxReadinessContract.js';
+import type { RemoteMeshSandboxReadinessSnapshot } from '../../src/contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R0_CONTRACT_VERSION } from '../../src/contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
 
 const token = 'zavorth-r7-5-test-token';
 const allowedContainer = 'zavorth-r8-test';

@@ -1,4 +1,4 @@
-import type { NodeMeshCapabilityId, NodeMeshTransport } from '../NodeMeshContract.js';
+import type { NodeMeshCapabilityId, NodeMeshTransport } from '../core/NodeMeshContract.js';
 
 export const ZAVORTH_NATIVE_COMPANION_DEVICE_CONTRACT_VERSION = '2026-05-05.gate-6' as const;
 

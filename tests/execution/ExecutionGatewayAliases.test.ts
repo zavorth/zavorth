@@ -1,4 +1,4 @@
-import { resolveExecutionGatewayExecutorName } from '../../src/execution/execution-gateway/ExecutionGatewayAliases';
+import { resolveExecutionGatewayExecutorName } from '../../src/domain/execution/infrastructure/gateway/execution-gateway/ExecutionGatewayAliases';
 
 describe('ExecutionGatewayAliases', () => {
   it('maps native external executor names to the compatibility executor implementation', () => {

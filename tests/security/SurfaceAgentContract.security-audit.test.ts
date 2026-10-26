@@ -4,10 +4,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SurfaceAgentContractService } from '../../src/services/surface/SurfaceAgentContractService.js';
+import { SurfaceAgentContractService } from '../../src/domain/surface/application/services/surface/SurfaceAgentContractService.js';
 import { HighRiskConfirmationService } from '../../src/services/HighRiskConfirmationService.js';
 import { SkillInstallPipelineService } from '../../src/services/SkillInstallPipelineService.js';
-import type { Task } from '../../src/contracts/TaskContract.js';
+import type { Task } from '../../src/contracts/core/TaskContract.js';
 
 
 describe('Surface agent security audit', () => {

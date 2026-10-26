@@ -20,16 +20,16 @@
  */
 
 import { BaseTool } from '../../tools/BaseTool.js';
-import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { AgentToolSecurityDefinition } from '../../domain/security/AgentSecurityPolicyEngine.js';
+import type { ToolDefinition } from '../../../providers/domain/ports/ILanguageModelProvider.js';
+import type { AgentToolSecurityDefinition } from '../../../security/AgentSecurityPolicyEngine.js';
 import type { ToolRegistry } from '../../tools/ToolRegistry.js';
-import type { SelfModificationCommandService } from '../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
+import type { SelfModificationCommandService } from '../../../governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type {
   SelfModificationApplyResult,
   SelfModificationPreviewResult,
   SelfModificationRollbackResult,
-} from '../../domain/governance/infrastructure/self-modification/SelfModificationCommandTypes.js';
-import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from '../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
+} from '../../../governance/infrastructure/self-modification/SelfModificationCommandTypes.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from '../ToolDeclarativeMetadata.js';
 
 /** Structural slice of the command service the adapter depends on. */
 export type SelfmodCommandServiceLike = Pick<

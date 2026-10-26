@@ -1,5 +1,5 @@
-import type { DiscoveredAgentCandidate } from '../../discovery/DiscoveredAgentCandidate.js';
-import type { DiscoveryTriageAssessment } from '../../discovery/DiscoveryTriage.js';
+import type { DiscoveredAgentCandidate } from '../../external-agents/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveryTriageAssessment } from '../../external-agents/discovery/DiscoveryTriage.js';
 import {
   EXTERNAL_AGENT_CATEGORY,
   buildDelegatedProvenance,

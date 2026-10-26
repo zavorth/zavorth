@@ -1,6 +1,6 @@
 import {
   ZAVORTH_EXTERNAL_CONTRACT_LAYER_VERSION,
-} from '../../src/contracts/ZavorthExternalContractLayerContract.js';
+} from '../../src/contracts/external/ZavorthExternalContractLayerContract.js';
 import { ZavorthExternalContractLayerService } from '../../src/services/ZavorthExternalContractLayerService.js';
 
 describe('ZavorthExternalContractLayerService Intent model', () => {

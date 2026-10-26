@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { McpVigilanceSourceAdapter } from '../../../src/infrastructure/companion/adapters/McpVigilanceSourceAdapter.js';
-import type { VigilanceSourceManifestEntry } from '../../../src/domain/companion/infrastructure/McpVigilanceManifest.js';
+import type { VigilanceSourceManifestEntry } from '../../../src/domain/channels/companion/infrastructure/McpVigilanceManifest.js';
 
 function makeEntry(overrides: Partial<VigilanceSourceManifestEntry> = {}): VigilanceSourceManifestEntry {
   return {

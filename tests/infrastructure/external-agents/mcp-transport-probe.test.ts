@@ -1,6 +1,6 @@
 import http from 'node:http';
-import { McpTransportProbe } from '../../../src/infrastructure/external-agents/McpTransportProbe.js';
-import type { TransportProbeRequest } from '../../../src/domain/external-agents/TransportProbeResult.js';
+import { McpTransportProbe } from '../../../src/shared/infrastructure/external-agents/McpTransportProbe.js';
+import type { TransportProbeRequest } from '../../../src/domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 
 function requestFor(overrides: Partial<TransportProbeRequest> = {}): TransportProbeRequest {
   return { kind: 'mcp', command: null, args: null, endpoint: null, cwd: null, ...overrides };

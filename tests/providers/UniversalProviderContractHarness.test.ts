@@ -1,4 +1,4 @@
-import { UniversalProviderContractHarness } from '../../src/providers/harness/UniversalProviderContractHarness.js';
+import { UniversalProviderContractHarness } from '../../src/domain/providers/infrastructure/harness/UniversalProviderContractHarness.js';
 import type { ILlmProvider } from '../../src/providers/ILlmProvider.js';
 
 describe('UniversalProviderContractHarness', () => {

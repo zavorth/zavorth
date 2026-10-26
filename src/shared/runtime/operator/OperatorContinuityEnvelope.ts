@@ -6,7 +6,7 @@ import type {
 import type {
   ZavorthActionGatewayInput,
   ZavorthActionResult,
-} from '../../../runtime/actions/ZavorthActionContracts.js';
+} from '../../../domain/execution/infrastructure/actions/ZavorthActionContracts.js';
 
 export const OPERATOR_CONTINUITY_ENVELOPE_KIND = 'operator-continuity-envelope' as const;
 export const OPERATOR_CONTINUITY_ENVELOPE_VERSION = 1 as const;

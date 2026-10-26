@@ -2,7 +2,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ListDirectoryTool } from '../../../../src/tools/ListDirectoryTool.js';
+import { ListDirectoryTool } from '../../../../src/domain/ecosystem/tools/ListDirectoryTool.js';
 
 
 describe('ListDirectoryTool', () => {

@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthProviderChannelWizardService } from '../../src/cli/ZavorthProviderChannelWizardService';
+import { ZavorthProviderChannelWizardService } from '../../src/presentation/cli/ZavorthProviderChannelWizardService';
 
 
 describe('ZavorthProviderChannelWizardService', () => {

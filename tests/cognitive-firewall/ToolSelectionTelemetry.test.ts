@@ -1,5 +1,5 @@
 import { CognitiveFirewall } from '../../src/cognitive-firewall';
-import { ContextEngine } from '../../src/context-engine/ContextEngine';
+import { ContextEngine } from '../../src/domain/memory/application/context-engine/ContextEngine';
 import type { ToolDefinition } from '../../src/providers/ILlmProvider';
 
 function buildTool(name: string, description: string): ToolDefinition {

@@ -3,7 +3,7 @@ import {
   SessionCloner,
   SessionData,
   SessionSnapshot,
-} from '../../../src/runtime/sessions/SessionCloner.js';
+} from '../../../src/domain/execution/infrastructure/sessions/SessionCloner.js';
 
 function makeSessionData(overrides: Partial<SessionData> = {}): SessionData {
   return {

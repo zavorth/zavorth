@@ -1,4 +1,4 @@
-import { DeepSandboxIsolationService } from '../../../../src/domain/trust-governance/infrastructure/DeepSandboxIsolationService.js';
+import { DeepSandboxIsolationService } from '../../../../src/domain/governance/infrastructure/trust/infrastructure/DeepSandboxIsolationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

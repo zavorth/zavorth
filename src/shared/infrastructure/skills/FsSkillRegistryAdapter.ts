@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { SkillRegistryPort } from '../../../domain/ecosystem/skills/domain/SkillAuditPorts.js';
+import type { SkillRegistryPort } from '../../../domain/ecosystem/domain/SkillAuditPorts.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

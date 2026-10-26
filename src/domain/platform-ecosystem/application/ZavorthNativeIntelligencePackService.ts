@@ -1,7 +1,7 @@
 import { SkillCatalogService } from '../../ecosystem/skills/SkillCatalogService.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_NATIVE_INTELLIGENCE_PACK_CONTRACT_VERSION,
   type ZavorthNativeIntelligencePackSnapshot,
@@ -10,12 +10,12 @@ import {
   type ZavorthNativeSkillFileStatus,
   type ZavorthNativeSkillPreset,
   type ZavorthNativeSkillPresetId,
-} from '../contracts/native/ZavorthNativeIntelligencePackContract.js';
+} from '../../../contracts/native/ZavorthNativeIntelligencePackContract.js';
 
-import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { normalizeSkillName } from '../domain/ecosystem/skills/SkillNameNormalizer.js';
-import { SkillSourceRegistryService } from './SkillSourceRegistryService.js';
-import { SkillTrustPolicyService } from './SkillTrustPolicyService.js';
+import { CanonicalSkillLoader } from '../../ecosystem/skills/CanonicalSkillLoader.js';
+import { normalizeSkillName } from '../../ecosystem/skills/SkillNameNormalizer.js';
+import { SkillSourceRegistryService } from '../../ecosystem/infrastructure/skills/SkillSourceRegistryService.js';
+import { SkillTrustPolicyService } from '../../ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 
 type Runtime = {
   now?: () => Date;

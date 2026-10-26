@@ -1,4 +1,4 @@
-import { ConversationalAgent } from '../../src/agents/ConversationalAgent.js';
+import { ConversationalAgent } from '../../src/domain/execution/agents/ConversationalAgent.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ChatMessage, LlmResponse } from '../../src/providers/ILlmProvider.js';
 import { config } from '../../src/config/index.js';

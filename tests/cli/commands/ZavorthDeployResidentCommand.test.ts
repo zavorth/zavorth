@@ -1,9 +1,9 @@
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-import { handleZavorthDeployResidentCommand } from '../../../src/cli/commands/ZavorthDeployResidentCommand.js';
-import { ResidentDeploymentService } from '../../../src/services/resident/ResidentDeploymentService.js';
-import type { CliWriter, ZavorthCliFlags } from '../../../src/cli/ZavorthCliContract.js';
+import { handleZavorthDeployResidentCommand } from '../../../src/presentation/cli/commands/ZavorthDeployResidentCommand.js';
+import { ResidentDeploymentService } from '../../../src/domain/execution/resident/ResidentDeploymentService.js';
+import type { CliWriter, ZavorthCliFlags } from '../../../src/presentation/cli/ZavorthCliContract.js';
 
 function createFlags(overrides: Partial<ZavorthCliFlags> = {}): ZavorthCliFlags {
   return {

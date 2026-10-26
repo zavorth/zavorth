@@ -1,12 +1,12 @@
 import {
   LazyCommandRegistry,
   type CommandDispatchResult,
-} from '../../../src/cli/descriptor/LazyCommandRegistry.js';
+} from '../../../src/presentation/cli/descriptor/LazyCommandRegistry.js';
 import type {
   CommandDescriptor,
   CommandExecutionParams,
-} from '../../../src/cli/descriptor/CommandDescriptorContract.js';
-import type { CliWriter, ZavorthCliFlags, ZavorthCliRuntime } from '../../../src/cli/ZavorthCliContract.js';
+} from '../../../src/presentation/cli/descriptor/CommandDescriptorContract.js';
+import type { CliWriter, ZavorthCliFlags, ZavorthCliRuntime } from '../../../src/presentation/cli/ZavorthCliContract.js';
 
 describe('LazyCommandRegistry', () => {
   let registry: LazyCommandRegistry;

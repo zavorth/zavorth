@@ -11,7 +11,7 @@ import type {
   WebAppRuntimeSessionMutationHelpers,
 } from './WebAppRuntimeSessionMutationService.js';
 
-import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
+import { ZavorthProviderModelCatalogService } from '../domain/providers/application/services/ZavorthProviderModelCatalogService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type RuntimeRecord = Record<string, unknown>;

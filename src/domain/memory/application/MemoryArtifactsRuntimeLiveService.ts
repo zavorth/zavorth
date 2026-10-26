@@ -1,19 +1,19 @@
 import crypto from 'crypto';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { execFile } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { promisify } from 'util';
-import { ZAVORTH_PLUGIN_OS_API_VERSION, type ZavorthPluginManifest } from '../contracts/core/PluginManifestContract.js';
-import type { ExecutionResult } from '../contracts/runtime/ExecutionContract.js';
-import { ArtifactPipelineService } from './ArtifactPipelineService.js';
-import { CodexRuntimePlaneService } from './CodexRuntimePlaneService.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION, type ZavorthPluginManifest } from '../../../contracts/core/PluginManifestContract.js';
+import type { ExecutionResult } from '../../../contracts/runtime/ExecutionContract.js';
+import { ArtifactPipelineService } from '../../workspace/application/ArtifactPipelineService.js';
+import { CodexRuntimePlaneService } from '../../execution/application/CodexRuntimePlaneService.js';
 import { MemoryWikiService } from './MemoryWikiService.js';
-import type { MemoryWikiPageRef } from '../contracts/memory/HybridMemoryContract.js';
-import { OpenShellRemoteSandboxService } from './OpenShellRemoteSandboxService.js';
-import { PluginRegistryService } from './PluginRegistryService.js';
-import { WorkflowRunService } from './WorkflowRunService.js';
+import type { MemoryWikiPageRef } from '../../../contracts/memory/HybridMemoryContract.js';
+import { OpenShellRemoteSandboxService } from '../../security/application/OpenShellRemoteSandboxService.js';
+import { PluginRegistryService } from '../../ecosystem/application/PluginRegistryService.js';
+import { WorkflowRunService } from '../../execution/application/WorkflowRunService.js';
 
 const execFileAsync = promisify(execFile);
 

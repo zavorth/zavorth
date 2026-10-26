@@ -1,11 +1,11 @@
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../utils/errorLike.js';
 import fs from 'fs';
 import path from 'path';
 import { execFile } from 'child_process';
-import { config } from '../config/index.js';
-import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
-import { ChatMessage, ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.js';
+import { ChatMessage, ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 type CaptureScriptResult = {
   ok: boolean;

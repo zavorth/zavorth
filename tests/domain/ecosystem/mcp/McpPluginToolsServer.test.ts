@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import { McpPluginToolsServer } from '../../../../src/mcp/McpPluginToolsServer.js';
+import { McpPluginToolsServer } from '../../../../src/domain/ecosystem/mcp/McpPluginToolsServer.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

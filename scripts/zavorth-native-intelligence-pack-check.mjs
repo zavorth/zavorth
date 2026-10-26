@@ -39,7 +39,7 @@ if (failed.length > 0) process.exitCode = 1;
 
 function ruleFilesExist() {
   const files = [
-    'src/contracts/ZavorthNativeIntelligencePackContract.ts',
+    'src/contracts/native/ZavorthNativeIntelligencePackContract.ts',
     'src/services/ZavorthNativeIntelligencePackService.ts',
     'scripts/zavorth-native-intelligence-pack.ts',
     'scripts/zavorth-native-intelligence-pack-check.mjs',
@@ -62,7 +62,7 @@ function ruleFilesExist() {
 
 function ruleContainsMarkers() {
   const checks = [
-    ['src/contracts/ZavorthNativeIntelligencePackContract.ts', [
+    ['src/contracts/native/ZavorthNativeIntelligencePackContract.ts', [
       'ZAVORTH_NATIVE_INTELLIGENCE_PACK_CONTRACT_VERSION',
       'ZavorthNativeSkillPresetId',
       'noExecutionByDefault',

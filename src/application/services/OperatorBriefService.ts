@@ -1,8 +1,8 @@
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import {
   OperationsCockpitService,
   type OperationsCockpitSnapshot,
-} from './OperationsDashboardService.js';
+} from '../../domain/surface/application/OperationsDashboardService.js';
 import {
   ZavorthBridgeRemoteDoctorHistoryService,
   type ZavorthBridgeRemoteDoctorHistorySummary,

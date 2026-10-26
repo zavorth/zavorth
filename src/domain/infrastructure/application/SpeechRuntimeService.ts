@@ -1,9 +1,9 @@
-import { SPEECH_CONTRACT_VERSION } from '../contracts/core/SpeechContract.js';
+import { SPEECH_CONTRACT_VERSION } from '../../../contracts/core/SpeechContract.js';
 
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   SpeechArtifactRef,
   SpeechPolicyDecision,
@@ -13,15 +13,15 @@ import type {
   SpeechTranscriptSegment,
   SpeechTranscribeRequest,
   SpeechTranscribeResult,
-} from '../contracts/core/SpeechContract.js';
+} from '../../../contracts/core/SpeechContract.js';
 
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ISpeechSynthesisLiveAdapter,
   ISpeechTranscriptionLiveAdapter,
   SpeechSynthesisAdapterOutput,
-} from '../adapters/speech/SpeechVoiceLiveAdapters.js';
-import { asErrorLike } from '../utils/errorLike.js';
+} from '../../../adapters/speech/SpeechVoiceLiveAdapters.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type SpeechRuntimeServiceOptions = {
   now?: () => Date;

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { SwarmRole, SwarmSnapshot } from '../../../runtime/sessions/v2/SwarmOrchestrator.js';
+import type { SwarmRole, SwarmSnapshot } from './sessions/v2/SwarmOrchestrator.js';
 import {
   createSubagentApprovalBoundary,
   createSubagentBudget,
@@ -7,8 +7,8 @@ import {
   createSubagentResultReceipt,
   type SubagentBudgetInput,
   type SubagentResultReceipt,
-} from '../../../runtime/agent/subagents/index.js';
-import type { RescuedPartialProgress } from '../../../runtime/domain/execution/agents/ZavorthSubagentLifecycleSupervisor.js';
+} from './agent/subagents/index.js';
+import type { RescuedPartialProgress } from '../../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
 import { CanonicalExecutionPipelineService } from '../../../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
 
 import { ZavorthEnsembleService } from '../../../domain/execution/agents/ZavorthEnsembleService.js';

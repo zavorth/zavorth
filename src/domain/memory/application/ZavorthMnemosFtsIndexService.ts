@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { performance } from 'node:perf_hooks';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
-import { errorMessage } from '../utils/errorLike.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 type WikiIndex = {
   pages?: Array<{ id: string; path: string; title?: string; tags?: string[] }>;
 };

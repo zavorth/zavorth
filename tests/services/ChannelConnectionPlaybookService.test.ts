@@ -1,7 +1,7 @@
 import { ChannelConnectionPlaybookService } from '../../src/domain/channels/application/setup-guidance/ChannelConnectionPlaybookService.js';
 import type { ChannelSetupAssistantSession } from '../../src/domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
-import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../../src/contracts/ChannelMeshContract.js';
-import { PLATFORM_KEYS, type PlatformKey } from '../../src/contracts/PlatformContract.js';
+import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../../src/contracts/channel/ChannelMeshContract.js';
+import { PLATFORM_KEYS, type PlatformKey } from '../../src/contracts/core/PlatformContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

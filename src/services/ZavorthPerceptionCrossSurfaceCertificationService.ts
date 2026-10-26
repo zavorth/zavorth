@@ -12,7 +12,7 @@ import type { ZavorthAndroidAdbSnapshot } from '../contracts/external/ZavorthAnd
 import type { ZavorthBrowserVisionBridgeSnapshot } from '../contracts/external/ZavorthBrowserVisionBridgeContract.js';
 import type { ZavorthComputerControlSnapshot } from '../contracts/external/ZavorthComputerControlPlaneContract.js';
 import type { ZavorthVisionControlPlaneSnapshot } from '../contracts/external/ZavorthVisionControlPlaneContract.js';
-import type { SurfaceResponse } from '../domain/surface/application/surface-response/index.js';
+import type { SurfaceResponse } from '../domain/surface/application/approval-card/index.js';
 import { ZavorthAdbCommandResult, type ZavorthAdbRunner } from './ZavorthAndroidAdbBridgeService.js';
 import { ZavorthAndroidAdbBridgeService } from './ZavorthAndroidAdbBridgeService.js';
 

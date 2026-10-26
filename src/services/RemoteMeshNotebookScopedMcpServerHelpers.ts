@@ -26,7 +26,7 @@ import type {
   JsonRpcRequest,
   RemoteMeshNotebookDockerObservabilityProvider,
   RemoteMeshNotebookProjectFileReadProvider,
-} from '../domain/execution/mesh/RemoteMeshNotebookScopedMcpServerService.js';
+} from '../domain/channels/infrastructure/mesh/RemoteMeshNotebookScopedMcpServerService.js';
 
 const execFileAsync = promisify(execFile);
 

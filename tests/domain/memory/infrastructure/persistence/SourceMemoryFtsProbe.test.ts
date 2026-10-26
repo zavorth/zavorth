@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SqliteFtsMemoryBackend } from '../../../../../src/adapters/memory/SqliteFtsMemoryAdapter.js';
+import { SqliteFtsMemoryBackend } from '../../../../../src/domain/memory/infrastructure/persistence/SqliteFtsMemoryAdapter.js';
 import { SourceMemoryDocumentTerminalPackService } from '../../../../../src/services/SourceMemoryDocumentTerminalPackService.js';
 
 describe('SourceMemoryDocumentTerminalPackService FTS probe', () => {

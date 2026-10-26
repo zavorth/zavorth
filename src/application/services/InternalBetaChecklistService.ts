@@ -1,9 +1,9 @@
-import { Database } from '../storage/Database.js';
-import { TrustedWorkspaceService } from './TrustedWorkspaceService.js';
-import { AgentWorkspaceConfigService } from './AgentWorkspaceConfigService.js';
-import { ProviderConfigService } from './ProviderConfigService.js';
+import { Database } from '../../shared/infrastructure/storage/Database.js';
+import { TrustedWorkspaceService } from '../../domain/security/application/TrustedWorkspaceService.js';
+import { AgentWorkspaceConfigService } from '../../domain/execution/application/AgentWorkspaceConfigService.js';
+import { ProviderConfigService } from '../../domain/providers/application/services/ProviderConfigService.js';
 import { SecurityAuditLogger } from '../../domain/security/application/services/SecurityAuditLogger.js';
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export interface BetaChecklistItem {
   id: string;

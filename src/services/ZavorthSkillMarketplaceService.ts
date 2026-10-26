@@ -4,7 +4,7 @@ import path from 'path';
 import { createHash } from 'crypto';
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
-import { SkillHubGuardService } from '../skills/SkillHubGuardService.js';
+import { SkillHubGuardService } from '../domain/ecosystem/skills/SkillHubGuardService.js';
 import type {
   ZavorthMarketplaceCategory,
   ZavorthMarketplaceIndexDocument,
@@ -20,7 +20,7 @@ import type {
   ZavorthMarketplaceStats,
   CuratedFirstTask,
 } from '../contracts/skill/ZavorthSkillMarketplaceContract.js';
-import type { EnvironmentReadinessReport } from './onboarding/EnvironmentDiscoveryService.js';
+import type { EnvironmentReadinessReport } from '../domain/workspace/onboarding/EnvironmentDiscoveryService.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
 type NativeSkillManifest = {

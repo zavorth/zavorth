@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { runPlugins } from '../../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../../src/contracts/PluginManifestContract.js';
+import { runPlugins } from '../../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../../src/contracts/core/PluginManifestContract.js';
 import { PluginStateBridgeService } from '../../../src/services/PluginStateBridgeService.js';
 
 function createTempRoot(): string {

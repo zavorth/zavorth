@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { ZavorthBm25SearchTool } from '../../../../src/tools/ZavorthBm25SearchTool.js';
+import { ZavorthBm25SearchTool } from '../../../../src/domain/ecosystem/tools/ZavorthBm25SearchTool.js';
 
 describe('ZavorthBm25SearchTool (BM25 Lexical Ranking Tool)', () => {
   const tool = new ZavorthBm25SearchTool();

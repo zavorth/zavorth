@@ -1,5 +1,5 @@
-import { ProviderFabricService } from '../../../src/domain/providers/infrastructure/index.js';
-import type { ProviderFabricDescriptor } from '../../../src/contracts/provider/index.js';
+import { ProviderFabricService } from '../../../src/ai-gateway/lib/oauth/providers/index.js';
+import type { ProviderFabricDescriptor } from '../../../src/contracts/connection/index.js';
 
 const provider = (id: string, overrides: Partial<ProviderFabricDescriptor> = {}): ProviderFabricDescriptor => ({
   id, capabilities: ['chat', 'tools'], regions: ['br'], privacy: 'public-cloud', estimatedInputCostPerMillion: 1,

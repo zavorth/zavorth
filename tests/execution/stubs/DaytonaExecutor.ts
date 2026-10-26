@@ -1,4 +1,4 @@
-import type { ExecutionRequest, ExecutionResult } from '../../../src/contracts/ExecutionContract';
+import type { ExecutionRequest, ExecutionResult } from '../../../src/contracts/runtime/ExecutionContract';
 
 interface SandboxAdapter {
   execute(input: { provider: string; code: string; language: string }): Promise<{

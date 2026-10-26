@@ -1,8 +1,8 @@
-import type { RemoteMeshSandboxReadinessSnapshot } from '../../src/contracts/RemoteMeshSandboxReadinessContract.js';
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R0_CONTRACT_VERSION } from '../../src/contracts/RemoteMeshSandboxReadinessContract.js';
+import type { RemoteMeshSandboxReadinessSnapshot } from '../../src/contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R0_CONTRACT_VERSION } from '../../src/contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
 import type {
   RemoteMeshScopedMcpFetch,
-} from '../../src/contracts/RemoteMeshSandboxScopedMcpTransportContract.js';
+} from '../../src/contracts/sandbox/RemoteMeshSandboxScopedMcpTransportContract.js';
 import {
   RemoteMeshSandboxScopedMcpStatusTransportService,
   ScopedMcpStatusHttpTransport,

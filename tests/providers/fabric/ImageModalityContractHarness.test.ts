@@ -4,7 +4,7 @@ import type {
   AdapterGenerationOutput,
   IMediaGenerationAdapter,
   MediaGenerationRequest,
-} from '../../../src/contracts/MediaGenerationContract.js';
+} from '../../../src/contracts/core/MediaGenerationContract.js';
 
 function makeOutput(overrides: Partial<AdapterGenerationOutput> = {}): AdapterGenerationOutput {
   return {

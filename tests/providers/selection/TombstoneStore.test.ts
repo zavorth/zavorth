@@ -1,4 +1,4 @@
-import { TombstoneStore } from '../../../src/providers/selection/TombstoneStore.js';
+import { TombstoneStore } from '../../../src/domain/providers/infrastructure/selection/TombstoneStore.js';
 
 describe('TombstoneStore', () => {
   it('marks, detects, and unmarks dead models', () => {

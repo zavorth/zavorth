@@ -1,5 +1,5 @@
 import type { ChannelReadinessProof } from './ChannelMeshContract.js';
-import type { PlatformKey } from '../PlatformContract.js';
+import type { PlatformKey } from '../core/PlatformContract.js';
 import type { ChannelInstallMode } from '../../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
 
 export const CHANNEL_CONNECTION_PLAYBOOK_VERSION = 'channel-connection-playbook/v1' as const;

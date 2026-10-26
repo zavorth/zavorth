@@ -1,16 +1,16 @@
 import { DomainRegistry } from '../../src/domain/DomainRegistry.js';
-import { ArtifactsFacade } from '../../src/domain/artifacts/ArtifactsFacade.js';
+import { ArtifactsFacade } from '../../src/domain/execution/ArtifactsFacade.js';
 import { ChannelsFacade } from '../../src/domain/channels/ChannelsFacade.js';
 import { ExecutionFacade } from '../../src/domain/execution/ExecutionFacade.js';
-import { GatewayFacade } from '../../src/domain/gateway/GatewayFacade.js';
+import { GatewayFacade } from '../../src/domain/channels/GatewayFacade.js';
 import { MemoryFacade } from '../../src/domain/memory/MemoryFacade.js';
 import { NodesFacade } from '../../src/domain/nodes/NodesFacade.js';
-import { OpsFacade } from '../../src/domain/ops/OpsFacade.js';
-import { PlatformFacade } from '../../src/domain/platform/PlatformFacade.js';
+import { OpsFacade } from '../../src/domain/execution/infrastructure/ops/OpsFacade.js';
+import { PlatformFacade } from '../../src/domain/ecosystem/PlatformFacade.js';
 import { ProvidersFacade } from '../../src/domain/providers/ProvidersFacade.js';
 import { SecurityFacade } from '../../src/domain/security/SecurityFacade.js';
-import { SessionsFacade } from '../../src/domain/sessions/SessionsFacade.js';
-import { TransportsFacade } from '../../src/domain/transports/TransportsFacade.js';
+import { SessionsFacade } from '../../src/domain/execution/SessionsFacade.js';
+import { TransportsFacade } from '../../src/domain/channels/TransportsFacade.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

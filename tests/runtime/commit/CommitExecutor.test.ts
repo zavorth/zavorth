@@ -5,7 +5,7 @@ import { buildCommitPlan } from '../../../src/shared/runtime/commit/CommitPlan';
 import { buildRollbackPlan } from '../../../src/shared/runtime/commit/RollbackPlan';
 import { CommitExecutor } from '../../../src/shared/runtime/commit/CommitExecutor';;
 
-import { createEffectPolicyDecision } from '../../../src/runtime/effects/EffectDecision.js';
+import { createEffectPolicyDecision } from '../../../src/shared/runtime/effects/EffectDecision.js';
 
 describe('CommitExecutor', () => {
   it('refuses commit plans that still require rehearsal', () => {

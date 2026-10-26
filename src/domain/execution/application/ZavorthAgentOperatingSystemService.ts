@@ -1,7 +1,7 @@
 import {
   ZavorthTeamCatalogService,
   type ZavorthTeamCatalogSnapshot,
-} from './ZavorthTeamCatalogService.js';
+} from '../../ecosystem/application/ZavorthTeamCatalogService.js';
 
 type ZavorthAgentOperatingSystemRuntime = {
   now?: () => Date;

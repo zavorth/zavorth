@@ -14,13 +14,13 @@ import {
 
 import { buildZavorthCliRuntimeTuiSnapshot } from '../presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
 import { ChannelLongTailActivationService } from '../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
-import { ProviderLongTailActivationService } from './ProviderLongTailActivationService.js';
-import { ZavorthAppsSatelliteNodesService } from './ZavorthAppsSatelliteNodesService.js';
+import { ProviderLongTailActivationService } from '../domain/providers/application/services/ProviderLongTailActivationService.js';
+import { ZavorthAppsSatelliteNodesService } from '../application/services/ZavorthAppsWebRemoteNodesService.js';
 import { ZavorthMnemosFtsIndexService } from './ZavorthMnemosFtsIndexService.js';
 import { ZavorthNativeLearningLoopService } from './ZavorthNativeLearningLoopService.js';
 import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
 import { VoiceWakeRuntimeService } from './VoiceWakeRuntimeService.js';
-import { SkillCuratorPlaneService } from '../skills/SkillCuratorPlaneService.js';
+import { SkillCuratorPlaneService } from '../domain/ecosystem/skills/SkillCuratorPlaneService.js';
 import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from '@jest/globals';
-import { EmbeddedLspManager } from '../../src/services/lsp/EmbeddedLspManager.js';
-import { TypeScriptLanguageServer } from '../../src/services/lsp/TypeScriptLanguageServer.js';
+import { EmbeddedLspManager } from '../../src/domain/providers/lsp/EmbeddedLspManager.js';
+import { TypeScriptLanguageServer } from '../../src/domain/providers/lsp/TypeScriptLanguageServer.js';
 import * as path from 'path';
 
 describe('Embedded LSP Engine (TypeScriptLanguageServer & EmbeddedLspManager)', () => {

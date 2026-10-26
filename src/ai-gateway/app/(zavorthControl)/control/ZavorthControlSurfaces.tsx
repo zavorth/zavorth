@@ -4,8 +4,8 @@ import {
   type ZavorthControlCanvasPanelProps,
 } from "./zavorth-control/components/ZavorthControlCanvasPanel.js";
 import { CanvasWorkspaceClient } from "./zavorth-control/components/CanvasWorkspaceClient.js";
-import { defaultChannelGatewayRegistry } from "../../../../gateways/ChannelGatewayRegistry.js";
-import type { SurfacePlatformDescriptor } from "../../../../gateways/ChannelGatewayRegistry.js";
+import { defaultChannelGatewayRegistry } from "../../../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry.js";
+import type { SurfacePlatformDescriptor } from "../../../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry.js";
 
 type MetricProps = {
   label: string;

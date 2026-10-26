@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { ZavorthCodeIntelligenceTool } from '../../../../src/tools/ZavorthCodeIntelligenceTool';
+import { ZavorthCodeIntelligenceTool } from '../../../../src/domain/ecosystem/tools/ZavorthCodeIntelligenceTool';
 
 describe('ZavorthCodeIntelligenceTool', () => {
   let tool: ZavorthCodeIntelligenceTool;

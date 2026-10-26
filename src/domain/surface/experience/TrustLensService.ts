@@ -1,5 +1,5 @@
 import type { ExperienceAction, ExperiencePlan, ExperienceTrustLens } from './ExperienceContracts.js';
-import type { UniversalAgentRun, UniversalApprovalRequest } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun, UniversalApprovalRequest } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function makeAction(input: {
   id: string;

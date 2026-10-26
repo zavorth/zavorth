@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+import { readProviderRuntimeConfig } from '../../domain/ports/ProviderRuntimeConfigPort.js';
 import type { ZavorthProviderReadinessEntry, ZavorthProviderReadinessMatrixSnapshot } from '../../../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import type { AccessRouteHealthInput } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { logger } from '../../../../logger.js';

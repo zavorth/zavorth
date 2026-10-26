@@ -12,7 +12,7 @@ import type {
 import { NodeCapabilityService } from './NodeCapabilityService.js';
 import { NodeDeviceProfileService } from './NodeDeviceProfileService.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
-import { NodePairingManager } from '../nodes/pairing/NodePairingManager.js';
+import { NodePairingManager } from '../domain/nodes/pairing/NodePairingManager.js';
 
 type NodePairingRuntime = {
   now?: () => Date;

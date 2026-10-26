@@ -19,7 +19,7 @@ import {
   WorkspaceReadTool,
   WorkspaceTaskMandateProposeTool,
   WorkspaceWriteTool,
-} from '../tools/workspace/index.js';
+} from '../domain/ecosystem/tools/workspace/index.js';
 
 /**
  * Filesystem, shell and terminal tools. Everything here either touches the

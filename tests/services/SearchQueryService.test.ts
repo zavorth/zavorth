@@ -3,7 +3,7 @@ import type {
   ISearchQueryAdapter,
   SearchQueryMode,
   SearchQueryRequest,
-} from '../../src/contracts/SearchQueryContract';
+} from '../../src/contracts/core/SearchQueryContract';
 import { SearchQueryService } from '../../src/services/SearchQueryService';
 
 describe('SearchQueryService', () => {

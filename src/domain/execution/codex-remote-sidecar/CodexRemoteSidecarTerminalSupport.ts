@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export class CodexRemoteSidecarTerminalSupport {
   public async readTextFile(filePath: string | null): Promise<string> {

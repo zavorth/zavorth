@@ -1,4 +1,4 @@
-import { EngineRegistryService } from '../../../src/services/design/EngineRegistryService';
+import { EngineRegistryService } from '../../../src/domain/surface/design/EngineRegistryService';
 import {
   selectBestEngine,
   ZAVORTH_ENGINE_REGISTRY_CONTRACT_VERSION,

@@ -5,7 +5,7 @@ import {
   type SurfaceResponse,
   type SurfaceResponseAction,
 } from '@zavorth/contracts/surface/SurfaceResponseContract.js';
-import { renderPlainSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
+import { renderPlainSurfaceResponse } from '../../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import { TelegramPermissionDecisionPresentationService } from './TelegramPermissionDecisionPresentationService.js';
 
 import { TelegramPermissionPromptPresentationService } from './TelegramPermissionPromptPresentationService.js';

@@ -1,32 +1,32 @@
-import { config, getModelForProvider } from '../config/index.js';
-import { EchoExecutionBoundaryService } from '../domain/execution/infrastructure/ExecutionBoundaryService.js';
+import { config, getModelForProvider } from '../../../adapters/codex/index.js';
+import { EchoExecutionBoundaryService } from '../infrastructure/ExecutionBoundaryService.js';
 import { EchoCapabilityCatalogService } from '../domain/platform-ecosystem/infrastructure/EchoCapabilityCatalogService.js';
 import {
   ZavorthWatchModeControlPlaneService,
   type ZavorthWatchModeControlPlaneSnapshot,
-} from './ZavorthWatchModeControlPlaneService.js';
-import { logger } from '../logger.js';
+} from '../../../application/services/ZavorthWatchModeControlPlaneService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
-import { buildCanonicalRunContext } from '../contracts/runtime/ExecutionLifecycleContract.js';
+import { buildCanonicalRunContext } from '../../../contracts/runtime/ExecutionLifecycleContract.js';
 import path from 'path';
 import {
   createBoundaryCorrelation,
   type ZavorthBoundaryCorrelation,
-} from '../contracts/core/InternalBoundaryContract.js';
+} from '../../../contracts/core/InternalBoundaryContract.js';
 
-import { DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../config/sections/providerConfig.js';
-import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
-import { InternalControlPlaneApiService } from '../api/internal/InternalControlPlaneApiService.js';
+import { DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../../../config/sections/providerConfig.js';
+import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
+import { InternalControlPlaneApiService } from '../../../api/internal/InternalControlPlaneApiService.js';
 import { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/domain/execution/orchestrator/ZavorthEchoOrchestrator.js';
-import { SmartDecisionAdvisor } from '../domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
-import { PeerReviewAdvisoryService } from '../runtime/agent/advisory/PeerReviewAdvisoryService.js';
-import { getAgentPermissionService } from '../domain/governance/infrastructure/permissions/AgentPermissionService.js';
+import { SmartDecisionAdvisor } from '../../governance/infrastructure/approvals/SmartDecisionAdvisor.js';
+import { PeerReviewAdvisoryService } from '../infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
+import { getAgentPermissionService } from '../../governance/infrastructure/permissions/AgentPermissionService.js';
 import type {
   ProfileAccessGate,
   ProfileAccessGateInput,
   ProfileAccessGateResult,
-} from '../domain/ecosystem/tool-runtime/tools/browser/ProfileAccessGateContract.js';
-import { LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';
+} from '../../ecosystem/tool-runtime/tools/browser/ProfileAccessGateContract.js';
+import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
 import {
   ZavorthProactivePermissionService,
   type PermissionRequest,
@@ -46,10 +46,10 @@ import {
 } from '../domain/surface/application/EchoSpeechSynthesisService.js';
 
 import { EchoExecutionLoop } from './EchoExecutionLoop.js';
-import { safeFetch } from '../domain/security/SafeFetchService.js';
+import { safeFetch } from '../../security/SafeFetchService.js';
 
-import type { ToolDefinition } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { ToolCategory } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
+import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import type { ToolCategory } from '../../ecosystem/tool-runtime/types/IZavorthTool.js';
 import type {
   EchoExecutionEntry,
   EchoPhysicalSignalRecord,
@@ -74,7 +74,7 @@ asSpeechFailure,
   optionalText,
   text,
 } from './ZavorthEchoServiceSupport.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 /**
  * High-level Echo pipeline service used by the zavorthControl and the voice agent.

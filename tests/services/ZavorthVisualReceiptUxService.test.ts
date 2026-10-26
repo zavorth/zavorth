@@ -1,5 +1,5 @@
-import type { ZavorthVisualReceiptContract } from '../../src/contracts/ZavorthVisualReceiptContract.js';
-import { ZAVORTH_VISUAL_RECEIPT_UX_CONTRACT_VERSION } from '../../src/contracts/ZavorthVisualReceiptUxContract.js';
+import type { ZavorthVisualReceiptContract } from '../../src/contracts/ui/ZavorthVisualReceiptContract.js';
+import { ZAVORTH_VISUAL_RECEIPT_UX_CONTRACT_VERSION } from '../../src/contracts/ui/ZavorthVisualReceiptUxContract.js';
 import { ZavorthVisualReceiptUxService } from '../../src/services/ZavorthVisualReceiptUxService.js';
 
 describe('ZavorthVisualReceiptUxService', () => {

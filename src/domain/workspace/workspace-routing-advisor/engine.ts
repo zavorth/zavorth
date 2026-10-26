@@ -1,8 +1,8 @@
-import type { WorkspaceOperationalMemory } from '../../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
+import type { WorkspaceOperationalMemory } from '../../memory/application/services/WorkspaceOperationalMemoryService.js';
 import {
   classifyWorkspaceTaskProfile,
   resolveWorkspaceResponseStyle,
-} from '../WorkspaceTaskKind.js';
+} from '../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 import type {
   ActiveFocusAggregate,
   DirectResponseStyleRecommendation,
@@ -11,7 +11,7 @@ import type {
   TaskSubtypeLlmRecommendation,
   TaskSubtypeRecommendation,
   WorkflowExecutorRecommendationAggregate,
-} from '../../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
+} from '../../memory/application/services/WorkspaceOperationalMemoryService.js';
 import {
   collectBlockedExecutors,
   findApprovalFriction,

@@ -11,14 +11,14 @@ import {
   type ZavorthCapabilityLifecycleReceipt,
   type ZavorthCapabilityLifecycleRunInput,
   type ZavorthCapabilityLifecycleSnapshot,
-} from '../contracts/capability/ZavorthCapabilityLifecycleContract.js';
+} from '../../../contracts/capability/ZavorthCapabilityLifecycleContract.js';
 import type {
   ZavorthCapabilityUsageActionSummary,
-} from '../contracts/capability/ZavorthCapabilityUsageSignalsContract.js';
+} from '../../../contracts/capability/ZavorthCapabilityUsageSignalsContract.js';
 
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
-import { logger } from '../logger.js';
-import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
+import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { collapseWhitespaceUnicode } from '../../../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   projectRoot?: string;

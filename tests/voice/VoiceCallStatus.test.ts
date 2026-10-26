@@ -1,4 +1,4 @@
-import { resolveVoiceCallStatus } from '../../src/services/voice/VoiceCallStatus.js';
+import { resolveVoiceCallStatus } from '../../src/domain/channels/voice/VoiceCallStatus.js';
 
 describe('resolveVoiceCallStatus (priority 5 UI)', () => {
   it('idle when inactive', () => {

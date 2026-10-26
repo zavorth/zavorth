@@ -286,7 +286,7 @@ describe('ChannelPluginHotSwapService (P8/S4 — ligar/desligar/recarregar em ru
         { id: 'primary-ch', enabled: true, primary: true },
         { id: 'beta', enabled: false, primary: false },
       ]);
-      const { ChannelGatewayFactory } = require('../../../../../src/gateways/ChannelGatewayFactory.js') as typeof import('../../../../../src/gateways/ChannelGatewayFactory.js');
+      const { ChannelGatewayFactory } = require('../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory') as typeof import('../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory');
       expect(ChannelGatewayFactory.createGateway('beta')).toBeNull();
       expect(ChannelGatewayFactory.createGateway('primary-ch')).not.toBeNull();
     });

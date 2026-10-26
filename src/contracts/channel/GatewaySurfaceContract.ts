@@ -3,10 +3,10 @@ import type {
   PlatformImplementationState,
   PlatformReadiness,
   PlatformTransport,
-} from '../PlatformContract.js';
+} from '../core/PlatformContract.js';
 import type {
   NaturalFirstRuntimeEntrypoint,
-} from '../NaturalFirstAgentRuntimeContract.js';
+} from '../runtime/NaturalFirstAgentRuntimeContract.js';
 
 export const GATEWAY_SURFACE_CONTRACT_VERSION = 'gate-37.1';
 

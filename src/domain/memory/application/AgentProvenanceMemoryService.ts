@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { AgentMemoryRecord, AgentMemoryWriteInput } from '../contracts/runtime/AgentRuntimeGovernanceContract.js';
+import type { AgentMemoryRecord, AgentMemoryWriteInput } from '../../../contracts/runtime/AgentRuntimeGovernanceContract.js';
 
 type MemoryState = { version: 1; records: Record<string, AgentMemoryRecord> };
 

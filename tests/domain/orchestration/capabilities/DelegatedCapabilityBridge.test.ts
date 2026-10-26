@@ -1,6 +1,6 @@
 import { buildDelegatedCapabilityManifests } from '../../../../src/domain/orchestration/capabilities/DelegatedCapabilityBridge.js';
-import type { DiscoveredAgentCandidate } from '../../../../src/domain/discovery/DiscoveredAgentCandidate.js';
-import type { DiscoveryTriageAssessment } from '../../../../src/domain/discovery/DiscoveryTriage.js';
+import type { DiscoveredAgentCandidate } from '../../../../src/domain/external-agents/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveryTriageAssessment } from '../../../../src/domain/external-agents/discovery/DiscoveryTriage.js';
 
 const AGENT_ID = 'discovery-demo-cli';
 const PROVENANCE = `external:${AGENT_ID}`;

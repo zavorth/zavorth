@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import { resolve } from 'node:path';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
-import { TimeMachine } from '../../src/autonomy/TimeMachine';
+import { TimeMachine } from '../../src/domain/execution/autonomy/TimeMachine';
 
 
 describe('TimeMachine', () => {

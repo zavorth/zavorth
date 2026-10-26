@@ -4,7 +4,7 @@ export {
   createZavorthNativeZavorthControlViewModelRegistryFixture,
   createZavorthNativeIntegrationRegistryFixture,
   createZavorthNativeSessionHistoryRegistryFixture,
-} from "../../shared/runtime/adapters/index.js";
+} from "../../adapters/codex/index.js";
 
 export type {
   RuntimeAdapterBridgeChannelHealthSnapshot,
@@ -22,7 +22,7 @@ export type {
   ZavorthNativeIntegrationRegistry,
   ZavorthNativeSessionHistoryRegistry,
   ZavorthNativeSessionMetadataRecord,
-} from "../../shared/runtime/adapters/index.js";
+} from "../../adapters/codex/index.js";
 
 export type {
   UniversalAgentEvent,

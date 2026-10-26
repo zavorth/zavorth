@@ -1,10 +1,10 @@
-import type { CapabilityHubItem } from '../../src/contracts/CapabilityHubContract';
+import type { CapabilityHubItem } from '../../src/contracts/capability/CapabilityHubContract';
 import type {
   GovernanceRecipeDefinition,
   GovernanceRecipeExecutionReceipt,
   GovernanceRecipePlan,
-} from '../../src/contracts/GovernanceRecipeContract';
-import { NATURAL_SETUP_ASSISTANT_CONTRACT_VERSION } from '../../src/contracts/NaturalSetupAssistantContract';
+} from '../../src/contracts/core/GovernanceRecipeContract';
+import { NATURAL_SETUP_ASSISTANT_CONTRACT_VERSION } from '../../src/contracts/runtime/NaturalSetupAssistantContract';
 
 import type { CapabilityHubApiListInput } from '../../src/services/ZavorthCapabilityHubApiService';
 import type { GovernanceRecipePlanInput } from '../../src/services/ZavorthGovernanceRecipeService';

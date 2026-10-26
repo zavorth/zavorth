@@ -1,4 +1,4 @@
-import { ZavorthEditorBridgeService } from '../../../src/services/editor/ZavorthEditorBridgeService';
+import { ZavorthEditorBridgeService } from '../../../src/domain/surface/editor/ZavorthEditorBridgeService';
 
 describe('ZavorthEditorBridgeService', () => {
   let service: ZavorthEditorBridgeService;

@@ -1,9 +1,9 @@
 import {
   ZAVORTH_UX_ROLLOUT_EVIDENCE_CANARY_CONTRACT_VERSION,
   type ZavorthUxRolloutEvidenceInput,
-} from '../../../src/contracts/ZavorthUxRolloutEvidenceCanaryContract.js';
+} from '../../../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.js';
 import { ZavorthUxRolloutEvidenceCanaryService } from '../../../src/domain/governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService';;
-import type { ZavorthOperationalRolloutEvalSnapshot } from '../../../src/contracts/ZavorthOperationalRolloutEvalContract.js';
+import type { ZavorthOperationalRolloutEvalSnapshot } from '../../../src/contracts/release/ZavorthOperationalRolloutEvalContract.js';
 
 describe('ZavorthUxRolloutEvidenceCanaryService', () => {
   const now = () => new Date('2026-05-11T12:00:00.000Z');

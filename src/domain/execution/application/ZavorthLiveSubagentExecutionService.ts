@@ -1,21 +1,21 @@
 
 import crypto from 'crypto';
-import type { ChatMessage, ToolDefinition } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { LlmRuntimeService, type LlmRuntimeResult } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import type { ChatMessage, ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { LlmRuntimeService, type LlmRuntimeResult } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../infrastructure/agent/RuntimeCompositionRoot.js';
 import type {
   ZavorthSubagentRuntimeExecutionMode,
   ZavorthSubagentRuntimeMode,
   ZavorthSubagentRuntimeWorkerResult,
-} from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
-import type { ZavorthGovernedSubagentProfile } from '../contracts/runtime/ZavorthGovernedSubagentContract.js';
-import { buildUntrustedContentFirewallInstruction } from '../domain/security/UntrustedContent.js';
-import { wrapToolOutputForLlm } from '../domain/security/ToolOutputTrust.js';
-import { logger } from '../logger.js';
+} from '../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
+import type { ZavorthGovernedSubagentProfile } from '../../../contracts/runtime/ZavorthGovernedSubagentContract.js';
+import { buildUntrustedContentFirewallInstruction } from '../../security/UntrustedContent.js';
+import { wrapToolOutputForLlm } from '../../security/ToolOutputTrust.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 decideSecurityPolicy,
   type SecurityPolicyBrokerDecision,
-} from '../domain/security/SecurityPolicyBroker.js';
+} from '../../security/SecurityPolicyBroker.js';
 import {
   applySubagentBudgetUsage,
   createSubagentBudget,
@@ -23,17 +23,17 @@ import {
   wouldExceedToolCallBudget,
   type SubagentBudget,
   type SubagentBudgetDecision,
-} from '../runtime/agent/subagents/SubagentBudget.js';
+} from '../infrastructure/agent/subagents/SubagentBudget.js';
 import {
   OperatorContinuityKernel,
   resultFromToolOutcome,
   type OperatorContinuityEnvelope,
-} from '../runtime/operator/OperatorContinuityEnvelope.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { sharedSubagentStepLedger, subagentStepFromArgs, type SubagentStepLedger } from '../domain/governance/policy/subagentStepLedger.js';
-import { evaluateDelegationLineage } from '../domain/governance/posture/DelegationLineagePolicy.js';
-import type { ApprovalPostureAgentLineage } from '../domain/governance/posture/ApprovalPostureContract.js';
-import { getUnifiedApprovalHarness } from '../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+} from '../../../runtime/operator/OperatorContinuityEnvelope.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { sharedSubagentStepLedger, subagentStepFromArgs, type SubagentStepLedger } from '../../governance/policy/subagentStepLedger.js';
+import { evaluateDelegationLineage } from '../../governance/posture/DelegationLineagePolicy.js';
+import type { ApprovalPostureAgentLineage } from '../../governance/posture/ApprovalPostureContract.js';
+import { getUnifiedApprovalHarness } from '../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 
 type LlmRuntimeLike = Pick<LlmRuntimeService, 'chatDetailed' | 'getPreferredProviderName'>;
 type SubagentToolRuntimeLike = {

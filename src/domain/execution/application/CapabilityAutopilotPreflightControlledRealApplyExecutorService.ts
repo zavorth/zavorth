@@ -1,9 +1,9 @@
 import { createHash } from 'crypto';
-import type { CapabilityAutopilotPreflightCheck } from './CapabilityAutopilotPreflightEntrypointService.js';
+import type { CapabilityAutopilotPreflightCheck } from '../../ecosystem/application/CapabilityAutopilotPreflightEntrypointService.js';
 import type {
   CapabilityPreflightRealApplyApprovalDecision,
   CapabilityPreflightRealApplyApprovalGateSnapshot,
-} from './CapabilityAutopilotPreflightRealApplyApprovalGateService.js';
+} from '../../security/application/CapabilityAutopilotPreflightRealApplyApprovalGateService.js';
 
 export type CapabilityPreflightControlledRealApplyStatus =
   | 'controlled_apply_succeeded'

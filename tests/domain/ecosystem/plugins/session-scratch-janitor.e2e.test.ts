@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 
-import { runPlugins } from '../../../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
+import { runPlugins } from '../../../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
 import { PluginDiscoveryService } from '../../../../src/services/PluginDiscoveryService.js';
 import { runPluginOsHook, setPluginOsHookPipeline } from '../../../../src/services/PluginOsHookPipelineAccess.js';
 import { PluginRegistryService } from '../../../../src/services/PluginRegistryService.js';

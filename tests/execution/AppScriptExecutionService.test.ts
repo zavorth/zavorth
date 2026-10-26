@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AppScriptExecutionService } from '../../src/services/execution/AppScriptExecutionService.js';
-import { digestAppScriptRequest } from '../../src/services/execution/AppScriptAdapter.js';
+import { AppScriptExecutionService } from '../../src/domain/execution/execution/AppScriptExecutionService.js';
+import { digestAppScriptRequest } from '../../src/domain/execution/execution/AppScriptAdapter.js';
 
 function tempRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-app-script-'));

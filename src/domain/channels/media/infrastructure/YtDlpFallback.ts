@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import { CapabilityUnavailableError, buildCapabilityProvisionHint } from '../OptionalCapabilityGuard.js';
-import { logger } from '../../logger.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+import { CapabilityUnavailableError, buildCapabilityProvisionHint } from '../../../ecosystem/application/OptionalCapabilityGuard.js';
+import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
 const YTDLP_TMP_DIR = path.join(os.tmpdir(), 'zavorth-ytdlp');
 const LOCAL_FFMPEG_PATH = path.join(YTDLP_TMP_DIR, 'ffmpeg.exe');
 

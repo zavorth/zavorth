@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { KillerMissionCatalogService, type KillerAudience, type KillerMission } from './KillerMissionCatalogService.js';
-import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { resolveUserProviderSelection } from './UserSelectionResolver.js';
+import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
+import { resolveUserProviderSelection } from '../../ecosystem/application/UserSelectionResolver.js';
 
 export type KillerExecutionReceipt = {
   id: string;

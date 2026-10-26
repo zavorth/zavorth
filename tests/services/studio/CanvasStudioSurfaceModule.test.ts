@@ -7,7 +7,7 @@ import {
 import {
   createCanvasStudioSurfaceModule,
   createStudioTarget,
-} from '../../../src/services/studio/CanvasStudioSurfaceModule.js';
+} from '../../../src/domain/surface/studio/CanvasStudioSurfaceModule.js';
 
 const actor = { kind: 'user' as const, actorId: 'user-1' };
 const sessionId = 'canvas-session-1';

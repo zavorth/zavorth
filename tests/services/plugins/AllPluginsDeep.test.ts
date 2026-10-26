@@ -2,21 +2,21 @@
 import path from 'path';
 import os from 'os';
 
-import { ActiveMemoryService } from '../../../src/services/plugins/ActiveMemoryService';
-import { DiagnosticsPrometheusService } from '../../../src/services/plugins/DiagnosticsPrometheusService';
-import { KanbanSQLiteDispatcherService } from '../../../src/services/plugins/KanbanSQLiteDispatcherService';
-import { MemoryLanceDBService } from '../../../src/services/plugins/MemoryLanceDBService';
-import { MemoryHonchoService } from '../../../src/services/plugins/MemoryHonchoService';
-import { DiagnosticsOtelService } from '../../../src/services/plugins/DiagnosticsOtelService';
-import { AchievementsService } from '../../../src/services/plugins/AchievementsService';
-import { SkinEngineService } from '../../../src/services/plugins/SkinEngineService';
-import { TrajectoryResearchService } from '../../../src/services/plugins/TrajectoryResearchService';
-import { DiskCleanupService } from '../../../src/services/plugins/DiskCleanupService';
-import { CodexSupervisorService } from '../../../src/services/plugins/CodexSupervisorService';
-import { LLMRouterService } from '../../../src/services/plugins/LLMRouterService';
-import { ContextCompressorService } from '../../../src/services/plugins/ContextCompressorService';
-import { ReasoningEffortService } from '../../../src/services/plugins/ReasoningEffortService';
-import { PromptCacheService } from '../../../src/services/plugins/PromptCacheService';
+import { ActiveMemoryService } from '../../../src/domain/memory/infrastructure/stores/ActiveMemoryService';
+import { DiagnosticsPrometheusService } from '../../../src/domain/observability/DiagnosticsPrometheusService';
+import { KanbanSQLiteDispatcherService } from '../../../src/domain/workspace/KanbanSQLiteDispatcherService';
+import { MemoryLanceDBService } from '../../../src/domain/memory/infrastructure/stores/MemoryLanceDBService';
+import { MemoryHonchoService } from '../../../src/domain/memory/infrastructure/stores/MemoryHonchoService';
+import { DiagnosticsOtelService } from '../../../src/domain/observability/DiagnosticsOtelService';
+import { AchievementsService } from '../../../src/domain/ecosystem/AchievementsService';
+import { SkinEngineService } from '../../../src/domain/surface/SkinEngineService';
+import { TrajectoryResearchService } from '../../../src/domain/observability/TrajectoryResearchService';
+import { DiskCleanupService } from '../../../src/domain/workspace/DiskCleanupService';
+import { CodexSupervisorService } from '../../../src/domain/execution/CodexSupervisorService';
+import { LLMRouterService } from '../../../src/domain/providers/infrastructure/adapters/LLMRouterService';
+import { ContextCompressorService } from '../../../src/domain/execution/ContextCompressorService';
+import { ReasoningEffortService } from '../../../src/domain/providers/infrastructure/adapters/ReasoningEffortService';
+import { PromptCacheService } from '../../../src/domain/providers/application/services/PromptCacheService';
 
 function makeTempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-plugin-test-'));

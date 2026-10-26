@@ -9,7 +9,7 @@ import {
 import {
   signSkillPackage,
   verifySkillPackageSignature,
-} from '../../src/skills/marketplace/SkillMarketplaceSecurity.js';
+} from '../../src/domain/ecosystem/skills/marketplace/SkillMarketplaceSecurity.js';
 
 const SIGNING_KEY = 'zavorth-test-signing-key-32chars!!';
 

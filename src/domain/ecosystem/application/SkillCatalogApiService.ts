@@ -10,12 +10,12 @@ import {
 } from './SkillRecipeService.js';
 import {
   UniversalSkillBridgeRegistryService,
-} from './UniversalSkillBridgeRegistryService.js';
+} from './services/UniversalSkillBridgeRegistryService.js';
 
 
 import type {
   ZavorthUniversalSkillBridgeRegistrySnapshot,
-} from '../contracts/skill/ZavorthUniversalSkillBridgeRegistryContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillBridgeRegistryContract.js';
 
 export type SkillCatalogApiQuery = {
   selectedId?: string | null;

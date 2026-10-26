@@ -1,13 +1,13 @@
-import { CanonicalPublicApiService } from '../api/public/CanonicalPublicApiService.js';
+import { CanonicalPublicApiService } from '../../../api/public/CanonicalPublicApiService.js';
 import {
   ZAVORTH_END_TO_END_MISSION_FLOW_PUBLIC_RUNTIME_CERTIFICATION_CONTRACT_VERSION,
   type ZavorthEndToEndMissionFlowCertificationEntry,
   type ZavorthEndToEndMissionFlowCertificationStatus,
   type ZavorthEndToEndMissionFlowPublicRuntimeCertificationSnapshot,
-} from '../contracts/release/ZavorthEndToEndMissionFlowPublicRuntimeCertificationContract.js';
-import type { CanonicalPublicApiRuntime } from '../api/public/canonical-public-api/types.js';
-import type { OperationsHealthSnapshot } from '../observability/OperationsHealthService.js';
-import { ZavorthSchedulerPerceptionDeviceLiveCompletionService } from './ZavorthSchedulerPerceptionDeviceLiveCompletionService.js';
+} from '../../../contracts/release/ZavorthEndToEndMissionFlowPublicRuntimeCertificationContract.js';
+import type { CanonicalPublicApiRuntime } from '../../../ai-gateway/domain/types.js';
+import type { OperationsHealthSnapshot } from '../../observability/application/OperationsHealthService.js';
+import { ZavorthSchedulerPerceptionDeviceLiveCompletionService } from '../../../application/services/ZavorthSchedulerPerceptionDeviceLiveCompletionService.js';
 import { ZavorthSubagentSkillLiveCompletionService } from './ZavorthSubagentSkillLiveCompletionService.js';
 
 type Runtime = {

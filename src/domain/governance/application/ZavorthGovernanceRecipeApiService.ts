@@ -2,7 +2,7 @@ import type {
   GovernanceRecipeExecutionReceipt,
   GovernanceRecipePlan,
   GovernanceRecipeSnapshot,
-} from '../contracts/core/GovernanceRecipeContract.js';
+} from '../../../contracts/core/GovernanceRecipeContract.js';
 import {
   ZavorthGovernanceRecipeService,
   type GovernanceRecipePlanInput,

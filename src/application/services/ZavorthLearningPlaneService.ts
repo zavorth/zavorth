@@ -1,22 +1,22 @@
-import { ZAVORTH_NATIVE_AUTONOMY_SPINE_VERSION } from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
+import { ZAVORTH_NATIVE_AUTONOMY_SPINE_VERSION } from '../../contracts/native/ZavorthNativeAutonomySpineContract.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import type { AgentRunStore } from '../domain/execution/infrastructure/agent/AgentRunStore.js';
-import type { UniversalAgentRun } from '../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import { config } from '../../config/index.js';
+import type { AgentRunStore } from '../../domain/execution/infrastructure/agent/flows/AgentRunStore.js';
+import type { UniversalAgentRun } from '../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ZavorthExperienceLearningCandidate,
   ZavorthNativeAutonomySpineSnapshot,
   ZavorthSkillForgeDraft,
-} from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
+} from '../../contracts/native/ZavorthNativeAutonomySpineContract.js';
 
-import { redactSensitiveText } from './ZavorthNativeAutonomyShared.js';
-import { logger } from '../logger.js';
+import { redactSensitiveText } from '../../domain/workspace/application/ZavorthNativeAutonomyShared.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 WorkflowRunService,
   type WorkflowRunSnapshot,
   type WorkflowRunStageSnapshot,
-} from './WorkflowRunService.js';
+} from '../../domain/execution/application/WorkflowRunService.js';
 
 export type LearningCandidateKind = 'skill' | 'recipe' | 'playbook';
 export type LearningCandidateLifecycle = 'learned_draft' | 'trusted_local' | 'published' | 'quarantined';
@@ -1003,7 +1003,7 @@ function createDefaultSkillPromotionGateAdapter(): SkillPromotionGateAdapter | n
     // Lazy require keeps learning plane usable when skill evolution graph is unavailable.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const mod = require('./SkillPromotionGate.js') as {
+    const mod = require('../../domain/ecosystem/application/SkillPromotionGate.js') as {
       SkillPromotionGate?: new (runtime?: Record<string, unknown>) => {
         materializeCandidate: (input: Record<string, unknown>) => {
           ok: boolean;

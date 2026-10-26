@@ -1,4 +1,4 @@
-import { McpServerDoctorService } from '../../../src/services/mcp/McpServerDoctorService.js';
+import { McpServerDoctorService } from '../../../src/domain/ecosystem/mcp/McpServerDoctorService.js';
 import type { ResolvedMcpServerManifestEntry } from '../../../src/domain/ecosystem/mcp/McpManifest.js';
 
 function configuredEntry(

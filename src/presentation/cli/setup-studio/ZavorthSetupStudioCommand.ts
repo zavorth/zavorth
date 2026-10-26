@@ -261,7 +261,7 @@ export async function runZavorthSetupStudioCommand(input: RunZavorthSetupStudioI
 }
 
 async function runSetupStudioDoctor(projectRoot: string): Promise<RunZavorthSetupStudioResult> {
-  const { runZavorthDoctorPremium } = await import('../doctor/index.js');
+  const { runZavorthDoctorPremium } = await import('../doctor/ZavorthDoctorPremiumCommand.js');
   const result = runZavorthDoctorPremium({ projectRoot, strict: false });
   const snapshot = buildZavorthSetupStudioSnapshot({ projectRoot, dryRun: true });
   return {
@@ -274,7 +274,7 @@ async function runSetupStudioDoctor(projectRoot: string): Promise<RunZavorthSetu
 }
 
 async function runSetupStudioSkillsVerification(projectRoot: string): Promise<RunZavorthSetupStudioResult> {
-  const { runZavorthDoctorPremium } = await import('../doctor/index.js');
+  const { runZavorthDoctorPremium } = await import('../doctor/ZavorthDoctorPremiumCommand.js');
   const result = runZavorthDoctorPremium({ projectRoot, strict: false });
   const snapshot = buildZavorthSetupStudioSnapshot({ projectRoot, dryRun: true });
   return {
@@ -335,7 +335,7 @@ async function runSetupStudioHatch(projectRoot: string, snapshot?: ZavorthSetupS
       };
     }
   }
-  const { runZavorthCliHatch } = await import('../hatch/index.js');
+  const { runZavorthCliHatch } = await import('../hatch/ZavorthCliHatchCommand.js');
   const result = runZavorthCliHatch({ projectRoot });
   const fallbackSnapshot = snapshot || buildZavorthSetupStudioSnapshot({ projectRoot, dryRun: true });
   return {
@@ -358,7 +358,7 @@ async function runLiveHatchConversation(snapshot: ZavorthSetupStudioSnapshot): P
       process.env[entry.key] = entry.value;
     }
     process.env.ZAVORTH_DEFAULT_PROVIDER = provider.id;
-    const { ProviderFactory } = await import('../../../providers/ProviderFactory.js');
+    const { ProviderFactory } = await import('../../../domain/providers/infrastructure/adapters/ProviderFactory.js');
     ProviderFactory.clearCache();
     const llm = ProviderFactory.create(provider.id);
     const response = await withTimeout(
@@ -392,7 +392,7 @@ async function runLiveHatchConversation(snapshot: ZavorthSetupStudioSnapshot): P
     };
   } finally {
     restoreEnvironment(envSnapshot);
-    const { ProviderFactory } = await import('../../../providers/ProviderFactory.js');
+    const { ProviderFactory } = await import('../../../domain/providers/infrastructure/adapters/ProviderFactory.js');
     ProviderFactory.clearCache();
   }
 }

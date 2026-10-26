@@ -9,9 +9,9 @@ import { AcpGenericChannelAdapterService } from '../../../../services/AcpGeneric
 import { getSharedExternalAgentGateway } from '../../../../services/ExternalAgentGatewayCompositionRoot.js';
 import { ZavorthAgentReviewService } from '../../../../services/ZavorthAgentReviewService.js';
 import { ZavorthGitWorkflowService, type ZavorthGitWorkflowAction } from '../../../../services/ZavorthGitWorkflowService.js';
-import type { RuntimeOfficialRemoteAccessAction } from '../../../../runtime/access/RuntimeOfficialRemoteAccessService.js';
-import type { RuntimeAccessReadinessReport } from '../../../../runtime/access/RuntimeAccessReadinessService.js';
-import type { RuntimeInstallJourneyReport } from '../../../../runtime/access/RuntimeInstallJourneyService.js';
+import type { RuntimeOfficialRemoteAccessAction } from '../../../channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
+import type { RuntimeAccessReadinessReport } from '../../../channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
+import type { RuntimeInstallJourneyReport } from '../../../channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
 import type { RuntimeBootstrapRepairReport } from '../../../../services/RuntimeBootstrapRepairService.js';
 import type { RuntimeStartupResult } from '../../../../services/RuntimeStartupService.js';
 import type {

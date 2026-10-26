@@ -6,9 +6,9 @@ import type { GlassBoxTraceService } from '../../../src/services/GlassBoxTraceSe
 import type { CanvasAttemptSnapshot, CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
 import type { StudioProposal } from '../../../src/domain/studio/contracts/StudioContracts.js';
 import type { StudioProposalRepository } from '../../../src/domain/studio/application/StudioProposalRepository.js';
-import type { CanvasShareLinkService } from '../../../src/services/design/CanvasShareLinkService.js';
+import type { CanvasShareLinkService } from '../../../src/domain/surface/design/CanvasShareLinkService.js';
 import { SqliteStudioSpaceRepository } from '../../../src/infrastructure/studio/SqliteStudioSpaceRepository.js';
-import { CanvasStudioRuntimeService } from '../../../src/services/studio/CanvasStudioRuntimeService.js';
+import { CanvasStudioRuntimeService } from '../../../src/domain/surface/studio/CanvasStudioRuntimeService.js';
 
 type AttemptSeed = Partial<Pick<CanvasAttemptCreateInput, 'status' | 'summary' | 'files' | 'diffs' | 'logs' | 'metadata'>>;
 

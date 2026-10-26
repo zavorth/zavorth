@@ -13,11 +13,11 @@
  * in an isolated child process.
  */
 
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import fs from 'fs';
 import path from 'path';
-import { asErrorLike } from '../utils/errorLike.js';
-import { SelfModificationValidationSandbox } from '../domain/governance/infrastructure/self-modification/SelfModificationValidationSandbox.js';
+import { asErrorLike } from '../../utils/errorLike.js';
+import { SelfModificationValidationSandbox } from '../../domain/governance/infrastructure/self-modification/SelfModificationValidationSandbox.js';
 
 export interface ModificationResult {
   success: boolean;

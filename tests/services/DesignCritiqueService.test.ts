@@ -4,9 +4,9 @@ import path from 'node:path';
 import {
   DesignCritiqueService,
   calculateContrastRatio,
-} from '../../src/services/design/DesignCritiqueService.js';
+} from '../../src/domain/surface/design/DesignCritiqueService.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
-import { CanvasScreenshotService } from '../../src/services/design/CanvasScreenshotService.js';
+import { CanvasScreenshotService } from '../../src/domain/surface/design/CanvasScreenshotService.js';
 import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
 

@@ -1,7 +1,7 @@
 import type { IZavorthTool } from '../../types/IZavorthTool.js';
-import { ZavorthActionCatalog } from '../../../../../runtime/actions/ZavorthActionCatalog.js';
-import { ZavorthActionGateway } from '../../../../../runtime/actions/ZavorthActionGateway.js';
-import type { ZavorthActionDefinition } from '../../../../../runtime/actions/ZavorthActionContracts.js';
+import { ZavorthActionCatalog } from '../../../../execution/infrastructure/actions/ZavorthActionCatalog.js';
+import { ZavorthActionGateway } from '../../../../execution/infrastructure/actions/ZavorthActionGateway.js';
+import type { ZavorthActionDefinition } from '../../../../execution/infrastructure/actions/ZavorthActionContracts.js';
 import { ActionHarnessToolAdapter, toProviderSafeToolName } from './ActionHarnessToolAdapter.js';
 
 export function buildVerifiedActionHarnessTools(gateway?: ZavorthActionGateway): IZavorthTool[] {

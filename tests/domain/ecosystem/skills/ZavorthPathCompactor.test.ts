@@ -1,6 +1,6 @@
 import os from 'node:os';
 import process from 'node:process';
-import { ZavorthPathCompactor } from '../../../../src/skills/ZavorthPathCompactor.js';
+import { ZavorthPathCompactor } from '../../../../src/domain/ecosystem/skills/ZavorthPathCompactor.js';
 
 describe('ZavorthPathCompactor', () => {
   let originalPlatform: string;

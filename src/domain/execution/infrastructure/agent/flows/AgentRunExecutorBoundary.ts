@@ -1,7 +1,7 @@
 import {
   AgentRunLlmRuntimeExecutor,
 } from './AgentRunLlmRuntimeExecutor.js';
-import { NaturalFirstLlmFallbackService } from '../../../../../runtime/agent/NaturalFirstLlmFallbackService.js';
+import { NaturalFirstLlmFallbackService } from '../NaturalFirstLlmFallbackService.js';
 
 import {
   AgentRunEchoHandsExecutor,
@@ -12,7 +12,7 @@ import type {
   UniversalAgentExecutorResult,
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 
 export type AgentRunExecutorBoundaryOptions = {
   executor?: UniversalAgentExecutor | null;

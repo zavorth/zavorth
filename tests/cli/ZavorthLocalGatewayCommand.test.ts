@@ -1,5 +1,5 @@
 import readline from 'readline/promises';
-import { runZavorthLocalGatewayCommand } from '../../src/cli/ZavorthLocalGatewayCommand.js';
+import { runZavorthLocalGatewayCommand } from '../../src/presentation/cli/ZavorthLocalGatewayCommand.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

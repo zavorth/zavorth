@@ -7,7 +7,7 @@ import type {
   TaskSubtypeLlmRecommendation,
   WorkflowExecutorRecommendationAggregate,
   WorkflowRecommendationAggregate,
-} from '../../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
+} from '../../memory/application/services/WorkspaceOperationalMemoryService.js';
 import type {
   LlmRecommendation,
   RoutingCandidate,

@@ -1,7 +1,7 @@
-import { config } from '../config/index.js';
-import type { CodexRemoteSessionRecord } from './CodexRemoteSessionStoreService.js';
-import { logger } from '../logger.js';
-import { errorMessage } from '../utils/errorLike.js';
+import { config } from '../../../config/index.js';
+import type { CodexRemoteSessionRecord } from '../../sessions/application/CodexRemoteSessionStoreService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 type CodexRemoteNotificationRuntime = {
   fetchImpl?: typeof fetch;
 };

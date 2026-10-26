@@ -5,9 +5,9 @@ import {
   type ZavorthGuidedMissionId,
   type ZavorthGuidedMissionSelection,
   type ZavorthGuidedMissionsContract,
-} from '../contracts/ui/ZavorthGuidedMissionsContract.js';
-import type { ZavorthExperienceProfileId } from '../contracts/ui/ZavorthExperienceProfileContract.js';
-import { ZavorthExperienceProfileService } from './ZavorthExperienceProfileService.js';
+} from '../../../contracts/ui/ZavorthGuidedMissionsContract.js';
+import type { ZavorthExperienceProfileId } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
+import { ZavorthExperienceProfileService } from '../../workspace/application/ZavorthExperienceProfileService.js';
 
 export type ZavorthGuidedMissionsInput = {
   profile?: unknown;

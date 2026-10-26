@@ -9,17 +9,17 @@ import {
   type GovernanceRecipeRollbackPlan,
   type GovernanceRecipeSnapshot,
   type GovernanceRecipeStatus,
-} from '../contracts/core/GovernanceRecipeContract.js';
+} from '../../../contracts/core/GovernanceRecipeContract.js';
 import type {
   CapabilityHubItem,
   CapabilityHubRiskLevel,
-} from '../contracts/capability/CapabilityHubContract.js';
+} from '../../../contracts/capability/CapabilityHubContract.js';
 import {
   ZavorthCapabilityHubApiService,
   type CapabilityHubApiListInput,
-} from './ZavorthCapabilityHubApiService.js';
+} from '../../ecosystem/application/ZavorthCapabilityHubApiService.js';
 
-import type { ZavorthCapabilityHubRuntime } from './ZavorthCapabilityHubService.js';
+import type { ZavorthCapabilityHubRuntime } from '../../ecosystem/application/ZavorthCapabilityHubService.js';
 
 export type GovernanceRecipePlanInput = {
   recipeId?: string | null;

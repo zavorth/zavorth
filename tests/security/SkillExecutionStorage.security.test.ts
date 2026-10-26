@@ -7,7 +7,7 @@ describe('skill execution storage hardening', () => {
       'utf8',
     );
 
-    expect(executor).toContain('import { protectPayloadForLog } from "../logPayloads"');
+    expect(executor).toContain('import { protectPayloadForLog } from "../../src/ai-gateway/lib/logPayloads"');
     expect(executor).toContain('const storedInput = protectPayloadForLog(input)');
     expect(executor).toContain('JSON.stringify(storedInput)');
     expect(executor).toContain('const storedOutput = output ? protectPayloadForLog(output) : null');

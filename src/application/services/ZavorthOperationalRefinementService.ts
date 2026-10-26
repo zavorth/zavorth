@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ZavorthA2UIService } from './ZavorthA2UIService.js';
 
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import {
   ZAVORTH_OPERATIONAL_REFINEMENT_CONTRACT_VERSION,
   type ZavorthOperationalA2UICanvas,
@@ -10,12 +10,12 @@ import {
   type ZavorthOperationalRefinementReceipt,
   type ZavorthOperationalRefinementSnapshot,
   type ZavorthOperationalRefinementStatus,
-} from '../contracts/release/ZavorthOperationalRefinementContract.js';
+} from '../../contracts/release/ZavorthOperationalRefinementContract.js';
 
-import { ZavorthMnemosUnifiedMemoryService } from './ZavorthMnemosUnifiedMemoryService.js';
+import { ZavorthMnemosUnifiedMemoryService } from '../../domain/memory/application/ZavorthMnemosUnifiedMemoryService.js';
 import { ZavorthSatelliteApprovalDailyService } from './ZavorthSatelliteApprovalDailyService.js';
-import { VoiceWakeDetectorSetupService } from './VoiceWakeDetectorSetupService.js';
-import { SkillQuarantinePipelineService } from './SkillQuarantinePipelineService.js';
+import { VoiceWakeDetectorSetupService } from '../../domain/channels/application/VoiceWakeDetectorSetupService.js';
+import { SkillQuarantinePipelineService } from '../../domain/ecosystem/application/SkillQuarantinePipelineService.js';
 
 export type ZavorthOperationalRefinementInput = {
   applyMemory?: boolean;

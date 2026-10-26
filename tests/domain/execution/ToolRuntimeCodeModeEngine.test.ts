@@ -7,8 +7,8 @@ import {
   IApprovalLeaseGate,
   GovernedApprovalLeaseGate,
 } from '../../../src/domain/execution/infrastructure/ToolRuntimeCodeModeEngine.js';
-import { ToolRegistry } from '../../../src/tools/ToolRegistry.js';
-import { BaseTool } from '../../../src/tools/BaseTool.js';
+import { ToolRegistry } from '../../../src/domain/ecosystem/tools/ToolRegistry.js';
+import { BaseTool } from '../../../src/domain/ecosystem/tools/BaseTool.js';
 import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 
 class MockCalculatorTool extends BaseTool {

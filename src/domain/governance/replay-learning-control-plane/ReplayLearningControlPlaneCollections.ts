@@ -3,9 +3,9 @@ import type {
   ZavorthReplayLearningControlPlaneSnapshot,
   LearningPlaneSnapshot,
   MemoryPlaneSnapshot,
-} from '../ZavorthReplayLearningControlPlaneService.js';
-import type { LearningCandidateSnapshot } from '../ZavorthLearningPlaneService.js';
-import type { WorkflowRunSnapshot } from '../WorkflowRunService.js';
+} from '../../workspace/application/ZavorthReplayLearningControlPlaneService.js';
+import type { LearningCandidateSnapshot } from '../../../application/services/ZavorthLearningPlaneService.js';
+import type { WorkflowRunSnapshot } from '../../execution/application/WorkflowRunService.js';
 import { nullableText, text } from './ReplayLearningControlPlaneSupport.js';
 
 export function collectReplayLearningArtifacts(input: {

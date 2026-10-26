@@ -3,19 +3,19 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
-import type { ZavorthPluginManifest } from '../contracts/core/PluginManifestContract.js';
+import type { ZavorthPluginManifest } from '../../../contracts/core/PluginManifestContract.js';
 import type {
   ZavorthPluginDiscoverySnapshot,
   ZavorthPluginLoadSnapshot,
   ZavorthPluginRuntimeBootstrapSnapshot,
-} from '../contracts/core/PluginRuntimeContract.js';
+} from '../../../contracts/core/PluginRuntimeContract.js';
 import {
   inferManifestFromDefinedPlugin,
   inferManifestFromSource,
   reconcileManifestWithInference,
   type ManifestInferenceResult,
-} from '../sdk/plugin/manifestInference.js';
-import { isDefinedPlugin, type DefinedPlugin } from '../sdk/plugin/definePlugin.js';
+} from '../../../sdk/plugin/manifestInference.js';
+import { isDefinedPlugin, type DefinedPlugin } from '../../../sdk/plugin/definePlugin.js';
 import { PluginRuntimeService } from './PluginRuntimeService.js';
 import {
   PluginStateBridgeService,

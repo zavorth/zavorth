@@ -6,8 +6,8 @@ import { registerOperatorSurfaceFactories } from '../../src/bootstrap/operatorSu
 import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { ZavorthChannelActionService } from '../../src/domain/channels/application/services/ZavorthChannelActionService.js';
-import { OperationsReportService } from '../../src/observability/OperationsReportService.js';
-import { ProductObservabilityService } from '../../src/observability/ProductObservabilityService.js';
+import { OperationsReportService } from '../../src/domain/surface/application/OperationsReportService.js';
+import { ProductObservabilityService } from '../../src/domain/observability/application/ProductObservabilityService.js';
 import { WorkflowRunService } from '../../src/services/WorkflowRunService';;
 import { RuntimeDiagnosticsService } from '../../src/domain/governance/infrastructure/health/RuntimeDiagnosticsService';;
 import type { ZavorthControlService } from '../../src/services/ZavorthControlService.js';

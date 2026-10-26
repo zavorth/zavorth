@@ -3,8 +3,8 @@ import type {
   CapabilityRepairPlan,
   CapabilityRepairStep,
   OriginalIntentEnvelope,
-} from '../../src/contracts/CapabilityAutopilotContract';
-import type { PermissionRequest } from '../../src/contracts/PermissionRequest';
+} from '../../src/contracts/capability/CapabilityAutopilotContract';
+import type { PermissionRequest } from '../../src/contracts/core/PermissionRequest';
 
 const FIXED_NOW = new Date('2026-04-25T18:00:00.000Z');
 

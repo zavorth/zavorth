@@ -19,7 +19,7 @@ import type {
 
 import { HostActionLedgerService } from './HostActionLedgerService.js';
 import { SupervisedRuntimeAdapterRegistryService } from './SupervisedRuntimeAdapterRegistryService.js';
-import { SupervisedExecutionGatewayRecordBuilder } from './supervised-execution/SupervisedExecutionGatewayRecordBuilder.js';
+import { SupervisedExecutionGatewayRecordBuilder } from '../domain/execution/supervised-execution/SupervisedExecutionGatewayRecordBuilder.js';
 import { logger } from '../logger.js';
 import { asErrorLike, errorMessage } from '../utils/errorLike.js';
 type ExecutionRunner = (request: ExecutionRequest) => Promise<ExecutionResult>;

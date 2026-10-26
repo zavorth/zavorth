@@ -1,7 +1,7 @@
 import {
   buildCodexCliChildEnv,
   CodexCliAdapter,
-} from '../../src/agents/CodexCliAdapter';
+} from '../../src/domain/execution/agents/CodexCliAdapter';
 import { config } from '../../src/config/index.js';
 
 type AnyAsPartial = {

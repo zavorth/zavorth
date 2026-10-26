@@ -15,8 +15,8 @@ import type {
 } from '../../domain/surface/infrastructure/session/GatewaySessionToolsService.js';
 import type { ZavorthProductModeSnapshot } from '../../services/ProductModeService.js';
 import type { ProductChannelExperienceSnapshot } from '../../domain/channels/application/services/ProductChannelExperienceService.js';
-import type { ModeEscalationSnapshot } from '../ModeEscalationContract.js';
-import type { HybridMemoryRecallResult } from '../HybridMemoryContract.js';
+import type { ModeEscalationSnapshot } from '../core/ModeEscalationContract.js';
+import type { HybridMemoryRecallResult } from '../memory/HybridMemoryContract.js';
 import type { ZavorthAgentGatewaySnapshot } from '../../domain/execution/infrastructure/agent/index.js';
 
 export const GATEWAY_CONTRACT_VERSION = 'v1' as const;

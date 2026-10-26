@@ -1,7 +1,7 @@
 jest.setTimeout(60000);
 
 import { search } from 'duck-duck-scrape';
-import { WebSearchTool } from '../../../../src/tools/WebSearchTool';
+import { WebSearchTool } from '../../../../src/domain/ecosystem/tools/WebSearchTool';
 import { SearchQueryService } from '../../../../src/services/SearchQueryService';
 import { NewsRssAdapter } from '../../../../src/adapters/search/NewsRssAdapter';
 import { DuckDuckGoSearchAdapter } from '../../../../src/adapters/search/DuckDuckGoSearchAdapter';

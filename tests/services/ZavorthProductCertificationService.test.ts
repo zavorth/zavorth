@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import {
   ZAVORTH_PRODUCT_CERTIFICATION_VERSION,
-} from '../../src/contracts/ZavorthProductCertificationContract.js';
+} from '../../src/contracts/release/ZavorthProductCertificationContract.js';
 
 describe('ZavorthProductCertificationService', () => {
   let root: string;

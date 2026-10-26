@@ -1,4 +1,4 @@
-import { LocalVoiceDictation } from '../voice/LocalVoiceDictation.js';
+import { LocalVoiceDictation } from '../domain/channels/voice/LocalVoiceDictation.js';
 import {
   EchoHandsService,
   type EchoHandsRequest,

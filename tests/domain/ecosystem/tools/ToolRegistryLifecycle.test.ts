@@ -1,5 +1,5 @@
-import { ToolRegistry } from '../../../../src/tools/ToolRegistry.js';
-import { BaseTool } from '../../../../src/tools/BaseTool.js';
+import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry.js';
+import { BaseTool } from '../../../../src/domain/ecosystem/tools/BaseTool.js';
 
 class MockLifecycleTool extends BaseTool {
   readonly name: string;

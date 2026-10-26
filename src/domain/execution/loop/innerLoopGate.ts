@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../../../observability/governanceMetrics.js';
+import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../../../domain/observability/governanceMetrics.js';
 import { resolvePolicyBundle } from '../../../domain/governance/policy/policyBundle.js';
 
 export type FastRejectVerdict = {

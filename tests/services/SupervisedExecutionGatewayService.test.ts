@@ -1,6 +1,6 @@
 ﻿import { SupervisedExecutionGatewayService } from '../../src/services/SupervisedExecutionGatewayService.js';
 import { HostActionLedgerService } from '../../src/services/HostActionLedgerService.js';
-import type { ExecutionRequest, ExecutionResult } from '../../src/contracts/ExecutionContract.js';
+import type { ExecutionRequest, ExecutionResult } from '../../src/contracts/runtime/ExecutionContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

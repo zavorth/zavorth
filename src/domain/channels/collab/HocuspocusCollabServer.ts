@@ -32,12 +32,12 @@ import {
   type CrdtRoomEvictionPolicy,
   CrdtRoomEvictionPolicySchema,
   AGENT_ORIGIN_PREFIX,
-} from '../../domain/surface/application/contracts/crdt/CanvasCrdtContract.js';
-import type { RoomMemberRole } from '../../domain/surface/application/contracts/room/RoomContract.js';
-import { canMemberPerformAction } from '../../domain/surface/application/contracts/room/RoomContract.js';
+} from '../../surface/application/contracts/crdt/CanvasCrdtContract.js';
+import type { RoomMemberRole } from '../../surface/application/contracts/room/RoomContract.js';
+import { canMemberPerformAction } from '../../surface/application/contracts/room/RoomContract.js';
 import { YjsSqlitePersistenceAdapter } from './YjsSqlitePersistenceAdapter.js';
-import type { ActorRegistryService } from '../../application/actors/ActorRegistryService.js';
-import type { SessionPresenceService } from '../../application/actors/SessionPresenceService.js';
+import type { ActorRegistryService } from '../../../application/actors/ActorRegistryService.js';
+import type { SessionPresenceService } from '../../../application/actors/SessionPresenceService.js';
 
 export interface HocuspocusCollabServerOptions {
   readonly persistence?: YjsSqlitePersistenceAdapter;

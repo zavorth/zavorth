@@ -1,4 +1,4 @@
-import { IntentRouter } from '../../src/orchestrator/IntentRouter';
+import { IntentRouter } from '../../src/domain/execution/orchestrator/IntentRouter';
 
 describe('IntentRouter', () => {
   const router = new IntentRouter();

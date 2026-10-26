@@ -1,5 +1,5 @@
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export interface WorkspaceApprovalDb {
   all<T = Record<string, unknown>>(sql: string, params?: unknown[]): T[];

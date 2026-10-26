@@ -1,7 +1,7 @@
 import { ResourceBudgetCoordinatorService } from '../../../src/application/resources/ResourceBudgetCoordinatorService.js';
-import { createResourceBudgetCommandDescriptor } from '../../../src/domain/commands/builtin/ResourceBudgetCommandDescriptor.js';
+import { createResourceBudgetCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/builtin/ResourceBudgetCommandDescriptor.js';
 import { GrantVaultSqliteStore } from '../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import { RiskBudgetService } from '../../../src/services/risk/RiskBudgetService.js';
+import { RiskBudgetService } from '../../../src/domain/governance/infrastructure/budget/RiskBudgetService.js';
 import { SessionApprovalLeaseCoordinator } from '../../../src/application/governance/SessionApprovalLeaseCoordinator.js';
 
 describe('ResourceBudgetCoordinatorService', () => {

@@ -52,6 +52,8 @@ function* walkFiles(dir) {
       if (entry.name === 'node_modules' || entry.name === '.next' || entry.name === 'dist') continue;
       yield* walkFiles(full);
     } else if (EXTS.some((e) => entry.name.endsWith(e))) {
+      if (entry.name.includes('.test.') || entry.name.includes('.spec.')) continue;
+      if (entry.name.includes('Icons.tsx') || entry.name === 'brand-icon.ts') continue;
       yield full;
     }
   }

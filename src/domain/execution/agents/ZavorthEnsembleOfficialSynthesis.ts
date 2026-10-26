@@ -7,7 +7,7 @@
  * replay ledger.
  */
 
-import type { SwarmSnapshot, SwarmTaskResult } from '../../../runtime/sessions/v2/SwarmOrchestrator.js';
+import type { SwarmSnapshot, SwarmTaskResult } from '../infrastructure/sessions/v2/SwarmOrchestrator.js';
 import type { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type {
   LlmRuntimeChatOptions,

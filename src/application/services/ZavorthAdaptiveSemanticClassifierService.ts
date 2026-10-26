@@ -3,15 +3,15 @@ import type {
   ZavorthAdaptiveSemanticClassifier,
   ZavorthAdaptiveSemanticClassifierInput,
   ZavorthAdaptiveSemanticLlmGate,
-} from '../contracts/native/ZavorthAdaptiveLearningSemanticContract.js';
+} from '../../contracts/native/ZavorthAdaptiveLearningSemanticContract.js';
 import type {
   ZavorthAdaptiveLearningLaneId,
   ZavorthAdaptiveLearningSensitivity,
   ZavorthUserModelUse,
-} from '../contracts/native/ZavorthAdaptiveLearningOsContract.js';
-import type { ZavorthLearningMemoryRisk } from '../contracts/memory/ZavorthMemoryLearningLoopContract.js';
-import { logger } from '../logger.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+} from '../../contracts/native/ZavorthAdaptiveLearningOsContract.js';
+import type { ZavorthLearningMemoryRisk } from '../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { redactSecretText } from '../../domain/security/SecretRedactionService.js';
 
 type SemanticClassifierRuntime = {

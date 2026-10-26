@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { CAPABILITY_CONSOLE_CONTRACT_VERSION } from '../../src/contracts/CapabilityConsoleContract';
+import { CAPABILITY_CONSOLE_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityConsoleContract';
 import { ZavorthCapabilityConsoleApiService } from '../../src/services/ZavorthCapabilityConsoleApiService';
 import { ZavorthCapabilityConsoleService } from '../../src/services/ZavorthCapabilityConsoleService';
 import { ZavorthCapabilitySetupExecutorService } from '../../src/services/ZavorthCapabilitySetupExecutorService';

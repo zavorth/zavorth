@@ -5,8 +5,8 @@
 export {
   ZavorthControlService as DashboardService,
   ZavorthControlService,
-} from './ZavorthControlService.js';
-export type { ChannelIngressGateways as DashboardChannelIngressGateways } from './ZavorthControlService.js';
+} from '../../../application/services/ZavorthControlService.js';
+export type { ChannelIngressGateways as DashboardChannelIngressGateways } from '../../../application/services/ZavorthControlService.js';
 export {
   WebAppService,
 } from './WebAppService.js';

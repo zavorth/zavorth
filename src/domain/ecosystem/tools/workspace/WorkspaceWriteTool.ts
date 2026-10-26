@@ -1,7 +1,7 @@
 import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { BaseTool } from '../BaseTool.js';
 import { CreateFileTool } from '../CreateFileTool.js';
-import { executionContextScope } from '../../../../runtime/context/ExecutionContextScope.js';
+import { executionContextScope } from '../../../execution/infrastructure/context/ExecutionContextScope.js';
 import { ZavorthGitLockTool } from '../ZavorthGitLockTool.js';
 import { WorkspaceFsPolicy } from './WorkspaceFsPolicy.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

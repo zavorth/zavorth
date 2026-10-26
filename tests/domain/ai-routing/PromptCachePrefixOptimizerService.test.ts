@@ -1,4 +1,4 @@
-import { PromptCachePrefixOptimizerService } from '../../../src/domain/ai-routing/PromptCachePrefixOptimizerService.js';
+import { PromptCachePrefixOptimizerService } from '../../../src/domain/providers/domain/PromptCachePrefixOptimizerService.js';
 
 describe('PromptCachePrefixOptimizerService', () => {
   let optimizer: PromptCachePrefixOptimizerService;

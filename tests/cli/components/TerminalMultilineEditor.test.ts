@@ -9,7 +9,7 @@ import {
   offsetFromLineCol,
   renderEditorWithCursor,
   splitEditorLines,
-} from '../../../src/cli/components/TerminalMultilineEditor.js';
+} from '../../../src/presentation/cli/components/TerminalMultilineEditor.js';
 
 describe('TerminalMultilineEditor', () => {
   it('splits lines and locates cursor line/col', () => {

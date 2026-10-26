@@ -1,4 +1,4 @@
-import { LLMRouterService, type ModelProfile } from '../../src/services/plugins/LLMRouterService';
+import { LLMRouterService, type ModelProfile } from '../../src/domain/providers/infrastructure/adapters/LLMRouterService';
 
 function makeProfile(overrides: Partial<ModelProfile> & { id: string }): ModelProfile {
   return {

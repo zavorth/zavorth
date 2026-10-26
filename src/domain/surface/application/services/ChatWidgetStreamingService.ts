@@ -31,6 +31,8 @@ export interface WidgetStreamChunk {
 
 export interface WidgetStreamPayload {
   readonly widgetId: string;
+  /** True while the model is still writing (live preview); absent means the final payload. */
+  readonly progressive?: boolean;
   /** Resolved motion intent, announced before anything is painted. */
   readonly motion?: Record<string, unknown>;
   readonly initialHeight?: number;

@@ -1,4 +1,4 @@
-import { FileManager } from '../../src/execution/FileManager';
+import { FileManager } from '../../src/domain/execution/infrastructure/executors/FileManager';
 
 describe('FileManager', () => {
   describe('Static methods exist', () => {

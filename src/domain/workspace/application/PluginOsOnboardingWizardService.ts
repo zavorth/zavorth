@@ -6,7 +6,7 @@ import {
   type PluginOsOnboardingPlan,
   type PluginOsOnboardingProfile,
 } from './PluginOsOnboardingService.js';
-import { PluginCuratedMarketplaceService } from './PluginCuratedMarketplaceService.js';
+import { PluginCuratedMarketplaceService } from '../../ecosystem/application/PluginCuratedMarketplaceService.js';
 
 export type PluginOsWizardStepId =
   | 'welcome'

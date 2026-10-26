@@ -8,7 +8,7 @@ import type {
 import type { ModelCapabilities } from './ModelCapabilities.js';
 import type { ProviderErrorDetails } from './ProviderFailure.js';
 import type { TokenUnitPrices, UsageCostBreakdown } from './ProviderCost.js';
-import type { ImageInputMode } from '../../../../providers/vision/ImageInputRouter.js';
+import type { ImageInputMode } from '../vision/ImageInputRouter.js';
 
 export interface ProviderMetrics {
   readonly providerId: string;

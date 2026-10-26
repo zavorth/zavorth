@@ -1,4 +1,4 @@
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_GOVERNED_SUBAGENT_CONTRACT_VERSION,
   type ZavorthGovernedSubagentBudget,
@@ -7,21 +7,21 @@ import {
   type ZavorthGovernedSubagentProfileId,
   type ZavorthGovernedSubagentSnapshot,
   type ZavorthGovernedSubagentStatus,
-} from '../contracts/runtime/ZavorthGovernedSubagentContract.js';
-import type { ZavorthNativeSkillPresetId } from '../contracts/native/ZavorthNativeIntelligencePackContract.js';
+} from '../../../contracts/runtime/ZavorthGovernedSubagentContract.js';
+import type { ZavorthNativeSkillPresetId } from '../../../contracts/native/ZavorthNativeIntelligencePackContract.js';
 import {
   decideSecurityPolicy,
   type SecurityPolicyBrokerDecision,
   type SecurityPolicyBrokerRequest,
-} from '../domain/security/SecurityPolicyBroker.js';
-import type { SecurityProfileId } from '../domain/security/SecurityProfile.js';
+} from '../../security/SecurityPolicyBroker.js';
+import type { SecurityProfileId } from '../../security/SecurityProfile.js';
 import {
   createSubagentApprovalBoundary,
   createSubagentBudget,
   createSubagentCapabilityScope,
   createSubagentResultReceipt,
-} from '../runtime/agent/subagents/index.js';
-import { ZavorthNativeIntelligencePackService } from './ZavorthNativeIntelligencePackService.js';
+} from '../infrastructure/agent/subagents/index.js';
+import { ZavorthNativeIntelligencePackService } from '../../platform-ecosystem/application/ZavorthNativeIntelligencePackService.js';
 
 type DecideSecurityPolicy = (
   request: SecurityPolicyBrokerRequest,

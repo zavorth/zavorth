@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 PUBLIC_DOCS_NO_SECRETS_MATRIX,
   PUBLIC_DOCS_RECIPES,
@@ -14,7 +14,7 @@ PUBLIC_DOCS_NO_SECRETS_MATRIX,
   type PublicDocsRecipesCheckStatus,
   type PublicDocsRecipesFixtureResult,
   type PublicDocsRecipesSnapshot,
-} from '../contracts/core/PublicDocsRecipesContract.js';
+} from '../../../contracts/core/PublicDocsRecipesContract.js';
 type PackageLike = {
   scripts?: Record<string, string>;
 };

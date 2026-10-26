@@ -1,4 +1,4 @@
-import { ToolResultPruningService } from '../../../src/services/compression/ToolResultPruningService.js';
+import { ToolResultPruningService } from '../../../src/infrastructure/compression/ToolResultPruningService.js';
 import type { ChatMessage } from '../../../src/providers/ILlmProvider.js';
 
 describe('ToolResultPruningService', () => {

@@ -13,13 +13,13 @@ import type {
   ZavorthTransactionActionKind,
 } from '../../../../../contracts/transaction/ZavorthTransactionPlaneContract.js';
 import type { BankIntegrationManifest, EndpointMapping } from './BankIntegrationManifestSchema.js';
-import type { UserCredentialVaultService } from '../../../../domain/security/vault/UserCredentialVaultService.js';
-import { getGlobalUserCredentialVault } from '../../../../domain/security/vault/UserCredentialVaultService.js';
+import type { UserCredentialVaultService } from '../../../../security/vault/UserCredentialVaultService.js';
+import { getGlobalUserCredentialVault } from '../../../../security/vault/UserCredentialVaultService.js';
 import { EncryptedCardRedactionInterceptor } from '../proxy/EncryptedCardRedactionInterceptor.js';
 import {
   AgentContextTaintTracker,
   globalAgentContextTaintTracker,
-} from '../../../../domain/security/sentinel/AgentContextTaintTracker.js';
+} from '../../../../security/sentinel/AgentContextTaintTracker.js';
 
 export interface DynamicBankRailEnvelopeOptions {
   readonly manifest: BankIntegrationManifest;

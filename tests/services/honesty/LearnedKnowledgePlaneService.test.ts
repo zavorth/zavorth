@@ -7,7 +7,7 @@ import {
   equalPillarWeights,
   captureConversationTurn,
   resetConversationContinuumCache,
-} from '../../../src/services/learned-knowledge/index.js';
+} from '../../../src/adapters/codex/index.js';
 import { ExperienceSkillLearningLoopService } from '../../../src/services/ExperienceSkillLearningLoopService.js';
 
 describe('LearnedKnowledgePlaneService (no keyword routing)', () => {

@@ -1,4 +1,4 @@
-import { ZavorthPowerLockTool } from '../../../../src/tools/ZavorthPowerLockTool';
+import { ZavorthPowerLockTool } from '../../../../src/domain/ecosystem/tools/ZavorthPowerLockTool';
 import { ZavorthSystemPowerService } from '../../../../src/domain/governance/infrastructure/telemetry/ZavorthSystemPowerService';;
 
 describe('ZavorthPowerLockTool', () => {

@@ -1,14 +1,14 @@
-import { isTransientToolError } from '../../runtime/agent/AgentRunNativeToolLoopUtils.js';
-import { NaturalFirstMemoryContinuityService } from '../../runtime/agent/NaturalFirstMemoryContinuityService.js';
+import { isTransientToolError } from '../../execution/infrastructure/agent/flows/AgentRunNativeToolLoopUtils.js';
+import { NaturalFirstMemoryContinuityService } from '../../execution/infrastructure/agent/NaturalFirstMemoryContinuityService.js';
 import {
   buildStructuredToolFailurePlan,
   type StructuredToolFailurePlan,
-} from '../../runtime/agent/StructuredToolFailurePlan.js';
-import { resolveRuntimeProfileId, listExperienceRuntimeProfileIds } from '../ExperienceRuntimeProfileMap.js';
-import { ProfileManifestService } from '../ProfileManifestService.js';
-import { MemoryService, type AutoExtractResult } from '../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
-import { classifyRetry } from '../../providers/protocols/RetryPolicyEngine.js';
-import { HostErrorCatalogStore } from '../../providers/protocols/HostErrorCatalog.js';
+} from '../../execution/infrastructure/agent/flows/StructuredToolFailurePlan.js';
+import { resolveRuntimeProfileId, listExperienceRuntimeProfileIds } from '../../workspace/application/ExperienceRuntimeProfileMap.js';
+import { ProfileManifestService } from '../../workspace/application/ProfileManifestService.js';
+import { MemoryService, type AutoExtractResult } from '../../memory/infrastructure/persistence/MemoryService.js';
+import { classifyRetry } from '../../providers/infrastructure/protocols/RetryPolicyEngine.js';
+import { HostErrorCatalogStore } from '../../providers/infrastructure/protocols/HostErrorCatalog.js';
 
 export type AgentSmartnessMissionId =
   | 'smartness.tool.transient-classify'

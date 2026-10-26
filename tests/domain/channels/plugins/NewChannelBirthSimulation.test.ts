@@ -13,7 +13,7 @@ import {
   getSharedSurfaceCommandContract,
   isCommandRegisteredForSurface,
 } from '../../../../src/domain/channels/domain/contracts/SharedSurfaceCommandContract.js';
-import { ChannelGatewayFactory } from '../../../../src/gateways/ChannelGatewayFactory.js';
+import { ChannelGatewayFactory } from '../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
 
 /**
  * NEW-CHANNEL BIRTH SIMULATION (P8 — requested by the Dono).

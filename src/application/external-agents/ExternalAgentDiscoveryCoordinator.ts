@@ -2,11 +2,11 @@ import crypto from 'crypto';
 import type {
   ExternalAgentHarnessAdapter,
   HarnessProbeResult,
-} from '../../infrastructure/external-agents/harness/ExternalAgentHarnessAdapter.js';
-import { ExternalAgentHarnessAdapterRegistry } from '../../infrastructure/external-agents/harness/ExternalAgentHarnessAdapterRegistry.js';
-import { AcpProtocolAdapter } from '../../infrastructure/external-agents/harness/AcpProtocolAdapter.js';
-import { McpToolBridgeAdapter } from '../../infrastructure/external-agents/harness/McpToolBridgeAdapter.js';
-import { StructuredCliProcessAdapter } from '../../infrastructure/external-agents/harness/StructuredCliProcessAdapter.js';
+} from '../../shared/infrastructure/external-agents/harness/ExternalAgentHarnessAdapter.js';
+import { ExternalAgentHarnessAdapterRegistry } from '../../shared/infrastructure/external-agents/harness/ExternalAgentHarnessAdapterRegistry.js';
+import { AcpProtocolAdapter } from '../../shared/infrastructure/external-agents/harness/AcpProtocolAdapter.js';
+import { McpToolBridgeAdapter } from '../../shared/infrastructure/external-agents/harness/McpToolBridgeAdapter.js';
+import { StructuredCliProcessAdapter } from '../../shared/infrastructure/external-agents/harness/StructuredCliProcessAdapter.js';
 
 export type ExternalAgentCandidate = {
   candidateId: string;

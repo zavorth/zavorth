@@ -1,5 +1,5 @@
-import { ExternalExecutor } from '../../src/execution/ExternalExecutor';
-import { ExecutionRequest } from '../../src/contracts/ExecutionContract';
+import { ExternalExecutor } from '../../src/domain/execution/infrastructure/executors/ExternalExecutor';
+import { ExecutionRequest } from '../../src/contracts/runtime/ExecutionContract';
 import { config } from '../../src/config/index.js';
 
 type AnyAsPartial = {

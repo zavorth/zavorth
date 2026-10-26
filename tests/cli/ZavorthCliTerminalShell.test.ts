@@ -11,7 +11,7 @@ import {
   reduceTerminalShellFocus,
   reduceTerminalShellInput,
   resolveTerminalShellCardAction,
-} from '../../src/cli/ZavorthCliTerminalShell';
+} from '../../src/presentation/cli/ZavorthCliTerminalShell';
 import { CANONICAL_ROOTS } from '../../src/domain/execution/infrastructure/commands/commandCatalog';
 import { mkdtempSync, rmSync } from 'fs';
 

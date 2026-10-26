@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SkillFeedbackCollectorTool } from '../../../../src/tools/SkillFeedbackCollectorTool';
+import { SkillFeedbackCollectorTool } from '../../../../src/domain/ecosystem/tools/SkillFeedbackCollectorTool';
 
 describe('SkillFeedbackCollectorTool', () => {
   let tool: SkillFeedbackCollectorTool;

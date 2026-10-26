@@ -5,9 +5,9 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import { SessionPersistenceService } from '../../storage/SessionPersistenceService.js';
-import { ProjectEvolutionMemoryService } from '../../storage/ProjectEvolutionMemoryService.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+import { SessionPersistenceService } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
+import { ProjectEvolutionMemoryService } from '../../../../shared/infrastructure/storage/ProjectEvolutionMemoryService.js';
 
 export interface Bm25SearchResult {
   id: string;

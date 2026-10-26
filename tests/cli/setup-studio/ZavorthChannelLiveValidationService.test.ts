@@ -1,4 +1,4 @@
-import { validateZavorthChannelLive } from '../../../src/cli/setup-studio/ZavorthChannelLiveValidationService.js';
+import { validateZavorthChannelLive } from '../../../src/presentation/cli/setup-studio/ZavorthChannelLiveValidationService.js';
 
 describe('ZavorthChannelLiveValidationService', () => {
   it('does not run network tests without explicit consent', async () => {

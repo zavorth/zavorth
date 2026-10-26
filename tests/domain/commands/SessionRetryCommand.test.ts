@@ -2,7 +2,7 @@ import { SessionPersistenceService, type StoredSession } from '../../../src/stor
 import {
   globalCommandRegistry,
   initializeBuiltinCommands,
-} from '../../../src/domain/commands/index.js';
+} from '../../../src/adapters/codex/index.js';
 
 const SESSION_ID = 'ses_retry_command_fixture';
 

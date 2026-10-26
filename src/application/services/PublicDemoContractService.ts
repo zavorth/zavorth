@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 PUBLIC_DEMO_FORBIDDEN_CLAIMS,
   PUBLIC_DEMO_REQUIRED_ARTIFACTS,
@@ -11,7 +11,7 @@ PUBLIC_DEMO_FORBIDDEN_CLAIMS,
   type PublicDemoCheck,
   type PublicDemoCheckStatus,
   type PublicDemoContractSnapshot,
-} from '../contracts/core/PublicDemoContract.js';
+} from '../../contracts/core/PublicDemoContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

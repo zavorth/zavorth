@@ -1,13 +1,13 @@
 import {
   type ZavorthAutonomySliderLevel,
-} from '../contracts/native/ZavorthAutonomySliderContract.js';
+} from '../../../contracts/native/ZavorthAutonomySliderContract.js';
 import {
   ZAVORTH_MODEL_COST_GUARD_CONTRACT_VERSION,
   type ZavorthModelCostGuardContract,
   type ZavorthModelCostGuardDecision,
   type ZavorthModelCostGuardProviderCard,
   type ZavorthModelCostTier,
-} from '../contracts/native/ZavorthModelCostGuardContract.js';
+} from '../../../contracts/native/ZavorthModelCostGuardContract.js';
 import {
   ZavorthAutonomySliderService,
   type ZavorthAutonomySliderInput,
@@ -15,7 +15,7 @@ import {
 import {
   ZavorthProviderReadinessMatrixService,
   type ZavorthProviderReadinessMatrixInput,
-} from './ZavorthProviderReadinessMatrixService.js';
+} from '../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
 
 
 

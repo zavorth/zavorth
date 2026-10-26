@@ -2,7 +2,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ReadFileTool } from '../../../../src/tools/ReadFileTool.js';
+import { ReadFileTool } from '../../../../src/domain/ecosystem/tools/ReadFileTool.js';
 
 
 describe('ReadFileTool', () => {

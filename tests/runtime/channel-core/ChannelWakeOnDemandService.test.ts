@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 import { ChannelWakeOnDemandService } from '../../../src/domain/channels/infrastructure/channel-core/ChannelWakeOnDemandService';;
-import { ResidentDeploymentService } from '../../../src/services/resident/ResidentDeploymentService.js';
+import { ResidentDeploymentService } from '../../../src/domain/execution/resident/ResidentDeploymentService.js';
 import { ZavorthExecutionBackendProviderService } from '../../../src/services/ZavorthExecutionBackendProviderService.js';
 
 describe('Phase 14 F14.2: Wake-on-demand via Channel Webhook', () => {

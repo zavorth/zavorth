@@ -1,5 +1,5 @@
-import { asErrorLike } from '../utils/errorLike';
-import { logger } from '../logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 /**
  * ProgressiveDisclosure — Manages complexity reveal over time.
  *
@@ -17,7 +17,7 @@ import { logger } from '../logger.js';
 
 import fs from 'fs';
 import path from 'path';
-import type { ZavorthExperienceProfileId } from '../contracts/ui/ZavorthExperienceProfileContract.js';
+import type { ZavorthExperienceProfileId } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
 
 export type DisclosureLevel = 'basic' | 'intermediate' | 'advanced' | 'expert';
 

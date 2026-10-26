@@ -19,7 +19,7 @@ jest.mock('@google/generative-ai', () => ({
   },
 }));
 
-import { GeminiTransport } from '../../../src/providers/transports/GeminiTransport';
+import { GeminiTransport } from '../../../src/domain/providers/infrastructure/transports/GeminiTransport';
 import { logger } from '../../../src/logger';
 import type {
   ChatMessage,

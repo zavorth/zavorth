@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { StreamingByteGuard, ByteLimitExceededError } from '../../src/agents/StreamingByteGuard.js';
+import { StreamingByteGuard, ByteLimitExceededError } from '../../src/domain/execution/agents/StreamingByteGuard.js';
 
 function createMockReader(chunks: Uint8Array[], doneAfter?: number) {
   let callCount = 0;

@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { config } from '../config/index.js';
-import { mergeEnvContent, type ZavorthSetupStudioEnvUpdate } from '../presentation/cli/ZavorthSetupStudioService.js';
-import type { ZavorthOperationalWakeDetectorSetup } from '../contracts/release/ZavorthOperationalRefinementContract.js';
+import { config } from '../../../config/index.js';
+import { mergeEnvContent, type ZavorthSetupStudioEnvUpdate } from '../../../presentation/cli/ZavorthSetupStudioService.js';
+import type { ZavorthOperationalWakeDetectorSetup } from '../../../contracts/release/ZavorthOperationalRefinementContract.js';
 
 export type VoiceWakeDetectorSetupChoice = 'disabled' | 'default-local' | 'custom-command';
 

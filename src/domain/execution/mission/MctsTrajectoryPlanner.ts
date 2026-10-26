@@ -3,7 +3,7 @@ import type {
   MctsActionCandidate,
   MctsNode,
   MctsSimulationResult,
-} from '../../contracts/mission/MctsTrajectoryPlannerContract.js';
+} from '../../../contracts/mission/MctsTrajectoryPlannerContract.js';
 import { StepLevelProcessRewardModel } from './StepLevelProcessRewardModel.js';
 import { InterleavedSandboxVerifier, type SandboxRunner } from './InterleavedSandboxVerifier.js';
 

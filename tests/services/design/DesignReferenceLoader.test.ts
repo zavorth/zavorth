@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 
-import { loadDesignReference } from '../../../src/services/design/DesignReferenceLoader.js';
+import { loadDesignReference } from '../../../src/domain/surface/design/DesignReferenceLoader.js';
 
 describe('DesignReferenceLoader', () => {
   let workDir: string;

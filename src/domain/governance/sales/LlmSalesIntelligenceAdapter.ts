@@ -1,4 +1,4 @@
 export {
   LlmSalesIntelligenceAdapter,
   type LlmSalesIntelligenceOptions,
-} from '../../domain/ecosystem/infrastructure/sales-pack/LlmSalesIntelligenceAdapter.js';
+} from '../../ecosystem/infrastructure/sales-pack/LlmSalesIntelligenceAdapter.js';

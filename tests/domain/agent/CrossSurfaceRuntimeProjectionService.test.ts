@@ -1,6 +1,6 @@
 import {
   ZAVORTH_CROSS_SURFACE_RUNTIME_PROJECTION_CONTRACT_VERSION,
-} from '../../../src/contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+} from '../../../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import { ZavorthCrossSurfaceRuntimeProjectionService } from '../../../src/services/ZavorthCrossSurfaceRuntimeProjectionService.js';
 
 describe('ZavorthCrossSurfaceRuntimeProjectionService', () => {

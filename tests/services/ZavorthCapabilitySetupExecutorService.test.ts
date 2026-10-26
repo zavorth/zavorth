@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { CAPABILITY_SETUP_EXECUTOR_CONTRACT_VERSION } from '../../src/contracts/CapabilitySetupExecutorContract';
+import { CAPABILITY_SETUP_EXECUTOR_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilitySetupExecutorContract';
 import { ZavorthCapabilitySetupExecutorApiService } from '../../src/services/ZavorthCapabilitySetupExecutorApiService';
 import { ZavorthCapabilitySetupQueueService } from '../../src/services/ZavorthCapabilitySetupQueueService';
 import { ZavorthCapabilitySetupExecutorService } from '../../src/services/ZavorthCapabilitySetupExecutorService';

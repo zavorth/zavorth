@@ -3,8 +3,8 @@ import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.j
 import type { Task } from '../contracts/core/TaskContract.js';
 import type { RuntimeDiagnosticsService } from '../../src/domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { OperationsCockpitService } from './OperationsDashboardService.js';
-import type { OperatorBriefService } from '../observability/OperatorBriefService.js';
-import type { ProductObservabilityService } from '../observability/ProductObservabilityService.js';
+import type { OperatorBriefService } from '../application/services/OperatorBriefService.js';
+import type { ProductObservabilityService } from '../domain/observability/application/ProductObservabilityService.js';
 import type {
   SessionContinuityService,
 } from '../domain/surface/application/services/session/SessionContinuityService.js';

@@ -1,10 +1,10 @@
-import type { ZavorthPackageManifest, ZavorthPackageSettingField } from '../../contracts/package/ZavorthPackageManifest.js';
-import { logger } from '../../logger.js';
+import type { ZavorthPackageManifest, ZavorthPackageSettingField } from '../../../contracts/package/ZavorthPackageManifest.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { PackageSecretVault, isVaultRef } from './PackageSecretVault.js';
 import {
   PackageSettingsSqliteStore,
   type PackageSettingsValues,
-} from '../../storage/PackageSettingsSqliteStore.js';
+} from '../../../shared/infrastructure/storage/PackageSettingsSqliteStore.js';
 
 export type PackageSettingsFieldKind = 'string' | 'number' | 'boolean' | 'select' | 'secret';
 

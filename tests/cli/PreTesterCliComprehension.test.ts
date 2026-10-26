@@ -1,4 +1,4 @@
-import { ZavorthCli } from '../../src/cli/ZavorthCli';
+import { ZavorthCli } from '../../src/presentation/cli/ZavorthCli';
 
 describe('PreTesterCliComprehension', () => {
   it('deve validar descobrabilidade do help e status na CLI e acoes acionaveis', async () => {

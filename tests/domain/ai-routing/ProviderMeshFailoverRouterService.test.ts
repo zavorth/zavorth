@@ -1,11 +1,11 @@
 import {
   ProviderMeshFailoverRouterService,
   type ProviderRouteCandidate,
-} from '../../../src/domain/ai-routing/ProviderMeshFailoverRouterService.js';
+} from '../../../src/domain/providers/domain/ProviderMeshFailoverRouterService.js';
 import {
   HostErrorCatalog,
   readHostErrorCatalogFile,
-} from '../../../src/providers/protocols/HostErrorCatalog.js';
+} from '../../../src/domain/providers/infrastructure/protocols/HostErrorCatalog.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

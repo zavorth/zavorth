@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ZavorthLearningRuntimeHubService } from './ZavorthLearningRuntimeHubService.js';
-import { resolveLearningRuntimePolicy } from './ZavorthLearningRuntimePolicy.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { ZavorthLearningRuntimeHubService } from '../../domain/infrastructure/application/ZavorthLearningRuntimeHubService.js';
+import { resolveLearningRuntimePolicy } from '../../domain/governance/application/ZavorthLearningRuntimePolicy.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 export type SuperpowerTrust = 'always-available' | 'learned' | 'needs-setup' | 'experimental';
 

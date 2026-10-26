@@ -15,13 +15,13 @@
  */
 
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { ToolRegistry } from '../../../src/tools/ToolRegistry.js';
+import { ToolRegistry } from '../../../src/domain/ecosystem/tools/ToolRegistry.js';
 import {
   getCoreControlToolChain,
   registerCoreControlTools,
   resetCoreControlToolChainForTests,
 } from '../../../src/bootstrap/bootstrapToolRuntime.Core.Control.js';
-import { assertExplicitNativeToolSecurityDefinitions } from '../../../src/security/AgentToolSecurityCatalog.js';
+import { assertExplicitNativeToolSecurityDefinitions } from '../../../src/domain/security/AgentToolSecurityCatalog.js';
 
 describe('ControlToolsBootstrap — native trio registration', () => {
   let toolRegistry: ToolRegistry;

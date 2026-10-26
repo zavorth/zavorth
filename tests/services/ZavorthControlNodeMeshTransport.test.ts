@@ -399,7 +399,7 @@ describe('ZavorthControl node mesh transport routes', () => {
     await service.start();
     const baseUrl = service.getUrl();
 
-    const approveResult = await fetchZavorthControlJson(baseUrl, '/api/operations/nodes/pairing/approve', {
+    const approveResult = await fetchZavorthControlJson(baseUrl, '/api/operations/domain/nodes/pairing/approve', {
       token: 'web-secret',
       init: {
         method: 'POST',
@@ -412,7 +412,7 @@ describe('ZavorthControl node mesh transport routes', () => {
         }),
       },
     });
-    const approveInvalidResult = await fetchZavorthControlJson(baseUrl, '/api/operations/nodes/pairing/approve', {
+    const approveInvalidResult = await fetchZavorthControlJson(baseUrl, '/api/operations/domain/nodes/pairing/approve', {
       token: 'web-secret',
       init: {
         method: 'POST',
@@ -425,7 +425,7 @@ describe('ZavorthControl node mesh transport routes', () => {
         }),
       },
     });
-    const revokeResult = await fetchZavorthControlJson(baseUrl, '/api/operations/nodes/pairing/revoke', {
+    const revokeResult = await fetchZavorthControlJson(baseUrl, '/api/operations/domain/nodes/pairing/revoke', {
       token: 'web-secret',
       init: {
         method: 'POST',
@@ -438,7 +438,7 @@ describe('ZavorthControl node mesh transport routes', () => {
         }),
       },
     });
-    const revokeInvalidResult = await fetchZavorthControlJson(baseUrl, '/api/operations/nodes/pairing/revoke', {
+    const revokeInvalidResult = await fetchZavorthControlJson(baseUrl, '/api/operations/domain/nodes/pairing/revoke', {
       token: 'web-secret',
       init: {
         method: 'POST',
@@ -828,7 +828,7 @@ describe('ZavorthControl node mesh transport routes', () => {
 
     await service.start();
     const baseUrl = service.getUrl();
-    const approveResult = await fetchZavorthControlJson(baseUrl, '/api/operations/nodes/pairing/approve', {
+    const approveResult = await fetchZavorthControlJson(baseUrl, '/api/operations/domain/nodes/pairing/approve', {
       token: 'web-secret',
       init: {
         method: 'POST',
@@ -841,7 +841,7 @@ describe('ZavorthControl node mesh transport routes', () => {
         }),
       },
     });
-    const revokeResult = await fetchZavorthControlJson(baseUrl, '/api/operations/nodes/pairing/revoke', {
+    const revokeResult = await fetchZavorthControlJson(baseUrl, '/api/operations/domain/nodes/pairing/revoke', {
       token: 'web-secret',
       init: {
         method: 'POST',
@@ -908,7 +908,7 @@ describe('ZavorthControl node mesh transport routes', () => {
 
     await service.start();
     const baseUrl = service.getUrl();
-    const approveResult = await fetchZavorthControlJson(baseUrl, '/api/operations/nodes/pairing/approve', {
+    const approveResult = await fetchZavorthControlJson(baseUrl, '/api/operations/domain/nodes/pairing/approve', {
       token: 'web-secret',
       init: {
         method: 'POST',
@@ -920,7 +920,7 @@ describe('ZavorthControl node mesh transport routes', () => {
         }),
       },
     });
-    const revokeResult = await fetchZavorthControlJson(baseUrl, '/api/operations/nodes/pairing/revoke', {
+    const revokeResult = await fetchZavorthControlJson(baseUrl, '/api/operations/domain/nodes/pairing/revoke', {
       token: 'web-secret',
       init: {
         method: 'POST',

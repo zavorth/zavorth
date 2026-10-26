@@ -1,10 +1,10 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import type { IntegrationHubMcpSnapshot, IntegrationHubMcpServerEntry } from '../contracts/core/IntegrationHubContract.js';
-import { McpManifestLoader, type ResolvedMcpServerManifestEntry } from '../domain/ecosystem/mcp/McpManifest.js';
-import type { McpRuntimeSnapshot } from '../domain/ecosystem/mcp/McpRuntimeService.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import type { IntegrationHubMcpSnapshot, IntegrationHubMcpServerEntry } from '../../../contracts/core/IntegrationHubContract.js';
+import { McpManifestLoader, type ResolvedMcpServerManifestEntry } from '../mcp/McpManifest.js';
+import type { McpRuntimeSnapshot } from '../mcp/McpRuntimeService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type McpCapabilityControlPlaneRuntime = {
   now?: () => Date;

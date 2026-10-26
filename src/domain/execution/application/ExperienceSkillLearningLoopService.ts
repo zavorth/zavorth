@@ -5,9 +5,9 @@
  */
 
 import crypto from 'node:crypto';
-import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
-import { ExperienceSkillLearningMutationOperations } from './experience-skill-learning/ExperienceSkillLearningMutationOperations.js';
+import type { ILlmProvider } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
+import { ExperienceSkillLearningMutationOperations } from '../../ecosystem/skills/experience-skill-learning/ExperienceSkillLearningMutationOperations.js';
 import {
   cleanUserId,
   emptyResult,
@@ -20,15 +20,15 @@ import {
   TRIVIAL_GOAL,
   type ExperienceSkillLearningResult,
   type ExperienceSkillLearningTurnInput,
-} from './experience-skill-learning/ExperienceSkillLearningModel.js';
+} from '../../ecosystem/skills/experience-skill-learning/ExperienceSkillLearningModel.js';
 import {
   SkillMorphogenesisService,
   type SkillMorphogenesisProposal,
   type SkillMorphogenesisResult,
   type SkillMorphogenesisEvaluationInput,
-} from './skills/SkillMorphogenesisService.js';
+} from '../../ecosystem/skills/skills/SkillMorphogenesisService.js';
 
-export * from './experience-skill-learning/ExperienceSkillLearningModel.js';
+export * from '../../ecosystem/skills/experience-skill-learning/ExperienceSkillLearningModel.js';
 export {
   SkillMorphogenesisService,
   type SkillMorphogenesisProposal,

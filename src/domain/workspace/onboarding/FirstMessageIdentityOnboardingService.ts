@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { FirstRunPersonalizationService } from '../FirstRunPersonalizationService.js';
+import type { FirstRunPersonalizationService } from '../../../application/services/FirstRunPersonalizationService.js';
 
 export type FirstMessageIdentitySurface = 'telegram' | 'cli' | 'web' | 'desktop' | string;
 

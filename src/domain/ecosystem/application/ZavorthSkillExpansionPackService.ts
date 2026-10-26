@@ -2,9 +2,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export const ZAVORTH_SKILL_EXPANSION_PACK_CONTRACT_VERSION = 'zavorth-skill-expansion-pack/1' as const;
 

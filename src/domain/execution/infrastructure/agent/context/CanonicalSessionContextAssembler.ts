@@ -1,5 +1,5 @@
 import type { AssembledAgentContext } from '../../../../../runtime/agent/contracts/index.js';
-import type { UniversalAgentChannel } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentChannel } from '../UniversalAgentRuntimeTypes.js';
 import {
   resolveRunContextProfile,
   type RunContextDepth,

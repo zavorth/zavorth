@@ -6,7 +6,7 @@ import type {
   SemanticFreshness,
   SemanticScope,
   SemanticSourceAuthority,
-} from '../../contracts/search/SemanticIntentContract.js';
+} from '../../../../contracts/search/SemanticIntentContract.js';
 
 const ISO_DATE_PATTERN = /\b\d{4}-\d{2}-\d{2}\b/;
 const RELATIVE_DURATION_PATTERN = /\blast\s+\d+\s+(second|minute|hour|day|week|month|year)s?\b/i;

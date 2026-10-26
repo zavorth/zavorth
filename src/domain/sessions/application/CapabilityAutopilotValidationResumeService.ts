@@ -7,13 +7,13 @@ import type {
   CapabilityRepairPlan,
   CapabilityValidationResult,
   OriginalIntentEnvelope,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
-import type { PermissionRequest } from '../contracts/core/PermissionRequest.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
+import type { PermissionRequest } from '../../../contracts/core/PermissionRequest.js';
 import { PermissionService } from '../../security/application/services/PermissionService.js';
-import { CapabilityAutopilotDiagnosisService } from './CapabilityAutopilotDiagnosisService.js';
-import { CapabilityAutopilotReadinessService } from './CapabilityAutopilotReadinessService.js';
-import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptService.js';
-import { CapabilityAutopilotRepairPlannerService } from './CapabilityAutopilotRepairPlannerService.js';
+import { CapabilityAutopilotDiagnosisService } from '../../ecosystem/application/CapabilityAutopilotDiagnosisService.js';
+import { CapabilityAutopilotReadinessService } from '../../ecosystem/application/CapabilityAutopilotReadinessService.js';
+import { CapabilityAutopilotReceiptService } from '../../ecosystem/application/CapabilityAutopilotReceiptService.js';
+import { CapabilityAutopilotRepairPlannerService } from '../../ecosystem/application/CapabilityAutopilotRepairPlannerService.js';
 
 type PermissionServiceLike = Pick<PermissionService, 'getRequest'>;
 type CapabilityAutopilotReadinessLike = Pick<

@@ -78,7 +78,7 @@ import { handleZavorthInspectCommand } from './inspect/ZavorthInspectCommand.js'
 import { handleZavorthManagedConfigCommand } from './managed-config/ZavorthManagedConfigCommand.js';
 import { handleZavorthLocalTaskCommand } from './local-task/ZavorthLocalTaskCommand.js';
 import { handleZavorthBotCliCommand } from './commands/ZavorthBotCliCommand.js';
-import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/execution/infrastructure/commands/index.js';
+import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/execution/infrastructure/agent/context/index.js';
 import { errorMessage } from '../../utils/errorLike.js';
 import { UnifiedSlashCommandHandler } from './commands/UnifiedSlashCommandHandler.js';
 export type {

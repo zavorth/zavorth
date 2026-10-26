@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SkillImportPreviewService } from '../../../../src/skills/SkillImportPreviewService.js';
-import type { SkillSourceRegistryEntry } from '../../../../src/services/SkillSourceRegistryService.js';
+import { SkillImportPreviewService } from '../../../../src/domain/ecosystem/skills/SkillImportPreviewService.js';
+import type { SkillSourceRegistryEntry } from '../../../../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js';
 
 function writeSkill(skillDir: string, name: string, description: string): void {
   fs.mkdirSync(skillDir, { recursive: true });

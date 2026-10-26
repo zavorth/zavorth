@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import { ToolExecutionSemantics, type ToolExecutionSemanticsDecision } from '../../runtime/agent/ToolExecutionSemantics.js';
-import type { UniversalToolExposure } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import { ToolExecutionSemantics, type ToolExecutionSemanticsDecision } from '../infrastructure/agent/ToolExecutionSemantics.js';
+import type { UniversalToolExposure } from '../infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 export interface SpeculativeToolCall {
   readonly callId: string;

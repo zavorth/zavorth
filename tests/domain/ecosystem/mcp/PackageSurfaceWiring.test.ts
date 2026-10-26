@@ -10,7 +10,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { McpToolPolicy } from '../../../../src/mcp/McpToolPolicy.js';
+import { McpToolPolicy } from '../../../../src/domain/ecosystem/mcp/McpToolPolicy.js';
 
 const repoRoot = path.resolve(__dirname, '../../../../');
 

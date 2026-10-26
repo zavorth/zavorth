@@ -1,9 +1,9 @@
-import { AgentRunLlmRuntimeExecutor } from '../../../src/runtime/agent/AgentRunLlmRuntimeExecutor.js';
+import { AgentRunLlmRuntimeExecutor } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRuntimeExecutor.js';
 import { inferUniversalAgentRequestedTools } from '../../../src/runtime/agent/index.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 
 type AnyAsPartial = {

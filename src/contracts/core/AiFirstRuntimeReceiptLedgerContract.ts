@@ -6,7 +6,7 @@ import type {
 import type {
   ZavorthResponseDecisionMode,
   ZavorthResponseDecisionPath,
-} from '../ZavorthResponseDecisionContract.js';
+} from '../runtime/ZavorthResponseDecisionContract.js';
 
 export const AI_FIRST_RUNTIME_RECEIPT_LEDGER_CONTRACT_VERSION = '2026-05-06.gate-8' as const;
 

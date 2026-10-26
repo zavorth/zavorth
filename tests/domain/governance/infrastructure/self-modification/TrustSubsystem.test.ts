@@ -7,7 +7,7 @@ import { TrustSubsystem } from '../../../../../src/domain/governance/infrastruct
 import { GrantVaultSqliteStore } from '../../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { TrustLedgerService } from '../../../../../src/domain/governance/infrastructure/trust/TrustLedgerService.js';
 import { UnifiedApprovalHarnessService } from '../../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
-import { SystemLifecycleBus } from '../../../../../src/services/lifecycle/SystemLifecycleBus.js';
+import { SystemLifecycleBus } from '../../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import { handleControlWorkspaceTrustRoutes } from '../../../../../src/domain/governance/infrastructure/attestation/ZavorthControlWorkspaceTrustRoutes';
 
 describe('TrustSubsystem and Agentic Trust Negotiation', () => {

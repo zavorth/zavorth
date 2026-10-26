@@ -5,9 +5,9 @@
  * CLI:   zavorth consensus ?  * Chat:  /consensus ?  (Telegram, WhatsApp, Discord, web, desktop, Control)
  */
 
-import { AgentConsensusTool } from '../domain/ecosystem/tools/AgentConsensusTool.js';
-import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { AgentConsensusTool } from '../../ecosystem/tools/AgentConsensusTool.js';
+import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
 
 export type ConsensusSurfaceInvokeInput = {
   /** Raw argv tokens after `consensus` or raw slash args after `/consensus`. */

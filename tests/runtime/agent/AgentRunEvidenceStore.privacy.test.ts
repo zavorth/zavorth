@@ -1,5 +1,5 @@
 import { AgentRunEvidenceStore } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunEvidenceStore';;
-import type { UniversalAgentRun } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function createRun(): UniversalAgentRun {
   return {

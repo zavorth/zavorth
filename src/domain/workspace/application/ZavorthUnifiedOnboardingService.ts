@@ -1,20 +1,20 @@
-import { ZavorthConversationalSetupService } from './ZavorthConversationalSetupService.js';
+import { ZavorthConversationalSetupService } from '../../infrastructure/application/ZavorthConversationalSetupService.js';
 import {
   ZAVORTH_UNIFIED_ONBOARDING_CONTRACT_VERSION,
   type ZavorthUnifiedOnboardingProviderSummary,
   type ZavorthUnifiedOnboardingSnapshot,
   type ZavorthUnifiedOnboardingStatus,
   type ZavorthUnifiedOnboardingStep,
-} from '../contracts/ui/ZavorthUnifiedOnboardingContract.js';
-import type { ProviderDoctorReport, ProviderDoctorService } from './ProviderDoctorService.js';
+} from '../../../contracts/ui/ZavorthUnifiedOnboardingContract.js';
+import type { ProviderDoctorReport, ProviderDoctorService } from '../../providers/application/services/ProviderDoctorService.js';
 import {
   ZavorthProductizationProtectedRuntimeService,
   type ZavorthProductizationProtectedRuntimeInput,
   type ZavorthProductizationProtectedRuntimeSnapshot,
-} from './ZavorthProductizationProtectedRuntimeService.js';
+} from '../../infrastructure/application/ZavorthProductizationProtectedRuntimeService.js';
 
-import type { SandboxHostReadinessSnapshot } from '../../src/domain/governance/infrastructure/health/SandboxHostReadinessService.js';
-import { logger } from '../logger.js';
+import type { SandboxHostReadinessSnapshot } from '../../governance/infrastructure/health/SandboxHostReadinessService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type ProviderDoctorLike = Pick<ProviderDoctorService, 'inspect'>;
 type ProductizationLike = Pick<ZavorthProductizationProtectedRuntimeService, 'buildSnapshot'>;

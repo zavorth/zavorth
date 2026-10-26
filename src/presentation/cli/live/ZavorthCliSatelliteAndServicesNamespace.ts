@@ -132,7 +132,7 @@ export async function runDailySurface(
 export async function runSatellite(root: string, args: string[]): Promise<{ exitCode: number; output: string }> {
   const action = firstArg(args, 'status');
   if (action === 'approvals' || action === 'daily') {
-    const { ZavorthSatelliteApprovalDailyService } = await import('../../../services/ZavorthSatelliteApprovalDailyService.js');
+    const { ZavorthSatelliteApprovalDailyService } = await import('../../../domain/security/application/ZavorthWebRemoteApprovalDailyService.js');
     const service = new ZavorthSatelliteApprovalDailyService({ projectRoot: root });
     const snapshot = service.buildSnapshot({ applyReceipt: args.includes('--apply-receipt') });
     return render(args, 'Zavorth Satellite approvals', [
@@ -158,7 +158,7 @@ export async function runSatellite(root: string, args: string[]): Promise<{ exit
       `invocation: ${snapshot.invocation.queueMode}`,
     ], snapshot as unknown as JsonObject);
   }
-  const { ZavorthAppsSatelliteNodesService } = await import('../../../services/ZavorthAppsSatelliteNodesService.js');
+  const { ZavorthAppsSatelliteNodesService } = await import('../../../application/services/ZavorthAppsWebRemoteNodesService.js');
   const service = new ZavorthAppsSatelliteNodesService({ cwd: root });
   const satelliteAction = action === 'pair' || action === 'pairing'
     ? 'pairing.qr'

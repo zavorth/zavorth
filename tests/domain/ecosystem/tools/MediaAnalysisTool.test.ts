@@ -1,5 +1,5 @@
 
-import { MediaAnalysisTool } from '../../../../src/tools/MediaAnalysisTool';
+import { MediaAnalysisTool } from '../../../../src/domain/ecosystem/tools/MediaAnalysisTool';
 
 describe('MediaAnalysisTool', () => {
   it('exposes artifact_id instead of file_path', () => {

@@ -3,8 +3,8 @@ import {
   type ZavorthSkillForgeDraft,
   type ZavorthSkillForgeInput,
   type ZavorthSkillForgeRuntimeSnapshot,
-} from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
-import { redactSensitiveText, stableId } from './ZavorthNativeAutonomyShared.js';
+} from '../../../contracts/native/ZavorthNativeAutonomySpineContract.js';
+import { redactSensitiveText, stableId } from '../../workspace/application/ZavorthNativeAutonomyShared.js';
 
 type SkillForgeDeps = {
   now?: () => Date;

@@ -1,7 +1,7 @@
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
-import { applyServiceDefaults } from '../composition/serviceDefaults.js';
+import { applyServiceDefaults } from './composition/serviceDefaults.js';
 import { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
 import { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';

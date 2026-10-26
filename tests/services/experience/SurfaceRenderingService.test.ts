@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { ProfileManifestService } from '../../../src/services/ProfileManifestService';
-import { ProfileSelectionService } from '../../../src/services/experience/ProfileSelectionService';
-import { SurfaceRenderingService } from '../../../src/services/experience/SurfaceRenderingService';
+import { ProfileSelectionService } from '../../../src/domain/surface/experience/ProfileSelectionService';
+import { SurfaceRenderingService } from '../../../src/domain/surface/experience/SurfaceRenderingService';
 import { SurfaceExperienceProjectionService } from '../../../src/services/SurfaceExperienceProjectionService';
 
 

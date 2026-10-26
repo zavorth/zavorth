@@ -3,7 +3,7 @@ import { ZavorthMemoryLearningLoopService } from '../../src/services/ZavorthMemo
 import type {
   ZavorthAdaptiveSemanticClassifier,
   ZavorthAdaptiveSemanticLlmGate,
-} from '../../src/contracts/ZavorthAdaptiveLearningSemanticContract.js';
+} from '../../src/contracts/native/ZavorthAdaptiveLearningSemanticContract.js';
 
 describe('ZavorthAdaptiveLearningOsService', () => {
   const now = () => new Date('2026-06-04T12:00:00.000Z');

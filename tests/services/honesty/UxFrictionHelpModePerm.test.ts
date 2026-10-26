@@ -3,7 +3,7 @@ import {
   formatPermissionListReply,
   formatPermissionDecisionReply,
 } from '../../../src/domain/surface/presentation/shared-surface/workflow-governance/workflowGovernanceRenderers.js';
-import type { PermissionRequest } from '../../../src/contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../src/contracts/core/PermissionRequest.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

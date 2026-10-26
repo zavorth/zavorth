@@ -3,8 +3,8 @@ import { describe, it, expect } from '@jest/globals';
 import {
   collectOverlayLeaves,
   overlayOnEnglish,
-} from '../../../src/services/localization/catalogs/catalogOverlay.js';
-import { en } from '../../../src/services/localization/catalogs/en.js';
+} from '../../../src/i18n/catalogs/catalogOverlay.js';
+import { en } from '../../../src/i18n/catalogs/en.js';
 
 describe('catalog overlay helpers', () => {
   it('overlays translated strings over English while inheriting untouched leaves', () => {

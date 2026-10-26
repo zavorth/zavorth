@@ -27,7 +27,7 @@ import {
   CanonicalWorkspaceContainment,
   normalizePath,
 } from '../../domain/workspace/CanonicalWorkspaceContainment.js';
-import type { WorkspaceEscapePayload, WorkspaceRegistry } from '../.././ArtifactsFacade';
+import type { WorkspaceEscapePayload, WorkspaceRegistry } from '../../domain/execution/ArtifactsFacade.js';
 import type { ActionAdmission } from '../../domain/agent-control/AgentActionBarrier.js';
 import type { AgentActionBarrier } from '../../domain/agent-control/AgentActionBarrier.js';
 import type { PhysicalProcessPreemptor } from './PhysicalProcessPreemptor.js';

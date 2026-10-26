@@ -3,9 +3,9 @@ import os from 'os';
 import path from 'path';
 import JSZip from 'jszip';
 import { CanonicalSkillLoader } from '../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { SkillSourceRegistryService } from '../../../../src/services/SkillSourceRegistryService.js';
-import { SkillTrustPolicyService } from '../../../../src/services/SkillTrustPolicyService.js';
-import { UniversalSkillTrustImportService } from '../../../../src/skills/UniversalSkillTrustImportService.js';
+import { SkillSourceRegistryService } from '../../../../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js';
+import { SkillTrustPolicyService } from '../../../../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
+import { UniversalSkillTrustImportService } from '../../../../src/domain/ecosystem/skills/UniversalSkillTrustImportService.js';
 
 function writeSkill(root: string, input: {
   dirName: string;

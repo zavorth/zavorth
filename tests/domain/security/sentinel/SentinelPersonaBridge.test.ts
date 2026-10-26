@@ -2,7 +2,7 @@ import { SentinelPersonaBridge } from '../../../../src/domain/security/sentinel/
 import { AgentContextTaintTracker } from '../../../../src/domain/security/sentinel/AgentContextTaintTracker.js';
 import { SurrogateTokenService } from '../../../../src/domain/security/sentinel/SurrogateTokenService.js';
 import { LocalEgressViolationError } from '../../../../src/domain/security/sentinel/LocalEgressProxy.js';
-import type { Persona } from '../../../../src/runtime/agent/roster/PersonaContract.js';
+import type { Persona } from '../../../../src/domain/execution/infrastructure/agent/roster/PersonaContract.js';
 import type { SentinelIpcClient } from '../../../../src/domain/security/sentinel/SentinelIpcClient.js';
 
 describe('Sentinel Persona Bridge & Indirect Prompt Injection Defense (F13.8 & §18.6 #4)', () => {

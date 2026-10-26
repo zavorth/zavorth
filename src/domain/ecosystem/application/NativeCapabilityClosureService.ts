@@ -1,17 +1,17 @@
 import type {
   CapabilityPrimitiveDefinition,
   CapabilitySourceMapping,
-} from '../contracts/capability/CapabilityNormalizationContract.js';
+} from '../../../contracts/capability/CapabilityNormalizationContract.js';
 import type {
   NativeCapabilityClosureEntry,
   NativeCapabilityClosureSnapshot,
   NativeCapabilityClosureStatus,
   NativeCapabilityClosureStrategy,
-} from '../contracts/native/NativeCapabilityClosureContract.js';
-import { ZAVORTH_NATIVE_CAPABILITY_CLOSURE_CONTRACT_VERSION } from '../contracts/native/NativeCapabilityClosureContract.js';
+} from '../../../contracts/native/NativeCapabilityClosureContract.js';
+import { ZAVORTH_NATIVE_CAPABILITY_CLOSURE_CONTRACT_VERSION } from '../../../contracts/native/NativeCapabilityClosureContract.js';
 
 import { CapabilityNormalizationService } from './CapabilityNormalizationService.js';
-import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
+import { ReleaseCertificationService } from '../../governance/infrastructure/release/ReleaseCertificationService.js';
 
 type NativeCapabilityClosureRuntime = {
   now?: () => Date;

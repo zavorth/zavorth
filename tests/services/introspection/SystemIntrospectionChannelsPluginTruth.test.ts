@@ -1,4 +1,4 @@
-import { SystemIntrospectionService } from '../../../src/services/introspection/SystemIntrospectionService.js';
+import { SystemIntrospectionService } from '../../../src/domain/observability/introspection/SystemIntrospectionService.js';
 import { SystemIntrospectTool } from '../../../src/domain/ecosystem/tools/SystemIntrospectTool.js';
 import type { SystemIntrospectionView } from '../../../src/contracts/introspection/SystemIntrospectionContract.js';
 

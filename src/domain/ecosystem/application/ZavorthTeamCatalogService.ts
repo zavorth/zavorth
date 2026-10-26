@@ -3,8 +3,8 @@
   type WorkflowKind,
   type WorkflowRunSnapshot,
   type WorkflowStageExecutor,
-} from './WorkflowRunService.js';
-import { DiscordSurfacePolicyService } from './DiscordSurfacePolicyService.js';
+} from '../../execution/application/WorkflowRunService.js';
+import { DiscordSurfacePolicyService } from '../../channels/application/DiscordSurfacePolicyService.js';
 
 type WorkflowRunServiceLike = Pick<WorkflowRunService, 'listRuns'>;
 type DiscordSurfacePolicyLike = Pick<

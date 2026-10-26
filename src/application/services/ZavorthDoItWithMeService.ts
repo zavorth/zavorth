@@ -3,12 +3,12 @@ import {
   type ZavorthDoItWithMeContract,
   type ZavorthDoItWithMeMode,
   type ZavorthDoItWithMeStep,
-} from '../contracts/core/ZavorthDoItWithMeContract.js';
-import { ZavorthCapabilityStoreService } from './ZavorthCapabilityStoreService.js';
+} from '../../contracts/core/ZavorthDoItWithMeContract.js';
+import { ZavorthCapabilityStoreService } from '../../domain/ecosystem/application/ZavorthCapabilityStoreService.js';
 
-import { ZavorthGuidedMissionsService } from './ZavorthGuidedMissionsService.js';
-import type { ZavorthCapabilityStoreCard } from '../contracts/capability/ZavorthCapabilityStoreContract.js';
-import type { ZavorthGuidedMissionCard } from '../contracts/ui/ZavorthGuidedMissionsContract.js';
+import { ZavorthGuidedMissionsService } from '../../domain/execution/application/ZavorthGuidedMissionsService.js';
+import type { ZavorthCapabilityStoreCard } from '../../contracts/capability/ZavorthCapabilityStoreContract.js';
+import type { ZavorthGuidedMissionCard } from '../../contracts/ui/ZavorthGuidedMissionsContract.js';
 
 export type ZavorthDoItWithMeInput = {
   request?: unknown;

@@ -4,7 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { ProviderInterviewService } from '../../src/domain/providers/infrastructure/interview/ProviderInterviewService.js';
 import { ProviderInterviewStateStore } from '../../src/domain/providers/infrastructure/interview/ProviderInterviewStateStore.js';
-import { ProviderFactory } from '../../src/providers/ProviderFactory.js';
+import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { TerminalInterviewRenderer } from '../../src/domain/providers/infrastructure/interview/TerminalInterviewRenderer.js';
 import { PROVIDER_INTERVIEW_QUESTIONS } from '../../src/domain/providers/infrastructure/interview/providerInterviewQuestions.manifest.js';
 import { getI18nService } from '../../src/i18n/ZavorthI18nService.js';

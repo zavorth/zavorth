@@ -9,7 +9,7 @@ import type {
   ProviderRuntimeConfigPort,
   ZavorthProviderRuntimeSettings,
   ZavorthYamlRuntimeConfigSlice,
-} from '../../contracts/runtime/ProviderRuntimeConfigPort.js';
+} from '../../domain/providers/domain/ports/ProviderRuntimeConfigPort.js';
 
 export const providerRuntimeConfigPort: ProviderRuntimeConfigPort = config;
 

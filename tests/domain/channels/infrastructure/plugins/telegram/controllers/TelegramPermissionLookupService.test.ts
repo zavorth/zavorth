@@ -1,5 +1,5 @@
 import { TelegramPermissionLookupService } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionLookupService.js';
-import type { PermissionRequest } from '../../../../../../../src/contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../../../../../src/contracts/core/PermissionRequest.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

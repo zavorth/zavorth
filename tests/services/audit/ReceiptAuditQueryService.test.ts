@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ReceiptAuditQueryService } from '../../../src/services/audit/ReceiptAuditQueryService.js';
+import { ReceiptAuditQueryService } from '../../../src/domain/governance/infrastructure/audit/ReceiptAuditQueryService.js';
 
 function makeJournal(entries: Array<Record<string, unknown>>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-audit-'));

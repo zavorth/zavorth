@@ -11,7 +11,7 @@ import {
   DesktopMemoryBridgeService,
   DesktopVoiceBridgeService,
   type DesktopTurnStreamEvent,
-} from '../../../src/services/desktop-bridge/index.js';
+} from '../../../src/adapters/codex/index.js';
 
 describe('Phase 23 Native Desktop Harness Bridge Services', () => {
   describe('DesktopTurnLoopBridgeService', () => {

@@ -1,9 +1,9 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { HeuristicSalesIntelligenceAdapter } from '../../../src/services/sales/HeuristicSalesIntelligenceAdapter.js';
-import { LlmSalesIntelligenceAdapter } from '../../../src/services/sales/LlmSalesIntelligenceAdapter.js';
-import { SalesPackMvpService } from '../../../src/domain/platform-ecosystem/application/sales-pack/SalesPackMvpService.js';
-import { LocalEgressProxy } from '../../../src/security/sentinel/LocalEgressProxy.js';
-import { SurrogateTokenService } from '../../../src/security/sentinel/SurrogateTokenService.js';
+import { HeuristicSalesIntelligenceAdapter } from '../../../src/domain/governance/sales/HeuristicSalesIntelligenceAdapter.js';
+import { LlmSalesIntelligenceAdapter } from '../../../src/domain/ecosystem/infrastructure/sales-pack/LlmSalesIntelligenceAdapter.js';
+import { SalesPackMvpService } from '../../../src/domain/ecosystem/application/sales-pack/SalesPackMvpService.js';
+import { LocalEgressProxy } from '../../../src/domain/security/sentinel/LocalEgressProxy.js';
+import { SurrogateTokenService } from '../../../src/domain/security/sentinel/SurrogateTokenService.js';
 
 describe('F16.1 Sales Intelligence & Local Egress', () => {
   describe('HeuristicSalesIntelligenceAdapter', () => {

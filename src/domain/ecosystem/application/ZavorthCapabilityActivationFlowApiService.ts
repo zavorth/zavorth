@@ -1,7 +1,7 @@
 import type {
   CapabilityActivationFlowInput,
   CapabilityActivationFlowSnapshot,
-} from '../contracts/capability/CapabilityActivationFlowContract.js';
+} from '../../../contracts/capability/CapabilityActivationFlowContract.js';
 import {
   ZavorthCapabilityActivationFlowService,
   type ZavorthCapabilityActivationFlowRuntime,

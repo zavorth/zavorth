@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DesignDirectEditService } from '../../src/services/design/DesignDirectEditService.js';
+import { DesignDirectEditService } from '../../src/domain/surface/design/DesignDirectEditService.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
-import { DesignSelectionBridge } from '../../src/services/design/DesignSelectionBridge.js';
+import { DesignSelectionBridge } from '../../src/domain/surface/design/DesignSelectionBridge.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';

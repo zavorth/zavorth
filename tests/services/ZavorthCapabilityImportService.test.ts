@@ -1,5 +1,5 @@
-import type { CapabilityImportManifest } from '../../src/contracts/CapabilityImportContract';
-import { CAPABILITY_IMPORT_CONTRACT_VERSION } from '../../src/contracts/CapabilityImportContract';
+import type { CapabilityImportManifest } from '../../src/contracts/capability/CapabilityImportContract';
+import { CAPABILITY_IMPORT_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityImportContract';
 import { ZavorthCapabilityHubApiService } from '../../src/services/ZavorthCapabilityHubApiService';
 import { ZavorthCapabilityImportApiService } from '../../src/services/ZavorthCapabilityImportApiService';
 import { ZavorthCapabilityImportService } from '../../src/services/ZavorthCapabilityImportService';

@@ -1,4 +1,4 @@
-import { detectPromptInjectionIndicators } from '../domain/security/UntrustedContent.js';
+import { detectPromptInjectionIndicators } from '../../security/UntrustedContent.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -8,7 +8,7 @@ import {
   type ZavorthMnemosLintSeverity,
   type ZavorthMnemosLintSnapshot,
   type ZavorthMnemosLintStatus,
-} from '../contracts/memory/ZavorthMnemosLintContract.js';
+} from '../../../contracts/memory/ZavorthMnemosLintContract.js';
 
 type ZavorthMnemosLintRuntime = {
   now?: () => Date;

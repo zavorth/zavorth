@@ -1,4 +1,4 @@
-import { ZavorthTerminalCanvasFX, ModelCardMetrics } from '../../../src/services/tui/ZavorthTerminalCanvasFX';
+import { ZavorthTerminalCanvasFX, ModelCardMetrics } from '../../../src/domain/surface/application/services/tui/ZavorthTerminalCanvasFX';
 
 describe('ZavorthTerminalCanvasFX', () => {
   let fx: ZavorthTerminalCanvasFX;

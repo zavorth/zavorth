@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { loadDiskProviderPlugins } from '../../src/providers/plugins/PluginLoader.js';
-import { ProviderPluginSeam } from '../../src/providers/plugin/ProviderPluginSeam.js';
+import { loadDiskProviderPlugins } from '../../src/domain/providers/infrastructure/plugins/PluginLoader.js';
+import { ProviderPluginSeam } from '../../src/domain/providers/infrastructure/plugin/ProviderPluginSeam.js';
 
 describe('PluginLoader - loadDiskProviderPlugins', () => {
   const testDir = path.join(os.tmpdir(), `zavorth-disk-plugin-test-${Date.now()}`);

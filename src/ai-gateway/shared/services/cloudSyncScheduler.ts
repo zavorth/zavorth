@@ -2,7 +2,7 @@ import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { isCloudEnabled } from "@/lib/localDb";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { logger } from '@/shared/utils/logger';
-import { computeRetryDelayMs } from '../../../providers/protocols/RetryPolicyEngine.js';const { zavorthControlPort } = getRuntimePorts();
+import { computeRetryDelayMs } from '../../../domain/providers/infrastructure/protocols/RetryPolicyEngine.js';const { zavorthControlPort } = getRuntimePorts();
 
 const INTERNAL_BASE_URL =
   process.env.BASE_URL ||

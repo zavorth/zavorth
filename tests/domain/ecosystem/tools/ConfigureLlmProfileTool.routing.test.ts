@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ConfigureLlmProfileTool } from '../../../../src/tools/ConfigureLlmProfileTool';
+import { ConfigureLlmProfileTool } from '../../../../src/domain/ecosystem/tools/ConfigureLlmProfileTool';
 import { FABRIC_ROUTING_ENV_KEY } from '../../../../src/domain/providers/infrastructure/fabric/FabricRoutingActivation';
 
 describe('ConfigureLlmProfileTool routing activation', () => {

@@ -1,4 +1,4 @@
-import { ZavorthDiagramRendererService } from '../../../src/services/diagram/ZavorthDiagramRendererService';
+import { ZavorthDiagramRendererService } from '../../../src/domain/surface/diagram/ZavorthDiagramRendererService';
 
 describe('ZavorthDiagramRendererService', () => {
   let service: ZavorthDiagramRendererService;

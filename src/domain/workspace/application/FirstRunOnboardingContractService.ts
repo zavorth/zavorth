@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 FIRST_RUN_FORBIDDEN_CLAIMS,
   FIRST_RUN_REQUIRED_ARTIFACTS,
@@ -11,7 +11,7 @@ FIRST_RUN_FORBIDDEN_CLAIMS,
   type FirstRunOnboardingCheck,
   type FirstRunOnboardingCheckStatus,
   type FirstRunOnboardingContractSnapshot,
-} from '../contracts/core/FirstRunOnboardingContract.js';
+} from '../../../contracts/core/FirstRunOnboardingContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

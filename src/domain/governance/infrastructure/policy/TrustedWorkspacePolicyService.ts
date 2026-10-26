@@ -6,7 +6,7 @@ import { logger } from '../../../../logger.js';
 import type {
 TrustedWorkspacePolicy,
   TrustedWorkspaceState,
-} from '../../../../contracts/ExecutionEngineContract';
+} from '../../../../contracts/runtime/ExecutionEngineContract.js';
 
 export type TrustedWorkspaceEvaluation = {
   state: TrustedWorkspaceState;

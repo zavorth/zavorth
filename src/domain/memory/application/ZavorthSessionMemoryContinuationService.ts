@@ -13,10 +13,10 @@ import {
   type ZavorthSessionMemoryZavorthControlProjection,
   type ZavorthSessionMemoryContinuationSnapshot,
   type ZavorthSessionMemoryContinuationStatus,
-} from '../contracts/memory/ZavorthSessionMemoryContinuationContract.js';
+} from '../../../contracts/memory/ZavorthSessionMemoryContinuationContract.js';
 import type {
   ZavorthChannelMessagingBridgeStatus,
-} from '../contracts/channel/ZavorthChannelMessagingBridgeContract.js';
+} from '../../../contracts/channel/ZavorthChannelMessagingBridgeContract.js';
 
 type Runtime = {
   now?: () => Date;

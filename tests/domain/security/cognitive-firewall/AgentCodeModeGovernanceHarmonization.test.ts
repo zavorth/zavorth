@@ -1,5 +1,5 @@
-import { ToolClusterRegistry } from '../../../../src/cognitive-firewall/ToolClusterRegistry.js';
-import { ToolGatekeeper } from '../../../../src/cognitive-firewall/ToolGatekeeper.js';
+import { ToolClusterRegistry } from '../../../../src/domain/security/cognitive-firewall/ToolClusterRegistry.js';
+import { ToolGatekeeper } from '../../../../src/domain/security/cognitive-firewall/ToolGatekeeper.js';
 import { NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS } from '../../../../src/domain/security/AgentToolSecurityCatalog.js';
 import { BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST } from '../../../../src/domain/security/AgentToolSecurityBootstrapManifest.js';
 import { ProviderNativeCapabilityMatrixService } from '../../../../src/domain/providers/infrastructure/llm/ProviderNativeCapabilityMatrixService.js';

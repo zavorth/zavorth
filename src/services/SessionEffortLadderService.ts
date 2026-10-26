@@ -1,4 +1,4 @@
-import { clampReasoningEffort, type ReasoningEffort } from '../providers/protocols/ModelCapabilities.js';
+import { clampReasoningEffort, type ReasoningEffort } from '../domain/providers/infrastructure/protocols/ModelCapabilities.js';
 import type {
   ZavorthEffortLevel,
   ZavorthProviderReasoningEffort,

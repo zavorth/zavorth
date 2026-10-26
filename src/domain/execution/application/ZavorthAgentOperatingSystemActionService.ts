@@ -5,11 +5,11 @@ import {
 import type {
   ZavorthCapabilityCatalogService,
   ZavorthCapabilityCatalogSnapshot,
-} from './ZavorthCapabilityCatalogService.js';
+} from '../../ecosystem/application/ZavorthCapabilityCatalogService.js';
 import {
   ZavorthTeamCatalogService,
   type ZavorthTeamCatalogSnapshot,
-} from './ZavorthTeamCatalogService.js';
+} from '../../ecosystem/application/ZavorthTeamCatalogService.js';
 
 type WorkflowControllerLike = {
   handleWorkflow: (ctx: unknown, args: string) => Promise<void>;

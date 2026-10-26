@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { config } from '../config/index.js';
-import type { ZavorthOperationalSatelliteDaily } from '../contracts/release/ZavorthOperationalRefinementContract.js';
-import { ZavorthAppsSatelliteNodesService } from './ZavorthAppsSatelliteNodesService.js';
-import { ZavorthSatelliteApprovalCompanionService } from './ZavorthWebRemoteApprovalCompanionService.js';
+import { config } from '../../../config/index.js';
+import type { ZavorthOperationalSatelliteDaily } from '../../../contracts/release/ZavorthOperationalRefinementContract.js';
+import { ZavorthAppsSatelliteNodesService } from '../../../application/services/ZavorthAppsWebRemoteNodesService.js';
+import { ZavorthSatelliteApprovalCompanionService } from '../../channels/application/ZavorthWebRemoteApprovalCompanionService.js';
 
 export type ZavorthSatelliteApprovalDailyInput = {
   applyReceipt?: boolean;

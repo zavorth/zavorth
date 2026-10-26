@@ -1,10 +1,10 @@
 import type { PermissionRequest, PermissionScope } from '../../../../contracts/core/PermissionRequest.js';
-import type { PermissionMetadataValue } from '../../../domain/security/application/services/PermissionService.js';
+import type { PermissionMetadataValue } from '../../../security/application/services/PermissionService.js';
 import {
   renderPlainSurfaceResponse,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../../../surface/application/surface-response/index.js';
+} from '../../../surface/application/approval-card/index.js';
 import type { SurfaceDecisionChoice } from './SurfaceDecisionContract.js';
 
 export type PermissionApprovalPatch = {

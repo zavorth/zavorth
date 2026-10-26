@@ -18,13 +18,13 @@ import {
   type ZavorthExternalSidecarSourceRef,
   type ZavorthExternalSidecarToolRecord,
   type ZavorthExternalSidecarWorkerHealthRecord,
-} from '../contracts/external/ZavorthExternalSidecarAdapterContract.js';
+} from '../../contracts/external/ZavorthExternalSidecarAdapterContract.js';
 import type {
   ZavorthExternalRuntimeNaturalFirstRoute,
-} from '../contracts/external/ZavorthExternalRuntimeBridgeContract.js';
+} from '../../contracts/external/ZavorthExternalRuntimeBridgeContract.js';
 import type {
   ZavorthNativeEngineAbsorptionStatus,
-} from '../contracts/native/ZavorthNativeEngineAbsorptionContract.js';
+} from '../../contracts/native/ZavorthNativeEngineAbsorptionContract.js';
 
 type Runtime = {
   now?: () => Date;

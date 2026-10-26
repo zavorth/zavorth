@@ -1,4 +1,4 @@
-import type { RuntimeBootstrapRepairReport } from '../../../../runtime/access/RuntimeBootstrapRepairService.js';
+import type { RuntimeBootstrapRepairReport } from '../../../infrastructure/application/RuntimeBootstrapRepairService.js';
 import type { SupervisedReloadRequestResult } from '../../../../services/SupervisedRuntimeService.js';
 
 export type AutoRepairGoal = 'auto' | 'repair' | 'improve';

@@ -1,6 +1,6 @@
 import http from 'node:http';
-import { HttpTransportProbe } from '../../../src/infrastructure/external-agents/HttpTransportProbe.js';
-import type { TransportProbeRequest } from '../../../src/domain/external-agents/TransportProbeResult.js';
+import { HttpTransportProbe } from '../../../src/shared/infrastructure/external-agents/HttpTransportProbe.js';
+import type { TransportProbeRequest } from '../../../src/domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 
 function requestFor(overrides: Partial<TransportProbeRequest> = {}): TransportProbeRequest {
   return { kind: 'http', command: null, args: null, endpoint: null, cwd: null, ...overrides };

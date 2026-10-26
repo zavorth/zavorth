@@ -1,5 +1,5 @@
 import type { AgentRunIntelligenceFabricCanary } from './AgentRunIntelligenceFabricCanary.js';
-import type { UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 
 export function promoteIntelligenceFabricDraftWorkspaceWrites(input: {
   run: UniversalAgentRun;

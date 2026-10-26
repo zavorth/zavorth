@@ -1,7 +1,7 @@
 import { BatchDiscoveryTriageService } from '../../../src/infrastructure/discovery/BatchDiscoveryTriageService.js';
 import type { DiscoveryTriageChat } from '../../../src/infrastructure/discovery/BatchDiscoveryTriageService.js';
-import { buildCandidateDiscoveryBatch } from '../../../src/domain/discovery/CandidateDiscoveryBatch.js';
-import type { DiscoveredAgentCandidate } from '../../../src/domain/discovery/DiscoveredAgentCandidate.js';
+import { buildCandidateDiscoveryBatch } from '../../../src/domain/external-agents/discovery/CandidateDiscoveryBatch.js';
+import type { DiscoveredAgentCandidate } from '../../../src/domain/external-agents/discovery/DiscoveredAgentCandidate.js';
 
 const A = 'a'.repeat(64);
 const B = 'b'.repeat(64);

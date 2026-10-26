@@ -11,7 +11,7 @@ import {
 } from '../../../src/domain/security/SecurityOperationalPreset';
 import { resolveSecurityProfile } from '../../../src/domain/security/SecurityProfile';
 
-import { McpToolPolicy } from '../../../src/mcp/McpToolPolicy';
+import { McpToolPolicy } from '../../../src/domain/ecosystem/mcp/McpToolPolicy';
 import { SkillTrustPolicyService } from '../../../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService';
 
 describe('SecurityOperationalPreset', () => {

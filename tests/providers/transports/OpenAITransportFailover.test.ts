@@ -10,7 +10,7 @@ jest.mock('openai', () => ({
   default: MockOpenAI,
 }));
 
-import { OpenAITransport } from '../../../src/providers/transports/OpenAITransport';
+import { OpenAITransport } from '../../../src/domain/providers/infrastructure/transports/OpenAITransport';
 import { logger } from '../../../src/logger';
 import type { LlmStreamEvent } from '../../../src/providers/ILlmProvider';
 

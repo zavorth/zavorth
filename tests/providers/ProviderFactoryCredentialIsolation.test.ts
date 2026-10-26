@@ -1,4 +1,4 @@
-import { ProviderFactory } from '../../src/providers/ProviderFactory.js';
+import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 
 describe('ProviderFactory credential isolation', () => {
   afterEach(() => ProviderFactory.clearCache());

@@ -1,5 +1,5 @@
 import { DesignTokenTool } from '../../../../src/domain/ecosystem/tools/DesignTokenTool.js';
-import type { DesignTokenExtractorService } from '../../../../src/services/design/DesignTokenExtractorService.js';
+import type { DesignTokenExtractorService } from '../../../../src/domain/surface/design/DesignTokenExtractorService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

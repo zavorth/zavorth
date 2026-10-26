@@ -6,7 +6,7 @@ import {
   resolveFullBatch,
   buildToolRegistry,
   calculateSavings,
-} from '../../../../src/cognitive-firewall/LazyToolDefinition';
+} from '../../../../src/domain/security/cognitive-firewall/LazyToolDefinition';
 import type { ToolDefinition } from '../../../../src/providers/ILlmProvider';
 
 function buildTool(overrides: Partial<ToolDefinition> = {}): ToolDefinition {

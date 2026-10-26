@@ -20,7 +20,7 @@ import {
   auditIntegrity,
   startIntegrityWatch,
 } from '../../../src/ai-gateway/shared/services/cli-runtime/cliIntegrityWatch.js';
-import { ZavorthCliToolsTool } from '../../../src/tools/ZavorthCliToolsTool.js';
+import { ZavorthCliToolsTool } from '../../../src/domain/ecosystem/tools/ZavorthCliToolsTool.js';
 
 const registryOverrideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-p6-registry-'));
 process.env.ZAVORTH_CLI_TOOLS_PATH = path.join(registryOverrideDir, 'cli-tools.json');

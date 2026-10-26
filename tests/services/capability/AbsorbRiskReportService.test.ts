@@ -6,7 +6,7 @@ import {
   AbsorbRiskReportService,
   resolveAbsorbProofAction,
   type CapabilityFabricSnapshotLike,
-} from '../../../src/services/capability/AbsorbRiskReportService.js';
+} from '../../../src/domain/ecosystem/capability/AbsorbRiskReportService.js';
 
 const FIXED_NOW = new Date('2026-07-11T15:00:00.000Z');
 

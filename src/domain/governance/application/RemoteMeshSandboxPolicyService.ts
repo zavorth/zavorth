@@ -8,7 +8,7 @@ import type {
   RemoteNode,
   RemoteNotebookTool,
   RemoteMeshToolParameter,
-} from '../contracts/sandbox/RemoteMeshSandboxContract.js';
+} from '../../../contracts/sandbox/RemoteMeshSandboxContract.js';
 import type {
   RemoteMeshCommandTemplate,
   RemoteMeshMcpBinding,
@@ -19,10 +19,10 @@ import type {
   RemoteMeshPolicyViolation,
   RemoteMeshPolicyViolationCode,
   RemoteMeshSandboxPolicySnapshot,
-} from '../contracts/sandbox/RemoteMeshSandboxPolicyContract.js';
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R2_POLICY_VERSION } from '../contracts/sandbox/RemoteMeshSandboxPolicyContract.js';
+} from '../../../contracts/sandbox/RemoteMeshSandboxPolicyContract.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R2_POLICY_VERSION } from '../../../contracts/sandbox/RemoteMeshSandboxPolicyContract.js';
 
-import { RemoteMeshSandboxContractService } from './RemoteMeshSandboxContractService.js';
+import { RemoteMeshSandboxContractService } from '../../security/application/RemoteMeshSandboxContractService.js';
 
 type RemoteMeshSandboxPolicyRuntime = {
   now?: () => Date;

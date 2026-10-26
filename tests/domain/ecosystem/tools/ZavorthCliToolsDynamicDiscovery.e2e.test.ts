@@ -1,7 +1,7 @@
 ﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthCliToolsTool } from '../../../../src/tools/ZavorthCliToolsTool.js';
+import { ZavorthCliToolsTool } from '../../../../src/domain/ecosystem/tools/ZavorthCliToolsTool.js';
 
 // End-to-end through real subprocesses (locate, healthcheck, confirm, verify);
 // under parallel CI workers the default window starves them.

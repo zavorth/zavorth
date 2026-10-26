@@ -37,18 +37,18 @@ export function getConvergenceRules() {
       label: 'canonical Provider Mesh stack exists',
       target: 'contracts, registry, catalog, route resolution, picker, selection, compatibility and onboarding services exist',
       files: [
-        'src/contracts/ModelPickerContract.ts',
-        'src/services/providers/catalog/ProviderCatalogContracts.ts',
-        'src/services/providers/catalog/ProviderCatalogCompat.ts',
-        'src/services/providers/catalog/ProviderIntegrationRegistry.ts',
-        'src/services/providers/catalog/ProviderIntegrationManifest.ts',
-        'src/services/providers/catalog/ModelCatalogAggregationService.ts',
-        'src/services/providers/catalog/AccessRouteResolutionService.ts',
-        'src/services/providers/catalog/ModelPickerService.ts',
-        'src/services/providers/catalog/ModelSelectionService.ts',
-        'src/services/providers/catalog/ProviderCompatibilityClassifier.ts',
-        'src/services/providers/catalog/CustomCompatibleProviderOnboardingService.ts',
-        'src/services/providers/catalog/ProviderMeshOnboardingProductService.ts',
+        'src/contracts/provider/ModelPickerContract.ts',
+        'src/domain/providers/catalog/ProviderCatalogContracts.ts',
+        'src/domain/providers/catalog/ProviderCatalogCompat.ts',
+        'src/domain/providers/catalog/ProviderIntegrationRegistry.ts',
+        'src/domain/providers/catalog/ProviderIntegrationManifest.ts',
+        'src/domain/providers/catalog/ModelCatalogAggregationService.ts',
+        'src/domain/providers/catalog/AccessRouteResolutionService.ts',
+        'src/domain/providers/catalog/ModelPickerService.ts',
+        'src/domain/providers/catalog/ModelSelectionService.ts',
+        'src/domain/providers/catalog/ProviderCompatibilityClassifier.ts',
+        'src/domain/providers/catalog/CustomCompatibleProviderOnboardingService.ts',
+        'src/domain/providers/catalog/ProviderMeshOnboardingProductService.ts',
       ],
     },
     {
@@ -126,7 +126,7 @@ export function getConvergenceRules() {
       label: 'CLI consumes model picker service',
       target: 'CLI builds UniversalAgentModelProfile from ModelPickerService',
       files: [
-        'src/presentation/cli//ZavorthCliModelPickerHelpers.ts',
+        'src/presentation/cli/ZavorthCliModelPickerHelpers.ts',
       ],
       needles: [
         'ModelPickerService',
@@ -140,7 +140,7 @@ export function getConvergenceRules() {
       label: 'control plane resolves selected profiles',
       target: 'ProviderControlPlaneService resolves SelectedModelProfile through ModelSelectionService',
       files: [
-        'src/services/ProviderControlPlaneService.ts',
+        'src/domain/providers/application/services/ProviderControlPlaneService.ts',
       ],
       needles: [
         'SelectedModelProfile',
@@ -153,7 +153,7 @@ export function getConvergenceRules() {
       label: 'strategy consumes selected profiles',
       target: 'ProviderStrategyService keeps family, route, provider and fallback profiles in the decision',
       files: [
-        'src/services/ProviderStrategyService.ts',
+        'src/domain/providers/application/services/ProviderStrategyService.ts',
       ],
       needles: [
         'SelectedModelProfile',
@@ -168,7 +168,7 @@ export function getConvergenceRules() {
       label: 'runtime factory resolves selected routes',
       target: 'ProviderFactory resolves runtime targets through universal adapter and fuzzy resolver',
       files: [
-        'src/providers/ProviderFactory.ts',
+        'src/domain/providers/infrastructure/adapters/ProviderFactory.ts',
       ],
       needles: [
         'resolveRuntimeTarget',
@@ -186,7 +186,7 @@ export function getConvergenceRules() {
         'tests/services/providers/catalog/ModelCatalogAggregationService.test.ts',
         'tests/services/providers/catalog/AccessRouteResolutionService.test.ts',
         'tests/services/providers/catalog/ModelPickerService.test.ts',
-        'tests/services/providers/catalog/ModelSelectionService.test.ts',
+        'tests/domain/providers/catalog/ModelSelectionService.test.ts',
         'tests/services/providers/catalog/ProviderCompatibilityClassifier.test.ts',
         'tests/services/providers/catalog/CustomCompatibleProviderOnboardingService.test.ts',
         'tests/services/providers/catalog/ProviderMeshOnboardingProductService.test.ts',

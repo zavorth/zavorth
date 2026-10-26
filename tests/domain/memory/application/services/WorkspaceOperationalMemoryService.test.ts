@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import type { Task } from '../../../../../src/contracts/TaskContract';
+import type { Task } from '../../../../../src/contracts/core/TaskContract';
 import { WorkspaceOperationalMemoryService } from '../../../../../src/domain/memory/application/services/WorkspaceOperationalMemoryService';
 
 type AnyAsPartial = {

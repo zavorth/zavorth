@@ -1,4 +1,4 @@
-import type { ChannelAdapterStatus, ChannelFeatureSet } from '../../src/contracts/ChannelMeshContract.js';
+import type { ChannelAdapterStatus, ChannelFeatureSet } from '../../src/contracts/channel/ChannelMeshContract.js';
 import { ChannelExperienceConsistencyService } from '../../src/domain/channels/application/services/ChannelExperienceConsistencyService.js';
 import { ZavorthChannelMeshService } from '../../src/domain/channels/application/services/ZavorthChannelMeshService.js';
 

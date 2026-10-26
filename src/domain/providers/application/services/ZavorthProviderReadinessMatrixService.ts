@@ -2,7 +2,7 @@
 import crypto from 'crypto';
 import http from 'http';
 import https from 'https';
-import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+import { readProviderRuntimeConfig } from '../../domain/ports/ProviderRuntimeConfigPort.js';
 import {
   ZAVORTH_PROVIDER_READINESS_MATRIX_CONTRACT_VERSION,
   type ZavorthProviderLiveProbeMode,

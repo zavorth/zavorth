@@ -5,9 +5,9 @@
  * client-hints emulation, and clean markdown content extraction.
  */
 
-import { safeFetch } from '../../domain/security/SafeFetchService.js';
-import { UrlSafetyService } from '../../domain/security/UrlSafetyService.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { safeFetch } from '../../security/SafeFetchService.js';
+import { UrlSafetyService } from '../../security/UrlSafetyService.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export interface StealthScrapeOptions {
   timeoutMs?: number;

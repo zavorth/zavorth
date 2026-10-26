@@ -1,7 +1,7 @@
 import type { IZavorthTool } from '../../types/IZavorthTool.js';
 import { ActionHarnessToolAdapter } from './ActionHarnessToolAdapter.js';
-import { createWebBrowserActionModule } from '../../../../../runtime/actions/modules/webBrowser.js';
-import { ZavorthActionGateway } from '../../../../../runtime/actions/ZavorthActionGateway.js';
+import { createWebBrowserActionModule } from '../../../../execution/infrastructure/actions/modules/webBrowser.js';
+import { ZavorthActionGateway } from '../../../../execution/infrastructure/actions/ZavorthActionGateway.js';
 
 /**
  * Builds IZavorthTool instances for all web/browser actions defined in the

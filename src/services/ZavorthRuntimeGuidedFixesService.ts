@@ -1,4 +1,4 @@
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderReadinessMatrixService } from '../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import type {
   ZavorthRuntimeReadinessCheck,
   ZavorthRuntimeReadinessCheckId,

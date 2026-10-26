@@ -4,7 +4,7 @@ import {
   ActorRegistryService,
   CouponService,
   TriggerPolicyService,
-} from '../../../src/application/actors/index.js';
+} from '../../../src/adapters/codex/index.js';
 import { ActorSqliteStore } from '../../../src/infrastructure/actors/ActorSqliteStore.js';
 
 describe('Actor Application Services', () => {

@@ -1,19 +1,19 @@
-import { asErrorLike } from '../utils/errorLike';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import {
   DuckDuckGoSearchAdapter,
   SearchAdapterError,
-} from '../adapters/search/DuckDuckGoSearchAdapter.js';
+} from '../../../adapters/search/DuckDuckGoSearchAdapter.js';
 import {
   GroundingAdapterError,
-} from '../adapters/search/GeminiGroundingSearchAdapter.js';
-import { ProviderGroundingSearchAdapter } from '../adapters/search/ProviderGroundingSearchAdapter.js';
-import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
-import { resolveOperationSelection } from '../domain/providers/application/services/ProviderOperationSelection.js';
+} from '../../../adapters/search/GeminiGroundingSearchAdapter.js';
+import { ProviderGroundingSearchAdapter } from '../../../adapters/search/ProviderGroundingSearchAdapter.js';
+import { ProviderFactory } from '../../providers/infrastructure/adapters/ProviderFactory.js';
+import { resolveOperationSelection } from '../../providers/application/services/ProviderOperationSelection.js';
 import {
   SearchProviderLiveAdapter,
-} from '../adapters/web/WebResearchLiveAdapters.js';
-import { safeFetch } from '../domain/security/SafeFetchService.js';
+} from '../../../adapters/web/WebResearchLiveAdapters.js';
+import { safeFetch } from '../../security/SafeFetchService.js';
 /**
  * SearchQueryService - Zavorth-native unified web search orchestration service.
  *
@@ -44,23 +44,23 @@ import { safeFetch } from '../domain/security/SafeFetchService.js';
  * @author Zavorth Core Team
  */
 
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
   inferEvidenceDomainFromText,
   getEvidenceDomainProfile,
   scoreEvidenceSource,
   normalizeHost,
   type EvidenceDomainProfile,
-} from '../domain/execution/agents/EvidenceDomainProfiles.js';
+} from '../../execution/agents/EvidenceDomainProfiles.js';
 import {
   NewsRssAdapter,
   NEWS_RSS_ADAPTER_ID,
-} from '../adapters/search/NewsRssAdapter.js';
+} from '../../../adapters/search/NewsRssAdapter.js';
 import {
   buildSeedSourceItems,
   resolveSeedSourceRedirects,
-} from '../adapters/search/SeedSourceRegistry.js';
-import { augmentSearchQuery } from '../adapters/search/SearchQueryAugmentor.js';
+} from '../../../adapters/search/SeedSourceRegistry.js';
+import { augmentSearchQuery } from '../../../adapters/search/SearchQueryAugmentor.js';
 import type {
   SearchQueryRequest,
   SearchQueryResult,
@@ -73,21 +73,21 @@ import type {
   ISearchQueryAdapter,
   AdapterSearchOutput,
   AdapterSearchItem,
-} from '../contracts/core/SearchQueryContract.js';
+} from '../../../contracts/core/SearchQueryContract.js';
 import type {
   ISemanticIntentClassifier,
   IRelevanceScorer,
   SemanticIntent,
   RelevanceScore,
-} from '../contracts/search/SemanticIntentContract.js';
+} from '../../../contracts/search/SemanticIntentContract.js';
 import type {
   ISearchAdapter,
-} from '../contracts/search/SearchAdapterContract.js';
-import { StructuralIntentClassifier } from './search/StructuralIntentClassifier.js';
-import { StructuralRelevanceScorer } from './search/StructuralRelevanceScorer.js';
+} from '../../../contracts/search/SearchAdapterContract.js';
+import { StructuralIntentClassifier } from '../search/search/StructuralIntentClassifier.js';
+import { StructuralRelevanceScorer } from '../search/search/StructuralRelevanceScorer.js';
 
 
-import { wrapUntrustedContent } from '../domain/security/UntrustedContent.js';
+import { wrapUntrustedContent } from '../../security/UntrustedContent.js';
 
 const MAX_RESULTS = 10;
 

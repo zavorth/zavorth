@@ -9,9 +9,9 @@
  * unavailable catalog never takes the others down.
  */
 
-import { PackageCatalogSearchService } from '../../../src/services/package-manifests/PackageCatalogSearchService.js';
-import { handleZavorthPackageCliCommand } from '../../../src/cli/commands/ZavorthPackageCliCommand.js';
-import type { ZavorthCliFlags, CliWriter } from '../../../src/cli/ZavorthCliContract.js';
+import { PackageCatalogSearchService } from '../../../src/domain/ecosystem/package-manifests/PackageCatalogSearchService.js';
+import { handleZavorthPackageCliCommand } from '../../../src/presentation/cli/commands/ZavorthPackageCliCommand.js';
+import type { ZavorthCliFlags, CliWriter } from '../../../src/presentation/cli/ZavorthCliContract.js';
 
 function makeSeededService(): PackageCatalogSearchService {
   return new PackageCatalogSearchService({

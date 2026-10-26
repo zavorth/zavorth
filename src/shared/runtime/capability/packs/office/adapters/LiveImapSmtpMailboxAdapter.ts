@@ -11,7 +11,7 @@ import type {
 import { EmailThreadHydratorService } from '../EmailThreadHydratorService.js';
 import { MimeCodec } from './MimeCodec.js';
 import { logger } from '../../../../../../logger.js';
-import { computeRetryDelayMs } from '../../../../../../providers/protocols/RetryPolicyEngine.js';
+import { computeRetryDelayMs } from '../../../../../../domain/providers/infrastructure/protocols/RetryPolicyEngine.js';
 
 export interface LiveImapSmtpConfig {
   imapHost: string;

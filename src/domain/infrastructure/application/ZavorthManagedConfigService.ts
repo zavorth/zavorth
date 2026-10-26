@@ -1,10 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { config as defaultConfig } from '../config/index.js';
-import { safeFetch } from '../domain/security/SafeFetchService.js';
-import { logger } from '../logger.js';
-import { errorMessage } from '../utils/errorLike.js';
+import { config as defaultConfig } from '../../../adapters/codex/index.js';
+import { safeFetch } from '../../security/SafeFetchService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 export type ZavorthManagedConfigStatus = 'ready' | 'attention' | 'blocked' | 'applied';
 
 export type ZavorthManagedConfigFinding = {

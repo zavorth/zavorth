@@ -12,16 +12,16 @@ import {
   type ZavorthCrossSurfaceRuntimeProjectionInput,
   type ZavorthCrossSurfaceRuntimeProjectionSnapshot,
   type ZavorthDashboardRuntimeProjection,
-} from '../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+} from '../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import type {
   ZavorthToolOrchestrationVerificationSnapshot,
   ZavorthToolOrchestrationVerificationStatus,
   ZavorthToolRoute,
   ZavorthToolRouteKind,
-} from '../contracts/runtime/ZavorthToolOrchestrationVerificationContract.js';
-import { ZavorthToolOrchestrationVerificationService } from './ZavorthToolOrchestrationVerificationService.js';
-import { isInteractiveWidgetSurface } from '../domain/surface/application/surface-affordance/SurfaceCapabilityPredicates.js';
-import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
+} from '../../../contracts/runtime/ZavorthToolOrchestrationVerificationContract.js';
+import { ZavorthToolOrchestrationVerificationService } from '../../execution/application/ZavorthToolOrchestrationVerificationService.js';
+import { isInteractiveWidgetSurface } from './surface-affordance/SurfaceCapabilityPredicates.js';
+import { resolveSurfaceProfileForChannel } from './surface-affordance/SurfaceProfileRegistry.js';
 
 type Runtime = {
   now?: () => Date;

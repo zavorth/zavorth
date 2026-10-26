@@ -4,7 +4,7 @@ import type {
   CapabilityHubQuery,
   CapabilityHubReadiness,
   CapabilityHubSnapshot,
-} from '../contracts/capability/CapabilityHubContract.js';
+} from '../../../contracts/capability/CapabilityHubContract.js';
 import {
   ZavorthCapabilityHubService,
   type ZavorthCapabilityHubRuntime,

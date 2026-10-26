@@ -1,5 +1,5 @@
-import type { AiFirstShadowBatchRecorderSnapshot } from '../../src/contracts/AiFirstShadowBatchRecorderContract.js';
-import type { ZavorthResponseDecision } from '../../src/contracts/ZavorthResponseDecisionContract.js';
+import type { AiFirstShadowBatchRecorderSnapshot } from '../../src/contracts/core/AiFirstShadowBatchRecorderContract.js';
+import type { ZavorthResponseDecision } from '../../src/contracts/runtime/ZavorthResponseDecisionContract.js';
 import { AiFirstPromotionCandidateRegistryService } from '../../src/services/AiFirstPromotionCandidateRegistryService.js';
 import {
   AiFirstShadowBatchRecorderService,

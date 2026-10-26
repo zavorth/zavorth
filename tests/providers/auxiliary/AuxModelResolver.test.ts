@@ -1,5 +1,5 @@
-import { resolveAuxModel } from '../../../src/providers/auxiliary/AuxModelResolver.js';
-import type { SelectionRequest, SelectionResult } from '../../../src/providers/selection/index.js';
+import { resolveAuxModel } from '../../../src/domain/providers/infrastructure/auxiliary/AuxModelResolver.js';
+import type { SelectionRequest, SelectionResult } from '../../../src/ai-gateway/lib/oauth/providers/index.js';
 
 function engineHit(providerId: string, modelId: string): SelectionResult {
   return {

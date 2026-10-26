@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { SwarmBoardReaderAdapter } from '../../../src/infrastructure/companion/adapters/SwarmBoardReaderAdapter.js';
 import { SwarmScalePlaneService } from '../../../src/domain/execution/infrastructure/SwarmScalePlaneService.js';
-import { CompanionBoardService } from '../../../src/domain/companion/application/services/CompanionBoardService.js';
+import { CompanionBoardService } from '../../../src/domain/channels/companion/application/services/CompanionBoardService.js';
 import os from 'node:os';
 import path from 'node:path';
 

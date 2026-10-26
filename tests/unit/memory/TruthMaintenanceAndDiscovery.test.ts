@@ -1,15 +1,15 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { KnowledgeGraphStore } from '../../../src/memory/graph/KnowledgeGraphStore.js';
+import { KnowledgeGraphStore } from '../../../src/domain/memory/infrastructure/graph/KnowledgeGraphStore.js';
 import { AutonomousMemoryConsolidationService } from '../../../src/domain/memory/application/services/AutonomousMemoryConsolidationService.js';
 import { ProjectEvolutionMemoryService } from '../../../src/storage/ProjectEvolutionMemoryService.js';
 import { SessionPersistenceService, type StoredSession } from '../../../src/storage/SessionPersistenceService.js';
 import {
   NaturalCapabilityDiscoveryService,
   createActivateCapabilitiesToolDescriptor,
-} from '../../../src/runtime/agent/NaturalCapabilityDiscoveryService.js';
-import type { ActorIdentity, ActorTopologyMetadata } from '../../../src/domain/actors/ActorIdentity.js';
+} from '../../../src/domain/execution/infrastructure/agent/NaturalCapabilityDiscoveryService.js';
+import type { ActorIdentity, ActorTopologyMetadata } from '../../../src/domain/governance/domain/actors/ActorIdentity.js';
 import type { ChannelCapabilityProfile, SensoryMeshCapability } from '../../../src/contracts/channel/ChannelCapabilityContract.js';
 
 describe('Phase 4: Truth Maintenance, Auto-Discovery & Sensory Mesh', () => {

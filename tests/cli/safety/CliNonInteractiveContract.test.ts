@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
-import { handleZavorthChatChannelCommand } from '../../../src/cli/chat/ZavorthChatChannelCommand.js';
-import type { CliWriter } from '../../../src/cli/ZavorthCliContract.js';
+import { handleZavorthChatChannelCommand } from '../../../src/presentation/cli/chat/ZavorthChatChannelCommand.js';
+import type { CliWriter } from '../../../src/presentation/cli/ZavorthCliContract.js';
 
 describe('CLI Non-Interactive Contract (--no-tty forcing --json)', () => {
   it('forces JSON output and terminates cleanly when --no-tty flag is active without args', async () => {

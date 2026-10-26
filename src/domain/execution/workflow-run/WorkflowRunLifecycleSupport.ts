@@ -4,11 +4,11 @@ import {
   type ZavorthExecutionCorrelation,
   type ZavorthExecutionLifecycleStatus,
   type ExecutionLifecycleRecord,
-} from '../../contracts/runtime/ExecutionLifecycleContract.js';
+} from '../../../contracts/runtime/ExecutionLifecycleContract.js';
 import type {
   WorkflowRunSnapshot,
   WorkflowRunStageSnapshot,
-} from '../WorkflowRunService.js';
+} from '../application/WorkflowRunService.js';
 
 function normalizeNullableString(value: unknown): string | null {
   const normalized = String(value || '').trim();

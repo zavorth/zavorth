@@ -1,4 +1,4 @@
-import { RuntimeRemoteAccessService } from '../../src/runtime/access/RuntimeRemoteAccessService.js';
+import { RuntimeRemoteAccessService } from '../../src/domain/channels/infrastructure/runtime-access/RuntimeRemoteAccessService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

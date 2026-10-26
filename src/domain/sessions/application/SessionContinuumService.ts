@@ -1,18 +1,18 @@
 import path from 'node:path';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 import {
   ContextCompactionService,
   type ContextCompactionDecision,
   type ContextCompactionInput,
-} from './ContextCompactionService.js';
+} from '../../../application/services/ContextCompactionService.js';
 import {
   ZavorthSessionRecallService,
   type ZavorthSessionRecallHit,
   type ZavorthSessionRecallSession,
   type ZavorthSessionRecallSnapshot,
 } from './ZavorthSessionRecallService.js';
-import type { ZavorthOperationalStateDbService } from '../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
+import type { ZavorthOperationalStateDbService } from '../../execution/application/services/ZavorthOperationalStateDbService.js';
 
 export const SESSION_CONTINUUM_STORE_FILE = 'mnemos-session-recall.json';
 

@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { SessionModelLedger } from './SessionModelRouteService.js';
+import type { SessionModelLedger } from '../../sessions/application/SessionModelRouteService.js';
 
 export type CostSavingsDashboardSnapshot = {
   generatedAt: string;

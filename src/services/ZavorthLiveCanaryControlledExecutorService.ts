@@ -13,7 +13,7 @@ import {
   type ZavorthLiveCanaryExecutorId,
 } from '../contracts/release/ZavorthLiveCanaryControlledExecutorContract.js';
 
-import { ZavorthProviderLiveCanaryService } from './ZavorthProviderLiveCanaryService.js';
+import { ZavorthProviderLiveCanaryService } from '../domain/providers/application/services/ZavorthProviderLiveCanaryService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

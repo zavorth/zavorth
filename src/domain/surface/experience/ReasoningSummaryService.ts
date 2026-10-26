@@ -1,6 +1,6 @@
 import type { ExperienceReasoningSummary, ExperienceTimelineItem, ExperienceTrustLens } from './ExperienceContracts.js';
-import type { UniversalAgentRun, UniversalToolRiskLevel } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import type { UniversalAgentRun, UniversalToolRiskLevel } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export type ReasoningSummaryBuildInput = {
   activeRun?: UniversalAgentRun | null;

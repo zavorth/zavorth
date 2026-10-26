@@ -1,4 +1,4 @@
-import type { LiveReadinessStatus } from '../contracts/core/LiveReadinessContract.js';
+import type { LiveReadinessStatus } from '../../../contracts/core/LiveReadinessContract.js';
 import type {
   MemoryArtifactsRuntimeLiveAdapterFamily,
   MemoryArtifactsRuntimeLiveCapability,
@@ -10,10 +10,10 @@ import type {
   MemoryArtifactsRuntimeLiveMode,
   MemoryArtifactsRuntimeLiveStatus,
   MemoryArtifactsRuntimeLiveTargetId,
-} from '../contracts/memory/MemoryArtifactsRuntimeLiveClosureContract.js';
-import { ZAVORTH_MEMORY_ARTIFACTS_RUNTIME_LIVE_CLOSURE_CONTRACT_VERSION } from '../contracts/memory/MemoryArtifactsRuntimeLiveClosureContract.js';
+} from '../../../contracts/memory/MemoryArtifactsRuntimeLiveClosureContract.js';
+import { ZAVORTH_MEMORY_ARTIFACTS_RUNTIME_LIVE_CLOSURE_CONTRACT_VERSION } from '../../../contracts/memory/MemoryArtifactsRuntimeLiveClosureContract.js';
 
-import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
+import { LiveReadinessService } from '../../governance/infrastructure/health/LiveReadinessService.js';
 
 type MemoryArtifactsRuntimeLiveClosureRuntime = {
   now?: () => Date;

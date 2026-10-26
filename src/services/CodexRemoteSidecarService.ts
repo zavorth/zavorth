@@ -12,13 +12,13 @@ import {
   CodexRemoteSidecarMetadataSupport,
   type CodexRemoteRuntimeGuardrailMetadata,
   type CodexRemoteRuntimePresenceMetadata,
-} from './codex-remote-sidecar/CodexRemoteSidecarMetadataSupport.js';
-import { CodexRemoteSidecarProcessSupport } from './codex-remote-sidecar/CodexRemoteSidecarProcessSupport.js';
+} from '../domain/execution/codex-remote-sidecar/CodexRemoteSidecarMetadataSupport.js';
+import { CodexRemoteSidecarProcessSupport } from '../domain/execution/codex-remote-sidecar/CodexRemoteSidecarProcessSupport.js';
 
 
 
-import { CodexRemoteSidecarStartSupport } from './codex-remote-sidecar/CodexRemoteSidecarStartSupport.js';
-import { CodexRemoteSidecarTerminalSupport } from './codex-remote-sidecar/CodexRemoteSidecarTerminalSupport.js';
+import { CodexRemoteSidecarStartSupport } from '../domain/execution/codex-remote-sidecar/CodexRemoteSidecarStartSupport.js';
+import { CodexRemoteSidecarTerminalSupport } from '../domain/execution/codex-remote-sidecar/CodexRemoteSidecarTerminalSupport.js';
 
 type SpawnCommandLike = typeof spawnCommand;
 

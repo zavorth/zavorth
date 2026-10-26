@@ -1,5 +1,5 @@
-import type { IntelligenceExecutionProposal } from '../contracts/native/IntelligenceFabricContract.js';
-import type { CapabilityBuilderProposal, SecurityRedTeamFinding, SecurityRedTeamSnapshot } from '../contracts/runtime/PracticalAgencyContract.js';
+import type { IntelligenceExecutionProposal } from '../../../contracts/native/IntelligenceFabricContract.js';
+import type { CapabilityBuilderProposal, SecurityRedTeamFinding, SecurityRedTeamSnapshot } from '../../../contracts/runtime/PracticalAgencyContract.js';
 
 export class ZavorthSecurityRedTeamService {
   public review(input: {

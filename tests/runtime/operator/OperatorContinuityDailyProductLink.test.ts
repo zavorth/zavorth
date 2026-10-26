@@ -2,11 +2,11 @@ import { ZavorthDailyProductExperienceService } from '../../../src/services/Zavo
 import {
   ZAVORTH_CONTROL_SETUP_CHECKLIST_VERSION,
   type ZavorthControlSetupChecklistSnapshot,
-} from '../../../src/contracts/ZavorthControlSetupChecklistContract';
+} from '../../../src/contracts/runtime/ZavorthControlSetupChecklistContract';
 import {
   ZAVORTH_DAILY_CAPABILITY_FLOW_VERSION,
   type ZavorthDailyCapabilityFlowSnapshot,
-} from '../../../src/contracts/ZavorthDailyCapabilityFlowContract';
+} from '../../../src/contracts/ui/ZavorthDailyCapabilityFlowContract';
 
 describe('Daily product experience operator continuity link', () => {
   const now = () => new Date('2026-07-10T12:00:00.000Z');

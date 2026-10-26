@@ -1,12 +1,12 @@
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-import { handleZavorthBotCliCommand } from '../../../src/cli/commands/ZavorthBotCliCommand.js';
-import { PersonaRegistryService } from '../../../src/runtime/agent/roster/PersonaRegistryService.js';
-import { DynamicPersonaCompilerService } from '../../../src/runtime/agent/roster/DynamicPersonaCompilerService.js';
-import type { CreatePersonaInput } from '../../../src/runtime/agent/roster/PersonaContract.js';
-import type { PersonaTaskRunner } from '../../../src/runtime/agent/roster/PersonaTaskRunnerContract.js';
-import type { CliWriter, ZavorthCliFlags } from '../../../src/cli/ZavorthCliContract.js';
+import { handleZavorthBotCliCommand } from '../../../src/presentation/cli/commands/ZavorthBotCliCommand.js';
+import { PersonaRegistryService } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import { DynamicPersonaCompilerService } from '../../../src/domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
+import type { CreatePersonaInput } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaContract.js';
+import type { PersonaTaskRunner } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
+import type { CliWriter, ZavorthCliFlags } from '../../../src/presentation/cli/ZavorthCliContract.js';
 
 function createFlags(overrides: Partial<ZavorthCliFlags> = {}): ZavorthCliFlags {
   return {

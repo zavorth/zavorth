@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 ZAVORTH_MNEMOS_PROCEDURAL_MEMORY_VERSION,
   type ZavorthMnemosProceduralMemorySnapshot,
   type ZavorthMnemosProceduralRisk,
   type ZavorthMnemosProceduralRule,
   type ZavorthMnemosProceduralRuleKind,
-} from '../contracts/memory/ZavorthMnemosProceduralMemoryContract.js';
+} from '../../../contracts/memory/ZavorthMnemosProceduralMemoryContract.js';
 
 type ProceduralMemoryRuntime = {
   now?: () => Date;

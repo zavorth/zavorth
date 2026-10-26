@@ -25,11 +25,11 @@ import type {
   ModelCapabilityKind,
   ModelPickerContract,
   SelectedModelProfile,
-} from '../ModelPickerContract.js';
+} from '../provider/ModelPickerContract.js';
 import type {
   CapabilityManifestTemplate,
   CapabilitySourceMapping,
-} from '../CapabilityNormalizationContract.js';
+} from '../capability/CapabilityNormalizationContract.js';
 import type {
   ProviderProtocol,
   ResolvedModelRoute,
@@ -42,9 +42,9 @@ import type {
   ProviderChatOptions,
   ToolDefinition,
 } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
-import type { ChannelMeshConsistencySnapshot } from '../ChannelMeshConsistencyContract.js';
-import type { LiveReadinessSnapshot } from '../LiveReadinessContract.js';
-import type { ReleaseCertificationSnapshot } from '../ReleaseCertificationContract.js';
+import type { ChannelMeshConsistencySnapshot } from '../channel/ChannelMeshConsistencyContract.js';
+import type { LiveReadinessSnapshot } from '../core/LiveReadinessContract.js';
+import type { ReleaseCertificationSnapshot } from '../release/ReleaseCertificationContract.js';
 
 /** Mirror of `WorkspaceTaskKind` from `src/services/WorkspaceTaskKind.ts`. */
 export type WorkspaceTaskKind = 'code' | 'research' | 'design' | 'automation' | 'unknown';

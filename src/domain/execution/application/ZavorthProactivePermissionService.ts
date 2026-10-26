@@ -1,4 +1,4 @@
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import fs from 'fs';
 import path from 'path';
 

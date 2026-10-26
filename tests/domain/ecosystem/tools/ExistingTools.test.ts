@@ -1,12 +1,12 @@
-import { DateTimeTool } from '../../../../src/tools/DateTimeTool';
-import { ImageGenerationTool } from '../../../../src/tools/ImageGenerationTool';
-import { QueryExternalAiTool } from '../../../../src/tools/QueryExternalAiTool';
-import { UnifiedSearchTool } from '../../../../src/tools/UnifiedSearchTool';
-import { AutoSkillCreatorTool } from '../../../../src/tools/AutoSkillCreatorTool';
-import { DesktopAutomationTool } from '../../../../src/tools/DesktopAutomationTool';
-import { Mem0Tool } from '../../../../src/tools/Mem0Tool';
-import { EnableMnemosTool } from '../../../../src/tools/EnableMnemosTool';
-import { PlanMnemosScopeTool } from '../../../../src/tools/PlanMnemosScopeTool';
+import { DateTimeTool } from '../../../../src/domain/ecosystem/tools/DateTimeTool';
+import { ImageGenerationTool } from '../../../../src/domain/ecosystem/tools/ImageGenerationTool';
+import { QueryExternalAiTool } from '../../../../src/domain/ecosystem/tools/QueryExternalAiTool';
+import { UnifiedSearchTool } from '../../../../src/domain/ecosystem/tools/UnifiedSearchTool';
+import { AutoSkillCreatorTool } from '../../../../src/domain/ecosystem/tools/AutoSkillCreatorTool';
+import { DesktopAutomationTool } from '../../../../src/domain/ecosystem/tools/DesktopAutomationTool';
+import { Mem0Tool } from '../../../../src/domain/ecosystem/tools/Mem0Tool';
+import { EnableMnemosTool } from '../../../../src/domain/ecosystem/tools/EnableMnemosTool';
+import { PlanMnemosScopeTool } from '../../../../src/domain/ecosystem/tools/PlanMnemosScopeTool';
 
 describe('DateTimeTool', () => {
   const tool = new DateTimeTool();

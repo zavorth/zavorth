@@ -1,6 +1,6 @@
-import type { RuntimeAgentToolGroup, ToolGroupCatalogEntry } from './ToolGroupCatalog.js';
-import { ToolGroupCatalog } from './ToolGroupCatalog.js';
-import type { UniversalToolRiskLevel } from '../UniversalAgentRuntimeTypes.js';
+import type { RuntimeAgentToolGroup, ToolGroupCatalogEntry } from '../../../shared/runtime/agent/tools/ToolGroupCatalog.js';
+import { ToolGroupCatalog } from '../../../shared/runtime/agent/tools/ToolGroupCatalog.js';
+import type { UniversalToolRiskLevel } from '../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import { globalCommandRegistry } from '../../../domain/execution/infrastructure/commands/UniversalCommandRegistry.js';
 import type { CommandParameterSchema } from '../../../contracts/commands/UniversalCommandContract.js';
 
@@ -280,7 +280,7 @@ export class UnifiedToolSearchEngine {
     if (globalCommandRegistry.listAll().length === 0) {
       try {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const mod = require('../../../domain/execution/infrastructure/commands/index.js') as { initializeBuiltinCommands?: () => void };
+        const mod = require('../../../domain/execution/infrastructure/agent/context/index.js') as { initializeBuiltinCommands?: () => void };
         if (typeof mod.initializeBuiltinCommands === 'function') {
           mod.initializeBuiltinCommands();
         }

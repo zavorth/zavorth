@@ -1,5 +1,5 @@
-import type { UniversalReplyPortKind } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import { UNIVERSAL_AGENT_CHANNELS } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalReplyPortKind } from '../agent/UniversalAgentRuntimeTypes.js';
+import { UNIVERSAL_AGENT_CHANNELS } from '../agent/UniversalAgentRuntimeTypes.js';
 
 export type ChannelReplyCapabilities = {
   kind: UniversalReplyPortKind;

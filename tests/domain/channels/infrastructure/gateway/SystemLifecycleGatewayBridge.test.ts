@@ -3,9 +3,9 @@ import {
   SystemLifecycleBus,
   type SystemLifecycleEventKey,
   type SystemLifecycleEvents,
-} from '../../../../../src/services/lifecycle/SystemLifecycleBus.js';
-import { GatewayEventBus, type GatewayEvent } from '../../../../../src/gateways/events/GatewayEventBus.js';
-import { attachSystemLifecycleGatewayBridge } from '../../../../../src/gateways/events/lifecycleGatewayBridge.js';
+} from '../../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
+import { GatewayEventBus, type GatewayEvent } from '../../../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
+import { attachSystemLifecycleGatewayBridge } from '../../../../../src/infrastructure/gateway/src/gateways/events/lifecycleGatewayBridge';
 
 const SAMPLE_PAYLOADS: { readonly [K in SystemLifecycleEventKey]: SystemLifecycleEvents[K] } = {
   'subsystem:registered': { subsystemId: 'llm-routes', sensitivity: 'low' },

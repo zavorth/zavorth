@@ -1,5 +1,5 @@
-import { ProviderP0ClosureService } from '../../src/services/ProviderP0ClosureService.js';
-import { ProviderMeshReadinessService } from '../../src/services/ProviderMeshReadinessService.js';
+import { ProviderP0ClosureService } from '../../src/domain/providers/application/services/ProviderP0ClosureService.js';
+import { ProviderMeshReadinessService } from '../../src/domain/providers/application/services/ProviderMeshReadinessService.js';
 import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 
 describe('ProviderP0ClosureService Intent model0', () => {

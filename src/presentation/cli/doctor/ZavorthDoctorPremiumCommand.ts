@@ -2,10 +2,10 @@ import {
   renderPremiumActions,
   renderPremiumKeyValueTable,
   renderPremiumPanel,
-  renderZavorthPremiumCliScreen,
   type ZavorthPremiumCliPanel,
   type ZavorthPremiumCliStatus,
-} from '../../../adapters/codex/index.js';
+} from '../premium/ZavorthPremiumCliPanels.js';
+import { renderZavorthPremiumCliScreen } from '../premium/ZavorthPremiumCliRenderer.js';
 import { buildZavorthDoctorPremiumSnapshot } from './ZavorthDoctorCheckRegistry.js';
 import { RuntimeBootstrapRepairService } from '../../../domain/infrastructure/application/RuntimeBootstrapRepairService.js';
 

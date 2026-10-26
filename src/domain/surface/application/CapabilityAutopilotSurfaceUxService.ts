@@ -5,13 +5,13 @@ import type {
   CapabilityReceiptStage,
   CapabilitySurfaceUxAction,
   CapabilitySurfaceUxPayload,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
-import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptService.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
+import { CapabilityAutopilotReceiptService } from '../../ecosystem/application/CapabilityAutopilotReceiptService.js';
 import {
   getAffordanceLimits,
   isAffordanceEnabled,
   resolveSurfaceProfileForChannel,
-} from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
+} from './surface-affordance/SurfaceProfileRegistry.js';
 
 type CapabilityAutopilotReceiptLike = Pick<CapabilityAutopilotReceiptService, 'buildCapabilityReceipt'>;
 

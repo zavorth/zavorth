@@ -4,7 +4,7 @@ import {
   type WorkspaceResponseStyle,
   type WorkspaceTaskKind,
   type WorkspaceTaskSubtype,
-} from './WorkspaceTaskKind.js';
+} from '../shared/kernel/contracts/WorkspaceTaskKind.js';
 
 export type ExecutionModeHint = 'planner' | 'graph' | 'conversation';
 

@@ -2,7 +2,7 @@ import { SecureStorageService } from './SecureStorageService.js';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import type {
   NodeMeshAllowlistAudit,
   NodeMeshCapabilityId,
@@ -15,10 +15,10 @@ import type {
   NodeMeshState,
   NodeMeshStatus,
   NodeMeshTransport,
-} from '../contracts/core/NodeMeshContract.js';
+} from '../../contracts/core/NodeMeshContract.js';
 
-import { NodeCapabilityService } from './NodeCapabilityService.js';
-import { logger } from '../logger.js';
+import { NodeCapabilityService } from '../../domain/ecosystem/application/NodeCapabilityService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 type NodeRegistryRuntime = {
   now?: () => Date;

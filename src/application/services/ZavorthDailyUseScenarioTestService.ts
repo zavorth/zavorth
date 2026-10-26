@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { config } from '../config/index.js';
-import { ZavorthEnsembleService, type ZavorthEnsembleTrackedSnapshot } from '../domain/execution/agents/ZavorthEnsembleService.js';
-import { ZavorthAgentReviewService, type ZavorthAgentReviewSnapshot } from './ZavorthAgentReviewService.js';
-import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
-import { ZavorthSkillCuratorLiveLoopService } from '../../src/domain/ecosystem/infrastructure/skills/ZavorthSkillCuratorLiveLoopService.js';
-import type { UniversalAgentRun } from '../domain/execution/infrastructure/agent/index.js';
+import { config } from '../../config/index.js';
+import { ZavorthEnsembleService, type ZavorthEnsembleTrackedSnapshot } from '../../domain/execution/agents/ZavorthEnsembleService.js';
+import { ZavorthAgentReviewService, type ZavorthAgentReviewSnapshot } from '../../domain/execution/application/ZavorthAgentReviewService.js';
+import { ZavorthProviderModelCatalogService } from '../../domain/providers/application/services/ZavorthProviderModelCatalogService.js';
+import { ZavorthSkillCuratorLiveLoopService } from '../../domain/ecosystem/infrastructure/skills/ZavorthSkillCuratorLiveLoopService.js';
+import type { UniversalAgentRun } from '../../domain/execution/infrastructure/agent/context/index.js';
 
 export const ZAVORTH_DAILY_USE_SCENARIO_TEST_CONTRACT_VERSION =
   'zavorth-daily-use-scenario-test/1' as const;

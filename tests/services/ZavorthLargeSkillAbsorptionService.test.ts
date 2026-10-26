@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import {
   ZAVORTH_LARGE_SKILL_ABSORPTION_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthLargeSkillAbsorptionContract.js';
+} from '../../src/contracts/native/ZavorthLargeSkillAbsorptionContract.js';
 import { ZavorthLargeSkillAbsorptionService } from '../../src/services/ZavorthLargeSkillAbsorptionService.js';
 
 describe('ZavorthLargeSkillAbsorptionService Approval gate', () => {

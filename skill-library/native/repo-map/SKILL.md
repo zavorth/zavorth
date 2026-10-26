@@ -1,5 +1,5 @@
 ---
-name: Repo Map
+name: repo-map
 description: Map repository structure, ownership boundaries, important entrypoints, and high-risk modules.
 license: Zavorth-Internal
 ---

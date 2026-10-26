@@ -9,16 +9,16 @@ import type {
   FileDeliveryPrepareOptions,
   PendingSelection,
   SearchRoot,
-} from './file-delivery/FileDeliveryTypes.js';
-import { FileDeliveryArchiveSupport } from './file-delivery/FileDeliveryArchiveSupport.js';
+} from '../domain/workspace/file-delivery/FileDeliveryTypes.js';
+import { FileDeliveryArchiveSupport } from '../domain/workspace/file-delivery/FileDeliveryArchiveSupport.js';
 
-import { FileDeliveryPathSupport } from './file-delivery/FileDeliveryPathSupport.js';
-import { FileDeliveryPresentationSupport } from './file-delivery/FileDeliveryPresentationSupport.js';
-import { FileDeliveryRequestParser } from './file-delivery/FileDeliveryRequestParser.js';
-import { FileDeliverySearchSupport } from './file-delivery/FileDeliverySearchSupport.js';
+import { FileDeliveryPathSupport } from '../domain/workspace/file-delivery/FileDeliveryPathSupport.js';
+import { FileDeliveryPresentationSupport } from '../domain/workspace/file-delivery/FileDeliveryPresentationSupport.js';
+import { FileDeliveryRequestParser } from '../domain/workspace/file-delivery/FileDeliveryRequestParser.js';
+import { FileDeliverySearchSupport } from '../domain/workspace/file-delivery/FileDeliverySearchSupport.js';
 
-export type { FileDeliveryPlan, FileDeliveryPrepareOptions, SearchRoot } from './file-delivery/FileDeliveryTypes.js';
-export type { FileDeliveryEntry } from './file-delivery/FileDeliveryTypes.js';
+export type { FileDeliveryPlan, FileDeliveryPrepareOptions, SearchRoot } from '../domain/workspace/file-delivery/FileDeliveryTypes.js';
+export type { FileDeliveryEntry } from '../domain/workspace/file-delivery/FileDeliveryTypes.js';
 
 export class FileDeliveryService {
   private readonly pendingSelections = new Map<string, PendingSelection>();

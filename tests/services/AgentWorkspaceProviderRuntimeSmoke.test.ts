@@ -11,9 +11,9 @@
  * Must NEVER appear outside tests/mocks.
  */
 
-import { ProviderInvocationService } from '../../src/services/ProviderInvocationService';
-import { ProviderRuntimeRouter } from '../../src/services/ProviderRuntimeRouter';
-import { ProviderRuntimeClientFactory, ProviderInvocationResult } from '../../src/services/ProviderRuntimeClientFactory';
+import { ProviderInvocationService } from '../../src/domain/providers/application/services/ProviderInvocationService';
+import { ProviderRuntimeRouter } from '../../src/domain/providers/application/services/ProviderRuntimeRouter';
+import { ProviderRuntimeClientFactory, ProviderInvocationResult } from '../../src/domain/providers/application/services/ProviderRuntimeClientFactory';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -22,8 +22,8 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../src/services/ProviderRuntimeRouter');
-jest.mock('../../src/services/ProviderRuntimeClientFactory');
+jest.mock('../../src/domain/providers/application/services/ProviderRuntimeRouter');
+jest.mock('../../src/domain/providers/application/services/ProviderRuntimeClientFactory');
 
 const SMOKE_MARKER = 'sk-zavorth-e2e-runtime-smoke-DO-NOT-LEAK-21K-A';
 

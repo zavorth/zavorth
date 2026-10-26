@@ -1,4 +1,4 @@
-import type { UniversalAgentSteeringEntry } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentSteeringEntry } from '../UniversalAgentRuntimeTypes.js';
 
 export type AgentRunSteeringStreamAction =
   | 'accepted'

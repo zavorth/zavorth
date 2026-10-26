@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import type {
 ZavorthDomainId,
   ZavorthDomainProfile,
   ZavorthDomainResolution,
   ZavorthDomainSpecializationContract,
-} from '../contracts/core/DomainSpecializationContract.js';
+} from '../../contracts/core/DomainSpecializationContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

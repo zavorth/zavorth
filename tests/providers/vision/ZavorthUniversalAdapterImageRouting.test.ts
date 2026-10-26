@@ -1,12 +1,12 @@
-import { ZavorthUniversalAdapter } from '../../../src/providers/ZavorthUniversalAdapter.js';
-import { ProtocolRegistry } from '../../../src/providers/protocols/ProtocolRegistry.js';
-import type { AdapterConfig, ProtocolAdapter } from '../../../src/providers/protocols/ProtocolAdapter.js';
-import type { ModelCapabilities } from '../../../src/providers/protocols/ModelCapabilities.js';
+import { ZavorthUniversalAdapter } from '../../../src/domain/providers/infrastructure/adapters/ZavorthUniversalAdapter.js';
+import { ProtocolRegistry } from '../../../src/domain/providers/infrastructure/protocols/ProtocolRegistry.js';
+import type { AdapterConfig, ProtocolAdapter } from '../../../src/domain/providers/infrastructure/protocols/ProtocolAdapter.js';
+import type { ModelCapabilities } from '../../../src/domain/providers/infrastructure/protocols/ModelCapabilities.js';
 import {
   ImageDescriberService,
   setImageDescriberForTests,
-} from '../../../src/providers/vision/ImageDescriberService.js';
-import { setLiveVisionDepsForTests } from '../../../src/providers/catalog/ModelCapabilitiesSource.js';
+} from '../../../src/domain/providers/infrastructure/vision/ImageDescriberService.js';
+import { setLiveVisionDepsForTests } from '../../../src/domain/providers/infrastructure/catalog/ModelCapabilitiesSource.js';
 import type { ChatMessage, LlmResponse, LlmStreamEvent } from '../../../src/providers/ILlmProvider.js';
 
 const CAPS_NO_VISION: ModelCapabilities = {

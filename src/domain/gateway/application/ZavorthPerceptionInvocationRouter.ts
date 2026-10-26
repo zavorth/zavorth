@@ -3,8 +3,8 @@ import {
   type SurfaceReceiptStatus,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../domain/surface/application/surface-response/index.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+} from '../../surface/application/approval-card/index.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import {
   ZAVORTH_PERCEPTION_INVOCATION_CONTRACT_VERSION,
   type ZavorthPerceptionInvocationInput,
@@ -15,12 +15,12 @@ import {
   type ZavorthPerceptionRouteKind,
   type ZavorthPerceptionSurfaceCommand,
   type ZavorthPerceptionTargetKind,
-} from '../contracts/runtime/ZavorthPerceptionInvocationContract.js';
+} from '../../../contracts/runtime/ZavorthPerceptionInvocationContract.js';
 
-import type { ZavorthGovernedSubagentProfileId } from '../contracts/runtime/ZavorthGovernedSubagentContract.js';
-import type { ZavorthSubagentRuntimeSnapshot } from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
-import { decideRiskPolicy, type RiskPolicyPostureSource } from '../domain/security/RiskPolicyEngine.js';
-import { getRiskPolicyPostureService } from '../domain/security/RiskPolicyPostureService.js';
+import type { ZavorthGovernedSubagentProfileId } from '../../../contracts/runtime/ZavorthGovernedSubagentContract.js';
+import type { ZavorthSubagentRuntimeSnapshot } from '../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
+import { decideRiskPolicy, type RiskPolicyPostureSource } from '../../security/RiskPolicyEngine.js';
+import { getRiskPolicyPostureService } from '../../security/RiskPolicyPostureService.js';
 
 type RouteIntent = {
   targetKind: ZavorthPerceptionTargetKind;

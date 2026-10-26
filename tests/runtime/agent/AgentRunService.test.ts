@@ -12,8 +12,8 @@ import type {
 } from '../../../src/runtime/agent/index.js';
 import { ZavorthNativeAutonomySpineService } from '../../../src/services/ZavorthNativeAutonomySpineService.js';
 
-import type { SkillManifest } from '../../../src/context-engine/SkillScanner.js';
-import type { McpRuntimeSnapshot } from '../../../src/mcp/McpRuntimeService.js';
+import type { SkillManifest } from '../../../src/domain/memory/application/context-engine/SkillScanner.js';
+import type { McpRuntimeSnapshot } from '../../../src/domain/ecosystem/mcp/McpRuntimeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

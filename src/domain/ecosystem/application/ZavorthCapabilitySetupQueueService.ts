@@ -12,16 +12,16 @@ import {
   type CapabilitySetupQueueTicket,
   type CapabilitySetupQueueTicketStatus,
   type CapabilitySetupQueueUpdateInput,
-} from '../contracts/capability/CapabilitySetupQueueContract.js';
+} from '../../../contracts/capability/CapabilitySetupQueueContract.js';
 import type {
   CapabilitySetupConversationInput,
   CapabilitySetupConversationSnapshot,
-} from '../contracts/capability/CapabilitySetupConversationContract.js';
+} from '../../../contracts/capability/CapabilitySetupConversationContract.js';
 import {
   ZavorthCapabilitySetupConversationService,
   type ZavorthCapabilitySetupConversationRuntime,
 } from './ZavorthCapabilitySetupConversationService.js';
-import { redactSecrets } from './secret-redaction.js';
+import { redactSecrets } from '../../security/application/secret-redaction.js';
 
 export type ZavorthCapabilitySetupQueueRuntime =
   ZavorthCapabilitySetupConversationRuntime

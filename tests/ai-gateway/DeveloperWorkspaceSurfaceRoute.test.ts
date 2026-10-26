@@ -9,7 +9,7 @@ import {
 import {
   DEVELOPER_WORKSPACE_SURFACE_CONTRACT_VERSION,
   type DeveloperWorkspaceSurfaceActionInput,
-} from '../../src/domain/surface/application/developer-workspace/index.js';
+} from '../../src/domain/surface/application/approval-card/index.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

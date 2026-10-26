@@ -1,8 +1,8 @@
-import { handleZavorthCliRegistryOpsCommand } from '../../src/cli/ZavorthCliRegistryOps.js';
+import { handleZavorthCliRegistryOpsCommand } from '../../src/presentation/cli/ZavorthCliRegistryOps.js';
 import {
   formatRunObservatorySnapshot,
   resolveRunObservatoryCliQuery,
-} from '../../src/cli/ZavorthCliRunObservatoryRenderer.js';
+} from '../../src/presentation/cli/ZavorthCliRunObservatoryRenderer.js';
 import { ZavorthAgentGateway } from '../../src/runtime/agent/index.js';
 
 type AnyAsPartial = {

@@ -3,7 +3,7 @@ import type { ZavorthIntelligenceFabricLearningService } from '../../../../../se
 import { ZavorthIntelligenceFabricService } from '../../../../../services/ZavorthIntelligencePipelineService.js';
 import { AgentRunIntelligenceFabricDraftMutation } from './AgentRunIntelligenceFabricDraftMutation.js';
 import type { AgentRunIntelligenceFabricDraftApplyResult, AgentRunIntelligenceFabricDraftMutationRuntime } from './AgentRunIntelligenceFabricDraftMutation.js';
-import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRequest, UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 export type { AgentRunIntelligenceFabricDraftApplyResult, AgentRunIntelligenceFabricDraftGuidance } from './AgentRunIntelligenceFabricDraftMutation.js';
 export type AgentRunIntelligenceFabricMode = 'disabled' | 'shadow' | 'canary' | 'default';
 export type AgentRunIntelligenceFabricCanaryMetadata = {

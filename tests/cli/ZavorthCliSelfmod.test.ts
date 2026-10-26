@@ -13,7 +13,7 @@ import {
   type SelfmodCentralApprovalPort,
   type SelfmodCentralPermissionRequest,
 } from '../../src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
-import { SelfModificationPathPolicyService } from '../../src/services/selfmod-command/SelfModificationPathPolicyService.js';
+import { SelfModificationPathPolicyService } from '../../src/domain/governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
 import { SafeModificationService } from '../../src/services/SafeModificationService.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import type { ZavorthCliRuntime, ZavorthCliFlags, CliWriter } from '../../src/presentation/cli/ZavorthCliContract.js';

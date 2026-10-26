@@ -9,7 +9,7 @@
  * re-classify intent internally.
  */
 
-import type { IntentCategory, IntentClassification } from '../../../../domain/governance/cognitive-firewall/IntentClassifier.js';
+import type { IntentCategory, IntentClassification } from '../../../security/cognitive-firewall/IntentClassifier.js';
 
 export type PersonaType = 'executor' | 'creative' | 'analytical' | 'conversational' | 'researcher';
 

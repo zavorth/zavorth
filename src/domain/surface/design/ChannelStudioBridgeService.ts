@@ -1,25 +1,25 @@
-import { logger } from '../../logger.js';
-import type { CanvasSessionSnapshot, CanvasAttemptSnapshot } from '../../contracts/runtime/ExecutionEngineContract.js';
-import type { CanvasShareLink } from '../../contracts/design/CanvasShareLinkContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import type { CanvasSessionSnapshot, CanvasAttemptSnapshot } from '../../../contracts/runtime/ExecutionEngineContract.js';
+import type { CanvasShareLink } from '../../../contracts/design/CanvasShareLinkContract.js';
 import type { CapturedScreenshotResult, ViewportConfig } from './CanvasScreenshotService.js';
 import { CanvasScreenshotService } from './CanvasScreenshotService.js';
 import { CanvasShareLinkService, getDefaultCanvasShareLinkService } from './CanvasShareLinkService.js';
-import { CanvasSessionService } from '../CanvasSessionService.js';
-import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
-import { GlassBoxTraceService } from '../GlassBoxTraceService.js';
+import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
+import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
+import { GlassBoxTraceService } from '../../observability/application/GlassBoxTraceService.js';
 import {
   resolveSurfaceProfileForChannel,
   isSurfaceAffordanceEnabled,
-} from '../../domain/surface/application/surface-affordance/SurfaceProfiles.js';
-import type { SurfaceProfile } from '../../contracts/surface/SurfaceAffordanceContract.js';
+} from '../application/surface-affordance/SurfaceProfiles.js';
+import type { SurfaceProfile } from '../../../contracts/surface/SurfaceAffordanceContract.js';
 import {
   createSurfaceResponse,
   type SurfaceBlock,
   type SurfaceResponse,
   type SurfaceResponseAction,
   type SurfaceRenderedResponse,
-} from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
-import { renderSurfaceResponseForTarget } from '../../domain/surface/application/surface-response/SurfaceResponseRenderers.js';
+} from '../../../contracts/surface/SurfaceResponseContract.js';
+import { renderSurfaceResponseForTarget } from '../application/surface-response/SurfaceResponseRenderers.js';
 
 export interface StudioPreviewDispatchRequest {
   readonly sessionId: string;

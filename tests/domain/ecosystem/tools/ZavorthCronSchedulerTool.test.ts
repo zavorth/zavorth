@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthCronSchedulerTool } from '../../../../src/tools/ZavorthCronSchedulerTool';
+import { ZavorthCronSchedulerTool } from '../../../../src/domain/ecosystem/tools/ZavorthCronSchedulerTool';
 
 describe('ZavorthCronSchedulerTool', () => {
   let tool: ZavorthCronSchedulerTool;

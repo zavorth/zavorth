@@ -1,16 +1,16 @@
 import {
   GOVERNED_EXECUTOR_BOUNDARY,
-} from '../../../runtime/agent/executors/GovernedExecutorAdapter.js';
+} from '../../../domain/execution/infrastructure/agent/executors/GovernedExecutorAdapter.js';
 import {
   normalizeRuntimeAdapterZavorthControlLiveAssimilationFixture,
 } from './RuntimeAdapterZavorthControlLiveAssimilation.js';
 
 import type {
   GovernedExecutorBoundary,
-} from '../../../runtime/agent/executors/GovernedExecutorAdapter.js';
+} from '../../../domain/execution/infrastructure/agent/executors/GovernedExecutorAdapter.js';
 import type {
   UniversalToolRiskLevel,
-} from '../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   RuntimeAdapterLiveReadinessCapabilityRowKind,
 } from './RuntimeAdapterLiveReadinessAssimilationPack.js';

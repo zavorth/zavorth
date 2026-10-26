@@ -18,7 +18,7 @@ import {
   INQUIRY_DECISION_STATUS_VALUES,
   type InquiryPromptEntity,
   type InquiryDecisionResult,
-} from '../../../src/domain/interaction/index.js';
+} from '../../../src/adapters/codex/index.js';
 
 function makePrompt(overrides?: Partial<InquiryPromptEntity>): InquiryPromptEntity {
   return {

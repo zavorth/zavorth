@@ -25,7 +25,7 @@ function loadServicesModule<TModule>(specifier: string): TModule {
 }
 
 function loadModelSelectionService(): ModelSelectionModule['ModelSelectionService'] {
-  return loadServicesModule<ModelSelectionModule>('../../../../services/ModelSelectionService.js').ModelSelectionService;
+  return loadServicesModule<ModelSelectionModule>('./ModelSelectionService.js').ModelSelectionService;
 }
 
 function loadAgentWorkspaceConfigService(): AgentWorkspaceConfigModule['AgentWorkspaceConfigService'] {

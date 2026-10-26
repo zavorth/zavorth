@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { logger } from '../../logger.js';export interface ByteroverEntity {
+import { logger } from '../../../../ai-gateway/shared/utils/logger.js';export interface ByteroverEntity {
   name: string;
   type: 'person' | 'place' | 'concept' | 'tool' | 'project' | 'organization' | 'event';
   mentions: number;

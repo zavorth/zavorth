@@ -8,11 +8,11 @@ import type {
   CapabilityRepairStep,
   CapabilityRepairStepKind,
   CapabilityRepairPlan,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
-import type { PermissionRequest } from '../contracts/core/PermissionRequest.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
+import type { PermissionRequest } from '../../../contracts/core/PermissionRequest.js';
 import { PermissionService } from '../../security/application/services/PermissionService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type PermissionServiceLike = Pick<PermissionService, 'getRequest'>;
 

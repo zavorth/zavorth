@@ -1,6 +1,6 @@
-import { AutomaticBrowserTool } from '../../../../src/mcp/tools/AutomaticBrowserTool';
-import { createToolSecurityApprovalEnvelope } from '../../../../src/security/ToolApprovalEnvelope';
-import { resetApprovalSigningKeyCacheForTests } from '../../../../src/security/ApprovalSigningKeyService';
+import { AutomaticBrowserTool } from '../../../../src/domain/ecosystem/mcp/tools/AutomaticBrowserTool';
+import { createToolSecurityApprovalEnvelope } from '../../../../src/domain/security/ToolApprovalEnvelope';
+import { resetApprovalSigningKeyCacheForTests } from '../../../../src/domain/security/ApprovalSigningKeyService';
 
 describe('AutomaticBrowserTool', () => {
   const originalSigningKey = process.env.ZAVORTH_TOOL_APPROVAL_SIGNING_KEY;

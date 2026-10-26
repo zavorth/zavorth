@@ -1,7 +1,7 @@
 import { CuratedCapabilityBroker } from '../../src/services/CuratedCapabilityBroker.js';
-import { capabilityRuntimeRegistry } from '../../src/runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
-import { ZavorthCapabilityRuntime } from '../../src/runtime/capability/ZavorthCapabilityRuntime.js';
-import { buildCapabilityTools } from '../../src/tools/CapabilityToolFactory.js';
+import { capabilityRuntimeRegistry } from '../../src/shared/runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
+import { ZavorthCapabilityRuntime } from '../../src/shared/runtime/capability/ZavorthCapabilityRuntime.js';
+import { buildCapabilityTools } from '../../src/domain/ecosystem/tools/CapabilityToolFactory.js';
 
 describe('CuratedCapabilityBroker (F25.5)', () => {
   it('registers a curated plugin entry as a capability provider in the global runtime', () => {

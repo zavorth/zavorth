@@ -1,4 +1,4 @@
-import { RiskClassifier } from '../../src/orchestrator/RiskClassifier';
+import { RiskClassifier } from '../../src/domain/execution/orchestrator/RiskClassifier';
 
 describe('RiskClassifier', () => {
   const classifier = new RiskClassifier();

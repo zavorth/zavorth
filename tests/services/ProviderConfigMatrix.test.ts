@@ -1,4 +1,4 @@
-import { ProviderConfigService } from '../../src/services/ProviderConfigService';
+import { ProviderConfigService } from '../../src/domain/providers/application/services/ProviderConfigService';
 
 jest.mock('../../src/storage/Database');
 

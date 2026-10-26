@@ -1,14 +1,14 @@
 import type {
   ZavorthPluginManifest,
   ZavorthPluginModuleKind,
-} from '../contracts/core/PluginManifestContract.js';
+} from '../../../contracts/core/PluginManifestContract.js';
 import type {
   ZavorthPluginCapabilityHandler,
   ZavorthPluginChannelAdapterBinding,
   ZavorthPluginMemoryBackendBinding,
   ZavorthPluginProviderBinding,
   ZavorthPluginToolBinding,
-} from '../contracts/core/PluginRuntimeContract.js';
+} from '../../../contracts/core/PluginRuntimeContract.js';
 
 export type NormalizeResult<T> =
   | { ok: true; value: T }

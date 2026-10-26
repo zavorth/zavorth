@@ -6,9 +6,9 @@ import type {
   TokenEconomyCompactionResult,
   TokenEconomyCumulativeMetrics,
 } from '../../domain/security/domain/TokenEconomyContracts.js';
-import { TokenEfficientOutputFilterService } from '../../services/terminal/TokenEfficientOutputFilterService.js';
+import { TokenEfficientOutputFilterService } from '../../domain/surface/application/services/terminal/TokenEfficientOutputFilterService.js';
 import { ZavorthTokenEconomyCompressor } from '../../domain/providers/infrastructure/llm/ZavorthTokenEconomyCompressor.js';
-import { IntraTurnCompactor } from '../../domain/execution/infrastructure/agent/IntraTurnCompactor.js';
+import { IntraTurnCompactor } from '../../domain/execution/infrastructure/agent/flows/IntraTurnCompactor.js';
 import {
   ContextCompactionService,
   type ContextCompactionMessage,

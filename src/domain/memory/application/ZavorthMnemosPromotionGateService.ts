@@ -1,8 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 ZAVORTH_MNEMOS_PROMOTION_GATE_VERSION,
   type ZavorthMnemosPromotionStatus,
@@ -10,7 +10,7 @@ ZAVORTH_MNEMOS_PROMOTION_GATE_VERSION,
   type ZavorthMnemosPromotionConflict,
   type ZavorthMnemosPromotionInput,
   type ZavorthMnemosPromotionSnapshot,
-} from '../contracts/memory/ZavorthMnemosPromotionGateContract.js';
+} from '../../../contracts/memory/ZavorthMnemosPromotionGateContract.js';
 
 type PromotionFsRuntime = Pick<
   typeof fs,

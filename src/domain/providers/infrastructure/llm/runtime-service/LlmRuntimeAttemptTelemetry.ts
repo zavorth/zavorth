@@ -7,7 +7,7 @@
  */
 
 import { redactSensitiveText } from '../../../../../domain/security/SensitiveDataGuard.js';
-import { createProviderCapabilityMatrix } from '../../../../../composition/container.js';
+import { createProviderCapabilityMatrix } from '../../../../../bootstrap/composition/container.js';
 import { defaultLlmRuntimeTelemetryService, type LlmRuntimeTelemetryAttemptStatus } from '../LlmRuntimeTelemetryService.js';
 import type {
   ChatMessage,

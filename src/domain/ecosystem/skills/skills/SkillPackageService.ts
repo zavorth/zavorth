@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { randomUUID } from 'node:crypto';
-import type { ZavorthPackageManifest } from '../../contracts/package/ZavorthPackageManifest.js';
+import type { ZavorthPackageManifest } from '../../../../contracts/package/ZavorthPackageManifest.js';
 
 export const SKILL_PACKAGE_MUTATION_ACTIONS = [
   'edit',

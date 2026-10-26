@@ -24,7 +24,7 @@ import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabi
 import { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { SkillCatalogService } from '../domain/ecosystem/skills/SkillCatalogService.js';
-import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
+import type { SkillCatalogEntry } from '../domain/ecosystem/skills/SkillCatalogContract.js';
 import { SkillRecipeService, type SkillRecipeSnapshot } from './SkillRecipeService.js';
 import { ZavorthCapabilityImportService } from './ZavorthCapabilityImportService.js';
 import { logger } from '../logger.js';

@@ -3,8 +3,8 @@ import type {
   RelevanceScore,
   RelevanceScorerInput,
   RelevanceVerdict,
-} from '../../contracts/search/SemanticIntentContract.js';
-import { RELEVANCE_THRESHOLD_RELEVANT, RELEVANCE_THRESHOLD_TANGENTIAL } from '../../contracts/search/SemanticIntentContract.js';
+} from '../../../../contracts/search/SemanticIntentContract.js';
+import { RELEVANCE_THRESHOLD_RELEVANT, RELEVANCE_THRESHOLD_TANGENTIAL } from '../../../../contracts/search/SemanticIntentContract.js';
 
 const ISO_DATE_PATTERN = /\b\d{4}-\d{2}-\d{2}\b/;
 const SITE_FILTER_PATTERN = /\bsite:([a-z0-9.-]+)\.[a-z]{2,}\b/i;

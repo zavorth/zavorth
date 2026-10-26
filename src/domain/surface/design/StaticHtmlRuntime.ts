@@ -1,9 +1,9 @@
-import type { CanvasPreviewServer } from '../CanvasPreviewServer.js';
+import type { CanvasPreviewServer } from '../application/CanvasPreviewServer.js';
 import type {
   PreviewRuntimeAdapter,
   PreviewRuntimeHandle,
   PreviewRuntimeStartInput,
-} from '../../domain/ecosystem/application/contracts/PreviewRuntimeContract.js';
+} from '../../../contracts/design/PreviewRuntimeContract.js';
 
 /**
  * Tier-1 preview runtime: serves the registered canvas session from the

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { DataPipelineService } from '../../../../src/services/plugins/DataPipelineService';
+import { DataPipelineService } from '../../../../src/domain/workspace/DataPipelineService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pipeline-'));
 

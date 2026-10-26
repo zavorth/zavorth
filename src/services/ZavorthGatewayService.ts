@@ -1,6 +1,6 @@
 import { ZavorthHookPlaneService } from './ZavorthHookPlaneService.js';
 import { DomainRegistry, type DomainRegistrySnapshot, type DomainRegistrySummarySnapshot } from '../domain/DomainRegistry.js';
-import { ArtifactsFacade } from '../domain/workspace/artifacts/ArtifactsFacade.js';
+import { ArtifactsFacade } from '../domain/execution/ArtifactsFacade.js';
 import { ChannelsFacade } from '../domain/channels/ChannelsFacade.js';
 import { ExecutionFacade } from '../domain/execution/ExecutionFacade.js';
 import { GatewayFacade } from '../domain/channels/GatewayFacade.js';
@@ -10,8 +10,8 @@ import { OpsFacade } from '../domain/execution/infrastructure/ops/OpsFacade.js';
 import type {
   OperationsHealthPort,
   OperationsHealthSnapshotPort,
-} from '../domain/ops/domain/OpsDomainTypes.js';
-import { PlatformFacade } from '../domain/platform-ecosystem/platform/PlatformFacade.js';
+} from '../domain/execution/infrastructure/ops/OpsDomainTypes.js';
+import { PlatformFacade } from '../domain/ecosystem/PlatformFacade.js';
 import { ProvidersFacade } from '../domain/providers/ProvidersFacade.js';
 import { SecurityFacade } from '../domain/security/SecurityFacade.js';
 import { SessionsFacade } from '../domain/execution/SessionsFacade.js';
@@ -36,11 +36,11 @@ import { ZavorthSessionPlaneService } from './ZavorthSessionPlaneService.js';
 import { ZavorthSessionToolsService } from '../domain/surface/infrastructure/session/ZavorthSessionToolsService.js';
 import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
 import { ZavorthToolSurfaceService } from './ZavorthToolSurfaceService.js';
-import { ProviderControlPlaneService } from './ProviderControlPlaneService.js';
+import { ProviderControlPlaneService } from '../domain/providers/application/services/ProviderControlPlaneService.js';
 import {
   OperationsHealthService,
   type OperationsHealthSnapshot,
-} from '../observability/OperationsHealthService.js';
+} from '../domain/observability/application/OperationsHealthService.js';
 import { ZavorthProactivePermissionService } from './ZavorthProactivePermissionService.js';
 import { GoalLoopStatusProjectionService, type GoalLoopStatusProjection } from './GoalLoopStatusProjectionService.js';
 import { logger } from '../logger.js';

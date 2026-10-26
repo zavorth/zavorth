@@ -5,7 +5,7 @@ import path from 'path';
 import type { Duplex } from 'stream';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import { config, getModelForProvider } from '../config/index.js';
-import { GEMINI_PROVIDER_ID } from '../providers/ids.js';
+import { GEMINI_PROVIDER_ID } from '../domain/providers/infrastructure/adapters/ids.js';
 import { logger } from '../logger.js';
 import { safeFetch } from '../domain/security/SafeFetchService.js';
 

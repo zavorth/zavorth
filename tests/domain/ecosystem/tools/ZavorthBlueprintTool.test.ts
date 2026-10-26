@@ -1,4 +1,4 @@
-import { ZavorthBlueprintTool } from '../../../../src/tools/ZavorthBlueprintTool.js';
+import { ZavorthBlueprintTool } from '../../../../src/domain/ecosystem/tools/ZavorthBlueprintTool.js';
 import { AutomationBlueprintService } from '../../../../src/domain/execution/application/services/automation/AutomationBlueprintService.js';
 
 describe('ZavorthBlueprintTool', () => {

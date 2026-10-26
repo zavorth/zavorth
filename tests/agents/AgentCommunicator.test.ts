@@ -1,5 +1,5 @@
-import { MessageBus } from '../../src/agents/MessageBus.js';
-import { AgentCommunicator } from '../../src/agents/AgentCommunicator.js';
+import { MessageBus } from '../../src/domain/execution/agents/MessageBus.js';
+import { AgentCommunicator } from '../../src/domain/execution/agents/AgentCommunicator.js';
 
 const setups: Array<{ bus: MessageBus; communicator: AgentCommunicator }> = [];
 

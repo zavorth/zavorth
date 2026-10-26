@@ -5,7 +5,7 @@ import {
   configureScaleToZeroRuntime,
   getScaleToZeroManager,
   resetScaleToZeroRuntimeForTests,
-} from '../../../../../src/gateways/ScaleToZeroRuntime.js';
+} from '../../../../../src/infrastructure/gateway/src/gateways/ScaleToZeroRuntime';
 
 describe('ScaleToZeroRuntime', () => {
   let tempDir: string;

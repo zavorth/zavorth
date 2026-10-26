@@ -1,5 +1,5 @@
 import { SessionPersistenceService, type StoredSession } from '../../../src/storage/SessionPersistenceService.js';
-import { SessionTimelineNavigatorService } from '../../../src/runtime/sessions/SessionTimelineNavigatorService.js';
+import { SessionTimelineNavigatorService } from '../../../src/domain/execution/infrastructure/sessions/SessionTimelineNavigatorService.js';
 
 describe('SessionTimelineNavigatorService', () => {
   let navigator: SessionTimelineNavigatorService;

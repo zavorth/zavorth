@@ -4,11 +4,11 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import type { ZavorthMemoryPlaneService, ZavorthMemoryPlaneSnapshot } from './ZavorthMemoryPlaneService.js';
 import type { ZavorthLayeredMemoryService, LayeredMemoryProcedureSnapshot } from './ZavorthLayeredMemoryService.js';
-import type { ZavorthLearningPlaneService, LearningPlaneSnapshot } from './ZavorthLearningPlaneService.js';
-import type { ZavorthTaskOperatingSystemService, ZavorthTaskOsSnapshot } from './ZavorthTaskOperatingSystemService.js';
-import type { MemoryEntry, MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
-import { logger } from '../logger.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import type { ZavorthLearningPlaneService, LearningPlaneSnapshot } from '../../../application/services/ZavorthLearningPlaneService.js';
+import type { ZavorthTaskOperatingSystemService, ZavorthTaskOsSnapshot } from '../../execution/application/ZavorthTaskOperatingSystemService.js';
+import type { MemoryEntry, MemoryService } from '../infrastructure/persistence/MemoryService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export type ZavorthWorkspaceMemoryKind =
   | 'workspace_profile'

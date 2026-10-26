@@ -15,6 +15,24 @@ governed runtime instead of becoming its own agent.
 
 ## Main Planes
 
+### Skill Sources
+
+Skills live in drawers declared by `config/skill-sources.json`. One loader
+(`CanonicalSkillLoader`) scans every enabled drawer and produces one catalog
+with one behavior: authoring, editing, deleting and routing are identical
+everywhere. A drawer only declares **trust and precedence**:
+
+1. `trusted` drawers (workspace-authored) outrank `review` drawers
+   (product pack, imports) when two skills declare the same name.
+2. Identical copies across drawers deduplicate silently.
+3. A genuine conflict keeps the higher-precedence skill and logs both paths,
+   never a silent override.
+
+Authoring a skill is one folder with a `SKILL.md` whose `name` may be human
+text; the loader derives the slug and keeps the declared display name. The
+curated native pack (`skill-library/native`) additionally requires its
+`ZAVORTH_NATIVE_SKILL.json` manifest and pack registration before shipping.
+
 ### Surface Plane
 
 CLI, ZavorthControl, API and channel adapters collect user intent and render

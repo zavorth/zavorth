@@ -1,5 +1,5 @@
-import { spawnCommand } from '../shared/runtime/core/CommandSpawn.js';
-import { CodexRemoteProfileRegistryService } from './CodexRemoteProfileRegistryService.js';
+import { spawnCommand } from '../../../shared/runtime/core/CommandSpawn.js';
+import { CodexRemoteProfileRegistryService } from '../../workspace/application/CodexRemoteProfileRegistryService.js';
 import { CodexRemoteNotificationService } from './CodexRemoteNotificationService.js';
 import {
   CodexRemotePowerShellBrokerClientService,
@@ -7,18 +7,18 @@ import {
 import {
   CodexRemoteSessionStoreService,
   type CodexRemoteSessionRecord,
-} from './CodexRemoteSessionStoreService.js';
+} from '../../sessions/application/CodexRemoteSessionStoreService.js';
 import {
   CodexRemoteSidecarMetadataSupport,
   type CodexRemoteRuntimeGuardrailMetadata,
   type CodexRemoteRuntimePresenceMetadata,
-} from './codex-remote-sidecar/CodexRemoteSidecarMetadataSupport.js';
-import { CodexRemoteSidecarProcessSupport } from './codex-remote-sidecar/CodexRemoteSidecarProcessSupport.js';
+} from '../codex-remote-sidecar/CodexRemoteSidecarMetadataSupport.js';
+import { CodexRemoteSidecarProcessSupport } from '../codex-remote-sidecar/CodexRemoteSidecarProcessSupport.js';
 
 
 
-import { CodexRemoteSidecarStartSupport } from './codex-remote-sidecar/CodexRemoteSidecarStartSupport.js';
-import { CodexRemoteSidecarTerminalSupport } from './codex-remote-sidecar/CodexRemoteSidecarTerminalSupport.js';
+import { CodexRemoteSidecarStartSupport } from '../codex-remote-sidecar/CodexRemoteSidecarStartSupport.js';
+import { CodexRemoteSidecarTerminalSupport } from '../codex-remote-sidecar/CodexRemoteSidecarTerminalSupport.js';
 
 type SpawnCommandLike = typeof spawnCommand;
 

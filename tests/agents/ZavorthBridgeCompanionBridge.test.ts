@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthBridgeCompanionBridge } from '../../src/agents/ZavorthBridgeCompanionBridge';
+import { ZavorthBridgeCompanionBridge } from '../../src/domain/execution/agents/ZavorthBridgeCompanionBridge';
 
 async function waitForRequestFile(requestDir: string): Promise<string> {
   const startedAt = Date.now();

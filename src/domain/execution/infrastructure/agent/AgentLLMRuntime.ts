@@ -22,12 +22,12 @@
  */
 
 import { AdapterRegistry } from '../../../../adapters/llm/AdapterRegistry.js';
-import { OpenAICompatibleAdapter } from '../../../../adapters/llm/../../domain/providers/infrastructure/adapters/OpenAICompatibleAdapter.ts';
-import { AnthropicAdapter } from '../../../../adapters/llm/../../domain/providers/infrastructure/adapters/AnthropicAdapter.ts';
+import { OpenAICompatibleAdapter } from '../../../../adapters/llm/providers/OpenAICompatibleAdapter.js';
+import { AnthropicAdapter } from '../../../../adapters/llm/providers/AnthropicAdapter.js';
 import { GoogleGenAiAdapter } from '../../../../adapters/llm/providers/GoogleGenAiAdapter.js';
-import { ProviderHotPathCircuitBreaker } from '../../../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
+import { ProviderHotPathCircuitBreaker } from '../../../providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import { DynamicCostEstimator } from '../../../../domain/governance/pricing/DynamicCostEstimator.js';
-import { ToolCallRepairService } from '../../../../../src/domain/providers/infrastructure/llm/ToolCallRepairService.js';
+import { ToolCallRepairService } from '../../../providers/infrastructure/llm/ToolCallRepairService.js';
 import { IntraTurnCompactor } from './flows/IntraTurnCompactor.js';
 import { InterjectionQueue } from './InterjectionQueue.js';
 import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';

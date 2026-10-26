@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { SelfHealingSwarmLoop } from '../../../src/agents/swarm/SelfHealingSwarmLoop.js';
+import { SelfHealingSwarmLoop } from '../../../src/domain/execution/agents/swarm/SelfHealingSwarmLoop.js';
 
 describe('SelfHealingSwarmLoop', () => {
   it('should pass with 1.0 consensus score when there are no errors in touched files', async () => {

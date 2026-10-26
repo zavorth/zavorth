@@ -9,7 +9,7 @@ import { LogRepository } from '../../../../../storage/LogRepository.js';
 import { logger } from '../../../../../logger.js';
 import { canActorWriteLearning } from '../../../../../services/ZavorthLearningWriteAuth.js';
 import { errorMessage, asErrorLike } from '../../../../../utils/errorLike.js';
-import type { CentralChannelRuntimeContract } from '../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
+import type { CentralChannelRuntimeContract } from '../../channel-core/CentralChannelRuntimeContract.js';
 import { DiscordCanonicalAdapter } from './DiscordCanonicalAdapter.js';
 const DISCORD_BRIDGE_PROTOCOL = 'ZAVORTH_DISCORD_BRIDGE_V1' as const;
 

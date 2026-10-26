@@ -1,4 +1,4 @@
-import { GeminiVideoService } from '../../src/providers/GeminiVideoService';
+import { GeminiVideoService } from '../../src/domain/providers/infrastructure/adapters/GeminiVideoService';
 
 const buildJsonResponse = (payload: unknown, status = 200): Response =>
   new Response(JSON.stringify(payload), {

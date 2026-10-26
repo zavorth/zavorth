@@ -1,5 +1,5 @@
-import type { AgentTeamCompilerSnapshot } from '../../../../runtime/agent/AgentTeamCompilerService.js';
-import type { SubagentResultReceipt } from '../../../../runtime/agent/subagents/index.js';
+import type { AgentTeamCompilerSnapshot } from '../agent/AgentTeamCompilerService.js';
+import type { SubagentResultReceipt } from '../../../../adapters/codex/index.js';
 
 export const GOVERNED_REVIEW_CONTRACT_VERSION = '2026-05-15.gate-4' as const;
 

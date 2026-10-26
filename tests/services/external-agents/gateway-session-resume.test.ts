@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { SpawnSyncReturns } from 'node:child_process';
 import { ZavorthExternalAgentGatewayService } from '../../../src/services/ZavorthExternalAgentGatewayService.js';
-import { ExternalAgentSessionStore } from '../../../src/infrastructure/external-agents/ExternalAgentSessionStore.js';
+import { ExternalAgentSessionStore } from '../../../src/shared/infrastructure/external-agents/ExternalAgentSessionStore.js';
 
 describe('ZavorthExternalAgentGatewayService session resume (T6)', () => {
   let tmpDir: string;

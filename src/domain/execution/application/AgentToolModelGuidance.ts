@@ -3,7 +3,7 @@
  * Injected into agent system prompts (English product surface).
  */
 
-import { formatWorkerDelegationGuidance } from './WorkerDelegationRouterService.js';
+import { formatWorkerDelegationGuidance } from '../../gateway/application/WorkerDelegationRouterService.js';
 
 export function formatAgentToolModelGuidance(): string {
   return [

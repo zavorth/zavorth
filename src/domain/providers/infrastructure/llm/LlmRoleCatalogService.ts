@@ -1,7 +1,7 @@
 import { config, getModelForProvider } from '../../../../config/index.js';
 import { logger } from '../../../../logger.js';
 import { ProviderFactory } from '../adapters/ProviderFactory.js';
-import { defaultModelDiscoveryRegistry } from '../../../../providers/adapters/ProviderModelDiscoveryAdapters.js';
+import { defaultModelDiscoveryRegistry } from '../adapters/ProviderModelDiscoveryAdapters.js';
 import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';
 
 export type CatalogModel = {

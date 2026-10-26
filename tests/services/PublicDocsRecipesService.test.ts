@@ -5,7 +5,7 @@ import {
 import {
   PUBLIC_DOCS_RECIPES,
   PUBLIC_DOCS_RECIPES_REQUIRED_CORE_SCRIPTS,
-} from '../../src/contracts/PublicDocsRecipesContract';
+} from '../../src/contracts/core/PublicDocsRecipesContract';
 
 describe('PublicDocsRecipesService', () => {
   it('builds an ok Credential vault6 snapshot from public docs recipes fixtures', () => {

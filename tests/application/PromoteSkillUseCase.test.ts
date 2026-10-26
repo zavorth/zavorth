@@ -1,8 +1,8 @@
-import { PromoteSkillUseCase } from '../../src/domain/ecosystem/skills/application/PromoteSkillUseCase.js';
+import { PromoteSkillUseCase } from '../../src/domain/ecosystem/application/PromoteSkillUseCase.js';
 import {
   InMemorySkillRegistryAdapter,
   TokenSkillAuditorAdapter,
-} from '../../src/infrastructure/skills/TokenSkillAuditorAdapter.js';
+} from '../../src/shared/infrastructure/skills/TokenSkillAuditorAdapter.js';
 
 function proposal(overrides = {}) {
   return {

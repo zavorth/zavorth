@@ -15,12 +15,12 @@ import {
   createCapabilityUpdateToolDefinition,
   executeReceiptAudit,
   executeCapabilityUpdate,
-} from '../../../src/runtime/agent/tools/GovernanceTools.js';
+} from '../../../src/shared/runtime/agent/tools/GovernanceTools.js';
 import {
   wireInquiryTools,
   RECEIPT_AUDIT_TOOL_NAME,
   CAPABILITY_UPDATE_TOOL_NAME,
-} from '../../../src/runtime/agent/tools/InquireDecisionToolWiring.js';
+} from '../../../src/shared/runtime/agent/tools/InquireDecisionToolWiring.js';
 
 function makeJournal(entries: Array<Record<string, unknown>>): string {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'govtools-'));

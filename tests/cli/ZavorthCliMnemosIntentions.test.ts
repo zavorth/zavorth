@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { runMnemos } from '../../src/cli/live/ZavorthCliStateAndMemoryNamespace.js';
+import { runMnemos } from '../../src/presentation/cli/live/ZavorthCliStateAndMemoryNamespace.js';
 
 describe('mnemos intention CLI surface (F21.3)', () => {
   let dir: string;

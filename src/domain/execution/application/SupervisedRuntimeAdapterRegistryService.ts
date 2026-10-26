@@ -5,17 +5,17 @@ import type {
   SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,
 } from '../contracts/core/SystemOverlordContract.js';
-import { SupervisedBrowserControlAdapter } from '../adapters/supervisor/SupervisedBrowserControlAdapter.js';
+import { SupervisedBrowserControlAdapter } from '../../../adapters/supervisor/SupervisedBrowserControlAdapter.js';
 
-import { SupervisedComputerUseAdapter } from '../adapters/supervisor/SupervisedComputerUseAdapter.js';
-import { SupervisedDesktopAutomationAdapter } from '../adapters/supervisor/SupervisedDesktopAutomationAdapter.js';
-import { SupervisedDockerExecAdapter } from '../adapters/supervisor/SupervisedDockerExecAdapter.js';
-import { SupervisedNetworkTunnelAdapter } from '../adapters/supervisor/SupervisedNetworkTunnelAdapter.js';
-import { SupervisedNodeInvokeAdapter } from '../adapters/supervisor/SupervisedNodeInvokeAdapter.js';
-import { SupervisedSecretsReadAdapter } from '../adapters/supervisor/SupervisedSecretsReadAdapter.js';
-import { SupervisedWslExecAdapter } from '../adapters/supervisor/SupervisedWslExecAdapter.js';
-import { ZavorthPublicTunnelService } from './ZavorthPublicTunnelService.js';
-import { NodeInvokeService } from './NodeInvokeService.js';
+import { SupervisedComputerUseAdapter } from '../../../adapters/supervisor/SupervisedComputerUseAdapter.js';
+import { SupervisedDesktopAutomationAdapter } from '../../../adapters/supervisor/SupervisedDesktopAutomationAdapter.js';
+import { SupervisedDockerExecAdapter } from '../../../adapters/supervisor/SupervisedDockerExecAdapter.js';
+import { SupervisedNetworkTunnelAdapter } from '../../../adapters/supervisor/SupervisedNetworkTunnelAdapter.js';
+import { SupervisedNodeInvokeAdapter } from '../../../adapters/supervisor/SupervisedNodeInvokeAdapter.js';
+import { SupervisedSecretsReadAdapter } from '../../../adapters/supervisor/SupervisedSecretsReadAdapter.js';
+import { SupervisedWslExecAdapter } from '../../../adapters/supervisor/SupervisedWslExecAdapter.js';
+import { ZavorthPublicTunnelService } from '../../../application/services/ZavorthPublicTunnelService.js';
+import { NodeInvokeService } from '../../../application/services/NodeInvokeService.js';
 
 export class SupervisedRuntimeAdapterRegistryService {
   private readonly adapters: SystemOverlordRuntimeAdapter[];

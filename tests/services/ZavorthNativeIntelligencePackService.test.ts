@@ -17,11 +17,11 @@ describe('ZavorthNativeIntelligencePackService Intent model', () => {
     expect(snapshot.contractVersion).toBe('2026-05-10.native-intelligence-gate-1');
     expect(snapshot.nativeRootPath).toBe(path.join(projectRoot, 'skill-library', 'native'));
     expect(snapshot.summary).toEqual(expect.objectContaining({
-      nativeSkills: 19,
+      nativeSkills: 20,
       presets: 6,
       missingSkillFiles: 0,
       manifestIssues: 0,
-      activationReady: 19,
+      activationReady: 20,
       executionPerformed: false,
       directToolUsePerformed: false,
     }));
@@ -41,6 +41,7 @@ describe('ZavorthNativeIntelligencePackService Intent model', () => {
       'prompt-injection-defense',
       'user-onboarding',
       'review-council',
+      'mod-authoring',
     ]));
   });
 
@@ -69,9 +70,11 @@ describe('ZavorthNativeIntelligencePackService Intent model', () => {
       'review-council',
       'repo-map',
       'governed-test-loop',
+      'mod-authoring',
     ]));
     expect(snapshot.activationPlan.approvalRequiredSkillIds).toContain('large-skill-absorption');
     expect(snapshot.activationPlan.approvalRequiredSkillIds).toContain('governed-test-loop');
+    expect(snapshot.activationPlan.approvalRequiredSkillIds).toContain('mod-authoring');
   });
 
   it('exposes the native source through the skill catalog and trust policy', () => {
@@ -83,7 +86,7 @@ describe('ZavorthNativeIntelligencePackService Intent model', () => {
       sourceId: 'zavorth-native',
       sourceConfigured: true,
       policyAllowsSource: true,
-      catalogVisibleSkillCount: 19,
+      catalogVisibleSkillCount: 20,
       missingFromCatalog: [],
     }));
     expect(snapshot.skills.every((entry) => entry.catalogVisible)).toBe(true);

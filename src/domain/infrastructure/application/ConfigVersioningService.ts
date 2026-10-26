@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 import { SpawnSyncReturns, spawnSync } from 'child_process';
-import { config } from '../config/index.js';
-import { SecureStorageService } from './SecureStorageService.js';
-import { asRecordLike } from '../utils/metadataAccess.js';
-import { Database } from '../storage/Database.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { SecureStorageService } from '../../../application/services/SecureStorageService.js';
+import { asRecordLike } from '../../../utils/metadataAccess.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export class ConfigVersioningService {
   private static readonly GIT_TIMEOUT_MS = 8_000;

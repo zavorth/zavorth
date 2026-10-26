@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { UserModelFactStore } from '../../../src/services/user-model/UserModelFactStore.js';
-import { UserModelLegacyMigrationService } from '../../../src/services/user-model/UserModelLegacyMigrationService.js';
+import { UserModelFactStore } from '../../../src/domain/memory/user-model/UserModelFactStore.js';
+import { UserModelLegacyMigrationService } from '../../../src/domain/memory/user-model/UserModelLegacyMigrationService.js';
 
 describe('UserModelLegacyMigrationService', () => {
   let tmpDir: string;

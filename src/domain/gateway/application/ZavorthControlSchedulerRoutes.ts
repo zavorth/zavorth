@@ -1,17 +1,17 @@
 import * as http from 'http';
-import { AutomationBlueprintService } from '../../src/domain/execution/application/services/automation/AutomationBlueprintService.js';
-import { globalResourceBudgetCoordinator } from '../application/resources/ResourceBudgetCoordinatorService.js';
-import { resolveSchedulerEngineOnce } from '../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
-import { createDefaultScheduledRunReplayService } from './ScheduledRunReplayService.js';
-import { Database } from '../storage/Database.js';
-import { SchedulerRunRepository } from '../storage/SchedulerRunRepository.js';
-import type { ScheduledTask } from '../storage/SchedulerRepository.js';
+import { AutomationBlueprintService } from '../../execution/application/services/automation/AutomationBlueprintService.js';
+import { globalResourceBudgetCoordinator } from '../../../application/resources/ResourceBudgetCoordinatorService.js';
+import { resolveSchedulerEngineOnce } from '../../execution/infrastructure/composition/SchedulerEngineComposition.js';
+import { createDefaultScheduledRunReplayService } from '../../workspace/application/ScheduledRunReplayService.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
+import { SchedulerRunRepository } from '../../../shared/infrastructure/storage/SchedulerRunRepository.js';
+import type { ScheduledTask } from '../../../shared/infrastructure/storage/SchedulerRepository.js';
 import type {
   ZavorthScheduledTaskRunRecord,
-} from '../contracts/scheduler/ZavorthScheduledTaskContract.js';
-import type { SchedulerService } from '../../src/domain/execution/application/services/SchedulerService.js';
+} from '../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
+import type { SchedulerService } from '../../execution/application/services/SchedulerService.js';
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
-import type { ZavorthControlAuthService } from './ZavorthControlAuthService.js';
+import type { ZavorthControlAuthService } from '../../security/application/ZavorthControlAuthService.js';
 
 export type ZavorthControlRouteInput = {
   req: http.IncomingMessage;

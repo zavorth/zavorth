@@ -1,7 +1,7 @@
-import { buildRuntimeShellHtml } from '../domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml.js';
+import { buildRuntimeShellHtml } from '../presentation/web-console/WebConsoleRuntimeShellHtml.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   WEB_APP_POLISH_CONTRACTS,
   WEB_APP_POLISH_PACKAGE_SCRIPTS,
@@ -11,11 +11,11 @@ import {
   type WebAppPolishCheckStatus,
   type WebAppPolishRequirementSpec,
   type WebAppPolishSnapshot,
-} from '../contracts/ui/WebAppPolishContract.js';
+} from '../../../contracts/ui/WebAppPolishContract.js';
 
-import { buildRuntimeShellScript } from '../domain/surface/presentation/web-console/WebConsoleRuntimeShellScript.js';
-import { buildRuntimeShellStyles } from '../domain/surface/presentation/web-console/WebConsoleRuntimeShellStyles.js';
-import { logger } from '../logger.js';
+import { buildRuntimeShellScript } from '../presentation/web-console/WebConsoleRuntimeShellScript.js';
+import { buildRuntimeShellStyles } from '../presentation/web-console/WebConsoleRuntimeShellStyles.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

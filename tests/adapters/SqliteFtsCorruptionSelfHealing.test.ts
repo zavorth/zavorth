@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import BetterSqlite3 from 'better-sqlite3';
-import { SqliteFtsMemoryBackend } from '../../src/adapters/memory/SqliteFtsMemoryAdapter.js';
+import { SqliteFtsMemoryBackend } from '../../src/domain/memory/infrastructure/persistence/SqliteFtsMemoryAdapter.js';
 
 const BASE_MS = Date.parse('2026-09-29T12:00:00.000Z');
 

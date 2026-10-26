@@ -83,8 +83,8 @@ import type {
 import type {
   ISearchAdapter,
 } from '../contracts/search/SearchAdapterContract.js';
-import { StructuralIntentClassifier } from './search/StructuralIntentClassifier.js';
-import { StructuralRelevanceScorer } from './search/StructuralRelevanceScorer.js';
+import { StructuralIntentClassifier } from '../domain/ecosystem/search/search/StructuralIntentClassifier.js';
+import { StructuralRelevanceScorer } from '../domain/ecosystem/search/search/StructuralRelevanceScorer.js';
 
 
 import { wrapUntrustedContent } from '../domain/security/UntrustedContent.js';

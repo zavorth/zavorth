@@ -7,7 +7,7 @@
 import { TerminalAudioNotifier } from '../../../../presentation/cli/presentation/TerminalAudioNotifier.js';
 import { SystemPowerWakeLockService } from '../../../../../src/domain/execution/infrastructure/system/SystemPowerWakeLockService.js';
 import { GitWorktreeManager, type WorktreeInfo } from '../worktree/GitWorktreeManager.js';
-import { ZavorthComposeParserService } from '../../../../domain/execution/compose/ZavorthComposeParserService.js';
+import { ZavorthComposeParserService } from '../../../surface/application/services/compose/ZavorthComposeParserService.js';
 import { logger } from '../../../../logger.js';
 import type { SwarmExecutionPlan } from '../DynamicSwarmPlanner.js';
 

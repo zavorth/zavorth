@@ -1,11 +1,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthMcpMarketplaceTool } from '../../../../src/tools/ZavorthMcpMarketplaceTool';
-import { ZavorthAgentGovernanceTool } from '../../../../src/tools/ZavorthAgentGovernanceTool';
-import { ZavorthRagBuilderTool } from '../../../../src/tools/ZavorthRagBuilderTool';
-import { ZavorthAgentEvalTool } from '../../../../src/tools/ZavorthAgentEvalTool';
-import { ZavorthPrivacyVaultTool } from '../../../../src/tools/ZavorthPrivacyVaultTool';
+import { ZavorthMcpMarketplaceTool } from '../../../../src/domain/ecosystem/tools/ZavorthMcpMarketplaceTool';
+import { ZavorthAgentGovernanceTool } from '../../../../src/domain/ecosystem/tools/ZavorthAgentGovernanceTool';
+import { ZavorthRagBuilderTool } from '../../../../src/domain/ecosystem/tools/ZavorthRagBuilderTool';
+import { ZavorthAgentEvalTool } from '../../../../src/domain/ecosystem/tools/ZavorthAgentEvalTool';
+import { ZavorthPrivacyVaultTool } from '../../../../src/domain/ecosystem/tools/ZavorthPrivacyVaultTool';
 
 describe('ZavorthMcpMarketplaceTool', () => {
   function configuredEntries(): import('../../../../src/mcp/McpManifest').ResolvedMcpServerManifestEntry[] {

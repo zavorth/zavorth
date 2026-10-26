@@ -1,4 +1,4 @@
-import { ZavorthLspBridgeService } from '../../../src/services/lsp/ZavorthLspBridgeService';
+import { ZavorthLspBridgeService } from '../../../src/domain/providers/lsp/ZavorthLspBridgeService';
 
 describe('ZavorthLspBridgeService', () => {
   let service: ZavorthLspBridgeService;

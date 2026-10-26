@@ -13,7 +13,7 @@ import {
 } from '../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import {
   SystemLifecycleBus,
-} from '../../../src/services/lifecycle/SystemLifecycleBus.js';
+} from '../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import type { ApprovalReceipt } from '../../../src/contracts/approval/UnifiedApprovalContract.js';
 
 describe('TrustLedgerService', () => {

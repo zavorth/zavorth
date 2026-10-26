@@ -6,13 +6,13 @@
  * without touching their call sites. Adapters translate, never mutate inputs.
  */
 
-import type { PluginManifest, PluginSettingField } from '../../domain/ecosystem/plugin-sdk/manifest.js';
+import type { PluginManifest, PluginSettingField } from '../plugin-sdk/manifest.js';
 import type {
   ZavorthPluginManifest,
-} from '../../contracts/shared/runtime/core/PluginManifestContract.js';
-import type { ProviderPluginDeclaration } from '../../providers/plugins/ProviderPlugin.js';
-import type { ProviderPluginMetadata } from '../../domain/providers/infrastructure/plugin/ProviderPluginSeam.js';
-import type { CapabilityImportManifest } from '../../contracts/capability/CapabilityImportContract.js';
+} from '../../../contracts/core/PluginManifestContract.js';
+import type { ProviderPluginDeclaration } from '../../providers/infrastructure/plugins/ProviderPlugin.js';
+import type { ProviderPluginMetadata } from '../../providers/infrastructure/plugin/ProviderPluginSeam.js';
+import type { CapabilityImportManifest } from '../../../contracts/capability/CapabilityImportContract.js';
 import {
   ZAVORTH_PACKAGE_CONTRACT_VERSION,
   type ZavorthPackageManifest,
@@ -21,7 +21,7 @@ import {
   type ZavorthPackagePermissionKind,
   type ZavorthPackageSettingsSchema,
   type ZavorthPackageSettingField,
-} from '../../contracts/package/ZavorthPackageManifest.js';
+} from '../../../contracts/package/ZavorthPackageManifest.js';
 
 const FLAT_PERMISSION_SCOPE_BY_KIND: Record<string, ZavorthPackagePermission['scope']> = {
   'filesystem.read': 'workspace',

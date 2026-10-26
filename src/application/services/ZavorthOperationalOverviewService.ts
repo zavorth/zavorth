@@ -1,10 +1,10 @@
-import { config } from '../config/index.js';
-import { ZavorthDistributedRuntimeControlPlaneService } from './ZavorthDistributedRuntimeControlPlaneService.js';
-import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStabilityControlPlaneService.js';
-import { ZavorthReplayLearningControlPlaneService } from './ZavorthReplayLearningControlPlaneService.js';
-import type { ZavorthDistributedRuntimeSnapshot } from './distributed-runtime/ZavorthDistributedRuntimeTypes.js';
-import type { ZavorthRuntimeStabilitySnapshot } from './ZavorthRuntimeStabilityControlPlaneService.js';
-import type { ZavorthReplayLearningControlPlaneSnapshot } from './ZavorthReplayLearningControlPlaneService.js';
+import { config } from '../../config/index.js';
+import { ZavorthDistributedRuntimeControlPlaneService } from '../../domain/infrastructure/application/ZavorthDistributedRuntimeControlPlaneService.js';
+import { ZavorthRuntimeStabilityControlPlaneService } from '../../domain/infrastructure/application/ZavorthRuntimeStabilityControlPlaneService.js';
+import { ZavorthReplayLearningControlPlaneService } from '../../domain/workspace/application/ZavorthReplayLearningControlPlaneService.js';
+import type { ZavorthDistributedRuntimeSnapshot } from '../../infrastructure/distributed-runtime/ZavorthDistributedRuntimeTypes.js';
+import type { ZavorthRuntimeStabilitySnapshot } from '../../domain/infrastructure/application/ZavorthRuntimeStabilityControlPlaneService.js';
+import type { ZavorthReplayLearningControlPlaneSnapshot } from '../../domain/workspace/application/ZavorthReplayLearningControlPlaneService.js';
 import {
   buildOverviewCard,
   buildOverviewNarrative,
@@ -16,7 +16,7 @@ import {
   type ControlPlaneOverviewCard,
   type ControlPlaneOverviewNarrative,
   type ControlPlaneOverviewPosture,
-} from '../domain/observability/infrastructure/control-plane/ControlPlaneOverviewKit.js';
+} from '../../domain/observability/infrastructure/control-plane/ControlPlaneOverviewKit.js';
 
 type DistributedRuntimeLike = Pick<ZavorthDistributedRuntimeControlPlaneService, 'buildSnapshot'>;
 type RuntimeStabilityLike = Pick<ZavorthRuntimeStabilityControlPlaneService, 'buildSnapshot'>;

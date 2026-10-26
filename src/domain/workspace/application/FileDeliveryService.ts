@@ -1,24 +1,24 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../config/index.js';
-import { PolicyEngine } from '../domain/security/PolicyEngine.js';
-import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
+import { config } from '../../../config/index.js';
+import { PolicyEngine } from '../../security/PolicyEngine.js';
+import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import type {
   FileDeliveryPlan,
   FileDeliveryPrepareOptions,
   PendingSelection,
   SearchRoot,
-} from './file-delivery/FileDeliveryTypes.js';
-import { FileDeliveryArchiveSupport } from './file-delivery/FileDeliveryArchiveSupport.js';
+} from '../file-delivery/FileDeliveryTypes.js';
+import { FileDeliveryArchiveSupport } from '../file-delivery/FileDeliveryArchiveSupport.js';
 
-import { FileDeliveryPathSupport } from './file-delivery/FileDeliveryPathSupport.js';
-import { FileDeliveryPresentationSupport } from './file-delivery/FileDeliveryPresentationSupport.js';
-import { FileDeliveryRequestParser } from './file-delivery/FileDeliveryRequestParser.js';
-import { FileDeliverySearchSupport } from './file-delivery/FileDeliverySearchSupport.js';
+import { FileDeliveryPathSupport } from '../file-delivery/FileDeliveryPathSupport.js';
+import { FileDeliveryPresentationSupport } from '../file-delivery/FileDeliveryPresentationSupport.js';
+import { FileDeliveryRequestParser } from '../file-delivery/FileDeliveryRequestParser.js';
+import { FileDeliverySearchSupport } from '../file-delivery/FileDeliverySearchSupport.js';
 
-export type { FileDeliveryPlan, FileDeliveryPrepareOptions, SearchRoot } from './file-delivery/FileDeliveryTypes.js';
-export type { FileDeliveryEntry } from './file-delivery/FileDeliveryTypes.js';
+export type { FileDeliveryPlan, FileDeliveryPrepareOptions, SearchRoot } from '../file-delivery/FileDeliveryTypes.js';
+export type { FileDeliveryEntry } from '../file-delivery/FileDeliveryTypes.js';
 
 export class FileDeliveryService {
   private readonly pendingSelections = new Map<string, PendingSelection>();

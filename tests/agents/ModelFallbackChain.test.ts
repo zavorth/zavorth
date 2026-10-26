@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { ModelFallbackChain } from '../../src/agents/ModelFallbackChain.js';
+import { ModelFallbackChain } from '../../src/domain/execution/agents/ModelFallbackChain.js';
 
 describe('ModelFallbackChain', () => {
   let chain: ModelFallbackChain;

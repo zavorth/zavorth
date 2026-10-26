@@ -1,13 +1,13 @@
 import {
   AI_FIRST_FINAL_ACTIVATION_GATE_CONTRACT_VERSION,
   type AiFirstFinalActivationGateSnapshot,
-} from '../contracts/core/AiFirstFinalActivationGateContract.js';
-import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
+} from '../../../contracts/core/AiFirstFinalActivationGateContract.js';
+import { redactSensitiveText } from '../../gateway/application/AiFirstRoutePlanContractService.js';
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { findProjectRoot } from '../config/configHelpers.js';
+import { findProjectRoot } from '../../../config/configHelpers.js';
 import {
   AI_FIRST_OWNER_CONTROLLED_DEFAULT_ACTIVATION_CONTRACT_VERSION,
   type AiFirstOwnerControlledDefaultFinding,
@@ -18,8 +18,8 @@ import {
   type AiFirstOwnerControlledDefaultResultStatus,
   type AiFirstOwnerControlledDefaultRouter,
   type AiFirstOwnerControlledDefaultState,
-} from '../contracts/core/AiFirstOwnerControlledDefaultActivationContract.js';
-import { asErrorLike } from '../utils/errorLike.js';
+} from '../../../contracts/core/AiFirstOwnerControlledDefaultActivationContract.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type Runtime = {
   now?: () => Date;

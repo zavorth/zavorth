@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { UiExtensionTool } from '../../../../src/domain/ecosystem/tools/UiExtensionTool.js';
-import { UiExtensionRegistry } from '../../../../src/services/ui-extensions/UiExtensionRegistry.js';
+import { UiExtensionRegistry } from '../../../../src/domain/surface/ui-extensions/UiExtensionRegistry.js';
 
 describe('UiExtensionTool Unit Suite', () => {
   let registry: UiExtensionRegistry;

@@ -1,10 +1,10 @@
 import * as http from 'http';
-import type { WebAppSurfaceRouteDeps as WebAppSurfaceRouteDepsType } from './web-app-surface-route/WebAppSurfaceRouteTypes.js';
-import { handleWebAppSurfaceRouteRequest } from './web-app-surface-route/WebAppSurfaceRouteDispatch.js';
-import { WebAppSurfaceChannelTransportRouteService } from './WebAppSurfaceChannelTransportRouteService.js';
+import type { WebAppSurfaceRouteDeps as WebAppSurfaceRouteDepsType } from './services/web-app-surface-route/WebAppSurfaceRouteTypes.js';
+import { handleWebAppSurfaceRouteRequest } from './services/web-app-surface-route/WebAppSurfaceRouteDispatch.js';
+import { WebAppSurfaceChannelTransportRouteService } from '../../channels/application/WebAppSurfaceChannelTransportRouteService.js';
 import { WebAppSurfaceToolingRouteService } from './WebAppSurfaceToolingRouteService.js';
 
-export type { WebAppSurfaceRouteDeps } from './web-app-surface-route/WebAppSurfaceRouteTypes.js';
+export type { WebAppSurfaceRouteDeps } from './services/web-app-surface-route/WebAppSurfaceRouteTypes.js';
 
 export class WebAppSurfaceRouteService {
   private readonly channelTransportRoutes = new WebAppSurfaceChannelTransportRouteService();

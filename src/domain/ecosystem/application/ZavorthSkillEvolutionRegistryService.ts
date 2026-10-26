@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ZavorthLearningArtifact,
   ZavorthMutationRiskLevel,
-} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
+} from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 
 export type ZavorthEvolvedSkillStatus =
   | 'draft'

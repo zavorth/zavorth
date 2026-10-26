@@ -1,7 +1,7 @@
 import { CrossSurfaceSatelliteBridgeService } from '../../../src/domain/surface/infrastructure/CrossSurfaceSatelliteBridgeService.js';
-import { InterruptSteeringController } from '../../../src/runtime/channel-core/InterruptSteeringController.js';
-import { bindSatelliteSteering } from '../../../src/runtime/channel-core/SatelliteInterruptBridge.js';
-import { InterjectionQueue } from '../../../src/runtime/agent/InterjectionQueue.js';
+import { InterruptSteeringController } from '../../../src/domain/channels/infrastructure/channel-core/InterruptSteeringController.js';
+import { bindSatelliteSteering } from '../../../src/domain/channels/infrastructure/channel-core/SatelliteInterruptBridge.js';
+import { InterjectionQueue } from '../../../src/domain/execution/infrastructure/agent/InterjectionQueue.js';
 
 function authenticatedBridge(): { bridge: CrossSurfaceSatelliteBridgeService; connectionId: string } {
   const bridge = new CrossSurfaceSatelliteBridgeService('PAIR01');

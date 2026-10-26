@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { RealZavorthBridgeWatcher } from '../../src/orchestrator/RealZavorthBridgeWatcher';
+import { RealZavorthBridgeWatcher } from '../../src/domain/execution/orchestrator/RealZavorthBridgeWatcher';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

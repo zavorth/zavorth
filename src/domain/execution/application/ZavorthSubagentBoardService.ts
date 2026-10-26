@@ -3,7 +3,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type ZavorthSubagentBoardTaskRisk =
   | 'read-only'

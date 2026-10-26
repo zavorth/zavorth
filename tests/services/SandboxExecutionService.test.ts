@@ -1,5 +1,5 @@
 ﻿import { config } from '../../src/config/index';
-import type { ZavorthCapabilityRunEnvelope } from '../../src/contracts/ZavorthMutationPlaneContract';
+import type { ZavorthCapabilityRunEnvelope } from '../../src/contracts/runtime/ZavorthMutationPlaneContract';
 import { SandboxExecutionService } from '../../src/services/SandboxExecutionService';
 
 type AnyAsPartial = {

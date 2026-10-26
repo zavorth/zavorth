@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import type { ChatMessage, ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+import type { ChatMessage, ILlmProvider } from '../../../providers/domain/ports/ILanguageModelProvider.js';
 import { ExperienceSkillLearningCore } from './ExperienceSkillLearningCore.js';
 import {
   computeReuseScore,
@@ -15,7 +15,7 @@ import {
 import {
   SkillPromoteService,
   normalizePromoteKind,
-} from '../SkillPromoteService.js';
+} from '../../application/SkillPromoteService.js';
 
 export class ExperienceSkillLearningOperations extends ExperienceSkillLearningCore {
   /**
@@ -41,7 +41,7 @@ export class ExperienceSkillLearningOperations extends ExperienceSkillLearningCo
     if (!llm) {
       try {
         // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const { getRuntimeCompositionRoot } = require('../../runtime/agent/RuntimeCompositionRoot.js') as typeof import('../../runtime/agent/RuntimeCompositionRoot.js');
+        const { getRuntimeCompositionRoot } = require('../../../execution/infrastructure/agent/RuntimeCompositionRoot.js') as typeof import('../../runtime/agent/RuntimeCompositionRoot.js');
         const runtime = getRuntimeCompositionRoot('service').getLlmRuntimeService();
         llm = {
           chat: async (messages: ChatMessage[]) => {

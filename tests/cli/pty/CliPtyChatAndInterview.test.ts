@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from '@jest/globals';
 import { CliPtyTestHarness } from './CliPtyTestHarness.js';
-import { handleZavorthChatChannelCommand } from '../../../src/cli/chat/ZavorthChatChannelCommand.js';
+import { handleZavorthChatChannelCommand } from '../../../src/presentation/cli/chat/ZavorthChatChannelCommand.js';
 
 describe('CLI PTY Lane (Chat & Diagnostic SurfaceResponse)', () => {
   let harness: CliPtyTestHarness | null = null;

@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ResidentDeploymentService } from './ResidentDeploymentService.js';
-import { ZavorthSentinelDaemon } from '../../domain/security/sentinel/ZavorthSentinelDaemon.js';
-import { logger } from '../../logger.js';
+import { ZavorthSentinelDaemon } from '../../security/sentinel/ZavorthSentinelDaemon.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
   PhysicalAdapterRegistry,
   type PhysicalAdapterRuntimeStatus,
-} from '../../runtime/capability/packs/office/PhysicalAdapterRegistry.js';
+} from '../../../shared/runtime/capability/packs/office/PhysicalAdapterRegistry.js';
 
 export interface ResidentDaemonSubsystemStatus {
   sentinel: 'running' | 'disabled' | 'failed' | 'stopped';

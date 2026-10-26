@@ -3,7 +3,7 @@ import {
   registerPendingSurfaceApproval,
   resetPendingSurfaceApprovalIndexForTests,
   resolvePendingSurfaceApproval,
-} from '../../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../../src/domain/surface/application/approval-card/index.js';
 
 /**
  * Sibling approval stacks (Echo/task-executor permission flows) must retire

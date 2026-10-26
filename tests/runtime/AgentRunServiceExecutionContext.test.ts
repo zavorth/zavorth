@@ -1,5 +1,5 @@
-import { AgentRunService } from '../../src/runtime/agent/AgentRunService';
-import { executionContextScope, type ExecutionContextScopeSnapshot } from '../../src/runtime/context/ExecutionContextScope';
+import { AgentRunService } from '../../src/domain/execution/infrastructure/agent/AgentRunService';
+import { executionContextScope, type ExecutionContextScopeSnapshot } from '../../src/domain/execution/infrastructure/context/ExecutionContextScope';
 
 describe('AgentRunService execution context isolation', () => {
   it('binds the exact run context while the executor is running', async () => {

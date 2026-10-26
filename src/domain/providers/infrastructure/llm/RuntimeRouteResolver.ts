@@ -20,7 +20,7 @@ import { resolveUserProviderSelection } from '../../../../services/UserSelection
 import { redactSensitiveText } from '../../../../domain/security/SensitiveDataGuard.js';
 import type { ToolCallingTrack } from './ModelToolCallingCapabilityTracker.js';
 import { ToolCallingCapabilityPolicy, type ObservedToolCallingEvidence } from './ToolCallingCapabilityPolicy.js';
-import { getProviderPlugin, type ProviderPluginMetadata } from '../../../../providers/plugin/ProviderPluginSeam.js';
+import { getProviderPlugin, type ProviderPluginMetadata } from '../plugin/ProviderPluginSeam.js';
 import { CapabilityProbeEvidenceStore } from './CapabilityProbeEvidenceStore.js';
 import {
   newRouteReceiptId,

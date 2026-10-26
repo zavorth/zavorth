@@ -22,7 +22,7 @@ import type { TransportChainEntry } from '../../domain/ecosystem/domain/external
 import type { TransportKind } from '../../domain/ecosystem/domain/external-agents/TransportKind.js';
 import { compareTransportKinds } from '../../domain/ecosystem/domain/external-agents/TransportChain.js';
 import type { TransportDegradationNotice } from '../../domain/ecosystem/domain/external-agents/TransportDegradationNotice.js';
-import { describeTransportRoute } from '../../infrastructure/external-agents/TransportRouteMapper.js';
+import { describeTransportRoute } from '../../shared/infrastructure/external-agents/TransportRouteMapper.js';
 import { redactSensitiveText } from '../../domain/security/SensitiveDataGuard.js';
 import {
   TransportNegotiationService,

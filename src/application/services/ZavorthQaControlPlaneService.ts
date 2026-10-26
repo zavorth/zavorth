@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { ArchitectureRefactorScorecardService, type ArchitectureRefactorSnapshot } from '../observability/ArchitectureRefactorScorecardService.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { ArchitectureRefactorScorecardService, type ArchitectureRefactorSnapshot } from '../../domain/observability/ArchitectureRefactorScorecardService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export type ZavorthQaProfile = 'alpha' | 'beta';
 export type ZavorthQaCheckStatus = 'healthy' | 'attention' | 'critical' | 'missing';

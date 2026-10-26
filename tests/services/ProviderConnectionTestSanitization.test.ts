@@ -1,6 +1,6 @@
-import { ProviderConnectionTestService } from '../../src/services/ProviderConnectionTestService';
-import { ProviderConfigService } from '../../src/services/ProviderConfigService';
-import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
+import { ProviderConnectionTestService } from '../../src/domain/providers/application/services/ProviderConnectionTestService';
+import { ProviderConfigService } from '../../src/domain/providers/application/services/ProviderConfigService';
+import { LocalEncryptedProviderSecretStore } from '../../src/domain/providers/application/services/ProviderSecretStore';
 
 describe('ProviderConnectionTestService Sanitization Test', () => {
   it('never returns raw stack traces, error messages, or auth headers in response', async () => {

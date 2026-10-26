@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { ConversationalAgent } from '../../src/agents/ConversationalAgent';
-import { UNTRUSTED_CONTENT_TAGS } from '../../src/security/UntrustedContent';
+import { ConversationalAgent } from '../../src/domain/execution/agents/ConversationalAgent';
+import { UNTRUSTED_CONTENT_TAGS } from '../../src/domain/security/UntrustedContent';
 
 
 const root = resolve(__dirname, '..', '..');

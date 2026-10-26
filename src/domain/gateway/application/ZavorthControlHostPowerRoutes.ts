@@ -1,17 +1,17 @@
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 import * as http from 'http';
 import path from 'path';
-import { Database } from '../storage/Database.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
 
-import * as schemas from '../contracts/controlSchemas.js';
+import * as schemas from '../../../contracts/controlSchemas.js';
 
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
-import { HostCommandApprovalService } from '../domain/governance/infrastructure/approvals/HostCommandApprovalService.js';
-import { HostCommandRunnerService } from './HostCommandRunnerService.js';
-import { HostCommandPayloadCache } from './HostCommandPayloadCache.js';
-import { HostPowerModeService } from './HostPowerModeService.js';
-import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
+import { HostCommandApprovalService } from '../../governance/infrastructure/approvals/HostCommandApprovalService.js';
+import { HostCommandRunnerService } from '../../../application/services/HostCommandRunnerService.js';
+import { HostCommandPayloadCache } from '../../../application/services/HostCommandPayloadCache.js';
+import { HostPowerModeService } from '../../../application/services/HostPowerModeService.js';
+import { WorkspaceResolver } from '../../security/WorkspaceResolver.js';
 
 export type ZavorthControlRouteInput = {
   req: http.IncomingMessage;

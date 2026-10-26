@@ -3,7 +3,7 @@ import {
   buildReadyFirecrackerStatus,
   buildWslBaseArgs,
   toWslPath,
-} from '../../../src/services/sandbox/firecracker-runtime/FirecrackerSandboxEnvironment.js';
+} from '../../../src/domain/governance/infrastructure/sandbox/firecracker-runtime/FirecrackerSandboxEnvironment.js';
 
 describe('Firecracker sandbox runtime helpers', () => {
   it('normalizes Windows paths into WSL paths', () => {

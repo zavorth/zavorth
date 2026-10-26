@@ -4,7 +4,7 @@
  */
 
 import path from 'node:path';
-import { ExperienceSkillLearningLoopService } from '../ExperienceSkillLearningLoopService.js';
+import { ExperienceSkillLearningLoopService } from '../../execution/application/ExperienceSkillLearningLoopService.js';
 import { AboutYouService } from './AboutYouService.js';
 import {
  getConversationContinuum,
@@ -27,8 +27,8 @@ import {
  type LearnedKnowledgeStoryEvent,
 } from './LearnedKnowledgeStoryService.js';
 import { toPublicPath } from './LearnedKnowledgePathSafety.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type LearnedKnowledgeHubCard = {
  id: 'workflows' | 'conversation' | 'about-you' | 'knowledge';

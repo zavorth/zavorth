@@ -1,6 +1,6 @@
 import type {
   CapabilityFabricSnapshot,
-} from '../UniversalCapabilityFabricContract.js';
+} from '../capability/UniversalCapabilityFabricContract.js';
 
 export const ZAVORTH_LEARN_SKILL_CONTRACT_VERSION = 'zavorth-learn-skill/1' as const;
 

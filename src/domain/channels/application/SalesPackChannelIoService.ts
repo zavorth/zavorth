@@ -1,4 +1,4 @@
-import { SalesPackMvpService } from '../domain/platform-ecosystem/application/sales-pack/index.js';
+import { SalesPackMvpService } from '../../ecosystem/domain/external-agents/index.js';
 import { randomUUID } from 'crypto';
 import type {
   SalesPackChannelIoEnvelope,
@@ -8,13 +8,13 @@ import type {
   SalesPackChannelIoProvider,
   SalesPackChannelIoReceiveResult,
   SalesPackChannelIoSnapshot,
-} from '../contracts/core/SalesPackChannelIoContract.js';
+} from '../../../contracts/core/SalesPackChannelIoContract.js';
 import type {
   SalesChannelPlatform,
   SalesPackMode,
-} from '../contracts/core/SalesPackContract.js';
+} from '../../../contracts/core/SalesPackContract.js';
 
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type SalesPackChannelIoRuntime = {
   mode?: SalesPackMode;

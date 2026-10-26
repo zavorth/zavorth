@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { ZavorthAutonomyHarnessService, type BenchmarkScenario } from '../../../src/services/benchmark/ZavorthAutonomyHarnessService';
+import { ZavorthAutonomyHarnessService, type BenchmarkScenario } from '../../../src/domain/governance/benchmark/ZavorthAutonomyHarnessService';
 
 describe('ZavorthAutonomyHarnessService', () => {
   let harness: ZavorthAutonomyHarnessService;

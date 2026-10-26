@@ -1,5 +1,5 @@
-import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory';
-import { ChannelLiveTransportRegistry } from '../../../../../src/gateways/ChannelLiveTransportRegistry';
+import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
+import { ChannelLiveTransportRegistry } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelLiveTransportRegistry';
 import { ChannelCompletenessService } from '../../../../../src/domain/channels/application/services/ChannelCompletenessService.js';
 
 describe('ChannelLiveTransportRegistry — all current + future channels', () => {

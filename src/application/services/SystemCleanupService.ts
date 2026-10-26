@@ -1,9 +1,9 @@
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../utils/errorLike.js';
 import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 export type CleanupResult = {
   ok: boolean;
   killed: string[];

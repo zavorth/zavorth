@@ -1,15 +1,15 @@
-import { ExecutionRequest } from '../contracts/runtime/ExecutionContract.js';
-import type { ZavorthCapabilityRunEnvelope } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
-import { DockerSandboxRuntime } from '../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
-import type { DockerSandboxStatus } from '../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
-import { FirecrackerSandboxRuntime } from '../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
-import type { FirecrackerSandboxStatus } from '../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
-import type { SandboxLanguage, SandboxSecurityLevel } from '../domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
-import type { SandboxResult } from '../domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
-import { LocalJailSandboxRuntime } from '../domain/governance/infrastructure/sandbox/LocalJailSandboxRuntime.js';
-import { SandboxPolicyService } from '../domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
-import { WasmSandboxRuntime } from '../domain/governance/infrastructure/sandbox/WasmSandboxRuntime.js';
-import { SecurityOrchestratorEngine } from '../domain/governance/infrastructure/sandbox/SecurityOrchestratorEngine.js';
+import { ExecutionRequest } from '../../../contracts/runtime/ExecutionContract.js';
+import type { ZavorthCapabilityRunEnvelope } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
+import { DockerSandboxRuntime } from '../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+import type { DockerSandboxStatus } from '../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+import { FirecrackerSandboxRuntime } from '../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
+import type { FirecrackerSandboxStatus } from '../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
+import type { SandboxLanguage, SandboxSecurityLevel } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
+import type { SandboxResult } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
+import { LocalJailSandboxRuntime } from '../../governance/infrastructure/sandbox/LocalJailSandboxRuntime.js';
+import { SandboxPolicyService } from '../../governance/infrastructure/sandbox/SandboxPolicyService.js';
+import { WasmSandboxRuntime } from '../../governance/infrastructure/sandbox/WasmSandboxRuntime.js';
+import { SecurityOrchestratorEngine } from '../../governance/infrastructure/sandbox/SecurityOrchestratorEngine.js';
 
 export type SandboxTierDecision = {
   tier: SandboxSecurityLevel;

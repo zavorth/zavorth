@@ -5,7 +5,7 @@ import {
   type ExperienceProfileSelection,
   type ExperienceSurface,
 } from './ExperienceContracts.js';
-import type { ProfileRuntimeBundle } from '../../contracts/core/ProfileManifestContract.js';
+import type { ProfileRuntimeBundle } from '../../../contracts/core/ProfileManifestContract.js';
 
 export type ProfileSelectionInput = {
   surface: ExperienceSurface;

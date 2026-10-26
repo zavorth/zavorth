@@ -1,16 +1,16 @@
 import {
   ZavorthDistributedRuntimeControlPlaneService,
   type ZavorthDistributedRuntimeSnapshot,
-} from './ZavorthDistributedRuntimeControlPlaneService.js';
+} from '../../domain/infrastructure/application/ZavorthDistributedRuntimeControlPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import crypto from 'crypto';
 import os from 'os';
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import type {
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
-} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
+} from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type {
   NodeInvocationResult,
   NodeMeshCapabilityId,
@@ -18,16 +18,16 @@ import type {
   NodeMeshNodeKind,
   NodeMeshRegistryEntry,
   NodeMeshTransport,
-} from '../contracts/core/NodeMeshContract.js';
+} from '../../contracts/core/NodeMeshContract.js';
 
 
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
-import { NodeCapabilityService } from './NodeCapabilityService.js';
+import { NodeCapabilityService } from '../../domain/ecosystem/application/NodeCapabilityService.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 import { NodePairingService } from './NodePairingService.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
 import { TrustDecisionService, type TrustDecision } from '../../domain/security/application/services/TrustDecisionService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export type FederatedMeshProfile =
   | 'local'

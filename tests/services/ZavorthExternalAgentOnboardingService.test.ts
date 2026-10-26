@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   ZAVORTH_EXTERNAL_AGENT_ONBOARDING_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthExternalAgentOnboardingContract.js';
+} from '../../src/contracts/external/ZavorthExternalAgentOnboardingContract.js';
 import { ZavorthExternalAgentOnboardingService } from '../../src/services/ZavorthExternalAgentOnboardingService.js';
 
 describe('ZavorthExternalAgentOnboardingService', () => {

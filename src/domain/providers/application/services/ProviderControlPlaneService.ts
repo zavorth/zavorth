@@ -8,7 +8,7 @@ import {
   readProviderRuntimeConfig,
   readProviderRuntimeModel,
   type ProviderRuntimeConfigPort,
-} from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+} from '../../domain/ports/ProviderRuntimeConfigPort.js';
 import {
   readProviderControlPlaneOps,
   type AIGatewayProxyStatus,

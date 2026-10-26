@@ -6,7 +6,7 @@ import {
   verifySkillPackageSignature,
   type SecurityScanResult,
   type SkillSignatureVerifyResult,
-} from '../../skills/marketplace/SkillMarketplaceSecurity.js';
+} from '../../domain/ecosystem/skills/marketplace/SkillMarketplaceSecurity.js';
 import type { SurfaceBlock } from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
 
 export type AuthorTrustGroup = 'verified' | 'community' | 'untrusted';

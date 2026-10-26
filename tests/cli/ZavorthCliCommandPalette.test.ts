@@ -4,17 +4,17 @@ import {
   resetPaletteCatalog,
   searchPalette,
   syncTerminalCommandsIntoPalette,
-} from '../../src/cli/palette/ZavorthCliCommandPaletteService';
-import { fuzzySearchPalette } from '../../src/cli/palette/ZavorthPaletteFuzzyMatcher';
-import type { ZavorthPaletteEntry } from '../../src/cli/palette/ZavorthPaletteEntry';
+} from '../../src/presentation/cli/palette/ZavorthCliCommandPaletteService';
+import { fuzzySearchPalette } from '../../src/presentation/cli/palette/ZavorthPaletteFuzzyMatcher';
+import type { ZavorthPaletteEntry } from '../../src/presentation/cli/palette/ZavorthPaletteEntry';
 import {
   applyZavorthCliTheme,
   getActiveZavorthCliTheme,
   listZavorthCliThemes,
-} from '../../src/cli/theme/ZavorthThemeRegistry';
-import { renderThemeApplied, renderThemeList } from '../../src/cli/theme/ZavorthThemeRenderer';
-import { buildStatusLineSnapshot } from '../../src/cli/status/ZavorthStatusLineService';
-import { renderStatusLine } from '../../src/cli/status/ZavorthStatusLineRenderer';
+} from '../../src/presentation/cli/theme/ZavorthThemeRegistry';
+import { renderThemeApplied, renderThemeList } from '../../src/presentation/cli/theme/ZavorthThemeRenderer';
+import { buildStatusLineSnapshot } from '../../src/presentation/cli/status/ZavorthStatusLineService';
+import { renderStatusLine } from '../../src/presentation/cli/status/ZavorthStatusLineRenderer';
 import {
   createPagerState,
   pagerApplyCommand,
@@ -30,8 +30,8 @@ import {
   pagerSetQuery,
   pagerTotalPages,
   pagerVisibleLines,
-} from '../../src/cli/pager/ZavorthPagerService';
-import { filterWorkspaceTreeByQuery } from '../../src/cli/components/TerminalWorkspaceTree';
+} from '../../src/presentation/cli/pager/ZavorthPagerService';
+import { filterWorkspaceTreeByQuery } from '../../src/presentation/cli/components/TerminalWorkspaceTree';
 
 describe('Zavorth CLI workspace tree fuzzy filter', () => {
   const nodes = [

@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { executeZavorthCliCommand } from '../../../src/cli/ZavorthCliRegistry.js';
+import { executeZavorthCliCommand } from '../../../src/presentation/cli/ZavorthCliRegistry.js';
 import {
   globalCommandRegistry,
   initializeBuiltinCommands,
   type UniversalCommandDescriptor,
-} from '../../../src/domain/commands/index.js';
+} from '../../../src/adapters/codex/index.js';
 import { dispatchSharedSurfaceCommandPacks } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceCommandDispatch.js';
-import type { CliWriter, ZavorthCliFlags, ZavorthCliRuntime } from '../../../src/cli/ZavorthCliContract.js';
-import type { IMessageContext } from '../../../src/contracts/IMessageBroker.js';
+import type { CliWriter, ZavorthCliFlags, ZavorthCliRuntime } from '../../../src/presentation/cli/ZavorthCliContract.js';
+import type { IMessageContext } from '../../../src/contracts/core/IMessageBroker.js';
 
 describe('Dynamic Universal Command Routing (Omnichannel 3-in-1)', () => {
   const dummyFlags: ZavorthCliFlags = {

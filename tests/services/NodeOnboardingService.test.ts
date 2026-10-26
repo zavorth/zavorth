@@ -41,7 +41,7 @@ describe('NodeOnboardingService', () => {
     expect(snapshot.state).toBe('draft');
     expect(snapshot.nodeId).toBe('desktop-bridge');
     expect(snapshot.bootstrap.available).toBe(true);
-    expect(snapshot.bootstrap.bundleUrl).toBe('/api/web/nodes/companion/download');
+    expect(snapshot.bootstrap.bundleUrl).toBe('/api/web/domain/nodes/companion/download');
     expect(snapshot.policy).toEqual(
       expect.objectContaining({
         declaredCapabilities: 2,

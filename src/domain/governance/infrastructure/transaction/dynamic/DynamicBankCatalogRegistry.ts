@@ -5,8 +5,8 @@ import {
   type BankIntegrationManifest,
 } from './BankIntegrationManifestSchema.js';
 import { DynamicBankRailEnvelope } from './DynamicBankRailEnvelope.js';
-import type { UserCredentialVaultService } from '../../../../domain/security/vault/UserCredentialVaultService.js';
-import type { AgentContextTaintTracker } from '../../../../domain/security/sentinel/AgentContextTaintTracker.js';
+import type { UserCredentialVaultService } from '../../../../security/vault/UserCredentialVaultService.js';
+import type { AgentContextTaintTracker } from '../../../../security/sentinel/AgentContextTaintTracker.js';
 
 export interface RegisterDynamicRailResult {
   readonly success: boolean;

@@ -9,8 +9,8 @@ import type {
   RemoteMeshSandboxReadinessReceipt,
   RemoteMeshSandboxReadinessSnapshot,
   RemoteMeshSandboxTarget,
-} from '../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R0_CONTRACT_VERSION } from '../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
+} from '../../../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R0_CONTRACT_VERSION } from '../../../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
 
 type RemoteMeshSandboxReadinessRuntime = {
   now?: () => Date;

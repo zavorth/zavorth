@@ -1,7 +1,7 @@
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 
 export type RunBudgetPolicyInput = {
   request: UniversalAgentRequest;

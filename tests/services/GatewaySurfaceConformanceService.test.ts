@@ -2,7 +2,7 @@ import {
   buildDefaultGatewaySurfaceDescriptors,
   GatewaySurfaceConformanceService,
 } from '../../src/services/GatewaySurfaceConformanceService.js';
-import { createGatewaySurfaceTemplate } from '../../src/gateways/GatewaySurfaceTemplate.js';
+import { createGatewaySurfaceTemplate } from '../../src/infrastructure/gateway/src/gateways/GatewaySurfaceTemplate';
 
 describe('GatewaySurfaceConformanceService', () => {
   it('passes Telegram, web, CLI and API through the gateway surface contract', () => {

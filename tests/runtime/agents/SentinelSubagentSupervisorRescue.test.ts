@@ -4,7 +4,7 @@
   type SubagentHeartbeatPayload,
   type RescuedPartialProgress,
 } from '../../../src/runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
-import type { ZavorthProcessKillswitch } from '../../../src/execution/ZavorthProcessKillswitch.js';
+import type { ZavorthProcessKillswitch } from '../../../src/domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 
 /**
  * Drains pending microtask rounds. The supervisor's process kill path is

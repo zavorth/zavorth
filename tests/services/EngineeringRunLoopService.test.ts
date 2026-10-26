@@ -1,5 +1,5 @@
 import { EngineeringRunLoopService } from '../../src/services/EngineeringRunLoopService.js';
-import type { EngineeringRunSnapshot } from '../../src/contracts/EngineeringCoreContract.js';
+import type { EngineeringRunSnapshot } from '../../src/contracts/core/EngineeringCoreContract.js';
 import type { SystemOverlordActionRecord } from '../../src/contracts/SystemOverlordContract.js';
 
 type AnyAsPartial = {

@@ -5,7 +5,7 @@ import {
   renderSurfaceResponseForTarget,
   type SurfaceRenderedResponse,
   type SurfaceResponse,
-} from '../../../surface/application/surface-response/index.js';
+} from '../../../surface/application/approval-card/index.js';
 import {
   CHANNEL_CAPABILITY_CONTRACT_VERSION,
   type ChannelCapabilityAdaptedResponse,

@@ -3,8 +3,8 @@ import type {
   CanvasAttemptUsage,
   CanvasFileSnapshot,
   CanvasSessionSnapshot,
-} from '../../contracts/runtime/ExecutionEngineContract.js';
-import type { DesignCritique, DesignTokenSet } from '../../contracts/design/DesignArtifactContract.js';
+} from '../../../contracts/runtime/ExecutionEngineContract.js';
+import type { DesignCritique, DesignTokenSet } from '../../../contracts/design/DesignArtifactContract.js';
 import type {
   ContrastAuditItem,
   DeterministicA11yAudit,
@@ -14,11 +14,11 @@ import type {
   SemanticAuditItem,
   TapTargetAuditItem,
   DirectEditMutationInput,
-} from '../../contracts/design/DesignCritiqueContract.js';
+} from '../../../contracts/design/DesignCritiqueContract.js';
 import { CanvasScreenshotService } from './CanvasScreenshotService.js';
-import { CanvasSessionService } from '../CanvasSessionService.js';
-import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
-import { logger } from '../../logger.js';
+import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
+import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface DesignCritiqueServiceOptions {
   readonly sessionService?: CanvasSessionService;

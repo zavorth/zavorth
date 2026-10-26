@@ -4,8 +4,8 @@
  * Strictly typed (Zero any) and EN-First.
  */
 
-import { KnowledgeGraphStore } from '../../../../domain/memory/graph/KnowledgeGraphStore.js';
-import type { ExtractedFact, ConsolidationResult } from '../../../../domain/memory/graph/types.js';
+import { KnowledgeGraphStore } from './KnowledgeGraphStore.js';
+import type { ExtractedFact, ConsolidationResult } from '../../../../ai-gateway/domain/types.js';
 export type { ExtractedFact, ConsolidationResult };
 import { z } from 'zod';
 import { logger } from '../../../../logger.js';
@@ -19,9 +19,9 @@ import { ConsolidateFactsUseCase } from '../../application/ConsolidateFactsUseCa
 import {
   matchSemanticFactLine,
   SemanticRuleRegistryAdapter,
-} from '../../../../infrastructure/domain/memory/SemanticRuleRegistryAdapter.js';
-import { KnowledgeGraphFactStoreAdapter } from '../../../../infrastructure/domain/memory/KnowledgeGraphFactStoreAdapter.js';
-import { toSafeNodeId } from '../../../../infrastructure/domain/memory/graphNodeId.js';
+} from '../../../../shared/infrastructure/memory/SemanticRuleRegistryAdapter.js';
+import { KnowledgeGraphFactStoreAdapter } from '../../../../shared/infrastructure/memory/KnowledgeGraphFactStoreAdapter.js';
+import { toSafeNodeId } from '../../../../shared/infrastructure/memory/graphNodeId.js';
 
 export type SemanticRelationRule = DomainSemanticRelationRule;
 

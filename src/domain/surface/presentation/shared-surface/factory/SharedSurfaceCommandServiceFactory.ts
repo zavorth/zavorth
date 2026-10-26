@@ -15,7 +15,7 @@ import { ZavorthPluginRegistryService } from "../../../../../services/ZavorthPlu
 import { ZavorthPlatformRegistryService } from "../../../../../services/ZavorthPlatformRegistryService.js";
 import { ZavorthPlatformCatalogSyncService } from "../../../../../services/ZavorthPlatformCatalogSyncService.js";
 import { ZavorthPlatformActionService } from "../../../../../services/ZavorthPlatformActionService.js";
-import { ZavorthPackagePublisher } from "../../../../../platform/publish/ZavorthPackagePublisher.js";
+import { ZavorthPackagePublisher } from "../../../../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js";
 import { ZavorthRemoteTransportActionService } from "../../../../../services/ZavorthRemoteTransportActionService.js";
 import { ZavorthRemoteTransportService } from "../../../../../services/ZavorthRemoteTransportService.js";
 import { ZavorthSecurityMeshService } from "../../../../../services/ZavorthSecurityMeshService.js";

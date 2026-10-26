@@ -4,7 +4,7 @@ import {
   type CapabilityAutopilotSnapshot,
   type UniversalAgentRun,
 } from '../../domain/execution/infrastructure/agent/index.js';
-import { OPENAI_PROVIDER_ID } from '../../providers/ids.js';
+import { OPENAI_PROVIDER_ID } from '../../domain/providers/infrastructure/adapters/ids.js';
 
 export function resolveCapabilityAutopilotCliText(args: string): string {
   return String(args || '')

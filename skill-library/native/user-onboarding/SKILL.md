@@ -1,5 +1,5 @@
 ---
-name: User Onboarding
+name: user-onboarding
 description: Guide first-run setup, presets, safe defaults, next steps, and plain-language recovery paths.
 license: Zavorth-Internal
 ---

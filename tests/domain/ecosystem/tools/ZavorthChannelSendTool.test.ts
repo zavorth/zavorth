@@ -1,4 +1,4 @@
-import { ZavorthChannelSendTool } from '../../../../src/tools/ZavorthChannelSendTool';
+import { ZavorthChannelSendTool } from '../../../../src/domain/ecosystem/tools/ZavorthChannelSendTool';
 
 describe('ZavorthChannelSendTool', () => {
   const tool = new ZavorthChannelSendTool();

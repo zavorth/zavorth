@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import type {
   CapabilityMemoryOutcome,
   CapabilityMemoryRecord,
@@ -9,7 +9,7 @@ import type {
   CapabilityReplayFrame,
   CapabilityValidationResult,
   OriginalIntentEnvelope,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
 
 export type CapabilityAutopilotMemoryReplayInput = {
   receipt: CapabilityReceipt;

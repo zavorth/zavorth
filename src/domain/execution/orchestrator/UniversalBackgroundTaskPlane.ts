@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 
-import { computeRetryDelayMs } from '../../../providers/protocols/RetryPolicyEngine.js';
+import { computeRetryDelayMs } from '../../providers/infrastructure/protocols/RetryPolicyEngine.js';
 
 export type BackgroundJobStatus =
   | 'pending'

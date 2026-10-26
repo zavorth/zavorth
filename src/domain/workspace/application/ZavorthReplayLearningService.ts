@@ -2,15 +2,15 @@ import { PermissionService } from '../../security/application/services/Permissio
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   ZavorthLearningArtifact,
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
   ZavorthResourceImpact,
-} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
-import type { ZavorthEvalDatasetManifest } from './ZavorthEvalControlPlaneService.js';
+} from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
+import type { ZavorthEvalDatasetManifest } from '../../governance/application/ZavorthEvalControlPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
   ZavorthReplayLearningRegistryService,
@@ -20,7 +20,7 @@ import {
 } from './ZavorthReplayLearningRegistryService.js';
 
 import { TrustDecisionService, type TrustDecision } from '../../security/application/services/TrustDecisionService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type ReplayLearningRuntime = {
   now?: () => Date;

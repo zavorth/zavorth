@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import * as os from 'os';
 import * as path from 'path';
 
-import { runZavorthLiveNamespaceCommand } from '../../src/cli/ZavorthCliLiveNamespaces';
+import { runZavorthLiveNamespaceCommand } from '../../src/presentation/cli/ZavorthCliLiveNamespaces';
 
 
 function makeRoot(): string {

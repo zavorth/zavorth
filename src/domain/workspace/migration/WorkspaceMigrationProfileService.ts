@@ -8,8 +8,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { ProofEventAppendInput } from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
-import type { UniversalWorkspaceImportSnapshot } from '../../contracts/capability/UniversalCapabilityFabricContract.js';
+import type { ProofEventAppendInput } from '../../execution/infrastructure/proof/ProofLedgerService.js';
+import type { UniversalWorkspaceImportSnapshot } from '../../../contracts/capability/UniversalCapabilityFabricContract.js';
 import {
   WORKSPACE_MIGRATION_PROFILE_CONTRACT_VERSION,
   type MigrationRiskFinding,
@@ -17,8 +17,8 @@ import {
   type WorkspaceMigrationProfileRequest,
   type WorkspaceMigrationReport,
   type WorkspaceMigrationSignal,
-} from '../../contracts/migration/WorkspaceMigrationProfileContract.js';
-import { UniversalWorkspaceImportService } from '../UniversalWorkspaceImportService.js';
+} from '../../../contracts/migration/WorkspaceMigrationProfileContract.js';
+import { UniversalWorkspaceImportService } from '../application/UniversalWorkspaceImportService.js';
 
 export type MigrationFsAdapters = {
   existsSync?: typeof fs.existsSync;

@@ -14,7 +14,7 @@ import {
 import type { WorkflowRunService, WorkflowRunSnapshot, WorkflowStageDefinition } from './WorkflowRunService.js';
 import { redactSensitiveText, stableId } from './ZavorthNativeAutonomyShared.js';
 import { ZavorthDepthModeService } from './ZavorthDepthModeService.js';
-import { AdaptiveMctsMissionHarness } from './mission/AdaptiveMctsMissionHarness.js';
+import { AdaptiveMctsMissionHarness } from '../domain/execution/mission/AdaptiveMctsMissionHarness.js';
 
 type ZavorthDynamicMissionHarnessDeps = {
   now?: () => Date;

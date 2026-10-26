@@ -8,10 +8,10 @@ import { ZavorthTransactionConnectorRegistryService } from '../../../../../src/d
 import { ZavorthPaperPaymentConnector } from '../../../../../src/domain/governance/infrastructure/transaction/connectors/ZavorthPaperPaymentConnector';
 import { UnifiedApprovalHarnessService } from '../../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService';
 import { GrantVaultSqliteStore } from '../../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore';
-import { SystemLifecycleBus } from '../../../../../src/services/lifecycle/SystemLifecycleBus';
+import { SystemLifecycleBus } from '../../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus';
 import { OrderedApprovalQueueService } from '../../../../../src/application/governance/OrderedApprovalQueueService';
 import type { TrustLedgerService } from '../../../../../src/domain/governance/infrastructure/trust/TrustLedgerService';
-import type { ZavorthTransactionConsentResolverPort } from '../../../../../src/contracts/ZavorthTransactionJustInTimeContract.js';
+import type { ZavorthTransactionConsentResolverPort } from '../../../../../src/contracts/transaction/ZavorthTransactionJustInTimeContract.js';
 
 /**
  * GATE 1 — the order gate.

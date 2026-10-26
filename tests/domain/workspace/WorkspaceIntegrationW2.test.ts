@@ -18,7 +18,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { WorkspaceRegistry, boundBinding, ephemeralBinding } from '../../../src/domain/workspace/index.js';
 import { WorkspaceFsPolicy } from '../../../src/domain/ecosystem/tools/workspace/WorkspaceFsPolicy.js';
-import type { WorkspaceCommandApprovalService } from '../../../src/services/WorkspaceCommandApprovalService.js';
+import type { WorkspaceCommandApprovalService } from '../../../src/domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService.js';
 import {
   WorkspaceCommandSessionGate,
   WorkspaceCommandBarrierAdmitter,

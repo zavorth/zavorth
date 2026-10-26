@@ -11,8 +11,8 @@
 import { AgentWorkspaceConfigService } from '../../src/services/AgentWorkspaceConfigService';
 import { WorkspaceRuntimeReadinessService } from '../../src/domain/governance/infrastructure/health/WorkspaceRuntimeReadinessService';
 import { WorkspacePolicyPreviewService } from '../../src/domain/governance/infrastructure/policy/WorkspacePolicyPreviewService';
-import { ProviderRuntimeRouter } from '../../src/services/ProviderRuntimeRouter';
-import { ModelSelectionService } from '../../src/services/ModelSelectionService';
+import { ProviderRuntimeRouter } from '../../src/domain/providers/application/services/ProviderRuntimeRouter';
+import { ModelSelectionService } from '../../src/domain/providers/application/services/ModelSelectionService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -21,7 +21,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../src/services/ModelSelectionService');
+jest.mock('../../src/domain/providers/application/services/ModelSelectionService');
 jest.mock('../../src/storage/Database', () => ({
   Database: {
     getInstance: jest.fn().mockResolvedValue({
@@ -31,7 +31,7 @@ jest.mock('../../src/storage/Database', () => ({
     })
   }
 }));
-jest.mock('../../src/services/ProviderConfigService', () => ({
+jest.mock('../../src/domain/providers/application/services/ProviderConfigService', () => ({
   ProviderConfigService: {
     getInstance: jest.fn().mockReturnValue({
       getProviders: jest.fn().mockResolvedValue([]),

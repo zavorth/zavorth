@@ -4,7 +4,7 @@ import type { AgentState } from './AgentState.js';
 import { randomUUID } from 'crypto';
 import type { LlmRuntimeService } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ExecutionLifecycleRecord } from '../../../../../contracts/runtime/ExecutionLifecycleContract.js';
-import type { SubagentResultReceipt } from '../../../../../runtime/agent/subagents/index.js';
+import type { SubagentResultReceipt } from '../../../../../adapters/codex/index.js';
 import {
   SessionGarbageCollector,
   type SessionGarbageCollectorSweepInput,

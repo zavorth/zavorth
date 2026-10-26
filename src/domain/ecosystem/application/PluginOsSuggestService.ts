@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { PluginRouterService } from './PluginRouterService.js';
 import { PluginStateBridgeService } from './PluginStateBridgeService.js';
-import { PluginOsPermissionPreviewService } from './PluginOsPermissionPreviewService.js';
+import { PluginOsPermissionPreviewService } from '../../execution/application/PluginOsPermissionPreviewService.js';
 import { PluginOsTelemetryService } from './PluginOsTelemetryService.js';
 
 type SuggestionPackDef = {

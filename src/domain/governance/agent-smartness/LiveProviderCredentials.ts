@@ -1,10 +1,10 @@
-import { resolveUserProviderSelection } from '../UserSelectionResolver.js';
-import { providerCatalogRegistry } from '../providers/catalog/ProviderCatalogRegistry.js';
-import { getLiveProviderDefaults } from '../../config/index.js';
+import { resolveUserProviderSelection } from '../../ecosystem/application/UserSelectionResolver.js';
+import { providerCatalogRegistry } from '../../providers/catalog/ProviderCatalogRegistry.js';
+import { getLiveProviderDefaults } from '../../../adapters/codex/index.js';
 import type {
   LiveProviderFamily,
   ResolvedLiveCredentials,
-} from '../../domain/providers/domain/LiveProviderProbePort.js';
+} from '../../providers/domain/LiveProviderProbePort.js';
 
 export type { LiveProviderFamily, ResolvedLiveCredentials };
 

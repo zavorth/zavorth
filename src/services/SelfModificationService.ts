@@ -5,7 +5,7 @@ import { config } from '../config/index.js';
 import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import { ChatMessage, ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ModificationResult, SafeModificationService } from './SafeModificationService.js';
-import { SelfRefiningExecutionLoopService } from './evolution/SelfRefiningExecutionLoopService.js';
+import { SelfRefiningExecutionLoopService } from '../domain/execution/application/services/SelfRefiningExecutionLoopService.js';
 import { logger } from '../logger.js';
 
 export interface SelfModificationRequest {

@@ -1,19 +1,19 @@
-import { ZavorthAutomationControlPlaneService } from '../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js';
+import { ZavorthAutomationControlPlaneService } from '../../execution/infrastructure/action/ZavorthAutomationControlPlaneService.js';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,
-} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
+} from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 
-import { ZavorthFederatedMeshControlPlaneService } from './ZavorthFederatedMeshControlPlaneService.js';
+import { ZavorthFederatedMeshControlPlaneService } from '../../../application/services/ZavorthFederatedMeshControlPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { ZavorthRolloutReadinessControlPlaneService } from '../../src/domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
-import { ZavorthSkillEvolutionService } from './ZavorthSkillEvolutionService.js';
-import { ZavorthWatchModeControlPlaneService } from './ZavorthWatchModeControlPlaneService.js';
-import { logger } from '../logger.js';
+import { ZavorthRolloutReadinessControlPlaneService } from '../../governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
+import { ZavorthSkillEvolutionService } from '../../ecosystem/application/ZavorthSkillEvolutionService.js';
+import { ZavorthWatchModeControlPlaneService } from '../../../application/services/ZavorthWatchModeControlPlaneService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
   CanvasAttachment,
   CanvasAttachmentKind,
@@ -25,7 +25,7 @@ import type {
   CanvasSourceRef,
   CanvasWorkspaceDocument,
   CanvasWorkspaceSnapshot,
-} from './canvas-workspace-helpers/CanvasWorkspaceTypes.js';
+} from '../../surface/application/services/canvas-workspace-helpers/CanvasWorkspaceTypes.js';
 
 export type {
   CanvasAttachment,

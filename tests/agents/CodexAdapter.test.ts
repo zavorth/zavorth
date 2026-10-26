@@ -1,4 +1,4 @@
-import { CodexAdapter } from '../../src/agents/CodexAdapter';
+import { CodexAdapter } from '../../src/domain/execution/agents/CodexAdapter';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

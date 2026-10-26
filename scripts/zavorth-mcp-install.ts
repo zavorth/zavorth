@@ -2,8 +2,8 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../src/config/index.js';
-import { McpManagementService } from '../src/mcp/McpManagementService.js';
-import { McpDiscoverySandbox, SafeMcpInstaller } from '../src/mcp/SafeMcpInstaller.js';
+import { McpManagementService } from '../src/domain/ecosystem/mcp/McpManagementService.js';
+import { McpDiscoverySandbox, SafeMcpInstaller } from '../src/domain/ecosystem/mcp/SafeMcpInstaller.js';
 import { McpToolPolicyFileService } from '../src/services/McpToolPolicyFileService.js';
 import { SecurityAuditLogger } from '../src/domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../src/storage/LogRepository.js';

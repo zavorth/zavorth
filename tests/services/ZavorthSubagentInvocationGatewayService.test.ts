@@ -1,5 +1,5 @@
 import { ZavorthSubagentInvocationGatewayService } from '../../src/services/ZavorthSubagentInvocationGatewayService.js';
-import type { ZavorthSubagentRuntimeSnapshot } from '../../src/contracts/ZavorthSubagentRuntimeContract.js';
+import type { ZavorthSubagentRuntimeSnapshot } from '../../src/contracts/runtime/ZavorthSubagentRuntimeContract.js';
 
 describe('ZavorthSubagentInvocationGatewayService', () => {
   it('routes cron, skill and plugin directed subagent work into the same runtime contract', async () => {

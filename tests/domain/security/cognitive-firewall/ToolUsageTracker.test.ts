@@ -1,4 +1,4 @@
-import { ToolUsageTracker } from '../../../../src/cognitive-firewall/ToolUsageTracker';
+import { ToolUsageTracker } from '../../../../src/domain/security/cognitive-firewall/ToolUsageTracker';
 
 describe('ToolUsageTracker', () => {
   let tracker: ToolUsageTracker;

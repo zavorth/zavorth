@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { RuntimeOfficialRemoteAccessService } from '../../src/runtime/access/RuntimeOfficialRemoteAccessService.js';
+import { RuntimeOfficialRemoteAccessService } from '../../src/domain/channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

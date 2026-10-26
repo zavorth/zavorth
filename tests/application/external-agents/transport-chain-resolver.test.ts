@@ -1,5 +1,5 @@
 import { resolveInvocationChain } from '../../../src/application/external-agents/TransportChainResolverService.js';
-import type { TransportChainEntry } from '../../../src/domain/external-agents/TransportChain.js';
+import type { TransportChainEntry } from '../../../src/domain/ecosystem/domain/external-agents/TransportChain.js';
 
 function entry(kind: TransportChainEntry['kind'], overrides: Partial<TransportChainEntry> = {}): TransportChainEntry {
   return {

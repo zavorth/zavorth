@@ -4,10 +4,10 @@
  * Strictly typed (Zero any) and EN-First.
  */
 
-import { KnowledgeGraphStore } from '../../../../domain/memory/graph/KnowledgeGraphStore.js';
-import type { GraphNode, GraphEdge, SubgraphResult, GraphSearchQuery } from '../../../../domain/memory/graph/types.js';
+import { KnowledgeGraphStore } from './KnowledgeGraphStore.js';
+import type { GraphNode, GraphEdge, SubgraphResult, GraphSearchQuery } from '../../../../ai-gateway/domain/types.js';
 import { MemoryRecallScorer } from '../../application/scoring/MemoryRecallScorer.js';
-import { normalizeText } from '../../../../shared/infrastructure/domain/memory/normalizeText.js';
+import { normalizeText } from '../../../../shared/infrastructure/memory/normalizeText.js';
 
 interface AdjacencyEdge {
   readonly neighborId: string;

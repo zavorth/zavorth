@@ -1,6 +1,6 @@
 
-import { logger } from '../logger.js';
-import { asErrorLike, errorMessage } from '../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike, errorMessage } from '../../../utils/errorLike.js';
 export type ZavorthBridgeMobileAccessVerification = {
   checkedAt: string;
   targetUrl: string | null;

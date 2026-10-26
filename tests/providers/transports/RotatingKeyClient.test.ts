@@ -2,7 +2,7 @@ import {
   RotatingKeyClient,
   type KeyRotationHooks,
   type StreamingKeyOperation,
-} from '../../../src/providers/transports/RotatingKeyClient';
+} from '../../../src/domain/providers/infrastructure/transports/RotatingKeyClient';
 
 type HookRecord = { keyNumber: number; totalKeys: number; error?: unknown };
 

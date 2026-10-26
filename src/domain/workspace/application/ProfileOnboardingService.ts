@@ -9,7 +9,7 @@
  * - power: 2 questions (provider, API key — assumes advanced user)
  */
 
-import type { ZavorthExperienceProfileId } from '../contracts/ui/ZavorthExperienceProfileContract.js';
+import type { ZavorthExperienceProfileId } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
 
 export interface OnboardingQuestion {
   id: string;

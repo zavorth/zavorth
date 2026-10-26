@@ -4,7 +4,7 @@ import * as path from 'path';
 import {
   handleZavorthCompletionsCommand,
   renderCompletionScript,
-} from '../../../src/cli/completions/ZavorthCompletionsCommand.js';
+} from '../../../src/presentation/cli/completions/ZavorthCompletionsCommand.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

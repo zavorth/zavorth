@@ -2,16 +2,16 @@ import type {
   CapabilityDefinition,
   CapabilitySummary,
   CapabilityType,
-} from '../contracts/capability/CapabilityContract.js';
-import type { IntegrationCatalogEntry, IntegrationCatalogSnapshot } from '../contracts/core/IntegrationHubContract.js';
-import type { PlatformCapability } from '../contracts/core/PlatformContract.js';
-import type { ZavorthCapabilityActionSurfaceSnapshot } from '../contracts/capability/ZavorthCapabilityActionSurfaceContract.js';
-import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
+} from '../../../contracts/capability/CapabilityContract.js';
+import type { IntegrationCatalogEntry, IntegrationCatalogSnapshot } from '../../../contracts/core/IntegrationHubContract.js';
+import type { PlatformCapability } from '../../../contracts/core/PlatformContract.js';
+import type { ZavorthCapabilityActionSurfaceSnapshot } from '../../../contracts/capability/ZavorthCapabilityActionSurfaceContract.js';
+import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
-import { ZavorthCapabilityActionSurfaceService } from './ZavorthCapabilityActionSurfaceService.js';
-import { ZavorthAgentOperatingSystemService } from './ZavorthAgentOperatingSystemService.js';
+import { ZavorthCapabilityActionSurfaceService } from '../../surface/application/ZavorthCapabilityActionSurfaceService.js';
+import { ZavorthAgentOperatingSystemService } from '../../execution/application/ZavorthAgentOperatingSystemService.js';
 import { PlatformCapabilityService } from './PlatformCapabilityService.js';
-import { ProviderDoctorService } from './ProviderDoctorService.js';
+import { ProviderDoctorService } from '../../providers/application/services/ProviderDoctorService.js';
 
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'getAll' | 'getSummary'>;
 type PlatformCapabilityServiceLike = Pick<PlatformCapabilityService, 'getCapabilities'>;

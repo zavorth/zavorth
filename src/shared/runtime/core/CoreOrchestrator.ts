@@ -17,18 +17,18 @@ import { randomUUID } from 'crypto';
 import {
   formatSharedSurfaceUnavailableReply,
   isSharedSurfaceCommandType,
-} from '../../../services/SharedSurfaceCommandContract.js';
+} from '../../../domain/channels/domain/contracts/SharedSurfaceCommandContract.js';
 
 import type { ZavorthResponseDecision } from '../../../contracts/runtime/ZavorthResponseDecisionContract.js';
-import { ContextEngine } from '../../../domain/execution/context-engine/ContextEngine.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
-import { NaturalLanguageRouter } from '../../../domain/governance/cognitive-firewall/NaturalLanguageRouter.js';
+import { ContextEngine } from '../../../domain/memory/application/context-engine/ContextEngine.js';
+import type { LegacyUnifiedGatewayAdapter } from '../../../domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
+import { NaturalLanguageRouter } from '../../../domain/security/cognitive-firewall/NaturalLanguageRouter.js';
 import type {
   SurfaceApprovalDecisionAction,
   SurfaceApprovalDecisionOutcome,
   SurfaceApprovalDecisionRequest,
   SurfaceApprovalDecisionScope,
-} from '../../../contracts/shared/runtime/core/SurfaceApprovalDecisionContract.js';
+} from '../../../contracts/core/SurfaceApprovalDecisionContract.js';
 import type {
   UniversalAgentChannel,
   UniversalAgentExecutor,
@@ -36,7 +36,7 @@ import type {
   UniversalReplyPort,
   ZavorthAgentGateway,
 } from '../../../runtime/agent/index.js';
-import { UNIVERSAL_AGENT_CHANNELS } from '../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import { UNIVERSAL_AGENT_CHANNELS } from '../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import { normalizeChannelId } from '../../../domain/channels/domain/normalizeChannelId.js';
 import { canActorWriteLearning } from '../../../services/ZavorthLearningWriteAuth.js';
 import { resolveSurfaceProfileForChannel } from '../../../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';

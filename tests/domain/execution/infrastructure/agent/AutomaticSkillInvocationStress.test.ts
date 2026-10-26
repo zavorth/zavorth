@@ -5,7 +5,7 @@ import type {
   UniversalAgentRun,
   UniversalAgentRequest,
 } from '../../../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
-import type { SkillMetadata } from '../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
+import type { SkillMetadata } from '../../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 
 function skill(name: string, aliases: string[] = []): SkillMetadata {
   return {

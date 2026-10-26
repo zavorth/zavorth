@@ -1,4 +1,4 @@
-import { ExecutionRequest, ExecutionResult } from '../contracts/runtime/ExecutionContract.js';
+import { ExecutionRequest, ExecutionResult } from '../../../contracts/runtime/ExecutionContract.js';
 
 export type ExecutorRecoveryAttempt = {
   request: ExecutionRequest;

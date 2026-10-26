@@ -1,9 +1,7 @@
-import {
-  renderPremiumKeyValueTable,
-  renderZavorthPremiumCliScreen,
-  type ZavorthPremiumCliPanel,
-  type ZavorthPremiumCliStep,
-} from '../premium/index.js';
+import { renderPremiumKeyValueTable } from '../premium/ZavorthPremiumCliPanels.js';
+import { renderZavorthPremiumCliScreen } from '../premium/ZavorthPremiumCliRenderer.js';
+import type { ZavorthPremiumCliPanel } from '../premium/ZavorthPremiumCliPanels.js';
+import type { ZavorthPremiumCliStep } from '../premium/ZavorthPremiumCliPanels.js';
 import type { ZavorthCliHatchSnapshot, ZavorthCliHatchStatus } from './ZavorthCliHatchTypes.js';
 
 export function renderZavorthCliHatch(snapshot: ZavorthCliHatchSnapshot): string {

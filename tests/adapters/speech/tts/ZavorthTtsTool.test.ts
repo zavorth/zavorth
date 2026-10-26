@@ -1,7 +1,7 @@
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
-import { ZavorthTtsTool } from '../../../../src/tools/ZavorthTtsTool';
+import { ZavorthTtsTool } from '../../../../src/domain/ecosystem/tools/ZavorthTtsTool';
 import { TtsBackendRegistry } from '../../../../src/adapters/speech/tts/TtsBackendRegistry';
 import type { ISpeechSynthesisAdapter, TtsSynthesizeOutput } from '../../../../src/adapters/speech/tts/SpeechSynthesisContract';
 

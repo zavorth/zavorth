@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import type { SkillMetadata } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { ZavorthPathCompactor } from '../skills/ZavorthPathCompactor.js';
+import { ZavorthPathCompactor } from '../domain/ecosystem/skills/ZavorthPathCompactor.js';
 
 export class ZavorthSandboxCapabilityProvisioner {
   public static provision(activeSkills: SkillMetadata[], sandboxWorkspacePath: string): void {

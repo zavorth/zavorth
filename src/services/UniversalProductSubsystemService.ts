@@ -27,7 +27,7 @@ import { UniversalWorkspaceImportService } from './UniversalWorkspaceImportServi
 import {
   UniversalReachFabricService,
 } from './UniversalReachSubsystemService.js';
-import { ChannelSynthesisService } from './reach/ChannelSynthesisService.js';
+import { ChannelSynthesisService } from '../domain/channels/reach/ChannelSynthesisService.js';
 import {
   UniversalPowerFabricService,
 } from './UniversalPowerSubsystemService.js';

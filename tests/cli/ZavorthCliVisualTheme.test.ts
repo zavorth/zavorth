@@ -15,7 +15,7 @@ import {
   renderCliWordmark,
   renderCliWordmarkStrip,
   stripCliAnsi,
-} from '../../src/cli/ZavorthCliVisualTheme';
+} from '../../src/presentation/cli/ZavorthCliVisualTheme';
 
 const BRAND_ANSI = `\u001b[38;2;${CLI_BRAND_RGB.r};${CLI_BRAND_RGB.g};${CLI_BRAND_RGB.b}m`;
 const BRAND_BRIGHT_ANSI = `\u001b[38;2;${CLI_BRAND_BRIGHT_RGB.r};${CLI_BRAND_BRIGHT_RGB.g};${CLI_BRAND_BRIGHT_RGB.b}m`;

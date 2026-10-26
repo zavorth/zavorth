@@ -1,7 +1,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory.js';
+import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
 import { PLATFORM_KEYS } from '../../../../../src/contracts/core/PlatformContract.js';
 
 

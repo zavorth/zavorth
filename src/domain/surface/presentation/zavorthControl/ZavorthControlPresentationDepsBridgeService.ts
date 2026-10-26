@@ -1,7 +1,7 @@
 import type { ZavorthControlClassicAccessDeps } from './ZavorthControlClassicAccessService.js';
-import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
+import type { ZavorthControlCoreRouteDeps } from '../../../gateway/application/ZavorthControlCoreRouteService.js';
 import type { ZavorthControlHttpCorsDeps } from './ZavorthControlHttpSupportService.js';
-import type { ZavorthControlLegacyRouteDeps } from './ZavorthControlLegacyRouteService.js';
+import type { ZavorthControlLegacyRouteDeps } from '../../../gateway/application/ZavorthControlLegacyRouteService.js';
 import {
   ExperienceCoreService,
   type ExperienceCoreRuntime,

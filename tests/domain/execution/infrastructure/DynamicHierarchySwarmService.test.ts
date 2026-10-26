@@ -1,5 +1,5 @@
 import { DynamicHierarchySwarmService } from '../../../../src/domain/execution/infrastructure/DynamicHierarchySwarmService.js';
-import { getSentinelHarness } from '../../../../src/security/sentinel/SentinelHarnessComposition.js';
+import { getSentinelHarness } from '../../../../src/domain/security/sentinel/SentinelHarnessComposition.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

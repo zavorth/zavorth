@@ -1,5 +1,5 @@
 import type { ChatMessage } from '../../../adapters/llm/LLMAdapterContract.js';
-import { InterjectionQueue } from '../../../runtime/agent/InterjectionQueue.js';
+import { InterjectionQueue } from '../infrastructure/agent/InterjectionQueue.js';
 
 export type SteeringNote = {
   id: string;

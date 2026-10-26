@@ -1,14 +1,14 @@
 
-import { config } from '../../config/index.js';
-import type { ZavorthBridgeCompanionBridge } from '../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
-import type { ZavorthBridgeUiSnapshot } from '../ZavorthBridgeUiCaptureService.js';
+import { config } from '../../../config/index.js';
+import type { ZavorthBridgeCompanionBridge } from '../../execution/agents/ZavorthBridgeCompanionBridge.js';
+import type { ZavorthBridgeUiSnapshot } from '../../../application/services/ZavorthBridgeUiCaptureService.js';
 import {
   normalizeZavorthBridgeUiText,
   sanitizeZavorthBridgeUiResponse,
-} from '../ZavorthBridgeUiResponseHeuristics.js';
-import type { ZavorthBridgePromptStartResult } from '../ZavorthBridgePromptService.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+} from '../../../application/services/ZavorthBridgeUiResponseHeuristics.js';
+import type { ZavorthBridgePromptStartResult } from '../../../application/services/ZavorthBridgePromptService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import type { PendingZavorthBridgeSession, ZavorthBridgeArtifact } from './ZavorthBridgePromptArtifactSupport.js';
 type BridgePromptHost = {
   bridgeManager: import('../../orchestrator/AgentBridgeManager.js').AgentBridgeManager;

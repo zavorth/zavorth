@@ -2,11 +2,11 @@ import { logger } from '../logger.js';
 import type * as http from 'http';
 import type { Duplex } from 'stream';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { handleGatewayControlSocketMessage } from './zavorth-gateway-control-socket/controlSocketDispatch.js';
+import { handleGatewayControlSocketMessage } from '../domain/gateway/zavorth-gateway-control-socket/controlSocketDispatch.js';
 import {
   activateGatewayControlSession,
   initializeGatewayControlConnection,
-} from './zavorth-gateway-control-socket/controlSocketSession.js';
+} from '../domain/gateway/zavorth-gateway-control-socket/controlSocketSession.js';
 
 import type {
 GatewayConnectionState,
@@ -14,9 +14,9 @@ GatewayConnectionState,
   GatewayControlSocketDeps,
   GatewayControlSocketEvent,
   GatewayControlSocketResponse,
-} from './zavorth-gateway-control-socket/controlSocketTypes.js';
+} from '../domain/gateway/zavorth-gateway-control-socket/controlSocketTypes.js';
 
-export type { GatewayControlSocketDeps } from './zavorth-gateway-control-socket/controlSocketTypes.js';
+export type { GatewayControlSocketDeps } from '../domain/gateway/zavorth-gateway-control-socket/controlSocketTypes.js';
 
 export class ZavorthGatewayControlSocketService {
   private readonly defaultPath: string;

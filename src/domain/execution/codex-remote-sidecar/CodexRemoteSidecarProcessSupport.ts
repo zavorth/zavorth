@@ -1,7 +1,7 @@
 import { execFile, type ChildProcess } from 'child_process';
-import { config } from '../../config/index.js';
-import type { CodexRemoteSessionRecord, CodexRemoteSessionStoreService } from '../CodexRemoteSessionStoreService.js';
-import { logger } from '../../logger.js';
+import { config } from '../../../config/index.js';
+import type { CodexRemoteSessionRecord, CodexRemoteSessionStoreService } from '../../sessions/application/CodexRemoteSessionStoreService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 CodexRemoteRuntimeGuardrailMetadata,
   CodexRemoteRuntimePresenceMetadata,

@@ -1,8 +1,8 @@
 import { logger } from '../../../../logger.js';
 import type { GatewayChannelAdapter } from '../gateway/GatewayChannelAdapter';
 import type { GatewayEventBus } from '../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
-import type { IChannelGatewayAdapter } from '../../../../runtime/channel-core/ChannelGatewayAdapterContract.js';
-import type { CentralChannelRuntimeContract } from '../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
+import type { IChannelGatewayAdapter } from '../channel-core/ChannelGatewayAdapterContract.js';
+import type { CentralChannelRuntimeContract } from '../channel-core/CentralChannelRuntimeContract.js';
 
 export class CliChannelAdapter implements GatewayChannelAdapter, IChannelGatewayAdapter {
   public readonly id = 'cli';

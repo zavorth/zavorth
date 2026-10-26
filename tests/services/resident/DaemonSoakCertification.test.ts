@@ -8,7 +8,7 @@ import {
   UnifiedApprovalHarnessService,
   resetUnifiedApprovalHarness,
 } from '../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
-import { ApprovalLeaseService } from '../../../src/approval-leases/ApprovalLeaseService.js';
+import { ApprovalLeaseService } from '../../../src/domain/governance/approval-leases/ApprovalLeaseService.js';
 
 describe('DaemonSoakCertification — Resilient Daemon & Concurrency Soak Gate', () => {
   let tempDir: string;

@@ -1,4 +1,4 @@
-import type { PermissionRequest } from './PermissionRequest.js';
+import type { PermissionRequest } from './core/PermissionRequest.js';
 import type { GatewaySessionSpawnSnapshot } from '../domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 import type {
   CodexRemoteControlPlaneSnapshot,

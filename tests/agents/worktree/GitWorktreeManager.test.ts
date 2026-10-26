@@ -1,7 +1,7 @@
 ﻿import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { GitWorktreeManager } from '../../../src/agents/worktree/GitWorktreeManager.js';
+import { GitWorktreeManager } from '../../../src/domain/execution/agents/worktree/GitWorktreeManager.js';
 
 describe('GitWorktreeManager', () => {
   // Real git worktree create/diff/cleanup chains; budget covers parallel-worker contention.

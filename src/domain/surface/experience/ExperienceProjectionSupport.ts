@@ -1,4 +1,4 @@
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
   type ExperienceCommand,
   type ExperienceCommandResult,
@@ -8,15 +8,15 @@ import {
   type ExperienceTimelineItem,
   LEARNING_CANDIDATE_CONTRACT_VERSION,
 } from './ExperienceContracts.js';
-import { ZavorthHumanReachService } from '../ZavorthHumanReachService.js';
-import { ZavorthHumanSuperpowersService } from '../ZavorthHumanSuperpowersService.js';
+import { ZavorthHumanReachService } from '../../../application/services/ZavorthHumanReachService.js';
+import { ZavorthHumanSuperpowersService } from '../../../application/services/ZavorthHumanSuperpowersService.js';
 import type {
   UniversalAgentRun,
   UniversalApprovalRequest,
-} from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import type { ZavorthLlmBrainSnapshot } from '../../contracts/runtime/ZavorthLlmBrainContract.js';
-import type { ZavorthRuntimeStateBusSnapshot } from '../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
-import { recordOrNull } from '../../runtime/agent/AgentRunValueHelpers.js';
+} from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import type { ZavorthLlmBrainSnapshot } from '../../../contracts/runtime/ZavorthLlmBrainContract.js';
+import type { ZavorthRuntimeStateBusSnapshot } from '../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
+import { recordOrNull } from '../../execution/infrastructure/agent/flows/AgentRunValueHelpers.js';
 
 import type { ExperienceCoreService } from './ExperienceCoreService.js';
 

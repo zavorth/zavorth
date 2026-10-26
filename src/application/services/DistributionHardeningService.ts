@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 DISTRIBUTION_HARDENING_CHANNELS,
   DISTRIBUTION_HARDENING_INSTALLER_PREVIEW_STEPS,
@@ -13,7 +13,7 @@ DISTRIBUTION_HARDENING_CHANNELS,
   type DistributionHardeningCheckStatus,
   type DistributionHardeningManifestItem,
   type DistributionHardeningSnapshot,
-} from '../contracts/release/DistributionHardeningContract.js';
+} from '../../contracts/release/DistributionHardeningContract.js';
 
 type PackageLike = {
   name?: string;

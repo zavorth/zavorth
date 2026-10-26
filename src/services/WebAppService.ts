@@ -23,7 +23,7 @@ import {
 import { ExecutionEngineRouterService } from './ExecutionEngineRouterService.js';
 import { resolveProofLedgerOnce } from '../domain/execution/infrastructure/proof/ProofLedgerComposition.js';
 import { GlassBoxTraceService } from './GlassBoxTraceService.js';
-import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustedWorkspacePolicyService.js';
+import { TrustedWorkspacePolicyService } from '../domain/governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
 import { errorMessage } from '../utils/errorLike.js';
 import { loadComputerUseYaml, resolveComputerUseAllowed } from '../config/computerUseGate.js';
 export type WebAppRuntime = SharedSurfaceRuntime;
@@ -370,7 +370,7 @@ export class WebAppService {
     }
 
     const isNodeMeshPublicRoute =
-      (pathname === '/api/domain/surface/web/nodes/pairing/claim' && req.method === 'POST')
+      (pathname === '/api/domain/surface/web/domain/nodes/pairing/claim' && req.method === 'POST')
       || (pathname === '/api/domain/surface/web/nodes/heartbeat' && req.method === 'POST');
 
     if (

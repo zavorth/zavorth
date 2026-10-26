@@ -16,9 +16,9 @@
 import type {
   ZavorthNativeLearningLoopCandidate,
   ZavorthNativeLearningLoopRisk,
-} from '../contracts/native/ZavorthNativeLearningLoopContract.js';
-import type { ZavorthExperienceProfileId } from '../contracts/ui/ZavorthExperienceProfileContract.js';
-import { ProfileTieredAutonomyService } from './ProfileTieredAutonomyService.js';
+} from '../../../contracts/native/ZavorthNativeLearningLoopContract.js';
+import type { ZavorthExperienceProfileId } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
+import { ProfileTieredAutonomyService } from '../../workspace/application/ProfileTieredAutonomyService.js';
 
 // ── Tier Definitions ──────────────────────────────────────────
 

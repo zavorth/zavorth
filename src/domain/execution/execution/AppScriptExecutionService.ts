@@ -1,7 +1,7 @@
-import { executeSupervisedProcess } from '../../adapters/supervisor/SupervisedProcessExecution.js';
+import { executeSupervisedProcess } from '../../../adapters/supervisor/SupervisedProcessExecution.js';
 import { createAppScriptExecutionId, digestAppScriptRequest, type AppScriptAdapter, type AppScriptRequest, type AppScriptResult } from './AppScriptAdapter.js';
 import { AppScriptAdapterRegistry, type PersistedAppScriptAdapter } from './AppScriptAdapterRegistry.js';
-import { decideRiskPolicy, type RiskPolicyPostureSource } from '../../domain/security/RiskPolicyEngine.js';
+import { decideRiskPolicy, type RiskPolicyPostureSource } from '../../security/RiskPolicyEngine.js';
 import fs from 'node:fs';
 import path from 'node:path';
 

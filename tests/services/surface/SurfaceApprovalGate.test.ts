@@ -1,4 +1,4 @@
-import { assertSurfaceApproveGate, isSurfaceHighRiskLevel } from '../../../src/services/surface/SurfaceApprovalGate.js';
+import { assertSurfaceApproveGate, isSurfaceHighRiskLevel } from '../../../src/domain/surface/application/services/surface/SurfaceApprovalGate.js';
 import { HighRiskConfirmationService } from '../../../src/services/HighRiskConfirmationService.js';
 
 describe('SurfaceApprovalGate (no TOTP)', () => {

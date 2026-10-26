@@ -8,9 +8,9 @@
 
 
 
-import type {    UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type {    UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
-import type {  AgentRunRuntimeEventBus, AgentRunRuntimeEventType, AgentRunService } from '../../../../../runtime/agent/AgentRunService.js';
+import type {  AgentRunRuntimeEventBus, AgentRunRuntimeEventType, AgentRunService } from '../AgentRunService.js';
 import { normalizeText, recordOrNull } from './AgentRunValueHelpers.js';
 
 export class AgentRunRuntimeEventSupport {

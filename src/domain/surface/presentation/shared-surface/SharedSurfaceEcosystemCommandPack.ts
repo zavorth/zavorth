@@ -1,6 +1,6 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
-import type { ZavorthPackagePublisher } from '../../../../platform/publish/ZavorthPackagePublisher.js';
+import type { ZavorthPackagePublisher } from '../../../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
 import type { ZavorthPlatformActionService } from '../../../../services/ZavorthPlatformActionService.js';
 import type { ZavorthPlatformCatalogSyncService } from '../../../../services/ZavorthPlatformCatalogSyncService.js';
 import type { ZavorthPlatformRegistryService } from '../../../../services/ZavorthPlatformRegistryService.js';

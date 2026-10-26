@@ -1,4 +1,4 @@
-import type { SkillCatalogEntry } from '../../src/skills/SkillCatalogContract.js';
+import type { SkillCatalogEntry } from '../../src/domain/ecosystem/skills/SkillCatalogContract.js';
 import { ZavorthSkillEcosystemImporterService } from '../../src/services/ZavorthSkillEcosystemImporterService.js';
 import { ZavorthSkillEcosystemPackService } from '../../src/services/ZavorthSkillEcosystemPackService.js';
 import { ZavorthSkillPackReceiptEmitterService } from '../../src/services/ZavorthSkillPackReceiptEmitterService.js';

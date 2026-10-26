@@ -1,13 +1,13 @@
 import fs from 'fs';
 import path from 'path';
-import type { AgentOsProjectTwinSnapshot } from '../contracts/runtime/AgentOsContract.js';
-import { logger } from '../logger.js';
+import type { AgentOsProjectTwinSnapshot } from '../../contracts/runtime/AgentOsContract.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 isAgentOsSensitivePath,
   redactAgentOsText,
   toAgentOsPortablePath,
   truncateAgentOsText,
-} from './AgentOsTextSafety.js';
+} from '../../domain/execution/application/AgentOsTextSafety.js';
 
 type ProjectDigitalTwinRuntime = {
   now?: () => Date;

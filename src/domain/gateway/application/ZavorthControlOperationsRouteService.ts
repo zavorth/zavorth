@@ -6,7 +6,7 @@ import {
 import {
   ZavorthControlOperationsIntegrationRouteService,
   type ZavorthControlOperationsIntegrationRouteDeps,
-} from './ZavorthControlOperationsIntegrationRouteService.js';
+} from '../../ecosystem/application/ZavorthControlOperationsIntegrationRouteService.js';
 import {
   ZavorthControlOperationsPlaneRouteService,
   type ZavorthControlOperationsPlaneRouteDeps,
@@ -18,13 +18,13 @@ import {
 import {
   ZavorthControlOperationsSnapshotRouteService,
   type ZavorthControlOperationsSnapshotRouteDeps,
-} from './ZavorthControlOperationsSnapshotRouteService.js';
+} from '../../workspace/application/ZavorthControlOperationsSnapshotRouteService.js';
 import {
   ZavorthControlOperationsActionRouteService,
   type ZavorthControlOperationsActionRouteDeps,
 } from './ZavorthControlOperationsActionRouteService.js';
-import { PluginOsHttpApiService } from './PluginOsHttpApiService.js';
-import { SkillRegistryOpsHttpApiService } from './SkillRegistryOpsHttpApiService.js';
+import { PluginOsHttpApiService } from '../../ecosystem/application/PluginOsHttpApiService.js';
+import { SkillRegistryOpsHttpApiService } from '../../ecosystem/application/SkillRegistryOpsHttpApiService.js';
 
 
 

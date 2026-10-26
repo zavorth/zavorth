@@ -1,5 +1,5 @@
-import type { NodeMeshCapabilityId, NodeMeshHostHints, NodeMeshRegistryEntry } from '../contracts/core/NodeMeshContract.js';
-import { logger } from '../logger.js';
+import type { NodeMeshCapabilityId, NodeMeshHostHints, NodeMeshRegistryEntry } from '../../contracts/core/NodeMeshContract.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export type LiveNodeTransport = 'heartbeat' | 'sse' | 'websocket' | 'long-poll' | 'manual';
 

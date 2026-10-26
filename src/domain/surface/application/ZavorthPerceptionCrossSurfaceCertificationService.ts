@@ -7,19 +7,19 @@ import {
   type ZavorthPerceptionCrossSurfaceName,
   type ZavorthPerceptionCrossSurfaceStatus,
   type ZavorthPerceptionSurfaceProjection,
-} from '../contracts/core/ZavorthPerceptionCrossSurfaceCertificationContract.js';
-import type { ZavorthAndroidAdbSnapshot } from '../contracts/external/ZavorthAndroidAdbBridgeContract.js';
-import type { ZavorthBrowserVisionBridgeSnapshot } from '../contracts/external/ZavorthBrowserVisionBridgeContract.js';
-import type { ZavorthComputerControlSnapshot } from '../contracts/external/ZavorthComputerControlPlaneContract.js';
-import type { ZavorthVisionControlPlaneSnapshot } from '../contracts/external/ZavorthVisionControlPlaneContract.js';
-import type { SurfaceResponse } from '../domain/surface/application/surface-response/index.js';
-import { ZavorthAdbCommandResult, type ZavorthAdbRunner } from './ZavorthAndroidAdbBridgeService.js';
-import { ZavorthAndroidAdbBridgeService } from './ZavorthAndroidAdbBridgeService.js';
+} from '../../../contracts/core/ZavorthPerceptionCrossSurfaceCertificationContract.js';
+import type { ZavorthAndroidAdbSnapshot } from '../../../contracts/external/ZavorthAndroidAdbBridgeContract.js';
+import type { ZavorthBrowserVisionBridgeSnapshot } from '../../../contracts/external/ZavorthBrowserVisionBridgeContract.js';
+import type { ZavorthComputerControlSnapshot } from '../../../contracts/external/ZavorthComputerControlPlaneContract.js';
+import type { ZavorthVisionControlPlaneSnapshot } from '../../../contracts/external/ZavorthVisionControlPlaneContract.js';
+import type { SurfaceResponse } from './approval-card/index.js';
+import { ZavorthAdbCommandResult, type ZavorthAdbRunner } from '../../platform-ecosystem/application/ZavorthAndroidAdbBridgeService.js';
+import { ZavorthAndroidAdbBridgeService } from '../../platform-ecosystem/application/ZavorthAndroidAdbBridgeService.js';
 
-import { ZavorthBrowserVisionBridgeService } from './ZavorthBrowserVisionBridgeService.js';
-import { ZavorthComputerControlPlaneService } from './ZavorthComputerControlPlaneService.js';
-import { ZavorthPerceptionInvocationRouter } from './ZavorthPerceptionInvocationRouter.js';
-import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';
+import { ZavorthBrowserVisionBridgeService } from '../../channels/application/ZavorthBrowserVisionBridgeService.js';
+import { ZavorthComputerControlPlaneService } from '../../../application/services/ZavorthComputerControlPlaneService.js';
+import { ZavorthPerceptionInvocationRouter } from '../../gateway/application/ZavorthPerceptionInvocationRouter.js';
+import { ZavorthVisionControlPlaneService } from '../../../application/services/ZavorthVisionControlPlaneService.js';
 
 type Runtime = {
   now?: () => Date;

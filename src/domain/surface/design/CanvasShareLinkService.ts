@@ -6,12 +6,12 @@ import type {
   CanvasSharePermission,
   CreateShareLinkInput,
   ShareAccessValidationResult,
-} from '../../contracts/design/CanvasShareLinkContract.js';
-import type { GlassBoxTraceService } from '../GlassBoxTraceService.js';
-import type { CanvasSessionService } from '../CanvasSessionService.js';
-import type { CanvasPreviewServer } from '../CanvasPreviewServer.js';
-import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
-import { logger } from '../../logger.js';
+} from '../../../contracts/design/CanvasShareLinkContract.js';
+import type { GlassBoxTraceService } from '../../observability/application/GlassBoxTraceService.js';
+import type { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
+import type { CanvasPreviewServer } from '../application/CanvasPreviewServer.js';
+import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface CanvasShareLinkServiceOptions {
   readonly sessionService?: CanvasSessionService;

@@ -1,6 +1,6 @@
 import {
   ZAVORTH_NATIVE_REPLACEMENT_DECOMMISSION_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthNativeReplacementDecommissionContract.js';
+} from '../../src/contracts/native/ZavorthNativeReplacementDecommissionContract.js';
 import { ZavorthNativeReplacementDecommissionService } from '../../src/services/ZavorthNativeReplacementDecommissionService.js';
 
 describe('ZavorthNativeReplacementDecommissionService ZavorthControl controls', () => {

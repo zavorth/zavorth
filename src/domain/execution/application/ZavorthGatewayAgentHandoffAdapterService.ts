@@ -5,17 +5,17 @@ import {
   type ZavorthAgentGatewayHandoffSnapshot,
   type ZavorthAgentGatewayPlaneHandoff,
   type ZavorthAgentGatewayPlaneStatus,
-} from '../contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
+} from '../../../contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
 import type {
   ZavorthGatewayService,
   ZavorthGatewaySnapshot,
   ZavorthGatewayShellSnapshot,
-} from './ZavorthGatewayService.js';
+} from '../../gateway/application/ZavorthGatewayService.js';
 import type {
   ZavorthGatewayRuntimeHealthSnapshot,
   ZavorthGatewayRuntimeService,
   ZavorthGatewayRuntimeSnapshot,
-} from './ZavorthGatewayRuntimeService.js';
+} from '../../gateway/application/ZavorthGatewayRuntimeService.js';
 
 export type ZavorthGatewayAgentHandoffGatewayReader =
   Pick<ZavorthGatewayService, 'buildShellSnapshot'>

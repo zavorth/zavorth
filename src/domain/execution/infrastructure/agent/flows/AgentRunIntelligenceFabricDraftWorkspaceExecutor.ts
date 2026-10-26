@@ -5,7 +5,7 @@ import { config } from '../../../../../config/index.js';
 import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { WorkspaceResolver } from '../../../../../domain/security/WorkspaceResolver.js';
-import type { UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 export type AgentRunIntelligenceFabricDraftWorkspaceWrite = {

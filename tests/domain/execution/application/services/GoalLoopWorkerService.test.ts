@@ -7,7 +7,7 @@ import { GoalLoopWorkerService, type GoalLoopAgentRunner } from '../../../../../
 import { GoalPlaneService } from '../../../../../src/domain/execution/application/services/GoalPlaneService.js';
 import { TaskPlaneService } from '../../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthOperationalStateDbService } from '../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
-import type { UniversalAgentRequest, UniversalAgentRunResult } from '../../../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRequest, UniversalAgentRunResult } from '../../../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 describe('GoalLoopWorkerService', () => {
   let root: string;

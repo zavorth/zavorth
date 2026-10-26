@@ -2,7 +2,7 @@ import { GENERATED_DIRECTORY_NAMES } from './FileDeliveryTypes.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { PolicyEngine } from '../../domain/security/PolicyEngine.js';
+import { PolicyEngine } from '../../security/PolicyEngine.js';
 import type {
   FileDeliveryEntry,
   FileDeliveryStats,
@@ -10,7 +10,7 @@ import type {
   SearchRoot,
 } from './FileDeliveryTypes.js';
 
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export class FileDeliveryPathSupport {
   constructor(

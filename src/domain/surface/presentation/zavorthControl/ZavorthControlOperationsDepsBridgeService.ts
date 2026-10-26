@@ -1,6 +1,6 @@
 import type { ZavorthControlOperationalSnapshotDeps } from './ZavorthControlOperationalSnapshotService.js';
 import type { ZavorthControlOperationsOverviewSnapshotDeps } from './ZavorthControlOperationsOverviewSnapshotService.js';
-import type { ZavorthControlOperationsRouteDeps } from './ZavorthControlOperationsRouteService.js';
+import type { ZavorthControlOperationsRouteDeps } from '../../../gateway/application/ZavorthControlOperationsRouteService.js';
 import type { ZavorthControlOperationsOverviewReaderBridgeService } from './ZavorthControlOperationsOverviewReaderBridgeService.js';
 
 export type ZavorthControlOperationsDepsBridgeInput = {

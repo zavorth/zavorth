@@ -3,8 +3,8 @@ import {
   ZavorthProviderFuzzyResolver,
   decideFuzzyResolution,
 } from '../../../src/domain/providers/catalog/ZavorthProviderFuzzyResolver';
-import { ZavorthUniversalAdapter } from '../../../src/providers/ZavorthUniversalAdapter';
-import { ProviderFactory } from '../../../src/providers/ProviderFactory';
+import { ZavorthUniversalAdapter } from '../../../src/domain/providers/infrastructure/adapters/ZavorthUniversalAdapter';
+import { ProviderFactory } from '../../../src/domain/providers/infrastructure/adapters/ProviderFactory';
 
 describe('Universal Provider Ecosystem & Fuzzy Resolver Suite', () => {
   const resolver = new ZavorthProviderFuzzyResolver();

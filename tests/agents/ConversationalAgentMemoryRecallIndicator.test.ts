@@ -1,4 +1,4 @@
-import { ConversationalAgent } from '../../src/agents/ConversationalAgent.js';
+import { ConversationalAgent } from '../../src/domain/execution/agents/ConversationalAgent.js';
 import { config } from '../../src/config/index.js';
 
 type AnyAsPartial = {

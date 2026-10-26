@@ -1,4 +1,4 @@
-import { ToolClusterRegistry } from '../../../../src/cognitive-firewall/ToolClusterRegistry';
+import { ToolClusterRegistry } from '../../../../src/domain/security/cognitive-firewall/ToolClusterRegistry';
 
 describe('ToolClusterRegistry', () => {
   let registry: ToolClusterRegistry;

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/core/PluginManifestContract.js';
 import { PluginDiscoveryService } from '../../src/services/PluginDiscoveryService.js';
 import { PluginMarketplaceInstallService } from '../../src/services/PluginMarketplaceInstallService.js';
 import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';

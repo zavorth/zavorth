@@ -3,10 +3,10 @@ import path from 'node:path';
 import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
 import type { Page } from 'playwright-core';
-import { SiteSignInService } from '../../../src/services/vault/SiteSignInService.js';
-import { UserCredentialVaultService } from '../../../src/vault/UserCredentialVaultService.js';
-import { VaultAuditReceiptService } from '../../../src/vault/VaultAuditReceiptService.js';
-import type { PlaywrightActionTool, BrowserSessionState } from '../../../src/tool-runtime/tools/browser/PlaywrightActionTool.js';
+import { SiteSignInService } from '../../../src/domain/security/vault/SiteSignInService.js';
+import { UserCredentialVaultService } from '../../../src/domain/security/vault/UserCredentialVaultService.js';
+import { VaultAuditReceiptService } from '../../../src/domain/security/vault/VaultAuditReceiptService.js';
+import type { PlaywrightActionTool, BrowserSessionState } from '../../../src/domain/ecosystem/tool-runtime/tools/browser/PlaywrightActionTool.js';
 
 describe('SiteSignInService', () => {
   let tempDir: string;

@@ -1,4 +1,4 @@
-import { LocalOAuthCallbackServer } from '../../../src/services/connection/LocalOAuthCallbackServer.js';
+import { LocalOAuthCallbackServer } from '../../../src/domain/channels/connection/LocalOAuthCallbackServer.js';
 
 describe('LocalOAuthCallbackServer', () => {
   let serverService: LocalOAuthCallbackServer;

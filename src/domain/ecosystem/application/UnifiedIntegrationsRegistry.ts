@@ -1,9 +1,9 @@
 import fs from "fs";
-import { loadGatewayYaml } from "../config/gatewayGate.js";
-import { yamlFirst } from "../config/yamlPrecedence.js";
+import { loadGatewayYaml } from "../../../config/gatewayGate.js";
+import { yamlFirst } from "../../../config/yamlPrecedence.js";
 import os from "os";
 import path from "path";
-import { getCliToolsRegistry } from "../ai-gateway/shared/services/cli-runtime/cliToolsRegistry.js";
+import { getCliToolsRegistry } from "../../../ai-gateway/shared/services/cli-runtime/cliToolsRegistry.js";
 
 export type IntegrationKind = "cli-tool" | "external-agent";
 

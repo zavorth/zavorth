@@ -1,19 +1,19 @@
-import { HomeAssistantBridge } from '../domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge.js';
+import { HomeAssistantBridge } from '../../domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge.js';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import type {
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
-} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
+} from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
 
-import { MQTTPublisher } from '../domain/ecosystem/tool-runtime/tools/iot/MQTTPublisher.js';
+import { MQTTPublisher } from '../../domain/ecosystem/tool-runtime/tools/iot/MQTTPublisher.js';
 import { ZavorthMutationPlaneService } from '../../domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { TrustDecisionService } from '../../domain/security/application/services/TrustDecisionService.js';
-import { TrustPlanePolicyLedgerService } from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustPlanePolicyLedgerService.js';
-import { logger } from '../logger.js';
+import { TrustPlanePolicyLedgerService } from '../../domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
   PROVIDERS,
   HIGH_RISK_ACTIONS,
@@ -37,7 +37,7 @@ import {
   type HardwareProviderId,
   type HardwareProviderStatus,
   type HardwareProviderView,
-} from './hardware-action-plane-helpers/HardwareActionPlaneTypes.js';
+} from '../../domain/channels/hardware-action-plane-helpers/HardwareActionPlaneTypes.js';
 
 export type {
   HardwareActionPlaneSnapshot,

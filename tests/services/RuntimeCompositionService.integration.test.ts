@@ -1,4 +1,4 @@
-import { ToolExecutor } from '../../src/execution/ToolExecutor';
+import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor';
 import { RuntimeCompositionService } from '../../src/services/RuntimeCompositionService';
 
 type AnyAsPartial = {

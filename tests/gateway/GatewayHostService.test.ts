@@ -1,5 +1,5 @@
 import { fetchJson } from '../helpers/dashboardWebTestUtils.js';
-import { bootstrapGateway, startGatewayHost } from '../../src/gateways/index.js';
+import { bootstrapGateway, startGatewayHost } from '../../src/infrastructure/gateway/src/gateways/index';
 
 describe('Gateway host service', () => {
   it('boots the gateway core and reaches channel_ready', async () => {

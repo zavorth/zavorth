@@ -3,11 +3,11 @@ import {
   getVoiceAgentAbort,
   resolveAbortSignalFromRequestMetadata,
   resetVoiceAgentAbortRegistryForTests,
-} from '../../src/services/voice/VoiceAgentAbortRegistry.js';
+} from '../../src/domain/channels/voice/VoiceAgentAbortRegistry.js';
 import {
   extractAudioMediaFromPayload,
   resolveWhatsAppMediaDownload,
-} from '../../src/services/voice/MessagingChannelVoiceIngest.js';
+} from '../../src/domain/channels/voice/MessagingChannelVoiceIngest.js';
 
 describe('Voice honest limits resolved', () => {
   afterEach(() => {

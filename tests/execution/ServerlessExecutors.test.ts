@@ -1,6 +1,6 @@
 import { ModalExecutor } from './stubs/ModalExecutor';
 import { DaytonaExecutor } from './stubs/DaytonaExecutor';
-import { ExecutionRequest } from '../../src/contracts/ExecutionContract';
+import { ExecutionRequest } from '../../src/contracts/runtime/ExecutionContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -28,8 +28,8 @@ export type ZavorthPairedDeviceFoundationSnapshot = {
   pairing: {
     draftCommand: 'zavorth satellite pair --kind mobile';
     claimEndpoint: '/api/node-mesh/pairing/claim';
-    approvalEndpoint: '/api/operations/nodes/pairing/approve';
-    revocationEndpoint: '/api/operations/nodes/pairing/revoke';
+    approvalEndpoint: '/api/operations/domain/nodes/pairing/approve';
+    revocationEndpoint: '/api/operations/domain/nodes/pairing/revoke';
   };
   heartbeat: {
     endpoint: '/api/node-mesh/heartbeat';
@@ -159,8 +159,8 @@ export class ZavorthPairedDeviceFoundationService {
       pairing: {
         draftCommand: 'zavorth satellite pair --kind mobile',
         claimEndpoint: '/api/node-mesh/pairing/claim',
-        approvalEndpoint: '/api/operations/nodes/pairing/approve',
-        revocationEndpoint: '/api/operations/nodes/pairing/revoke',
+        approvalEndpoint: '/api/operations/domain/nodes/pairing/approve',
+        revocationEndpoint: '/api/operations/domain/nodes/pairing/revoke',
       },
       heartbeat: {
         endpoint: '/api/node-mesh/heartbeat',

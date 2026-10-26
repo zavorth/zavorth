@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import {
   type ZavorthRuntimeStateBusActionInput,
   type ZavorthRuntimeMcpTrustServer,
@@ -16,8 +16,8 @@ import {
   type ZavorthRuntimeStateSkill,
   type ZavorthRuntimeStateStatus,
   type ZavorthRuntimeStateWorkspace,
-} from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
-import { logger } from '../logger.js';
+} from '../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type RuntimeRecord = Record<string, unknown>;
 

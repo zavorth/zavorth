@@ -1,11 +1,11 @@
-import { SpecDrivenDevelopmentService } from './SpecDrivenDevelopmentService.js';
+import { SpecDrivenDevelopmentService } from '../../../application/services/SpecDrivenDevelopmentService.js';
 import {
   SddFeatureWorkspaceService,
   type SddAgentRole,
   type SddFeatureWorkspaceSnapshot,
   type SddRunLifecycle,
   type SddRunState,
-} from './SddFeatureWorkspaceService.js';
+} from '../../workspace/application/SddFeatureWorkspaceService.js';
 import { SddAgentRoleService, type SddRoleBrief } from './SddAgentRoleService.js';
 
 export type SddWorkOrder = {

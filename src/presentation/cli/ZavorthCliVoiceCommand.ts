@@ -1,9 +1,9 @@
 import type { ZavorthCliFlags, ZavorthCliRuntime, CliExecutionResult, CliWriter } from './ZavorthCliContract.js';
 import { formatCliEventCard, formatCliSuccessEventCard } from './ZavorthCliEventCards.js';
-import { LocalVoiceTTS } from '../../voice/LocalVoiceTTS.js';
-import { LocalVoiceDictation } from '../../voice/LocalVoiceDictation.js';
-import { VoiceConsentService } from '../../voice/VoiceConsentService.js';
-import { VoiceStatusService } from '../../voice/VoiceStatusService.js';
+import { LocalVoiceTTS } from '../../domain/channels/voice/LocalVoiceTTS.js';
+import { LocalVoiceDictation } from '../../domain/channels/voice/LocalVoiceDictation.js';
+import { VoiceConsentService } from '../../domain/channels/voice/VoiceConsentService.js';
+import { VoiceStatusService } from '../../domain/channels/voice/VoiceStatusService.js';
 import { VoiceWakeRuntimeService } from '../../services/VoiceWakeRuntimeService.js';
 import path from 'node:path';
 import fs from 'node:fs';

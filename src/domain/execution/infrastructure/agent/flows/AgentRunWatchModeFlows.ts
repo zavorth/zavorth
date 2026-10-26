@@ -1,5 +1,5 @@
 import type { WatchModeRunSnapshot } from '../../../../../services/ComputerUseWatchModeService.js';
-import type { UniversalAgentRequest, UniversalAgentRun, UniversalAgentRunResult, UniversalApprovalRequest } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRequest, UniversalAgentRun, UniversalAgentRunResult, UniversalApprovalRequest } from '../UniversalAgentRuntimeTypes.js';
 import { type AgentRunFlowHost,
   type AgentRunFlowTarget, normalizeText, recordOrNull, type WatchModeVisualRequest } from './AgentRunSpecializedFlowUtils.js';
 

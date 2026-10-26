@@ -1,18 +1,18 @@
 import type {
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
 import type {
   CapabilityPreflightHintKind,
   CapabilityPreflightHintResult,
   CapabilityPreflightHintStatus,
-} from './CapabilityAutopilotPreflightHintService.js';
-import { CapabilityAutopilotPreflightHintService } from './CapabilityAutopilotPreflightHintService.js';
+} from '../../ecosystem/application/CapabilityAutopilotPreflightHintService.js';
+import { CapabilityAutopilotPreflightHintService } from '../../ecosystem/application/CapabilityAutopilotPreflightHintService.js';
 import {
   getAffordanceLimits,
   isAffordanceEnabled,
   resolveSurfaceProfileForChannel,
-} from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
+} from './surface-affordance/SurfaceProfileRegistry.js';
 
 type PreflightHintLike = Pick<CapabilityAutopilotPreflightHintService, 'buildPreflightHint'>;
 

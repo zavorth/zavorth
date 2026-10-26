@@ -10,7 +10,7 @@ import { AnthropicAdapter } from '../../adapters/llm/../../domain/providers/infr
 import { GoogleGenAiAdapter } from '../../adapters/llm/providers/GoogleGenAiAdapter.js';
 import { getRuntimeCompositionRoot } from '../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { ServiceCompositionRoot } from '../../bootstrap/ServiceCompositionRoot.js';
-import { ensureProviderPluginsLoaded } from '../../providers/plugin/ProviderPluginDiscovery.js';
+import { ensureProviderPluginsLoaded } from '../../domain/providers/infrastructure/plugin/ProviderPluginDiscovery.js';
 import { ZavorthCli } from './ZavorthCli.js';
 import { loadConfig } from '../../shared/runtime/core/config/index.js';
 

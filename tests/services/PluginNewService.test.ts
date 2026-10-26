@@ -8,7 +8,7 @@ const dynamicRequire = createRequire(__filename);
 import { PluginNewService } from '../../src/services/PluginNewService.js';
 import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
 import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/core/PluginManifestContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

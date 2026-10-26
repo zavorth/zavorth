@@ -12,8 +12,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SkillPackageService } from '../../../src/services/skills/SkillPackageService.js';
-import { SkillsListTool, SkillsViewTool, SkillsManageTool } from '../../../src/tools/SkillsToolset.js';
+import { SkillPackageService } from '../../../src/domain/ecosystem/skills/skills/SkillPackageService.js';
+import { SkillsListTool, SkillsViewTool, SkillsManageTool } from '../../../src/domain/ecosystem/tools/SkillsToolset.js';
 import { ZavorthPackageManifestValidator } from '../../../src/contracts/package/ZavorthPackageManifestValidator.js';
 
 const WRITER_SKILL_MD = [

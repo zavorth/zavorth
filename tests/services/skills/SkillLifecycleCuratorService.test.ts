@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { SkillLifecycleCuratorService } from '../../../src/services/skills/SkillLifecycleCuratorService.js';
+import { SkillLifecycleCuratorService } from '../../../src/domain/ecosystem/skills/skills/SkillLifecycleCuratorService.js';
 
 describe('SkillLifecycleCuratorService', () => {
   let curator: SkillLifecycleCuratorService;

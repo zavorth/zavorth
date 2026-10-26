@@ -8,9 +8,9 @@ import { ZavorthHumanSuperpowersService } from './ZavorthHumanSuperpowersService
 import { ZavorthHumanReachService } from './ZavorthHumanReachService.js';
 import { canActorWriteLearning } from './ZavorthLearningWriteAuth.js';
 import { migrateLegacyLearningPreferencesToKnownUsers } from './ZavorthLearningLegacyMigration.js';
-import { UserModelFactStore, FactStoreLockContentionError } from './user-model/UserModelFactStore.js';
-import { UserModelTrajectoryReflectionService } from './user-model/UserModelTrajectoryReflectionService.js';
-import { UserModelMnemosProceduralBridgeService } from './user-model/UserModelMnemosProceduralBridgeService.js';
+import { UserModelFactStore, FactStoreLockContentionError } from '../domain/memory/user-model/UserModelFactStore.js';
+import { UserModelTrajectoryReflectionService } from '../domain/memory/user-model/UserModelTrajectoryReflectionService.js';
+import { UserModelMnemosProceduralBridgeService } from '../domain/memory/user-model/UserModelMnemosProceduralBridgeService.js';
 
 export type ProductSurfaceId =
   | 'telegram'

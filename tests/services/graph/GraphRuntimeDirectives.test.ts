@@ -2,9 +2,9 @@ import {
   buildGeneratorDirectives,
   resolveToolSelectionStrategy,
   selectToolDefinitionsForProfile,
-} from '../../../src/services/graph/GraphRuntimeDirectives.js';
-import { resolveGraphExecutionProfile } from '../../../src/services/graph/GraphRuntimeProfileResolver.js';
-import type { GraphExecutionProfile } from '../../../src/services/graph/GraphRuntimeTypes.js';
+} from '../../../src/domain/memory/graph/GraphRuntimeDirectives.js';
+import { resolveGraphExecutionProfile } from '../../../src/domain/memory/graph/GraphRuntimeProfileResolver.js';
+import type { GraphExecutionProfile } from '../../../src/domain/memory/graph/GraphRuntimeTypes.js';
 import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 
 type AnyAsPartial = {

@@ -1,10 +1,10 @@
 import {
   ZAVORTH_CAPABILITY_ACTION_SURFACE_CONTRACT_VERSION,
   type ZavorthCapabilityActionSurfaceSnapshot,
-} from '../contracts/capability/ZavorthCapabilityActionSurfaceContract.js';
-import { ZavorthActionCatalog, type ZavorthActionDefinition } from '../runtime/actions/index.js';
+} from '../../../contracts/capability/ZavorthCapabilityActionSurfaceContract.js';
+import { ZavorthActionCatalog, type ZavorthActionDefinition } from '../../../adapters/codex/index.js';
 
-import { ZavorthCapabilityActionExposureService } from './ZavorthCapabilityActionExposureService.js';
+import { ZavorthCapabilityActionExposureService } from '../../ecosystem/application/ZavorthCapabilityActionExposureService.js';
 
 type Runtime = {
   projectRoot?: string;

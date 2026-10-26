@@ -4,7 +4,7 @@ import crypto, { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { ZavorthCapabilityAdapterDraftRecord } from '../contracts/capability/ZavorthCapabilityAdapterDraftContract.js';
+import type { ZavorthCapabilityAdapterDraftRecord } from '../../../contracts/capability/ZavorthCapabilityAdapterDraftContract.js';
 import {
   ZAVORTH_CAPABILITY_ADAPTER_VERIFICATION_CONTRACT_VERSION,
   type ZavorthCapabilityAdapterVerificationArtifact,
@@ -14,12 +14,12 @@ import {
   type ZavorthCapabilityAdapterVerificationRecord,
   type ZavorthCapabilityAdapterVerificationSnapshot,
   type ZavorthCapabilityAdapterVerificationStatus,
-} from '../contracts/capability/ZavorthCapabilityAdapterVerificationContract.js';
+} from '../../../contracts/capability/ZavorthCapabilityAdapterVerificationContract.js';
 
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
+import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { collapseWhitespaceUnicode } from '../../../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   projectRoot?: string;

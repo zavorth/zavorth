@@ -1,5 +1,5 @@
-import { AutomaticTrajectoryCompactorService } from '../../../src/services/compression/AutomaticTrajectoryCompactorService.js';
-import type { TrajectoryTurn } from '../../../src/services/compression/ZavorthTrajectoryCompressorService.js';
+import { AutomaticTrajectoryCompactorService } from '../../../src/infrastructure/compression/AutomaticTrajectoryCompactorService.js';
+import type { TrajectoryTurn } from '../../../src/infrastructure/compression/ZavorthTrajectoryCompressorService.js';
 import type { ChatMessage } from '../../../src/providers/ILlmProvider.js';
 
 describe('AutomaticTrajectoryCompactorService', () => {

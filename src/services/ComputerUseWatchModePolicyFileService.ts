@@ -6,7 +6,7 @@ import type {
 WatchModeRunBudget,
   WatchModeScreenshotRedactionMode,
   WatchModeSensitiveScreenPolicy,
-} from './computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
+} from '../domain/execution/computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
 
 export type ComputerUseWatchModePolicyDocument = {
   version: number;

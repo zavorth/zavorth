@@ -1,5 +1,5 @@
-import { Task } from '../contracts/core/TaskContract.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 type ResponseEnvelopeKind =
   | 'security_block'

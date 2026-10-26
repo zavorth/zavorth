@@ -5,7 +5,7 @@ import {
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function baseRun(): UniversalAgentRun {
   return {

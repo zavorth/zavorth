@@ -1,10 +1,10 @@
 import { config } from '../../../src/config/index.js';
-import { GraphRuntimeService } from '../../../src/services/graph/GraphRuntimeService';
-import type { ToolRuntimeLike } from '../../../src/services/graph/GraphRuntimeService';
+import { GraphRuntimeService } from '../../../src/domain/memory/graph/GraphRuntimeService';
+import type { ToolRuntimeLike } from '../../../src/domain/memory/graph/GraphRuntimeService';
 import type { ChatMessage } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
 import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { TelemetryRuntimeService } from '../../../src/domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
-import type { ProviderStrategyDecision } from '../../../src/services/ProviderStrategyService.js';
+import type { ProviderStrategyDecision } from '../../../src/domain/providers/application/services/ProviderStrategyService.js';
 import type { SkillCatalogEntry } from '../../../src/services/SkillRemoteCatalogService.js';
 
 type AnyAsPartial = {

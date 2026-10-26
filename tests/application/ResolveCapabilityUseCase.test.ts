@@ -1,5 +1,5 @@
 import { ResolveCapabilityUseCase } from '../../src/domain/providers/application/ResolveCapabilityUseCase.js';
-import { ManifestCapabilityRegistryAdapter } from '../../src/infrastructure/capability/ManifestCapabilityRegistryAdapter.js';
+import { ManifestCapabilityRegistryAdapter } from '../../src/shared/infrastructure/capability/ManifestCapabilityRegistryAdapter.js';
 
 const MANIFESTS = [{ adapterName: 'Gemini', providerFamilies: ['gemini'] as readonly string[] }];
 

@@ -2,7 +2,7 @@ import {
   RuntimeRouteResolver,
   type RuntimeRouteResolverDeps,
 } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
-import type { ProviderFactoryRuntimeTarget } from '../../../src/providers/ProviderFactory.js';
+import type { ProviderFactoryRuntimeTarget } from '../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import type { ModelDefinition } from '../../../src/domain/providers/catalog/DynamicModelCatalogService.js';
 import type { RegisteredProvider } from '../../../src/domain/providers/catalog/ProviderCatalogRegistry.js';
 import { tryParseResolvedModelRoute } from '../../../src/contracts/runtime/model/index.js';

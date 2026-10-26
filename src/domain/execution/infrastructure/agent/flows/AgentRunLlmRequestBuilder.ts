@@ -1,20 +1,20 @@
 import type { ChatMessage } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ZAVORTH_TOOL_SPEC_IMMUNE_MARKER } from '../../../../../domain/providers/infrastructure/adapters/EmulatedToolCallingProviderDecorator.ts';
 import type { LlmRunOptions } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import type { UniversalAgentRequest, UniversalAgentRun, UniversalToolExposure } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRequest, UniversalAgentRun, UniversalToolExposure } from '../UniversalAgentRuntimeTypes.js';
 import {
   buildUntrustedContentFirewallInstruction,
 } from '../../../../../domain/security/UntrustedContent.js';
-import { sanitizeTrustPlaneText } from '.././SecurityFacade';
+import { sanitizeTrustPlaneText } from '../../../../../contracts/security/TrustPlaneTextContract.js';
 
-import { isNaturalFirstLlmReplyRun } from '../../../../../runtime/agent/NaturalFirstLlmFallbackService.js';
+import { isNaturalFirstLlmReplyRun } from '../NaturalFirstLlmFallbackService.js';
 import { planProviderNativeTools } from '../../../../../../src/domain/providers/infrastructure/llm/ProviderNativeToolPlanner.js';
 import { ZavorthAgentMaturityService } from '../../../../../services/ZavorthAgentMaturityService.js';
 import { ZavorthEffortGovernanceService } from '../../../../../services/ZavorthEffortGovernanceService.js';
 import {
   applyCostEffortRouteToLlmOptions,
   classifyAgentRunCostEffortRoute,
-} from '../../../../../runtime/agent/AgentRunCostEffortRouting.js';
+} from '../AgentRunCostEffortRouting.js';
 import { SessionModelRouteService } from '../../../../../services/SessionModelRouteService.js';
 import { softInjectPluginOsPrompt } from '../../../../../services/PluginOsPromptInjectionService.js';
 import { formatCredentialReadinessBlock } from '../../../../../services/AgentHarnessCredentialHints.js';

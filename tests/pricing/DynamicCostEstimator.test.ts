@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { DynamicCostEstimator } from '../../src/services/pricing/DynamicCostEstimator.js';
+import { DynamicCostEstimator } from '../../src/domain/governance/pricing/DynamicCostEstimator.js';
 
 describe('DynamicCostEstimator', () => {
   it('should calculate exact token costs for cloud models', () => {

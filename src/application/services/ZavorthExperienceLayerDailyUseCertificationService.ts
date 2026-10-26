@@ -2,20 +2,20 @@ import {
   ZAVORTH_EXPERIENCE_LAYER_DAILY_USE_CERTIFICATION_VERSION,
   type ZavorthExperienceLayerDailyUseCertificationSnapshot,
   type ZavorthExperienceLayerDailyUsePhase,
-} from '../contracts/ui/ZavorthExperienceLayerDailyUseCertificationContract.js';
-import { ZavorthAutonomySliderService } from './ZavorthAutonomySliderService.js';
+} from '../../contracts/ui/ZavorthExperienceLayerDailyUseCertificationContract.js';
+import { ZavorthAutonomySliderService } from '../../domain/governance/application/ZavorthAutonomySliderService.js';
 
-import { ZavorthCapabilityStoreService } from './ZavorthCapabilityStoreService.js';
+import { ZavorthCapabilityStoreService } from '../../domain/ecosystem/application/ZavorthCapabilityStoreService.js';
 import { ZavorthCliExperienceCertificationService } from './ZavorthCliExperienceCertificationService.js';
-import { ZavorthConversationalSetupService } from './ZavorthConversationalSetupService.js';
+import { ZavorthConversationalSetupService } from '../../domain/infrastructure/application/ZavorthConversationalSetupService.js';
 import { ZavorthControlExperienceHomeService } from './ZavorthControlExperienceHomeService.js';
 import { ZavorthDoItWithMeService } from './ZavorthDoItWithMeService.js';
-import { ZavorthExperienceProfileService } from './ZavorthExperienceProfileService.js';
-import { ZavorthGuidedMissionsService } from './ZavorthGuidedMissionsService.js';
-import { ZavorthModelCostGuardService } from './ZavorthModelCostGuardService.js';
-import { ZavorthNaturalRuntimeQuestionsService } from './ZavorthNaturalRuntimeQuestionsService.js';
-import { ZavorthSatelliteApprovalCompanionService } from './ZavorthWebRemoteApprovalCompanionService.js';
-import { ZavorthTrustPanelService } from '../../src/domain/governance/infrastructure/attestation/ZavorthTrustPanelService.js';
+import { ZavorthExperienceProfileService } from '../../domain/workspace/application/ZavorthExperienceProfileService.js';
+import { ZavorthGuidedMissionsService } from '../../domain/execution/application/ZavorthGuidedMissionsService.js';
+import { ZavorthModelCostGuardService } from '../../domain/governance/application/ZavorthModelCostGuardService.js';
+import { ZavorthNaturalRuntimeQuestionsService } from '../../domain/infrastructure/application/ZavorthNaturalRuntimeQuestionsService.js';
+import { ZavorthSatelliteApprovalCompanionService } from '../../domain/channels/application/ZavorthWebRemoteApprovalCompanionService.js';
+import { ZavorthTrustPanelService } from '../../domain/governance/infrastructure/attestation/ZavorthTrustPanelService.js';
 import { ZavorthVisualReceiptsV2Service } from './ZavorthVisualReceiptsV2Service.js';
 
 export type ZavorthExperienceLayerDailyUseCertificationRuntime = {

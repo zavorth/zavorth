@@ -1,4 +1,4 @@
-import { buildLearnedKnowledgeHub } from '../../../src/services/learned-knowledge/index.js';
+import { buildLearnedKnowledgeHub } from '../../../src/adapters/codex/index.js';
 
 
 describe('LearnedKnowledgeHub', () => {

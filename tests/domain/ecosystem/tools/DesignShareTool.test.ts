@@ -1,5 +1,5 @@
 import { DesignShareTool } from '../../../../src/domain/ecosystem/tools/DesignShareTool.js';
-import type { CanvasShareLinkService } from '../../../../src/services/design/CanvasShareLinkService.js';
+import type { CanvasShareLinkService } from '../../../../src/domain/surface/design/CanvasShareLinkService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

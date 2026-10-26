@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { ProfileManifestService } from '../../../src/services/ProfileManifestService';
-import { ProfileSelectionService } from '../../../src/services/experience/ProfileSelectionService';
+import { ProfileSelectionService } from '../../../src/domain/surface/experience/ProfileSelectionService';
 
 
 describe('ProfileSelectionService', () => {

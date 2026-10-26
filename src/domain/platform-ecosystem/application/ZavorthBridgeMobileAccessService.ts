@@ -1,4 +1,4 @@
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZavorthBridgeRemoteNativeService,
   type ZavorthBridgeRemoteNativeStatus,
@@ -6,24 +6,24 @@ import {
 import {
   ZavorthBridgeRemoteDoctorService,
   type ZavorthBridgeRemoteDoctorReport,
-} from './ZavorthBridgeRemoteDoctorService.js';
-import { RemoteModeManager } from './RemoteModeManager.js';
+} from '../../../application/services/ZavorthBridgeRemoteDoctorService.js';
+import { RemoteModeManager } from '../../../application/services/RemoteModeManager.js';
 import {
   ZavorthBridgeTunnelBrokerService,
   type ZavorthBridgeTunnelBrokerResolution,
-} from './ZavorthBridgeTunnelBrokerService.js';
-import { ZavorthBridgePublicTunnelService } from './ZavorthBridgePublicTunnelService.js';
+} from '../../../application/services/ZavorthBridgeTunnelBrokerService.js';
+import { ZavorthBridgePublicTunnelService } from '../../../application/services/ZavorthBridgePublicTunnelService.js';
 import {
   ZavorthBridgeMobileGuideService,
   type ZavorthBridgeMobileGuide,
 } from './ZavorthBridgeMobileGuideService.js';
 
 
-import { TerminalSidecarService } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
+import { TerminalSidecarService } from '../../surface/infrastructure/terminal/TerminalSidecarService.js';
 import {
   ZavorthBridgeAccessLeaseService,
   type ZavorthBridgeAccessLeaseSnapshot,
-} from '../domain/governance/infrastructure/lease/ZavorthBridgeAccessLeaseService.js';
+} from '../../governance/infrastructure/lease/ZavorthBridgeAccessLeaseService.js';
 
 
 import {

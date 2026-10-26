@@ -14,7 +14,7 @@ import type {
   IMediaGenerationAdapter,
   MediaGenerationRequest,
 } from '../../../../contracts/core/MediaGenerationContract.js';
-import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/domain/security/egressGuard.js';
+import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/security/egressGuard.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export interface ImageModalityCheckResult {

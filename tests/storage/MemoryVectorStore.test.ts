@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { MemoryVectorStore } from '../../src/storage/MemoryVectorStore.js';
-import type { MemoryChunk } from '../../src/runtime/sessions/v2/InfiniteMemoryCompressor.js';
+import type { MemoryChunk } from '../../src/domain/execution/infrastructure/sessions/v2/InfiniteMemoryCompressor.js';
 
 function chunk(id: string, sessionId: string, keywords: string[]): MemoryChunk {
   return {

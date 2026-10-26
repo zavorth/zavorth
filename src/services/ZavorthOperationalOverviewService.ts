@@ -2,7 +2,7 @@ import { config } from '../config/index.js';
 import { ZavorthDistributedRuntimeControlPlaneService } from './ZavorthDistributedRuntimeControlPlaneService.js';
 import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStabilityControlPlaneService.js';
 import { ZavorthReplayLearningControlPlaneService } from './ZavorthReplayLearningControlPlaneService.js';
-import type { ZavorthDistributedRuntimeSnapshot } from './distributed-runtime/ZavorthDistributedRuntimeTypes.js';
+import type { ZavorthDistributedRuntimeSnapshot } from '../infrastructure/distributed-runtime/ZavorthDistributedRuntimeTypes.js';
 import type { ZavorthRuntimeStabilitySnapshot } from './ZavorthRuntimeStabilityControlPlaneService.js';
 import type { ZavorthReplayLearningControlPlaneSnapshot } from './ZavorthReplayLearningControlPlaneService.js';
 import {

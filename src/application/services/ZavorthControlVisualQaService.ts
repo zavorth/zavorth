@@ -5,8 +5,8 @@ import type {
   ZavorthControlVisualQaScenario,
   ZavorthControlVisualQaSnapshot,
   ZavorthControlVisualQaViewport,
-} from '../contracts/ui/ZavorthControlVisualQaContract.js';
-import { ZAVORTH_CONTROL_VISUAL_QA_VERSION } from '../contracts/ui/ZavorthControlVisualQaContract.js';
+} from '../../contracts/ui/ZavorthControlVisualQaContract.js';
+import { ZAVORTH_CONTROL_VISUAL_QA_VERSION } from '../../contracts/ui/ZavorthControlVisualQaContract.js';
 
 type ZavorthControlVisualQaRuntime = {
   now?: () => Date;

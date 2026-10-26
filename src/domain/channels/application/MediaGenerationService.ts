@@ -1,10 +1,10 @@
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import {
   AiGatewayImageGenerationAdapter,
   MediaAdapterNetworkError,
   MediaAdapterProviderError,
-} from '../adapters/media/AiGatewayImageGenerationAdapter.js';
-import { safeFetch } from '../domain/security/SafeFetchService.js';
+} from '../../../adapters/media/AiGatewayImageGenerationAdapter.js';
+import { safeFetch } from '../../security/SafeFetchService.js';
 /**
  * MediaGenerationService - Zavorth-native media generation orchestration service.
  *
@@ -34,8 +34,8 @@ import { safeFetch } from '../domain/security/SafeFetchService.js';
 import { randomUUID } from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
   MediaGenerationRequest,
   MediaGenerationResult,
@@ -45,7 +45,7 @@ import type {
   AdapterGenerationOutput,
   MediaGenerationError,
   MediaGenerationModality,
-} from '../contracts/core/MediaGenerationContract.js';
+} from '../../../contracts/core/MediaGenerationContract.js';
 
 
 /** Terms blocked by content safety policy. */

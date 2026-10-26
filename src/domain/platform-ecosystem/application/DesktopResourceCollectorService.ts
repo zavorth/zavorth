@@ -1,4 +1,4 @@
-import { WslControlService } from './WslControlService.js';
+import { WslControlService } from '../../../application/services/WslControlService.js';
 
 import os from 'os';
 import { execFile } from 'child_process';
@@ -6,10 +6,10 @@ import type {
   DesktopDockerDesktopSample,
   DesktopResourceCollection,
   DesktopResourceProcessSample,
-} from '../contracts/external/DesktopResourceContract.js';
+} from '../../../contracts/external/DesktopResourceContract.js';
 
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type ExecLike = (
   file: string,

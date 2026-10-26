@@ -1,4 +1,4 @@
-import { TerminalMermaidRendererService } from '../../../src/services/tui/TerminalMermaidRendererService.js';
+import { TerminalMermaidRendererService } from '../../../src/domain/surface/application/services/tui/TerminalMermaidRendererService.js';
 
 describe('TerminalMermaidRendererService', () => {
   let renderer: TerminalMermaidRendererService;

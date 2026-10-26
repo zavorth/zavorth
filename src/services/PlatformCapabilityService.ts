@@ -1,5 +1,5 @@
 import { MESSAGE_CHANNELS, PlatformCapability, PlatformKey, PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
-import { describePlatformCapability } from './platform-capability/PlatformCapabilityDescriptors.js';
+import { describePlatformCapability } from '../domain/ecosystem/platform-capability/PlatformCapabilityDescriptors.js';
 import {
   envBoolean,
   envList,
@@ -8,7 +8,7 @@ import {
   readPlannedChannelRuntimeStatus,
   readSlackRuntimeStatus,
   readWhatsAppRuntimeStatus,
-} from './platform-capability/PlatformCapabilityRuntimeReaders.js';
+} from '../domain/ecosystem/platform-capability/PlatformCapabilityRuntimeReaders.js';
 
 export type LocalSurfaceCapability = {
   surface: string;

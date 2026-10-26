@@ -1,4 +1,4 @@
-import { DualSystemComputeGovernorService } from '../../../src/services/mission/DualSystemComputeGovernorService.js';
+import { DualSystemComputeGovernorService } from '../../../src/domain/execution/mission/DualSystemComputeGovernorService.js';
 
 describe('DualSystemComputeGovernorService', () => {
   let governor: DualSystemComputeGovernorService;

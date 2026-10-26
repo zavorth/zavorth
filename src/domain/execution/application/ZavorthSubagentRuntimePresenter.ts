@@ -2,9 +2,9 @@ import type {
   ZavorthSubagentRuntimeRun,
   ZavorthSubagentRuntimeSession,
   ZavorthSubagentRuntimeSnapshot,
-} from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
+} from '../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
 import { getSubagentScientistName } from './ZavorthSubagentIdentityService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export const AUTO_SUBAGENT_DECISION_LABEL = 'Auto subagent decision';
 

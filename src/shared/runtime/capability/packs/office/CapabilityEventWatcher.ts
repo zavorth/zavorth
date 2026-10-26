@@ -1,7 +1,7 @@
 import EventEmitter from 'node:events';
 import type { UnifiedEmailMessage, UniversalMailboxAdapter } from './UniversalMailboxContract.js';
 import { InboxZeroIntelligenceEngine, type EmailTriageResult } from './InboxZeroIntelligenceEngine.js';
-import type { CentralChannelRuntimeService } from '../../../../../runtime/channel-core/CentralChannelRuntimeService.js';
+import type { CentralChannelRuntimeService } from '../../../../../domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import { logger } from '../../../../../logger.js';
 
 export interface CapabilityEventWatcherOptions {

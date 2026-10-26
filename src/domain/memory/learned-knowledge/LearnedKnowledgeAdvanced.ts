@@ -12,19 +12,19 @@ import {
 import {
   readDreamingPhaseReceipts,
   type DreamingPhaseName,
-} from '../../../src/domain/memory/infrastructure/dreaming/DreamingPhaseReceipts.js';
+} from '../infrastructure/dreaming/DreamingPhaseReceipts.js';
 import {
   resolveDreamingPhases,
   type ResolvedDreamingPhases,
-} from '../../domain/memory/application/services/MemoryDreamingPhasesService.js';
+} from '../application/services/MemoryDreamingPhasesService.js';
 import {
   isPathInside,
   safeRealpath,
   toPublicPath,
 } from './LearnedKnowledgePathSafety.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
-import { loadZavorthYaml } from '../../config/zavorthYaml.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { loadZavorthYaml } from '../../../config/zavorthYaml.js';
 
 const MNEMOS_VAULT_ENV_KEYS = ['MNEMOS_VAULT_DIR', 'ZAVORTH_MNEMOS_VAULT', 'ZAVORTH_MNEMOS_VAULT_DIR'] as const;
 
@@ -386,4 +386,4 @@ export {
   type DreamingPhaseReceiptEntry,
   type DreamingPhaseReceipts,
   type DreamingPhaseName,
-} from '../../../src/domain/memory/infrastructure/dreaming/DreamingPhaseReceipts.js';
+} from '../infrastructure/dreaming/DreamingPhaseReceipts.js';

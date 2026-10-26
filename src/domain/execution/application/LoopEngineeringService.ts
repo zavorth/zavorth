@@ -1,11 +1,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
-import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
-import { MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
-import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { logger } from '../logger.js';
+import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../infrastructure/agent/RuntimeCompositionRoot.js';
+import { MemoryService } from '../../memory/infrastructure/persistence/MemoryService.js';
+import type { ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface LoopSessionState {
   sessionId: string;

@@ -7,7 +7,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { IZavorthTool, ToolExecutionResult } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
+import type { IZavorthTool, ToolExecutionResult } from '../tool-runtime/types/IZavorthTool.js';
 import { logger } from '../../../logger.js';
 
 interface JsonSchemaLike {

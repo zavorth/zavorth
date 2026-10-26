@@ -1,4 +1,4 @@
-import { ZavorthPromptQueueService } from '../../../src/services/queue/ZavorthPromptQueueService';
+import { ZavorthPromptQueueService } from '../../../src/domain/workspace/queue/ZavorthPromptQueueService';
 
 describe('ZavorthPromptQueueService', () => {
   let service: ZavorthPromptQueueService;

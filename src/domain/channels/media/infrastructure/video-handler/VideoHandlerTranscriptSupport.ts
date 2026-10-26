@@ -6,9 +6,9 @@ import {
 } from "./VideoHandlerTypes.js";
 import { VideoHandlerFetchSupport } from "./VideoHandlerFetchSupport.js";
 
-import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
 import { VideoHandlerFormatSupport } from "./VideoHandlerFormatSupport.js";
-import { logger } from '../../../logger';
+import { logger } from '../../../../../ai-gateway/shared/utils/logger.js';
 export class VideoHandlerTranscriptSupport {
   public static extractYouTubePlayerResponse(html: string): YouTubePlayerResponse | null {
     const markers = [

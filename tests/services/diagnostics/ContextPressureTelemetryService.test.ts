@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { ContextPressureTelemetryService } from '../../../src/services/diagnostics/ContextPressureTelemetryService.js';
+import { ContextPressureTelemetryService } from '../../../src/domain/observability/diagnostics/ContextPressureTelemetryService.js';
 
 describe('ContextPressureTelemetryService', () => {
   let tempDir: string;

@@ -1,5 +1,5 @@
 import { asErrorLike } from '../utils/errorLike';
-import { SkillWebScraper } from '../skills/marketplace/SkillWebScraper.js';
+import { SkillWebScraper } from '../domain/ecosystem/skills/marketplace/SkillWebScraper.js';
 /**
  * Universal Capability Fabric Service
  *
@@ -32,7 +32,7 @@ import {
   type CapabilityFabricSummary,
 } from '../contracts/capability/UniversalCapabilityFabricContract.js';
 
-import { UniversalSkillTrustImportService } from '../skills/UniversalSkillTrustImportService.js';
+import { UniversalSkillTrustImportService } from '../domain/ecosystem/skills/UniversalSkillTrustImportService.js';
 import { assertPathUnderProjectRoot } from './UniversalWorkspaceImportService.js';
 
 export type UniversalCapabilityFabricInput = {

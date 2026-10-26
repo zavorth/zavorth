@@ -1,8 +1,8 @@
-import { SileroVadEngine, pcmToSileroFrames, SILERO_VAD_FRAME_SAMPLES, resetSileroVadEngineForTests } from '../../../src/services/voice/SileroVadEngine';
+import { SileroVadEngine, pcmToSileroFrames, SILERO_VAD_FRAME_SAMPLES, resetSileroVadEngineForTests } from '../../../src/domain/channels/voice/SileroVadEngine';
 import {
   VoiceVadDecisionService,
   resetVoiceVadDecisionForTests,
-} from '../../../src/services/voice/VoiceVadDecisionService';
+} from '../../../src/domain/channels/voice/VoiceVadDecisionService';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

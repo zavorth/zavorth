@@ -1,6 +1,6 @@
 import {
   inferUniversalAgentRequestedTools,
-} from '../../../src/runtime/agent/UniversalAgentRequestHeuristics.js';
+} from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRequestHeuristics.js';
 
 describe('inferUniversalAgentRequestedTools', () => {
   it('returns only structured capability ids and fallback tool', () => {

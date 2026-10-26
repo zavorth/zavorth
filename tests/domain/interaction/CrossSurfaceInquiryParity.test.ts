@@ -21,8 +21,8 @@ import {
   InquiryQuestionZod,
   INQUIRY_PURPOSE_VALUES,
   INQUIRY_DECISION_STATUS_VALUES,
-} from '../../../src/domain/interaction/index.js';
-import type { InquiryPromptEntity } from '../../../src/domain/interaction/index.js';
+} from '../../../src/adapters/codex/index.js';
+import type { InquiryPromptEntity } from '../../../src/adapters/codex/index.js';
 
 const CHANNELS = [
   'telegram',

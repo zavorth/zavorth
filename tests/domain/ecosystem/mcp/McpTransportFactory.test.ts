@@ -1,4 +1,4 @@
-import { McpTransportFactory, computeReconnectDelay, withMcpReconnect } from '../../../../src/mcp/McpTransportFactory.js';
+import { McpTransportFactory, computeReconnectDelay, withMcpReconnect } from '../../../../src/domain/ecosystem/mcp/McpTransportFactory.js';
 import type { SecureStorageService } from '../../../../src/services/SecureStorageService.js';
 
 class MemorySecrets implements Pick<SecureStorageService, 'readSecret' | 'writeSecret'> {

@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
+import { ZavorthSandboxControlPlaneService } from '../../security/application/ZavorthSandboxControlPlaneService.js';
 
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   ZavorthOperationalRefinementReceipt,
   ZavorthOperationalSkillQuarantine,
-} from '../contracts/release/ZavorthOperationalRefinementContract.js';
+} from '../../../contracts/release/ZavorthOperationalRefinementContract.js';
 
 export type SkillQuarantinePipelineInput = {
   skillId?: string | null;

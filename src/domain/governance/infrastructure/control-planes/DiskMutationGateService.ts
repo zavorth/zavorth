@@ -1,4 +1,4 @@
-import { ZavorthMutationPlaneService } from '../../../domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
@@ -16,7 +16,7 @@ import {
   type DiskMutationGateRequestedOperation,
   type DiskMutationGateStatus,
 } from '../../../../contracts/core/DiskMutationGateContract.js';
-import { decideSecurityPolicy } from '../../../domain/security/SecurityPolicyBroker.js';
+import { decideSecurityPolicy } from '../../../security/SecurityPolicyBroker.js';
 import {
   OperatorContinuityKernel,
   decisionFromBroker,

@@ -4,8 +4,8 @@ import {
   MemoryContextAssembler,
   SkillSnapshotAssembler,
 } from '../../../src/runtime/agent/index.js';
-import type { SkillManifest } from '../../../src/context-engine/SkillScanner.js';
-import type { McpRuntimeSnapshot } from '../../../src/mcp/McpRuntimeService.js';
+import type { SkillManifest } from '../../../src/domain/memory/application/context-engine/SkillScanner.js';
+import type { McpRuntimeSnapshot } from '../../../src/domain/ecosystem/mcp/McpRuntimeService.js';
 
 function createSkillManifest(overrides: Partial<SkillManifest> = {}): SkillManifest {
   return {

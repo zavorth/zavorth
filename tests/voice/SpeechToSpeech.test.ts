@@ -1,5 +1,5 @@
-import { LocalSpeechToSpeechAdapter } from '../../src/services/voice/LocalSpeechToSpeechAdapter.js';
-import { createDuplexSpeechToSpeechHandler } from '../../src/services/voice/DuplexSpeechToSpeechHandler.js';
+import { LocalSpeechToSpeechAdapter } from '../../src/domain/channels/voice/LocalSpeechToSpeechAdapter.js';
+import { createDuplexSpeechToSpeechHandler } from '../../src/domain/channels/voice/DuplexSpeechToSpeechHandler.js';
 
 describe('LocalSpeechToSpeechAdapter', () => {
   it('stays unconfigured without an explicit endpoint', () => {

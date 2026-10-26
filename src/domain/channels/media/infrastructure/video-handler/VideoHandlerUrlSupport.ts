@@ -1,6 +1,6 @@
 import path from "path";
-import { collapseWhitespace } from "../../../i18n/caseInsensitiveReplace.js";
-import { buildCapabilityProvisionHint } from "../../../services/OptionalCapabilityGuard.js";
+import { collapseWhitespace } from "../../../../../i18n/caseInsensitiveReplace.js";
+import { buildCapabilityProvisionHint } from "../../../../ecosystem/application/OptionalCapabilityGuard.js";
 import {
   DEFAULT_VIDEO_REQUEST,
   SUPPORTED_VIDEO_EXTENSIONS,
@@ -8,7 +8,7 @@ import {
 } from "./VideoHandlerTypes.js";
 import { VideoHandlerFetchSupport } from "./VideoHandlerFetchSupport.js";
 
-import { logger } from '../../../logger';
+import { logger } from '../../../../../ai-gateway/shared/utils/logger.js';
 export class VideoHandlerUrlSupport {
   public static extractInstructionFromText(text: string, url: string): string {
     const stripped = collapseWhitespace(text.replace(url, " ")).trim();

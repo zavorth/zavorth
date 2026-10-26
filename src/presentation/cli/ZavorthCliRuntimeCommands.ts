@@ -335,7 +335,7 @@ export async function runProviderReadiness(rawArgs: string[] = []): Promise<numb
     return 0;
   }
   const { ZavorthProviderReadinessMatrixService } = await import('../../services/ZavorthProviderReadinessMatrixService.js');
-  const { ZavorthProviderLiveProofStoreService } = await import('../../services/ZavorthProviderLiveProofStoreService.js');
+  const { ZavorthProviderLiveProofStoreService } = await import('../../domain/providers/application/services/ZavorthProviderLiveProofStoreService.js');
   const providerId = readFlexibleStringFlag(rawArgs, 'provider') || (action === 'test' ? rawArgs[1] : rawArgs.find((arg) => !arg.startsWith('--') && arg !== 'matrix' && arg !== 'live'));
   const live = rawArgs.includes('--live') || action === 'live';
   const service = new ZavorthProviderReadinessMatrixService({

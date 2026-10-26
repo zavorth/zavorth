@@ -1,4 +1,4 @@
-import type { SwarmRole } from '../../../runtime/sessions/v2/SwarmOrchestrator.js';
+import type { SwarmRole } from '../infrastructure/sessions/v2/SwarmOrchestrator.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import type {

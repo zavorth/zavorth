@@ -16,7 +16,7 @@ import { ZavorthBridgeControlService } from './ZavorthBridgeControlService.js';
 import { CompanionApprovalPlanner } from './CompanionApprovalPlanner.js';
 import { CompanionLifecyclePolicy } from '../../src/domain/governance/infrastructure/policy/CompanionLifecyclePolicy.js';
 import { DesktopResourcePlaneService } from './DesktopResourcePlaneService.js';
-import { TaskResourcePlannerService } from './TaskResourcePlannerService.js';
+import { TaskResourcePlannerService } from '../domain/execution/application/services/TaskResourcePlannerService.js';
 import { WslControlService } from './WslControlService.js';
 import { logger } from '../logger.js';
 

@@ -7,7 +7,7 @@ import {
 } from './PluginHotReloadService.js';
 import type { PluginRuntimeService } from './PluginRuntimeService.js';
 import type { PluginDiscoveryService } from './PluginDiscoveryService.js';
-import type { ZavorthDiscoveredPlugin } from '../contracts/core/PluginRuntimeContract.js';
+import type { ZavorthDiscoveredPlugin } from '../../../contracts/core/PluginRuntimeContract.js';
 
 export type PluginOsRuntimeWatchTarget = {
   pluginId: string;

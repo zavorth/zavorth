@@ -2,7 +2,7 @@ import type {
   ZavorthPluginChannelAdapterBinding,
   ZavorthPluginMemoryBackendBinding,
   ZavorthPluginProviderBinding,
-} from '../contracts/core/PluginRuntimeContract.js';
+} from '../../../contracts/core/PluginRuntimeContract.js';
 
 /**
  * Soft host-side stores for Plugin OS channel/memory/provider bindings.

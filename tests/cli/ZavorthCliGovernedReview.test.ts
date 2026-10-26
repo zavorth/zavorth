@@ -1,10 +1,10 @@
-import { handleZavorthCliRegistryOpsCommand } from '../../src/cli/ZavorthCliRegistryOps.js';
+import { handleZavorthCliRegistryOpsCommand } from '../../src/presentation/cli/ZavorthCliRegistryOps.js';
 import {
   buildGovernedReviewCliSnapshot,
   formatGovernedReviewSnapshot,
   resolveGovernedReviewCliText,
   shouldHandleReviewCommand,
-} from '../../src/cli/ZavorthCliGovernedReviewRenderer.js';
+} from '../../src/presentation/cli/ZavorthCliGovernedReviewRenderer.js';
 import { GOVERNED_REVIEW_CONTRACT_VERSION } from '../../src/runtime/review/index.js';
 
 type AnyAsPartial = {

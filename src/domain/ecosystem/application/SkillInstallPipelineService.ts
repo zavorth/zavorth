@@ -16,25 +16,25 @@ import {
   type ZavorthSkillInstallRisk,
   type ZavorthSkillIr,
   type ZavorthSkillSourceKind,
-} from '../contracts/skill/ZavorthSkillWorkerMeshContract.js';
+} from '../../../contracts/skill/ZavorthSkillWorkerMeshContract.js';
 import { detectSource, getSourceHint } from '../skills/marketplace/SkillSourceDetector.js';
 import { validateSkillPackage } from '../skills/marketplace/SkillPackageValidator.js';
 import { scanSkillForSecurity } from '../skills/marketplace/SkillMarketplaceSecurity.js';
 import { SkillGitRegistry } from '../skills/marketplace/SkillGitRegistry.js';
 import { SkillIrNormalizerService } from '../skills/SkillIrNormalizerService.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import {
   SkillTrustScoreService,
   type SkillTrustEvidence,
   type SkillTrustPolicyDecision,
-} from './SkillTrustScoreService.js';
+} from '../skills/skills/SkillTrustScoreService.js';
 import {
   bindSkillDeclaredTools,
   formatToolBindsTable,
   mergeAliasMaps,
   SKILL_TOOL_ALIASES,
   type SkillExecutorBindingOptions,
-} from './SkillExecutorBindingService.js';
+} from '../../execution/application/SkillExecutorBindingService.js';
 import type { SkillToolRegistryLike } from './SkillToolRegistryBridge.js';
 import type {
   DiscoveredSkill,

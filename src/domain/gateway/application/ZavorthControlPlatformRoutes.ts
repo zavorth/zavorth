@@ -1,27 +1,27 @@
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 import * as http from 'http';
-import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
+import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.js';
 
 import type {
   SalesPackInboundMessageInput,
-} from '../contracts/core/SalesPackContract.js';
-import type { SalesPackChannelIoEnvelope } from '../contracts/core/SalesPackChannelIoContract.js';
-import { globalLiveNodeRegistry } from './LiveNodeRegistryService.js';
-import { TrustedDeviceAccessRouteService } from './TrustedDeviceAccessRouteService.js';
-import { OperationalMaturityService } from '../domain/platform-ecosystem/application/OperationalMaturityService.js';
-import { SalesPackMvpService } from '../domain/platform-ecosystem/application/sales-pack/index.js';
-import { SalesPackBusinessModeService } from './SalesPackBusinessModeService.js';
-import { SalesPackChannelIoService } from './SalesPackChannelIoService.js';
+} from '../../../contracts/core/SalesPackContract.js';
+import type { SalesPackChannelIoEnvelope } from '../../../contracts/core/SalesPackChannelIoContract.js';
+import { globalLiveNodeRegistry } from '../../../application/services/LiveNodeRegistryService.js';
+import { TrustedDeviceAccessRouteService } from '../../security/application/TrustedDeviceAccessRouteService.js';
+import { OperationalMaturityService } from '../../ecosystem/application/OperationalMaturityService.js';
+import { SalesPackMvpService } from '../../ecosystem/domain/external-agents/index.js';
+import { SalesPackBusinessModeService } from '../../infrastructure/application/SalesPackBusinessModeService.js';
+import { SalesPackChannelIoService } from '../../channels/application/SalesPackChannelIoService.js';
 
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
 
-import { CostSavingsDashboardService } from './CostSavingsDashboardService.js';
-import { MemoryGraphSnapshotService } from './MemoryGraphSnapshotService.js';
-import { ZavorthSessionTranscriptExportService } from './ZavorthSessionTranscriptExportService.js';
-import { ZavorthA2UIService } from './ZavorthA2UIService.js';
-import { logger } from '../logger.js';
+import { CostSavingsDashboardService } from '../../surface/application/CostSavingsDashboardService.js';
+import { MemoryGraphSnapshotService } from '../../memory/application/MemoryGraphSnapshotService.js';
+import { ZavorthSessionTranscriptExportService } from '../../sessions/application/ZavorthSessionTranscriptExportService.js';
+import { ZavorthA2UIService } from '../../../application/services/ZavorthA2UIService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type ZavorthControlRouteInput = {
   req: http.IncomingMessage;

@@ -2,7 +2,7 @@ import type {
   UniversalAgentRun,
   UniversalToolExposure,
   UniversalToolRiskLevel,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 
 export type AgentRunRiskReviewStage =
   | 'pre-executor'

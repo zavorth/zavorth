@@ -1,4 +1,4 @@
-import { RuntimeInstallJourneyService } from '../../src/runtime/access/RuntimeInstallJourneyService.js';
+import { RuntimeInstallJourneyService } from '../../src/domain/channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
 import type { RuntimeBootstrapRepairReport } from '../../src/services/RuntimeBootstrapRepairService';
 import type { RuntimeStartupResult } from '../../src/services/RuntimeStartupService';
 

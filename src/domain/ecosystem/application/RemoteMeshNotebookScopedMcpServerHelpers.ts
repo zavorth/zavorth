@@ -1,4 +1,4 @@
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, stat } from 'node:fs/promises';
@@ -6,7 +6,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 import { networkInterfaces } from 'node:os';
 
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
-import type { RemoteMeshJson } from '../contracts/sandbox/RemoteMeshSandboxContract.js';
+import type { RemoteMeshJson } from '../../../contracts/sandbox/RemoteMeshSandboxContract.js';
 import type {
   RemoteMeshNotebookDockerControlAction,
   RemoteMeshNotebookDockerContainerSummary,
@@ -20,13 +20,13 @@ import type {
   RemoteMeshNotebookScopedMcpServerGuardId,
   RemoteMeshNotebookScopedMcpServerGuardStatus,
   RemoteMeshNotebookScopedMcpToolName,
-} from '../contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
+} from '../../../contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
 
 import type {
   JsonRpcRequest,
   RemoteMeshNotebookDockerObservabilityProvider,
   RemoteMeshNotebookProjectFileReadProvider,
-} from '../domain/execution/mesh/RemoteMeshNotebookScopedMcpServerService.js';
+} from '../../channels/infrastructure/mesh/RemoteMeshNotebookScopedMcpServerService.js';
 
 const execFileAsync = promisify(execFile);
 

@@ -6,8 +6,8 @@ import {
  knowledgeWikiPresent,
  previewKnowledgeConsolidate,
  queryKnowledgeFacts,
-} from '../../../src/services/learned-knowledge/index.js';
-import { KnowledgeRecallTool } from '../../../src/tools/KnowledgeRecallTool.js';
+} from '../../../src/adapters/codex/index.js';
+import { KnowledgeRecallTool } from '../../../src/domain/ecosystem/tools/KnowledgeRecallTool.js';
 
 function seedWiki(root: string): void {
  const wiki = path.join(root, '.zavorth', 'wiki');

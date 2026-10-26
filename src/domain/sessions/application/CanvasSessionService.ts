@@ -1,4 +1,4 @@
-import { CanvasPreviewServer } from './CanvasPreviewServer';
+import { CanvasPreviewServer } from '../../surface/application/CanvasPreviewServer.js';
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
@@ -11,18 +11,18 @@ import type {
   CanvasPreviewDiagnostics,
   CanvasSessionSnapshot,
   ExecutionEngineId,
-} from '../contracts/ExecutionEngineContract';
+} from '../../../contracts/runtime/ExecutionEngineContract.js';
 
-import { GlassBoxTraceService } from './GlassBoxTraceService';
-import { StaticHtmlRuntime } from './design/StaticHtmlRuntime';
-import { SandboxProcessRuntime } from './design/SandboxProcessRuntime';
-import { resolvePreviewRuntime } from '../domain/ecosystem/application/contracts/PreviewRuntimeContract';
-import type { PreviewRuntimeHandle } from '../domain/ecosystem/application/contracts/PreviewRuntimeContract';
-import { logger } from '../logger.js';
+import { GlassBoxTraceService } from '../../observability/application/GlassBoxTraceService.js';
+import { StaticHtmlRuntime } from '../../surface/design/StaticHtmlRuntime.js';
+import { SandboxProcessRuntime } from '../../governance/infrastructure/sandbox/SandboxProcessRuntime.js';
+import { resolvePreviewRuntime } from '../../../contracts/design/PreviewRuntimeContract.js';
+import type { PreviewRuntimeHandle } from '../../../contracts/design/PreviewRuntimeContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ZavorthSpeculativeAttempt,
   ZavorthSpeculativeAutonomyResult,
-} from '../domain/execution/autonomy/ZavorthSpeculativeAutonomyService';
+} from '../../execution/autonomy/ZavorthSpeculativeAutonomyService.js';
 
 export type CanvasSessionCreateInput = {
   sessionId?: string;

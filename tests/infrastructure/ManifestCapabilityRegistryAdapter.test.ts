@@ -1,4 +1,4 @@
-import { ManifestCapabilityRegistryAdapter } from '../../src/infrastructure/capability/ManifestCapabilityRegistryAdapter.js';
+import { ManifestCapabilityRegistryAdapter } from '../../src/shared/infrastructure/capability/ManifestCapabilityRegistryAdapter.js';
 
 const GEMINI_MANIFEST = { adapterName: 'Gemini', providerFamilies: ['gemini'] as readonly string[] };
 const FALLBACK_MANIFEST = { adapterName: 'Fallback', providerFamilies: ['*'] as readonly string[] };

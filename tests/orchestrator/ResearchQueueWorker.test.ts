@@ -1,4 +1,4 @@
-import { ResearchQueueWorker } from '../../src/orchestrator/ResearchQueueWorker';
+import { ResearchQueueWorker } from '../../src/domain/execution/orchestrator/ResearchQueueWorker';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,7 +1,7 @@
 import {
   DesignSelectionBridge,
   getDefaultDesignSelectionBridge,
-} from '../../src/services/design/DesignSelectionBridge.js';
+} from '../../src/domain/surface/design/DesignSelectionBridge.js';
 import type { DesignSelection } from '../../src/contracts/design/DesignSelectionContract.js';
 
 describe('DesignSelectionBridge (Wave 3 - G10 Element Selection)', () => {

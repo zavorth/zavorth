@@ -4,11 +4,11 @@ import {
   type EffortRouteKind,
   type EffortRouterInput,
 } from './EffortRouterService.js';
-import { PlaywrightActionTool } from '../../domain/ecosystem/tool-runtime/tools/browser/PlaywrightActionTool.js';
+import { PlaywrightActionTool } from '../../ecosystem/tool-runtime/tools/browser/PlaywrightActionTool.js';
 import { AppScriptExecutionService } from './AppScriptExecutionService.js';
-import type { IZavorthTool } from '../../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import type { IZavorthTool } from '../../ecosystem/tool-runtime/types/IZavorthTool.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type EffortRouteExecutionStatus = 'completed' | 'blocked' | 'approval_required' | 'failed';
 

@@ -7,8 +7,8 @@ import {
   capabilityTierFromRisk,
   capabilityTierLabel,
 } from '../../../src/contracts/runtime/CapabilityTierPresentation.js';
-import { NaturalFirstRunClassifier } from '../../../src/runtime/agent/NaturalFirstRunClassifier.js';
-import { ToolExposurePolicy } from '../../../src/runtime/agent/ToolExposurePolicy.js';
+import { NaturalFirstRunClassifier } from '../../../src/domain/execution/infrastructure/agent/NaturalFirstRunClassifier.js';
+import { ToolExposurePolicy } from '../../../src/domain/execution/infrastructure/agent/ToolExposurePolicy.js';
 import { TrustedOperatorModeService } from '../../../src/domain/governance/infrastructure/telemetry/TrustedOperatorModeService';;
 
 describe('Capability tier presentation alignment', () => {

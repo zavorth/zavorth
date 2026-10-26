@@ -19,7 +19,7 @@ import { CommandBackedTool, buildCommandSecurityDefinition } from '../../domain/
 import { initializeBuiltinCommands, bindWaveCommandMemoryConsolidator, globalCommandRegistry } from '../../domain/execution/infrastructure/commands/index.js';
 import { capabilityRuntimeRegistry } from '../../shared/runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
 import { registerCapabilityTools } from '../../domain/ecosystem/tools/CapabilityToolFactory.js';
-import { TelemetryRuntimeService } from '../../observability/telemetry/TelemetryRuntimeService.js';
+import { TelemetryRuntimeService } from '../../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import { ToolHookPipelineService } from '../../services/ToolHookPipelineService.js';
 import { ZavorthMemoryConsolidator } from '../../services/ZavorthMemoryConsolidator.js';
 import { ServiceRegistry } from '../ServiceRegistry.js';

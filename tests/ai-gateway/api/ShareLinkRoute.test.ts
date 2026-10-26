@@ -8,7 +8,7 @@ jest.mock(
 
 const mockGetShareLink = jest.fn();
 
-jest.mock('../../../src/services/sharing/ShareLinkGatewayService', () => ({
+jest.mock('../../../src/domain/workspace/sharing/ShareLinkGatewayService', () => ({
   ShareLinkGatewayService: jest.fn().mockImplementation(() => ({
     getShareLink: mockGetShareLink,
   })),

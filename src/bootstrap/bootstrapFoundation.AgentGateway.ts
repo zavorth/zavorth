@@ -1,6 +1,6 @@
 import { config, getModelForProvider } from '../config/index.js';
 import { resolveOperationSelection } from '../domain/providers/application/services/ProviderOperationSelection.js';
-import { ModelPickerContractService } from '.././ProvidersFacade.js';
+import { ModelPickerContractService } from '../domain/providers/ProvidersFacade.js';
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import {
   ZavorthAgentGateway,

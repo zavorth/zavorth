@@ -7,7 +7,7 @@ import {
   INTEGRATION_SHOWCASE_REQUIRED_CORE_SCRIPTS,
   INTEGRATION_SHOWCASE_REQUIRED_WEBSITE_SCRIPTS,
   PARTNER_SURFACE_POLICY,
-} from '../../src/contracts/IntegrationShowcaseContract';
+} from '../../src/contracts/core/IntegrationShowcaseContract';
 
 describe('IntegrationShowcaseService', () => {
   it('builds an ok Credential vault8 snapshot from integration showcase fixtures', () => {

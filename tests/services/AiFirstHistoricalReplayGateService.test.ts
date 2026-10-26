@@ -2,12 +2,12 @@ import {
   AI_FIRST_RUNTIME_RECEIPT_LEDGER_CONTRACT_VERSION,
   type AiFirstRuntimeReceiptLedgerEntry,
   type AiFirstRuntimeReceiptLedgerSnapshot,
-} from '../../src/contracts/AiFirstRuntimeReceiptLedgerContract.js';
+} from '../../src/contracts/core/AiFirstRuntimeReceiptLedgerContract.js';
 import type {
   AiFirstRuntimeEntrypointFallbackReason,
   AiFirstRuntimeEntrypointSelectedPath,
   AiFirstRuntimeEntrypointStatus,
-} from '../../src/contracts/AiFirstRuntimeEntrypointAdapterContract.js';
+} from '../../src/contracts/core/AiFirstRuntimeEntrypointAdapterContract.js';
 import { AiFirstHistoricalReplayGateService } from '../../src/services/AiFirstHistoricalReplayGateService.js';
 
 type EntrySpec = {

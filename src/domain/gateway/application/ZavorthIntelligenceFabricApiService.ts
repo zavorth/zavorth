@@ -1,8 +1,8 @@
 import type {
   IntelligenceFabricInput,
   IntelligenceFabricSnapshot,
-} from '../contracts/native/IntelligenceFabricContract.js';
-import { ZavorthIntelligenceFabricService } from './ZavorthIntelligencePipelineService.js';
+} from '../../../contracts/native/IntelligenceFabricContract.js';
+import { ZavorthIntelligenceFabricService } from '../../workspace/application/ZavorthIntelligencePipelineService.js';
 
 export class ZavorthIntelligenceFabricApiService {
   private readonly fabric: ZavorthIntelligenceFabricService;

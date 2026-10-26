@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { CAPABILITY_NATURAL_OPERATOR_CONTRACT_VERSION } from '../../src/contracts/CapabilityNaturalOperatorContract';
+import { CAPABILITY_NATURAL_OPERATOR_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityNaturalOperatorContract';
 import { ZavorthCapabilityNaturalOperatorApiService } from '../../src/services/ZavorthCapabilityNaturalOperatorApiService';
 import { ZavorthCapabilityNaturalOperatorService } from '../../src/services/ZavorthCapabilityNaturalOperatorService';
 import { ZavorthCapabilitySetupQueueService } from '../../src/services/ZavorthCapabilitySetupQueueService';

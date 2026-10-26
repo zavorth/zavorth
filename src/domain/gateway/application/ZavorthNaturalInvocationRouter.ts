@@ -1,14 +1,14 @@
 import {
   ZAVORTH_INVOCATION_RECEIPT_CONTRACT_VERSION,
   type ZavorthInvocationReceipt,
-} from '../contracts/runtime/ZavorthInvocationReceiptContract.js';
+} from '../../../contracts/runtime/ZavorthInvocationReceiptContract.js';
 import {
   ZavorthSubagentRuntimeService,
   type ZavorthSubagentRuntimeCommandInput,
-} from '../domain/execution/agents/ZavorthSubagentRuntimeService.js';
-import { ZavorthSubagentAutoInvocationPolicyService } from '../../src/domain/governance/infrastructure/policy/ZavorthSubagentAutoInvocationPolicyService.js';
+} from '../../execution/agents/ZavorthSubagentRuntimeService.js';
+import { ZavorthSubagentAutoInvocationPolicyService } from '../../governance/infrastructure/policy/ZavorthSubagentAutoInvocationPolicyService.js';
 import crypto from 'crypto';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import {
   ZAVORTH_NATURAL_INVOCATION_CONTRACT_VERSION,
   type ZavorthNaturalInvocationAction,
@@ -16,31 +16,31 @@ import {
   type ZavorthNaturalInvocationPlan,
   type ZavorthNaturalInvocationStatus,
   type ZavorthNaturalInvocationSurfaceCommand,
-} from '../contracts/runtime/ZavorthNaturalInvocationContract.js';
+} from '../../../contracts/runtime/ZavorthNaturalInvocationContract.js';
 
 import type {
   ZavorthSubagentAutoInvocationDecision,
   ZavorthSubagentAutoInvocationTelemetry,
-} from '../contracts/runtime/ZavorthSubagentAutoInvocationContract.js';
-import type { ZavorthSubagentRuntimeMode } from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
+} from '../../../contracts/runtime/ZavorthSubagentAutoInvocationContract.js';
+import type { ZavorthSubagentRuntimeMode } from '../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
 import {
   decideSecurityPolicy,
   type SecurityPolicyBrokerDecision,
   type SecurityPolicyBrokerRequest,
-} from '../domain/security/SecurityPolicyBroker.js';
-import type { SecurityProfileId } from '../domain/security/SecurityProfile.js';
-import { CanonicalSkillLoader, type SkillMetadata } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { ZavorthPathCompactor } from '../skills/ZavorthPathCompactor.js';
+} from '../../security/SecurityPolicyBroker.js';
+import type { SecurityProfileId } from '../../security/SecurityProfile.js';
+import { CanonicalSkillLoader, type SkillMetadata } from '../../ecosystem/skills/CanonicalSkillLoader.js';
+import { ZavorthPathCompactor } from '../../ecosystem/skills/ZavorthPathCompactor.js';
 import {
   UniversalSkillBridgeRuntimeService,
   type UniversalSkillBridgeRuntimeInput,
-} from '../skills/UniversalSkillBridgeRuntimeService.js';
+} from '../../ecosystem/skills/UniversalSkillBridgeRuntimeService.js';
 
 
-import { ZavorthSandboxLifecycleManager } from './ZavorthSandboxLifecycleManager.js';
-import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
-import type { ILlmProvider, ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { logger } from '../logger.js';
+import { ZavorthSandboxLifecycleManager } from '../../infrastructure/application/ZavorthSandboxLifecycleManager.js';
+import { ProviderFactory } from '../../providers/infrastructure/adapters/ProviderFactory.js';
+import type { ILlmProvider, ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type DecideSecurityPolicy = (
   _request: SecurityPolicyBrokerRequest,

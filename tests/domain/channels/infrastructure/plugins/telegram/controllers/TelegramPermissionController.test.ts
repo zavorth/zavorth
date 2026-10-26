@@ -1,10 +1,10 @@
 import { TelegramPermissionController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController';
-import { ZavorthBridgeWindowAutomator } from '../../../../../../../src/agents/ZavorthBridgeWindowAutomator';
+import { ZavorthBridgeWindowAutomator } from '../../../../../../../src/domain/execution/agents/ZavorthBridgeWindowAutomator';
 import { config } from '../../../../../../../src/config/index';
 import type { Context } from 'grammy';
-import type { Task } from '../../../../../../../src/contracts/TaskContract';
-import type { PermissionRequest } from '../../../../../../../src/contracts/PermissionRequest';
-import type { TaskManager } from '../../../../../../../src/orchestrator/TaskManager';
+import type { Task } from '../../../../../../../src/contracts/core/TaskContract';
+import type { PermissionRequest } from '../../../../../../../src/contracts/core/PermissionRequest';
+import type { TaskManager } from '../../../../../../../src/domain/execution/orchestrator/TaskManager';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

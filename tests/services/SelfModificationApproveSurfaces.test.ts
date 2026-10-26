@@ -1,4 +1,4 @@
-import type { PermissionRequest } from '../../src/contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../src/contracts/core/PermissionRequest.js';
 import type { PermissionService, PostApprovalEffectResult } from '../../src/domain/security/application/services/PermissionService.js';
 import { DesktopApprovalBridgeService } from '../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopApprovalBridgeService.js';
 import { CanonicalPublicApiService } from '../../src/api/public/CanonicalPublicApiService.js';

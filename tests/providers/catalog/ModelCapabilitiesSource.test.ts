@@ -3,7 +3,7 @@ import {
   resolveVisionSync,
   resolveVisionWithOptionalLive,
   setLiveVisionDepsForTests,
-} from '../../../src/providers/catalog/ModelCapabilitiesSource.js';
+} from '../../../src/domain/providers/infrastructure/catalog/ModelCapabilitiesSource.js';
 
 const NO_EVIDENCE = {
   providerId: 'openai',

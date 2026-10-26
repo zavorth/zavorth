@@ -8,7 +8,7 @@ import * as path from 'node:path';
 import { SessionPersistenceService } from '../../../../storage/SessionPersistenceService.js';
 import { AutonomousMemoryConsolidationService } from './AutonomousMemoryConsolidationService.js';
 import { getSharedKnowledgeGraphStore } from '../../infrastructure/graph/SharedKnowledgeGraphStore.js';
-import { ZavorthComposeParserService } from '../../../../domain/surface/application/domain/execution/compose/ZavorthComposeParserService.js';
+import { ZavorthComposeParserService } from '../../../surface/application/services/compose/ZavorthComposeParserService.js';
 import { logger } from '../../../../logger.js';
 
 export class AutonomousMemorySessionLifecycleBridge {

@@ -4,11 +4,11 @@ import path from 'node:path';
 import {
   ZavorthSkillPreprocessorService,
   SecurityPolicyViolationError,
-} from '../../../../src/skills/ZavorthSkillPreprocessorService.js';
-import { decideSecurityPolicy } from '../../../../src/security/SecurityPolicyBroker.js';
+} from '../../../../src/domain/ecosystem/skills/ZavorthSkillPreprocessorService.js';
+import { decideSecurityPolicy } from '../../../../src/domain/security/SecurityPolicyBroker.js';
 
 import type { Database } from '../../../../src/storage/Database.js';
-import type { SkillMetadata } from '../../../../src/skills/SkillCatalogContract.js';
+import type { SkillMetadata } from '../../../../src/domain/ecosystem/skills/SkillCatalogContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

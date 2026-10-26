@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 SourceDiscoveredSurface,
   SourceSurfaceCategory,
   SourceSurfaceEvidenceCounts,
-} from '../contracts/core/SourceSurfaceLedgerContract.js';
+} from '../../../contracts/core/SourceSurfaceLedgerContract.js';
 
 export type SourceSurfaceScanSnapshot = {
   sourceRoot: string;

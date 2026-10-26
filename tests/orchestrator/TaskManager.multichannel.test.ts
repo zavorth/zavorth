@@ -1,4 +1,4 @@
-import { TaskManager } from '../../src/orchestrator/TaskManager';
+import { TaskManager } from '../../src/domain/execution/orchestrator/TaskManager';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

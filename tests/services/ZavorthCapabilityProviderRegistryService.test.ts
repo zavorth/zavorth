@@ -1,6 +1,6 @@
 import {
   ZAVORTH_CAPABILITY_PROVIDER_REGISTRY_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthCapabilityProviderRegistryContract.js';
+} from '../../src/contracts/capability/ZavorthCapabilityProviderRegistryContract.js';
 import { ZavorthCapabilityProviderRegistryService } from '../../src/services/ZavorthCapabilityProviderRegistryService.js';
 
 describe('ZavorthCapabilityProviderRegistryService Connector registry', () => {

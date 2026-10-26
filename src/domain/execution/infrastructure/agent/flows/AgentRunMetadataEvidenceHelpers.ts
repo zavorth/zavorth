@@ -1,4 +1,4 @@
-import type { UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 export type CoreDietBaselineSnapshotRecord = {
   key: string;
   status: 'built-attached' | 'built-skipped' | 'cache-hit';

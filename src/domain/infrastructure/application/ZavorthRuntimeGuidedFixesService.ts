@@ -1,14 +1,14 @@
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderReadinessMatrixService } from '../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import type {
   ZavorthRuntimeReadinessCheck,
   ZavorthRuntimeReadinessCheckId,
   ZavorthRuntimeReadinessSnapshot,
   ZavorthRuntimeReadinessStatus,
-} from '../../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
+} from '../../governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 
-import type { ZavorthProviderReadinessMatrixSnapshot } from '../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
-import { logger } from '../logger.js';
-import { tService } from '../i18n/services.js';
+import type { ZavorthProviderReadinessMatrixSnapshot } from '../../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { tService } from '../../../i18n/services.js';
 
 export const ZAVORTH_RUNTIME_GUIDED_FIXES_CONTRACT_VERSION = 'zavorth-runtime-guided-fixes/1' as const;
 

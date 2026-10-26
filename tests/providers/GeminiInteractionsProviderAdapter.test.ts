@@ -3,7 +3,7 @@ import { config } from '../../src/config';
 import {
   GeminiInteractionsProviderAdapter,
   mapGeminiInteractionToReceipt,
-} from '../../src/providers/GeminiInteractionsProviderAdapter';
+} from '../../src/domain/providers/infrastructure/adapters/GeminiInteractionsProviderAdapter';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

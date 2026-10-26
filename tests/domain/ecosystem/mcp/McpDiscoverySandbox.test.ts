@@ -1,4 +1,4 @@
-import { McpDiscoverySandbox } from '../../../../src/mcp/SafeMcpInstaller';
+import { McpDiscoverySandbox } from '../../../../src/domain/ecosystem/mcp/SafeMcpInstaller';
 import path from 'path';
 
 describe('McpDiscoverySandbox', () => {

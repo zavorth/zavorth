@@ -1,7 +1,7 @@
 import {
   ToolExposurePolicy,
   type ToolExposurePolicyInput,
-} from '../../../../runtime/agent/ToolExposurePolicy.js';
+} from '../../../execution/infrastructure/agent/ToolExposurePolicy.js';
 import {
   normalizeExternalAgentProviderIdentityCatalog,
 } from './ExternalAgentProviderIdentityCatalogBoundary.js';

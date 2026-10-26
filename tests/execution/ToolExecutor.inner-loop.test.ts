@@ -1,6 +1,6 @@
-import { GovernanceMetricsLedger } from '../../src/observability/governanceMetrics';
-import { ToolExecutor } from '../../src/execution/ToolExecutor';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../src/security/AgentToolSecurityCatalog';
+import { GovernanceMetricsLedger } from '../../src/domain/observability/governanceMetrics';
+import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../src/domain/security/AgentToolSecurityCatalog';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

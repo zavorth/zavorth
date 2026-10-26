@@ -1,6 +1,6 @@
-import { McpRuntimeService } from '../../../../src/mcp/McpRuntimeService';
-import { McpToolPolicy } from '../../../../src/mcp/McpToolPolicy';
-import { ToolRegistry } from '../../../../src/tools/ToolRegistry';
+import { McpRuntimeService } from '../../../../src/domain/ecosystem/mcp/McpRuntimeService';
+import { McpToolPolicy } from '../../../../src/domain/ecosystem/mcp/McpToolPolicy';
+import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

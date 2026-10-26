@@ -1,4 +1,4 @@
-import type { Task } from '../../src/contracts/TaskContract';
+import type { Task } from '../../src/contracts/core/TaskContract';
 import { mergeTaskForPersistence, TaskRepository } from '../../src/storage/TaskRepository';
 
 type AnyAsPartial = {

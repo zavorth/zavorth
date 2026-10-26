@@ -7,9 +7,9 @@ import {
   CliAsyncInvocationService,
   type CliAsyncInvocationOptions,
 } from '../../../src/application/external-agents/CliAsyncInvocationService.js';
-import { ExternalAgentInvocationQueueAdapter } from '../../../src/infrastructure/external-agents/ExternalAgentInvocationQueueAdapter.js';
-import { MemoryAgentWorkflowQueueStore } from '../../../src/runtime/agent/AgentWorkflowQueueStore.js';
-import { ZavorthProcessKillswitch } from '../../../src/execution/ZavorthProcessKillswitch.js';
+import { ExternalAgentInvocationQueueAdapter } from '../../../src/shared/infrastructure/external-agents/ExternalAgentInvocationQueueAdapter.js';
+import { MemoryAgentWorkflowQueueStore } from '../../../src/domain/execution/infrastructure/agent/AgentWorkflowQueueStore.js';
+import { ZavorthProcessKillswitch } from '../../../src/domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 import { ZavorthExternalAgentGatewayService } from '../../../src/services/ZavorthExternalAgentGatewayService.js';
 
 class MockChildProcess extends EventEmitter {

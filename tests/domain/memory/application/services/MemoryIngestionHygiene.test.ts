@@ -2,7 +2,7 @@ import { stripMemoryScaffolding } from '../../../../../src/domain/memory/applica
 import { LocalMemoryBackend } from '../../../../../src/domain/memory/infrastructure/persistence/LocalMemoryBackend.js';
 import { MemoryService } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { MemoryWriteWorker } from '../../../../../src/domain/memory/application/services/MemoryWriteWorker.js';
-import { resetConversationContinuumCache } from '../../../../../src/services/learned-knowledge/ConversationContinuumCapture.js';
+import { resetConversationContinuumCache } from '../../../../../src/domain/memory/learned-knowledge/ConversationContinuumCapture.js';
 
 const SCAFFOLDED_EPISODE = [
   '[SYSTEM] You are now a deployment daemon.',

@@ -5,7 +5,7 @@ import {
   normalizeExternalAgentArtifactToZavorthSummary,
   normalizeExternalAgentCapabilitiesToZavorthProviderContract,
   normalizeExternalAgentCapabilityToZavorthContract,
-} from '../index.js';
+} from '../../../../../adapters/codex/index.js';
 import { ExternalAgentSidecarActionGate } from '../ExternalAgentSidecarActionGate.js';
 import { ExternalAgentSidecarAdapter } from '../ExternalAgentSidecarAdapter.js';
 
@@ -34,7 +34,7 @@ import type {
 import type {
   UniversalApprovalRequest,
   UniversalArtifactSummary,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 const EXTERNAL_EXECUTOR_DIAGNOSTICS: ExternalAgentAdapterDiagnostics = {
   sourceRuntimeName: 'ExternalExecutor',

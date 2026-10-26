@@ -5,7 +5,7 @@ import type {
   UniversalAgentRequest,
   UniversalAgentRun,
   UniversalAgentRunResult,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 

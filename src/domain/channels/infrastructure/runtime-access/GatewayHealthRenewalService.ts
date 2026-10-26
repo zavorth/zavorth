@@ -1,4 +1,4 @@
-import type { RuntimeAccessReadinessReport } from '../../../../runtime/access/RuntimeAccessReadinessService.js';
+import type { RuntimeAccessReadinessReport } from './RuntimeAccessReadinessService.js';
 
 export type GatewayHealthRenewalItem = {
   id:

@@ -1,4 +1,4 @@
-import { handleZavorthCliVoiceCommand } from '../../src/cli/ZavorthCliVoiceCommand';
+import { handleZavorthCliVoiceCommand } from '../../src/presentation/cli/ZavorthCliVoiceCommand';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

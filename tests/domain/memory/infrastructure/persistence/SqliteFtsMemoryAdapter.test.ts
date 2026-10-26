@@ -1,4 +1,4 @@
-import { SqliteFtsMemoryBackend } from '../../../../../src/adapters/memory/SqliteFtsMemoryAdapter.js';
+import { SqliteFtsMemoryBackend } from '../../../../../src/domain/memory/infrastructure/persistence/SqliteFtsMemoryAdapter.js';
 
 function makeBackend() {
   return new SqliteFtsMemoryBackend({ dbPath: ':memory:' });

@@ -12,7 +12,7 @@ import {
 import type {
   UniversalApprovalIntentCandidate,
   UniversalApprovalIntentDecisionResult,
-} from '../../../src/runtime/agent/UniversalApprovalIntentResolver.js';
+} from '../../../src/domain/execution/infrastructure/agent/UniversalApprovalIntentResolver.js';
 
 function candidate(
   partial: Partial<UniversalApprovalIntentCandidate> & { approvalId: string },

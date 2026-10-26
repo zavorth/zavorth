@@ -2,7 +2,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { GeminiVoiceService } from '../../src/providers/GeminiVoiceService';
+import { GeminiVoiceService } from '../../src/domain/providers/infrastructure/adapters/GeminiVoiceService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

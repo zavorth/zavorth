@@ -1,5 +1,5 @@
 import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService';
-import { ProviderConfigService } from '../../src/services/ProviderConfigService';
+import { ProviderConfigService } from '../../src/domain/providers/application/services/ProviderConfigService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -8,7 +8,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../src/services/ProviderConfigService');
+jest.mock('../../src/domain/providers/application/services/ProviderConfigService');
 jest.mock('../../src/domain/security/WorkspaceResolver');
 
 describe('ProviderSecretMetadataLeak', () => {

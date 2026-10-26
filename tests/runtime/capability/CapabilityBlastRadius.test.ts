@@ -6,7 +6,7 @@
  * card shows the blast-radius BEFORE the user decides.
  */
 
-import { estimateBlastRadius } from '../../../src/runtime/capability/ZavorthCapabilityRuntime.js';
+import { estimateBlastRadius } from '../../../src/shared/runtime/capability/ZavorthCapabilityRuntime.js';
 
 describe('estimateBlastRadius', () => {
   it('counts array recipients for send capabilities', () => {

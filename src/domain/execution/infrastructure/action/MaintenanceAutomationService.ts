@@ -4,7 +4,7 @@ import path from 'path';
 import { config } from '../../../../config/index.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { OperationsActionService } from './OperationsActionService.js';
-import { OperationsHealthService } from '../../../../observability/OperationsHealthService.js';
+import { OperationsHealthService } from '../../../observability/application/OperationsHealthService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike, errorMessage } from '../../../../utils/errorLike.js';
 type MaintenanceAutomationRuntime = {

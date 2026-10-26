@@ -1,5 +1,5 @@
 ---
-name: Incident Triage
+name: incident-triage
 description: Prioritize errors, degraded integrations, security alerts, regressions, and recovery steps.
 license: Zavorth-Internal
 ---

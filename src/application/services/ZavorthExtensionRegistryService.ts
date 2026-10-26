@@ -16,8 +16,8 @@ import {
   type ZavorthExtensionPolicy,
   type ZavorthExtensionRegistryEntry,
   type ZavorthExtensionSourceDescriptor,
-} from '../contracts/ZavorthExtensionContract.js';
-import type { ZavorthPluginManifest } from '../contracts/core/PluginManifestContract.js';
+} from '../../contracts/ZavorthExtensionContract.js';
+import type { ZavorthPluginManifest } from '../../contracts/core/PluginManifestContract.js';
 
 export type ZavorthExtensionRegistryOptions = {
   sourceTrustVerifier?: (

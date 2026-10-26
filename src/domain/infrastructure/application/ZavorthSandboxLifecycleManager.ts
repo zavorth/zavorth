@@ -9,17 +9,17 @@ import {
   type ZavorthSandboxLifecycleReceipt,
   type ZavorthSandboxLifecycleRuntimeId,
   type ZavorthSandboxLifecycleStatus,
-} from '../contracts/sandbox/ZavorthSandboxLifecycleContract.js';
-import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
-import { config } from '../config/index.js';
+} from '../../../contracts/sandbox/ZavorthSandboxLifecycleContract.js';
+import { ZavorthSandboxControlPlaneService } from '../../security/application/ZavorthSandboxControlPlaneService.js';
+import { config } from '../../../config/index.js';
 
-import type { ZavorthSandboxRuntimeProfile } from './ZavorthSandboxControlPlaneService.js';
+import type { ZavorthSandboxRuntimeProfile } from '../../security/application/ZavorthSandboxControlPlaneService.js';
 import {
   decideSecurityPolicy,
   formatSecurityPolicyReceipt,
   type SecurityPolicyBrokerDecision,
   type SecurityPolicyBrokerRequest,
-} from '../domain/security/SecurityPolicyBroker.js';
+} from '../../security/SecurityPolicyBroker.js';
 
 type DecidePolicy = (
   request: SecurityPolicyBrokerRequest,

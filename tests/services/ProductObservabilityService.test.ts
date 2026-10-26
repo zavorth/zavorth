@@ -1,6 +1,6 @@
 import { ProductObservabilityService } from '../../src/services/ProductObservabilityService.js';
-import type { Task } from '../../src/contracts/TaskContract.js';
-import type { PermissionRequest } from '../../src/contracts/PermissionRequest.js';
+import type { Task } from '../../src/contracts/core/TaskContract.js';
+import type { PermissionRequest } from '../../src/contracts/core/PermissionRequest.js';
 import type { WorkflowRunSnapshot } from '../../src/services/WorkflowRunService.js';
 
 type AnyAsPartial = {

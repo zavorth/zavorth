@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { runZavorthLiveNamespaceCommand } from '../../src/cli/ZavorthCliLiveNamespaces';
+import { runZavorthLiveNamespaceCommand } from '../../src/presentation/cli/ZavorthCliLiveNamespaces';
 
 function makeRoot(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-daily-cli-'));

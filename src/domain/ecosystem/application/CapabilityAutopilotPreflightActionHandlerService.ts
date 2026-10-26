@@ -1,4 +1,4 @@
-import type { CapabilityAutopilotSurface } from '../contracts/capability/CapabilityAutopilotContract.js';
+import type { CapabilityAutopilotSurface } from '../../../contracts/capability/CapabilityAutopilotContract.js';
 import type {
   CapabilityAutopilotPreflightCheck,
   CapabilityAutopilotPreflightSnapshot,
@@ -7,7 +7,7 @@ import type {
   CapabilityPreflightSurfaceAction,
   CapabilityPreflightSurfaceActionKind,
   CapabilityPreflightSurfacePayload,
-} from './CapabilityAutopilotPreflightSurfaceService.js';
+} from '../../surface/application/CapabilityAutopilotPreflightSurfaceService.js';
 
 export type CapabilityPreflightActionHandlerKind =
   | 'open_preflight_snapshot'

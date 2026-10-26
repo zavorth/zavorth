@@ -1,4 +1,4 @@
-import type { SkillAuditResult, SkillAuditorPort } from '../../../domain/ecosystem/skills/domain/SkillAuditPorts.js';
+import type { SkillAuditResult, SkillAuditorPort } from '../../../domain/ecosystem/domain/SkillAuditPorts.js';
 import { detectSecretKinds } from '../../../domain/security/SecretRedactionService.js';
 import { detectPromptInjectionIndicators } from '../../../domain/security/UntrustedContent.js';
 import { TokenSkillAuditorAdapter, type TokenAuditRule } from './TokenSkillAuditorAdapter.js';

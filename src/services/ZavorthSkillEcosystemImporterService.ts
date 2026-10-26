@@ -1,4 +1,4 @@
-import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
+import type { SkillCatalogEntry } from '../domain/ecosystem/skills/SkillCatalogContract.js';
 import { SkillCatalogService } from '../domain/ecosystem/skills/SkillCatalogService.js';
 import { logger } from '../logger.js';
 import type {

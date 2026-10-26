@@ -1,5 +1,5 @@
 import { definePlugin, isDefinedPlugin, toPluginRegisterExport } from '../../../src/sdk/plugin/definePlugin.js';
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../../src/contracts/PluginManifestContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../../src/contracts/core/PluginManifestContract.js';
 import type { ZavorthPluginRegistrationContext } from '../../../src/contracts/core/PluginRuntimeContract.js';
 
 function createMockContext() {

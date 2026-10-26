@@ -3,7 +3,7 @@ import { ConfigVersioningService } from '../services/ConfigVersioningService.js'
 import { MaintenanceAutomationService } from '../../src/domain/execution/infrastructure/action/MaintenanceAutomationService.js';
 import { OperationsActionService } from '../../src/domain/execution/infrastructure/action/OperationsActionService.js';
 import { RuntimeProfileService } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
-import { SkillCuratorPlaneService } from '../skills/SkillCuratorPlaneService.js';
+import { SkillCuratorPlaneService } from '../domain/ecosystem/skills/SkillCuratorPlaneService.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 
 export const DORMANT_BOOT_CAPABILITIES = ['remote', 'qa', 'sandbox', 'public-tunnel'];

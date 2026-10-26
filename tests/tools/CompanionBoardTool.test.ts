@@ -1,9 +1,9 @@
 import { describe, expect, test } from '@jest/globals';
-import { CompanionBoardTool } from '../../src/tools/CompanionBoardTool.js';
-import { CompanionBoardService } from '../../src/domain/companion/application/services/CompanionBoardService.js';
+import { CompanionBoardTool } from '../../src/domain/ecosystem/tools/CompanionBoardTool.js';
+import { CompanionBoardService } from '../../src/domain/channels/companion/application/services/CompanionBoardService.js';
 import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { CompanionServiceTokens } from '../../src/bootstrap/companionComposition.js';
-import type { CompanionBoardRunView, ICompanionBoardReader } from '../../src/domain/companion/contracts/CompanionBoardContracts.js';
+import type { CompanionBoardRunView, ICompanionBoardReader } from '../../src/domain/channels/companion/contracts/CompanionBoardContracts.js';
 
 function makeRun(overrides: Partial<CompanionBoardRunView> = {}): CompanionBoardRunView {
   return {

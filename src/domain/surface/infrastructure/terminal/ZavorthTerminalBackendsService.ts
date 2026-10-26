@@ -13,7 +13,7 @@ import {
   type ZavorthTerminalBackendStatus,
   type ZavorthTerminalCommandRisk,
 } from '../../../../contracts/runtime/ZavorthTerminalBackendsContract.js';
-import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
+import { redactSecretText } from '../../../security/SecretRedactionService.js';
 
 type RunnerInput = {
   executable: string;

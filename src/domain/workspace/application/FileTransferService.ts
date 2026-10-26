@@ -1,4 +1,4 @@
-import { FILE_TRANSFER_CONTRACT_VERSION } from '../contracts/core/FileTransferContract.js';
+import { FILE_TRANSFER_CONTRACT_VERSION } from '../../../contracts/core/FileTransferContract.js';
 
 import type {
   FileTransferEndpoint,
@@ -6,15 +6,15 @@ import type {
   FileTransferRequest,
   FileTransferResult,
   FileTransferStatus,
-} from '../contracts/core/FileTransferContract.js';
+} from '../../../contracts/core/FileTransferContract.js';
 
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../config/index.js';
-import { LocalFileTransferAdapter } from '../adapters/files/FileDocumentDiffLiveAdapters.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { config } from '../../../config/index.js';
+import { LocalFileTransferAdapter } from '../../../adapters/files/FileDocumentDiffLiveAdapters.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type FileTransferServiceOptions = {
   artifactDir?: string;

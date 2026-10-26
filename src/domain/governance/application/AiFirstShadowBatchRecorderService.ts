@@ -7,14 +7,14 @@ import {
   type AiFirstShadowBatchRecommendationAction,
   type AiFirstShadowBatchReadiness,
   type AiFirstShadowBatchSampleSummary,
-} from '../contracts/core/AiFirstShadowBatchRecorderContract.js';
-import type { AiFirstPolicyGuardrailSnapshot } from '../contracts/core/AiFirstPolicyGuardrailContract.js';
-import type { ZavorthResponseDecision } from '../contracts/runtime/ZavorthResponseDecisionContract.js';
+} from '../../../contracts/core/AiFirstShadowBatchRecorderContract.js';
+import type { AiFirstPolicyGuardrailSnapshot } from '../../../contracts/core/AiFirstPolicyGuardrailContract.js';
+import type { ZavorthResponseDecision } from '../../../contracts/runtime/ZavorthResponseDecisionContract.js';
 import {
   AiFirstPolicyGuardrailService,
   type AiFirstPolicyGuardrailInput,
-} from '../../src/domain/governance/infrastructure/policy/AiFirstPolicyGuardrailService.js';
-import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
+} from '../infrastructure/policy/AiFirstPolicyGuardrailService.js';
+import { redactSensitiveText } from '../../gateway/application/AiFirstRoutePlanContractService.js';
 
 type AiFirstShadowBatchRecorderRuntime = {
   now?: () => Date;

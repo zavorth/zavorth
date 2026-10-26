@@ -4,7 +4,7 @@ import {
   mapCliCommandToSlash,
   isNaturalCliCommand,
   formatCliNaturalConventionHelp,
-} from '../../src/cli/CliNaturalConvention.js';
+} from '../../src/presentation/cli/CliNaturalConvention.js';
 
 describe('CliNaturalConvention (aligned with slash)', () => {
   it('maps CLI names to slash types', () => {

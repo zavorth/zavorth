@@ -4,9 +4,9 @@ import type {
   CapabilityNormalizationSnapshot,
   CapabilityPrimitiveDefinition,
   CapabilitySourceMapping,
-} from '../contracts/capability/CapabilityNormalizationContract.js';
-import { ZAVORTH_CAPABILITY_NORMALIZATION_CONTRACT_VERSION } from '../contracts/capability/CapabilityNormalizationContract.js';
-import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../contracts/core/PluginManifestContract.js';
+} from '../../../contracts/capability/CapabilityNormalizationContract.js';
+import { ZAVORTH_CAPABILITY_NORMALIZATION_CONTRACT_VERSION } from '../../../contracts/capability/CapabilityNormalizationContract.js';
+import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../../contracts/core/PluginManifestContract.js';
 import {
   DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES,
   GROUPS,
@@ -16,7 +16,7 @@ import {
 
 import type {
   ZavorthPluginManifest,
-} from '../contracts/core/PluginManifestContract.js';
+} from '../../../contracts/core/PluginManifestContract.js';
 
 type CapabilityNormalizationRuntime = {
   now?: () => Date;

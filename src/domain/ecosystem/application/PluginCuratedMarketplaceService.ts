@@ -5,7 +5,7 @@ import { PluginSignatureService } from './PluginSignatureService.js';
 import {
   fetchPublicHttpsBuffer,
   validatePublicHttpsUrl,
-} from '../domain/security/PublicHttpsFetch.js';
+} from '../../security/PublicHttpsFetch.js';
 
 const MAX_REMOTE_CATALOG_BYTES = 5 * 1024 * 1024;
 const MAX_REMOTE_CATALOG_ENTRIES = 5_000;

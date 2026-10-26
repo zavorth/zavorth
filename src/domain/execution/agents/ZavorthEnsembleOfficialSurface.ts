@@ -8,7 +8,7 @@
  * plus its inputs explicitly; nothing here reaches service internals.
  */
 
-import type { SwarmSnapshot } from '../../../runtime/sessions/v2/SwarmOrchestrator.js';
+import type { SwarmSnapshot } from '../infrastructure/sessions/v2/SwarmOrchestrator.js';
 import { tService } from '../../../i18n/services.js';
 import {
   ZAVORTH_ENSEMBLE_OFFICIAL_CONTRACT_VERSION,

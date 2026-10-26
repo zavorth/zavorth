@@ -36,12 +36,12 @@ import {
   crdtDocToArtifactTree,
 } from '../../../src/domain/surface/application/contracts/crdt/CanvasCrdtTransformer.js';
 import type { ArtifactTree } from '../../../src/domain/surface/application/contracts/artifact/ArtifactTreeContract.js';
-import { DesignCommentService } from '../../../src/services/design/DesignCommentService.js';
-import { DesignSelectionBridge } from '../../../src/services/design/DesignSelectionBridge.js';
+import { DesignCommentService } from '../../../src/domain/surface/design/DesignCommentService.js';
+import { DesignSelectionBridge } from '../../../src/domain/surface/design/DesignSelectionBridge.js';
 import { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
 import type { CanvasPreviewServer } from '../../../src/services/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../../src/services/GlassBoxTraceService.js';
-import type { HocuspocusCollabServer } from '../../../src/services/collab/HocuspocusCollabServer.js';
+import type { HocuspocusCollabServer } from '../../../src/domain/channels/collab/HocuspocusCollabServer.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

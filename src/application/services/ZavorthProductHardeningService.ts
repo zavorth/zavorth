@@ -1,4 +1,4 @@
-import { LegacySurfaceContainmentService } from './LegacySurfaceContainmentService.js';
+import { LegacySurfaceContainmentService } from '../../domain/surface/application/LegacySurfaceContainmentService.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -8,9 +8,9 @@ import {
   type ZavorthProductHardeningGate,
   type ZavorthProductHardeningSnapshot,
   type ZavorthProductHardeningStatus,
-} from '../contracts/release/ZavorthProductHardeningContract.js';
+} from '../../contracts/release/ZavorthProductHardeningContract.js';
 
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 type ProductHardeningRuntime = {
   projectRoot?: string;
@@ -175,7 +175,7 @@ export class ZavorthProductHardeningService {
       && this.hasMarker('src/services/ZavorthHomePathService.ts', 'migratePreviewCommand');
     const wakeCommands = this.exists('src/services/VoiceWakeRuntimeService.ts')
       && this.exists('src/services/VoiceWakeDetectorSetupService.ts')
-      && this.hasMarker('src/cli/launcher/ZavorthCliLauncherOpsCommands.ts', 'runZavorthEchoWakeCommand');
+      && this.hasMarker('src/presentation/cli/launcher/ZavorthCliLauncherOpsCommands.ts', 'runZavorthEchoWakeCommand');
     const gates = [
       this.gate('setup-entrypoint', 'Setup entrypoint', setupScript ? 'ready' : 'blocked', setupScript ? 'Main setup is exposed through the setup studio.'
         : 'Main setup is not exposed.', {
@@ -278,7 +278,7 @@ export class ZavorthProductHardeningService {
 
   private repoHygiene(): ZavorthProductHardeningArea {
     const newHardeningFiles = [
-      'src/contracts/ZavorthProductHardeningContract.ts',
+      'src/contracts/release/ZavorthProductHardeningContract.ts',
       'src/services/ZavorthProductHardeningService.ts',
       'scripts/zavorth-product-hardening.ts',
       'scripts/zavorth-product-hardening-check.mjs',

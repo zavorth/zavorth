@@ -2,17 +2,17 @@ import type {
   SurfaceResponse,
   SurfaceResponseAction,
   SurfaceResponseTone,
-} from '../domain/surface/application/surface-response/index.js';
-import { createSurfaceResponse } from '../domain/surface/application/surface-response/index.js';
+} from '../../surface/application/approval-card/index.js';
+import { createSurfaceResponse } from '../../surface/application/approval-card/index.js';
 
-import type { ZavorthNaturalInvocationPlan } from '../contracts/runtime/ZavorthNaturalInvocationContract.js';
+import type { ZavorthNaturalInvocationPlan } from '../../../contracts/runtime/ZavorthNaturalInvocationContract.js';
 import type {
   ZavorthSubagentRuntimeSession,
   ZavorthSubagentRuntimeSnapshot,
   ZavorthSubagentRuntimeStatus,
   ZavorthSubagentRuntimeTimelineEvent,
-} from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+} from '../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export class ZavorthAgentSurfaceUxService {
   public buildSubagentRuntimeResponse(snapshot: ZavorthSubagentRuntimeSnapshot): SurfaceResponse {

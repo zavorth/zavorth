@@ -1,4 +1,4 @@
-import type { IMessageContext } from '../contracts/core/IMessageBroker.js';
+import type { IMessageContext } from '../../contracts/core/IMessageBroker.js';
 import type {
   EngineeringAction,
   EngineeringConversationScope,
@@ -8,7 +8,7 @@ import type {
   EngineeringReplaySnapshot,
   EngineeringRunSnapshot,
   RequirementGap,
-} from '../contracts/core/EngineeringCoreContract.js';
+} from '../../contracts/core/EngineeringCoreContract.js';
 import type {
   SystemOverlordActionRecord,
   SystemOverlordAutonomyLevel,
@@ -18,19 +18,19 @@ import { EngineeringContextService } from './EngineeringContextService.js';
 
 import { EngineeringIntentService } from './EngineeringIntentService.js';
 import { EngineeringRunLedgerService } from './EngineeringRunLedgerService.js';
-import { EngineeringSessionService } from './EngineeringSessionService.js';
+import { EngineeringSessionService } from '../../domain/sessions/application/EngineeringSessionService.js';
 import { RequirementGapService } from './RequirementGapService.js';
 import { DependencyNegotiationService } from './DependencyNegotiationService.js';
 import { RepairPlannerService } from './RepairPlannerService.js';
-import { EngineeringRunLoopService } from './EngineeringRunLoopService.js';
-import { SupervisedExecutionGatewayService } from './SupervisedExecutionGatewayService.js';
-import type { SurfaceTaskDispatcherLike, SurfaceControllerContext } from '../domain/execution/orchestrator/SurfaceRuntime.js';
-import { TaskSource } from '../contracts/core/PlatformContract.js';
+import { EngineeringRunLoopService } from '../../domain/execution/application/EngineeringRunLoopService.js';
+import { SupervisedExecutionGatewayService } from '../../domain/execution/application/SupervisedExecutionGatewayService.js';
+import type { SurfaceTaskDispatcherLike, SurfaceControllerContext } from '../../domain/execution/orchestrator/SurfaceRuntime.js';
+import { TaskSource } from '../../contracts/core/PlatformContract.js';
 import type {
   SelfModificationApplyResult,
   SelfModificationCommandService,
   SelfModificationPreviewResult,
-} from '../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
+} from '../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 
 type StartRunInput = {
   rawText: string;

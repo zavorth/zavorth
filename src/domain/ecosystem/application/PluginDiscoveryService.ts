@@ -7,7 +7,7 @@ import {
   type ZavorthPluginManifest,
   type ZavorthPluginRuntimeState,
   type ZavorthPluginTrustLevel,
-} from '../contracts/core/PluginManifestContract.js';
+} from '../../../contracts/core/PluginManifestContract.js';
 import {
   ZAVORTH_PLUGIN_DISCOVERY_SOURCE_KINDS,
   ZAVORTH_PLUGIN_DISCOVERY_SOURCE_PRIORITY,
@@ -21,7 +21,7 @@ import {
   type ZavorthPluginDiscoveryStateView,
   type ZavorthPluginDiscoveryValidation,
   type ZavorthPluginManifestFilename,
-} from '../contracts/core/PluginRuntimeContract.js';
+} from '../../../contracts/core/PluginRuntimeContract.js';
 import { PluginRegistryService } from './PluginRegistryService.js';
 
 export type PluginDiscoveryStateLookup = {

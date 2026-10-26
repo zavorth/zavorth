@@ -1,8 +1,8 @@
 import os from 'os';
 import process from 'process';
 import path from 'path';
-import { CompanionBootstrapper } from './nodes/companion/CompanionBootstrapper.js';
-import { NodePairingManager } from './nodes/pairing/NodePairingManager.js';
+import { CompanionBootstrapper } from './domain/nodes/companion/CompanionBootstrapper.js';
+import { NodePairingManager } from './domain/nodes/pairing/NodePairingManager.js';
 import { errorMessage } from './utils/errorLike.js';
 import { loadCompanionYaml } from './config/companionGate.js';
 import { yamlFirst } from './config/yamlPrecedence.js';

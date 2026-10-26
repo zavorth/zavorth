@@ -25,7 +25,7 @@ import type {
   ExternalAgentLivenessRecord,
   ExternalAgentLivenessSignal,
 } from '../../domain/ecosystem/domain/external-agents/ExternalAgentInvocationState.js';
-import type { ExternalAgentInvocationQueueAdapter } from '../../infrastructure/external-agents/ExternalAgentInvocationQueueAdapter.js';
+import type { ExternalAgentInvocationQueueAdapter } from '../../shared/infrastructure/external-agents/ExternalAgentInvocationQueueAdapter.js';
 import {
   ExternalAgentProgressProjector,
   type ExternalAgentSessionEvent,

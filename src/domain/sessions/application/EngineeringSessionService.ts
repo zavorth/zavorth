@@ -2,7 +2,7 @@ import type {
   EngineeringReplaySnapshot,
   EngineeringSessionSnapshot,
   EngineeringRunSnapshot,
-} from '../contracts/core/EngineeringCoreContract.js';
+} from '../../../contracts/core/EngineeringCoreContract.js';
 import { SessionV2Service } from './SessionV2Service.js';
 
 type EngineeringSessionServiceOptions = {

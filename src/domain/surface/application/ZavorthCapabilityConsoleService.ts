@@ -4,26 +4,26 @@ import {
   type CapabilityConsoleInput,
   type CapabilityConsoleSnapshot,
   type CapabilityConsoleView,
-} from '../contracts/capability/CapabilityConsoleContract.js';
-import type { CapabilityPackReadinessInput } from '../contracts/capability/CapabilityPackReadinessContract.js';
-import { ZavorthCapabilityHubService, type ZavorthCapabilityHubRuntime } from './ZavorthCapabilityHubService.js';
+} from '../../../contracts/capability/CapabilityConsoleContract.js';
+import type { CapabilityPackReadinessInput } from '../../../contracts/capability/CapabilityPackReadinessContract.js';
+import { ZavorthCapabilityHubService, type ZavorthCapabilityHubRuntime } from '../../ecosystem/application/ZavorthCapabilityHubService.js';
 import {
   ZavorthCapabilityPackCatalogService,
   type ZavorthCapabilityPackCatalogRuntime,
-} from './ZavorthCapabilityPackCatalogService.js';
+} from '../../ecosystem/application/ZavorthCapabilityPackCatalogService.js';
 import {
   ZavorthCapabilityPackReadinessDoctorService,
   type ZavorthCapabilityPackReadinessDoctorRuntime,
-} from './ZavorthCapabilityPackReadinessDoctorService.js';
+} from '../../ecosystem/application/ZavorthCapabilityPackReadinessDoctorService.js';
 import {
   ZavorthCapabilitySetupQueueService,
   type ZavorthCapabilitySetupQueueRuntime,
-} from './ZavorthCapabilitySetupQueueService.js';
+} from '../../ecosystem/application/ZavorthCapabilitySetupQueueService.js';
 import {
   ZavorthCapabilitySetupExecutorService,
   type ZavorthCapabilitySetupExecutorRuntime,
-} from './ZavorthCapabilitySetupExecutorService.js';
-import { tService } from '../i18n/services.js';
+} from '../../execution/application/ZavorthCapabilitySetupExecutorService.js';
+import { tService } from '../../../i18n/services.js';
 
 
 

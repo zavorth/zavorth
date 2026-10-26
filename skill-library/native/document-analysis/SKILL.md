@@ -1,5 +1,5 @@
 ---
-name: Document Analysis
+name: document-analysis
 description: Extract structure, evidence, risks, decisions, and next actions from documents and long-form material.
 license: Zavorth-Internal
 ---

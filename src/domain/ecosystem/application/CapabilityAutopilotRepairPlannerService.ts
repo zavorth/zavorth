@@ -11,7 +11,7 @@ import type {
   CapabilityTrustLevel,
   CapabilityValidationStep,
   OriginalIntentEnvelope,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
 import { CapabilityAutopilotDiagnosisService } from './CapabilityAutopilotDiagnosisService.js';
 
 import { CapabilityAutopilotReadinessService } from './CapabilityAutopilotReadinessService.js';

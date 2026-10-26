@@ -2,15 +2,15 @@ import path from 'path';
 import crypto from 'crypto';
 import { SecurityAuditLogger } from '../../security/application/services/SecurityAuditLogger.js';
 import { globalContainedSessionRegistry } from '../../security/sentinel/ContainedSessionRegistry.js';
-import { LogRepository } from '../storage/LogRepository.js';
-import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
-import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
-import type { MandateWorkspaceLimits } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
+import { WorkspaceResolver } from '../../security/WorkspaceResolver.js';
+import { getUnifiedApprovalHarness } from '../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import type { MandateWorkspaceLimits } from '../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import {
   GitReversibilityProvider,
   ReversibilityProviderRegistry,
   type ReversibilityCoverage,
-} from '../domain/governance/infrastructure/reversibility/ReversibilityProvider.js';
+} from '../../governance/infrastructure/reversibility/ReversibilityProvider.js';
 
 export interface WorkspaceTaskMandate {
   mandateId: string;

@@ -1,8 +1,8 @@
-import { AgentTeamCompilerService, type AgentTeamCompilerRoleKind } from '../../../../runtime/agent/AgentTeamCompilerService.js';
+import { AgentTeamCompilerService, type AgentTeamCompilerRoleKind } from '../agent/AgentTeamCompilerService.js';
 import type {
   UniversalAgentRun,
   UniversalToolExposureProfile,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../agent/UniversalAgentRuntimeTypes.js';
 import type {
   GovernedReviewAgentRole,
   GovernedReviewAgentRuntimePlan,

@@ -2,13 +2,13 @@ import * as http from 'http';
 import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { ZavorthControlAuthService } from '../../../../services/ZavorthControlAuthService.js';
-import { RuntimeAccessManifestService } from '../../../../runtime/access/RuntimeAccessManifestService.js';
-import { RuntimeAccessReadinessService } from '../../../../runtime/access/RuntimeAccessReadinessService.js';
-import { RuntimeInstallJourneyService } from '../../../../runtime/access/RuntimeInstallJourneyService.js';
+import { RuntimeAccessManifestService } from '../../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
+import { RuntimeAccessReadinessService } from '../../../channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
+import { RuntimeInstallJourneyService } from '../../../channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
 import type { RuntimeBootstrapRepairService } from '../../../../services/RuntimeBootstrapRepairService.js';
 import type { RuntimeStartupService } from '../../../../services/RuntimeStartupService.js';
-import type { RuntimeOfficialRemoteAccessService } from '../../../../runtime/access/RuntimeOfficialRemoteAccessService.js';
-import type { RuntimeRemoteAccessService } from '../../../../runtime/access/RuntimeRemoteAccessService.js';
+import type { RuntimeOfficialRemoteAccessService } from '../../../channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
+import type { RuntimeRemoteAccessService } from '../../../channels/infrastructure/runtime-access/RuntimeRemoteAccessService.js';
 import { SharedSurfaceConsistencyService } from '../../../../services/SharedSurfaceConsistencyService.js';
 import { WebConsoleAssetService } from '../web-console/WebConsoleAssetService.js';
 import { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
@@ -18,9 +18,9 @@ import type { SwarmScalePlaneRuntimeService } from '../../../../services/SwarmSc
 import type { EngineeringCoreService } from '../../../../services/EngineeringCoreService.js';
 import type { SystemOverlordControlService } from '../../../../services/SystemSupervisorControlService.js';
 import type { ComputerUseWatchModeService } from '../../../../services/ComputerUseWatchModeService.js';
-import type { GatewaySessionReadModelService } from '../../../../runtime/sessions/GatewaySessionReadModelService.js';
-import { GatewaySessionToolsService } from '../../../../runtime/sessions/GatewaySessionToolsService.js';
-import { ZavorthSessionToolsService } from '../../../../runtime/sessions/ZavorthSessionToolsService.js';
+import type { GatewaySessionReadModelService } from '../../infrastructure/session/GatewaySessionReadModelService.js';
+import { GatewaySessionToolsService } from '../../infrastructure/session/GatewaySessionToolsService.js';
+import { ZavorthSessionToolsService } from '../../infrastructure/session/ZavorthSessionToolsService.js';
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
 import type { ZavorthGatewayService } from '../../../../services/ZavorthGatewayService.js';
 import type { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
@@ -33,7 +33,7 @@ import type { TrustDecisionService } from '../../../../domain/security/applicati
 import type { DesktopResourcePlaneService } from '../../../../services/DesktopResourcePlaneService.js';
 import type { CompanionControlService } from '../../../../services/CompanionControlService.js';
 import type { TaskResourceImpact } from '../../../../contracts/core/TaskResourcePlannerContract.js';
-import type { TaskResourcePlannerService } from '../../../../services/TaskResourcePlannerService.js';
+import type { TaskResourcePlannerService } from '../../../execution/application/services/TaskResourcePlannerService.js';
 import type { CompanionWorkspaceOptimizerService } from '../../../../services/CompanionWorkspaceOptimizerService.js';
 import type {
   ModeEscalationSnapshot,

@@ -15,14 +15,14 @@ import { v4 as uuidv4 } from 'uuid';
 import { resolveChannelSurfaceOps } from '../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import { defaultChannelGatewayRegistry } from '../gateway/ChannelGatewayRegistry';
 import { ProviderInterviewService } from '../../../../domain/providers/infrastructure/interview/ProviderInterviewService.js';
-import { PersonaPipelineExecutor } from '../../../../runtime/agent/roster/PersonaPipelineExecutor.js';
+import { PersonaPipelineExecutor } from '../../../execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
 import { safeFetch } from '../../../../domain/security/SafeFetchService.js';
 import type { CentralChannelApprovalResolver } from './CentralChannelApprovalResolver.js';
 import type { TriggerPolicyService } from '../../../../application/actors/TriggerPolicyService.js';
 import type { ActorAccessService } from '../../../../application/actors/ActorAccessService.js';
 import type { ActorCommandDispatcher } from '../../../../application/actors/ActorCommandDispatcher.js';
-import type { PersonaRegistryService } from '../../../../runtime/agent/roster/PersonaRegistryService.js';
-import type { PersonaTaskRunner } from '../../../../runtime/agent/roster/PersonaTaskRunnerContract.js';
+import type { PersonaRegistryService } from '../../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import type { PersonaTaskRunner } from '../../../execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
 import type { SurfaceRenderTarget } from '../../../../contracts/surface/SurfaceResponseContract.js';
 import type {
   CanonicalAgentResponse,

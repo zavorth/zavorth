@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R3_ADAPTER_VERSION } from '../contracts/sandbox/RemoteMeshSandboxAdapterContract.js';
-import { RemoteMeshSandboxPolicyService } from './RemoteMeshSandboxPolicyService.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R3_ADAPTER_VERSION } from '../../../contracts/sandbox/RemoteMeshSandboxAdapterContract.js';
+import { RemoteMeshSandboxPolicyService } from '../../governance/application/RemoteMeshSandboxPolicyService.js';
 
 import type {
   RemoteExecutionReceipt,
@@ -8,13 +8,13 @@ import type {
   RemoteMeshTransportKind,
   RemoteNode,
   RemoteNotebookTool,
-} from '../contracts/sandbox/RemoteMeshSandboxContract.js';
+} from '../../../contracts/sandbox/RemoteMeshSandboxContract.js';
 import type {
   RemoteMeshAdapterDryRunBinding,
   RemoteMeshAdapterDryRunKind,
   RemoteMeshAdapterDryRunStatus,
   RemoteMeshSandboxAdapterSnapshot,
-} from '../contracts/sandbox/RemoteMeshSandboxAdapterContract.js';
+} from '../../../contracts/sandbox/RemoteMeshSandboxAdapterContract.js';
 
 import type {
   RemoteMeshCommandTemplate,
@@ -22,7 +22,7 @@ import type {
   RemoteMeshPolicyCatalog,
   RemoteMeshPolicyEvaluation,
   RemoteMeshSandboxPolicySnapshot,
-} from '../contracts/sandbox/RemoteMeshSandboxPolicyContract.js';
+} from '../../../contracts/sandbox/RemoteMeshSandboxPolicyContract.js';
 
 type RemoteMeshSandboxAdapterDryRunRuntime = {
   now?: () => Date;

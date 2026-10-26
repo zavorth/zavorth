@@ -1,7 +1,7 @@
 import * as http from 'http';
-import * as schemas from '../contracts/controlSchemas.js';
+import * as schemas from '../../../contracts/controlSchemas.js';
 
-import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
+import type { ZavorthControlCoreRouteDeps } from '../../gateway/application/ZavorthControlCoreRouteService.js';
 
 export type ZavorthControlRouteInput = {
   req: http.IncomingMessage;

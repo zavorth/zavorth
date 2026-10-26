@@ -1,4 +1,4 @@
-import type { CapabilityImportManifestItem } from '../contracts/capability/CapabilityImportContract.js';
+import type { CapabilityImportManifestItem } from '../../../contracts/capability/CapabilityImportContract.js';
 import {
   CAPABILITY_PACK_READINESS_CONTRACT_VERSION,
   type CapabilityPackItemReadiness,
@@ -6,7 +6,7 @@ import {
   type CapabilityPackReadinessInput,
   type CapabilityPackReadinessSnapshot,
   type CapabilityPackReadinessStatus,
-} from '../contracts/capability/CapabilityPackReadinessContract.js';
+} from '../../../contracts/capability/CapabilityPackReadinessContract.js';
 import {
   ZavorthCapabilityPackCatalogService,
   type ZavorthCapabilityPackCatalogRuntime,

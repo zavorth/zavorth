@@ -1,5 +1,5 @@
 import { ZAVORTH_EXTENSION_API_VERSION } from '../../src/contracts/ZavorthExtensionContract.js';
-import type { ZavorthPluginManifest } from '../../src/contracts/PluginManifestContract.js';
+import type { ZavorthPluginManifest } from '../../src/contracts/core/PluginManifestContract.js';
 import { ZavorthExtensionRegistryService } from '../../src/services/ZavorthExtensionRegistryService.js';
 
 describe('ZavorthExtensionRegistryService', () => {

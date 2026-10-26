@@ -1,7 +1,7 @@
-import type { ArtifactRecord } from '../../src/contracts/ArtifactContract';
-import type { PermissionRequest } from '../../src/contracts/PermissionRequest';
-import type { Task } from '../../src/contracts/TaskContract';
-import { TaskStateMachine } from '../../src/orchestrator/TaskStateMachine';
+import type { ArtifactRecord } from '../../src/contracts/core/ArtifactContract';
+import type { PermissionRequest } from '../../src/contracts/core/PermissionRequest';
+import type { Task } from '../../src/contracts/core/TaskContract';
+import { TaskStateMachine } from '../../src/domain/execution/orchestrator/TaskStateMachine';
 import { ZavorthTaskOperatingSystemService } from '../../src/services/ZavorthTaskOperatingSystemService';
 import { PermissionScopeLedgerService } from '../../src/domain/governance/application/services/PermissionScopeLedgerService';
 import { TaskLedgerService } from '../../src/services/TaskLedgerService';

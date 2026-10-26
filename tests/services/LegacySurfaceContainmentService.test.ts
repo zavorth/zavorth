@@ -1,4 +1,4 @@
-import { LEGACY_SURFACE_CONTAINMENT_VERSION } from '../../src/contracts/LegacySurfaceContract.js';
+import { LEGACY_SURFACE_CONTAINMENT_VERSION } from '../../src/contracts/ui/LegacySurfaceContract.js';
 import { LegacySurfaceContainmentService } from '../../src/services/LegacySurfaceContainmentService.js';
 
 describe('LegacySurfaceContainmentService', () => {

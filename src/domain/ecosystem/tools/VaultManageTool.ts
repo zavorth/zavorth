@@ -4,7 +4,7 @@ import {
   ToolCategory,
   ToolDangerLevel,
   ToolExecutionResult,
-} from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
+} from '../tool-runtime/types/IZavorthTool.js';
 import {
   UserCredentialVaultService,
   getGlobalUserCredentialVault,

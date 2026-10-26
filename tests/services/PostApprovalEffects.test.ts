@@ -1,4 +1,4 @@
-import type { PermissionRequest } from '../../src/contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../src/contracts/core/PermissionRequest.js';
 import {
   PermissionService,
   formatPostApprovalEffectReply,

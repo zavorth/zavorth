@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 /**
  * Single source of truth for user-chosen provider/model/channel.
  * Never invents gemini, telegram, or aigateway when the user has not chosen.
  */
 
-import type { UserProviderSelection } from '../domain/providers/domain/LiveProviderProbePort.js';
+import type { UserProviderSelection } from '../../providers/domain/LiveProviderProbePort.js';
 
 export type { UserProviderSelection };
 

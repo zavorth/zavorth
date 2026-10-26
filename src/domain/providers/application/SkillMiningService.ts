@@ -1,5 +1,5 @@
-import type { LearningCandidateSnapshot } from './ZavorthLearningPlaneService.js';
-import type { SkillMiningSnapshot, SkillMiningSuggestion } from '../contracts/runtime/PracticalAgencyContract.js';
+import type { LearningCandidateSnapshot } from '../../../application/services/ZavorthLearningPlaneService.js';
+import type { SkillMiningSnapshot, SkillMiningSuggestion } from '../../../contracts/runtime/PracticalAgencyContract.js';
 
 export class SkillMiningService {
   public mine(input: {

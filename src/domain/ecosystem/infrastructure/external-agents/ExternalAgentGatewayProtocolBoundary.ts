@@ -3,7 +3,7 @@ import type {
 } from '../../../../runtime/agent/contracts/index.js';
 import type {
   UniversalAgentChannel,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ExternalAgentEventEnvelope,
   ExternalAgentSessionDescriptor,

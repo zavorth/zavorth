@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import { resolve } from 'node:path';
 import * as os from 'os';
 import * as path from 'path';
-import { runZavorthLiveNamespaceCommand } from '../../src/cli/ZavorthCliLiveNamespaces';
+import { runZavorthLiveNamespaceCommand } from '../../src/presentation/cli/ZavorthCliLiveNamespaces';
 
 // Suite spawns real child processes (MCP servers) and touches the filesystem heavily;
 // under parallel CI workers the 5s default timeout starves these operations.

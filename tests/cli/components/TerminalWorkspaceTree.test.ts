@@ -7,7 +7,7 @@ import {
   flattenWorkspaceTree,
   parseGitPorcelain,
   renderWorkspaceTree,
-} from '../../../src/cli/components/TerminalWorkspaceTree.js';
+} from '../../../src/presentation/cli/components/TerminalWorkspaceTree.js';
 
 describe('parseGitPorcelain', () => {
   it('parses staged, modified, deleted and untracked entries', () => {

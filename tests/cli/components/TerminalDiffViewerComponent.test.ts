@@ -1,4 +1,4 @@
-import { TerminalDiffViewerComponent } from '../../../src/cli/components/TerminalDiffViewerComponent.js';
+import { TerminalDiffViewerComponent } from '../../../src/presentation/cli/components/TerminalDiffViewerComponent.js';
 
 describe('TerminalDiffViewerComponent', () => {
   let viewer: TerminalDiffViewerComponent;

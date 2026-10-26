@@ -200,8 +200,8 @@ export class NodeOnboardingService {
       fallbackCommand: String(bootstrap?.fallbackCommand || '').trim() || null,
       packageScript: String(bootstrap?.packageScript || '').trim() || null,
       pairingToken: String(bootstrap?.pairingToken || '').trim() || null,
-      bundleUrl: '/api/web/nodes/companion/download',
-      manifestUrl: '/api/web/nodes/companion/manifest',
+      bundleUrl: '/api/web/domain/nodes/companion/download',
+      manifestUrl: '/api/web/domain/nodes/companion/manifest',
     };
   }
 

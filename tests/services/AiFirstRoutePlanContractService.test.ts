@@ -1,4 +1,4 @@
-import { AI_FIRST_ROUTE_PLAN_CONTRACT_VERSION } from '../../src/contracts/AiFirstRoutePlanContract.js';
+import { AI_FIRST_ROUTE_PLAN_CONTRACT_VERSION } from '../../src/contracts/core/AiFirstRoutePlanContract.js';
 import { AiFirstRoutePlanContractService } from '../../src/services/AiFirstRoutePlanContractService.js';
 
 function createService(): AiFirstRoutePlanContractService {

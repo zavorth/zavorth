@@ -1,5 +1,5 @@
-import { buildSupervisorGraph } from '../../../src/orchestrator/graph/SupervisorGraph.js';
-import { EnsemblePersonaTaskRunner } from '../../../src/runtime/agent/roster/EnsemblePersonaTaskRunner.js';
+import { buildSupervisorGraph } from '../../../src/domain/execution/orchestrator/graph/SupervisorGraph.js';
+import { EnsemblePersonaTaskRunner } from '../../../src/domain/execution/infrastructure/agent/roster/EnsemblePersonaTaskRunner.js';
 import type { ChatMessage, LlmResponse, ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 
 const tool: ToolDefinition = {

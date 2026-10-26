@@ -1,9 +1,9 @@
-import { ExecutionGateway } from '../../src/execution/ExecutionGateway';
-import { Plan } from '../../src/contracts/PlanContract';
-import { Task } from '../../src/contracts/TaskContract';
-import { IExecutor } from '../../src/contracts/IExecutor';
-import { ExecutionRequest, ExecutionResult } from '../../src/contracts/ExecutionContract';
-import { OperationalMode } from '../../src/security/OperationalMode';
+import { ExecutionGateway } from '../../src/domain/execution/infrastructure/gateway/ExecutionGateway';
+import { Plan } from '../../src/contracts/core/PlanContract';
+import { Task } from '../../src/contracts/core/TaskContract';
+import { IExecutor } from '../../src/contracts/core/IExecutor';
+import { ExecutionRequest, ExecutionResult } from '../../src/contracts/runtime/ExecutionContract';
+import { OperationalMode } from '../../src/domain/security/OperationalMode';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

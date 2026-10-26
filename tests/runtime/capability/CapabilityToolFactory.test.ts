@@ -1,13 +1,13 @@
-import { ToolRegistry } from '../../../src/tools/ToolRegistry.js';
-import { McpPluginToolsServer } from '../../../src/mcp/McpPluginToolsServer.js';
+import { ToolRegistry } from '../../../src/domain/ecosystem/tools/ToolRegistry.js';
+import { McpPluginToolsServer } from '../../../src/domain/ecosystem/mcp/McpPluginToolsServer.js';
 import {
   buildCapabilityTools,
   CapabilityGatewayTool,
   capabilityToolName,
   capabilityToolSecurityDefinition,
   registerCapabilityTools,
-} from '../../../src/tools/CapabilityToolFactory.js';
-import { buildNamespacedCapabilities } from '../../../src/runtime/capability/ZavorthCapabilityContract.js';
+} from '../../../src/domain/ecosystem/tools/CapabilityToolFactory.js';
+import { buildNamespacedCapabilities } from '../../../src/shared/runtime/capability/ZavorthCapabilityContract.js';
 
 describe('CapabilityToolFactory', () => {
   it('generates one governed tool per capability descriptor', () => {

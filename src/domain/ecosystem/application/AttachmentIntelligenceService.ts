@@ -1,5 +1,5 @@
-import { logger } from '../logger.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 export type AttachmentIntelligenceInput = {
   name?: string | null;
   type?: string | null;

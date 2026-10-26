@@ -9,7 +9,7 @@
 import {
   readZavorthProviderRuntimeSettings,
   readZavorthYamlRuntimeConfig,
-} from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+} from '../../domain/ports/ProviderRuntimeConfigPort.js';
 import { logger } from '../../../../logger.js';
 
 export type ResolutionSource = 'cli' | 'env' | 'config' | 'profile';

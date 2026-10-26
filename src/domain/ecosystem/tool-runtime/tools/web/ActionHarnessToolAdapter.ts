@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { IZavorthTool, ToolCategory, ToolDangerLevel, ToolExecutionResult } from '../../types/IZavorthTool.js';
-import type { ZavorthActionDefinition, ZavorthActionResult, ZavorthActionSchema } from '../../../../../runtime/actions/ZavorthActionContracts.js';
-import type { ZavorthActionGateway } from '../../../../../runtime/actions/ZavorthActionGateway.js';
+import type { ZavorthActionDefinition, ZavorthActionResult, ZavorthActionSchema } from '../../../../execution/infrastructure/actions/ZavorthActionContracts.js';
+import type { ZavorthActionGateway } from '../../../../execution/infrastructure/actions/ZavorthActionGateway.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 /**

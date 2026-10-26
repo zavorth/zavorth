@@ -1,4 +1,4 @@
-﻿import { ConnectionLockManager } from '../../../src/services/connection/ConnectionLockManager.js';
+﻿import { ConnectionLockManager } from '../../../src/domain/channels/connection/ConnectionLockManager.js';
 
 describe('ConnectionLockManager', () => {
   let lockManager: ConnectionLockManager;

@@ -1,6 +1,6 @@
 import {
   ZAVORTH_EXTERNAL_CAPABILITY_INVENTORY_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthExternalCapabilityInventoryContract.js';
+} from '../../src/contracts/external/ZavorthExternalCapabilityInventoryContract.js';
 import { ZavorthExternalCapabilityInventoryService } from '../../src/services/ZavorthExternalCapabilityInventoryService.js';
 
 type FakeFsOptions = {

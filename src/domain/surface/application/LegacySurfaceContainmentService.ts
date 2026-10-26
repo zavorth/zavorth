@@ -6,11 +6,11 @@ import {
   type LegacySurfaceFeatureKind,
   type LegacySurfaceId,
   type LegacySurfaceRole,
-} from '../contracts/ui/LegacySurfaceContract.js';
+} from '../../../contracts/ui/LegacySurfaceContract.js';
 import {
   renderLegacySurfaceBanner,
   resolveLegacySurfaceRole,
-} from '../presentation/LegacySurfacePresentationPolicy.js';
+} from '../../../presentation/LegacySurfacePresentationPolicy.js';
 
 type LegacySurfaceContainmentInput = {
   localBaseUrl?: string | null;

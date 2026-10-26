@@ -14,7 +14,7 @@ import {
   inquiryToSemanticCard,
   projectInquiryPromptForChannel,
 } from '../../../src/domain/surface/application/surface-projection/projectInquiryPrompt.js';
-import type { InquiryPromptEntity } from '../../../src/domain/interaction/index.js';
+import type { InquiryPromptEntity } from '../../../src/adapters/codex/index.js';
 
 function makePrompt(overrides?: Partial<InquiryPromptEntity>): InquiryPromptEntity {
   return {

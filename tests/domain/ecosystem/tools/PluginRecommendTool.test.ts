@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginRecommendTool } from '../../../../src/tools/PluginRecommendTool.js';
+import { PluginRecommendTool } from '../../../../src/domain/ecosystem/tools/PluginRecommendTool.js';
 
 
 describe('PluginRecommendTool', () => {

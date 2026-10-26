@@ -1,15 +1,15 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type { PermissionService } from '../../security/application/services/PermissionService.js';
 import type {
   OperationsReportOverviewReaders,
   OperationsReportService,
-} from '../observability/OperationsReportService.js';
-import type { RuntimeDiagnosticsService, RuntimeDiagnosticsSnapshot } from '../../src/domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
-import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
-import type { Task } from '../contracts/core/TaskContract.js';
-import { logger } from '../logger.js';
+} from './OperationsReportService.js';
+import type { RuntimeDiagnosticsService, RuntimeDiagnosticsSnapshot } from '../../governance/infrastructure/health/RuntimeDiagnosticsService.js';
+import type { TaskManager } from '../../execution/orchestrator/TaskManager.js';
+import type { Task } from '../../../contracts/core/TaskContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type ReportBroadcaster = (message: string, roles?: string[]) => Promise<void>;
 

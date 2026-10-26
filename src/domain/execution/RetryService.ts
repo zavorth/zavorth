@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
-import { computeRetryDelayMs, classifyRetry, isWithinRetryBudget } from '../../providers/protocols/RetryPolicyEngine.js';
+import { computeRetryDelayMs, classifyRetry, isWithinRetryBudget } from '../providers/infrastructure/protocols/RetryPolicyEngine.js';
 
 export interface RetryConfig {
   maxRetries: number;

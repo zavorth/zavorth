@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { logger } from '../logger.js';
-import { ExternalAiRelayService } from './ExternalAiRelayService.js';
-import { ProviderResolutionLadderService } from './ProviderResolutionLadderService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { ExternalAiRelayService } from '../../../application/services/ExternalAiRelayService.js';
+import { ProviderResolutionLadderService } from '../../providers/application/services/ProviderResolutionLadderService.js';
 
 export class ZavorthKnowledgeDistillerService {
   private readonly knowledgePath: string;

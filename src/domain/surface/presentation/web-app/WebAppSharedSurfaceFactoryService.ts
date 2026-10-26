@@ -7,7 +7,7 @@ import { SharedSurfaceCommandService } from '../../../../services/SharedSurfaceC
 import { NaturalChannelSetupTurnService } from '../../../../domain/channels/application/setup-guidance/NaturalChannelSetupTurnService.js';
 import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
 import { McpToolPolicy } from '../../../../domain/ecosystem/mcp/McpToolPolicy.js';
-import { SkillTrustPolicyService } from '../../../../services/SkillTrustPolicyService.js';
+import { SkillTrustPolicyService } from '../../../ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 import { ZavorthHubControlPlaneService } from '../../../../services/ZavorthHubControlPlaneService.js';
 import { ZavorthHubActionService } from '../../../../services/ZavorthHubActionService.js';
 import { ZavorthQaControlPlaneService } from '../../../../services/ZavorthQaControlPlaneService.js';
@@ -33,7 +33,7 @@ import type { ZavorthPluginActionService } from '../../../../services/ZavorthPlu
 import type { ZavorthPlatformActionService } from '../../../../services/ZavorthPlatformActionService.js';
 import type { ZavorthPlatformRegistryService } from '../../../../services/ZavorthPlatformRegistryService.js';
 import type { ZavorthPlatformCatalogSyncService } from '../../../../services/ZavorthPlatformCatalogSyncService.js';
-import type { ZavorthPackagePublisher } from '../../../../platform/publish/ZavorthPackagePublisher.js';
+import type { ZavorthPackagePublisher } from '../../../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
 import type { ZavorthRemoteTransportActionService } from '../../../../services/ZavorthRemoteTransportActionService.js';
 import type { ZavorthRemoteTransportService } from '../../../../services/ZavorthRemoteTransportService.js';
 import type { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
@@ -44,14 +44,14 @@ import type { ZavorthHookPlaneService } from '../../../../services/ZavorthHookPl
 import type { ZavorthToolSurfaceService } from '../../../../services/ZavorthToolSurfaceService.js';
 import type { NodePairingService } from '../../../../services/NodePairingService.js';
 import type { NodeInvokeService } from '../../../../services/NodeInvokeService.js';
-import type { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
+import type { ProviderControlPlaneService } from '../../../providers/application/services/ProviderControlPlaneService.js';
 import type { ZavorthBridgeMobileAccessService } from '../../../../services/ZavorthBridgeMobileAccessService.js';
-import type { RuntimeAccessManifestService } from '../../../../runtime/access/RuntimeAccessManifestService.js';
-import type { RuntimeInstallJourneyService } from '../../../../runtime/access/RuntimeInstallJourneyService.js';
-import type { RuntimeOfficialRemoteAccessService } from '../../../../runtime/access/RuntimeOfficialRemoteAccessService.js';
+import type { RuntimeAccessManifestService } from '../../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
+import type { RuntimeInstallJourneyService } from '../../../channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
+import type { RuntimeOfficialRemoteAccessService } from '../../../channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
 import type { DesktopResourcePlaneService } from '../../../../services/DesktopResourcePlaneService.js';
 import type { CompanionControlService } from '../../../../services/CompanionControlService.js';
-import type { TaskResourcePlannerService } from '../../../../services/TaskResourcePlannerService.js';
+import type { TaskResourcePlannerService } from '../../../execution/application/services/TaskResourcePlannerService.js';
 import type { ModeEscalationService } from '../../../../services/ModeEscalationService.js';
 import type { CompanionWorkspaceOptimizerService } from '../../../../services/CompanionWorkspaceOptimizerService.js';
 import type { AIGatewayProxyService } from '../../../../services/AIGatewayProxyService.js';

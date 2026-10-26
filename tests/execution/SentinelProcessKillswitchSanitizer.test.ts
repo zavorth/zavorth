@@ -3,7 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn, type ChildProcess } from 'node:child_process';
 import process from 'node:process';
-import { ZavorthProcessKillswitch } from '../../src/execution/ZavorthProcessKillswitch.js';
+import { ZavorthProcessKillswitch } from '../../src/domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 
 describe('SentinelProcessKillswitchSanitizer', () => {
   let killswitch: ZavorthProcessKillswitch;

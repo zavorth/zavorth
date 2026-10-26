@@ -1,4 +1,4 @@
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { SearchQueryService } from './SearchQueryService.js';
 
 export class DeepSearchService {

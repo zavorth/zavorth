@@ -4,7 +4,7 @@ import type { ChatMessage, ToolDefinition } from '../../../../../domain/provider
 import type { SwarmRole } from '../../sessions/v2/SwarmOrchestrator.js';
 import type { PersonaIsolationMode } from './PersonaContract.js';
 import type { PersonaTaskRunner, PersonaTaskRunnerInput, PersonaTaskRunnerResult } from './PersonaTaskRunnerContract.js';
-import { ProviderResolutionLadderService } from '../../../../../services/ProviderResolutionLadderService.js';
+import { ProviderResolutionLadderService } from '../../../../providers/application/services/ProviderResolutionLadderService.js';
 import { EgressNetPolicyGuard } from '../../../../../domain/security/EgressNetPolicyGuard.js';
 import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import type { ZavorthTerminalBackendId } from '../../../../../../src/contracts/runtime/ZavorthTerminalBackendsContract.js';
@@ -13,7 +13,7 @@ import { getSentinelHarness } from '../../../../../domain/security/sentinel/Sent
 import { evaluateDelegationLineage } from '../../../../governance/posture/DelegationLineagePolicy.js';
 import type { ApprovalPostureAgentLineage } from '../../../../governance/posture/ApprovalPostureContract.js';
 import { getUnifiedApprovalHarness } from '../../../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
-import type { ZavorthSubagentLifecycleSupervisor } from '../../../../../runtime/domain/execution/agents/ZavorthSubagentLifecycleSupervisor.js';
+import type { ZavorthSubagentLifecycleSupervisor } from '../../../../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
 import { logger } from '../../../../../logger.js';
 
 const ISOLATED_MODES = new Set<PersonaIsolationMode>([

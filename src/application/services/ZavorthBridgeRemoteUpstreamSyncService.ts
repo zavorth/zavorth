@@ -1,18 +1,18 @@
 
 import fs from 'fs';
 import path from 'path';
-import { spawnCommand, spawnNativeCommand } from '../shared/runtime/core/CommandSpawn.js';
-import { config } from '../config/index.js';
+import { spawnCommand, spawnNativeCommand } from '../../shared/runtime/core/CommandSpawn.js';
+import { config } from '../../config/index.js';
 import { ZavorthBridgeRemoteDoctorService, type ZavorthBridgeRemoteDoctorReport } from './ZavorthBridgeRemoteDoctorService.js';
-import { TerminalSidecarService } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
-import { VendorReleaseIndexService } from '../domain/governance/infrastructure/release/VendorReleaseIndexService.js';
-import { logger } from '../logger.js';
+import { TerminalSidecarService } from '../../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
+import { VendorReleaseIndexService } from '../../domain/governance/infrastructure/release/VendorReleaseIndexService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import type {
   VendorDiffSummary,
   VendorLicenseDecision,
   VendorReleaseIndexEntry,
-} from '../contracts/core/VendorPlaneContract.js';
-import { asErrorLike, errorMessage } from '../utils/errorLike.js';
+} from '../../contracts/core/VendorPlaneContract.js';
+import { asErrorLike, errorMessage } from '../../utils/errorLike.js';
 
 export type ZavorthBridgeRemoteUpstreamSyncReport = {
   ok: boolean;

@@ -1,17 +1,17 @@
-import { CanonicalExecutionPipelineService } from '../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
+import { CanonicalExecutionPipelineService } from '../../domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import type {
   NodeInvocationCompletion,
   NodeInvocationRecord,
   NodeInvocationStoreState,
   NodeMeshCapabilityId,
   NodeMeshTransport,
-} from '../contracts/core/NodeMeshContract.js';
+} from '../../contracts/core/NodeMeshContract.js';
 
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 type NodeInvocationStoreRuntime = {
   now?: () => Date;

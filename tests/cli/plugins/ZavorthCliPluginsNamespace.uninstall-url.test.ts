@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { runPlugins } from '../../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
+import { runPlugins } from '../../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
 import { PluginStateBridgeService } from '../../../src/services/PluginStateBridgeService.js';
 import { PluginUrlInstallService } from '../../../src/services/PluginUrlInstallService.js';
 

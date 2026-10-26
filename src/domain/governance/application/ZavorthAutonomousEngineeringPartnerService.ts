@@ -1,24 +1,24 @@
-import { ZavorthAutomationControlPlaneService } from '../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js';
-import { logger } from '../logger.js';
+import { ZavorthAutomationControlPlaneService } from '../../execution/infrastructure/action/ZavorthAutomationControlPlaneService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
-} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
-import { ZavorthFederatedMeshControlPlaneService } from './ZavorthFederatedMeshControlPlaneService.js';
-import { ZavorthHardwareActionPlaneService } from './ZavorthHardwareActionPlaneService.js';
+} from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
+import { ZavorthFederatedMeshControlPlaneService } from '../../../application/services/ZavorthFederatedMeshControlPlaneService.js';
+import { ZavorthHardwareActionPlaneService } from '../../../application/services/ZavorthHardwareActionPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { ZavorthReplayLearningService } from './ZavorthReplayLearningService.js';
-import { ZavorthRolloutReadinessControlPlaneService } from '../../src/domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
-import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
-import { ZavorthSkillEvolutionService } from './ZavorthSkillEvolutionService.js';
+import { ZavorthReplayLearningService } from '../../workspace/application/ZavorthReplayLearningService.js';
+import { ZavorthRolloutReadinessControlPlaneService } from '../infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
+import { ZavorthSandboxControlPlaneService } from '../../security/application/ZavorthSandboxControlPlaneService.js';
+import { ZavorthSkillEvolutionService } from '../../ecosystem/application/ZavorthSkillEvolutionService.js';
 import { TrustDecisionService } from '../../security/application/services/TrustDecisionService.js';
-import { TrustPlanePolicyLedgerService } from '../../src/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
-import { CanvasWorkspaceService } from './CanvasWorkspaceService.js';
+import { TrustPlanePolicyLedgerService } from '../infrastructure/policy/TrustPlanePolicyLedgerService.js';
+import { CanvasWorkspaceService } from '../../workspace/application/CanvasWorkspaceService.js';
 import type {
   AutonomousMissionCheckpoint,
   AutonomousMissionDelegateInput,
@@ -35,8 +35,8 @@ import type {
   AutonomousMissionPolicy,
   ZavorthAutonomyBudget,
   ZavorthAutonomyLevel,
-} from '../contracts/runtime/AutonomousEngineeringPartnerContract.js';
-import { readRecord } from '../utils/metadataAccess.js';
+} from '../../../contracts/runtime/AutonomousEngineeringPartnerContract.js';
+import { readRecord } from '../../../utils/metadataAccess.js';
 import {
   buildAuditId,
   buildEvidenceId,
@@ -57,13 +57,13 @@ import {
   nullableText,
   riskRank,
   statusFromPosture,
-} from './autonomous-partner/AutonomousPartnerUtils.js';
+} from '../../channels/autonomous-partner/AutonomousPartnerUtils.js';
 import {
   evaluateAutonomyBudget,
   normalizeAutonomyBudget,
-} from './autonomous-partner/AutonomousPartnerBudget.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { AgentRuntimeBudgetEnforcementService } from '../../src/domain/governance/application/services/AgentRuntimeBudgetEnforcementService.js';
+} from '../../channels/autonomous-partner/AutonomousPartnerBudget.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { AgentRuntimeBudgetEnforcementService } from './services/AgentRuntimeBudgetEnforcementService.js';
 
 export type {
   AutonomousMissionCheckpoint,
@@ -81,7 +81,7 @@ export type {
   AutonomousPartnerState,
   ZavorthAutonomyBudget,
   ZavorthAutonomyLevel,
-} from '../contracts/runtime/AutonomousEngineeringPartnerContract.js';
+} from '../../../contracts/runtime/AutonomousEngineeringPartnerContract.js';
 
 interface ControlPlaneSnapshot {
   unavailable?: boolean;

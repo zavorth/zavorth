@@ -5,8 +5,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import type { LearnedKnowledgePillar } from './LearnedKnowledgePlaneService.js';
 
 export type TenantPathMatrix = {
@@ -186,7 +186,7 @@ export function forgetLearnedKnowledge(input: {
  }
  try {
  // eslint-disable-next-line @typescript-eslint/no-var-requires
- const { ExperienceSkillLearningLoopService } = require('../ExperienceSkillLearningLoopService.js') as typeof import('../ExperienceSkillLearningLoopService.js');
+ const { ExperienceSkillLearningLoopService } = require('../../execution/application/ExperienceSkillLearningLoopService.js') as typeof import('../ExperienceSkillLearningLoopService.js');
  const result = new ExperienceSkillLearningLoopService({ projectRoot }).forget(userId, id);
  emitKnowledgeTelemetry('knowledge.forget', { pillar: 'workflows', ok: result.ok, hitCount: result.ok ? 1 : 0 });
  return { ok: result.ok, text: result.text, pillar: 'workflows', removed: result.ok ? 1 : 0 };

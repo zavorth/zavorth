@@ -5,7 +5,7 @@ import { ZAVORTH_SOURCE_PLUGIN_PACKAGE_ABSORPTION_CONTRACT_VERSION } from '../co
 
 import { SourcePluginRuntimeDoctorService } from './SourcePluginRuntimeDoctorService.js';
 import { SourcePluginSdkCompatibilityMatrixService } from './SourcePluginSdkCompatibilityMatrixService.js';
-import { resolveZavorthSourceRoot } from './ZavorthSourceRootResolver.js';
+import { resolveZavorthSourceRoot } from '../utils/ZavorthSourceRootResolver.js';
 
 type SourcePluginOsAbsorptionRuntime = {
   now?: () => Date;

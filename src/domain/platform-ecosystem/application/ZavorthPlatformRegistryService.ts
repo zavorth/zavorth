@@ -1,8 +1,8 @@
-import type { ZavorthPlatformCatalogSyncStatus } from './ZavorthPlatformCatalogSyncService.js';
+import type { ZavorthPlatformCatalogSyncStatus } from '../../ecosystem/application/ZavorthPlatformCatalogSyncService.js';
 import {
   ZavorthPlatformRegistrySnapshotBuilderService,
   type ZavorthPlatformRegistrySnapshotBuilderRuntime,
-} from '../domain/platform-ecosystem/infrastructure/platform-registry/ZavorthPlatformRegistrySnapshotBuilderService.js';
+} from '../../ecosystem/infrastructure/platform-registry/ZavorthPlatformRegistrySnapshotBuilderService.js';
 
 type ZavorthPlatformRegistryRuntime = ZavorthPlatformRegistrySnapshotBuilderRuntime;
 

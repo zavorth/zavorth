@@ -1,5 +1,5 @@
-import {  type CapabilityNegotiationSnapshot } from '../../../../../runtime/agent/CapabilityNegotiationService.js';
-import {  type ToolRehearsalSnapshot } from '../../../../../runtime/agent/ToolRehearsalService.js';
+import {  type CapabilityNegotiationSnapshot } from '../CapabilityNegotiationService.js';
+import {  type ToolRehearsalSnapshot } from '../ToolRehearsalService.js';
 
 
 
@@ -9,11 +9,11 @@ import {  type ToolRehearsalSnapshot } from '../../../../../runtime/agent/ToolRe
 import type { TrustSliderPolicyDecision } from '../../../../../shared/runtime/uni/UniversalIntentContracts.js';
 
 
-import {  type UniversalIntentTrustEnforcementSnapshot } from '../../../../../runtime/agent/UniversalIntentTrustEnforcementService.js';
+import {  type UniversalIntentTrustEnforcementSnapshot } from '../UniversalIntentTrustEnforcementService.js';
 
-import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRequest, UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
-import type { AgentRunService } from '../../../../../runtime/agent/AgentRunService.js';
+import type { AgentRunService } from '../AgentRunService.js';
 import { normalizeText, recordOrNull } from './AgentRunValueHelpers.js';
 import { GrantVaultSqliteStore } from '../../../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { AgentBridgeManager } from '../../src/orchestrator/AgentBridgeManager';
+import { AgentBridgeManager } from '../../src/domain/execution/orchestrator/AgentBridgeManager';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

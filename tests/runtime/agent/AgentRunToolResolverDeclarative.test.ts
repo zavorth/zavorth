@@ -1,10 +1,10 @@
 import { AgentRunToolResolver } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunToolResolver.js';
-import { ToolEffectRegistry } from '../../../src/tools/governance/index.js';
+import { ToolEffectRegistry } from '../../../src/domain/governance/evaluation/index.js';
 import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

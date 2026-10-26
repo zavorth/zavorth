@@ -165,7 +165,7 @@ export {
   GOVERNED_EXECUTOR_BOUNDARY,
 } from './executors/index.js';
 export type { GovernedExecutorAdapterOptions, GovernedExecutorBoundary } from './executors/index.js';
-export * from './subagents/index.js';
+export * from '../../../../adapters/codex/index.js';
 export { FailureSemanticsRegistry } from './flows/FailureSemanticsRegistry.js';
 export type { FailureSemantics, FailureSemanticsInput, FailureSemanticsSeverity } from './flows/FailureSemanticsRegistry.js';
 export { ZavorthAgentGateway } from './ZavorthAgentGateway.js';
@@ -685,7 +685,7 @@ export {
   normalizeImportedCapabilityTrustState,
   SkillQuarantinePolicy,
   summarizeImportedCapabilityTrust,
-} from '././SecurityFacade';
+} from '../../../security/SecurityFacade.js';
 export type {
   ImportedCapabilityKind,
   ImportedCapabilityRiskLevel,
@@ -693,7 +693,7 @@ export type {
   ImportedCapabilityRiskReportInput,
   ImportedCapabilityTrustState,
   ImportedCapabilityTrustSummary,
-} from '././SecurityFacade';
+} from '../../../security/SecurityFacade.js';
 export type {
   UniversalAgentChannel,
   UniversalAgentEvent,

@@ -1,6 +1,6 @@
 import type {
   CapabilitySourceMapping,
-} from '../contracts/capability/CapabilityNormalizationContract.js';
+} from '../../../contracts/capability/CapabilityNormalizationContract.js';
 import type {
   OpenShellRemoteCommandPlan,
   OpenShellRemoteSandboxConfig,
@@ -8,19 +8,19 @@ import type {
   RemoteSandboxArtifactKind,
   RemoteSandboxFeature,
   RemoteSandboxFeatureId,
-} from '../contracts/sandbox/RemoteSandboxContract.js';
-import { ZAVORTH_REMOTE_SANDBOX_CONTRACT_VERSION } from '../contracts/sandbox/RemoteSandboxContract.js';
-import { OpenShellSandboxLifecycleAdapter } from '../adapters/sandbox/OpenShellSandboxLifecycleAdapter.js';
+} from '../../../contracts/sandbox/RemoteSandboxContract.js';
+import { ZAVORTH_REMOTE_SANDBOX_CONTRACT_VERSION } from '../../../contracts/sandbox/RemoteSandboxContract.js';
+import { OpenShellSandboxLifecycleAdapter } from '../../../adapters/sandbox/OpenShellSandboxLifecycleAdapter.js';
 
 import {
   OpenShellConfigAdapter,
   type OpenShellConfigInput,
-} from '../adapters/sandbox/OpenShellConfigAdapter.js';
+} from '../../../adapters/sandbox/OpenShellConfigAdapter.js';
 
-import { OpenShellSshTransportAdapter } from '../adapters/sandbox/OpenShellSshTransportAdapter.js';
-import { CapabilityNormalizationService } from './CapabilityNormalizationService.js';
-import { OpenShellReadinessService } from '../../src/domain/governance/infrastructure/health/OpenShellReadinessService.js';
-import { OpenShellWorkspaceBridgeService } from './OpenShellWorkspaceBridgeService.js';
+import { OpenShellSshTransportAdapter } from '../../../adapters/sandbox/OpenShellSshTransportAdapter.js';
+import { CapabilityNormalizationService } from '../../ecosystem/application/CapabilityNormalizationService.js';
+import { OpenShellReadinessService } from '../../governance/infrastructure/health/OpenShellReadinessService.js';
+import { OpenShellWorkspaceBridgeService } from '../../workspace/application/OpenShellWorkspaceBridgeService.js';
 
 type OpenShellRemoteSandboxRuntime = {
   now?: () => Date;

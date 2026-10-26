@@ -1,13 +1,13 @@
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import type { Duplex } from 'stream';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
-import { config, getModelForProvider } from '../config/index.js';
-import { GEMINI_PROVIDER_ID } from '../providers/ids.js';
-import { logger } from '../logger.js';
-import { safeFetch } from '../domain/security/SafeFetchService.js';
+import { config, getModelForProvider } from '../../../adapters/codex/index.js';
+import { GEMINI_PROVIDER_ID } from '../../providers/infrastructure/adapters/ids.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { safeFetch } from '../../security/SafeFetchService.js';
 
 export type AIGatewayProxyStatus = {
   enabled: boolean;

@@ -1,9 +1,9 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike';
+import { config } from '../../config/index.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 const ENCRYPTION_PREFIX = 'enc:v1:';
 

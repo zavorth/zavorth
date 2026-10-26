@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
-import { WorkspaceResolver } from '../../src/security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver.js';
 
 function normalize(target: string): string {
   const normalized = path.resolve(target).replace(/\\/g, '/');

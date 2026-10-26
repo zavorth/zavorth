@@ -6,7 +6,7 @@ import {
   DISTRIBUTION_HARDENING_CHANNELS,
   DISTRIBUTION_HARDENING_MANIFEST_ITEMS,
   DISTRIBUTION_HARDENING_REQUIRED_CORE_SCRIPTS,
-} from '../../src/contracts/DistributionHardeningContract';
+} from '../../src/contracts/release/DistributionHardeningContract';
 
 describe('DistributionHardeningService', () => {
   it('builds an ok Credential vault5 snapshot from distribution artifacts', () => {

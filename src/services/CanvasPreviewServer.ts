@@ -28,10 +28,10 @@ import type {
   CanvasFileSnapshot,
   CanvasPreviewDiagnostics,
   CanvasSessionSnapshot,
-} from '../contracts/ExecutionEngineContract';
+} from '../contracts/runtime/ExecutionEngineContract.js';
 import { CanvasEgressGuardService } from './CanvasEgressGuardService';
-import { DesignSelectionBridge } from './design/DesignSelectionBridge';
-import { getDefaultCanvasShareLinkService } from './design/CanvasShareLinkService';
+import { DesignSelectionBridge } from '../domain/surface/design/DesignSelectionBridge.js';
+import { getDefaultCanvasShareLinkService } from '../domain/surface/design/CanvasShareLinkService.js';
 import { renderArtifactTree } from '../domain/surface/application/renderers/index.js';
 import {
   ArtifactTreeSchema,

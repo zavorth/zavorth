@@ -12,7 +12,7 @@ import {
   ZAVORTH_DISTRIBUTED_INTERCEPTOR_CONTRACT_VERSION,
   type RemoteRelayDecisionReceipt,
 } from '../../../src/contracts/middleware/ZavorthDistributedInterceptorContract.js';
-import { RemoteMiddlewareRelay } from '../../../src/infrastructure/middleware/RemoteMiddlewareRelay.js';
+import { RemoteMiddlewareRelay } from '../../../src/shared/infrastructure/middleware/RemoteMiddlewareRelay.js';
 import { ZavorthMiddlewareChainService } from '../../../src/application/middleware/ZavorthMiddlewareChainService.js';
 
 type CapturedRequest = {

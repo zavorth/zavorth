@@ -6,7 +6,7 @@ import type { SpendingBucket } from '../../../src/domain/value-hub/model/Spendin
 import type {
   ValueTransactionIntent,
   ValueRailRehearseResult,
-} from '../../../src/contracts/ZavorthTransactionPlaneContract.js';
+} from '../../../src/contracts/transaction/ZavorthTransactionPlaneContract.js';
 
 describe('SpendingBucketRules & Evaluator (Bounded Context: domain/value-hub)', () => {
   const baseBucket: SpendingBucket = {

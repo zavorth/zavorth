@@ -2,7 +2,7 @@ import {
   buildOpenAiReasoningEffortBody,
   buildAnthropicThinkingHint,
   normalizeEffort,
-} from '../../src/providers/reasoningEffortPayload.js';
+} from '../../src/domain/providers/infrastructure/adapters/reasoningEffortPayload.js';
 
 describe('reasoningEffortPayload', () => {
   it('normalizes aliases', () => {

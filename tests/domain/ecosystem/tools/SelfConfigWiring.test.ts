@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ToolRegistry } from '../../../../src/tools/ToolRegistry.js';
+import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry.js';
 import { wireSelfConfigToolRuntime } from '../../../../src/bootstrap/selfConfigWiring.js';
 import {
   clearApprovalReceiptSinks,
@@ -11,8 +11,8 @@ import {
 import {
   getSystemLifecycleBus,
   resetSystemLifecycleBus,
-} from '../../../../src/services/lifecycle/SystemLifecycleBus.js';
-import type { SystemLifecycleEvents } from '../../../../src/services/lifecycle/SystemLifecycleBus.js';
+} from '../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
+import type { SystemLifecycleEvents } from '../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 describe('SelfConfig bootstrap wiring', () => {
   let tmp: string;

@@ -2,18 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { CliExecutionResult, CliWriter } from '../ZavorthCliContract.js';
 import { formatCliSuccessEventCard } from '../ZavorthCliEventCards.js';
-import { SkillLocalRegistry } from '../../../skills/marketplace/SkillLocalRegistry.js';
-import { SkillGitRegistry } from '../../../skills/marketplace/SkillGitRegistry.js';
-import { validateSkillPackage } from '../../../skills/marketplace/SkillPackageValidator.js';
+import { SkillLocalRegistry } from '../../../domain/ecosystem/skills/marketplace/SkillLocalRegistry.js';
+import { SkillGitRegistry } from '../../../domain/ecosystem/skills/marketplace/SkillGitRegistry.js';
+import { validateSkillPackage } from '../../../domain/ecosystem/skills/marketplace/SkillPackageValidator.js';
 import {
   scanSkillForSecurity,
   recordAuditLog,
   getSkillPermissions,
-} from '../../../skills/marketplace/SkillMarketplaceSecurity.js';
-import { SkillRollback } from '../../../skills/marketplace/SkillRollback.js';
-import { SkillDependencyResolver } from '../../../skills/marketplace/SkillDependencyResolver.js';
-import { SkillUpdateChecker } from '../../../skills/marketplace/SkillUpdateChecker.js';
-import { detectConflicts } from '../../../skills/marketplace/SkillConflictDetector.js';
+} from '../../../domain/ecosystem/skills/marketplace/SkillMarketplaceSecurity.js';
+import { SkillRollback } from '../../../domain/ecosystem/skills/marketplace/SkillRollback.js';
+import { SkillDependencyResolver } from '../../../domain/ecosystem/skills/marketplace/SkillDependencyResolver.js';
+import { SkillUpdateChecker } from '../../../domain/ecosystem/skills/marketplace/SkillUpdateChecker.js';
+import { detectConflicts } from '../../../domain/ecosystem/skills/marketplace/SkillConflictDetector.js';
 import { asErrorLike } from '../../../utils/errorLike';
 import { SkillInstallPipelineService } from '../../../services/SkillInstallPipelineService.js';
 

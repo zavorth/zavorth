@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import { resolve } from 'node:path';
 import * as os from 'os';
 import * as path from 'path';
-import { resolveZavorthCodeCliLaunch } from '../../src/cli/ZavorthCodeCliDispatcher.js';
+import { resolveZavorthCodeCliLaunch } from '../../src/presentation/cli/ZavorthCodeCliDispatcher.js';
 
 
 const monorepoRoot = resolve(__dirname, '../..');

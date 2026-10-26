@@ -1,4 +1,4 @@
-import { CAPABILITY_SETUP_CONVERSATION_CONTRACT_VERSION } from '../../src/contracts/CapabilitySetupConversationContract';
+import { CAPABILITY_SETUP_CONVERSATION_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilitySetupConversationContract';
 import { ZavorthCapabilitySetupConversationApiService } from '../../src/services/ZavorthCapabilitySetupConversationApiService';
 import { ZavorthCapabilitySetupConversationService } from '../../src/services/ZavorthCapabilitySetupConversationService';
 

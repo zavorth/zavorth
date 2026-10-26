@@ -4,7 +4,7 @@ import {
   isCommandRegisteredForSurface,
   isSharedSurfaceCommandType,
   isSharedSurfaceServiceCommandType,
-} from '../../../../../../src/services/SharedSurfaceCommandContract.js';
+} from '../../../../../../src/domain/channels/domain/contracts/SharedSurfaceCommandContract.js';
 import {
   listTelegramScopedCommands,
   TELEGRAM_FUN_COMMANDS,

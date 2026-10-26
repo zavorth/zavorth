@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthBridgeAdapter } from '../../src/agents/ZavorthBridgeAdapter';
+import { ZavorthBridgeAdapter } from '../../src/domain/execution/agents/ZavorthBridgeAdapter';
 
 jest.mock('../../src/domain/execution/agents/ZavorthBridgeAdapter', () => ({
   ZavorthBridgeAdapter: jest.fn().mockImplementation(() => ({
@@ -16,8 +16,8 @@ jest.mock('../../src/domain/execution/agents/ZavorthBridgeAdapter', () => ({
 }));
 
 
-import { MailboxProtocol } from '../../src/orchestrator/MailboxProtocol';
-import { MailboxWatcher } from '../../src/orchestrator/MailboxWatcher';
+import { MailboxProtocol } from '../../src/domain/execution/orchestrator/MailboxProtocol';
+import { MailboxWatcher } from '../../src/domain/execution/orchestrator/MailboxWatcher';
 import { createTestLogRepo } from '../helpers/testLogRepoUtils.js';
 
 type AnyAsPartial = {

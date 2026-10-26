@@ -1,4 +1,4 @@
-import type { Effect } from '../../../runtime/effects/Effect.js';
+import type { Effect } from '../effects/Effect.js';
 
 export type RollbackStep = {
   id: string;

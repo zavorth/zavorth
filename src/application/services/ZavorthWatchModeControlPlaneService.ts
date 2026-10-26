@@ -1,8 +1,8 @@
-import { config } from '../config/index.js';
+import { config } from '../../config/index.js';
 import type { ComputerUseWatchModeService, WatchModeRunSnapshot, WatchModeSnapshot } from './ComputerUseWatchModeService.js';
-import { ComputerUseWatchModePolicyFileService } from './ComputerUseWatchModePolicyFileService.js';
-import { ComputerUseWatchModeStateFileService } from './ComputerUseWatchModeStateFileService.js';
-import { logger } from '../logger.js';
+import { ComputerUseWatchModePolicyFileService } from '../../domain/workspace/application/ComputerUseWatchModePolicyFileService.js';
+import { ComputerUseWatchModeStateFileService } from '../../domain/workspace/application/ComputerUseWatchModeStateFileService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 type WatchModePosture = 'healthy' | 'attention' | 'critical';
 type WatchModeSeverity = 'info' | 'warn' | 'critical';

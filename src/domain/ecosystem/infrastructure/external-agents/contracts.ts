@@ -7,10 +7,10 @@ import type {
   UniversalApprovalRequest,
   UniversalArtifactSummary,
   UniversalToolRiskLevel,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ImportedCapabilityTrustState,
-} from '../../../../runtime/agent/./SecurityFacade';
+} from '../../../security/SecurityFacade.js';
 
 export type ExternalAgentAdapterLifecycleStatus = 'created' | 'starting' | 'ready' | 'stopped' | 'degraded' | 'offline';
 

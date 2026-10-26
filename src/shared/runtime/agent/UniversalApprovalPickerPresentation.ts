@@ -20,10 +20,10 @@ import {
 } from '../../../domain/surface/application/surface-affordance/index.js';
 import {
   projectSemanticCard,
-  SEMANTIC_CARD_CONTRACT_VERSION,
   type SemanticCard,
   type ProjectedSurfaceMessage,
-} from '../../../domain/surface/application/surface-projection/index.js';
+} from '../../../domain/surface/application/surface-projection/projectSemanticCard.js';
+import { SEMANTIC_CARD_CONTRACT_VERSION } from '../../../domain/surface/application/surface-projection/SemanticControlContract.js';
 import { inquiryToSemanticCard } from '../../../domain/surface/application/surface-projection/projectInquiryPrompt.js';
 import type { InquiryPromptEntity } from '../../../domain/surface/interaction/index.js';
 import type {

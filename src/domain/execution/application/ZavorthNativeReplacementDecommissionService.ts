@@ -9,10 +9,10 @@ import {
   type ZavorthNativeReplacementRegistryEntry,
   type ZavorthConsistencyTestHarnessReceipt,
   type ZavorthSourceAssumptionDecommissionReceipt,
-} from '../contracts/native/ZavorthNativeReplacementDecommissionContract.js';
+} from '../../../contracts/native/ZavorthNativeReplacementDecommissionContract.js';
 import type {
   ZavorthDelegatedWorkerBridgeStatus,
-} from '../contracts/external/ZavorthDelegatedWorkerBridgeContract.js';
+} from '../../../contracts/external/ZavorthDelegatedWorkerBridgeContract.js';
 
 type Runtime = {
   now?: () => Date;

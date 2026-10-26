@@ -1,6 +1,6 @@
-import { config } from '../config/index.js';
-import type { ZavorthBridgeRemoteNativeStatus } from './ZavorthBridgeRemoteNativeService.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import type { ZavorthBridgeRemoteNativeStatus } from '../../domain/platform-ecosystem/application/ZavorthBridgeRemoteNativeService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 ZavorthBridgePublicTunnelService,
   type ZavorthBridgePublicTunnelStatus,

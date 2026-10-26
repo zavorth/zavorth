@@ -1,10 +1,10 @@
-import type { IntegrationCatalogEntry, IntegrationCatalogSnapshot } from '../contracts/core/IntegrationHubContract.js';
-import type { NodeMeshSnapshot } from '../contracts/core/NodeMeshContract.js';
-import { IntegrationHubService } from './IntegrationHubService.js';
-import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
-import type { OperationsHealthSnapshot } from '../observability/OperationsHealthService.js';
-import { OperationsHealthService } from '../observability/OperationsHealthService.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { IntegrationCatalogEntry, IntegrationCatalogSnapshot } from '../../../contracts/core/IntegrationHubContract.js';
+import type { NodeMeshSnapshot } from '../../../contracts/core/NodeMeshContract.js';
+import { IntegrationHubService } from '../../ecosystem/application/IntegrationHubService.js';
+import { ZavorthNodeMeshService } from '../../../application/services/ZavorthNodeMeshService.js';
+import type { OperationsHealthSnapshot } from '../../observability/application/OperationsHealthService.js';
+import { OperationsHealthService } from '../../observability/application/OperationsHealthService.js';
+import type { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 
 type OperationsHealthLike = Pick<OperationsHealthService, 'readSnapshot'> &
   Partial<Pick<OperationsHealthService, 'readSnapshotFast'>>;

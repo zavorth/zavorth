@@ -4,8 +4,8 @@ import {
   ActorCommandDispatcher,
   ActorRegistryService,
   CouponService,
-} from '../../../src/application/actors/index.js';
-import type { ActorIdentity } from '../../../src/domain/actors/ActorIdentity.js';
+} from '../../../src/adapters/codex/index.js';
+import type { ActorIdentity } from '../../../src/domain/governance/domain/actors/ActorIdentity.js';
 import { ActorSqliteStore } from '../../../src/infrastructure/actors/ActorSqliteStore.js';
 
 describe('ActorCommandDispatcher', () => {

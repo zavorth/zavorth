@@ -1,13 +1,13 @@
 import {
   GOVERNED_EXECUTOR_BOUNDARY,
-} from '../../../runtime/agent/executors/GovernedExecutorAdapter.js';
+} from '../../../domain/execution/infrastructure/agent/executors/GovernedExecutorAdapter.js';
 import {
   normalizeApprovalGrantContractFixture,
 } from './RuntimeAdapterApprovalGrantContract.js';
 
 import type {
   GovernedExecutorBoundary,
-} from '../../../runtime/agent/executors/GovernedExecutorAdapter.js';
+} from '../../../domain/execution/infrastructure/agent/executors/GovernedExecutorAdapter.js';
 import type {
   ZavorthMutableExternalActionKind,
 } from './RuntimeAdapterApprovalRequiredMutationRehearsal.js';

@@ -1,4 +1,4 @@
-import { OperationalMaturityService } from '../../../src/domain/platform-ecosystem/application/OperationalMaturityService';
+import { OperationalMaturityService } from '../../../src/domain/ecosystem/application/OperationalMaturityService';
 import path from 'path';
 
 

@@ -1,8 +1,8 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { handleZavorthCliRegistrySkillsCommand } from '../../src/cli/ZavorthCliRegistrySkills';
-import type { ZavorthCliRuntime, ZavorthCliFlags, CliWriter } from '../../src/cli/ZavorthCliContract';
+import { handleZavorthCliRegistrySkillsCommand } from '../../src/presentation/cli/ZavorthCliRegistrySkills';
+import type { ZavorthCliRuntime, ZavorthCliFlags, CliWriter } from '../../src/presentation/cli/ZavorthCliContract';
 
 
 function makeRoot(): string {

@@ -1,5 +1,5 @@
-import type { EffectPolicyAction } from '../../../runtime/effects/EffectDecision.js';
-import type { EffectResourceKind, ResourceRef } from '../../../runtime/effects/EffectScope.js';
+import type { EffectPolicyAction } from '../effects/EffectDecision.js';
+import type { EffectResourceKind, ResourceRef } from '../effects/EffectScope.js';
 
 export type CapabilityOperation =
   | 'read'

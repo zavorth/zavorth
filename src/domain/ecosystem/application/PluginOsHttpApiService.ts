@@ -1,6 +1,6 @@
 import path from 'node:path';
 import * as http from 'http';
-import { errorMessage } from '../utils/errorLike.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 import {
   PluginOsControlPlaneService,
   type PluginOsControlPlaneSnapshot,
@@ -13,15 +13,15 @@ import { PluginDiscoveryService } from './PluginDiscoveryService.js';
 import { PluginOsObservabilityService } from './PluginOsObservabilityService.js';
 import { PluginOsBootstrapCatalogService } from './PluginOsBootstrapCatalogService.js';
 import { PluginRouterService } from './PluginRouterService.js';
-import { PluginOsAgentSurfaceService } from './PluginOsAgentSurfaceService.js';
+import { PluginOsAgentSurfaceService } from '../../execution/application/PluginOsAgentSurfaceService.js';
 import { PluginOsTelemetryService } from './PluginOsTelemetryService.js';
-import { PluginOsOnboardingService } from './PluginOsOnboardingService.js';
+import { PluginOsOnboardingService } from '../../workspace/application/PluginOsOnboardingService.js';
 import { PluginOsPromptInjectionService } from './PluginOsPromptInjectionService.js';
-import { PluginOsOnboardingWizardService } from './PluginOsOnboardingWizardService.js';
+import { PluginOsOnboardingWizardService } from '../../workspace/application/PluginOsOnboardingWizardService.js';
 import { PluginCuratedMarketplaceService } from './PluginCuratedMarketplaceService.js';
 import { PluginOsSuggestService } from './PluginOsSuggestService.js';
 import { PluginOsReceiptTimelineService } from './PluginOsReceiptTimelineService.js';
-import { PluginOsPermissionPreviewService } from './PluginOsPermissionPreviewService.js';
+import { PluginOsPermissionPreviewService } from '../../execution/application/PluginOsPermissionPreviewService.js';
 
 export type PluginOsHttpAction =
   | 'enable'

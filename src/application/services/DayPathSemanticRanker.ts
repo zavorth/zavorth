@@ -1,4 +1,4 @@
-import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
 
 export type DayPathRankEntry = {
   id: string;

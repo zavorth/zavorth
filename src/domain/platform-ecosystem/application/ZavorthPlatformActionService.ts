@@ -5,14 +5,14 @@ import type {
   ZavorthPlatformRegistrySnapshot,
 } from './ZavorthPlatformRegistryService.js';
 import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
-import { PluginStateService } from './PluginStateService.js';
+import { PluginStateService } from '../../ecosystem/application/PluginStateService.js';
 import {
   finishLearningDelegatedPlatformAction,
   finishPlatformCollection,
   finishPlatformEntry,
   finishPlatformRecipe,
   finishPluginDelegatedPlatformAction,
-} from './platform-action/PlatformActionFinishers.js';
+} from '../../ecosystem/platform-action/PlatformActionFinishers.js';
 import {
   buildPlatformLifecycleState,
   extractLearningCandidateId,
@@ -20,17 +20,17 @@ import {
   normalizePlatformActionId,
   normalizePlatformActionValue,
   supportsPlatformLocalLifecycle,
-} from './platform-action/PlatformActionSupport.js';
+} from '../../ecosystem/platform-action/PlatformActionSupport.js';
 
 import {
   ZavorthPluginActionService,
   type ZavorthPluginActionExecution,
-} from './ZavorthPluginActionService.js';
+} from '../../ecosystem/application/ZavorthPluginActionService.js';
 
 import {
   ZavorthLearningPlaneService,
   type LearningPlaneActionExecution,
-} from './ZavorthLearningPlaneService.js';
+} from '../../../application/services/ZavorthLearningPlaneService.js';
 
 
 type ZavorthPlatformActionRuntime = {

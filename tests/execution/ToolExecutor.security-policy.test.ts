@@ -1,7 +1,7 @@
-import { ToolExecutor } from '../../src/execution/ToolExecutor';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../src/security/AgentToolSecurityCatalog';
-import { resetApprovalSigningKeyCacheForTests } from '../../src/security/ApprovalSigningKeyService';
-import { createToolSecurityApprovalEnvelope } from '../../src/security/ToolApprovalEnvelope';
+import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../src/domain/security/AgentToolSecurityCatalog';
+import { resetApprovalSigningKeyCacheForTests } from '../../src/domain/security/ApprovalSigningKeyService';
+import { createToolSecurityApprovalEnvelope } from '../../src/domain/security/ToolApprovalEnvelope';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

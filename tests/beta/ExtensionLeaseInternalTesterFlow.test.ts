@@ -18,12 +18,12 @@
 import { ZavorthExtensionFacade } from '../../src/sdk/ZavorthExtensionFacade.js';
 import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
-import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter.js';
-import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService.js';
+import { ApprovalLeaseDecisionAdapter } from '../../src/domain/governance/approval-leases/ApprovalLeaseDecisionAdapter.js';
+import { ApprovalLeaseService } from '../../src/domain/governance/approval-leases/ApprovalLeaseService.js';
 import { GrantVaultSqliteStore } from '../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import type { CustomToolDescriptor } from '../../src/sdk/CustomToolDescriptor.js';
-import type { ApprovalLeaseGateReceipt } from '../../src/approval-leases/ApprovalLeaseIntegrationPolicy.js';
-import type { ApprovalLeaseDecisionContext } from '../../src/approval-leases/ApprovalLeaseDecisionResult.js';
+import type { ApprovalLeaseGateReceipt } from '../../src/domain/governance/approval-leases/ApprovalLeaseIntegrationPolicy.js';
+import type { ApprovalLeaseDecisionContext } from '../../src/domain/governance/approval-leases/ApprovalLeaseDecisionResult.js';
 
 const NOW = '2026-06-15T12:00:00.000Z';
 const CORR = 'corr-tester-flow';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attachReceiptIntegrity, verifyReceiptIntegrity } from '../../src/domain/governance/infrastructure/attestation/ReceiptIntegrityService';
+import { attachReceiptIntegrity, verifyReceiptIntegrity } from '../../governance/infrastructure/attestation/ReceiptIntegrityService.js';
 
 const receipt = {
   schemaVersion: 1 as const,

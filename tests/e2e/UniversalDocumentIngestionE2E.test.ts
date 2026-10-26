@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { UniversalDocumentExtractionAdapter } from '../../src/adapters/documents/UniversalDocumentExtractionAdapter.js';
-import { SqliteVecMemoryBackend } from '../../src/adapters/memory/SqliteVecMemoryBackend.js';
+import { SqliteVecMemoryBackend } from '../../src/domain/memory/infrastructure/persistence/SqliteVecMemoryBackend.js';
 import { CanvasDocumentPdfExportService } from '../../src/domain/surface/canvas/application/services/CanvasDocumentPdfExportService.js';
 import { canvasDocumentSchema, type CanvasDocument } from '../../src/domain/surface/canvas/domain/CanvasNodeSchemas.js';
 

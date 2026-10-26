@@ -3,12 +3,12 @@ import {
   ZAVORTH_MNEMOS_RECENT_VERBATIM_TURNS,
   ZAVORTH_MNEMOS_RESERVED_TOKEN_BUFFER,
   type ZavorthMnemosCompactionMode,
-} from '../contracts/memory/ZavorthMnemosMemoryOsContract.js';
-import { countTokens, countMessagesTokens } from '../utils/tokenCounter.js';
+} from '../../contracts/memory/ZavorthMnemosMemoryOsContract.js';
+import { countTokens, countMessagesTokens } from '../../utils/tokenCounter.js';
 import { redactSecrets as sanitizeSecretText } from '../../domain/security/domain/services/SecretSanitizer.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
-import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
 export type ContextCompactionMessageRole = 'system' | 'user' | 'assistant' | 'tool';
 
 export type ContextCompactionToolCall = {

@@ -1,18 +1,18 @@
-import type { CapabilityDefinition } from '../contracts/capability/CapabilityContract.js';
-import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
+import type { CapabilityDefinition } from '../../../contracts/capability/CapabilityContract.js';
+import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
-import type { IntegrationCatalogEntry } from '../contracts/core/IntegrationHubContract.js';
-import { asRecordLike } from '../utils/metadataAccess.js';
-import { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
+import type { IntegrationCatalogEntry } from '../../../contracts/core/IntegrationHubContract.js';
+import { asRecordLike } from '../../../utils/metadataAccess.js';
+import { ZavorthSessionToolsService } from '../../surface/infrastructure/session/ZavorthSessionToolsService.js';
 import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
 import {
   GatewaySessionToolsService,
   type GatewaySessionToolDescriptor,
-} from '../runtime/sessions/GatewaySessionToolsService.js';
+} from '../../surface/infrastructure/session/GatewaySessionToolsService.js';
 import {
   ToolCatalogService,
   type RuntimeToolCatalogEntry,
-} from './tools/ToolCatalogService.js';
+} from '../tools/tools/ToolCatalogService.js';
 
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'getAll'>;
 type TeamCatalogLike = Pick<ZavorthTeamCatalogService, 'buildSnapshot'>;

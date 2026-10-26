@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
-import { createZavorthCli } from '../../src/cli/ZavorthCliBootstrap.js';
-import { ZavorthCli } from '../../src/cli/ZavorthCli.js';
+import { createZavorthCli } from '../../src/presentation/cli/ZavorthCliBootstrap.js';
+import { ZavorthCli } from '../../src/presentation/cli/ZavorthCli.js';
 
 describe('ZavorthCliBootstrap & Inversion of Control', () => {
   it('should instantiate ZavorthCli via composition root with 7-layer config', () => {

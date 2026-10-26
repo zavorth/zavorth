@@ -1,5 +1,5 @@
-import { ToolRegistry } from '../../../../src/tools/ToolRegistry.js';
-import { McpClientManager } from '../../../../src/mcp/McpClientManager.js';
+import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry.js';
+import { McpClientManager } from '../../../../src/domain/ecosystem/mcp/McpClientManager.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

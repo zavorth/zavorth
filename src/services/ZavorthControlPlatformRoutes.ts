@@ -10,8 +10,8 @@ import type {
 import type { SalesPackChannelIoEnvelope } from '../contracts/core/SalesPackChannelIoContract.js';
 import { globalLiveNodeRegistry } from './LiveNodeRegistryService.js';
 import { TrustedDeviceAccessRouteService } from './TrustedDeviceAccessRouteService.js';
-import { OperationalMaturityService } from '../domain/platform-ecosystem/application/OperationalMaturityService.js';
-import { SalesPackMvpService } from '../domain/platform-ecosystem/application/sales-pack/index.js';
+import { OperationalMaturityService } from '../domain/ecosystem/application/OperationalMaturityService.js';
+import { SalesPackMvpService } from '../domain/ecosystem/domain/external-agents/index.js';
 import { SalesPackBusinessModeService } from './SalesPackBusinessModeService.js';
 import { SalesPackChannelIoService } from './SalesPackChannelIoService.js';
 

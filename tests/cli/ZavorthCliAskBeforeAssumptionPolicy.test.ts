@@ -1,9 +1,9 @@
-import { handleZavorthCliRegistryOpsCommand } from '../../src/cli/ZavorthCliRegistryOps.js';
+import { handleZavorthCliRegistryOpsCommand } from '../../src/presentation/cli/ZavorthCliRegistryOps.js';
 import {
   buildAskBeforeAssumptionPolicyCliSnapshot,
   formatAskBeforeAssumptionPolicySnapshot,
   resolveAskBeforeAssumptionPolicyCliText,
-} from '../../src/cli/ZavorthCliAskBeforeAssumptionPolicyRenderer.js';
+} from '../../src/presentation/cli/ZavorthCliAskBeforeAssumptionPolicyRenderer.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

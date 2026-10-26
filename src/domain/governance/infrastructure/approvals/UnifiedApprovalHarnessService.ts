@@ -29,8 +29,8 @@ import {
 import type {
   ApprovalLease,
   ApprovalLeaseRiskClass,
-} from '../../domain/governance/approval-leases/ApprovalLeaseTypes.js';
-import type { ApprovalLeaseQuery } from '../../domain/governance/approval-leases/ApprovalLeasePolicy.js';
+} from '../../approval-leases/ApprovalLeaseTypes.js';
+import type { ApprovalLeaseQuery } from '../../approval-leases/ApprovalLeasePolicy.js';
 import {
   ApprovalCoordinator,
   type PendingApprovalRegistrationInput,

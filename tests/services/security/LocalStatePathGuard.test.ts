@@ -6,7 +6,7 @@ import {
   isPathInsideRoot,
   resolveZavorthLocalPath,
   safeWriteLocalTextFile,
-} from '../../../src/services/security/LocalStatePathGuard.js';
+} from '../../../src/domain/security/application/services/LocalStatePathGuard.js';
 import { assertPathUnderProjectRoot } from '../../../src/services/UniversalWorkspaceImportService.js';
 
 describe('LocalStatePathGuard + project root pin (S2/S9)', () => {

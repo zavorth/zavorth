@@ -3,7 +3,7 @@ import { getUnifiedApprovalHarness } from '../../../../domain/governance/infrast
 import { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
 import { getDefaultCapabilityRegistry } from '../../../../capabilities/CapabilityRegistry.js';
 import { ComputerUseAgent } from '../../../../domain/execution/agents/ComputerUseAgent.js';
-import { PtyWebSocketServer } from '../../../../runtime/sessions/v2/PtyWebSocketServer.js';
+import { PtyWebSocketServer } from '../../../execution/infrastructure/sessions/v2/PtyWebSocketServer.js';
 import {
   ZavorthAgentGateway,
   createDefaultAgentRunStore,
@@ -13,14 +13,14 @@ import {
 } from '../../../../runtime/agent/index.js';
 import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
-import { RuntimeAccessManifestService } from '../../../../runtime/access/RuntimeAccessManifestService.js';
+import { RuntimeAccessManifestService } from '../../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
 import { SessionV2Service } from '../../../../services/SessionV2Service.js';
 
-import { RuntimeAccessReadinessService } from '../../../../runtime/access/RuntimeAccessReadinessService.js';
-import { RuntimeInstallJourneyService } from '../../../../runtime/access/RuntimeInstallJourneyService.js';
-import { RuntimeOfficialRemoteAccessService } from '../../../../runtime/access/RuntimeOfficialRemoteAccessService.js';
-import { RuntimeRemoteAccessService } from '../../../../runtime/access/RuntimeRemoteAccessService.js';
-import type { NodeInvocationCompletion, NodeMeshHostHints } from '../../../../contracts/shared/runtime/core/NodeMeshContract.js';
+import { RuntimeAccessReadinessService } from '../../../channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
+import { RuntimeInstallJourneyService } from '../../../channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
+import { RuntimeOfficialRemoteAccessService } from '../../../channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
+import { RuntimeRemoteAccessService } from '../../../channels/infrastructure/runtime-access/RuntimeRemoteAccessService.js';
+import type { NodeInvocationCompletion, NodeMeshHostHints } from '../../../../contracts/core/NodeMeshContract.js';
 import type { ZavorthControlAuthService } from '../../../../services/ZavorthControlAuthService.js';
 import { ZavorthGatewayControlSocketService } from '../../../../services/ZavorthGatewayControlSocketService.js';
 import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
@@ -64,7 +64,7 @@ import { ZavorthEnsembleService } from '../../../../domain/execution/agents/Zavo
 import { SwarmScalePlaneRuntimeService } from '../../../../services/SwarmScalePlaneRuntimeService.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { SystemOverlordControlService } from '../../../../services/SystemSupervisorControlService.js';
-import { TaskResourcePlannerService } from '../../../../services/TaskResourcePlannerService.js';
+import { TaskResourcePlannerService } from '../../../execution/application/services/TaskResourcePlannerService.js';
 import { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';
 import { WebAppConversationService } from '../../../../services/WebAppConversationService.js';
 import { WebAppNodeRouteService } from '../../../../services/WebAppNodeRouteService.js';
@@ -74,7 +74,7 @@ import { WebAppSurfaceRouteService } from '../../../../services/WebAppSurfaceRou
 import { WebConsoleAssetService } from '../web-console/WebConsoleAssetService.js';
 import type { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { WebAppOperationsAttachmentService } from './WebAppOperationsAttachmentService.js';
 import { WebAppRealtimeTransportService } from './WebAppRealtimeTransportService.js';
 import { WebAppRouteDepsFactoryService } from './WebAppRouteDepsFactoryService.js';

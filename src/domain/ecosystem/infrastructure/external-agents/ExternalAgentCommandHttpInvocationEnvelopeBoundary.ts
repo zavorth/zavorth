@@ -1,6 +1,6 @@
 import type {
   UniversalToolRiskLevel,
-} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 export type ExternalAgentCommandHttpInvocationIntentKind =
   | 'command'

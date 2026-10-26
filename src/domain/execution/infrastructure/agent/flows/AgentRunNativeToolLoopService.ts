@@ -5,22 +5,19 @@ import { AgentRunSpeculativeExecutor } from './AgentRunSpeculativeExecutor.js';
 import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ContextCompactionService } from '../../../../../services/ContextCompactionService.js';
 import type { LlmRunOptions, LlmRuntimeResult } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import type { UniversalAgentEvent, UniversalAgentRun, UniversalAgentRequest } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentEvent, UniversalAgentRun, UniversalAgentRequest } from '../UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentLlmRuntime } from './AgentRunLlmRuntimeExecutor.js';
 import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
 import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { containsUntrustedContentMarker, withUntrustedInputMetadata } from '../../../../../domain/security/UntrustedContent.js';
-import {
-  isSafeObservationTool,
-  mapToolCallToEffectDecision,
-  ToolEffectRegistry,
-  type ToolEffectMapping,
-} from '../../../../../tools/governance/index.js';
+import { isSafeObservationTool } from '../../../../ecosystem/tools/governance/SafeObservationTools.js';
+import { mapToolCallToEffectDecision, type ToolEffectMapping } from '../../../../ecosystem/tools/governance/ToolEffectMapper.js';
+import { ToolEffectRegistry } from '../../../../ecosystem/tools/governance/ToolEffectRegistry.js';
 import type { RuntimePolicyBundle } from '../../../../../contracts/core/ProfileManifestContract.js';
-import { ProfileEnforcementReceiptService } from '../../../../../domain/governance/infrastructure/domain/governance/policy/ProfileEnforcementReceiptService.js';
-import { buildEffectRehearsalEnvelope } from '../../../../../shared/runtime/rehearsal/index.js';
+import { ProfileEnforcementReceiptService } from '../../../../governance/infrastructure/policy/ProfileEnforcementReceiptService.js';
+import { buildEffectRehearsalEnvelope } from '../../../../../adapters/codex/index.js';
 import type { AgentRunLlmRequestBuilder } from './AgentRunLlmRequestBuilder.js';
 import {
   buildSpeculativeAutonomyReceipt,
@@ -67,7 +64,7 @@ import {
   applyDynamicSchemaOverrides,
   isToolAvailable,
 } from '../../../../../services/ToolAvailabilityService.js';
-import { filterToolsByPolicy } from '../../../../../domain/governance/infrastructure/domain/governance/policy/ToolPolicyPipeline.js';
+import { filterToolsByPolicy } from '../../../../governance/infrastructure/policy/ToolPolicyPipeline.js';
 import { withLlmAbortSource } from './LlmAbortSource.js';
 import { matchesIntentTools, resolveIntentToolNames } from '../../../../../shared/runtime/agent/tools/IntentDrivenExposure.js';
 import {

@@ -8,7 +8,7 @@ import {
   type ExperienceDiffHunk,
   type ExperienceDiffReview,
 } from './ExperienceContracts.js';
-import type { UniversalAgentRun, UniversalToolRiskLevel } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun, UniversalToolRiskLevel } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 export type DiffReviewBuildInput = {
   activeRun?: UniversalAgentRun | null;

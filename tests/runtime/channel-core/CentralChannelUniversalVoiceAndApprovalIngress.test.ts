@@ -4,11 +4,11 @@ import os from 'node:os';
 import {
   CentralChannelRuntimeService,
   type CentralAgentOrchestratorPort,
-} from '../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
+} from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import type {
   CanonicalChannelEvent,
   CanonicalApprovalIntent,
-} from '../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
+} from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import {
   type IngressAudioTranscriptionPort,
   detectAudioCodecFromMagicBytes,

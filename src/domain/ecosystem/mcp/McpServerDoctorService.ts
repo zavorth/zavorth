@@ -5,8 +5,8 @@
  * (real listTools round-trips) or from the last known runtime state.
  */
 
-import type { ResolvedMcpServerManifestEntry } from '../../domain/ecosystem/mcp/McpManifest.js';
-import type { PluginOsMcpRuntimeHandle } from '../PluginOsMcpRuntimeAccess.js';
+import type { ResolvedMcpServerManifestEntry } from './McpManifest.js';
+import type { PluginOsMcpRuntimeHandle } from '../application/PluginOsMcpRuntimeAccess.js';
 
 export interface McpServerHealthReport {
   serverId: string;

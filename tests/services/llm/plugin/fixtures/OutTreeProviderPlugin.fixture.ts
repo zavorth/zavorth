@@ -4,7 +4,7 @@
  * provider plugs in without touching the core or any surface.
  */
 
-import { ProviderPluginSeam, type ProviderPlugin } from '../../../../../src/providers/plugin/ProviderPluginSeam.js';
+import { ProviderPluginSeam, type ProviderPlugin } from '../../../../../src/domain/providers/infrastructure/plugin/ProviderPluginSeam.js';
 import type { ILlmProvider, LlmResponse } from '../../../../../src/providers/ILlmProvider.js';
 
 export const OUT_OF_TREE_PLUGIN_ID = 'acme-outtree';

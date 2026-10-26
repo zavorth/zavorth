@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { UniversalReachSubsystemService as UniversalReachFabricService } from '../../src/services/UniversalReachSubsystemService.js';
-import { ChannelSynthesisService } from '../../src/services/reach/ChannelSynthesisService.js';
-import { buildProtocolPackDoctor, BUILTIN_PROTOCOL_PACKS } from '../../src/services/reach/ProtocolPackBase.js';
+import { ChannelSynthesisService } from '../../src/domain/channels/reach/ChannelSynthesisService.js';
+import { buildProtocolPackDoctor, BUILTIN_PROTOCOL_PACKS } from '../../src/domain/channels/reach/ProtocolPackBase.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

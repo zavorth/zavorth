@@ -69,9 +69,9 @@ describe('WorkspaceCodeSyncStress & Chaos Suite (PLANO-N Frente 3 - Passo 1)', (
     const lines: string[] = [
       "import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';",
       "import { Sparkles, Code2, Eye, Layers, ShieldCheck, Zap, Lock, RefreshCw, AlertTriangle } from 'lucide-react';",
-      "import type { CanvasSessionSnapshot, CanvasAttemptUsage } from '../../contracts/runtime/ExecutionEngineContract.js';",
-      "import type { DesignComment, DesignSelection } from '../../contracts/design/DesignSelectionContract.js';",
-      "import { logger } from '../../logger.js';",
+      "import type { CanvasSessionSnapshot, CanvasAttemptUsage } from '../../../src/contracts/runtime/ExecutionEngineContract.js';",
+      "import type { DesignComment, DesignSelection } from '../../../src/contracts/design/DesignSelectionContract.js';",
+      "import { logger } from '../../../src/ai-gateway/shared/utils/logger.js';",
       '',
       'export interface ComplexWorkbenchHeaderProps {',
       '  readonly title: string;',

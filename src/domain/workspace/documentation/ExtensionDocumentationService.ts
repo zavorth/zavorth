@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import type { ZavorthExtensionManifest } from '../../contracts/core/ZavorthExtensionContract.js';
+import type { ZavorthExtensionManifest } from '../../../contracts/ZavorthExtensionContract.js';
 import {
   EXTENSION_DOCUMENTATION_STATUSES,
   type ExtensionDocumentationArtifact,
@@ -7,8 +7,8 @@ import {
   type ExtensionDocumentationManifest,
   type ExtensionDocumentationStatus,
   type ExtensionDocumentationVerificationResult,
-} from '../../contracts/documentation/ExtensionDocumentationContract.js';
-import { ZavorthExtensionRegistryService } from '../ZavorthExtensionRegistryService.js';
+} from '../../../contracts/documentation/ExtensionDocumentationContract.js';
+import { ZavorthExtensionRegistryService } from '../../../application/services/ZavorthExtensionRegistryService.js';
 
 const UNSAFE_ARG_PATTERN = /[\r\n\0;|&`$<>]/;
 

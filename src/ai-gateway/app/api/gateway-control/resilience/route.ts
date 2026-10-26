@@ -3,7 +3,7 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
   isUnsafeCrossSiteMutation,
   readJsonBody,
-} from "../../domain/surface/web/runtime-engine-state";
+} from "../../web/runtime-engine-state.js";
 import { GatewayResilienceControlService } from "../../../../../services/GatewayResilienceControlService.js";
 
 import { logger } from '@/shared/utils/logger';

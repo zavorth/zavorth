@@ -6,7 +6,7 @@ import { DiskMutationGateService } from '../../../../domain/governance/infrastru
 import { BaseTool } from '../BaseTool.js';
 import { WorkspaceFsPolicy } from './WorkspaceFsPolicy.js';
 import { logger } from '../../../../logger.js';
-import { executionContextScope } from '../../../../runtime/context/ExecutionContextScope.js';
+import { executionContextScope } from '../../../execution/infrastructure/context/ExecutionContextScope.js';
 import { ZavorthGitLockTool } from '../ZavorthGitLockTool.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 

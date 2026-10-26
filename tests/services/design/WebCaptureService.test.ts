@@ -3,7 +3,7 @@ import {
   type WebCaptureDriver,
   type WebCaptureDriverParams,
   type WebCaptureDriverResult,
-} from '../../../src/services/design/WebCaptureService.js';
+} from '../../../src/domain/surface/design/WebCaptureService.js';
 import { SsrfSecurityViolationException } from '../../../src/domain/security/SsrfSecurityViolationException.js';
 
 describe('WebCaptureService (Anti-SSRF Web Design Token Harvester)', () => {

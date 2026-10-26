@@ -25,7 +25,7 @@ import type {
   SpeculativeSandboxRunnerPort,
   SpeculativeValidationPolicy,
 } from './domain/SpeculativePorts.js';
-import { AsyncSandboxRunnerAdapter } from '../../../infrastructure/autonomy/AsyncSandboxRunnerAdapter.js';
+import { AsyncSandboxRunnerAdapter } from '../../../shared/infrastructure/autonomy/AsyncSandboxRunnerAdapter.js';
 import { ReflectIrreversibleUseCase } from './application/ReflectIrreversibleUseCase.js';
 
 export interface SpeculativeHunk {

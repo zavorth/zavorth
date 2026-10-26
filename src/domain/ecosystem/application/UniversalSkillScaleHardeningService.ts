@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_UNIVERSAL_SKILL_SCALE_HARDENING_CONTRACT_VERSION,
   type ZavorthUniversalSkillZavorthControlReviewItem,
@@ -9,13 +9,13 @@ import {
   type ZavorthUniversalSkillScaleGate,
   type ZavorthUniversalSkillScaleHardeningSnapshot,
   type ZavorthUniversalSkillScaleHardeningStatus,
-} from '../contracts/skill/ZavorthUniversalSkillScaleHardeningContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillScaleHardeningContract.js';
 import {
   UniversalSkillRealSourceOnboardingService,
   type UniversalSkillRealSourceOnboardingInput,
-} from './UniversalSkillRealSourceOnboardingService.js';
+} from '../../workspace/application/UniversalSkillRealSourceOnboardingService.js';
 
-import type { ZavorthUniversalSkillRealSourceOnboardingSnapshot } from '../contracts/skill/ZavorthUniversalSkillRealSourceOnboardingContract.js';
+import type { ZavorthUniversalSkillRealSourceOnboardingSnapshot } from '../../../contracts/skill/ZavorthUniversalSkillRealSourceOnboardingContract.js';
 
 type Runtime = {
   now?: () => Date;

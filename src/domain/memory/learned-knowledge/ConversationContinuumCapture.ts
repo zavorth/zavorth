@@ -9,15 +9,15 @@ import {
   resolveSessionContinuumStorePath,
   type SessionContinuumAppendTurnResult,
   type SessionContinuumSearchInput,
-} from '../SessionContinuumService.js';
-import type { ZavorthSessionRecallSnapshot } from '../ZavorthSessionRecallService.js';
+} from '../../sessions/application/SessionContinuumService.js';
+import type { ZavorthSessionRecallSnapshot } from '../../sessions/application/ZavorthSessionRecallService.js';
 import { isContinuumCaptureEnabled } from './LearnedKnowledgeFlags.js';
 import { stripMemoryScaffolding } from '../application/services/MemoryIngestionHygiene.js';
-import { logger } from '../../logger.js';
-import { KnowledgeGraphStore } from '../../domain/memory/graph/KnowledgeGraphStore.js';
-import { GraphTraversalEngine } from '../../domain/memory/graph/GraphTraversalEngine.js';
-import { redactSecretText } from '../../domain/security/SecretRedactionService.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { KnowledgeGraphStore } from '../infrastructure/graph/KnowledgeGraphStore.js';
+import { GraphTraversalEngine } from '../infrastructure/graph/GraphTraversalEngine.js';
+import { redactSecretText } from '../../security/SecretRedactionService.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export function redactConversationText(text: string): string {
   const redacted = redactSecretText(String(text || ''));

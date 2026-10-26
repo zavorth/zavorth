@@ -1,4 +1,4 @@
-import type { LocalizationCatalog } from '../localeContracts.js';
+import type { LocalizationCatalog } from '../../services/localization/localeContracts.js';
 import { en } from './en.js';
 
 type OverlayNode = Record<string, unknown>;

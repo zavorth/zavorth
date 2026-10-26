@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 SelfmodOptimizationAnalysis,
   SelfmodPatternMemoryEntry,
   SelfmodPatternMemorySnapshot,
   SelfmodPatternSignal,
-} from '../contracts/core/SelfmodOptimizationContract.js';
+} from '../../../contracts/core/SelfmodOptimizationContract.js';
 
 export class SelfmodPatternMemory {
   private readonly filePath: string;

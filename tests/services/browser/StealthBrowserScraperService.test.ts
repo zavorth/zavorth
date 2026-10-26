@@ -1,4 +1,4 @@
-import { StealthBrowserScraperService } from '../../../src/services/browser/StealthBrowserScraperService.js';
+import { StealthBrowserScraperService } from '../../../src/domain/channels/browser/StealthBrowserScraperService.js';
 
 describe('StealthBrowserScraperService', () => {
   it('should generate valid anti-detection headers for different platforms', () => {

@@ -3,10 +3,10 @@ import {
   type ZavorthPerceptionDeviceControlCompletionEntry,
   type ZavorthPerceptionDeviceControlCompletionSnapshot,
   type ZavorthPerceptionDeviceControlCompletionStatus,
-} from '../contracts/core/ZavorthPerceptionDeviceControlCompletionContract.js';
-import { ZavorthNativeCompanionDevicePackService } from './ZavorthNativeCompanionDevicePackService.js';
+} from '../../contracts/core/ZavorthPerceptionDeviceControlCompletionContract.js';
+import { ZavorthNativeCompanionDevicePackService } from '../../domain/channels/application/ZavorthNativeCompanionDevicePackService.js';
 
-import { ZavorthPerceptionCrossSurfaceCertificationService } from './ZavorthPerceptionCrossSurfaceCertificationService.js';
+import { ZavorthPerceptionCrossSurfaceCertificationService } from '../../domain/surface/application/ZavorthPerceptionCrossSurfaceCertificationService.js';
 
 type Runtime = {
   now?: () => Date;

@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { runZavorthCliHatch } from '../../../src/cli/hatch/ZavorthCliHatchCommand.js';
-import type { ZavorthMutationPlan } from '../../../src/contracts/ZavorthMutationPlaneContract.js';
+import { runZavorthCliHatch } from '../../../src/presentation/cli/hatch/ZavorthCliHatchCommand.js';
+import type { ZavorthMutationPlan } from '../../../src/contracts/runtime/ZavorthMutationPlaneContract.js';
 
 function createWorkspace(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-cli-hatch-'));

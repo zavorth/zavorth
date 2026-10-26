@@ -12,10 +12,10 @@ import {
   type ZavorthWorkerDescriptorInput,
   type ZavorthWorkerLifecycleDryRunReceipt,
   type ZavorthWorkerTimeoutCancellationReceipt,
-} from '../contracts/external/ZavorthDelegatedWorkerBridgeContract.js';
+} from '../../../contracts/external/ZavorthDelegatedWorkerBridgeContract.js';
 import type {
   ZavorthSessionMemoryContinuationStatus,
-} from '../contracts/memory/ZavorthSessionMemoryContinuationContract.js';
+} from '../../../contracts/memory/ZavorthSessionMemoryContinuationContract.js';
 
 type Runtime = {
   now?: () => Date;

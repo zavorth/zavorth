@@ -1,6 +1,6 @@
 import * as http from 'http';
 import type { WebAppSurfaceRouteDeps } from './WebAppSurfaceRouteService.js';
-import { errorMessage } from '../utils/errorLike.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 
 type SurfaceToolingDynamic = {
   [key: string]: unknown;

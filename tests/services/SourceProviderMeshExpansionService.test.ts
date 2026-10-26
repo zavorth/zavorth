@@ -6,7 +6,7 @@ import { BedrockClaudeProviderAdapter } from '../../src/adapters/providers/Bedro
 import { GoogleGenAiProviderAdapter } from '../../src/adapters/providers/GoogleGenAiProviderAdapter.js';
 import { SourceProviderCredentialRouteService } from '../../src/services/SourceProviderCredentialRouteService.js';
 import { SourceProviderMeshExpansionService } from '../../src/services/SourceProviderMeshExpansionService.js';
-import { ProviderFactory } from '../../src/providers/ProviderFactory.js';
+import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 
 describe('SourceProviderMeshExpansionService Approval gate', () => {
   const now = () => new Date('2026-05-05T15:00:00.000Z');

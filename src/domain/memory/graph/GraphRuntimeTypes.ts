@@ -2,22 +2,22 @@ import type {
   SupervisorGraphDependencies,
   SupervisorGraphResult,
   SupervisorGraphStatus,
-} from '../../domain/execution/orchestrator/graph/SupervisorGraph.js';
-import type { ChatMessage } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { ExecutionIntentClassification, ExecutionModeHint } from '../ExecutionIntentClassifierService.js';
-import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import type { ProviderStrategyDecision } from '../ProviderStrategyService.js';
-import type { SkillRoutingDecision } from '../SkillRoutingService.js';
-import type { CostBudgetService } from '../../domain/governance/infrastructure/telemetry/CostBudgetService.js';
-import type { TelemetryRuntimeService } from '../../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
-import type { TokenBudgetService } from '../../domain/governance/infrastructure/telemetry/TokenBudgetService.js';
-import type { ToolRuntimeService } from '../tools/ToolRuntimeService.js';
-import type { TaskCapabilityDirectives } from '../../shared/runtime/agent/tools/TaskCapabilityDirectives.js';
+} from '../../execution/orchestrator/graph/SupervisorGraph.js';
+import type { ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import type { ExecutionIntentClassification, ExecutionModeHint } from '../../execution/application/ExecutionIntentClassifierService.js';
+import type { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
+import type { ProviderStrategyDecision } from '../../providers/application/services/ProviderStrategyService.js';
+import type { SkillRoutingDecision } from '../../ecosystem/application/SkillRoutingService.js';
+import type { CostBudgetService } from '../../governance/infrastructure/telemetry/CostBudgetService.js';
+import type { TelemetryRuntimeService } from '../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
+import type { TokenBudgetService } from '../../governance/infrastructure/telemetry/TokenBudgetService.js';
+import type { ToolRuntimeService } from '../../ecosystem/tools/tools/ToolRuntimeService.js';
+import type { TaskCapabilityDirectives } from '../../../shared/runtime/agent/tools/TaskCapabilityDirectives.js';
 import type {
   WorkspaceResponseStyle,
   WorkspaceTaskKind,
   WorkspaceTaskSubtype,
-} from '../WorkspaceTaskKind.js';
+} from '../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 
 export type GraphRuntimeDecisionTrace = {
   executionRoute: string;

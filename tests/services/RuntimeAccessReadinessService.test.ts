@@ -2,7 +2,7 @@ import fs from 'fs';
 import http from 'http';
 import os from 'os';
 import path from 'path';
-import { RuntimeAccessReadinessService } from '../../src/runtime/access/RuntimeAccessReadinessService.js';
+import { RuntimeAccessReadinessService } from '../../src/domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 
 function createProviderSnapshot(overrides: Record<string, unknown> = {}) {
   return {

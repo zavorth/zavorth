@@ -1,4 +1,4 @@
-import type { AgentToolCapability } from '../../../domain/security/AgentSecurityPolicyEngine.js';
+import type { AgentToolCapability } from '../../../security/AgentSecurityPolicyEngine.js';
 
 /**
  * Maps the declarative tool-security capabilities (the source of truth for

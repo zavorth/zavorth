@@ -2,7 +2,7 @@ import {
   TriggerEvaluationPolicy,
   type TriggerEvaluationResult,
   type TriggerPolicy,
-} from '../../domain/actors/policies/TriggerEvaluationPolicy.js';
+} from '../../domain/governance/domain/actors/policies/TriggerEvaluationPolicy.js';
 
 export const DEFAULT_TRIGGER_POLICY: TriggerPolicy = {
   mode: 'native',

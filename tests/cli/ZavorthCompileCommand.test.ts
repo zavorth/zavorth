@@ -1,4 +1,4 @@
-import { handleZavorthCompileCommand } from '../../src/cli/ZavorthCompileCommand';
+import { handleZavorthCompileCommand } from '../../src/presentation/cli/ZavorthCompileCommand';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

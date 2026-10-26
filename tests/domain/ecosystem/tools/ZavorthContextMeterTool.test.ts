@@ -1,4 +1,4 @@
-import { ZavorthContextMeterTool } from '../../../../src/tools/ZavorthContextMeterTool.js';
+import { ZavorthContextMeterTool } from '../../../../src/domain/ecosystem/tools/ZavorthContextMeterTool.js';
 
 describe('ZavorthContextMeterTool', () => {
   it('should return context utilization and estimated costs', async () => {

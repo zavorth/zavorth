@@ -1,4 +1,4 @@
-import { ZavorthCodebaseGraphService } from '../../../src/services/graph/ZavorthCodebaseGraphService';
+import { ZavorthCodebaseGraphService } from '../../../src/domain/memory/graph/ZavorthCodebaseGraphService';
 
 describe('ZavorthCodebaseGraphService', () => {
   let service: ZavorthCodebaseGraphService;

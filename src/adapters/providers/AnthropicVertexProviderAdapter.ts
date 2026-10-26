@@ -11,7 +11,7 @@ import {
   extractSystemPrompt,
   toAnthropicMessages,
   toAnthropicTool,
-} from '../../providers/utils/anthropicConversion.js';
+} from '../../domain/providers/infrastructure/utils/anthropicConversion.js';
 
 export type AnthropicVertexProviderAdapterOptions = {
   projectId?: string | null;

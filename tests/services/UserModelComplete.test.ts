@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { UserModelConfidenceEngine } from '../../src/services/user-model/UserModelConfidenceEngine.js';
-import { UserModelFactStore } from '../../src/services/user-model/UserModelFactStore.js';
-import { UserModelLegacyMigrationService } from '../../src/services/user-model/UserModelLegacyMigrationService.js';
-import { UserModelTrajectoryReflectionService } from '../../src/services/user-model/UserModelTrajectoryReflectionService.js';
+import { UserModelConfidenceEngine } from '../../src/domain/memory/user-model/UserModelConfidenceEngine.js';
+import { UserModelFactStore } from '../../src/domain/memory/user-model/UserModelFactStore.js';
+import { UserModelLegacyMigrationService } from '../../src/domain/memory/user-model/UserModelLegacyMigrationService.js';
+import { UserModelTrajectoryReflectionService } from '../../src/domain/memory/user-model/UserModelTrajectoryReflectionService.js';
 import type { UserModelFact } from '../../src/contracts/user-model/UserModelFactContract.js';
 
 function makeTmpDir(): string {

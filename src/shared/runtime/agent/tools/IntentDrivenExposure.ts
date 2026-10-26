@@ -1,5 +1,5 @@
-import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import type { NaturalCapabilityDiscoverySnapshot } from '../../../../runtime/agent/NaturalCapabilityDiscoveryService.js';
+import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import type { NaturalCapabilityDiscoverySnapshot } from '../../../../domain/execution/infrastructure/agent/NaturalCapabilityDiscoveryService.js';
 
 function normalizeToolName(value: unknown): string {
   return String(value ?? '').trim().toLowerCase();

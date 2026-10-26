@@ -1,9 +1,9 @@
-import { handleZavorthCliRegistryOpsCommand } from '../../src/cli/ZavorthCliRegistryOps.js';
+import { handleZavorthCliRegistryOpsCommand } from '../../src/presentation/cli/ZavorthCliRegistryOps.js';
 import {
   buildUniversalIntentTrustCliSnapshot,
   formatUniversalIntentTrustSnapshot,
   resolveUniversalIntentTrustCliText,
-} from '../../src/cli/ZavorthCliUniversalIntentTrustRenderer.js';
+} from '../../src/presentation/cli/ZavorthCliUniversalIntentTrustRenderer.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

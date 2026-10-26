@@ -11,7 +11,7 @@ import type { MiddlewareChainPort } from '../../../../contracts/middleware/Zavor
 import { createMiddlewareBudget } from '../../../../contracts/middleware/ZavorthMiddlewareChainContract.js';
 import type { Plan } from '../../../../contracts/core/PlanContract.js';
 import type { Task } from '../../../../contracts/core/TaskContract.js';
-import { TelemetryRuntimeService } from '../../../../observability/telemetry/TelemetryRuntimeService.js';
+import { TelemetryRuntimeService } from '../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import { RiskClassification } from '../../../../domain/execution/orchestrator/RiskClassifier.js';
 import { ZavorthCorrelationTraceService } from '../../../../services/ZavorthCorrelationTraceService.js';
 import { ExecutorRecoveryService } from '../../../../services/ExecutorRecoveryService.js';

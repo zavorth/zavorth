@@ -6,16 +6,16 @@ import type {
   AgentMeshExecutionReceipt,
   AgentMeshExecutionStatus,
   AgentMeshToolCallRecord,
-} from '../contracts/runtime/AgentMeshExecutionContract.js';
-import type { AgentMeshPolicyDecision } from '../contracts/runtime/AgentMeshConsentContract.js';
+} from '../../../contracts/runtime/AgentMeshExecutionContract.js';
+import type { AgentMeshPolicyDecision } from '../../../contracts/runtime/AgentMeshConsentContract.js';
 import type { AgentMeshOrchestrationService } from './AgentMeshOrchestrationService.js';
 import type { AgentMeshLedgerService } from './AgentMeshLedgerService.js';
-import { AgentMeshPolicyService } from '../../src/domain/governance/infrastructure/policy/AgentMeshPolicyService.js';
+import { AgentMeshPolicyService } from '../../governance/infrastructure/policy/AgentMeshPolicyService.js';
 import {
   AgentMeshDriverRegistryService,
   AgentMeshDriverUnavailableException,
 } from './AgentMeshDriverRegistryService.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export class ConsentRequiredException extends Error {
   constructor(agentId: string) {

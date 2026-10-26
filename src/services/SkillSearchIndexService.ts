@@ -6,7 +6,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { SkillIrNormalizerService } from '../skills/SkillIrNormalizerService.js';
+import { SkillIrNormalizerService } from '../domain/ecosystem/skills/SkillIrNormalizerService.js';
 
 export type SkillSearchDocument = {
   id: string;

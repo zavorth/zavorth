@@ -2,7 +2,7 @@
   ConnectionTargetResolver,
   type ConnectionPluginRegistryPort,
   type ConnectionMcpClientPort,
-} from '../../../src/services/connection/ConnectionTargetResolver.js';
+} from '../../../src/domain/channels/connection/ConnectionTargetResolver.js';
 import type { PluginConnectionDescriptor } from '../../../src/contracts/connection/index.js';
 
 describe('ConnectionTargetResolver', () => {

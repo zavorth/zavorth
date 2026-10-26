@@ -6,14 +6,14 @@
  * It does NOT execute capabilities or modify state — it prepares the context
  * needed by an executor to make informed execution decisions.
  */
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import type {
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,
   CapabilityMemoryRecord,
   OriginalIntentEnvelope,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
-import { CapabilityAutopilotMemoryReplayService } from './CapabilityAutopilotMemoryReplayService.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
+import { CapabilityAutopilotMemoryReplayService } from '../../memory/application/CapabilityAutopilotMemoryReplayService.js';
 import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptService.js';
 
 import type { CapabilityPreflightHintResult } from './CapabilityAutopilotPreflightHintService.js';
@@ -21,11 +21,11 @@ import { CapabilityAutopilotPreflightHintService } from './CapabilityAutopilotPr
 import {
   isAffordanceEnabled,
   resolveSurfaceProfileForChannel,
-} from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
+} from '../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
 import {
   CapabilityAutopilotPreflightSurfaceService,
   type CapabilityPreflightSurfacePayload,
-} from './CapabilityAutopilotPreflightSurfaceService.js';
+} from '../../surface/application/CapabilityAutopilotPreflightSurfaceService.js';
 
 export type CapabilityAutopilotPreflightCheck = {
   id: string;

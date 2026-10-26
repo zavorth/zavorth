@@ -1,4 +1,4 @@
-import { PolicyDenialCircuitBreaker } from '../../../runtime/agent/PolicyDenialCircuitBreaker.js';
+import { PolicyDenialCircuitBreaker } from '../../execution/infrastructure/agent/flows/PolicyDenialCircuitBreaker.js';
 import type { ToolCall } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { resolvePolicyBundle } from './policyBundle.js';
 

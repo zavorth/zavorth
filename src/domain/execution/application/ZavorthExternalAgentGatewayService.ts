@@ -1,13 +1,13 @@
-import { AcpLiveSessionService } from './AcpLiveSessionService.js';
-import { loadGatewayYaml } from '../config/gatewayGate.js';
-import { yamlFirst } from '../config/yamlPrecedence.js';
+import { AcpLiveSessionService } from '../../sessions/application/AcpLiveSessionService.js';
+import { loadGatewayYaml } from '../../../config/gatewayGate.js';
+import { yamlFirst } from '../../../config/yamlPrecedence.js';
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { type SpawnSyncReturns } from 'node:child_process';
-import { spawnCommandSync, type CommandSyncImpl } from '../shared/runtime/core/CommandSpawn.js';
-import { config } from '../config/index.js';
+import { spawnCommandSync, type CommandSyncImpl } from '../../../shared/runtime/core/CommandSpawn.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_EXTERNAL_AGENT_GATEWAY_CONTRACT_VERSION,
   type ZavorthExternalAgentAdapterKind,
@@ -17,32 +17,32 @@ import {
   type ZavorthExternalAgentIsolationKind,
   type ZavorthExternalAgentNetworkMode,
   type ZavorthExternalAgentProfile,
-} from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
-import { sanitizeTransportChain, type TransportChainEntry } from '../domain/ecosystem/domain/external-agents/TransportChain.js';
-import type { UnifiedToolObservation } from '../domain/ecosystem/domain/external-agents/UnifiedExternalReceipt.js';
-import type { SessionResumeProfileConfig } from '../domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
-import { UnifiedReceiptMapper } from '../infrastructure/external-agents/UnifiedReceiptMapper.js';
-import { ExternalAgentSessionStore } from '../infrastructure/external-agents/ExternalAgentSessionStore.js';
-import { SessionResumeService } from '../application/external-agents/SessionResumeService.js';
-import { TransportNegotiationPolicy } from '../application/external-agents/TransportNegotiationPolicy.js';
-import type { TransportDegradationNotice } from '../domain/ecosystem/domain/external-agents/TransportDegradationNotice.js';
-import { resolveInvocationChain } from '../application/external-agents/TransportChainResolverService.js';
-import { CliAsyncInvocationService } from '../application/external-agents/CliAsyncInvocationService.js';
-import type { ExternalAgentInvocationState } from '../domain/ecosystem/domain/external-agents/ExternalAgentInvocationState.js';
+} from '../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
+import { sanitizeTransportChain, type TransportChainEntry } from '../../ecosystem/domain/external-agents/TransportChain.js';
+import type { UnifiedToolObservation } from '../../ecosystem/domain/external-agents/UnifiedExternalReceipt.js';
+import type { SessionResumeProfileConfig } from '../../ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
+import { UnifiedReceiptMapper } from '../../../shared/infrastructure/external-agents/UnifiedReceiptMapper.js';
+import { ExternalAgentSessionStore } from '../../../shared/infrastructure/external-agents/ExternalAgentSessionStore.js';
+import { SessionResumeService } from '../../../application/external-agents/SessionResumeService.js';
+import { TransportNegotiationPolicy } from '../../../application/external-agents/TransportNegotiationPolicy.js';
+import type { TransportDegradationNotice } from '../../ecosystem/domain/external-agents/TransportDegradationNotice.js';
+import { resolveInvocationChain } from '../../../application/external-agents/TransportChainResolverService.js';
+import { CliAsyncInvocationService } from '../../../application/external-agents/CliAsyncInvocationService.js';
+import type { ExternalAgentInvocationState } from '../../ecosystem/domain/external-agents/ExternalAgentInvocationState.js';
 import {
   ExternalAgentProgressProjector,
   type ProjectorSurfaceOptions,
-} from '../application/external-agents/ExternalAgentProgressProjector.js';
-import type { SurfaceResponse } from '../domain/surface/application/surface-response/SurfaceResponseContract.js';
-import { PtyTransportAdapter } from '../infrastructure/external-agents/PtyTransportAdapter.js';
+} from '../../../application/external-agents/ExternalAgentProgressProjector.js';
+import type { SurfaceResponse } from '../../../contracts/surface/SurfaceResponseContract.js';
+import { PtyTransportAdapter } from '../../../shared/infrastructure/external-agents/PtyTransportAdapter.js';
 
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import { ExternalAgentCapabilityImportService } from './ExternalAgentCapabilityImportService.js';
 import type {
   ExternalAgentCapabilityImportResult,
   ExternalAgentListCapabilitiesResult,
-} from '../contracts/external/ZavorthExternalAgentCapabilityImportContract.js';
+} from '../../../contracts/external/ZavorthExternalAgentCapabilityImportContract.js';
 import {
   DEFAULT_TIMEOUT_MS,
   MAX_OUTPUT_CHARS,

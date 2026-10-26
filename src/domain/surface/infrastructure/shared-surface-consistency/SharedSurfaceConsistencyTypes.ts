@@ -1,4 +1,4 @@
-import type { SharedSurfaceCommandContractEntry } from '../../../../services/SharedSurfaceCommandContract.js';
+import type { SharedSurfaceCommandContractEntry } from '../../../channels/domain/contracts/SharedSurfaceCommandContract.js';
 
 export type SurfaceConsistencyCategory =
   | 'chat'

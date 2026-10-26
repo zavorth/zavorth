@@ -2,9 +2,9 @@ import type {
   ProfileRuntimeBundle,
   SurfaceExperienceBundle,
   SurfaceExperienceProjection,
-} from '../contracts/core/ProfileManifestContract.js';
-import { resolveSurfaceExperiencePresentation } from '../domain/surface/application/surface-affordance/SurfaceExperiencePresentationCatalog.js';
-import { ProfileEnforcementReceiptService } from '../../src/domain/governance/infrastructure/policy/ProfileEnforcementReceiptService.js';
+} from '../../../contracts/core/ProfileManifestContract.js';
+import { resolveSurfaceExperiencePresentation } from './surface-affordance/SurfaceExperiencePresentationCatalog.js';
+import { ProfileEnforcementReceiptService } from '../../governance/infrastructure/policy/ProfileEnforcementReceiptService.js';
 
 export type SurfaceExperienceProjectionInput = {
   surface?: string | null;

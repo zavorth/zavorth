@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { logger } from "../logger.js";
+import { logger } from "../../ai-gateway/shared/utils/logger.js";
 
 export type AvailabilityExpression =
   | { always: boolean }

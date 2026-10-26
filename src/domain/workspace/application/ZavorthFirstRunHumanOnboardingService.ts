@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { applySecurityOperationalPreset } from '../domain/security/SecurityOperationalPreset.js';
-import { setLearningRuntimeMode } from './ZavorthLearningRuntimePolicy.js';
-import { ZavorthLearningRuntimeHubService } from './ZavorthLearningRuntimeHubService.js';
+import { applySecurityOperationalPreset } from '../../security/SecurityOperationalPreset.js';
+import { setLearningRuntimeMode } from '../../governance/application/ZavorthLearningRuntimePolicy.js';
+import { ZavorthLearningRuntimeHubService } from '../../infrastructure/application/ZavorthLearningRuntimeHubService.js';
 
 export type FirstRunSurface = 'desktop' | 'telegram' | 'web' | 'cli' | 'channel';
 

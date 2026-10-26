@@ -74,7 +74,7 @@ export async function runOperationalSecurityDoctor(rawArgs: string[]): Promise<n
 }
 
 export async function runPremiumDoctor(rawArgs: string[]): Promise<number> {
-  const { runZavorthDoctorPremium } = await import('./doctor/index.js');
+  const { runZavorthDoctorPremium } = await import('./doctor/ZavorthDoctorPremiumCommand.js');
   const result = runZavorthDoctorPremium({
     projectRoot,
     json: rawArgs.includes('--json'),

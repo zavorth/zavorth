@@ -6,8 +6,8 @@ import { resolveExternalAgentGateway } from '../../executors/resolveExternalAgen
 
 
 
-import type {  UniversalAgentExecutorResult, UniversalAgentRequest, UniversalAgentRun, UniversalAgentRunResult, UniversalApprovalRequest } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import type { AgentRunExecutionOptions, AgentRunService } from '../../../../../runtime/agent/AgentRunService.js';
+import type {  UniversalAgentExecutorResult, UniversalAgentRequest, UniversalAgentRun, UniversalAgentRunResult, UniversalApprovalRequest } from '../UniversalAgentRuntimeTypes.js';
+import type { AgentRunExecutionOptions, AgentRunService } from '../AgentRunService.js';
 import { normalizeText, recordOrNull } from './AgentRunValueHelpers.js';
 
 export class AgentRunGovernanceSupport {

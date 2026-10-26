@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import JSZip from 'jszip';
-import { SkillCurationService } from '../../src/skills/SkillCurationService.js';
+import { SkillCurationService } from '../../src/domain/ecosystem/application/services/SkillCurationService.js';
 import { Database } from '../../src/storage/Database.js';
 import { config } from '../../src/config/index.js';
 

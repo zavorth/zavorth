@@ -2,7 +2,7 @@ import { createHash } from 'crypto';
 import { mkdtempSync, writeFileSync } from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthReleaseChannelService } from '../../../src/cli/update/ZavorthReleaseChannelService.js';
+import { ZavorthReleaseChannelService } from '../../../src/presentation/cli/update/ZavorthReleaseChannelService.js';
 
 describe('ZavorthReleaseChannelService', () => {
   it('resolves release channels and maps stable to latest', () => {

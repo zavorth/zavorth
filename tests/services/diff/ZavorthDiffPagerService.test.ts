@@ -1,4 +1,4 @@
-import { ZavorthDiffPagerService } from '../../../src/services/diff/ZavorthDiffPagerService';
+import { ZavorthDiffPagerService } from '../../../src/domain/execution/diff/ZavorthDiffPagerService';
 
 describe('ZavorthDiffPagerService', () => {
   let service: ZavorthDiffPagerService;

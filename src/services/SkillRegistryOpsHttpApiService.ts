@@ -22,7 +22,7 @@ import {
   type SkillPublishPlan,
   type SkillAuthorGroupOverview,
 } from './SkillRegistryOpsService.js';
-import { getTrustedSkillGitDomains } from '../skills/marketplace/SkillGitRegistry.js';
+import { getTrustedSkillGitDomains } from '../domain/ecosystem/skills/marketplace/SkillGitRegistry.js';
 
 export type SkillRegistryHttpAction =
   | 'refresh'

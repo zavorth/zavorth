@@ -10,8 +10,8 @@ import {
   type ZavorthLiveCanaryApplyGateStatus,
   type ZavorthLiveCanaryFinalTriggerInput,
   type ZavorthLiveCanaryRollbackDrillInput,
-} from '../contracts/release/ZavorthLiveCanaryApplyGateRollbackDrillContract.js';
-import { ZavorthLiveCanaryExecutionAdapterReviewService } from './ZavorthLiveCanaryExecutionAdapterReviewService.js';
+} from '../../../contracts/release/ZavorthLiveCanaryApplyGateRollbackDrillContract.js';
+import { ZavorthLiveCanaryExecutionAdapterReviewService } from '../../execution/application/ZavorthLiveCanaryExecutionAdapterReviewService.js';
 
 type Runtime = {
   now?: () => Date;

@@ -11,8 +11,8 @@ import type {
   RemoteMeshTransportKind,
   RemoteNode,
   RemoteNotebookTool,
-} from '../contracts/sandbox/RemoteMeshSandboxContract.js';
-import { ZAVORTH_REMOTE_MESH_SANDBOX_R1_CONTRACT_VERSION } from '../contracts/sandbox/RemoteMeshSandboxContract.js';
+} from '../../../contracts/sandbox/RemoteMeshSandboxContract.js';
+import { ZAVORTH_REMOTE_MESH_SANDBOX_R1_CONTRACT_VERSION } from '../../../contracts/sandbox/RemoteMeshSandboxContract.js';
 
 type RemoteMeshSandboxContractRuntime = {
   now?: () => Date;

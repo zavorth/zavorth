@@ -6,7 +6,7 @@ import type {
   UniversalAgentRun,
   UniversalAgentRunResult,
   UniversalApprovalRequest,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 
 export type AgentRunPolicyKernelApproval = {
   event: UniversalAgentEvent;

@@ -3,11 +3,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import * as http from 'node:http';
-import { SparkRegistryService } from '../../../src/domain/sparks/application/services/SparkRegistryService.js';
+import { SparkRegistryService } from '../../../src/domain/ecosystem/sparks/application/services/SparkRegistryService.js';
 import { WebAppRuntimeExternalAgentRouteService } from '../../../src/domain/surface/presentation/web-app/WebAppRuntimeExternalAgentRouteService.js';
 import { SharedSurfaceBotCommandPack } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceBotCommandPack.js';
-import { PersonaRegistryService } from '../../../src/runtime/agent/roster/PersonaRegistryService.js';
-import type { IMessageContext } from '../../../src/contracts/IMessageBroker.js';
+import { PersonaRegistryService } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import type { IMessageContext } from '../../../src/contracts/core/IMessageBroker.js';
 
 describe('Marco 4: Desktop UI & Channel Unification (Zavorth Spark Hangar & SharedSurface)', () => {
   let tempDir: string;

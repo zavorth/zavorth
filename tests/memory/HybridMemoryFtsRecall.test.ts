@@ -1,5 +1,5 @@
 import { HybridMemoryService } from '../../src/services/HybridMemoryService.js';
-import { SqliteFtsMemoryBackend } from '../../src/adapters/memory/SqliteFtsMemoryAdapter.js';
+import { SqliteFtsMemoryBackend } from '../../src/domain/memory/infrastructure/persistence/SqliteFtsMemoryAdapter.js';
 
 describe('HybridMemoryService FTS lexical recall', () => {
   it('merges FTS sources alongside ledger and vector recall', async () => {

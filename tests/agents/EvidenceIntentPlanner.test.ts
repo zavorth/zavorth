@@ -1,5 +1,5 @@
-import { EvidenceIntentPlanner, planEvidenceIntent } from '../../src/agents/EvidenceIntentPlanner';
-import { EvidenceSearchRouter } from '../../src/agents/EvidenceSearchRouter';
+import { EvidenceIntentPlanner, planEvidenceIntent } from '../../src/domain/execution/agents/EvidenceIntentPlanner';
+import { EvidenceSearchRouter } from '../../src/domain/execution/agents/EvidenceSearchRouter';
 
 describe('EvidenceIntentPlanner', () => {
   const planner = new EvidenceIntentPlanner();

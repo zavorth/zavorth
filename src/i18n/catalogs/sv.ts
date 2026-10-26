@@ -2,7 +2,7 @@
  * Generated builtin catalog for "sv" (on-demand engine, English overlay).
  * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
  */
-import type { LocalizationCatalog } from '../localeContracts.js';
+import type { LocalizationCatalog } from '../../services/localization/localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const sv: LocalizationCatalog = overlayOnEnglish({

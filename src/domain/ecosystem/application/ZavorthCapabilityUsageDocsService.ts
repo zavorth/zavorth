@@ -1,10 +1,10 @@
 import path from 'node:path';
-import { ZavorthCapabilityActionSurfaceService } from './ZavorthCapabilityActionSurfaceService.js';
+import { ZavorthCapabilityActionSurfaceService } from '../../surface/application/ZavorthCapabilityActionSurfaceService.js';
 
 import {
   ZAVORTH_CAPABILITY_USAGE_DOCS_CONTRACT_VERSION,
   type ZavorthCapabilityUsageDocsSnapshot,
-} from '../contracts/capability/ZavorthCapabilityUsageDocsContract.js';
+} from '../../../contracts/capability/ZavorthCapabilityUsageDocsContract.js';
 
 type Runtime = {
   projectRoot?: string;

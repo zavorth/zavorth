@@ -1,4 +1,4 @@
-﻿import { SkillRouter } from '../../../../src/skills/SkillRouter';
+﻿import { SkillRouter } from '../../../../src/domain/ecosystem/skills/SkillRouter';
 import type { SkillMetadata } from '../../../../src/domain/ecosystem/skills/CanonicalSkillLoader';
 
 type AnyAsPartial = {

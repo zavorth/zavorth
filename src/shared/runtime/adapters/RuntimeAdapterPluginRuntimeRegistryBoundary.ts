@@ -1,9 +1,9 @@
 import type {
   UniversalToolRiskLevel,
-} from '../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ImportedCapabilityTrustState,
-} from '../../../runtime/agent/./SecurityFacade';
+} from '../../../domain/security/SecurityFacade.js';
 import {
   RuntimeAdapterCapabilityProvider,
   type RuntimeAdapterCapabilityInventorySnapshot,

@@ -9,7 +9,7 @@ import type {
 import { SourceChannelMeshExpansionService } from './SourceChannelMeshExpansionService.js';
 import { ZAVORTH_SEMANTIC_CHANNEL_MESH_CERTIFICATION_CONTRACT_VERSION } from '../../../../contracts/core/ZavorthSemanticChannelMeshCertificationContract.js';
 
-import { SourceChannelSecretPolicyService } from '../../infrastructure/domain/security/SourceChannelSecretPolicyService.js';
+import { SourceChannelSecretPolicyService } from '../../infrastructure/security/SourceChannelSecretPolicyService.js';
 import type {
   ZavorthSemanticChannelMeshCertificationSnapshot,
   ZavorthSemanticChannelMeshCertificationStatus,

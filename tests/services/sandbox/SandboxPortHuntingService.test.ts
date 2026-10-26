@@ -1,7 +1,7 @@
 import net from 'node:net';
-import { SandboxPortHuntingService } from '../../../src/services/sandbox/SandboxPortHuntingService.js';
-import { SandboxPortExhaustionException } from '../../../src/services/sandbox/SandboxExceptions.js';
-import { SandboxPolicyService } from '../../../src/services/sandbox/SandboxPolicyService.js';
+import { SandboxPortHuntingService } from '../../../src/domain/governance/infrastructure/sandbox/SandboxPortHuntingService.js';
+import { SandboxPortExhaustionException } from '../../../src/domain/governance/infrastructure/sandbox/SandboxExceptions.js';
+import { SandboxPolicyService } from '../../../src/domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
 
 describe('SandboxPortHuntingService (Phase 1)', () => {
   let huntingService: SandboxPortHuntingService;

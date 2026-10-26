@@ -1,4 +1,4 @@
-import { describeDefaultMediaPlane, probeVoiceMediaPlane, resetVoiceMediaPlaneForTests } from '../../src/services/voice/VoiceMediaPlane.js';
+import { describeDefaultMediaPlane, probeVoiceMediaPlane, resetVoiceMediaPlaneForTests } from '../../src/domain/channels/voice/VoiceMediaPlane.js';
 
 describe('VoiceMediaPlane', () => {
   beforeEach(() => {

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ZavorthSubagentRuntimeService } from '@zavorth/agents/ZavorthSubagentRuntimeService.js';
 import { ZavorthLiveSubagentExecutionService } from '../../../../src/services/ZavorthLiveSubagentExecutionService.js';
-import { SubagentStepLedger } from '../../../../src/policy/subagentStepLedger.js';
+import { SubagentStepLedger } from '../../../../src/domain/governance/policy/subagentStepLedger.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

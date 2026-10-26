@@ -1,4 +1,4 @@
-import type { EngineeringContextSnapshot, EngineeringIntent } from '../../src/contracts/EngineeringCoreContract.js';
+import type { EngineeringContextSnapshot, EngineeringIntent } from '../../src/contracts/core/EngineeringCoreContract.js';
 import { RequirementGapService } from '../../src/services/RequirementGapService.js';
 
 type AnyAsPartial = {

@@ -18,7 +18,7 @@ import type {
   CouponRedemption,
   CouponStatus,
 } from '../../domain/governance/domain/actors/CouponCode.js';
-import type { BlockedActorEntry } from '../../domain/actors/policies/BlocklistPolicy.js';
+import type { BlockedActorEntry } from '../../domain/governance/domain/actors/policies/BlocklistPolicy.js';
 
 type SqliteStatement = {
   run(...params: unknown[]): { changes?: number };

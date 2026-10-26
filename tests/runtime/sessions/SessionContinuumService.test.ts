@@ -7,10 +7,10 @@ import {
   resolveSessionContinuumStorePath,
 } from '../../../src/services/SessionContinuumService.js';
 import type { ContextCompactionMessage } from '../../../src/services/ContextCompactionService.js';
-import { SessionSearchFts5Tool } from '../../../src/tools/SessionSearchFts5Tool.js';
-import { ZavorthSessionSearchTool } from '../../../src/tools/ZavorthSessionSearchTool.js';
-import { ToolExposurePolicy } from '../../../src/runtime/agent/ToolExposurePolicy.js';
-import { resolveToolGroupCatalogEntry } from '../../../src/runtime/agent/tools/ToolGroupCatalog.js';
+import { SessionSearchFts5Tool } from '../../../src/domain/ecosystem/tools/SessionSearchFts5Tool.js';
+import { ZavorthSessionSearchTool } from '../../../src/domain/ecosystem/tools/ZavorthSessionSearchTool.js';
+import { ToolExposurePolicy } from '../../../src/domain/execution/infrastructure/agent/ToolExposurePolicy.js';
+import { resolveToolGroupCatalogEntry } from '../../../src/shared/runtime/agent/tools/ToolGroupCatalog.js';
 import { SAFE_OBSERVATION_TOOL_NAMES } from '../../../src/domain/ecosystem/tools/governance/SafeObservationTools';;
 
 function bulkyToolOutput(): string {

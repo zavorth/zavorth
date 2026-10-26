@@ -1,9 +1,9 @@
-import { handleZavorthCliRegistryOpsCommand } from '../../src/cli/ZavorthCliRegistryOps.js';
+import { handleZavorthCliRegistryOpsCommand } from '../../src/presentation/cli/ZavorthCliRegistryOps.js';
 import {
   buildReleaseAdoptionReadinessCliSnapshot,
   formatReleaseAdoptionReadinessSnapshot,
   resolveReleaseAdoptionReadinessCliText,
-} from '../../src/cli/ZavorthCliReleaseAdoptionReadinessRenderer.js';
+} from '../../src/presentation/cli/ZavorthCliReleaseAdoptionReadinessRenderer.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

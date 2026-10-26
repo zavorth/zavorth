@@ -149,16 +149,25 @@ describe('DynamicSystemPromptService', () => {
 
   it('suggests the generative UI path instead of forcing it on the full tier', () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('execution', FULL_PROMPT);
+    const result = service.getPrompt('execution', '');
 
+    expect(result.tier).toBe('full');
     expect(result.prompt).toContain('offer the visual path to the user as a suggestion');
   });
 
   it('prefers the light macro-template path for structured data on the full tier', () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('execution', FULL_PROMPT);
+    const result = service.getPrompt('execution', '');
 
     expect(result.prompt).toContain('macro-template with a JSON report');
+  });
+
+  it('teaches the motion vocabulary as data on the full tier', () => {
+    const service = new DynamicSystemPromptService();
+    const result = service.getPrompt('execution', '');
+
+    expect(result.prompt).toContain('motion token from the universal vocabulary');
+    expect(result.prompt).toContain('reveal-stagger');
   });
 
   it('offers the widget tool on the standard tier', () => {

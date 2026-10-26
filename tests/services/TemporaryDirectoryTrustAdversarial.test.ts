@@ -1,6 +1,6 @@
 import { TemporaryDirectoryTrustService } from '../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService';
 import { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger';
-import { WorkspaceResolver } from '../../src/security/WorkspaceResolver';
+import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';
 import type { LogRepository } from '../../src/storage/LogRepository';
 import os from 'os';
 import path from 'path';

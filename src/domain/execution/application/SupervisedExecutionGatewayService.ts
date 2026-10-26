@@ -1,8 +1,8 @@
-import { CapabilityPolicyService } from './CapabilityPolicyService.js';
+import { CapabilityPolicyService } from '../../governance/application/CapabilityPolicyService.js';
 
 import crypto from 'crypto';
-import { LocalExecutor } from '../execution/LocalExecutor.js';
-import type { ExecutionRequest, ExecutionResult } from '../contracts/runtime/ExecutionContract.js';
+import { LocalExecutor } from '../infrastructure/executors/LocalExecutor.js';
+import type { ExecutionRequest, ExecutionResult } from '../../../contracts/runtime/ExecutionContract.js';
 import type {
   SystemOverlordAdapterResult,
   SystemOverlordRuntimeAdapter,
@@ -17,11 +17,11 @@ import type {
   SystemOverlordKillSwitchToggleRequest,
 } from '../contracts/core/SystemOverlordContract.js';
 
-import { HostActionLedgerService } from './HostActionLedgerService.js';
+import { HostActionLedgerService } from '../../../application/services/HostActionLedgerService.js';
 import { SupervisedRuntimeAdapterRegistryService } from './SupervisedRuntimeAdapterRegistryService.js';
-import { SupervisedExecutionGatewayRecordBuilder } from './supervised-execution/SupervisedExecutionGatewayRecordBuilder.js';
-import { logger } from '../logger.js';
-import { asErrorLike, errorMessage } from '../utils/errorLike.js';
+import { SupervisedExecutionGatewayRecordBuilder } from '../supervised-execution/SupervisedExecutionGatewayRecordBuilder.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike, errorMessage } from '../../../utils/errorLike.js';
 type ExecutionRunner = (request: ExecutionRequest) => Promise<ExecutionResult>;
 type ActiveActionHandle = {
   actionId: string;

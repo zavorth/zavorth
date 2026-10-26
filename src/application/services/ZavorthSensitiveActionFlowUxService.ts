@@ -5,7 +5,7 @@ import {
   type ZavorthSensitiveActionFlowUxSnapshot,
   type ZavorthSensitiveActionFlowUxStep,
   type ZavorthSensitiveActionFlowUxTone,
-} from '../contracts/ui/ZavorthSensitiveActionFlowUxContract.js';
+} from '../../contracts/ui/ZavorthSensitiveActionFlowUxContract.js';
 import type {
   ZavorthSensitiveActionFlowInput,
 } from './ZavorthSensitiveActionFlowService.js';
@@ -13,7 +13,7 @@ import {
   ZavorthSensitiveActionFlowService,
 } from './ZavorthSensitiveActionFlowService.js';
 
-import type { ZavorthSensitiveActionFlowSnapshot } from '../contracts/core/ZavorthSensitiveActionFlowContract.js';
+import type { ZavorthSensitiveActionFlowSnapshot } from '../../contracts/core/ZavorthSensitiveActionFlowContract.js';
 
 export type ZavorthSensitiveActionFlowUxRuntime = {
   now?: () => Date;

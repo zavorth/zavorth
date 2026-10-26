@@ -27,7 +27,7 @@ import {
 import { TaskSurfaceSecurityService } from '../../../../../../services/TaskSurfaceSecurityService.js';
 
 import { TelegramTaskWorkflowRoutingService } from './TelegramTaskWorkflowRoutingService.js';
-import { buildTaskEventSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
+import { buildTaskEventSurfaceResponse } from '../../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 import { logger } from '../../../../../../logger.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';

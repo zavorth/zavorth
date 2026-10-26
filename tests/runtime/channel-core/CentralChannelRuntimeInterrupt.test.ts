@@ -1,9 +1,9 @@
 import {
   CentralChannelRuntimeService,
   type CentralAgentOrchestratorPort,
-} from '../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
-import { InterruptSteeringController } from '../../../src/runtime/channel-core/InterruptSteeringController.js';
-import type { ChannelSessionContext } from '../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
+} from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
+import { InterruptSteeringController } from '../../../src/domain/channels/infrastructure/channel-core/InterruptSteeringController.js';
+import type { ChannelSessionContext } from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 
 const SESSION: ChannelSessionContext = {
   sessionId: 'interrupt-test-session',

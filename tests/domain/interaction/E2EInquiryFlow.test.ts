@@ -12,10 +12,10 @@ import {
   InteractiveInquiryCoordinator,
   InquiryLeaseBridge,
 } from '../../../src/application/interaction/index.js';
-import { InquirySurfaceDecisionPort } from '../../../src/domain/interaction/InquirySurfaceDecisionPort.js';
-import { AskUserTool } from '../../../src/runtime/agent/tools/InquiryAgentTools.js';
+import { InquirySurfaceDecisionPort } from '../../../src/domain/surface/domain/interaction/InquirySurfaceDecisionPort.js';
+import { AskUserTool } from '../../../src/shared/runtime/agent/tools/InquiryAgentTools.js';
 import { projectInquiryPromptForChannel } from '../../../src/domain/surface/application/surface-projection/projectInquiryPrompt.js';
-import type { InquiryPromptEntity } from '../../../src/domain/interaction/index.js';
+import type { InquiryPromptEntity } from '../../../src/adapters/codex/index.js';
 
 const CHANNELS = [
   'telegram', 'discord', 'whatsapp', 'signal', 'imessage',

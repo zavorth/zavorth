@@ -3,13 +3,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { SchedulerService } from '../../../src/domain/execution/application/services/SchedulerService.js';
-import { InterjectionQueue } from '../../../src/runtime/agent/InterjectionQueue.js';
+import { InterjectionQueue } from '../../../src/domain/execution/infrastructure/agent/InterjectionQueue.js';
 import { translateThinkingBudget } from '../../../src/ai-gateway/open-sse/services/thinkingBudget.js';
 import { AnthropicAdapter } from '../../../src/adapters/llm/providers/AnthropicAdapter.js';
 import { OpenAICompatibleAdapter } from '../../../src/adapters/llm/providers/OpenAICompatibleAdapter.js';
-import { AgentRunSteeringFlows } from '../../../src/runtime/agent/AgentRunSteeringFlows.js';
+import { AgentRunSteeringFlows } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunSteeringFlows.js';
 import { AgentRunSteeringStream } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunSteeringStream';;
-import type { UniversalAgentRun } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
 
 type AnyAsPartial = {

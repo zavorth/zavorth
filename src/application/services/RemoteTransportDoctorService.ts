@@ -1,15 +1,15 @@
 ﻿
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { AIGatewaySidecarService } from './AIGatewaySidecarService.js';
-import { ZavorthGatewayLauncherService } from './ZavorthGatewayLauncherService.js';
-import { logger } from '../logger.js';
+import { config } from '../../config/index.js';
+import { AIGatewaySidecarService } from '../../domain/gateway/application/AIGatewaySidecarService.js';
+import { ZavorthGatewayLauncherService } from '../../domain/gateway/application/ZavorthGatewayLauncherService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 ZavorthRemoteTransportService,
   type ZavorthRemoteTransportEntry,
 } from './ZavorthRemoteTransportService.js';
-import { errorMessage } from '../utils/errorLike.js';
+import { errorMessage } from '../../utils/errorLike.js';
 export type RemoteTransportDoctorItem = {
   transportId: string;
   label: string;

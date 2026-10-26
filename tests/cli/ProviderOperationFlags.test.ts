@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { parseZavorthCliFlags } from '../../src/cli/ZavorthCli';
+import { parseZavorthCliFlags } from '../../src/presentation/cli/ZavorthCli';
 
 describe('provider operation CLI flags', () => {
   it('parses per-operation provider and model flags', () => {

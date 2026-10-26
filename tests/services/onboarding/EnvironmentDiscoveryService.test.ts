@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { EnvironmentDiscoveryService } from '../../../src/services/onboarding/EnvironmentDiscoveryService.js';
+import { EnvironmentDiscoveryService } from '../../../src/domain/workspace/onboarding/EnvironmentDiscoveryService.js';
 
 describe('EnvironmentDiscoveryService', () => {
   let tempDir: string;

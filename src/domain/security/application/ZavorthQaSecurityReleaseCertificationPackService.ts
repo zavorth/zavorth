@@ -11,14 +11,14 @@ import type {
   ZavorthSecurityCertificationSnapshot,
   ZavorthPatchRiskLedgerSnapshot,
   ZavorthWorkflowSemanticSnapshot,
-} from '../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
-import { ZAVORTH_QA_SECURITY_RELEASE_CERTIFICATION_CONTRACT_VERSION } from '../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
+} from '../../../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
+import { ZAVORTH_QA_SECURITY_RELEASE_CERTIFICATION_CONTRACT_VERSION } from '../../../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
 
 import { ZavorthPatchRiskLedgerService } from './ZavorthPatchRiskLedgerService.js';
-import { ZavorthQaScenarioImporterService } from './ZavorthQaScenarioImporterService.js';
-import { ZavorthReleaseAcceptanceCheckService } from '../../src/domain/governance/infrastructure/release/ZavorthReleaseAcceptanceCheckService.js';
+import { ZavorthQaScenarioImporterService } from '../../../application/services/ZavorthQaScenarioImporterService.js';
+import { ZavorthReleaseAcceptanceCheckService } from '../../governance/infrastructure/release/ZavorthReleaseAcceptanceCheckService.js';
 import { ZavorthSecurityCertificationCheckService } from './ZavorthSecurityCertificationCheckService.js';
-import { ZavorthWorkflowSemanticCheckService } from './ZavorthWorkflowSemanticCheckService.js';
+import { ZavorthWorkflowSemanticCheckService } from '../../execution/application/ZavorthWorkflowSemanticCheckService.js';
 
 type Runtime = {
   now?: () => Date;

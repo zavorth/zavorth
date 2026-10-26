@@ -1,22 +1,22 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { normalizeVoiceLanguage, whisperLanguageParam } from '../../src/services/voice/VoiceLanguage.js';
+import { normalizeVoiceLanguage, whisperLanguageParam } from '../../src/domain/channels/voice/VoiceLanguage.js';
 import {
   getVoiceWebRtcSignalingService,
   resetVoiceWebRtcSignalingForTests,
-} from '../../src/services/voice/VoiceWebRtcSignaling.js';
-import { createExperienceDuplexAgentHandler } from '../../src/services/voice/createExperienceDuplexAgentHandler.js';
+} from '../../src/domain/channels/voice/VoiceWebRtcSignaling.js';
+import { createExperienceDuplexAgentHandler } from '../../src/domain/channels/voice/createExperienceDuplexAgentHandler.js';
 import {
   VoiceRealtimeDuplexSessionService,
   resetVoiceRealtimeDuplexForTests,
-} from '../../src/services/voice/VoiceRealtimeDuplexSession.js';
+} from '../../src/domain/channels/voice/VoiceRealtimeDuplexSession.js';
 import {
   VoicePreferenceService,
   resetVoicePreferenceServiceForTests,
-} from '../../src/services/voice/VoicePreferenceService.js';
-import { VoiceDictationIngress } from '../../src/services/voice/VoiceDictationIngress.js';
-import { resetVoiceMetricsForTests } from '../../src/services/voice/VoiceMetricsService.js';
+} from '../../src/domain/channels/voice/VoicePreferenceService.js';
+import { VoiceDictationIngress } from '../../src/domain/channels/voice/VoiceDictationIngress.js';
+import { resetVoiceMetricsForTests } from '../../src/domain/channels/voice/VoiceMetricsService.js';
 import {
   isDiscordAudioAttachment,
   mergeDiscordVoiceText,

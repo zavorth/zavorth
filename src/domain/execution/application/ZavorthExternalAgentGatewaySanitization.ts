@@ -1,15 +1,15 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
   type ZavorthExternalAgentAdapterKind,
   type ZavorthExternalAgentGatewayReceipt,
   type ZavorthExternalAgentIsolationKind,
   type ZavorthExternalAgentNetworkMode,
   type ZavorthExternalAgentProfile,
-} from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
-import { sanitizeTransportChain, type TransportChainEntry } from '../domain/ecosystem/domain/external-agents/TransportChain.js';
-import type { SessionResumeProfileConfig } from '../domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
+} from '../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
+import { sanitizeTransportChain, type TransportChainEntry } from '../../ecosystem/domain/external-agents/TransportChain.js';
+import type { SessionResumeProfileConfig } from '../../ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
 
 export const DEFAULT_TIMEOUT_MS = 60_000;
 export const MAX_OUTPUT_CHARS = 24_000;

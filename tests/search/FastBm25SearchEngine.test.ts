@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { FastBm25SearchEngine } from '../../src/services/search/FastBm25SearchEngine.js';
+import { FastBm25SearchEngine } from '../../src/domain/ecosystem/search/search/FastBm25SearchEngine.js';
 
 describe('FastBm25SearchEngine (Sub-5ms BM25 Ranking)', () => {
   let tmpDir: string;

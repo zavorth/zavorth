@@ -2,11 +2,11 @@ import type {
   ExecutionEngineDecision,
   ExecutionEngineId,
   TrustedWorkspaceState,
-} from '../contracts/ExecutionEngineContract';
+} from '../../../contracts/runtime/ExecutionEngineContract.js';
 import { ExecutionEngineRegistryService } from './ExecutionEngineRegistryService';
 
-import { GlassBoxTraceService } from './GlassBoxTraceService';
-import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
+import { GlassBoxTraceService } from '../../observability/application/GlassBoxTraceService.js';
+import { TrustedWorkspacePolicyService } from '../../governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
 
 export type ExecutionEngineRouteOperation =
   | 'chat'

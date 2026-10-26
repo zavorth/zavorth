@@ -1,5 +1,5 @@
-import { TaskStateMachine } from '../../src/orchestrator/TaskStateMachine';
-import type { Task } from '../../src/contracts/TaskContract';
+import { TaskStateMachine } from '../../src/domain/execution/orchestrator/TaskStateMachine';
+import type { Task } from '../../src/contracts/core/TaskContract';
 
 describe('TaskStateMachine', () => {
   function makeTask(overrides: Partial<Task>): Task {

@@ -1,16 +1,16 @@
 
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import fs from 'fs';
 import { execFile } from 'child_process';
-import { config } from '../config/index.js';
-import { ZavorthBridgeCompanionBridge } from '../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
-import { ZavorthBridgePreferenceStore } from '../domain/execution/agents/ZavorthBridgePreferenceStore.js';
-import { ZavorthBridgeWindowAutomator } from '../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
-import type { AutomationDiagnostics } from '../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
+import { config } from '../../config/index.js';
+import { ZavorthBridgeCompanionBridge } from '../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
+import { ZavorthBridgePreferenceStore } from '../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
+import { ZavorthBridgeWindowAutomator } from '../../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
+import type { AutomationDiagnostics } from '../../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
 import { RemoteModeManager } from './RemoteModeManager.js';
-import { loadOptionalDependency } from './OptionalCapabilityGuard.js';
-import { WindowsSessionService, type WindowsSessionStatus } from './WindowsSessionService.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { loadOptionalDependency } from '../../domain/ecosystem/application/OptionalCapabilityGuard.js';
+import { WindowsSessionService, type WindowsSessionStatus } from '../../domain/sessions/application/WindowsSessionService.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 type SqlJsModule = {
   default: () => Promise<{

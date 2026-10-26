@@ -2,11 +2,11 @@ import {
   CentralChannelRuntimeService,
   type CentralAgentOrchestratorPort,
   type CentralDecisionSpinePort,
-} from '../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
+} from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import type {
   CanonicalChannelEvent,
   CanonicalApprovalIntent,
-} from '../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
+} from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import { ActorSqliteStore } from '../../../src/infrastructure/actors/ActorSqliteStore.js';
 import {
   ActorRegistryService,
@@ -14,7 +14,7 @@ import {
   TriggerPolicyService,
   ActorCommandDispatcher,
   CouponService,
-} from '../../../src/application/actors/index.js';
+} from '../../../src/adapters/codex/index.js';
 import { clearSessionLocale } from '../../../src/services/localization/session-locale.js';
 
 describe('CentralChannelRuntimeService', () => {

@@ -1,5 +1,5 @@
 import { AgentRunLlmRequestBuilder } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder';;
-import { AgentRunService } from '../../../src/runtime/agent/AgentRunService.js';
+import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
 
 // Contention budget: agent-run pipeline tests exceed the 5s Jest default
 // when full-group parallel workers load the machine.

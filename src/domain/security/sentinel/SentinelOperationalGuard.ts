@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { logger } from '../../../logger.js';
-import type { SentinelViolationRecord } from '../../../security/sentinel/ZavorthSentinelDaemon.js';
+import type { SentinelViolationRecord } from './ZavorthSentinelDaemon.js';
 
 export type CircuitBreakerState = 'CLOSED' | 'HALF_OPEN' | 'OPEN';
 

@@ -12,7 +12,7 @@ import type {
   ZavorthEnsembleRoleLibraryEntry,
   ZavorthEnsembleTokenBudgetInput,
 } from '../../../../../domain/execution/agents/ZavorthEnsembleService.js';
-import type { SwarmRole } from '../../../../../runtime/sessions/v2/SwarmOrchestrator.js';
+import type { SwarmRole } from '../../../../execution/infrastructure/sessions/v2/SwarmOrchestrator.js';
 
 export const handleZavorthEnsembleRoutes: WebAppSupervisionRouteHandler = async (ctx) => {
   const {

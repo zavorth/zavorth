@@ -7,21 +7,21 @@ import {
   type CapabilitySetupExplanationCard,
   type CapabilitySetupSecureRequest,
   type CapabilitySetupTask,
-} from '../contracts/capability/CapabilitySetupConversationContract.js';
+} from '../../../contracts/capability/CapabilitySetupConversationContract.js';
 import type {
   CapabilityActivationFlowSnapshot,
   CapabilityActivationFlowStatus,
-} from '../contracts/capability/CapabilityActivationFlowContract.js';
+} from '../../../contracts/capability/CapabilityActivationFlowContract.js';
 import type {
   CapabilityPackReadinessCheck,
   CapabilityPackReadinessCheckKind,
-} from '../contracts/capability/CapabilityPackReadinessContract.js';
+} from '../../../contracts/capability/CapabilityPackReadinessContract.js';
 import {
   ZavorthCapabilityActivationFlowService,
   type ZavorthCapabilityActivationFlowRuntime,
 } from './ZavorthCapabilityActivationFlowService.js';
-import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
-import { redactSecrets } from './secret-redaction.js';
+import { replaceAllCaseInsensitive } from '../../../i18n/caseInsensitiveReplace.js';
+import { redactSecrets } from '../../security/application/secret-redaction.js';
 
 export type ZavorthCapabilitySetupConversationRuntime =
   ZavorthCapabilityActivationFlowRuntime

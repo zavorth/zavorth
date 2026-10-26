@@ -1,4 +1,4 @@
-import { executeCliUniversalAgentRuntime } from '../../src/cli/ZavorthCliFlowHelpers';
+import { executeCliUniversalAgentRuntime } from '../../src/presentation/cli/ZavorthCliFlowHelpers';
 import { ZavorthAgentGateway } from '../../src/runtime/agent';
 
 type AnyAsPartial = {

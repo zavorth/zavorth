@@ -7,9 +7,9 @@ import type {
   ShellSafetyReceipt,
   SourceMemoryDocumentTerminalPackSnapshot,
   SourceMemoryDocumentTerminalPackageName,
-} from '../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
-import { GovernedTerminalRuntime } from '../../src/domain/surface/infrastructure/terminal/GovernedTerminalRuntime.js';
-import { ZAVORTH_SEMANTIC_MEMORY_DOCUMENT_TERMINAL_CERTIFICATION_CONTRACT_VERSION } from '../contracts/core/ZavorthSemanticMemoryDocumentTerminalCertificationContract.js';
+} from '../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
+import { GovernedTerminalRuntime } from '../../surface/infrastructure/terminal/GovernedTerminalRuntime.js';
+import { ZAVORTH_SEMANTIC_MEMORY_DOCUMENT_TERMINAL_CERTIFICATION_CONTRACT_VERSION } from '../../../contracts/core/ZavorthSemanticMemoryDocumentTerminalCertificationContract.js';
 import {
   packageStatus,
   packagePriority,
@@ -21,9 +21,9 @@ import {
   slug,
 } from './ZavorthSemanticMemoryDocumentTerminalCertificationHelpers.js';
 
-import { ShellSafetyClassifier } from './ShellSafetyClassifier.js';
+import { ShellSafetyClassifier } from '../../../application/services/ShellSafetyClassifier.js';
 import { SourceMemoryDocumentTerminalPackService } from './SourceMemoryDocumentTerminalPackService.js';
-import { SourceSearchFetchService } from './SourceSearchFetchService.js';
+import { SourceSearchFetchService } from '../../ecosystem/application/SourceSearchFetchService.js';
 import type {
   ZavorthSemanticMemoryDocumentTerminalCertificationSnapshot,
   ZavorthSemanticMemoryDocumentTerminalCertificationStatus,
@@ -32,7 +32,7 @@ import type {
   ZavorthSemanticMemoryDocumentTerminalClaimPriority,
   ZavorthSemanticMemoryDocumentTerminalClaimStatus,
   ZavorthSemanticMemoryDocumentTerminalScenario,
-} from '../contracts/core/ZavorthSemanticMemoryDocumentTerminalCertificationContract.js';
+} from '../../../contracts/core/ZavorthSemanticMemoryDocumentTerminalCertificationContract.js';
 
 type Runtime = {
   now?: () => Date;

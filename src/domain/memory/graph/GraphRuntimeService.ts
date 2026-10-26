@@ -3,19 +3,19 @@ import { buildWorkspaceStrategyMessage } from './GraphRuntimeWorkspaceStrategy.j
 
 import { v4 as uuidv4 } from 'uuid';
 
-import { config } from '../../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   buildSupervisorGraph,
   type SupervisorGraphResult,
-} from '../../domain/execution/orchestrator/graph/SupervisorGraph.js';
-import type { ChatMessage, ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { ExecutionIntentClassifierService } from '../ExecutionIntentClassifierService.js';
-import type { LlmRunOptions, LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { ProviderStrategyService } from '../ProviderStrategyService.js';
-import { SkillRoutingService } from '../SkillRoutingService.js';
-import { CostBudgetService } from '../../domain/governance/infrastructure/telemetry/CostBudgetService.js';
-import { TelemetryRuntimeService } from '../../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
-import { TokenBudgetService } from '../../domain/governance/infrastructure/telemetry/TokenBudgetService.js';
+} from '../../execution/orchestrator/graph/SupervisorGraph.js';
+import type { ChatMessage, ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { ExecutionIntentClassifierService } from '../../execution/application/ExecutionIntentClassifierService.js';
+import type { LlmRunOptions, LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
+import { ProviderStrategyService } from '../../providers/application/services/ProviderStrategyService.js';
+import { SkillRoutingService } from '../../ecosystem/application/SkillRoutingService.js';
+import { CostBudgetService } from '../../governance/infrastructure/telemetry/CostBudgetService.js';
+import { TelemetryRuntimeService } from '../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
+import { TokenBudgetService } from '../../governance/infrastructure/telemetry/TokenBudgetService.js';
 import {
   buildCriticDirectives,
   buildDecisionTrace,
@@ -31,8 +31,8 @@ import type {
   ToolRuntimeLike,
 } from './GraphRuntimeTypes.js';
 
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type {
   GraphExecutionProfile,

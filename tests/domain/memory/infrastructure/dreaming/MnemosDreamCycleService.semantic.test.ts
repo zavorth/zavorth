@@ -1,5 +1,5 @@
 import { MnemosDreamCycleService } from '../../../../../src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.js';
-import type { MnemosDreamCycleInput } from '../../../../../src/contracts/MnemosDreamCycleContract.js';
+import type { MnemosDreamCycleInput } from '../../../../../src/contracts/memory/MnemosDreamCycleContract.js';
 
 describe('MnemosDreamCycleService Semantic Hardening', () => {
   const fixedNow = new Date('2026-09-16T12:00:00.000Z');

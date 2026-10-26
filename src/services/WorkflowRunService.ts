@@ -8,7 +8,7 @@ import { config } from "../config/index.js";
 
 import { ArtifactPipelineService } from "./ArtifactPipelineService.js";
 import { WorkflowExternalizedStateService } from "./WorkflowExternalizedStateService.js";
-import { WorkflowRunSupport } from "./workflow-run/WorkflowRunSupport.js";
+import { WorkflowRunSupport } from "../domain/execution/workflow-run/WorkflowRunSupport.js";
 import type {
   WorkflowKind,
   WorkflowRunActionableStageSnapshot,
@@ -22,7 +22,7 @@ import type {
   WorkflowStageDecisionAction,
   WorkflowStageDefinition,
   WorkflowWorkspaceContext,
-} from "./workflow-run/WorkflowRunTypes.js";
+} from "../domain/execution/workflow-run/WorkflowRunTypes.js";
 
 export type {
   WorkflowKind,
@@ -43,7 +43,7 @@ export type {
   WorkflowWorkspaceExecutorRecommendation,
   WorkflowWorkspaceFrictionRecommendation,
   WorkflowWorkspaceStageExecutorRecommendation,
-} from "./workflow-run/WorkflowRunTypes.js";
+} from "../domain/execution/workflow-run/WorkflowRunTypes.js";
 
 export class WorkflowRunService {
   private artifactPipeline = new ArtifactPipelineService();

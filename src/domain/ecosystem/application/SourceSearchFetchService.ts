@@ -1,11 +1,11 @@
 
 import crypto from 'node:crypto';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ProxyRoutingPolicyReceipt,
   SearchFetchReceipt,
-} from '../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
-import { asErrorLike } from '../utils/errorLike.js';
+} from '../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type Runtime = {
   now?: () => Date;

@@ -4,9 +4,9 @@ import {
   VisionDescriptionError,
   isVisionDescriptionActive,
   setImageDescriberForTests,
-} from '../../../src/providers/vision/ImageDescriberService.js';
+} from '../../../src/domain/providers/infrastructure/vision/ImageDescriberService.js';
 import type { ChatMessage, InlineData } from '../../../src/providers/ILlmProvider.js';
-import type { SelectionRequest, SelectionResult } from '../../../src/providers/selection/index.js';
+import type { SelectionRequest, SelectionResult } from '../../../src/ai-gateway/lib/oauth/providers/index.js';
 
 const image: InlineData = { mimeType: 'image/png', data: 'aGVsbG8taW1hZ2U=' };
 const otherImage: InlineData = { mimeType: 'image/jpeg', data: 'b3RoZXItaW1hZ2U=' };

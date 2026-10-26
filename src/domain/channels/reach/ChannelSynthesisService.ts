@@ -12,7 +12,7 @@ import type {
   ReachChannelFamily,
   ReachChannelSynthesisDraft,
   ReachFabricReceipt,
-} from '../../contracts/capability/UniversalReachFabricContract.js';
+} from '../../../contracts/capability/UniversalReachFabricContract.js';
 
 export type ChannelSynthesisInput = {
   channelId?: string;

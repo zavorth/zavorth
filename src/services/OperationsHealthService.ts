@@ -9,7 +9,7 @@ import type { DockerSandboxStatus } from '../domain/governance/infrastructure/sa
 import type { FirecrackerSandboxStatus } from '../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
 import { TenantRegistryService, type TenantRegistrySummary } from './TenantRegistryService.js';
 import { WasmSandboxCapabilityService, type WasmSandboxStatus } from './WasmSandboxCapabilityService.js';
-import { OperationsHealthSnapshotService } from './operations-health/OperationsHealthSnapshotService.js';
+import { OperationsHealthSnapshotService } from '../domain/observability/operations-health/OperationsHealthSnapshotService.js';
 import { logger } from '../logger.js';
 import type {
 ChannelsSnapshot,
@@ -18,7 +18,7 @@ ChannelsSnapshot,
   RemoteTransportDoctorSnapshot,
   ZavorthBridgeMobileAccessSnapshot,
   SecuritySnapshot,
-} from './operations-health/OperationsHealthSnapshotTypes.js';
+} from '../domain/observability/operations-health/OperationsHealthSnapshotTypes.js';
 
 type StorageHotspot = {
   id: string;

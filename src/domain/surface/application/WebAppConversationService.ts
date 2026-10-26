@@ -1,43 +1,43 @@
 import {
   presentUniversalApprovalIntentDecision,
   renderUniversalApprovalIntentDecisionResult,
-} from '../runtime/agent/index.js';
-import { config } from '../config/index.js';
-import { ZavorthEffortControlService } from './ZavorthEffortControlService.js';
-import { FirstRunPersonalizationService } from './FirstRunPersonalizationService.js';
+} from '../../../adapters/codex/index.js';
+import { config } from '../../../config/index.js';
+import { ZavorthEffortControlService } from '../../../application/services/ZavorthEffortControlService.js';
+import { FirstRunPersonalizationService } from '../../../application/services/FirstRunPersonalizationService.js';
 
-import { ComposerActionService } from '../../src/domain/surface/application/domain/execution/compose/ComposerActionService.js';
-import { ComposerCatalogService } from '../../src/domain/surface/application/domain/execution/compose/ComposerCatalogService.js';
-import { ComposerContextService } from '../../src/domain/surface/application/domain/execution/compose/ComposerContextService.js';
-import { ComposerPayloadService, type NormalizedComposerPayload } from '../../src/domain/surface/application/domain/execution/compose/ComposerPayloadService.js';
-import { GatewaySessionToolsService } from '../runtime/sessions/GatewaySessionToolsService.js';
-import type { SharedSurfaceRuntime } from '../domain/execution/orchestrator/SurfaceRuntime.js';
-import { WebRealtimeService } from '../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
-import type { IMessageContext } from '../contracts/core/IMessageBroker.js';
+import { ComposerActionService } from './services/compose/ComposerActionService.js';
+import { ComposerCatalogService } from './services/compose/ComposerCatalogService.js';
+import { ComposerContextService } from './services/compose/ComposerContextService.js';
+import { ComposerPayloadService, type NormalizedComposerPayload } from './services/compose/ComposerPayloadService.js';
+import { GatewaySessionToolsService } from '../infrastructure/session/GatewaySessionToolsService.js';
+import type { SharedSurfaceRuntime } from '../../execution/orchestrator/SurfaceRuntime.js';
+import { WebRealtimeService } from '../infrastructure/session/WebRealtimeService.js';
+import type { IMessageContext } from '../../../contracts/core/IMessageBroker.js';
 import {
   createInternalSurfaceCommandApi,
   type SurfaceCommandBoundary,
-} from '../api/internal/InternalSurfaceApiCompat.js';
-import type { TaskResourceImpact } from '../contracts/core/TaskResourcePlannerContract.js';
-import type { ZavorthResponseDecision } from '../contracts/runtime/ZavorthResponseDecisionContract.js';
-import type { TaskResourcePlannerService } from './TaskResourcePlannerService.js';
-import type { ModeEscalationEvaluation, ModeEscalationSnapshot } from '../contracts/core/ModeEscalationContract.js';
-import type { ModeEscalationService } from './ModeEscalationService.js';
+} from '../../../api/internal/InternalSurfaceApiCompat.js';
+import type { TaskResourceImpact } from '../../../contracts/core/TaskResourcePlannerContract.js';
+import type { ZavorthResponseDecision } from '../../../contracts/runtime/ZavorthResponseDecisionContract.js';
+import type { TaskResourcePlannerService } from '../../execution/application/services/TaskResourcePlannerService.js';
+import type { ModeEscalationEvaluation, ModeEscalationSnapshot } from '../../../contracts/core/ModeEscalationContract.js';
+import type { ModeEscalationService } from '../../../application/services/ModeEscalationService.js';
 import type {
   ZavorthAgentGateway,
   UniversalApprovalIntentDecisionResult,
   UniversalAgentExecutor,
   UniversalAgentRunResult,
-} from '../runtime/agent/index.js';
+} from '../../../adapters/codex/index.js';
 
 import { SurfaceOperationalIntentService } from './SurfaceOperationalIntentService.js';
-import { AttachmentIntelligenceService, type AttachmentTextProfile } from './AttachmentIntelligenceService.js';
-import { ZavorthUserResponseRendererService } from '../../src/domain/surface/application/domain/execution/compose/ZavorthUserResponseRendererService.js';
-import { MediaUnderstandingService } from './MediaUnderstandingService.js';
-import type { WebComposerAttachment } from '../contracts/ui/WebComposer.js';
-import { AudioTranscriptionService } from './AudioTranscriptionService.js';
-import type { ExecutionEngineDecision } from '../contracts/runtime/ExecutionEngineContract.js';
-import type { ExecutionEngineRouteOperation, ExecutionEngineRouterService } from './ExecutionEngineRouterService.js';
+import { AttachmentIntelligenceService, type AttachmentTextProfile } from '../../ecosystem/application/AttachmentIntelligenceService.js';
+import { ZavorthUserResponseRendererService } from './services/compose/ZavorthUserResponseRendererService.js';
+import { MediaUnderstandingService } from '../../channels/application/MediaUnderstandingService.js';
+import type { WebComposerAttachment } from '../../../contracts/ui/WebComposer.js';
+import { AudioTranscriptionService } from '../../channels/application/AudioTranscriptionService.js';
+import type { ExecutionEngineDecision } from '../../../contracts/runtime/ExecutionEngineContract.js';
+import type { ExecutionEngineRouteOperation, ExecutionEngineRouterService } from '../../execution/application/ExecutionEngineRouterService.js';
 
 import { resolveComposerModelRouteOverride } from './WebAppComposerModelRoute.js';
 import {
@@ -45,19 +45,19 @@ import {
   extractInlineDataFromComposerPayload,
 } from './WebAppConversationInlineData.js';
 
-import { ZavorthFirstBootDetectionService } from './ZavorthFirstBootDetectionService.js';
+import { ZavorthFirstBootDetectionService } from '../../../application/services/ZavorthFirstBootDetectionService.js';
 import {
   parseAnnotateEvidenceSubmission,
   recordAnnotateEvidence,
-} from '../../src/domain/execution/infrastructure/proof/AnnotateEvidenceProof.js';
-import { resolveProofLedgerOnce } from '../../src/domain/execution/infrastructure/proof/ProofLedgerComposition.js';
-import type { ProofLedgerService } from '../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
-import { ZavorthConversationalSetupService } from './ZavorthConversationalSetupService.js';
-import { ZavorthContextualTipsService, CONTEXTUAL_TIP_FLAGS } from './ZavorthContextualTipsService.js';
-import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
-import { logger } from '../logger.js';
-import { WebAppConversationMediaSupport } from './WebAppConversationMediaSupport.js';
+} from '../../execution/infrastructure/proof/AnnotateEvidenceProof.js';
+import { resolveProofLedgerOnce } from '../../execution/infrastructure/proof/ProofLedgerComposition.js';
+import type { ProofLedgerService } from '../../execution/infrastructure/proof/ProofLedgerService.js';
+import { ZavorthConversationalSetupService } from '../../infrastructure/application/ZavorthConversationalSetupService.js';
+import { ZavorthContextualTipsService, CONTEXTUAL_TIP_FLAGS } from '../../../application/services/ZavorthContextualTipsService.js';
+import type { ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { WebAppConversationMediaSupport } from '../../channels/application/WebAppConversationMediaSupport.js';
 import {
   firstAttachmentText,
   normalizeExecutionEngineId,
@@ -65,7 +65,7 @@ import {
   recordOrNull,
   resolveComposerEffortLevel,
   resolveExecutionEngineTargetPath,
-} from './web-app-conversation-helpers/WebAppConversationPureHelpers.js';
+} from './services/web-app-conversation-helpers/WebAppConversationPureHelpers.js';
 
 type RuntimeRecord = Record<string, unknown>;
 type ComposerCatalogOptions = NonNullable<ConstructorParameters<typeof ComposerCatalogService>[0]>;

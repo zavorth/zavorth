@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { TaskPlaneItem, TaskPlaneSnapshot } from '../contracts/core/TaskPlaneContract.js';
-import { TaskPlaneService } from '../../src/domain/execution/application/services/TaskPlaneService.js';
+import type { TaskPlaneItem, TaskPlaneSnapshot } from '../../contracts/core/TaskPlaneContract.js';
+import { TaskPlaneService } from '../../domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 type FriendlyCommand = 'todo' | 'later' | 'work' | 'done' | 'retry' | 'cancel';
 

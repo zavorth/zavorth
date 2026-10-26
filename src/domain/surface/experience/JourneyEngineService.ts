@@ -4,7 +4,7 @@ import type {
   ExperiencePlan,
   ExperiencePlanStep,
 } from './ExperienceContracts.js';
-import type { UniversalAgentRun } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 function statusFromRun(run: UniversalAgentRun | null): ExperienceJourneySnapshot['status'] {
   if (!run) return 'idle';

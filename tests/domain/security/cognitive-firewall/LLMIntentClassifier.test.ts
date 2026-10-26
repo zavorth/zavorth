@@ -1,6 +1,6 @@
-import { LLMIntentClassifier } from '../../../../src/cognitive-firewall/LLMIntentClassifier';
+import { LLMIntentClassifier } from '../../../../src/domain/ecosystem/search/search/LLMIntentClassifier';
 import type { ILlmProvider, LlmResponse } from '../../../../src/providers/ILlmProvider';
-import { ProviderFactory } from '../../../../src/providers/ProviderFactory';
+import { ProviderFactory } from '../../../../src/domain/providers/infrastructure/adapters/ProviderFactory';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -9,7 +9,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../../../src/providers/ProviderFactory', () => ({
+jest.mock('../../../../src/domain/providers/infrastructure/adapters/ProviderFactory', () => ({
   ProviderFactory: {
     create: jest.fn(),
   },

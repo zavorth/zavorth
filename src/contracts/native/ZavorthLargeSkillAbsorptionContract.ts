@@ -2,7 +2,7 @@ import type { SecurityPolicyBrokerReceipt } from '../../domain/security/Security
 import type {
   ZavorthGovernedSubagentProfileId,
   ZavorthGovernedSubagentSnapshot,
-} from '../ZavorthGovernedSubagentContract.js';
+} from '../runtime/ZavorthGovernedSubagentContract.js';
 import type {
   ZavorthUniversalSkillCapabilityTag,
   ZavorthUniversalSkillCandidate,
@@ -10,7 +10,7 @@ import type {
   ZavorthUniversalSkillIntakePreview,
   ZavorthUniversalSkillPermissionProfileId,
   ZavorthUniversalSkillSourceKind,
-} from '../ZavorthUniversalSkillIntakeContract.js';
+} from '../skill/ZavorthUniversalSkillIntakeContract.js';
 
 export const ZAVORTH_LARGE_SKILL_ABSORPTION_CONTRACT_VERSION =
   '2026-05-10.large-skill-absorption-gate-3' as const;

@@ -7,7 +7,7 @@ import {
   type ExperienceSurface,
   type ExperienceSurfaceRendering,
 } from './ExperienceContracts.js';
-import type { SurfaceExperienceProjection } from '../../contracts/core/ProfileManifestContract.js';
+import type { SurfaceExperienceProjection } from '../../../contracts/core/ProfileManifestContract.js';
 
 export type SurfaceRenderingInput = {
   surface: ExperienceSurface;

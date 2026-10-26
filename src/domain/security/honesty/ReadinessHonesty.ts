@@ -14,7 +14,7 @@
  * Browser-safe and Node-safe. No filesystem or DOM dependencies.
  */
 
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export type HonestReadinessState = 'live' | 'needs_setup' | 'available' | 'blocked' | 'unknown';
 

@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { BaseTool } from '../../domain/ecosystem/tools/BaseTool.js';
-import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { getBestProvider, getAvailableProviders, callVisionProvider } from './MultimodalProviderSelector.js';
-import { logger } from '../../logger.js';
+import { BaseTool } from '../../ecosystem/tools/BaseTool.js';
+import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { getBestProvider, getAvailableProviders, callVisionProvider } from '../../providers/infrastructure/adapters/MultimodalProviderSelector.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export class ZavorthVisionService extends BaseTool {
   public readonly name = 'zavorth_vision';

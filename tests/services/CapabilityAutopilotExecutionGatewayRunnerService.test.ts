@@ -3,10 +3,10 @@ import type {
   CapabilityRepairPlan,
   CapabilityRepairStep,
   OriginalIntentEnvelope,
-} from '../../src/contracts/CapabilityAutopilotContract';
-import type { ExecutionResult } from '../../src/contracts/ExecutionContract';
-import type { PermissionRequest } from '../../src/contracts/PermissionRequest';
-import type { GatewayDecision } from '../../src/execution/ExecutionGateway';
+} from '../../src/contracts/capability/CapabilityAutopilotContract';
+import type { ExecutionResult } from '../../src/contracts/runtime/ExecutionContract';
+import type { PermissionRequest } from '../../src/contracts/core/PermissionRequest';
+import type { GatewayDecision } from '../../src/domain/execution/infrastructure/gateway/ExecutionGateway';
 
 const FIXED_NOW = new Date('2026-04-25T23:00:00.000Z');
 

@@ -4,7 +4,7 @@ import { ZavorthProactivePermissionService } from '../../../src/services/Zavorth
 import {
   PendingExecutionStoreService,
 } from '../../../src/domain/execution/infrastructure/PendingExecutionStoreService.js';
-import type { CompanionApprovalRequest } from '../../../src/domain/companion/contracts/CompanionVigilanceContracts.js';
+import type { CompanionApprovalRequest } from '../../../src/domain/channels/companion/contracts/CompanionVigilanceContracts.js';
 
 function makeRequest(overrides: Partial<CompanionApprovalRequest> = {}): CompanionApprovalRequest {
   return {

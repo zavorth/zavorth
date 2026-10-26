@@ -7,7 +7,7 @@
  * kernel. Long-lived API keys still never leak into child process
  * environments; brokers enforce usage and spend limits against these grants.
  */
-import type { ActorKind } from '../../../actors/ActorIdentity.js';
+import type { ActorKind } from '../../../governance/domain/actors/ActorIdentity.js';
 import {
   type GovernedGrant,
   isGrantActive as kernelIsGrantActive,

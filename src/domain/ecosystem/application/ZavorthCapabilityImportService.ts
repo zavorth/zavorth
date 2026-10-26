@@ -5,12 +5,12 @@ import {
   type CapabilityImportManifestItem,
   type CapabilityImportReceipt,
   type CapabilityImportSnapshot,
-} from '../contracts/capability/CapabilityImportContract.js';
+} from '../../../contracts/capability/CapabilityImportContract.js';
 import type {
   CapabilityHubItem,
   CapabilityHubItemKind,
   CapabilityHubRiskLevel,
-} from '../contracts/capability/CapabilityHubContract.js';
+} from '../../../contracts/capability/CapabilityHubContract.js';
 
 export type CapabilityImportInput = {
   manifests?: CapabilityImportManifest[];
@@ -24,7 +24,7 @@ export type ZavorthCapabilityImportRuntime = {
   now?: () => Date;
   manifests?: CapabilityImportManifest[];
 };
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 const ALLOWED_KINDS: CapabilityHubItemKind[] = [
   'runtime-capability',

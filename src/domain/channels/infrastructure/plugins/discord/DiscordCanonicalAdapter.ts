@@ -3,7 +3,7 @@ import type {
   CanonicalChannelEvent,
   CanonicalAgentResponse,
   CanonicalChannelMediaAttachment,
-} from '../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
+} from '../../channel-core/CentralChannelRuntimeContract.js';
 
 export interface DiscordInboundPayload {
   userId: string;

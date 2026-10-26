@@ -8,7 +8,7 @@ import {
   type HarnessPendingApprovalRecord,
 } from '../../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { GrantVaultSqliteStore } from '../../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import { SystemLifecycleBus } from '../../../../../src/services/lifecycle/SystemLifecycleBus.js';
+import { SystemLifecycleBus } from '../../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 describe('ZavorthPersistentApprovalPolicyService', () => {
   let root: string;

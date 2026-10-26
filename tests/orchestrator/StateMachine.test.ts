@@ -1,4 +1,4 @@
-import { StateMachine } from '../../src/orchestrator/StateMachine';
+import { StateMachine } from '../../src/domain/execution/orchestrator/StateMachine';
 
 describe('StateMachine', () => {
   it('treats repeated transitions as idempotent', () => {

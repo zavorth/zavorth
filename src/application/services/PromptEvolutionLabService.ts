@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import {
   PROMPT_EVOLUTION_LAB_VERSION,
   type PromptEvolutionCandidate,
@@ -7,7 +7,7 @@ import {
   type PromptEvolutionInput,
   type PromptEvolutionObjective,
   type PromptEvolutionSnapshot,
-} from '../contracts/core/PromptEvolutionLabContract.js';
+} from '../../contracts/core/PromptEvolutionLabContract.js';
 
 const DEFAULT_OBJECTIVES: PromptEvolutionObjective[] = [
   'accuracy',

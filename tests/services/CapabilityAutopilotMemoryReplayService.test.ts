@@ -6,7 +6,7 @@ import type {
   CapabilityRepairPlan,
   CapabilityValidationResult,
   OriginalIntentEnvelope,
-} from '../../src/contracts/CapabilityAutopilotContract';
+} from '../../src/contracts/capability/CapabilityAutopilotContract';
 
 const FIXED_NOW = new Date('2026-04-25T21:00:00.000Z');
 const RAW_INTENT = 'Use Gemini CLI with super secret phrase STAGE64-RAW-INTENT.';

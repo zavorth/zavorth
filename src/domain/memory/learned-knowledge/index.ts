@@ -89,7 +89,7 @@ export {
   type DreamingPhaseReceiptEntry,
   type DreamingPhaseReceipts,
   type DreamingPhaseName,
-} from '../../../src/domain/memory/infrastructure/dreaming/DreamingPhaseReceipts.js';
+} from '../infrastructure/dreaming/DreamingPhaseReceipts.js';
 
 export {
   isPathInside,

@@ -75,7 +75,7 @@ import { asErrorLike } from '../../../../utils/errorLike.js';
 import {
   buildRemoteMeshNotebookToolDefinitions,
   exposedRemoteMeshNotebookTools,
-} from '../../../../domain/execution/mesh/RemoteMeshNotebookScopedMcpToolCatalog.js';
+} from './RemoteMeshNotebookScopedMcpToolCatalog.js';
 export type RemoteMeshNotebookDockerObservabilityProvider = {
   listContainers: () => Promise<{
     containers: RemoteMeshNotebookDockerContainerSummary[];

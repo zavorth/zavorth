@@ -2,7 +2,7 @@ import type {
   CapabilitySetupExecutorInput,
   CapabilitySetupExecutorResult,
   CapabilitySetupExecutorSnapshot,
-} from '../contracts/capability/CapabilitySetupExecutorContract.js';
+} from '../../../contracts/capability/CapabilitySetupExecutorContract.js';
 import {
   ZavorthCapabilitySetupExecutorService,
   type ZavorthCapabilitySetupExecutorRuntime,

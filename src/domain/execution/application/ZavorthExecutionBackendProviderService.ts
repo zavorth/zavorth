@@ -4,9 +4,9 @@ import {
   type ZavorthExecutionBackendProviderInput,
   type ZavorthExecutionBackendProviderSnapshot,
   type ZavorthLiveProof,
-} from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
-import type { ZavorthTerminalBackendSnapshot } from '../contracts/runtime/ZavorthTerminalBackendsContract.js';
-import { redactSensitiveText } from './ZavorthNativeAutonomyShared.js';
+} from '../../../contracts/native/ZavorthNativeAutonomySpineContract.js';
+import type { ZavorthTerminalBackendSnapshot } from '../../../contracts/runtime/ZavorthTerminalBackendsContract.js';
+import { redactSensitiveText } from '../../workspace/application/ZavorthNativeAutonomyShared.js';
 
 type ExecutionBackendProviderDeps = {
   now?: () => Date;

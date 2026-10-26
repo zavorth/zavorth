@@ -4,12 +4,12 @@ import {
   type ZavorthUniversalSkillBridgeActivationSnapshot,
   type ZavorthUniversalSkillBridgeActivationStatus,
   type ZavorthUniversalSkillBridgeActivationSurfaceAction,
-} from '../contracts/skill/ZavorthUniversalSkillBridgeActivationContract.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillBridgeActivationContract.js';
 import type {
   ZavorthUniversalSkillBridgeRegistryAction,
   ZavorthUniversalSkillBridgeRegistrySnapshot,
-} from '../contracts/skill/ZavorthUniversalSkillBridgeRegistryContract.js';
-import { UniversalSkillBridgeRegistryService } from './UniversalSkillBridgeRegistryService.js';
+} from '../../../contracts/skill/ZavorthUniversalSkillBridgeRegistryContract.js';
+import { UniversalSkillBridgeRegistryService } from './services/UniversalSkillBridgeRegistryService.js';
 
 type Runtime = {
   now?: () => Date;

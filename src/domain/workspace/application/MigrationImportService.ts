@@ -1,17 +1,17 @@
-import { MIGRATION_CONTRACT_VERSION } from '../contracts/core/MigrationContract.js';
+import { MIGRATION_CONTRACT_VERSION } from '../../../contracts/core/MigrationContract.js';
 
 import type {
   MigrationImportFinding,
   MigrationImportRequest,
   MigrationImportResult,
-} from '../contracts/core/MigrationContract.js';
+} from '../../../contracts/core/MigrationContract.js';
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type MigrationImportServiceOptions = {
   artifactDir?: string;

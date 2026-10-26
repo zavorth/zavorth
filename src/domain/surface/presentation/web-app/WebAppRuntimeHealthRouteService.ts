@@ -14,7 +14,7 @@ import {
   type LlmRoleRoutingConfig,
 } from '../../../../contracts/runtime/LlmRoleRoutingContract.js';
 import { LlmRoleSurfaceCommands } from '../../../../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js';
-import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { isLoopbackRemoteAddress, resolveLearningLoopApiUserId } from '../../../../services/ZavorthLearningWriteAuth.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';

@@ -1,7 +1,7 @@
 import type {
   CapabilityPackReadinessInput,
   CapabilityPackReadinessSnapshot,
-} from '../contracts/capability/CapabilityPackReadinessContract.js';
+} from '../../../contracts/capability/CapabilityPackReadinessContract.js';
 import {
   ZavorthCapabilityPackReadinessDoctorService,
   type ZavorthCapabilityPackReadinessDoctorRuntime,

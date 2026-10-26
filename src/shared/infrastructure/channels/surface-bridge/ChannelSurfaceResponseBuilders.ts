@@ -19,4 +19,4 @@ export {
   mapBooleanReceiptStatus,
   renderPlainSurfaceResponse,
   renderTelegramSurfaceResponse,
-} from '../../../../domain/surface/application/surface-response/index.js';
+} from '../../../../domain/surface/application/approval-card/index.js';

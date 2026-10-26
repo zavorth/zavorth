@@ -1,9 +1,9 @@
 import { ZavorthMemoryPlaneService } from '../../src/services/ZavorthMemoryPlaneService.js';
 import { MemoryTrustLedger } from '../../src/domain/memory/infrastructure/persistence/MemoryTrustLedger.js';
 import { SharedSurfaceMemoryCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceMemoryCommandPack.js';
-import { AgentRunLlmRuntimeExecutor } from '../../src/runtime/agent/AgentRunLlmRuntimeExecutor.js';
-import type { IMessageContext } from '../../src/contracts/IMessageBroker.js';
-import type { UniversalAgentRun, UniversalAgentRequest } from '../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+import { AgentRunLlmRuntimeExecutor } from '../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRuntimeExecutor.js';
+import type { IMessageContext } from '../../src/contracts/core/IMessageBroker.js';
+import type { UniversalAgentRun, UniversalAgentRequest } from '../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 describe('Memory Production Feedback Callers', () => {
   it('allows ZavorthMemoryPlaneService to record memory grounding and unhelpful signals', async () => {

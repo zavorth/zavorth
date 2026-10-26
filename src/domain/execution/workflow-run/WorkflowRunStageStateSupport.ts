@@ -2,7 +2,7 @@ import type {
   WorkflowRunActionableStageSnapshot,
   WorkflowRunResumeStageSnapshot,
   WorkflowRunSnapshot,
-} from '../WorkflowRunService.js';
+} from '../application/WorkflowRunService.js';
 
 export class WorkflowRunStageStateSupport {
   public static syncRunDerivedState(run: WorkflowRunSnapshot): void {

@@ -4,7 +4,7 @@ import type {
   ProjectManifestRestartPolicy,
   ProjectLogWatchEventStatus,
   ResolvedProjectManifest,
-} from '../../../../project-workspace/index.js';
+} from '../../../../adapters/codex/index.js';
 
 export const DEVELOPER_WORKSPACE_SURFACE_CONTRACT_VERSION = 'developer-workspace-surface/v1' as const;
 

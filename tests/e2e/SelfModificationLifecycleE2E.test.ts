@@ -21,14 +21,14 @@ import {
 } from '../../src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import { registerSelfmodPostApprovalEffects } from '../../src/bootstrap/surfaceRuntimeFactories.js';
-import { buildSelfmodApprovalCardSpec } from '../../src/services/selfmod-command/SelfmodApprovalCardSpec.js';
+import { buildSelfmodApprovalCardSpec } from '../../src/domain/governance/infrastructure/self-modification/SelfmodApprovalCardSpec.js';
 import { ApprovalCardEngine } from '../../src/domain/surface/application/approval-card/index.js';
-import { SelfModificationPathPolicyService } from '../../src/services/selfmod-command/SelfModificationPathPolicyService.js';
+import { SelfModificationPathPolicyService } from '../../src/domain/governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
 import { SafeModificationService } from '../../src/services/SafeModificationService.js';
 import type {
   PermissionRequest,
   PermissionStatus,
-} from '../../src/contracts/PermissionRequest.js';
+} from '../../src/contracts/core/PermissionRequest.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

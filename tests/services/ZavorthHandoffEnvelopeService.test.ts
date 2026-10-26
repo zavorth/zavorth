@@ -1,4 +1,4 @@
-import { ZAVORTH_HANDOFF_ENVELOPE_SECTION_ORDER } from '../../src/contracts/ZavorthHandoffEnvelopeContract';
+import { ZAVORTH_HANDOFF_ENVELOPE_SECTION_ORDER } from '../../src/contracts/runtime/ZavorthHandoffEnvelopeContract';
 import { ZavorthHandoffEnvelopeService } from '../../src/services/ZavorthHandoffEnvelopeService';
 
 describe('ZavorthHandoffEnvelopeService', () => {

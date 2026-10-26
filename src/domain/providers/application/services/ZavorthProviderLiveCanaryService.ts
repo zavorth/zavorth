@@ -4,7 +4,7 @@ import {
   type ProviderProbeEvidenceStore,
 } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 
-import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
+import { readProviderRuntimeConfig } from '../../domain/ports/ProviderRuntimeConfigPort.js';
 import {
   ZAVORTH_PROVIDER_LIVE_CANARY_VERSION,
   type ZavorthProviderLiveCanaryProviderEntry,

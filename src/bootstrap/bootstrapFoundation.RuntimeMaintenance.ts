@@ -2,7 +2,7 @@ import { config } from '../config/index.js';
 import type { CapabilityLifecycleService } from '../services/CapabilityLifecycleService.js';
 import type { RuntimeArtifactMaintenanceService } from '../services/RuntimeArtifactMaintenanceService.js';
 import type { RuntimeLogMaintenanceService } from '../services/RuntimeLogMaintenanceService.js';
-import type { SkillCuratorPlaneService } from '../skills/SkillCuratorPlaneService.js';
+import type { SkillCuratorPlaneService } from '../domain/ecosystem/skills/SkillCuratorPlaneService.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 import { DORMANT_BOOT_CAPABILITIES } from './bootstrapFoundation.CoreServices.js';
 

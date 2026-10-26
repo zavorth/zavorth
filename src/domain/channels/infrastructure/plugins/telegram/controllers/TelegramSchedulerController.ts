@@ -8,7 +8,7 @@ import {
   buildReportSurfaceResponse,
   buildRuntimeSurfaceResponse,
   mapBooleanReceiptStatus,
-} from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
+} from '../../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 

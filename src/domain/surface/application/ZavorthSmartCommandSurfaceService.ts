@@ -5,12 +5,12 @@ import {
   type ZavorthSmartCommandResolution,
   type ZavorthSmartCommandSnapshot,
   type ZavorthSmartCommandStatus,
-} from '../contracts/runtime/ZavorthSmartCommandSurfaceContract.js';
+} from '../../../contracts/runtime/ZavorthSmartCommandSurfaceContract.js';
 
-import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
-import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
-import type { ZavorthProviderModelCatalogSnapshot } from '../contracts/provider/ZavorthProviderModelCatalogContract.js';
-import { logger } from '../logger.js';
+import type { SkillCatalogEntry } from '../../ecosystem/skills/SkillCatalogContract.js';
+import { ZavorthProviderModelCatalogService } from '../../providers/application/services/ZavorthProviderModelCatalogService.js';
+import type { ZavorthProviderModelCatalogSnapshot } from '../../../contracts/provider/ZavorthProviderModelCatalogContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type ZavorthSmartCommandSurfaceInput = {
   rawText?: string | null;

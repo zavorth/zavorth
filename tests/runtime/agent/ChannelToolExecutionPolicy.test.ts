@@ -1,4 +1,4 @@
-import { ToolExposurePolicy } from '../../../src/runtime/agent/ToolExposurePolicy';
+import { ToolExposurePolicy } from '../../../src/domain/execution/infrastructure/agent/ToolExposurePolicy';
 
 describe('ChannelToolExecutionPolicy', () => {
   let policy: ToolExposurePolicy;

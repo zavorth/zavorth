@@ -33,7 +33,7 @@ const MAX_VALUE_CHARS = 1000;
 const MAX_KEY_CHARS = 96;
 const MAX_PENDING_PER_USER = 200;
 
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export class MemoryDraftStoreService {
   private readonly storePath: string;

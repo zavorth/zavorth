@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ZavorthOutputContext,
   ZavorthOutputFormatRule,
-} from '../contracts/core/OutputFormatContract.js';
+} from '../../../contracts/core/OutputFormatContract.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

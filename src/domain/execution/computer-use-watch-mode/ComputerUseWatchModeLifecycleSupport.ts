@@ -1,10 +1,10 @@
 import fs from 'fs';
 import path from 'path';
-import type { ComputerUseAction, ComputerUseAgent, ComputerUseConfig, ComputerUseSnapshot } from '../../domain/execution/agents/ComputerUseAgent.js';
-import type { CapabilityLifecycleService } from '../CapabilityLifecycleService.js';
-import type { ZavorthRuntimeStabilityControlPlaneService } from '../ZavorthRuntimeStabilityControlPlaneService.js';
+import type { ComputerUseAction, ComputerUseAgent, ComputerUseConfig, ComputerUseSnapshot } from '../agents/ComputerUseAgent.js';
+import type { CapabilityLifecycleService } from '../../ecosystem/application/CapabilityLifecycleService.js';
+import type { ZavorthRuntimeStabilityControlPlaneService } from '../../infrastructure/application/ZavorthRuntimeStabilityControlPlaneService.js';
 import type { TrustDecisionService } from '../../security/application/services/TrustDecisionService.js';
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
   ComputerUseWatchModeState,
   InternalWatchModeRun,
@@ -22,7 +22,7 @@ import type {
   WatchModeTimelineType,
   WatchModeRiskLevel,
 } from './ComputerUseWatchModeSharedTypes.js';
-import { errorMessage } from '../../utils/errorLike.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 
 type ComputerUseWatchModeLifecycleSupportDeps = {
   state: ComputerUseWatchModeState;

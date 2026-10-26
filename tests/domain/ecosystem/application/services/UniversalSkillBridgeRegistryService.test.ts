@@ -1,5 +1,5 @@
 import { UniversalSkillBridgeRegistryService } from '../../../../../src/domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.js';
-import type { SkillCatalogEntry } from '../../../../../src/skills/SkillCatalogContract.js';
+import type { SkillCatalogEntry } from '../../../../../src/domain/ecosystem/skills/SkillCatalogContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

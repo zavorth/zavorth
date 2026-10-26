@@ -17,7 +17,7 @@ import {
   type ProfileRuntimeBundle,
   type RuntimePolicyBundle,
   type SurfaceExperienceBundle,
-} from '../contracts/core/ProfileManifestContract.js';
+} from '../../../contracts/core/ProfileManifestContract.js';
 import { resolveRuntimeProfileId } from './ExperienceRuntimeProfileMap.js';
 
 export type ProfileManifestServiceOptions = {

@@ -1,5 +1,5 @@
-import type { DiscoveredAgentCandidate } from '../../../src/domain/discovery/DiscoveredAgentCandidate.js';
-import { buildCandidateDiscoveryBatch, parseCandidateDiscoveryBatch } from '../../../src/domain/discovery/CandidateDiscoveryBatch.js';
+import type { DiscoveredAgentCandidate } from '../../../src/domain/external-agents/discovery/DiscoveredAgentCandidate.js';
+import { buildCandidateDiscoveryBatch, parseCandidateDiscoveryBatch } from '../../../src/domain/external-agents/discovery/CandidateDiscoveryBatch.js';
 
 const FIXED_NOW = () => new Date('2026-06-01T12:00:00.000Z');
 

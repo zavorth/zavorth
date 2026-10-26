@@ -11,7 +11,7 @@ import { WorkerDelegationRouterService } from '../../src/services/WorkerDelegati
 import { SkillWorkerDiscoveryService } from '../../src/services/SkillWorkerDiscoveryService.js';
 import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
 import { bindSkillDeclaredTools } from '../../src/services/SkillExecutorBindingService.js';
-import { isProfileAlwaysExpose, type ToolExposureSubject } from '../../src/runtime/agent/tools/ToolExposureProfile.js';
+import { isProfileAlwaysExpose, type ToolExposureSubject } from '../../src/shared/runtime/agent/tools/ToolExposureProfile.js';
 import { formatAgentToolModelGuidance } from '../../src/services/AgentToolModelGuidance.js';
 import { formatCredentialReadinessBlock } from '../../src/services/AgentHarnessCredentialHints.js';
 

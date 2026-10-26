@@ -1,10 +1,10 @@
 import { ClaudeAgentSdkRuntimeAdapter } from '../../../src/adapters/claude/ClaudeAgentSdkRuntimeAdapter.js';
-import { AgentRunLlmRuntimeExecutor } from '../../../src/runtime/agent/AgentRunLlmRuntimeExecutor.js';
-import { AgentRunService } from '../../../src/runtime/agent/AgentRunService.js';
+import { AgentRunLlmRuntimeExecutor } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRuntimeExecutor.js';
+import { AgentRunService } from '../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 async function* sdkMessages(...messages: Array<Record<string, unknown>>): AsyncIterable<Record<string, unknown>> {
   for (const message of messages) {

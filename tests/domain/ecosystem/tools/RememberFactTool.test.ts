@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { RememberFactTool } from '../../../../src/tools/RememberFactTool.js';
-import { UserModelFactStore } from '../../../../src/services/user-model/UserModelFactStore.js';
-import { UserModelConfidenceEngine } from '../../../../src/services/user-model/UserModelConfidenceEngine.js';
+import { RememberFactTool } from '../../../../src/domain/ecosystem/tools/RememberFactTool.js';
+import { UserModelFactStore } from '../../../../src/domain/memory/user-model/UserModelFactStore.js';
+import { UserModelConfidenceEngine } from '../../../../src/domain/memory/user-model/UserModelConfidenceEngine.js';
 
 describe('RememberFactTool', () => {
   let tmpDir: string;

@@ -1,21 +1,21 @@
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import * as http from 'http';
 import path from 'path';
 import fs from 'fs';
-import { Database } from '../storage/Database.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
 import { WorkspaceWriteApprovalPayloadCache } from './WorkspaceWriteApprovalPayloadCache.js';
-import { WorkspaceWriteApprovalService } from '../domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService.js';
-import { WorkspaceSessionGrantCache } from './WorkspaceSessionGrantCache.js';
-import { WorkspaceCommandApprovalService } from '../domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService.js';
-import { WorkspaceTaskMandateService } from './WorkspaceTaskMandateService.js';
-import { TemporaryDirectoryTrustService } from '../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService.js';
-import { WorkspacePathGuard } from '../domain/ecosystem/mcp/workspace/WorkspacePathGuard.js';
-import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
+import { WorkspaceWriteApprovalService } from '../../governance/infrastructure/approvals/WorkspaceWriteApprovalService.js';
+import { WorkspaceSessionGrantCache } from '../../sessions/application/WorkspaceSessionGrantCache.js';
+import { WorkspaceCommandApprovalService } from '../../governance/infrastructure/approvals/WorkspaceCommandApprovalService.js';
+import { WorkspaceTaskMandateService } from '../../execution/application/WorkspaceTaskMandateService.js';
+import { TemporaryDirectoryTrustService } from '../../governance/infrastructure/attestation/TemporaryDirectoryTrustService.js';
+import { WorkspacePathGuard } from '../../ecosystem/mcp/workspace/WorkspacePathGuard.js';
+import { WorkspaceResolver } from '../WorkspaceResolver.js';
 import { TrustedWorkspaceService } from './TrustedWorkspaceService.js';
-import { logger } from '../logger.js';
-import { config } from '../config/index.js';
-import * as schemas from '../contracts/controlSchemas.js';
-import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { config } from '../../../config/index.js';
+import * as schemas from '../../../contracts/controlSchemas.js';
+import type { ZavorthControlCoreRouteDeps } from '../../gateway/application/ZavorthControlCoreRouteService.js';
 
 function getErrorMessage(err: unknown): string {
   if (err instanceof Error) return err.message;

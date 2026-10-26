@@ -1,6 +1,6 @@
-import { ProviderConnectionTestService } from '../../src/services/ProviderConnectionTestService';
-import { ProviderConfigService } from '../../src/services/ProviderConfigService';
-import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
+import { ProviderConnectionTestService } from '../../src/domain/providers/application/services/ProviderConnectionTestService';
+import { ProviderConfigService } from '../../src/domain/providers/application/services/ProviderConfigService';
+import { LocalEncryptedProviderSecretStore } from '../../src/domain/providers/application/services/ProviderSecretStore';
 import { LogRepository } from '../../src/storage/LogRepository';
 
 describe('Logs/Audit/Console Leak Test', () => {

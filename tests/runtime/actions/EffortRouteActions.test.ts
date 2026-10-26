@@ -1,6 +1,6 @@
-import { effortRouteHandler } from '../../../src/runtime/actions/ZavorthActionHandlersEffortRouter.js';
-import type { EffortRouteCandidate } from '../../../src/services/execution/EffortRouterService.js';
-import type { ZavorthActionHandlerInput } from '../../../src/runtime/actions/ZavorthActionContracts.js';
+import { effortRouteHandler } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersEffortRouter.js';
+import type { EffortRouteCandidate } from '../../../src/domain/execution/execution/EffortRouterService.js';
+import type { ZavorthActionHandlerInput } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionContracts.js';
 
 function candidate(overrides: Partial<EffortRouteCandidate> = {}): EffortRouteCandidate {
   return {

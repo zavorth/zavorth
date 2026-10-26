@@ -1,5 +1,5 @@
 import * as http from 'http';
-import { CompanionDistributionService } from '../nodes/companion/CompanionDistributionService.js';
+import { CompanionDistributionService } from '../domain/nodes/companion/CompanionDistributionService.js';
 import { NodeMeshRecoveryService } from './NodeMeshRecoveryService.js';
 import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.js';
 import { NodeOnboardingService } from './NodeOnboardingService.js';
@@ -7,7 +7,7 @@ import type { SharedSurfaceRuntime } from '../domain/execution/orchestrator/Surf
 import type {
   NodeMeshSnapshot as NodeMeshSnapshotContract,
   NodeMeshPairingDraft as NodeMeshPairingDraftContract,
-} from '../contracts/shared/runtime/core/NodeMeshContract.js';
+} from '../contracts/core/NodeMeshContract.js';
 import { errorMessage } from '../utils/errorLike.js';
 // Dynamic service bag: route handlers access node services by key.
 type NodeRouteDynamic = {
@@ -146,7 +146,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/nodes/companion/manifest' && req.method === 'GET') {
+    if (pathname === '/api/domain/surface/web/domain/nodes/companion/manifest' && req.method === 'GET') {
       try {
         const bundle = this.companionDistribution.buildBundle();
         deps.writeJson(
@@ -171,7 +171,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/nodes/companion/download' && req.method === 'GET') {
+    if (pathname === '/api/domain/surface/web/domain/nodes/companion/download' && req.method === 'GET') {
       try {
         const download = this.companionDistribution.buildLauncherDownload();
         res.writeHead(200, {
@@ -424,7 +424,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/nodes/pairing/approve' && req.method === 'POST') {
+    if (pathname === '/api/domain/surface/web/domain/nodes/pairing/approve' && req.method === 'POST') {
       if (!deps.nodePairing || !deps.nodeMesh) {
         deps.writeJson(res, { ok: false, error: 'Pairing do Node Mesh unavailable.' }, 503);
         return true;
@@ -455,7 +455,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/nodes/pairing/revoke' && req.method === 'POST') {
+    if (pathname === '/api/domain/surface/web/domain/nodes/pairing/revoke' && req.method === 'POST') {
       if (!deps.nodePairing || !deps.nodeMesh) {
         deps.writeJson(res, { ok: false, error: 'Pairing do Node Mesh unavailable.' }, 503);
         return true;
@@ -483,7 +483,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/nodes/pairing/claim' && req.method === 'POST') {
+    if (pathname === '/api/domain/surface/web/domain/nodes/pairing/claim' && req.method === 'POST') {
       if (!deps.nodeHeartbeat || !deps.nodeMesh) {
         deps.writeJson(res, { ok: false, error: 'Claim do Node Mesh unavailable.' }, 503);
         return true;

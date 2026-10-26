@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { runPlugins } from '../../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
+import { runPlugins } from '../../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
 
 describe('E2E: zavorth plugin native-catalog install (F6.2 smoke)', () => {
   let root: string;

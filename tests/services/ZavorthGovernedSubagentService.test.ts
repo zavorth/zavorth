@@ -1,6 +1,6 @@
 import {
   ZAVORTH_GOVERNED_SUBAGENT_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthGovernedSubagentContract.js';
+} from '../../src/contracts/runtime/ZavorthGovernedSubagentContract.js';
 import { ZavorthGovernedSubagentService } from '../../src/services/ZavorthGovernedSubagentService.js';
 
 type AnyAsPartial = {

@@ -1,6 +1,6 @@
 import {
   ZAVORTH_DELEGATED_WORKER_BRIDGE_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthDelegatedWorkerBridgeContract.js';
+} from '../../src/contracts/external/ZavorthDelegatedWorkerBridgeContract.js';
 import { ZavorthDelegatedWorkerBridgeService } from '../../src/services/ZavorthDelegatedWorkerBridgeService.js';
 
 describe('ZavorthDelegatedWorkerBridgeService Surface controls', () => {

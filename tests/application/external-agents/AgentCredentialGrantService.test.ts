@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { AgentCredentialGrantService } from '../../../src/application/external-agents/AgentCredentialGrantService.js';
-import { isGrantActive } from '../../../src/domain/external-agents/AgentCredentialGrant.js';
+import { isGrantActive } from '../../../src/domain/ecosystem/domain/external-agents/AgentCredentialGrant.js';
 
 describe('AgentCredentialGrantService (PLANO-5 L5 / U5)', () => {
   let tempDir: string;

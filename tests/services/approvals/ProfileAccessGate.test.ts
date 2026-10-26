@@ -5,7 +5,7 @@ import type {
   SmartDecisionAdvisor,
   SmartDecisionAdvice,
 } from '../../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
-import type { ProfileAccessGate } from '../../../src/tool-runtime/tools/browser/ProfileAccessGateContract.js';
+import type { ProfileAccessGate } from '../../../src/domain/ecosystem/tool-runtime/tools/browser/ProfileAccessGateContract.js';
 
 type GateFactory = (advisor: Pick<SmartDecisionAdvisor, 'advise'>) => ProfileAccessGate;
 

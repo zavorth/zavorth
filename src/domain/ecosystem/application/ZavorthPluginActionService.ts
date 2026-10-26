@@ -7,7 +7,7 @@ import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js'
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { IntegrationInstallerService } from './IntegrationInstallerService.js';
 import { PluginStateService } from './PluginStateService.js';
-import { ToolHookPipelineService } from './ToolHookPipelineService.js';
+import { ToolHookPipelineService } from '../../workspace/application/ToolHookPipelineService.js';
 
 type ZavorthPluginActionRuntime = {
   now?: () => Date;

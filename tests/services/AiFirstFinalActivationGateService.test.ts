@@ -1,7 +1,7 @@
-import type { AiFirstHistoricalReplayGateSnapshot } from '../../src/contracts/AiFirstHistoricalReplayGateContract.js';
-import type { AiFirstLimitedCanarySwitchboardSnapshot } from '../../src/contracts/AiFirstLimitedCanarySwitchboardContract.js';
-import type { AiFirstRuntimeEntrypointAdapterSnapshot } from '../../src/contracts/AiFirstRuntimeEntrypointAdapterContract.js';
-import type { ZavorthResponseDecision } from '../../src/contracts/ZavorthResponseDecisionContract.js';
+import type { AiFirstHistoricalReplayGateSnapshot } from '../../src/contracts/core/AiFirstHistoricalReplayGateContract.js';
+import type { AiFirstLimitedCanarySwitchboardSnapshot } from '../../src/contracts/core/AiFirstLimitedCanarySwitchboardContract.js';
+import type { AiFirstRuntimeEntrypointAdapterSnapshot } from '../../src/contracts/core/AiFirstRuntimeEntrypointAdapterContract.js';
+import type { ZavorthResponseDecision } from '../../src/contracts/runtime/ZavorthResponseDecisionContract.js';
 import { AiFirstFinalActivationGateService } from '../../src/services/AiFirstFinalActivationGateService.js';
 import { AiFirstHistoricalReplayGateService } from '../../src/services/AiFirstHistoricalReplayGateService.js';
 import { AiFirstLimitedCanarySwitchboardService } from '../../src/services/AiFirstLimitedCanarySwitchboardService.js';

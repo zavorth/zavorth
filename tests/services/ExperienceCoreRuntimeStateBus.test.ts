@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ExperienceCoreService } from '../../src/services/experience/ExperienceCoreService.js';
+import { ExperienceCoreService } from '../../src/domain/surface/experience/ExperienceCoreService.js';
 import { ZavorthRuntimeStateBusService } from '../../src/services/ZavorthRuntimeStateBusService.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
   UniversalAgentRunResult,
   UniversalAgentWorkflowJob,
-} from '../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

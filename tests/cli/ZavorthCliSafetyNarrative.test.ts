@@ -1,9 +1,9 @@
-import { handleZavorthCliRegistryOpsCommand } from '../../src/cli/ZavorthCliRegistryOps.js';
+import { handleZavorthCliRegistryOpsCommand } from '../../src/presentation/cli/ZavorthCliRegistryOps.js';
 import {
   buildSafetyNarrativeCliSnapshot,
   formatSafetyNarrativeSnapshot,
   resolveSafetyNarrativeCliText,
-} from '../../src/cli/ZavorthCliSafetyNarrativeRenderer.js';
+} from '../../src/presentation/cli/ZavorthCliSafetyNarrativeRenderer.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

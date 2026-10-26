@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SystemLifecycleBus } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
+import { SystemLifecycleBus } from '../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import {
   attachSystemLifecycleStream,
   readRecentLifecycleJournalEvents,
-} from '../../../src/services/lifecycle/SystemLifecycleStreamService.js';
+} from '../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleStreamService.js';
 import type { LifecycleActivityEvent } from '../../../src/contracts/desktop-bridge/DesktopLifecycleActivityContract.js';
 
 describe('SystemLifecycleStreamService', () => {

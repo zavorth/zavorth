@@ -1,9 +1,9 @@
-import { ChannelStudioBridgeService } from '../../../src/services/design/ChannelStudioBridgeService.js';
+import { ChannelStudioBridgeService } from '../../../src/domain/surface/design/ChannelStudioBridgeService.js';
 import type { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
-import type { CanvasShareLinkService } from '../../../src/services/design/CanvasShareLinkService.js';
-import type { CanvasScreenshotService, CapturedScreenshotResult } from '../../../src/services/design/CanvasScreenshotService.js';
+import type { CanvasShareLinkService } from '../../../src/domain/surface/design/CanvasShareLinkService.js';
+import type { CanvasScreenshotService, CapturedScreenshotResult } from '../../../src/domain/surface/design/CanvasScreenshotService.js';
 import type { GlassBoxTraceService } from '../../../src/services/GlassBoxTraceService.js';
-import type { CanvasSessionSnapshot } from '../../../src/contracts/ExecutionEngineContract.js';
+import type { CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
 import type { CanvasShareLink } from '../../../src/contracts/design/CanvasShareLinkContract.js';
 
 type AnyAsPartial = {

@@ -1,4 +1,4 @@
-import { OperationalMaturityService } from '../domain/platform-ecosystem/application/OperationalMaturityService.js';
+import { OperationalMaturityService } from '../domain/ecosystem/application/OperationalMaturityService.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {

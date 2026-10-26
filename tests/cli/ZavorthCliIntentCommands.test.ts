@@ -2,7 +2,7 @@ import {
   formatConnectHelp,
   resolveConnectIntent,
   resolveLearnIntent,
-} from '../../src/cli/ZavorthCliIntentCommands.js';
+} from '../../src/presentation/cli/ZavorthCliIntentCommands.js';
 
 describe('ZavorthCliIntentCommands', () => {
   it('routes connect to channels, providers, connectors', () => {

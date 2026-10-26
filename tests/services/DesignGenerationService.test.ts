@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DesignGenerationService } from '../../src/services/design/DesignGenerationService.js';
+import { DesignGenerationService } from '../../src/domain/surface/design/DesignGenerationService.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
 import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';

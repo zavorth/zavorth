@@ -1,15 +1,15 @@
 import path from 'node:path';
 
-import type { TaskPlaneItem } from '../contracts/core/TaskPlaneContract.js';
-import type { GoalPlaneItem } from '../../src/domain/execution/application/services/GoalPlaneService.js';
-import { GoalPlaneService } from '../../src/domain/execution/application/services/GoalPlaneService.js';
-import { TaskPlaneService } from '../../src/domain/execution/application/services/TaskPlaneService.js';
-import { logger } from '../logger.js';
+import type { TaskPlaneItem } from '../../../contracts/core/TaskPlaneContract.js';
+import type { GoalPlaneItem } from './services/GoalPlaneService.js';
+import { GoalPlaneService } from './services/GoalPlaneService.js';
+import { TaskPlaneService } from './services/TaskPlaneService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 ZavorthOperationalStateDbService,
   type ZavorthOperationalEvent,
   type ZavorthOperationalReceipt,
-} from '../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
+} from './services/ZavorthOperationalStateDbService.js';
 
 export type GoalLoopStatusProjection = {
   contractVersion: 'goal-loop-status/1';

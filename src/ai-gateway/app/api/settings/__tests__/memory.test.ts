@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GET, PUT } from "../domain/memory/route";
+import { GET, PUT } from "../../../../.next/server/app/.well-known/agent.json/route.js";
 
 vi.mock("../../../../shared/utils/apiAuth", () => ({
   isAuthenticated: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock("../../../../lib/domain/memory/settings", async () => {
 
 import { isAuthenticated } from "../../../../shared/utils/apiAuth";
 import { getSettings, updateSettings } from "../../../../lib/localDb";
-import { invalidateMemorySettingsCache } from "../../../../lib/domain/memory/settings";
+import { invalidateMemorySettingsCache } from "../../../../lib/db/settings.js";
 
 function createRequest(method: "GET" | "PUT", body?: unknown) {
   return new Request("http://localhost/api/settings/memory", {

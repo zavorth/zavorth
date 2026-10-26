@@ -3,16 +3,16 @@ import {
   setLearningRuntimeMode,
   type LearningRuntimeMode,
   type LearningRuntimePolicySnapshot,
-} from './ZavorthLearningRuntimePolicy.js';
+} from '../../governance/application/ZavorthLearningRuntimePolicy.js';
 import {
   ZavorthAutonomousLearningWriteService,
   type AutonomousLearningWriteResult,
-} from './ZavorthAutonomousLearningWriteService.js';
+} from '../../governance/application/ZavorthAutonomousLearningWriteService.js';
 import type {
   ZavorthExperienceLearningDaemonSnapshot,
   ZavorthSkillForgeRuntimeSnapshot,
-} from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
-import { wrapUntrustedContent } from '../domain/security/UntrustedContent.js';
+} from '../../../contracts/native/ZavorthNativeAutonomySpineContract.js';
+import { wrapUntrustedContent } from '../../security/UntrustedContent.js';
 
 export type LearnedRuntimeItem = {
   id: string;
@@ -250,7 +250,7 @@ export class ZavorthLearningRuntimeHubService {
 function sanitizeLearnedSummary(value: string): string {
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { redactSensitiveText } = require('./ZavorthNativeAutonomyShared.js') as typeof import('./ZavorthNativeAutonomyShared.js');
+    const { redactSensitiveText } = require('../../workspace/application/ZavorthNativeAutonomyShared.js') as typeof import('./ZavorthNativeAutonomyShared.js');
     return redactSensitiveText(value).slice(0, 240);
   } catch {
     return String(value || '').slice(0, 240);

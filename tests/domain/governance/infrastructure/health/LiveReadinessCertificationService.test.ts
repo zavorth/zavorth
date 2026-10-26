@@ -3,7 +3,7 @@ import {
 } from '../../../../../src/domain/governance/infrastructure/health/LiveReadinessCertificationService';
 import {
   ZAVORTH_LIVE_READINESS_CERTIFICATION_CONTRACT_VERSION,
-} from '../../../../../src/contracts/LiveReadinessCertificationContract.js';
+} from '../../../../../src/contracts/core/LiveReadinessCertificationContract.js';
 
 describe('LiveReadinessCertificationService', () => {
   const now = new Date('2026-05-05T15:00:00.000Z');

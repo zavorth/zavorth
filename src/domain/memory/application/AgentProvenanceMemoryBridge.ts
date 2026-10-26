@@ -5,7 +5,7 @@
 import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import type { AgentMemoryRecord, AgentMemoryWriteInput } from '../contracts/runtime/AgentRuntimeGovernanceContract.js';
+import type { AgentMemoryRecord, AgentMemoryWriteInput } from '../../../contracts/runtime/AgentRuntimeGovernanceContract.js';
 import { AgentProvenanceMemoryService } from './AgentProvenanceMemoryService.js';
 
 export type GovernedMemoryProvenanceResult = {

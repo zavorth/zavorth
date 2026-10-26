@@ -1,4 +1,4 @@
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 /**
  * Universal Workspace Import
  *
@@ -22,7 +22,7 @@ import type {
   UniversalWorkspaceProfileId,
   UniversalWorkspaceSignal,
   UniversalWorkspaceSignalId,
-} from '../contracts/capability/UniversalCapabilityFabricContract.js';
+} from '../../../contracts/capability/UniversalCapabilityFabricContract.js';
 
 export type UniversalWorkspaceImportInput = {
   sourcePath: string;

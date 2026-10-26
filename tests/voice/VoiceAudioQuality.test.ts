@@ -4,8 +4,8 @@ import {
   improvedSpeechRms,
   preparePcmForStt,
   resamplePcmInt16,
-} from '../../src/services/voice/VoiceAudioQuality.js';
-import { pcmRms } from '../../src/services/voice/VoicePcmWav.js';
+} from '../../src/domain/channels/voice/VoiceAudioQuality.js';
+import { pcmRms } from '../../src/domain/channels/voice/VoicePcmWav.js';
 
 describe('VoiceAudioQuality', () => {
   it('downmixes stereo Int16 to mono by averaging channels', () => {

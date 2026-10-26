@@ -4,10 +4,10 @@ import os from 'node:os';
 import BetterSqlite3 from 'better-sqlite3';
 import {
   ExternalAgentSessionSqliteStore,
-} from '../../../src/infrastructure/external-agents/ExternalAgentSessionSqliteStore.js';
+} from '../../../src/shared/infrastructure/external-agents/ExternalAgentSessionSqliteStore.js';
 import {
   ExternalAgentSessionStore,
-} from '../../../src/infrastructure/external-agents/ExternalAgentSessionStore.js';
+} from '../../../src/shared/infrastructure/external-agents/ExternalAgentSessionStore.js';
 
 describe('ExternalAgentSessionSqliteStore (PLANO-5 L4 / U3)', () => {
   let tempDir: string;

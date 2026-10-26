@@ -6,7 +6,7 @@ import {
   buildZavorthSetupStudioPlan,
   type BuildZavorthSetupStudioPlanInput,
 } from '../ZavorthSetupStudioService.js';
-import { INTEGRATION_CHANNEL_MANIFESTS } from '../../../domain/platform-ecosystem/infrastructure/integration-registry/IntegrationRegistryCatalogChannels.js';
+import { INTEGRATION_CHANNEL_MANIFESTS } from '../../../domain/ecosystem/infrastructure/integration-registry/IntegrationRegistryCatalogChannels.js';
 import { buildZavorthSetupStudioSteps } from './steps/ZavorthSetupStudioSteps.js';
 import { setupStudioCopy } from './ZavorthSetupStudioCopy.js';
 

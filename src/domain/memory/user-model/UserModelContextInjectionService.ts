@@ -1,7 +1,7 @@
 import {
   type UserModelConfig,
   resolveUserModelConfig,
-} from '../../contracts/user-model/UserModelConfigContract.js';
+} from '../../../contracts/user-model/UserModelConfigContract.js';
 import { UserModelConfidenceEngine } from './UserModelConfidenceEngine.js';
 import type { UserModelFactStore } from './UserModelFactStore.js';
 

@@ -1,9 +1,9 @@
-import { handleZavorthCliRegistrySessionsCommand } from '../../src/cli/ZavorthCliRegistrySessions.js';
+import { handleZavorthCliRegistrySessionsCommand } from '../../src/presentation/cli/ZavorthCliRegistrySessions.js';
 import {
   buildMemoryWithReceiptsCliSnapshot,
   formatMemoryWithReceiptsSnapshot,
   resolveMemoryWithReceiptsCliText,
-} from '../../src/cli/ZavorthCliMemoryWithReceiptsRenderer.js';
+} from '../../src/presentation/cli/ZavorthCliMemoryWithReceiptsRenderer.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

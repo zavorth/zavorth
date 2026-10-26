@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto';
-import type { ZavorthScheduledTaskRunRecord } from '../contracts/scheduler/ZavorthScheduledTaskContract.js';
+import type { ZavorthScheduledTaskRunRecord } from '../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
 import { ApprovalLeaseService } from '../../governance/approval-leases/ApprovalLeaseService.js';
-import type { ApprovalLeaseAuditSink } from '../domain/governance/approval-leases/ApprovalLeaseAudit.js';
-import { Database } from '../storage/Database.js';
-import { SchedulerRunRepository } from '../storage/SchedulerRunRepository.js';
-import { resolveProofLedgerOnce } from '../domain/execution/infrastructure/proof/ProofLedgerComposition.js';
-import { resolveSchedulerEngineOnce } from '../domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
-import type { SchedulerProofLedger, SchedulerService } from '../domain/execution/application/services/SchedulerService.js';
-import { SCHEDULER_BUDGET_WORKSPACE, SCHEDULER_DISPATCH_TOOL } from '../domain/execution/application/services/SchedulerService.js';
+import type { ApprovalLeaseAuditSink } from '../../governance/approval-leases/ApprovalLeaseAudit.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
+import { SchedulerRunRepository } from '../../../shared/infrastructure/storage/SchedulerRunRepository.js';
+import { resolveProofLedgerOnce } from '../../execution/infrastructure/proof/ProofLedgerComposition.js';
+import { resolveSchedulerEngineOnce } from '../../execution/infrastructure/composition/SchedulerEngineComposition.js';
+import type { SchedulerProofLedger, SchedulerService } from '../../execution/application/services/SchedulerService.js';
+import { SCHEDULER_BUDGET_WORKSPACE, SCHEDULER_DISPATCH_TOOL } from '../../execution/application/services/SchedulerService.js';
 
 /** A replay lease only needs to cover the dispatch it approves. */
 const REPLAY_LEASE_DURATION_MS = 15 * 60 * 1000;

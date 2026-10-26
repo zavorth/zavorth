@@ -1,4 +1,4 @@
-import { handleZavorthCliRegistryOpsCommand } from '../../src/cli/ZavorthCliRegistryOps.js';
+import { handleZavorthCliRegistryOpsCommand } from '../../src/presentation/cli/ZavorthCliRegistryOps.js';
 import {
   buildAgentTeamCompilerCliLaunchResult,
   buildAgentTeamCompilerCliSnapshot,
@@ -6,7 +6,7 @@ import {
   resolveAgentTeamCompilerApprovalId,
   resolveAgentTeamCompilerCliAction,
   resolveAgentTeamCompilerCliText,
-} from '../../src/cli/ZavorthCliAgentTeamCompilerRenderer.js';
+} from '../../src/presentation/cli/ZavorthCliAgentTeamCompilerRenderer.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

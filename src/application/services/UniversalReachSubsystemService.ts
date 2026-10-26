@@ -1,10 +1,10 @@
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../utils/errorLike.js';
 import {
   BUILTIN_PROTOCOL_PACKS,
   buildProtocolPackDoctor,
   type ProtocolPackDescriptor,
-} from './reach/ProtocolPackBase.js';
-import { ChannelSynthesisService, type ChannelSynthesisInput } from './reach/ChannelSynthesisService.js';
+} from '../../domain/channels/reach/ProtocolPackBase.js';
+import { ChannelSynthesisService, type ChannelSynthesisInput } from '../../domain/channels/reach/ChannelSynthesisService.js';
 /**
  * Universal Reach Fabric Service
  *
@@ -27,15 +27,15 @@ import {
   type ReachNodePairingDraft,
   type ReachNodeStatus,
   type ReachReadinessProof,
-} from '../contracts/capability/UniversalReachFabricContract.js';
+} from '../../contracts/capability/UniversalReachFabricContract.js';
 
-import type { NodeMeshRegistryEntry, NodeInvocationResult } from '../contracts/core/NodeMeshContract.js';
+import type { NodeMeshRegistryEntry, NodeInvocationResult } from '../../contracts/core/NodeMeshContract.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
-import { NodeOnboardingService } from './NodeOnboardingService.js';
+import { NodeOnboardingService } from '../../domain/workspace/application/NodeOnboardingService.js';
 import { NodePairingService } from './NodePairingService.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 import { LiveNodeRegistryService, globalLiveNodeRegistry } from './LiveNodeRegistryService.js';
-import { buildNodeCapabilitiesRegistry } from '../nodes/capabilities/NodeCapabilities.js';
+import { buildNodeCapabilitiesRegistry } from '../../domain/nodes/capabilities/NodeCapabilities.js';
 
 export type ReachFabricBuildInput = {
   projectRoot?: string;

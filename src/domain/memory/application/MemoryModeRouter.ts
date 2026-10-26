@@ -2,9 +2,9 @@
  * Resolve embedding backend by memory.mode: local | hybrid | cloud.
  */
 
-import { LocalEmbeddingService, type MemoryEmbeddingMode } from '../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
-import { VectorEmbeddingService } from '../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
-import { logger } from '../logger.js';
+import { LocalEmbeddingService, type MemoryEmbeddingMode } from '../infrastructure/embeddings/LocalEmbeddingService.js';
+import { VectorEmbeddingService } from '../infrastructure/embeddings/VectorEmbeddingService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type EmbeddingBackend = {
   generate: (text: string) => Promise<number[]>;

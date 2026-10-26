@@ -1,4 +1,4 @@
-import { SafeMcpInstaller } from '../../../../src/mcp/SafeMcpInstaller';
+import { SafeMcpInstaller } from '../../../../src/domain/ecosystem/mcp/SafeMcpInstaller';
 
 describe('SafeMcpInstaller audit sanitization', () => {
   it('sanitizes forbidden secret markers from audit records and summaries', async () => {

@@ -10,20 +10,20 @@ import { ZavorthRemoteTransportService } from '../../../../services/ZavorthRemot
 import { ZavorthRuntimeModesService } from '../../../../services/ZavorthRuntimeModesService.js';
 import { ZavorthSecurityMeshService } from '../../../../services/ZavorthSecurityMeshService.js';
 import { ZavorthSessionPlaneService } from '../../../../services/ZavorthSessionPlaneService.js';
-import { ZavorthSessionToolsService } from '../../../../runtime/sessions/ZavorthSessionToolsService.js';
+import { ZavorthSessionToolsService } from '../../infrastructure/session/ZavorthSessionToolsService.js';
 import { ZavorthTeamCatalogService } from '../../../../services/ZavorthTeamCatalogService.js';
 import { ZavorthToolSurfaceService } from '../../../../services/ZavorthToolSurfaceService.js';
 import { GatewayChannelRegistryService } from '../../../../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import { GatewayChannelRouterService } from '../../../../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
-import { GatewaySessionReadModelService } from '../../../../runtime/sessions/GatewaySessionReadModelService.js';
-import { GatewaySessionService } from '../../../../runtime/sessions/GatewaySessionService.js';
-import { GatewaySessionStoreService } from '../../../../runtime/sessions/GatewaySessionStoreService.js';
-import { GatewaySessionToolsService } from '../../../../runtime/sessions/GatewaySessionToolsService.js';
+import { GatewaySessionReadModelService } from '../../infrastructure/session/GatewaySessionReadModelService.js';
+import { GatewaySessionService } from '../../infrastructure/session/GatewaySessionService.js';
+import { GatewaySessionStoreService } from '../../infrastructure/session/GatewaySessionStoreService.js';
+import { GatewaySessionToolsService } from '../../infrastructure/session/GatewaySessionToolsService.js';
 import { GatewaySessionLedgerService } from '../../../../../src/domain/surface/infrastructure/session/GatewaySessionLedgerService.js';
 import { IntegrationHubService } from '../../../../services/IntegrationHubService.js';
 import { MemoryService } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
-import type { OperationsHealthService } from '../../../../observability/OperationsHealthService.js';
-import type { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
+import type { OperationsHealthService } from '../../../observability/application/OperationsHealthService.js';
+import type { ProviderControlPlaneService } from '../../../providers/application/services/ProviderControlPlaneService.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { SurfaceTaskDispatchService } from '../../../../domain/execution/orchestrator/SurfaceTaskDispatchService.js';
 import { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
@@ -31,7 +31,7 @@ import { WorkspaceOperationalMemoryService } from '../../../memory/application/s
 import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
 import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
-import { TaskManagerLike as SessionTaskManagerLike, PermissionServiceLike as SessionPermissionServiceLike } from '../../../../runtime/sessions/GatewaySessionService.js';
+import { TaskManagerLike as SessionTaskManagerLike, PermissionServiceLike as SessionPermissionServiceLike } from '../../infrastructure/session/GatewaySessionService.js';
 
 export type WebAppRealtimeInfrastructure = {
   runtime: SharedSurfaceRuntime;

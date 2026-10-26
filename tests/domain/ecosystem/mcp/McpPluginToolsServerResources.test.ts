@@ -1,6 +1,6 @@
-import { McpPluginToolsServer } from '../../../../src/mcp/McpPluginToolsServer.js';
-import { ToolRegistry } from '../../../../src/tools/ToolRegistry.js';
-import { BaseTool } from '../../../../src/tools/BaseTool.js';
+import { McpPluginToolsServer } from '../../../../src/domain/ecosystem/mcp/McpPluginToolsServer.js';
+import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry.js';
+import { BaseTool } from '../../../../src/domain/ecosystem/tools/BaseTool.js';
 
 class EchoTool extends BaseTool {
   readonly name = 'echo.testing';

@@ -1,6 +1,6 @@
 import { config } from '../../../src/config';
 import { AgenticRouteClassifier } from '../../../src/domain/execution/infrastructure/agent/AgenticRouteClassifier';;
-import { NaturalFirstRunClassifier } from '../../../src/runtime/agent/NaturalFirstRunClassifier';
+import { NaturalFirstRunClassifier } from '../../../src/domain/execution/infrastructure/agent/NaturalFirstRunClassifier';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

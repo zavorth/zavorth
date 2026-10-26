@@ -2,10 +2,10 @@ import path from 'node:path';
 import type { McpToolPolicyDocument } from '../domain/ecosystem/mcp/McpToolPolicy.js';
 import type { ZavorthRuntimeStateBusActionInput } from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 import { ZavorthRuntimeStateBusService } from './ZavorthRuntimeStateBusService.js';
-import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
+import { ZavorthProviderModelCatalogService } from '../domain/providers/application/services/ZavorthProviderModelCatalogService.js';
 import { ZavorthScheduledTaskSurfaceService } from '../../src/domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.js';
 import { McpToolPolicyFileService } from './McpToolPolicyFileService.js';
-import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustedWorkspacePolicyService.js';
+import { TrustedWorkspacePolicyService } from '../domain/governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
 import { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopService.js';
 import { ZavorthSessionPlaneService } from './ZavorthSessionPlaneService.js';
 

@@ -2,11 +2,11 @@ import {
   ExternalAgentProgressProjector,
   type ExternalAgentSessionEvent,
 } from '../../../src/application/external-agents/ExternalAgentProgressProjector.js';
-import type { ExternalAgentInvocationState } from '../../../src/domain/external-agents/ExternalAgentInvocationState.js';
+import type { ExternalAgentInvocationState } from '../../../src/domain/ecosystem/domain/external-agents/ExternalAgentInvocationState.js';
 import { SURFACE_RESPONSE_CONTRACT_VERSION } from '../../../src/domain/surface/application/surface-response/SurfaceResponseContract.js';
 import { ZavorthExternalAgentGatewayService } from '../../../src/services/ZavorthExternalAgentGatewayService.js';
 import { CliAsyncInvocationService } from '../../../src/application/external-agents/CliAsyncInvocationService.js';
-import { ZavorthProcessKillswitch } from '../../../src/execution/ZavorthProcessKillswitch.js';
+import { ZavorthProcessKillswitch } from '../../../src/domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 import { EventEmitter } from 'node:events';
 import type { ChildProcess } from 'node:child_process';
 

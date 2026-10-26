@@ -1,4 +1,4 @@
-import { SkillGitRegistry } from '../../../../src/skills/marketplace/SkillGitRegistry';
+import { SkillGitRegistry } from '../../../../src/domain/ecosystem/skills/marketplace/SkillGitRegistry';
 
 describe('SkillGitRegistry archive security', () => {
   it('blocks non-http archive sources before network access or extraction', async () => {

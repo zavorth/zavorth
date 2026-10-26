@@ -1,9 +1,9 @@
 import type {
   AgentOsReputationScore,
   AgentOsReputationSnapshot,
-} from '../contracts/runtime/AgentOsContract.js';
-import type { IntelligenceTaskEval } from '../contracts/native/IntelligenceFabricContract.js';
-import { safeAgentOsId } from './AgentOsTextSafety.js';
+} from '../../contracts/runtime/AgentOsContract.js';
+import type { IntelligenceTaskEval } from '../../contracts/native/IntelligenceFabricContract.js';
+import { safeAgentOsId } from '../../domain/execution/application/AgentOsTextSafety.js';
 
 export type AgentOsReputationEval = Pick<
   IntelligenceTaskEval,

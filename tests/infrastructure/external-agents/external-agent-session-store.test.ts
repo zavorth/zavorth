@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ExternalAgentSessionStore } from '../../../src/infrastructure/external-agents/ExternalAgentSessionStore.js';
+import { ExternalAgentSessionStore } from '../../../src/shared/infrastructure/external-agents/ExternalAgentSessionStore.js';
 import { SessionResumeService } from '../../../src/application/external-agents/SessionResumeService.js';
-import { buildResumeArgs } from '../../../src/domain/external-agents/ExternalAgentSessionBinding.js';
+import { buildResumeArgs } from '../../../src/domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
 
 describe('ExternalAgentSessionStore', () => {
   let tmpDir: string;

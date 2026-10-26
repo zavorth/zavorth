@@ -2,10 +2,10 @@ import * as http from 'http';
 import type {
   NodeMeshSnapshot as NodeMeshSnapshotContract,
   NodeMeshPairingDraft as NodeMeshPairingDraftContract,
-} from '../contracts/core/NodeMeshContract.js';
-import { NodeMeshRecoveryService } from './NodeMeshRecoveryService.js';
+} from '../../../contracts/core/NodeMeshContract.js';
+import { NodeMeshRecoveryService } from '../../../application/services/NodeMeshRecoveryService.js';
 import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.js';
-import { NodeOnboardingService } from './NodeOnboardingService.js';
+import { NodeOnboardingService } from '../../workspace/application/NodeOnboardingService.js';
 // Dynamic service bag: route handlers access operations services by key.
 type OperationsNodeDynamic = {
   [key: string]: unknown;
@@ -309,7 +309,7 @@ export class ZavorthControlOperationsNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/operations/nodes/pairing/approve' && req.method === 'POST') {
+    if (pathname === '/api/operations/domain/nodes/pairing/approve' && req.method === 'POST') {
       if (!deps.ensureAuthorized(req, res, 'Unauthorized', 401)) {
         return true;
       }
@@ -339,7 +339,7 @@ export class ZavorthControlOperationsNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/operations/nodes/pairing/revoke' && req.method === 'POST') {
+    if (pathname === '/api/operations/domain/nodes/pairing/revoke' && req.method === 'POST') {
       if (!deps.ensureAuthorized(req, res, 'Unauthorized', 401)) {
         return true;
       }
@@ -366,7 +366,7 @@ export class ZavorthControlOperationsNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/operations/nodes/pairing/claim' && req.method === 'POST') {
+    if (pathname === '/api/operations/domain/nodes/pairing/claim' && req.method === 'POST') {
       if (!deps.ensureAuthorized(req, res, 'Unauthorized', 401)) {
         return true;
       }

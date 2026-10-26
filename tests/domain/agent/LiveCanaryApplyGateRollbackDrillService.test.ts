@@ -1,9 +1,9 @@
 import {
   ZAVORTH_LIVE_CANARY_APPLY_GATE_ROLLBACK_DRILL_CONTRACT_VERSION,
   ZAVORTH_LIVE_CANARY_REQUIRED_FINAL_PHRASE,
-} from '../../../src/contracts/ZavorthLiveCanaryApplyGateRollbackDrillContract.js';
-import type { ZavorthLiveCanaryAdapterInput } from '../../../src/contracts/ZavorthLiveCanaryExecutionAdapterReviewContract.js';
-import type { ZavorthUxRolloutEvidenceInput } from '../../../src/contracts/ZavorthUxRolloutEvidenceCanaryContract.js';
+} from '../../../src/contracts/release/ZavorthLiveCanaryApplyGateRollbackDrillContract.js';
+import type { ZavorthLiveCanaryAdapterInput } from '../../../src/contracts/release/ZavorthLiveCanaryExecutionAdapterReviewContract.js';
+import type { ZavorthUxRolloutEvidenceInput } from '../../../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.js';
 import { ZavorthLiveCanaryApplyGateRollbackDrillService } from '../../../src/services/ZavorthLiveCanaryApplyGateRollbackDrillService.js';
 
 describe('ZavorthLiveCanaryApplyGateRollbackDrillService', () => {

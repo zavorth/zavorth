@@ -1,16 +1,16 @@
-import { CapabilityAutopilotFallbackSelectionService } from './CapabilityAutopilotFallbackSelectionService.js';
-import { CapabilityAutopilotReadinessService } from './CapabilityAutopilotReadinessService.js';
-import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptService.js';
-import { IntegrationRegistryService } from './IntegrationRegistryService.js';
+import { CapabilityAutopilotFallbackSelectionService } from '../../ecosystem/application/CapabilityAutopilotFallbackSelectionService.js';
+import { CapabilityAutopilotReadinessService } from '../../ecosystem/application/CapabilityAutopilotReadinessService.js';
+import { CapabilityAutopilotReceiptService } from '../../ecosystem/application/CapabilityAutopilotReceiptService.js';
+import { IntegrationRegistryService } from '../../ecosystem/application/IntegrationRegistryService.js';
 import type {
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,
   CapabilityOperationalDescriptor,
   CapabilityReadinessSnapshot,
   CapabilityReceipt,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
-import type { IntegrationManifest } from '../contracts/core/IntegrationHubContract.js';
-import { logger } from '../logger.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
+import type { IntegrationManifest } from '../../../contracts/core/IntegrationHubContract.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type CapabilityProviderExpansionTarget = {
   id: string;

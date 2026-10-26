@@ -4,6 +4,124 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### review-council-registry
+
+- The council roster is data, not code: reviewers are registry entries in `config/review-council.json` (product default) overridable and extendable in `.agents/review-council.json`, merged by id with workspace precedence — add, edit, reorder, or retire reviewers by editing the file or asking the assistant, which edits it through the governed self-modification path
+- Registry entries declare id, name, objective (the lens prompt), kind, blind, and a free-text model preference; the planner compiles whatever the registry declares, so a new reviewer needs no engine change
+- The engine no longer matches models at all: the assistant resolves each free-text preference into a concrete { providerId, modelId } and the engine reports the resolution source (llm-resolved, operator-pinned, default, unresolved); regex/id/substring matching was removed as fragile
+- The directive reader only answers "was the council requested"; model and provider wording stays in the message for the assistant
+
+### review-council
+
+- Native skill `review-council`: multi-reviewer governed review with isolated specialist lenses (correctness, security, regression, policy), a blind robustness reviewer without intent briefing, cross-verification against real code, refutation round on disagreement, and an approval-gated fix loop bounded to five rounds
+- Council engine rides on the governed review runtime: `ReviewCouncilPlanner` compiles five read-only reviewer roles and feeds them through the existing agent orchestrator, verifier, policy gate, and receipts; `ReviewCouncilModelPolicy` resolves one model per lens without ever forcing a provider; `ReviewCouncilReconciler` merges independent flags with raised confidence, queues refutation challenges with counter-evidence, keeps every dismissal with its reason, and returns approve/revise
+- Finding dedupe is per reviewer: two reviewers flagging the same defect stay distinct so the reconciler can count the agreement instead of losing it
+- Governed review requests accept an explicit agent plan, so councils and single reviewers share one pipeline
+- Model preferences are human input: a hint is a model name with or without the provider, matched against ids and display names, or "auto" for automatic selection; automatic selection prefers reasoning-capable models and spreads lenses across distinct models when the catalog offers them
+- The council is reachable everywhere: `zavorth review --council`, the `zavorth review-council` / `zavorth conselho` aliases, `--model <name>`, and natural language on any surface ("revise isso com o conselho usando opus") parsed by a pure bilingual directive reader
+- `ZavorthAgentReviewService` runs the council end to end: five read-only reviewers (one blind), reconciliation, verdict, council panel in the text surface, and the council snapshot for `/control/reviews`; live review agents receive the council's resolved models
+- Reviewers' indirect prompt: `ReviewCouncilResult` carries the underlying governed review so every existing surface works unchanged
+
+### review-council-loop
+
+- A bare model hint served by several providers (the same model on two routers) spreads the lenses across those providers in catalog order and reports the resolution; a qualified hint (`provider/model`) stays exact — no ambiguity is ever hidden
+- The council carries a fix loop: `decideCouncilFixRound` requests approval-gated fixes while severity declines, stops when a round repeats prior critical findings (the fix missed the cause), stops at the five-round budget, and never applies fixes without operator approval; the round and the decision ride in the council result, the agent-review text surface, and the control snapshot
+- Auto-learned skills stage in `skill-library/imported` with a contract-compliant manifest instead of landing in the curated native pack, closing the source of contract violations that the pack gate flagged; drafts keep their data under `data/runtime/auto-skill`
+
+### council-worker-models
+
+- Model hint matching is generic and regex-aware: every model and provider in the catalog is eligible, a qualified hint narrows to one provider, then exact id, exact display name, a regex the operator typed, and substring — always in that order, never a hardcoded list, and an invalid or unsafe regex degrades instead of throwing
+- A bare hint served by several providers no longer rotates: the first catalog provider is used deterministically and the alternatives are reported with the exact qualified hint that would pick another
+- Live review workers run with their own model: the council's per-reviewer resolution flows through the subagent invocation into `executeTeam`, which resolves a per-worker override keyed by worker id and hands each worker its provider and model at the central LLM runtime call; the worker result records the model that ran
+
+### council-worker-identity
+
+- Live subagent workers accept a declared identity: `dynamicRoles` spawns one worker per role (id, label, objective, governing preset profile), the worker prompt and result use that identity, and six-preset generation stays the generic fallback — plan and execution now say the same count
+- The review council spawns one worker per registry reviewer with its own prompt and model, so a reviewer added to the registry becomes a real parallel worker with no runtime contract change
+
+### council-surfaces
+
+- The council is agent-callable: the `review_council` tool (registered in the coding tool runtime and the security manifest, plus a `review.council` capability action) accepts the assistant's resolved model references, confirms them against the catalog, degrades what it cannot confirm with a note, and returns the verdict, the reviewer roster with models, the reconciled findings, the queued challenges, and optionally the fix brief — so it works identically from CLI, TUI, chat, channels, and any future surface that speaks the tool protocol
+- The council carries a structured fix brief (reviewer, file, line, severity, recommendation per surviving finding) so whoever applies fixes — operator or agent — knows exactly what to change
+- Pull request review runs the council: the GitHub governed review accepts the council's agent plan, and the agent-review service reconciles the PR findings into a council verdict and control snapshot
+
+### council-fix-loop
+
+- The fix loop is closed: `runCouncilFixLoop` drives rounds — council, fix brief to the applier, approved patches through the governed executor, re-review with previous severities — stopping on approval, on severity that stops declining, on policy block, or when no patches are produced; `zavorth review --council --fix --approval=<id> --patch-file <patch>` runs it from the terminal
+- Council request detection tolerates how people actually write: filler words ("revisão bem completa"), common misspellings ("revisção"), and open phrasings a non-technical operator uses ("antes de commitar quero uma revisão completa", "quero um time de revisores")
+- The `review_council` tool description states when to use it (deep or second-opinion review before finishing, committing, or merging), so the assistant reaches for it from an open request instead of a keyword
+
+### council-swarm-unification
+
+- The council escalates through the central swarm scale plane instead of a parallel dispatch path: the plane accepts an explicit agent roster (`SwarmScaleAgentSpec`) with per-agent instruction, identity, and model, bypassing the planner, and it now passes `providerName`/`modelName` to the LLM runtime per agent — every swarm flow gains per-worker models, not just the council
+- `ReviewActionExecutor` launches the council roster through the plane (read-only, approval-gated, per-reviewer model at the central LLM runtime) and keeps the governed subagent gateway as the fallback when no plane is wired; the agent-review service, tool, and CLI receive the plane through the composition root
+
+### progressive-widget-painting
+
+- A generated surface now paints while the model is still writing it: the providers already stream tool-call fragments, and a new incremental parser (`ProgressiveToolCallParser`) reads the complete-so-far value of each top-level string field from the partial JSON, never throwing on a cut anywhere
+- `ProgressiveWidgetPainter` turns those fragments into the canonical widget stream: the placeholder is announced as soon as the title is readable, then CSS, HTML, and script channels are emitted as they become readable, with a growth threshold so a burst of fragments is not a burst of events. Sessions are keyed per run and tool call, and painting never fails the stream
+- The agent runtime wires it at the one seam that sees both the fragments and the run bus: on every `tool_call_delta` the executor feeds the painter, which announces and paints only registered paint tools; every other tool costs nothing
+- The tool's own final emission stays authoritative and reconciles the preview. Providers without argument streaming keep today's behavior: the surface paints complete when the tool executes
+- Repaired the module-relocation chains blocking the agent runtime, native tool loop, and CLI namespaces (effect governance, sentinel supervisor, command registry, persona roster, doctor and hatch commands, provider factory, satellite nodes, voice telemetry, provider proof and readiness stores, artifact tree renderers, canvas bridge, privacy path, skill source registry, and the native pack gate path)
+
+### central-capability-motion
+
+- Motion and interactive widgets no longer branch on channel names. The capability is declared centrally: a new `animated_entrance` affordance in the surface catalog, enabled by the rich-app preset, with `supportsAnimatedEntrance` and `resolveSurfaceAnimationCapability` answering from the profile registry (fail-closed when the surface is unknown)
+- `PrismUIChannelDegradationService.supportsInteractive` now derives from central affordances instead of a name list: any surface, present or future, is answered by registering a profile, so a new channel opts in with data and no engine change
+- `resolveMotionIntent` takes the capability answer instead of channel names, so the motion contract itself is name-free; the dynamic prompt teaches the motion vocabulary only on surfaces that declare it
+- The review council skill now presents its report through the light visual path (macro-templates with the report data) as an offer, degrading to the same text sections on surfaces that cannot render
+- Repaired the module-relocation import chains that blocked the prompt runtime and channel bridge (surface response renderers, interaction barrel, privacy forwarder removed in favor of the real path, provider runtime config port in two channel services)
+
+### mod-authoring-and-motion
+
+- New native skill `mod-authoring`: turns operator requests into governed mods and extensions of any kind (runtime hooks and rules, visual templates, MCP servers, plugins, tool and skill toggles) through the central self-config path, with an authoring checklist, refusal handling, and post-apply verification. Registered in the native pack (developer, ops, power-user presets; approval-required)
+- New motion contract: a universal vocabulary of entrance tokens (reveal, reveal-stagger, grow, fade-up, slide-in, pulse) with house duration and easing policy, published as data. `resolveMotionIntent` never animates on channels that cannot paint nor for operators who prefer reduced motion, and degrades unknown tokens to no motion with a reason
+- `zavorth_show_widget` accepts a `motion` token, announces the resolved intent as the first stream chunk, and stamps the token as a data attribute on the generated markup so any renderer honors it its own way
+- Declarative templates accept a `motion` field; the dynamic prompt teaches the vocabulary as data instead of animation code
+- Repaired the self-config, provider selection, effect policy, privacy forwarder, channel gateway, and plugin contract import chains left by the module relocation; the prompt runtime, native pack, and mods load again
+
+### dynamic-prism-templates
+
+- Mods can now declare visual templates as pure data (`prismTemplates` on the dynamic mod record): a declaration carries a field contract, a template body, and surface metadata, never executable code
+- New declarative template pipeline: `PrismTemplateDeclarationContract` validates declarations at the boundary, `DeclarativePrismTemplateFactory` compiles them into live catalog templates (escaped `{{key}}` substitution, repeatable `{{#each}}` blocks, generated text degradation), and `PrismTemplateRegistrationService` reconciles the catalog against the central extension subsystem — registering under the `mod.<modId>.<templateId>` namespace, refusing invalid declarations with their reasons without blocking the mod, and removing templates when a mod is disabled, updated, or deleted
+- The catalog gained `unregister` for namespace-protected dynamic templates (core ids are never removable), and the composition root syncs templates on boot and on every mod roster change (`mod:roster_changed` lifecycle event)
+- `zavorth_show_widget` now accepts runtime-registered template ids and answers an unknown template with a structured `TEMPLATE_UNKNOWN` error listing the available templates instead of rendering nothing
+- Repaired dangling imports left by the module relocation across the self-config, provider selection, channel gateway, introspection, and composition chains (mods, the council tool, and the prompt runtime could not load without them)
+
+### generative-ui-honesty
+
+- `zavorth_show_widget` no longer reports success when nothing reached the user: without a live surface it returns an explicit `NO_LIVE_SURFACE` degraded envelope with a recovery hint to answer in text, and the failure is recorded in the generative UI reliability ledger (new `no_live_surface` failure type)
+- The dynamic system prompt now carries a deterministic generative widget affordance: interactive surfaces receive offer-first guidance (never force, prefer the light macro-template path, answer in text when the user asked for text), while surfaces that cannot render are told the visual path is unavailable so the agent never calls a renderer that cannot paint
+- Removed external project citations from the widget streaming service and its tests; the canonical channel contract is described in its own terms
+- Repaired two dangling imports left by the module relocation: the introspection digest service and the plugin catalog service
+
+### council-closure
+
+- Generative UI guidance now suggests instead of forces: the system prompt offers the `zavorth_show_widget` visual path to the user as a choice and prefers the light macro-template path (structured JSON report) over bespoke widget code, keeping prose as the default for simple answers
+- Agent-loop integration proven end to end: the `review_council` tool is exposed in the coding tool registry and the bootstrap security manifest, the tool resolves the swarm plane from the runtime composition root by itself, and the automatic skill invocation selects and bridges the council skill from an operator request with a governed receipt
+- Finished the PromoteSkillUseCase relocation: the module barrel points at its new home and its test imports the new path
+- SecurityCatalogDeep now validates the decomposed security definitions (core, coding, ecosystem, surface suites) instead of the removed monolith
+
+
+
+### skill-system
+
+- Skill frontmatter names are human input, not slugs: `SkillNameNormalizer` derives the canonical slug (unicode-aware accent folding, separator collapsing, symbol/emoji removal, idempotent) and preserves the declared text as `displayName` — writing `name: Code Review` just works
+- Replaced the reject-on-non-slug schema with normalize-then-validate: only structurally unusable names fail, with an explicit reason; aliases normalize to unique slugs
+- Loaders and the skill catalog carry `displayName` and search matches declared names; pack matching reuses the canonical normalizer instead of a local duplicate
+- Removed the legacy `SkillLoader` bridge class and its forwarders: the two universal-skill bridge scripts now construct `CanonicalSkillLoader`, closing the F4-3b unification invariant
+- Removed 356 auto-generated `auto_*` skill folders from the curated native library (duplicate generated output of `AutoSkillGeneratorService`, zero unique content; the generator remains in code)
+
+### skill-sources
+
+- Unified the skill drawers into one connected system: one loader, one catalog, one behavior; drawers differ only by trust and precedence
+- Source precedence is explicit and trust-ordered (trusted > review > blocked, declared order breaks ties); on a name collision the higher-precedence drawer wins, identical copies deduplicate silently, and a conflicting shadow is logged with both paths instead of silently overriding
+- Removed the dead `nexus-core` source entry (empty drawer, blocked by the allowlist, zero contribution) and documented the unified model in `config/skill-sources.json`
+
+### native-intelligence-pack
+
+- Registered `review-council` in the native pack definitions and the developer preset; aligned 12 curated skill manifests with the pack contract (`requiresPolicyBroker`, `receiptsRequired`) and refreshed the pack test contract version
+
 ### learned-knowledge
 
 - Learned Knowledge Plane flags, glossary, continuum inventory

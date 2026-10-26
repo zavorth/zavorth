@@ -9,7 +9,7 @@
  * Slash/CLI remain explicit and deterministic (explicit surface contract).
  */
 
-import { ExperienceSkillLearningLoopService } from '../ExperienceSkillLearningLoopService.js';
+import { ExperienceSkillLearningLoopService } from '../../execution/application/ExperienceSkillLearningLoopService.js';
 import { AboutYouService } from './AboutYouService.js';
 import { recallConversations, redactConversationText } from './ConversationContinuumCapture.js';
 import { queryKnowledgeFacts, knowledgeWikiPresent } from './KnowledgeFactsRecall.js';
@@ -22,8 +22,8 @@ import {
   emitKnowledgeTelemetry,
   wrapUntrustedLearnedKnowledge,
 } from './LearnedKnowledgeSafety.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type LearnedKnowledgePillar =
   | 'workflows'

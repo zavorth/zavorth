@@ -1,7 +1,7 @@
 import type {
   ZavorthUniversalSkillCapabilityTag,
   ZavorthUniversalSkillPermissionProfileId,
-} from '../ZavorthUniversalSkillIntakeContract.js';
+} from '../skill/ZavorthUniversalSkillIntakeContract.js';
 
 export const ZAVORTH_NATIVE_INTELLIGENCE_PACK_CONTRACT_VERSION =
   '2026-05-10.native-intelligence-gate-1' as const;

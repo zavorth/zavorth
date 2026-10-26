@@ -3,13 +3,13 @@ import {
   createToolSecurityBatchApprovalEnvelope,
   verifyToolSecurityApprovalEnvelope,
   verifyToolSecurityBatchApprovalEnvelope,
-} from '../../../src/security/ToolApprovalEnvelope.js';
+} from '../../../src/domain/security/ToolApprovalEnvelope.js';
 import {
   inferCapabilityRiskClass,
   mcpServerToCapabilityNamespace,
   mcpToolToCapabilityDescriptor,
   normalizeMcpToolIdentifier,
-} from '../../../src/runtime/capability/McpCapabilityBridge.js';
+} from '../../../src/shared/runtime/capability/McpCapabilityBridge.js';
 
 describe('F25.4 auto-discovery + batch approval', () => {
   describe('agnostic risk inference for MCP tools', () => {

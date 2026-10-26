@@ -2,7 +2,7 @@ import type {
   ZavorthSubagentRuntimeRun,
   ZavorthSubagentRuntimeSession,
   ZavorthSubagentRuntimeStatus,
-} from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
+} from '../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
 
 /** Explicit operational alias for "the most recently active session". */
 export function isLatestSubagentReference(value: string): boolean {

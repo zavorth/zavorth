@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthPluginMarketplaceService } from '../../../../src/services/plugins/ZavorthPluginMarketplaceService';
+import { ZavorthPluginMarketplaceService } from '../../../../src/domain/ecosystem/plugins/ZavorthPluginMarketplaceService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'marketplace-'));
 

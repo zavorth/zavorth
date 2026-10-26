@@ -1,7 +1,7 @@
-import { runZavorthCliRepl } from '../../src/cli/ZavorthCliReplLifecycle';
-import { executeCliUniversalAgentRuntime } from '../../src/cli/ZavorthCliFlowHelpers';
-import type { CliWriter, ZavorthCliFlags } from '../../src/cli/ZavorthCliContract';
-import { runTerminalShellCardDecision } from '../../src/cli/ZavorthCliTerminalShellInkApp';
+import { runZavorthCliRepl } from '../../src/presentation/cli/ZavorthCliReplLifecycle';
+import { executeCliUniversalAgentRuntime } from '../../src/presentation/cli/ZavorthCliFlowHelpers';
+import type { CliWriter, ZavorthCliFlags } from '../../src/presentation/cli/ZavorthCliContract';
+import { runTerminalShellCardDecision } from '../../src/presentation/cli/ZavorthCliTerminalShellInkApp';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

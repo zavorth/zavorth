@@ -5,10 +5,10 @@ import {
   type ZavorthVisualReceiptV2ImpactItem,
   type ZavorthVisualReceiptV2Tone,
   type ZavorthVisualReceiptsV2Snapshot,
-} from '../contracts/ui/ZavorthVisualReceiptsV2Contract.js';
+} from '../../contracts/ui/ZavorthVisualReceiptsV2Contract.js';
 import type {
   ZavorthVisualReceiptUxCard,
-} from '../contracts/ui/ZavorthVisualReceiptUxContract.js';
+} from '../../contracts/ui/ZavorthVisualReceiptUxContract.js';
 import {
   ZavorthVisualReceiptUxService,
   type ZavorthVisualReceiptUxInput,

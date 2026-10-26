@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 ZavorthLocalProfilePreferenceService,
   type ZavorthLocalProfilePreferenceRuntime,
-} from './ZavorthLocalProfilePreferenceService.js';
+} from '../../workspace/application/ZavorthLocalProfilePreferenceService.js';
 
 export type SalesPackBusinessModeRecord = {
   profileKey: string;

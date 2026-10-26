@@ -7,9 +7,9 @@ import {
   type StudioShareRecord,
   type StudioShareRequest,
   type StudioPermissionRole,
-} from '../../domain/studio/contracts/StudioContracts.js';
+} from '../../studio/contracts/StudioContracts.js';
 import type { CanvasShareLinkService } from '../design/CanvasShareLinkService.js';
-import type { CanvasSessionService } from '../CanvasSessionService.js';
+import type { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
 
 const DESIGN_ITEM_PREFIX = 'design:';
 const SHARE_ID_PREFIX = 'studio-share:';

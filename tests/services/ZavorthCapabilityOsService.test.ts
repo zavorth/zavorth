@@ -1,7 +1,7 @@
-import type { CapabilityDefinition, CapabilitySummary } from '../../src/contracts/CapabilityContract';
+import type { CapabilityDefinition, CapabilitySummary } from '../../src/contracts/capability/CapabilityContract';
 import { ZavorthCapabilityOsService } from '../../src/services/ZavorthCapabilityOsService';
-import { IntentRouterV2 } from '../../src/orchestrator/IntentRouterV2';
-import { ExecutionGatewayV2 } from '../../src/execution/ExecutionGatewayV2';
+import { IntentRouterV2 } from '../../src/domain/execution/orchestrator/IntentRouterV2';
+import { ExecutionGatewayV2 } from '../../src/domain/execution/infrastructure/gateway/ExecutionGatewayV2';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

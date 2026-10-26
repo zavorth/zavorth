@@ -1,16 +1,16 @@
-import { SourceAgentRuntimeToolPolicyService } from './SourceAgentRuntimeToolPolicyService.js';
+import { SourceAgentRuntimeToolPolicyService } from '../../execution/application/SourceAgentRuntimeToolPolicyService.js';
 import {
   normalizeRuntimeAdapterGatewayHandshake,
-} from '../runtime/zavorth-runtime-adapters/RuntimeAdapterGatewayHandshakeBoundary.js';
+} from '../../../shared/runtime/adapters/RuntimeAdapterGatewayHandshakeBoundary.js';
 import {
   normalizeRuntimeAdapterGatewayProtocolFrame,
   type RuntimeAdapterGatewayProtocolFrame,
-} from '../runtime/zavorth-runtime-adapters/RuntimeAdapterGatewayProtocolBoundary.js';
+} from '../../../shared/runtime/adapters/RuntimeAdapterGatewayProtocolBoundary.js';
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_ACP_GENERIC_CHANNEL_ADAPTER_CONTRACT_VERSION,
   type AcpGenericChannelAdapterReceipt,
@@ -18,12 +18,12 @@ import {
   type AcpGenericChannelAdapterStatus,
   type AcpGenericChannelEnvelope,
   type AcpGenericChannelFrameKind,
-} from '../contracts/core/AcpGenericChannelAdapterContract.js';
+} from '../../../contracts/core/AcpGenericChannelAdapterContract.js';
 
 import type {
   RuntimeAdapterApprovalEnvelope,
-} from '../runtime/zavorth-runtime-adapters/contracts.js';
-import { asErrorLike } from '../utils/errorLike.js';
+} from '../../ecosystem/infrastructure/external-agents/contracts.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type Runtime = {
   now?: () => Date;

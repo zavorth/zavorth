@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { LocalExecutor } from '../../src/execution/LocalExecutor';
-import { buildExecutionGatewayRequest } from '../../src/execution/execution-gateway/ExecutionGatewayRequestSupport';
-import type { ExecutionRequest } from '../../src/contracts/ExecutionContract';
+import { LocalExecutor } from '../../src/domain/execution/infrastructure/executors/LocalExecutor';
+import { buildExecutionGatewayRequest } from '../../src/domain/execution/infrastructure/gateway/execution-gateway/ExecutionGatewayRequestSupport';
+import type { ExecutionRequest } from '../../src/contracts/runtime/ExecutionContract';
 type AnyAsPartial = {
   <T>(input: unknown): T;
 };

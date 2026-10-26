@@ -1,12 +1,12 @@
-import { ZavorthSnapshotRollbackService } from '../snapshot/ZavorthSnapshotRollbackService.js';
-import { ZavorthLspBridgeService, type LspDiagnostic } from '../lsp/ZavorthLspBridgeService.js';
-import { ZavorthCodebaseGraphService } from '../graph/ZavorthCodebaseGraphService.js';
+import { ZavorthSnapshotRollbackService } from '../../workspace/snapshot/ZavorthSnapshotRollbackService.js';
+import { ZavorthLspBridgeService, type LspDiagnostic } from '../../providers/lsp/ZavorthLspBridgeService.js';
+import { ZavorthCodebaseGraphService } from '../../memory/graph/ZavorthCodebaseGraphService.js';
 import {
   ZavorthTrajectoryCompressorService,
   type TrajectoryTurn,
   type CompressionResult,
-} from '../compression/ZavorthTrajectoryCompressorService.js';
-import { ZavorthSystemPowerService, type PowerWakeLock } from '../../domain/governance/infrastructure/telemetry/ZavorthSystemPowerService.js';
+} from '../../../infrastructure/compression/ZavorthTrajectoryCompressorService.js';
+import { ZavorthSystemPowerService, type PowerWakeLock } from '../../governance/infrastructure/telemetry/ZavorthSystemPowerService.js';
 
 export interface PreToolHookResult {
   readonly snapshotId?: string;

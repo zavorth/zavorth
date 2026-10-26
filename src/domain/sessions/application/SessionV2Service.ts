@@ -1,14 +1,14 @@
 import { randomUUID } from 'crypto';
 import { EventEmitter } from 'events';
 import * as path from 'path';
-import type { AgentState, SessionEventMap } from '../runtime/sessions/v2/AgentState.js';
-import { InfiniteMemoryCompressor } from '../runtime/sessions/v2/InfiniteMemoryCompressor.js';
-import { SessionManager } from '../runtime/sessions/v2/SessionManager.js';
-import { SessionRecorder } from '../runtime/sessions/v2/SessionRecorder.js';
-import { MemoryVectorStore } from '../storage/MemoryVectorStore.js';
-import { VectorEmbeddingService } from '../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
-import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
+import type { AgentState, SessionEventMap } from '../../execution/infrastructure/sessions/v2/AgentState.js';
+import { InfiniteMemoryCompressor } from '../../execution/infrastructure/sessions/v2/InfiniteMemoryCompressor.js';
+import { SessionManager } from '../../execution/infrastructure/sessions/v2/SessionManager.js';
+import { SessionRecorder } from '../../execution/infrastructure/sessions/v2/SessionRecorder.js';
+import { MemoryVectorStore } from '../../../shared/infrastructure/storage/MemoryVectorStore.js';
+import { VectorEmbeddingService } from '../../memory/infrastructure/embeddings/VectorEmbeddingService.js';
+import type { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
+import { WorkspaceResolver } from '../../security/WorkspaceResolver.js';
 
 type SessionV2EventBus = Pick<EventEmitter, 'on' | 'removeListener'> & {
   on<K extends keyof SessionEventMap>(event: K, listener: SessionEventMap[K]): EventEmitter;

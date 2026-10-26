@@ -1,8 +1,8 @@
-﻿import { McpRuntimeService } from '../../../../src/mcp/McpRuntimeService.js';
-import { ToolRegistry } from '../../../../src/tools/ToolRegistry.js';
-import { McpManifestLoader, type ResolvedMcpServerManifestEntry } from '../../../../src/mcp/McpManifest.js';
+﻿import { McpRuntimeService } from '../../../../src/domain/ecosystem/mcp/McpRuntimeService.js';
+import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry.js';
+import { McpManifestLoader, type ResolvedMcpServerManifestEntry } from '../../../../src/domain/ecosystem/mcp/McpManifest.js';
 import { McpToolPolicyFileService } from '../../../../src/services/McpToolPolicyFileService.js';
-import { McpClientManager } from '../../../../src/mcp/McpClientManager.js';
+import { McpClientManager } from '../../../../src/domain/ecosystem/mcp/McpClientManager.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

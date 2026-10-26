@@ -4,7 +4,7 @@ import {
   STEERING_ENVELOPE_VERSION,
   type VersionedInterjectionEnvelope,
   formatSteeringEnvelopeToMessage,
-} from '../../../src/runtime/agent/InterjectionQueue.js';
+} from '../../../src/domain/execution/infrastructure/agent/InterjectionQueue.js';
 
 
 describe('InterjectionQueue (Mid-Turn Live Steering)', () => {

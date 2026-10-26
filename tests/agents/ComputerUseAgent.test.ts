@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ComputerUseAgent } from '../../src/agents/ComputerUseAgent.js';
+import { ComputerUseAgent } from '../../src/domain/execution/agents/ComputerUseAgent.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

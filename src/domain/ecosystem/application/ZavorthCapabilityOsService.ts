@@ -1,5 +1,5 @@
-import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
-import { TrustPlanePolicyLedgerService } from '../../src/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
+import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
+import { TrustPlanePolicyLedgerService } from '../../governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
 
 import type {
   CapabilityDefinition,
@@ -7,11 +7,11 @@ import type {
   CapabilityPolicy,
   CapabilitySummary,
   CapabilityType,
-} from '../contracts/capability/CapabilityContract.js';
+} from '../../../contracts/capability/CapabilityContract.js';
 
-import type { TrustPlanePolicyLedgerEntry } from '../../src/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
-import { logger } from '../logger.js';
-import { asErrorLike, errorMessage } from '../utils/errorLike.js';
+import type { TrustPlanePolicyLedgerEntry } from '../../governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike, errorMessage } from '../../../utils/errorLike.js';
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'findByCommand' | 'getAll' | 'getSummary'>;
 
 export type ZavorthCapabilityOsRiskLevel = 'low' | 'medium' | 'high';

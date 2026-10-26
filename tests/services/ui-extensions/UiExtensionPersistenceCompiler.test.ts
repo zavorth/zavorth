@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import React from 'react';
-import { UiExtensionRegistry } from '../../../src/services/ui-extensions/UiExtensionRegistry.js';
-import { compileDynamicComponent } from '../../../src/services/ui-extensions/DynamicComponentCompiler.js';
-import { SystemIntrospectionService } from '../../../src/services/introspection/SystemIntrospectionService.js';
+import { UiExtensionRegistry } from '../../../src/domain/surface/ui-extensions/UiExtensionRegistry.js';
+import { compileDynamicComponent } from '../../../src/domain/surface/ui-extensions/DynamicComponentCompiler.js';
+import { SystemIntrospectionService } from '../../../src/domain/observability/introspection/SystemIntrospectionService.js';
 import { SystemLifecycleBus } from '../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import type { UiExtensionDescriptor } from '../../../src/contracts/ui/UiExtensionContract.js';
 

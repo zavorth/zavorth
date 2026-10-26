@@ -4,7 +4,7 @@ import {
   type ZavorthPremiumCliAction,
   type ZavorthPremiumCliPanel,
   type ZavorthPremiumCliStatusRow,
-} from '../premium/index.js';
+} from '../../../adapters/codex/index.js';
 import type { ZavorthCliHudSnapshot } from './ZavorthCliHudTypes.js';
 
 export function renderZavorthCliHud(snapshot: ZavorthCliHudSnapshot): string {

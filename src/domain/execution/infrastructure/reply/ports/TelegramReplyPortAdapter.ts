@@ -1,4 +1,4 @@
-import type { UniversalReplyPacket } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalReplyPacket } from '../../agent/UniversalAgentRuntimeTypes.js';
 
 export type TelegramReplySender = {
   reply(text: string, options?: Record<string, unknown>): Promise<unknown> | unknown;

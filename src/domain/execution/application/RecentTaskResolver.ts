@@ -1,5 +1,5 @@
-import { Task } from '../contracts/core/TaskContract.js';
-import { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
+import { Task } from '../../../contracts/core/TaskContract.js';
+import { TaskManager } from '../orchestrator/TaskManager.js';
 
 export class RecentTaskResolver {
   constructor(private readonly taskManager: TaskManager) {}

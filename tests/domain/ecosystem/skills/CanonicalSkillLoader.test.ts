@@ -2,8 +2,8 @@
 import os from 'os';
 import path from 'path';
 import { CanonicalSkillLoader } from '../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { SkillSourceRegistryService } from '../../../../src/services/SkillSourceRegistryService.js';
-import { SkillTrustPolicyService } from '../../../../src/services/SkillTrustPolicyService.js';
+import { SkillSourceRegistryService } from '../../../../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.js';
+import { SkillTrustPolicyService } from '../../../../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 import { logger } from '../../../../src/logger.js';
 
 function writeSkill(skillDir: string, name: string, description: string): void {

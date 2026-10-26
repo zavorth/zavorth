@@ -1,26 +1,26 @@
 import crypto from 'crypto';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   ZAVORTH_SKILL_ABSORPTION_MATERIALIZATION_CONTRACT_VERSION,
   type ZavorthSkillAbsorptionMaterializationBatchDecision,
   type ZavorthSkillAbsorptionMaterializationInput,
   type ZavorthSkillAbsorptionMaterializationSnapshot,
   type ZavorthSkillAbsorptionMaterializationStatus,
-} from '../contracts/skill/ZavorthSkillAbsorptionMaterializationContract.js';
+} from '../../../contracts/skill/ZavorthSkillAbsorptionMaterializationContract.js';
 import type {
   ZavorthLargeSkillAbsorptionCandidateIndexEntry,
   ZavorthLargeSkillAbsorptionSnapshot,
-} from '../contracts/native/ZavorthLargeSkillAbsorptionContract.js';
+} from '../../../contracts/native/ZavorthLargeSkillAbsorptionContract.js';
 import {
   ZAVORTH_INVOCATION_RECEIPT_CONTRACT_VERSION,
   type ZavorthInvocationReceipt,
-} from '../contracts/runtime/ZavorthInvocationReceiptContract.js';
+} from '../../../contracts/runtime/ZavorthInvocationReceiptContract.js';
 import {
   decideSecurityPolicy,
   type SecurityPolicyBrokerDecision,
   type SecurityPolicyBrokerRequest,
-} from '../domain/security/SecurityPolicyBroker.js';
+} from '../../security/SecurityPolicyBroker.js';
 import {
   UniversalSkillTrustImportService,
   type UniversalSkillTrustImportInput,

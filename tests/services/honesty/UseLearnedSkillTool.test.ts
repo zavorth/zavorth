@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ExperienceSkillLearningLoopService } from '../../../src/services/ExperienceSkillLearningLoopService';
-import { UseLearnedSkillTool } from '../../../src/tools/UseLearnedSkillTool';
+import { UseLearnedSkillTool } from '../../../src/domain/ecosystem/tools/UseLearnedSkillTool';
 
 describe('UseLearnedSkillTool', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-use-learned-skill-'));

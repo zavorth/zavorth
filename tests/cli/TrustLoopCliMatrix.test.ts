@@ -4,12 +4,12 @@
 
 process.env.NO_COLOR = '1';
 
-import { runProofLedgerCli } from '../../src/cli/ProofLedgerCli.js';
-import { runApprovalPresentationCli } from '../../src/cli/ApprovalPresentationCli.js';
-import { runRiskBudgetCli } from '../../src/cli/RiskBudgetCli.js';
-import { runChangePreviewCli } from '../../src/cli/ChangePreviewCli.js';
-import { runCapabilitySubsystemCli as runCapabilityFabricCli } from '../../src/cli/CapabilitySubsystemCli.js';
-import { runMemoryPrivacyCli } from '../../src/cli/MemoryPrivacyCli.js';
+import { runProofLedgerCli } from '../../src/presentation/cli/ProofLedgerCli.js';
+import { runApprovalPresentationCli } from '../../src/presentation/cli/ApprovalPresentationCli.js';
+import { runRiskBudgetCli } from '../../src/presentation/cli/RiskBudgetCli.js';
+import { runChangePreviewCli } from '../../src/presentation/cli/ChangePreviewCli.js';
+import { runCapabilitySubsystemCli as runCapabilityFabricCli } from '../../src/presentation/cli/CapabilitySubsystemCli.js';
+import { runMemoryPrivacyCli } from '../../src/presentation/cli/MemoryPrivacyCli.js';
 
 async function capture(run: () => Promise<number> | number): Promise<{ code: number; out: string }> {
   const chunks: string[] = [];

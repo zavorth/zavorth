@@ -1,12 +1,12 @@
-import type { ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ToolDefinition } from '../../../providers/domain/ports/ILanguageModelProvider.js';
 import type {
   AgentPolicyAction,
   AgentRiskLevel,
   AgentToolCapability,
-} from '../../domain/security/AgentSecurityPolicyEngine.js';
-import { AGENT_SECURITY_DECISION_MATRIX } from '../../domain/security/AgentSecurityPolicyEngine.js';
+} from '../../../security/AgentSecurityPolicyEngine.js';
+import { AGENT_SECURITY_DECISION_MATRIX } from '../../../security/AgentSecurityPolicyEngine.js';
 
-import { resolveDefaultAgentToolSecurityDefinition } from '../../domain/security/AgentToolSecurityCatalog.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../../security/AgentToolSecurityCatalog.js';
 import type { BaseTool } from '../../tools/BaseTool.js';
 import type { ToolRegistry } from '../../tools/ToolRegistry.js';
 

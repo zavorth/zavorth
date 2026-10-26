@@ -1,8 +1,8 @@
 import {
   applyCostEffortRouteToLlmOptions,
   classifyAgentRunCostEffortRoute,
-} from '../../../src/runtime/agent/AgentRunCostEffortRouting';
-import type { UniversalAgentRequest, UniversalAgentRun } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes';
+} from '../../../src/domain/execution/infrastructure/agent/AgentRunCostEffortRouting';
+import type { UniversalAgentRequest, UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes';
 
 function buildRun(metadata: Record<string, unknown>): UniversalAgentRun {
   return {

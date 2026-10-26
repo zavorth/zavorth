@@ -9,13 +9,13 @@ import crypto from 'node:crypto';
 
 import { SkillIrNormalizerService } from '../skills/SkillIrNormalizerService.js';
 import { PluginScaffoldService } from './PluginScaffoldService.js';
-import type { ZavorthPluginModuleKind } from '../contracts/core/PluginManifestContract.js';
+import type { ZavorthPluginModuleKind } from '../../../contracts/core/PluginManifestContract.js';
 import {
   redact,
   slugify,
   type ExperienceSkillDraftSummary,
-} from './experience-skill-learning/ExperienceSkillLearningModel.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+} from '../skills/experience-skill-learning/ExperienceSkillLearningModel.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export type SkillPromoteKind = 'skill' | 'plugin' | 'both';
 

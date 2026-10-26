@@ -1,4 +1,4 @@
-﻿import { ZavorthBrowserAutomationTool } from '../../../../src/tools/ZavorthBrowserAutomationTool.js';
+﻿import { ZavorthBrowserAutomationTool } from '../../../../src/domain/ecosystem/tools/ZavorthBrowserAutomationTool.js';
 
 describe('ZavorthBrowserAutomationTool security boundaries', () => {
   const privateBrowserSetting = process.env.ALLOW_PRIVATE_BROWSER_AUTOMATION_TARGETS;

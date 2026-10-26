@@ -1,6 +1,6 @@
 import { ZavorthGovernanceRecipeApiService } from '../../src/services/ZavorthGovernanceRecipeApiService';
 import { ZavorthGovernanceRecipeService } from '../../src/services/ZavorthGovernanceRecipeService';
-import { GOVERNANCE_RECIPE_CONTRACT_VERSION } from '../../src/contracts/GovernanceRecipeContract';
+import { GOVERNANCE_RECIPE_CONTRACT_VERSION } from '../../src/contracts/core/GovernanceRecipeContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

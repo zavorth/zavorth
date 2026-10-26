@@ -1,5 +1,5 @@
 import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService';
-import { WorkspaceResolver } from '../../src/security/WorkspaceResolver';
+import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';
 import { WorkspaceTaskMandateService } from '../../src/services/WorkspaceTaskMandateService';
 import { TemporaryDirectoryTrustService } from '../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService';
 import { PtySessionApprovalService } from '../../src/domain/surface/infrastructure/terminal/PtySessionApprovalService';
@@ -21,8 +21,8 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-jest.mock('../../src/services/ProviderConfigService');
-jest.mock('../../src/services/ProviderSecretStore');
+jest.mock('../../src/domain/providers/application/services/ProviderConfigService');
+jest.mock('../../src/domain/providers/application/services/ProviderSecretStore');
 jest.mock('../../src/domain/security/WorkspaceResolver');
 jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
 jest.mock('../../src/services/WorkspaceTaskMandateService');

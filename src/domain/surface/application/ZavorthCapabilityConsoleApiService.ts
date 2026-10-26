@@ -1,7 +1,7 @@
 import type {
   CapabilityConsoleInput,
   CapabilityConsoleSnapshot,
-} from '../contracts/capability/CapabilityConsoleContract.js';
+} from '../../../contracts/capability/CapabilityConsoleContract.js';
 import {
   ZavorthCapabilityConsoleService,
   type ZavorthCapabilityConsoleRuntime,

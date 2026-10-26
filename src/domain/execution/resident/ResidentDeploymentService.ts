@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { RuntimeProfilePlaybookService } from '../RuntimeProfilePlaybookService.js';
+import { RuntimeProfilePlaybookService } from '../../workspace/application/RuntimeProfilePlaybookService.js';
 
 export type ResidentProvider = 'vps' | 'fly' | 'render';
 

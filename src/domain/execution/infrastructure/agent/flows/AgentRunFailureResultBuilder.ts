@@ -3,13 +3,13 @@ import {
   FailureSemanticsRegistry,
   type FailureSemantics,
 } from './FailureSemanticsRegistry.js';
-import { AgentRunAuditHooks } from '../domain/security/AgentRunAuditHooks.js';
+import { AgentRunAuditHooks } from '../security/AgentRunAuditHooks.js';
 
-import { AgentRunRiskHooks } from '../domain/security/AgentRunRiskHooks.js';
+import { AgentRunRiskHooks } from '../security/AgentRunRiskHooks.js';
 import type {
   UniversalAgentRun,
   UniversalAgentRunResult,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 
 export type AgentRunFailureResultBuilderRuntime = {
   now: () => Date;

@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthGitLockTool } from '../../../../src/tools/ZavorthGitLockTool.js';
-import { CreateFileTool } from '../../../../src/tools/CreateFileTool.js';
-import { WorkspaceWriteTool } from '../../../../src/tools/workspace/WorkspaceWriteTool.js';
-import { WorkspaceEditTool } from '../../../../src/tools/workspace/WorkspaceEditTool.js';
+import { ZavorthGitLockTool } from '../../../../src/domain/ecosystem/tools/ZavorthGitLockTool.js';
+import { CreateFileTool } from '../../../../src/domain/ecosystem/tools/CreateFileTool.js';
+import { WorkspaceWriteTool } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceWriteTool.js';
+import { WorkspaceEditTool } from '../../../../src/domain/ecosystem/tools/workspace/WorkspaceEditTool.js';
 import { Database } from '../../../../src/storage/Database.js';
 import { config } from '../../../../src/config/index.js';
-import { executionContextScope } from '../../../../src/runtime/context/ExecutionContextScope.js';
+import { executionContextScope } from '../../../../src/domain/execution/infrastructure/context/ExecutionContextScope.js';
 
 
 describe('ZavorthGitLockTool', () => {

@@ -3,7 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { ZavorthSandboxCapabilityProvisioner } from '../../src/services/ZavorthSandboxCapabilityProvisioner.js';
 import type { SkillMetadata } from '../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { ZavorthPathCompactor } from '../../src/skills/ZavorthPathCompactor.js';
+import { ZavorthPathCompactor } from '../../src/domain/ecosystem/skills/ZavorthPathCompactor.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

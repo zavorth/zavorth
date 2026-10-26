@@ -1,10 +1,10 @@
 import { createHash } from 'crypto';
-import type { CapabilityAutopilotPreflightCheck } from './CapabilityAutopilotPreflightEntrypointService.js';
+import type { CapabilityAutopilotPreflightCheck } from '../../ecosystem/application/CapabilityAutopilotPreflightEntrypointService.js';
 import type {
   CapabilityPreflightApplyDryRunExecution,
   CapabilityPreflightApplyDryRunExecutorSnapshot,
   CapabilityPreflightApplyDryRunInvocationKind,
-} from './CapabilityAutopilotPreflightApplyDryRunExecutorService.js';
+} from '../../execution/application/CapabilityAutopilotPreflightApplyDryRunExecutorService.js';
 
 export type CapabilityPreflightRealApplyApprovalStatus =
   | 'real_apply_ready'

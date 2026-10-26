@@ -4,8 +4,8 @@ import type {
   CapabilityOperationalDescriptor,
   CapabilityReadinessSnapshot,
   OriginalIntentEnvelope,
-} from '../../src/contracts/CapabilityAutopilotContract';
-import type { IntegrationRequirement } from '../../src/contracts/IntegrationHubContract';
+} from '../../src/contracts/capability/CapabilityAutopilotContract';
+import type { IntegrationRequirement } from '../../src/contracts/core/IntegrationHubContract';
 
 const FIXED_NOW = new Date('2026-04-25T14:00:00.000Z');
 

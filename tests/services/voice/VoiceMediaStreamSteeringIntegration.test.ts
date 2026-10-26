@@ -1,10 +1,10 @@
-import { VoiceMediaStreamDuplexService } from '../../../src/services/voice/VoiceMediaStreamDuplex';
+import { VoiceMediaStreamDuplexService } from '../../../src/domain/channels/voice/VoiceMediaStreamDuplex';
 import type { AudioTranscriptionService } from '../../../src/services/AudioTranscriptionService';
 import {
   getVoiceRealtimeDuplexSessionService,
   resetVoiceRealtimeDuplexForTests,
-} from '../../../src/services/voice/VoiceRealtimeDuplexSession';
-import { VoiceSteeringBridge } from '../../../src/services/voice/VoiceSteeringBridge';
+} from '../../../src/domain/channels/voice/VoiceRealtimeDuplexSession';
+import { VoiceSteeringBridge } from '../../../src/domain/channels/voice/VoiceSteeringBridge';
 
 /** Deterministic STT stub — no network, no provider configuration. */
 function fakeStt(text: string): AudioTranscriptionService {

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { SkillWorkerDiscoveryService } from '../../src/services/SkillWorkerDiscoveryService.js';
-import { SkillLocalRegistry } from '../../src/skills/marketplace/SkillLocalRegistry.js';
+import { SkillLocalRegistry } from '../../src/domain/ecosystem/skills/marketplace/SkillLocalRegistry.js';
 import { WorkerMeshService } from '../../src/services/WorkerMeshService.js';
 import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
 

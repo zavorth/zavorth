@@ -2,14 +2,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { buildZavorthCliRuntimeTuiSnapshot } from '../presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
-import { VoiceWakeDetectorSetupService } from './VoiceWakeDetectorSetupService.js';
-import { VoiceWakeRuntimeService } from './VoiceWakeRuntimeService.js';
+import { buildZavorthCliRuntimeTuiSnapshot } from '../../presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
+import { VoiceWakeDetectorSetupService } from '../../domain/channels/application/VoiceWakeDetectorSetupService.js';
+import { VoiceWakeRuntimeService } from '../../domain/channels/application/VoiceWakeRuntimeService.js';
 import { ZavorthA2UIService } from './ZavorthA2UIService.js';
 import { ZavorthAppsSatelliteNodesService } from './ZavorthAppsSatelliteNodesService.js';
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
 import { ZavorthProductHardeningService } from './ZavorthProductHardeningService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export const ZAVORTH_PRODUCT_EXCELLENCE_CONTRACT_VERSION = 'zavorth-product-excellence/1' as const;
 

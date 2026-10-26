@@ -1,13 +1,13 @@
 ﻿import fs from 'node:fs';
 import path from 'node:path';
 import { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
-import { DesignCritiqueService } from '../../../src/services/design/DesignCritiqueService.js';
-import { DesignDirectEditService } from '../../../src/services/design/DesignDirectEditService.js';
+import { DesignCritiqueService } from '../../../src/domain/surface/design/DesignCritiqueService.js';
+import { DesignDirectEditService } from '../../../src/domain/surface/design/DesignDirectEditService.js';
 import { CanvasPreviewServer } from '../../../src/services/CanvasPreviewServer.js';
 import { getRuntimeEngineApiState } from '../../../src/services/RuntimeEngineApiStateService.js';
 import { CanonicalSkillLoader } from '../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { inferUniversalAgentRequestedTools } from '../../../src/runtime/agent/UniversalAgentRequestHeuristics.js';
-import { ToolGroupCatalog } from '../../../src/runtime/agent/tools/ToolGroupCatalog.js';
+import { inferUniversalAgentRequestedTools } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRequestHeuristics.js';
+import { ToolGroupCatalog } from '../../../src/shared/runtime/agent/tools/ToolGroupCatalog.js';
 
 describe('Zavorth Studio â€” Consolidation & Zero-Token Engine Tests', () => {
   let sessionService: CanvasSessionService;

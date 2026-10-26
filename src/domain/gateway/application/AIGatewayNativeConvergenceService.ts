@@ -1,11 +1,11 @@
 import type {
   ZavorthAgentGatewayHandoffSnapshot,
   ZavorthAgentGatewayPlaneId,
-} from '../contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
+} from '../../../contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
 import type {
   ZavorthAgentGatewaySnapshot,
   UniversalAgentRun,
-} from '../runtime/agent/index.js';
+} from '../../../adapters/codex/index.js';
 import type {
   GatewayControlApiOperationDescriptor,
   ZavorthGatewayRuntimeSnapshot,

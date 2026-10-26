@@ -1,10 +1,10 @@
 
 import type { ChildProcess } from 'child_process';
-import { spawnShellCommand } from '../shared/runtime/core/CommandSpawn.js';
+import { spawnShellCommand } from '../../../shared/runtime/core/CommandSpawn.js';
 import type { WorkspaceHook, WorkspaceProfile } from './WorkspaceProfileService.js';
-import { logger } from '../logger.js';
-import { asErrorLike, errorMessage } from '../utils/errorLike.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike, errorMessage } from '../../../utils/errorLike.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 type WorkspaceHookSource = WorkspaceProfile | Record<string, unknown> | null | undefined;
 
 type WorkspaceHookRuntime = {

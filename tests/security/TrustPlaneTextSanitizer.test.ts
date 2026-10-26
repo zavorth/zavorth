@@ -2,7 +2,7 @@ import {
   buildUntrustedContextBlock,
   sanitizeTrustPlaneText,
 } from '../../src/runtime/agent/security/index.js';
-import { containsUntrustedContentMarker } from '../../src/security/UntrustedContent.js';
+import { containsUntrustedContentMarker } from '../../src/domain/security/UntrustedContent.js';
 
 describe('TrustPlaneTextSanitizer', () => {
   it('redacts prompt-injection directives in untrusted memory or skill text', () => {

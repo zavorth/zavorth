@@ -1,4 +1,4 @@
-import type { WorkspaceTaskKind } from '../WorkspaceTaskKind.js';
+import type { WorkspaceTaskKind } from '../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 
 export function normalizeExecutor(value: unknown): string | null {
   const normalized = String(value || '').trim().toLowerCase();

@@ -17,7 +17,7 @@ import {
   type ChangePreviewCard,
   type ChangePreviewConfidence,
   type ChangePreviewDiffLine,
-} from '../../contracts/preview/ChangePreviewContract.js';
+} from '../../../contracts/preview/ChangePreviewContract.js';
 
 export type ChangePreviewPlanStepInput = {
   kind?: string | null;

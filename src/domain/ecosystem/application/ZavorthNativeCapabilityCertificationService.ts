@@ -1,4 +1,4 @@
-import { GoalLoopDaemonService } from '../../src/domain/execution/infrastructure/goal-loop/GoalLoopDaemonService.js';
+import { GoalLoopDaemonService } from '../../execution/infrastructure/goal-loop/GoalLoopDaemonService.js';
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -7,16 +7,16 @@ import path from 'node:path';
 import type {
   UniversalAgentRequest,
   UniversalAgentRunResult,
-} from '../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
-import { GoalLoopService } from '../../src/domain/execution/application/services/GoalLoopService.js';
-import { GoalLoopWorkerService, type GoalLoopAgentRunner } from '../../src/domain/execution/application/services/GoalLoopWorkerService.js';
-import { GoalPlaneService } from '../../src/domain/execution/application/services/GoalPlaneService.js';
-import { TaskPlaneService } from '../../src/domain/execution/application/services/TaskPlaneService.js';
-import { ZavorthOperationalStateDbService } from '../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
-import { ZavorthXaiRuntimeService, type ZavorthXaiDoctorSnapshot } from './ZavorthXaiRuntimeService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { GoalLoopService } from '../../execution/application/services/GoalLoopService.js';
+import { GoalLoopWorkerService, type GoalLoopAgentRunner } from '../../execution/application/services/GoalLoopWorkerService.js';
+import { GoalPlaneService } from '../../execution/application/services/GoalPlaneService.js';
+import { TaskPlaneService } from '../../execution/application/services/TaskPlaneService.js';
+import { ZavorthOperationalStateDbService } from '../../execution/application/services/ZavorthOperationalStateDbService.js';
+import { ZavorthXaiRuntimeService, type ZavorthXaiDoctorSnapshot } from '../../infrastructure/application/ZavorthXaiRuntimeService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type ZavorthNativeCapabilityCertificationStatus = 'ready' | 'partial' | 'missing';
 

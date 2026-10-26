@@ -1,9 +1,9 @@
-import { logger } from '../logger.js';
-import { Database } from '../storage/Database.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { Database } from '../../shared/infrastructure/storage/Database.js';
 import { SecurityAuditLogger } from '../../domain/security/application/services/SecurityAuditLogger.js';
-import { LogRepository } from '../storage/LogRepository.js';
+import { LogRepository } from '../../shared/infrastructure/storage/LogRepository.js';
 import { HostCommandPayloadCache } from './HostCommandPayloadCache.js';
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export interface HostPowerModeState {
   enabled: boolean;

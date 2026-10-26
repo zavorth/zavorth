@@ -1,5 +1,5 @@
 ---
-name: Code Review
+name: code-review
 description: Review implementation changes for correctness, maintainability, regressions, and missing tests.
 license: Zavorth-Internal
 ---

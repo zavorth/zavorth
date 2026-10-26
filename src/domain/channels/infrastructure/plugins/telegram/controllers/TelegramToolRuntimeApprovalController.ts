@@ -3,7 +3,7 @@ import {
   createSurfaceResponse,
   type SurfaceResponse,
 } from '../../../../../../contracts/surface/SurfaceResponseContract.js';
-import { renderTelegramSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
+import { renderTelegramSurfaceResponse } from '../../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import {
   TelegramEchoSurfaceClient,

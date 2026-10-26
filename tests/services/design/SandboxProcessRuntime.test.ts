@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import net from 'node:net';
-import { SandboxProcessRuntime, SandboxProcessRuntimeError, detectSandboxDevCommand } from '../../../src/services/design/SandboxProcessRuntime.js';
+import { SandboxProcessRuntime, SandboxProcessRuntimeError, detectSandboxDevCommand } from '../../../src/domain/governance/infrastructure/sandbox/SandboxProcessRuntime.js';
 import { resolvePreviewRuntime } from '../../../src/domain/ecosystem/application/contracts/PreviewRuntimeContract.js';
 import type { CanvasFileSnapshot, CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
 

@@ -2,7 +2,7 @@ import {
   type ZavorthRuntimeWorkboardState,
   type ZavorthRuntimeWorkboardTask,
   type ZavorthRuntimeWorkboardTaskStatus,
-} from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
+} from '../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 
 type RuntimeRecord = Record<string, unknown>;
 

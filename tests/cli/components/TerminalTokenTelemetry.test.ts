@@ -3,7 +3,7 @@ import {
   formatTokenBadge,
   lookupModelPrice,
   TerminalTokenMeter,
-} from '../../../src/cli/components/TerminalTokenTelemetry.js';
+} from '../../../src/presentation/cli/components/TerminalTokenTelemetry.js';
 
 describe('TerminalTokenTelemetry', () => {
   it('estimates tokens from characters', () => {

@@ -1,7 +1,7 @@
 import {
   InMemorySkillRegistryAdapter,
   TokenSkillAuditorAdapter,
-} from '../../src/infrastructure/skills/TokenSkillAuditorAdapter.js';
+} from '../../src/shared/infrastructure/skills/TokenSkillAuditorAdapter.js';
 
 const EVAL_RULE = { id: 'eval', name: 'eval invocation', tokens: ['eval('] as readonly string[] };
 

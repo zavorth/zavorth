@@ -1,4 +1,4 @@
-import { VoiceSensitiveActionAuthorizationService } from '../../../src/services/voice/VoiceSensitiveActionAuthorizationService.js';
+import { VoiceSensitiveActionAuthorizationService } from '../../../src/domain/channels/voice/VoiceSensitiveActionAuthorizationService.js';
 
 describe('VoiceSensitiveActionAuthorizationService', () => {
   it('prepares a spoken challenge with exact action details', () => {

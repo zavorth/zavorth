@@ -1,4 +1,4 @@
-import { logger } from '../../../../logger.js';
+import { logger } from '../../../../../ai-gateway/shared/utils/logger.js';
 import {
   COMPANION_CONVERSATION_EVENT,
   COMPANION_CONVERSATION_FAILED_EVENT,

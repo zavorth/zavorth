@@ -1,7 +1,7 @@
-import type { GatewayDecision } from '../../../src/execution/ExecutionGateway.js';
+import type { GatewayDecision } from '../../../src/domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import {
   ZAVORTH_SCHEDULED_TASK_RUNTIME_CONTRACT_VERSION,
-} from '../../../src/contracts/ZavorthScheduledTaskRuntimeContract.js';
+} from '../../../src/contracts/scheduler/ZavorthScheduledTaskRuntimeContract.js';
 import { ZavorthScheduledTaskExecutionGatewayRuntimeService } from '../../../src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskExecutionGatewayRuntimeService.js';
 
 describe('ZavorthScheduledTaskExecutionGatewayRuntimeService', () => {

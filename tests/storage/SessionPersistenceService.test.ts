@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
 import { SessionPersistenceService } from '../../src/storage/SessionPersistenceService.js';
-import { SessionPickerModal } from '../../src/cli/presentation/SessionPickerModal.js';
-import { stripCliAnsi } from '../../src/cli/ZavorthCliVisualTheme.js';
+import { SessionPickerModal } from '../../src/presentation/cli/presentation/SessionPickerModal.js';
+import { stripCliAnsi } from '../../src/presentation/cli/ZavorthCliVisualTheme.js';
 
 describe('SessionPersistenceService & SessionPickerModal', () => {
   beforeEach(() => {

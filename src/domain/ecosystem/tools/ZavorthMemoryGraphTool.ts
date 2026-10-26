@@ -6,15 +6,15 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import {
-  KnowledgeGraphStore,
-  GraphTraversalEngine,
-  MemoryGraphConsolidator,
-  type GraphNodeCategory,
-  type GraphRelationType,
-  type ExtractedFact,
-} from '../../../domain/memory/graph/index.js';
-import { createGraphSearchMatcher } from '../../../composition/container.js';
+import { KnowledgeGraphStore } from '../../memory/infrastructure/graph/KnowledgeGraphStore.js';
+import { GraphTraversalEngine } from '../../memory/infrastructure/graph/GraphTraversalEngine.js';
+import { MemoryGraphConsolidator } from '../../memory/infrastructure/graph/MemoryGraphConsolidator.js';
+import type {
+  GraphNodeCategory,
+  GraphRelationType,
+  ExtractedFact,
+} from '../../memory/infrastructure/graph/types.js';
+import { createGraphSearchMatcher } from '../../../bootstrap/composition/container.js';
 
 export interface ZavorthMemoryGraphInput {
   action: 'add_fact' | 'query' | 'get_subgraph' | 'consolidate_text' | 'stats' | 'clear';

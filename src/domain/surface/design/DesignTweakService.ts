@@ -2,11 +2,11 @@ import type {
   CanvasAttemptSnapshot,
   CanvasAttemptUsage,
   CanvasSessionSnapshot,
-} from '../../contracts/runtime/ExecutionEngineContract.js';
-import { CanvasSessionService } from '../CanvasSessionService.js';
-import { CanvasPreviewServer } from '../CanvasPreviewServer.js';
-import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
-import { logger } from '../../logger.js';
+} from '../../../contracts/runtime/ExecutionEngineContract.js';
+import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
+import { CanvasPreviewServer } from '../application/CanvasPreviewServer.js';
+import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface TweakableTokenDescriptor {
   readonly key: string;

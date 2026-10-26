@@ -1,7 +1,7 @@
 import {
   ZavorthTrajectoryCompressorService,
   type TrajectoryTurn,
-} from '../../../src/services/compression/ZavorthTrajectoryCompressorService';
+} from '../../../src/infrastructure/compression/ZavorthTrajectoryCompressorService';
 
 describe('ZavorthTrajectoryCompressorService', () => {
   let service: ZavorthTrajectoryCompressorService;

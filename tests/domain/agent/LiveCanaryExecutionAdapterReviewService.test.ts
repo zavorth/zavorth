@@ -1,11 +1,11 @@
 import {
   ZAVORTH_LIVE_CANARY_EXECUTION_ADAPTER_REVIEW_CONTRACT_VERSION,
   type ZavorthLiveCanaryAdapterInput,
-} from '../../../src/contracts/ZavorthLiveCanaryExecutionAdapterReviewContract.js';
-import type { ZavorthUxRolloutEvidenceInput } from '../../../src/contracts/ZavorthUxRolloutEvidenceCanaryContract.js';
+} from '../../../src/contracts/release/ZavorthLiveCanaryExecutionAdapterReviewContract.js';
+import type { ZavorthUxRolloutEvidenceInput } from '../../../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.js';
 import { ZavorthLiveCanaryExecutionAdapterReviewService } from '../../../src/services/ZavorthLiveCanaryExecutionAdapterReviewService.js';
 import { ZavorthUxRolloutEvidenceCanaryService } from '../../../src/domain/governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService';;
-import type { ZavorthOperationalRolloutEvalSnapshot } from '../../../src/contracts/ZavorthOperationalRolloutEvalContract.js';
+import type { ZavorthOperationalRolloutEvalSnapshot } from '../../../src/contracts/release/ZavorthOperationalRolloutEvalContract.js';
 
 describe('ZavorthLiveCanaryExecutionAdapterReviewService', () => {
   const now = () => new Date('2026-05-11T12:00:00.000Z');

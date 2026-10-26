@@ -3,7 +3,7 @@ import {
   SessionEffortLadderService,
 } from '../../src/services/SessionEffortLadderService.js';
 import { ZavorthEffortControlService } from '../../src/services/ZavorthEffortControlService.js';
-import { buildOpenAiReasoningEffortBody } from '../../src/providers/reasoningEffortPayload.js';
+import { buildOpenAiReasoningEffortBody } from '../../src/domain/providers/infrastructure/adapters/reasoningEffortPayload.js';
 
 describe('SessionEffortLadderService', () => {
   it('defaults to null (standard) and steps through the ladder order', () => {

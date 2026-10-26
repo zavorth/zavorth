@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { execFile } from 'child_process';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   CompanionActionId,
   CompanionActionResult,
@@ -10,15 +10,15 @@ import type {
   CompanionDescriptor,
   CompanionId,
   CompanionStateRecord,
-} from '../contracts/external/CompanionControlContract.js';
-import type { DesktopResourceSnapshot } from '../contracts/external/DesktopResourceContract.js';
-import { ZavorthBridgeControlService } from './ZavorthBridgeControlService.js';
+} from '../../../contracts/external/CompanionControlContract.js';
+import type { DesktopResourceSnapshot } from '../../../contracts/external/DesktopResourceContract.js';
+import { ZavorthBridgeControlService } from '../../../application/services/ZavorthBridgeControlService.js';
 import { CompanionApprovalPlanner } from './CompanionApprovalPlanner.js';
-import { CompanionLifecyclePolicy } from '../../src/domain/governance/infrastructure/policy/CompanionLifecyclePolicy.js';
-import { DesktopResourcePlaneService } from './DesktopResourcePlaneService.js';
-import { TaskResourcePlannerService } from './TaskResourcePlannerService.js';
-import { WslControlService } from './WslControlService.js';
-import { logger } from '../logger.js';
+import { CompanionLifecyclePolicy } from '../../governance/infrastructure/policy/CompanionLifecyclePolicy.js';
+import { DesktopResourcePlaneService } from '../../platform-ecosystem/application/DesktopResourcePlaneService.js';
+import { TaskResourcePlannerService } from '../../execution/application/services/TaskResourcePlannerService.js';
+import { WslControlService } from '../../../application/services/WslControlService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type CompanionActionPayload = Record<string, unknown>;
 

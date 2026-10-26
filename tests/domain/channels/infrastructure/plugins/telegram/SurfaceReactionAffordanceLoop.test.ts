@@ -6,7 +6,7 @@ import {
 } from '../../../../../../src/shared/infrastructure/channels/telegram/TelegramSurfaceReactionAdapter.js';
 import {
   DiscordSurfaceReactionAdapter,
-} from '../../../../../../src/infrastructure/channels/discord/DiscordSurfaceReactionAdapter.js';
+} from '../../../../../../src/shared/infrastructure/channels/discord/DiscordSurfaceReactionAdapter.js';
 import {
   matchLifecycleReactionMapping,
   resolveLifecycleEmojiForStatus,

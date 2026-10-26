@@ -1,14 +1,14 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { execCommandSync } from '../shared/runtime/core/CommandSpawn.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { config } from '../../../config/index.js';
+import { execCommandSync } from '../../../shared/runtime/core/CommandSpawn.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 import {
 RuntimeAccessReadinessService,
   type RuntimeAccessReadinessReport,
-} from '../runtime/access/RuntimeAccessReadinessService.js';
+} from '../../channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 type LockSnapshot = {
   active: boolean;
   pid: number | null;

@@ -1,4 +1,4 @@
-import { StepLevelProcessRewardModel } from '../../../src/services/mission/StepLevelProcessRewardModel.js';
+import { StepLevelProcessRewardModel } from '../../../src/domain/execution/mission/StepLevelProcessRewardModel.js';
 
 describe('StepLevelProcessRewardModel', () => {
   let prm: StepLevelProcessRewardModel;

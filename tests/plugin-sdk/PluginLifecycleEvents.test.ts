@@ -1,11 +1,11 @@
 import {
   resetSystemLifecycleBus,
   getSystemLifecycleBus,
-} from '../../src/services/lifecycle/SystemLifecycleBus.js';
-import { PluginSdkRegistry } from '../../src/plugin-sdk/registry.js';
-import type { PluginContext } from '../../src/plugin-sdk/types.js';
-import type { ZavorthPlugin } from '../../src/plugin-sdk/types.js';
-import { attachSystemLifecycleToPluginEvents } from '../../src/plugin-sdk/lifecycleBridge.js';
+} from '../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
+import { PluginSdkRegistry } from '../../src/ai-gateway/lib/acp/registry.js';
+import type { PluginContext } from '../../src/ai-gateway/domain/types.js';
+import type { ZavorthPlugin } from '../../src/ai-gateway/domain/types.js';
+import { attachSystemLifecycleToPluginEvents } from '../../src/domain/ecosystem/plugin-sdk/lifecycleBridge.js';
 
 const PROBE_MANIFEST = {
   name: 'lifecycle-probe',

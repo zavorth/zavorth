@@ -9,18 +9,18 @@ import {
   getVoiceDuplexEventListenerCount,
   resetVoiceDuplexEventBusForTests,
   type VoiceDuplexEvent,
-} from '../../src/services/voice/VoiceDuplexEventBus.js';
+} from '../../src/domain/channels/voice/VoiceDuplexEventBus.js';
 import {
   VoiceRealtimeDuplexSessionService,
   resetVoiceRealtimeDuplexForTests,
   type VoiceDuplexSessionSnapshot,
-} from '../../src/services/voice/VoiceRealtimeDuplexSession.js';
+} from '../../src/domain/channels/voice/VoiceRealtimeDuplexSession.js';
 import {
   VoicePreferenceService,
   resetVoicePreferenceServiceForTests,
-} from '../../src/services/voice/VoicePreferenceService.js';
-import { VoiceDictationIngress } from '../../src/services/voice/VoiceDictationIngress.js';
-import { resetVoiceMetricsForTests } from '../../src/services/voice/VoiceMetricsService.js';
+} from '../../src/domain/channels/voice/VoicePreferenceService.js';
+import { VoiceDictationIngress } from '../../src/domain/channels/voice/VoiceDictationIngress.js';
+import { resetVoiceMetricsForTests } from '../../src/domain/channels/voice/VoiceMetricsService.js';
 
 describe('VoiceDuplexEventBus', () => {
   let tmpDir: string;

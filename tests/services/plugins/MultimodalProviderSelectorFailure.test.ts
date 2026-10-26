@@ -2,7 +2,7 @@ import { describe, it, expect } from '@jest/globals';
 
 import { FailurePresentationError } from '../../../src/domain/surface/application/failure-presentation/FailurePresentationError.js';
 import { classifyFailurePresentation } from '../../../src/domain/surface/application/failure-presentation/classifyFailurePresentation.js';
-import { callVisionProvider } from '../../../src/services/plugins/MultimodalProviderSelector.js';
+import { callVisionProvider } from '../../../src/domain/providers/infrastructure/adapters/MultimodalProviderSelector.js';
 
 /**
  * Phase U5: the multimodal selector raises a typed failure carrying the

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { logger } from '../../../logger.js';
+import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
 
 /**
  * Vigilance source manifests (F6) - the declarative "alarm clock".

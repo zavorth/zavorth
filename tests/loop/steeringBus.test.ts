@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
-import { linkAbortToKill } from '../../src/core/CommandSpawn.js';
-import { RunSteeringBus } from '../../src/loop/steeringBus.js';
-import { InterjectionQueue } from '../../src/runtime/agent/InterjectionQueue.js';
+import { linkAbortToKill } from '../../src/shared/runtime/core/CommandSpawn.js';
+import { RunSteeringBus } from '../../src/domain/execution/loop/steeringBus.js';
+import { InterjectionQueue } from '../../src/domain/execution/infrastructure/agent/InterjectionQueue.js';
 
 describe('RunSteeringBus', () => {
   beforeEach(() => {

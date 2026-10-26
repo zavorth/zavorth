@@ -1,10 +1,10 @@
-import type { CanonicalPublicApiService } from '../api/public/CanonicalPublicApiService.js';
-import { logger } from '../logger.js';
+import type { CanonicalPublicApiService } from '../../api/public/CanonicalPublicApiService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import type {
 ZavorthDailyUseGuiCapabilityCheck,
   ZavorthDailyUseGuiCapabilityId,
   ZavorthDailyUseGuiCertificationSnapshot,
-} from '../contracts/ui/ZavorthDailyUseGuiCertificationContract.js';
+} from '../../contracts/ui/ZavorthDailyUseGuiCertificationContract.js';
 
 type CertificationInput = {
   publicApi: CanonicalPublicApiService;

@@ -1,4 +1,4 @@
-import { ZavorthPlatformRegistrySnapshotBuilderService } from '../../../../../src/domain/platform-ecosystem/infrastructure/platform-registry/ZavorthPlatformRegistrySnapshotBuilderService.js';
+import { ZavorthPlatformRegistrySnapshotBuilderService } from '../../../../../src/domain/ecosystem/infrastructure/platform-registry/ZavorthPlatformRegistrySnapshotBuilderService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

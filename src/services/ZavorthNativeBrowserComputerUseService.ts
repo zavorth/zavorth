@@ -1,7 +1,7 @@
 import { RuntimeBrowserSidecarService, type RuntimeBrowserSidecarAction } from './RuntimeBrowserSidecarService.js';
 
 import crypto from 'node:crypto';
-import { assertPublicHttpTargetAllowed } from '../ai-gateway/lib/domain/security/egressGuard.js';
+import { assertPublicHttpTargetAllowed } from '../ai-gateway/lib/security/egressGuard.js';
 import {
   ZAVORTH_NATIVE_BROWSER_COMPUTER_USE_CONTRACT_VERSION,
   type ZavorthNativeBrowserComputerUseAction,

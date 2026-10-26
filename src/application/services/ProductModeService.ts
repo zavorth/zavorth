@@ -1,10 +1,10 @@
 import fs from 'fs';
-import { readZavorthEnv } from '../config/configHelpers.js';
-import { config } from '../config/index.js';
-import { normalizeZavorthProfile } from '../domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
-import { logger } from '../logger.js';
+import { readZavorthEnv } from '../../config/configHelpers.js';
+import { config } from '../../config/index.js';
+import { normalizeZavorthProfile } from '../../domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
-import type { ZavorthProductMode, ZavorthProductModeSnapshot, ZavorthProfile } from '../contracts/ProductModeContract.js';
+import type { ZavorthProductMode, ZavorthProductModeSnapshot, ZavorthProfile } from '../../contracts/ProductModeContract.js';
 export type { ZavorthProductMode, ZavorthProductModeSnapshot, ZavorthProfile };
 
 type ProductModeMeta = Omit<ZavorthProductModeSnapshot, 'runtimeProfile' | 'profileAligned' | 'commands'>;

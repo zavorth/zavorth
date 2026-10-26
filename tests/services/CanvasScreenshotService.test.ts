@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CanvasScreenshotService } from '../../src/services/design/CanvasScreenshotService.js';
+import { CanvasScreenshotService } from '../../src/domain/surface/design/CanvasScreenshotService.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
 import { ZavorthVisionControlPlaneService } from '../../src/services/ZavorthVisionControlPlaneService.js';
 import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';

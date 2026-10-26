@@ -1,5 +1,5 @@
-import { VectorEmbeddingService } from '../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
-import { LocalEmbeddingService } from '../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
+import { VectorEmbeddingService } from '../infrastructure/embeddings/VectorEmbeddingService.js';
+import { LocalEmbeddingService } from '../infrastructure/embeddings/LocalEmbeddingService.js';
 
 import {
   HYBRID_MEMORY_CONTRACT_VERSION,
@@ -11,7 +11,7 @@ import {
   type HybridMemoryRecallSource,
   type HybridMemorySourceInventoryItem,
   type HybridMemorySourcesResult,
-} from '../contracts/memory/HybridMemoryContract.js';
+} from '../../../contracts/memory/HybridMemoryContract.js';
 import type {
   ZavorthLayeredMemoryService,
   LayeredMemorySearchEntry,
@@ -21,10 +21,10 @@ import type {
   ZavorthMemoryPlaneSnapshot,
 } from './ZavorthMemoryPlaneService.js';
 
-import { MemoryVectorStore } from '../storage/MemoryVectorStore.js';
-import type { MemoryChunk } from '../runtime/sessions/v2/InfiniteMemoryCompressor.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { MemoryVectorStore } from '../../../shared/infrastructure/storage/MemoryVectorStore.js';
+import type { MemoryChunk } from '../../execution/infrastructure/sessions/v2/InfiniteMemoryCompressor.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 type LayeredMemoryLike = Pick<ZavorthLayeredMemoryService, 'search' | 'readProcedures'>;
 type MemoryPlaneLike = Pick<ZavorthMemoryPlaneService, 'buildSnapshot'>;

@@ -1,5 +1,5 @@
-import { ZavorthSpeculativeReviewEngine } from '../../../src/services/review/ZavorthSpeculativeReviewEngine';
-import type { DiffFileSummary } from '../../../src/services/diff/ZavorthDiffPagerService';
+import { ZavorthSpeculativeReviewEngine } from '../../../src/domain/governance/review/ZavorthSpeculativeReviewEngine';
+import type { DiffFileSummary } from '../../../src/domain/execution/diff/ZavorthDiffPagerService';
 
 describe('ZavorthSpeculativeReviewEngine', () => {
   let engine: ZavorthSpeculativeReviewEngine;

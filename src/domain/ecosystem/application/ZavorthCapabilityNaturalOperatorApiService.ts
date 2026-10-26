@@ -1,7 +1,7 @@
 import type {
   CapabilityNaturalOperatorInput,
   CapabilityNaturalOperatorResult,
-} from '../contracts/capability/CapabilityNaturalOperatorContract.js';
+} from '../../../contracts/capability/CapabilityNaturalOperatorContract.js';
 import {
   ZavorthCapabilityNaturalOperatorService,
   type ZavorthCapabilityNaturalOperatorRuntime,

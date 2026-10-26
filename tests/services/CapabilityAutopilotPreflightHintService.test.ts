@@ -6,7 +6,7 @@ import type {
   CapabilityRepairPlan,
   CapabilityValidationResult,
   OriginalIntentEnvelope,
-} from '../../src/contracts/CapabilityAutopilotContract';
+} from '../../src/contracts/capability/CapabilityAutopilotContract';
 
 const FIXED_NOW = new Date('2026-04-26T01:30:00.000Z');
 const RAW_INTENT = 'Use Gemini CLI with private phrase DO-NOT-LEAK.';

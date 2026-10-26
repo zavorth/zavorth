@@ -19,7 +19,7 @@ import {
   maybeExecuteLiveWorkers as maybeExecuteLiveWorkersHelper,
   buildSubagentReceipt as buildSubagentReceiptHelper,
 } from '../ZavorthSubagentReceiptBuilder.js';
-import { SubagentDepthGate } from '../../../../runtime/agent/subagents/index.js';
+import { SubagentDepthGate } from '../../../execution/infrastructure/agent/subagents/SubagentDepthGate.js';
 import {
   compareSubagentRunsByActivity,
 } from '../../../../services/ZavorthSubagentRuntimeStateSelectors.js';

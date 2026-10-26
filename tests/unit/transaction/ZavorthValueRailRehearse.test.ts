@@ -5,7 +5,7 @@ import type {
   ValueRailRehearseResult,
   ZavorthValueRailActionInput,
   ZavorthValueRailActionResult,
-} from '../../../src/contracts/ZavorthTransactionPlaneContract.js';
+} from '../../../src/contracts/transaction/ZavorthTransactionPlaneContract.js';
 
 describe('ZavorthValueRail Rehearse Dry-Run Cycle (Phase 3.2.A)', () => {
   let registry: ZavorthTransactionConnectorRegistryService;

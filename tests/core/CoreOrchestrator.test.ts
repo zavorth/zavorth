@@ -1,4 +1,4 @@
-import { CoreOrchestrator } from '../../src/core/CoreOrchestrator';
+import { CoreOrchestrator } from '../../src/shared/runtime/core/CoreOrchestrator';
 import { DiscordSurfacePolicyService } from '../../src/services/DiscordSurfacePolicyService';
 import { createTestLogRepo } from '../helpers/testLogRepoUtils.js';
 

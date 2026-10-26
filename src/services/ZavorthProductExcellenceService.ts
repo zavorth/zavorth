@@ -6,7 +6,7 @@ import { buildZavorthCliRuntimeTuiSnapshot } from '../presentation/cli/hud/Zavor
 import { VoiceWakeDetectorSetupService } from './VoiceWakeDetectorSetupService.js';
 import { VoiceWakeRuntimeService } from './VoiceWakeRuntimeService.js';
 import { ZavorthA2UIService } from './ZavorthA2UIService.js';
-import { ZavorthAppsSatelliteNodesService } from './ZavorthAppsSatelliteNodesService.js';
+import { ZavorthAppsSatelliteNodesService } from '../application/services/ZavorthAppsWebRemoteNodesService.js';
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
 import { ZavorthProductHardeningService } from './ZavorthProductHardeningService.js';
 import { logger } from '../logger.js';

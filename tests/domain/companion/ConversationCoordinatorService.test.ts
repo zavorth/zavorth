@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { ConversationCoordinatorService } from '../../../src/domain/companion/application/services/ConversationCoordinatorService.js';
+import { ConversationCoordinatorService } from '../../../src/domain/channels/companion/application/services/ConversationCoordinatorService.js';
 import {
   COMPANION_CONVERSATION_EVENT,
   COMPANION_CONVERSATION_FAILED_EVENT,
@@ -7,7 +7,7 @@ import {
   type CompanionSwarmAgentView,
   type CompanionSwarmSnapshot,
   type ICompanionSwarmPlanePort,
-} from '../../../src/domain/companion/contracts/ConversationCoordinatorContracts.js';
+} from '../../../src/domain/channels/companion/contracts/ConversationCoordinatorContracts.js';
 
 function makeAgent(overrides: Partial<CompanionSwarmAgentView> = {}): CompanionSwarmAgentView {
   return {

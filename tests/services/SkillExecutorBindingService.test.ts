@@ -1,4 +1,4 @@
-import { setDynamicIntentToolMap, getDynamicIntentToolMap } from '../../src/cognitive-firewall/ToolGatekeeper.js';
+import { setDynamicIntentToolMap, getDynamicIntentToolMap } from '../../src/domain/security/cognitive-firewall/ToolGatekeeper.js';
 import {
   bindSkillDeclaredTools,
   resolveSkillToolName,

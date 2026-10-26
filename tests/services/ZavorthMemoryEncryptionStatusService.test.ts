@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SqliteVecMemoryBackend } from '../../src/adapters/memory/SqliteVecMemoryBackend.js';
+import { SqliteVecMemoryBackend } from '../../src/domain/memory/infrastructure/persistence/SqliteVecMemoryBackend.js';
 import { ZavorthMemoryEncryptionStatusService } from '../../src/services/ZavorthMemoryEncryptionStatusService.js';
 
 describe('ZavorthMemoryEncryptionStatusService', () => {

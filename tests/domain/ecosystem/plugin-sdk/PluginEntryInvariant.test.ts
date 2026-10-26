@@ -48,6 +48,6 @@ describe('Plugin-OS single entry point invariant (F4-3a)', () => {
 
   it('keeps the canonical contract re-exported through the plugin-sdk facade', () => {
     const facade = fs.readFileSync(path.resolve('src', 'plugin-sdk', 'manifest.ts'), 'utf8');
-    expect(facade).toContain("export * from '../domain/ecosystem/plugin-sdk/manifest.js'");
+    expect(facade).toContain("export * from '../../../../src/domain/ecosystem/plugin-sdk/manifest.js'");
   });
 });

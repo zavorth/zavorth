@@ -2,25 +2,25 @@ import {
   getDiscordSlashCommandManifest,
   getSharedSurfaceCommandContract,
   type SharedSurfaceCommandContractEntry,
-} from './SharedSurfaceCommandContract.js';
-import { buildActions } from '../domain/surface/infrastructure/shared-surface-consistency/SharedSurfaceConsistencyActions.js';
+} from '../../channels/domain/contracts/SharedSurfaceCommandContract.js';
+import { buildActions } from '../../surface/infrastructure/shared-surface-consistency/SharedSurfaceConsistencyActions.js';
 import {
   buildDiscordReadiness,
   buildTelegramReadiness,
   buildWebReadiness,
-} from '../domain/surface/infrastructure/shared-surface-consistency/SharedSurfaceConsistencyReadiness.js';
+} from '../../surface/infrastructure/shared-surface-consistency/SharedSurfaceConsistencyReadiness.js';
 
 import {
   buildSummary,
   mapCommand,
   RECOMMENDED_COMMANDS,
-} from '../domain/surface/infrastructure/shared-surface-consistency/SharedSurfaceConsistencyCommands.js';
+} from '../../surface/infrastructure/shared-surface-consistency/SharedSurfaceConsistencyCommands.js';
 
 import type {
   SharedSurfaceConsistencyManifestOptions,
   SharedSurfaceConsistencyOptions,
   SurfaceConsistencyManifest,
-} from '../domain/surface/infrastructure/shared-surface-consistency/SharedSurfaceConsistencyTypes.js';
+} from '../../surface/infrastructure/shared-surface-consistency/SharedSurfaceConsistencyTypes.js';
 
 export type {
   SharedSurfaceConsistencyManifestOptions,
@@ -31,7 +31,7 @@ export type {
   SurfaceConsistencyCommandSnapshot,
   SurfaceConsistencyManifest,
   SurfaceConsistencySurfaceActionSnapshot,
-} from '../domain/surface/infrastructure/shared-surface-consistency/SharedSurfaceConsistencyTypes.js';
+} from '../../surface/infrastructure/shared-surface-consistency/SharedSurfaceConsistencyTypes.js';
 
 export class SharedSurfaceConsistencyService {
   private readonly now: () => Date;

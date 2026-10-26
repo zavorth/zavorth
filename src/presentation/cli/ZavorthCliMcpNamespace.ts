@@ -19,7 +19,7 @@ import { spawnCommandLine } from '../../domain/security/SafeProcessExec.js';
 async function serveMcpToolsOverStdio(): Promise<void> {
   const { LogRepository } = await import('../../storage/LogRepository.js');
   const { createBootstrapToolRuntime } = await import('../../bootstrap/bootstrapToolRuntime.js');
-  const { McpPluginToolsServer } = await import('../../mcp/McpPluginToolsServer.js');
+  const { McpPluginToolsServer } = await import('../../domain/ecosystem/mcp/McpPluginToolsServer.js');
   const logRepo = new LogRepository();
   await logRepo.init();
   const runtime = createBootstrapToolRuntime(logRepo);

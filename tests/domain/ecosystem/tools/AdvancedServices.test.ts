@@ -1,10 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthPluginMarketplaceService } from '../../../../src/services/plugins/ZavorthPluginMarketplaceService';
-import { DocumentIntelligenceService } from '../../../../src/services/plugins/DocumentIntelligenceService';
-import { CodeIntelligenceService } from '../../../../src/services/plugins/CodeIntelligenceService';
-import { DataPipelineService } from '../../../../src/services/plugins/DataPipelineService';
+import { ZavorthPluginMarketplaceService } from '../../../../src/domain/ecosystem/plugins/ZavorthPluginMarketplaceService';
+import { DocumentIntelligenceService } from '../../../../src/domain/ecosystem/DocumentIntelligenceService';
+import { CodeIntelligenceService } from '../../../../src/domain/ecosystem/CodeIntelligenceService';
+import { DataPipelineService } from '../../../../src/domain/workspace/DataPipelineService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'marketplace-'));
 

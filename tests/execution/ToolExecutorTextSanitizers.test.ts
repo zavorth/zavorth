@@ -3,7 +3,7 @@ import {
   sanitizeClassNameForFileLookup,
   stripOpeningCodeFence,
   stripClosingCodeFence,
-} from '../../src/execution/ToolExecutor.js';
+} from '../../src/domain/execution/infrastructure/executors/ToolExecutor.js';
 
 describe('isSelfHealableErrorText', () => {
   it('detects error class names inside stacks', () => {

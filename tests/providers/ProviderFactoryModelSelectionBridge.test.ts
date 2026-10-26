@@ -1,6 +1,6 @@
 
-import type { SelectedModelProfile } from '../../src/contracts/ModelPickerContract.js';
-import { ProviderFactory } from '../../src/providers/ProviderFactory.js';
+import type { SelectedModelProfile } from '../../src/contracts/provider/ModelPickerContract.js';
+import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

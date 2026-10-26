@@ -5,10 +5,10 @@ import {
   formatCommandsHelp,
   resolveCommandsIntent,
   runProductDayPathCli,
-} from '../../src/cli/ProductDayPathCli.js';
-import { PUBLIC_COMMANDS } from '../../src/cli/ZavorthCliCommonInfrastructure.js';
+} from '../../src/presentation/cli/ProductDayPathCli.js';
+import { PUBLIC_COMMANDS } from '../../src/presentation/cli/ZavorthCliCommonInfrastructure.js';
 import { CapabilityDiscoveryService } from '../../src/services/CapabilityDiscoveryService.js';
-import { CapabilityDiscoveryTool } from '../../src/tools/CapabilityDiscoveryTool.js';
+import { CapabilityDiscoveryTool } from '../../src/domain/ecosystem/tools/CapabilityDiscoveryTool.js';
 
 
 const MOCK_DAYPATH_ENTRIES = [

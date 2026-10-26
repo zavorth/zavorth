@@ -3,7 +3,7 @@ import {
   TRANSPORT_RICHNESS,
   isTransportKind,
   parseTransportKind,
-} from '../../../src/domain/external-agents/TransportKind.js';
+} from '../../../src/domain/ecosystem/domain/external-agents/TransportKind.js';
 
 describe('TransportKind', () => {
   it('declares exactly the four known transport kinds', () => {

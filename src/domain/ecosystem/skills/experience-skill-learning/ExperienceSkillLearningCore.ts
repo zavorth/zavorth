@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import { tService } from '../../i18n/services.js';
-import { logger } from '../../logger.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+import { tService } from '../../../../i18n/services.js';
+import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
 import { buildSearchSnippet, readDraftSkillBodyRedacted } from './ExperienceSkillLearningSearchUtils.js';
 import {
   cleanUserId,

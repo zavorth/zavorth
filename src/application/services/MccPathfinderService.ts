@@ -1,8 +1,8 @@
-import { Database } from '../storage/Database.js';
-import { logger } from '../logger.js';
-import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
-import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { asErrorLike } from '../utils/errorLike.js';
+import { Database } from '../../shared/infrastructure/storage/Database.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.js';
+import type { ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export interface PathNodeInfo {
   id: string;

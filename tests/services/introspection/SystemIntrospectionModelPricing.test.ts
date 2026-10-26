@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { SystemIntrospectionService } from '../../../src/services/introspection/SystemIntrospectionService.js';
+import { SystemIntrospectionService } from '../../../src/domain/observability/introspection/SystemIntrospectionService.js';
 import { SystemIntrospectTool } from '../../../src/domain/ecosystem/tools/SystemIntrospectTool.js';
 import { DynamicModelCatalogService } from '../../../src/domain/providers/catalog/DynamicModelCatalogService.js';
 import { SubsystemRegistry } from '../../../src/domain/governance/infrastructure/self-modification/SubsystemRegistry.js';

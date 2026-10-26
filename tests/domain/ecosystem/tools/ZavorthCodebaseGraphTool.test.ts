@@ -1,5 +1,5 @@
-import { ZavorthCodebaseGraphTool } from '../../../../src/tools/ZavorthCodebaseGraphTool';
-import { ZavorthCodebaseGraphService } from '../../../../src/services/graph/ZavorthCodebaseGraphService';
+import { ZavorthCodebaseGraphTool } from '../../../../src/domain/ecosystem/tools/ZavorthCodebaseGraphTool';
+import { ZavorthCodebaseGraphService } from '../../../../src/domain/memory/graph/ZavorthCodebaseGraphService';
 
 describe('ZavorthCodebaseGraphTool', () => {
   let tool: ZavorthCodebaseGraphTool;

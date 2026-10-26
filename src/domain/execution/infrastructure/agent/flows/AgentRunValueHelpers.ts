@@ -1,5 +1,5 @@
 import type { ProfileRuntimeBundle } from '../../../../../contracts/core/ProfileManifestContract.js';
-import type { UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 
 export function normalizeText(value: unknown, fallback = ''): string {
   const text = String(value ?? '').trim();

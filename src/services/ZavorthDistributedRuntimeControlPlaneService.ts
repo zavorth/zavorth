@@ -3,13 +3,13 @@ import { RuntimeAccessManifestService } from '../domain/channels/infrastructure/
 import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';
-import { ZavorthDistributedRuntimeSnapshotBuilder } from './distributed-runtime/ZavorthDistributedRuntimeSnapshotBuilder.js';
+import { ZavorthDistributedRuntimeSnapshotBuilder } from '../infrastructure/distributed-runtime/ZavorthDistributedRuntimeSnapshotBuilder.js';
 import { logger } from '../logger.js';
 import type {
 ZavorthDistributedRuntimeSnapshot,
   DistributedRuntimeDeps,
   RuntimeAccessManifestLike,
-} from './distributed-runtime/ZavorthDistributedRuntimeTypes.js';
+} from '../infrastructure/distributed-runtime/ZavorthDistributedRuntimeTypes.js';
 
 export type {
   AsyncSnapshotLike,
@@ -22,7 +22,7 @@ export type {
   ZavorthDistributedRuntimeSurfaceEntry,
   DistributedRuntimeDeps,
   RuntimeAccessManifestLike,
-} from './distributed-runtime/ZavorthDistributedRuntimeTypes.js';
+} from '../infrastructure/distributed-runtime/ZavorthDistributedRuntimeTypes.js';
 
 export class ZavorthDistributedRuntimeControlPlaneService {
   private readonly now: () => Date;

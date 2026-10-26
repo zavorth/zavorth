@@ -1,15 +1,15 @@
 import fs from 'fs';
 import path from 'path';
 import type { ChildProcess, SpawnOptions } from 'child_process';
-import { config } from '../../config/index.js';
-import { buildChildProcessEnv } from '../../domain/security/ChildProcessEnv.js';
-import type { CodexRemoteNotificationService } from '../CodexRemoteNotificationService.js';
-import type { CodexRemotePowerShellBrokerClientService } from '../CodexRemotePowerShellBrokerClientService.js';
-import type { CodexRemoteProfileRegistryService } from '../CodexRemoteProfileRegistryService.js';
+import { config } from '../../../config/index.js';
+import { buildChildProcessEnv } from '../../security/ChildProcessEnv.js';
+import type { CodexRemoteNotificationService } from '../application/CodexRemoteNotificationService.js';
+import type { CodexRemotePowerShellBrokerClientService } from '../application/CodexRemotePowerShellBrokerClientService.js';
+import type { CodexRemoteProfileRegistryService } from '../../workspace/application/CodexRemoteProfileRegistryService.js';
 import type {
   CodexRemoteSessionRecord,
   CodexRemoteSessionStoreService,
-} from '../CodexRemoteSessionStoreService.js';
+} from '../../sessions/application/CodexRemoteSessionStoreService.js';
 import type { CodexRemoteSidecarMetadataSupport } from './CodexRemoteSidecarMetadataSupport.js';
 import type { CodexRemoteSidecarProcessSupport } from './CodexRemoteSidecarProcessSupport.js';
 import type { CodexRemoteSidecarTerminalSupport } from './CodexRemoteSidecarTerminalSupport.js';

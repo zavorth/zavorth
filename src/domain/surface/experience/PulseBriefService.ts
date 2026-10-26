@@ -12,9 +12,9 @@ import {
   type ExperienceSurface,
   type ExperienceTrustLens,
 } from './ExperienceContracts.js';
-import type { UniversalAgentRun, UniversalApprovalRequest } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import { tService } from '../../i18n/services.js';
+import type { UniversalAgentRun, UniversalApprovalRequest } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
+import { tService } from '../../../i18n/services.js';
 
 export type PulseBriefBuildInput = {
   surface: ExperienceSurface;

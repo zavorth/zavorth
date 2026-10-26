@@ -7,12 +7,12 @@ import { BrowserProfileResolverService } from './BrowserProfileResolverService.j
 import { DomainScopedBrowserProfileService } from './DomainScopedBrowserProfileService.js';
 import type { ProfileAccessGate } from './ProfileAccessGateContract.js';
 import { IZavorthTool, ToolCategory, ToolDangerLevel, ToolExecutionResult } from '../../types/IZavorthTool.js';
-import { EchoVisionAnalysisService } from '../../../../platform-ecosystem/infrastructure/VisionAnalysisService.js';
+import { EchoVisionAnalysisService } from '../../../infrastructure/VisionAnalysisService.js';
 import {
     isBlockedFilePath,
     resolveBrowserTargetPolicy,
     type BrowserTargetPolicy,
-} from '../../domain/security/WhitelistConfig.js';
+} from '../../security/WhitelistConfig.js';
 import { asErrorLike } from '../../../../../utils/errorLike';
 
 type BrowserSelfHealingSnapshot = {

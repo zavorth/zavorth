@@ -8,7 +8,7 @@ import {
   type PluginMarketplaceInstallResult,
 } from './PluginMarketplaceInstallService.js';
 import { PluginStateBridgeService } from './PluginStateBridgeService.js';
-import { PluginOsPermissionPreviewService } from './PluginOsPermissionPreviewService.js';
+import { PluginOsPermissionPreviewService } from '../../execution/application/PluginOsPermissionPreviewService.js';
 import { PluginUrlInstallService } from './PluginUrlInstallService.js';
 
 export type PluginOsMarketplaceEntry = {

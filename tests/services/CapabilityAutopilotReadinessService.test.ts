@@ -1,12 +1,12 @@
 import { CapabilityAutopilotReadinessService } from '../../src/services/CapabilityAutopilotReadinessService';
-import type { CapabilityDefinition } from '../../src/contracts/CapabilityContract';
+import type { CapabilityDefinition } from '../../src/contracts/capability/CapabilityContract';
 import type {
   InstalledIntegrationState,
   IntegrationManifest,
   IntegrationProbeSnapshot,
   IntegrationRequirement,
   IntegrationResolution,
-} from '../../src/contracts/IntegrationHubContract';
+} from '../../src/contracts/core/IntegrationHubContract';
 import type {
   CapabilityManifest,
   CapabilityStateSnapshot,

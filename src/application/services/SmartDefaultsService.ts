@@ -10,7 +10,7 @@
  * - channels: suggested communication surfaces
  */
 
-import type { ZavorthExperienceProfileId } from '../contracts/ui/ZavorthExperienceProfileContract.js';
+import type { ZavorthExperienceProfileId } from '../../contracts/ui/ZavorthExperienceProfileContract.js';
 
 export interface ProfileSmartDefaults {
   profileId: ZavorthExperienceProfileId;

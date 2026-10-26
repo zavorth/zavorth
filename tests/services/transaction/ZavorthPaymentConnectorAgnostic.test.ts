@@ -3,7 +3,7 @@ import { PixPaymentConnector } from '../../../src/domain/governance/infrastructu
 import { OpenBankingPaymentConnector } from '../../../src/domain/governance/infrastructure/transaction/connectors/OpenBankingPaymentConnector';
 import { ZavorthTransactionConnectorRegistryService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService';
 import { DisposableVirtualCardService } from '../../../src/domain/governance/infrastructure/transaction/DisposableVirtualCardService';
-import { AgentContextTaintTracker, TaintViolationError } from '../../../src/security/sentinel/AgentContextTaintTracker.js';
+import { AgentContextTaintTracker, TaintViolationError } from '../../../src/domain/security/sentinel/AgentContextTaintTracker.js';
 
 describe('Agnostic Transaction Substrate & Pluggable Connectors (F16.3)', () => {
   describe('StripePaymentConnector (Agnostic Adapter)', () => {

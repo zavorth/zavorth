@@ -4,16 +4,16 @@ import type {
   FinalAbsorptionEvidenceId,
   FinalAbsorptionEvidenceItem,
   FinalAbsorptionEvidenceStatus,
-} from '../contracts/release/FinalAbsorptionCertificationContract.js';
-import { ZAVORTH_FINAL_ABSORPTION_CERTIFICATION_CONTRACT_VERSION } from '../contracts/release/FinalAbsorptionCertificationContract.js';
+} from '../../contracts/release/FinalAbsorptionCertificationContract.js';
+import { ZAVORTH_FINAL_ABSORPTION_CERTIFICATION_CONTRACT_VERSION } from '../../contracts/release/FinalAbsorptionCertificationContract.js';
 
-import { CapabilityNormalizationService } from './CapabilityNormalizationService.js';
-import { CodexRuntimePlaneService } from './CodexRuntimePlaneService.js';
+import { CapabilityNormalizationService } from '../../domain/ecosystem/application/CapabilityNormalizationService.js';
+import { CodexRuntimePlaneService } from '../../domain/execution/application/CodexRuntimePlaneService.js';
 import { ModuleSdkExportClosureService } from './ModuleSdkExportClosureService.js';
-import { OpenShellRemoteSandboxService } from './OpenShellRemoteSandboxService.js';
-import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
-import { ProviderChannelSmokeProofService } from '../domain/providers/application/services/ProviderChannelSmokeProofService.js';
-import { RuntimeFamilyClosureService } from './RuntimeFamilyClosureService.js';
+import { OpenShellRemoteSandboxService } from '../../domain/security/application/OpenShellRemoteSandboxService.js';
+import { ReleaseCertificationService } from '../../domain/governance/infrastructure/release/ReleaseCertificationService.js';
+import { ProviderChannelSmokeProofService } from '../../domain/providers/application/services/ProviderChannelSmokeProofService.js';
+import { RuntimeFamilyClosureService } from '../../domain/infrastructure/application/RuntimeFamilyClosureService.js';
 
 type FinalAbsorptionCertificationRuntime = {
   now?: () => Date;

@@ -14,13 +14,13 @@ import {
   getDefaultEchoVoiceAssetStore,
 } from '../domain/surface/infrastructure/EchoVoiceAssetStoreService.js';
 import type { ZavorthEchoService } from './ZavorthEchoService.js';
-import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
-import { NexusFacadeService } from './ZavorthOperatorFacadeService.js';
+import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
+import { NexusFacadeService } from '../../../application/services/ZavorthOperatorFacadeService.js';
 import type {
   NormalizedInboundMessage,
   UniversalAgentRunResult,
-} from '../runtime/agent/index.js';
-import { asErrorLike } from '../utils/errorLike.js';
+} from '../../../adapters/codex/index.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 
 type ZavorthControlRouteSurface = 'echo' | 'nexus';

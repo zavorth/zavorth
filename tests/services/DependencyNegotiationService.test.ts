@@ -1,4 +1,4 @@
-import type { EngineeringContextSnapshot, EngineeringIntent, RequirementGap } from '../../src/contracts/EngineeringCoreContract.js';
+import type { EngineeringContextSnapshot, EngineeringIntent, RequirementGap } from '../../src/contracts/core/EngineeringCoreContract.js';
 import { DependencyNegotiationService } from '../../src/services/DependencyNegotiationService.js';
 
 describe('DependencyNegotiationService', () => {

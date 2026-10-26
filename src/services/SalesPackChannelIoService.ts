@@ -1,4 +1,4 @@
-import { SalesPackMvpService } from '../domain/platform-ecosystem/application/sales-pack/index.js';
+import { SalesPackMvpService } from '../domain/ecosystem/domain/external-agents/index.js';
 import { randomUUID } from 'crypto';
 import type {
   SalesPackChannelIoEnvelope,

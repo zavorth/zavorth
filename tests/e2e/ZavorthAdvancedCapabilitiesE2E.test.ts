@@ -27,11 +27,11 @@ import {
 import {
   ZavorthSkillLearningEngine,
   type TrajectoryTurn,
-} from '../../src/skills/ZavorthSkillLearningEngine.js';
+} from '../../src/domain/ecosystem/skills/ZavorthSkillLearningEngine.js';
 
 import {
   ZavorthProcessKillswitch,
-} from '../../src/execution/ZavorthProcessKillswitch.js';
+} from '../../src/domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 
 import {
   ZavorthControlCanvasPanel,
@@ -42,12 +42,12 @@ import {
   ZavorthMediaUnfurlPipeline,
   type MediaUnfurlResult,
   SsrfSecurityValidator,
-} from '../../src/services/media/ZavorthMediaUnfurlPipeline.js';
+} from '../../src/domain/channels/media/infrastructure/ZavorthMediaUnfurlPipeline.js';
 
 import {
   ZavorthPackGenerator,
   type ZPackManifest,
-} from '../../src/skills/packs/ZavorthPackGenerator.js';
+} from '../../src/domain/ecosystem/skills/packs/ZavorthPackGenerator.js';
 
 describe('Zavorth Advanced Capabilities E2E Integration Suite', () => {
   jest.setTimeout(15 * 60 * 1000);

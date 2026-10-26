@@ -1,4 +1,4 @@
-import { TaskManager } from '../../src/orchestrator/TaskManager';
+import { TaskManager } from '../../src/domain/execution/orchestrator/TaskManager';
 
 describe('TaskManager completion hook', () => {
   function makeManager() {

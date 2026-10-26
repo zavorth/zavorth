@@ -7,7 +7,7 @@ import {
   type GatewaySurfaceConformanceStatus,
   type GatewaySurfaceDescriptor,
   type GatewaySurfaceMutationPolicy,
-} from '../contracts/channel/GatewaySurfaceContract.js';
+} from '../../../contracts/channel/GatewaySurfaceContract.js';
 
 type GatewaySurfaceConformanceRuntime = {
   now?: () => Date;

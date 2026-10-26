@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { PersonaRegistryService } from '../../../../src/runtime/agent/roster/PersonaRegistryService.js';
+import { PersonaRegistryService } from '../../../../src/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
 
 describe('PersonaRegistryService', () => {
   const testStorageDir = path.join(os.tmpdir(), `zavorth-roster-test-${Date.now()}`);

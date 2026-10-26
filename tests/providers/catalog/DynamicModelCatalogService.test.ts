@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { DynamicModelCatalogService } from '../../../src/domain/providers/catalog/DynamicModelCatalogService.js';
-import { DynamicCostEstimator } from '../../../src/services/pricing/DynamicCostEstimator.js';
+import { DynamicCostEstimator } from '../../../src/domain/governance/pricing/DynamicCostEstimator.js';
 
 describe('DynamicModelCatalogService', () => {
   it('should load catalog and return providers', () => {

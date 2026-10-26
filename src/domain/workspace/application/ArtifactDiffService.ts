@@ -1,19 +1,19 @@
-import { ARTIFACT_DIFF_CONTRACT_VERSION } from '../contracts/core/ArtifactDiffContract.js';
+import { ARTIFACT_DIFF_CONTRACT_VERSION } from '../../../contracts/core/ArtifactDiffContract.js';
 
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../config/index.js';
-import { LocalArtifactDiffAdapter } from '../adapters/files/FileDocumentDiffLiveAdapters.js';
+import { config } from '../../../config/index.js';
+import { LocalArtifactDiffAdapter } from '../../../adapters/files/FileDocumentDiffLiveAdapters.js';
 import type {
   ArtifactDiffPolicyDecision,
   ArtifactDiffRequest,
   ArtifactDiffResult,
   ArtifactDiffSource,
-} from '../contracts/core/ArtifactDiffContract.js';
+} from '../../../contracts/core/ArtifactDiffContract.js';
 
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type ArtifactDiffServiceOptions = {
   artifactDir?: string;

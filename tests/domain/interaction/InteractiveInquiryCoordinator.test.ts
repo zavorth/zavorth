@@ -15,7 +15,7 @@ import {
   InquiryLeaseBridge,
   type InquiryLeaseBridgeDeps,
 } from '../../../src/application/interaction/index.js';
-import type { InquiryPromptEntity } from '../../../src/domain/interaction/index.js';
+import type { InquiryPromptEntity } from '../../../src/adapters/codex/index.js';
 
 function makeLeaseBridge(overrides?: Partial<InquiryLeaseBridgeDeps>): InquiryLeaseBridge {
   const leases: unknown[] = [];

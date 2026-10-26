@@ -7,7 +7,7 @@ import type {
   AdapterGenerationOutput,
   IMediaGenerationAdapter,
   MediaGenerationRequest,
-} from '../../src/contracts/MediaGenerationContract';
+} from '../../src/contracts/core/MediaGenerationContract';
 
 describe('MediaGenerationService', () => {
   let artifactDir: string;

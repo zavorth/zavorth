@@ -1,8 +1,8 @@
-import { AutomaticBrowserDoctorService } from '../domain/ecosystem/mcp/AutomaticBrowserDoctorService.js';
-import { IntegrationHubService } from './IntegrationHubService.js';
-import { ZavorthPluginActionService } from './ZavorthPluginActionService.js';
-import { ZavorthPlatformActionService } from './ZavorthPlatformActionService.js';
-import { ZavorthPlatformCatalogSyncService } from './ZavorthPlatformCatalogSyncService.js';
+import { AutomaticBrowserDoctorService } from '../../domain/ecosystem/mcp/AutomaticBrowserDoctorService.js';
+import { IntegrationHubService } from '../../domain/ecosystem/application/IntegrationHubService.js';
+import { ZavorthPluginActionService } from '../../domain/ecosystem/application/ZavorthPluginActionService.js';
+import { ZavorthPlatformActionService } from '../../domain/platform-ecosystem/application/ZavorthPlatformActionService.js';
+import { ZavorthPlatformCatalogSyncService } from '../../domain/ecosystem/application/ZavorthPlatformCatalogSyncService.js';
 import {
   ZavorthHubControlPlaneService,
   type ZavorthHubControlPlaneAction,

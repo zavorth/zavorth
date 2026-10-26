@@ -5,7 +5,7 @@ import { MemoryDraftStoreService } from '../../../src/services/MemoryDraftStoreS
 import { MemoryService } from '../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { KillerMissionCatalogService } from '../../../src/services/KillerMissionCatalogService.js';
 import { DailyReturnContinuityService } from '../../../src/services/DailyReturnContinuityService.js';
-import { AgentSmartnessLiveService } from '../../../src/services/agent-smartness/AgentSmartnessLiveService.js';
+import { AgentSmartnessLiveService } from '../../../src/domain/governance/agent-smartness/AgentSmartnessLiveService.js';
 import {
   buildContinuityBannerModel,
   isDay1ReturnEligible,

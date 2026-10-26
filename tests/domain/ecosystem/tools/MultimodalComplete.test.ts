@@ -2,11 +2,11 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { createRequire } from 'node:module';
-import { ZavorthVisionService } from '../../../../src/services/plugins/ZavorthVisionService';
-import { ZavorthAudioAnalyzerService } from '../../../../src/services/plugins/ZavorthAudioAnalyzerService';
-import { ZavorthVideoAnalyzerService } from '../../../../src/services/plugins/ZavorthVideoAnalyzerService';
-import { DocumentIntelligenceService } from '../../../../src/services/plugins/DocumentIntelligenceService';
-import { CodeIntelligenceService } from '../../../../src/services/plugins/CodeIntelligenceService';
+import { ZavorthVisionService } from '../../../../src/domain/channels/media/ZavorthVisionService';
+import { ZavorthAudioAnalyzerService } from '../../../../src/domain/channels/media/ZavorthAudioAnalyzerService';
+import { ZavorthVideoAnalyzerService } from '../../../../src/domain/channels/media/ZavorthVideoAnalyzerService';
+import { DocumentIntelligenceService } from '../../../../src/domain/ecosystem/DocumentIntelligenceService';
+import { CodeIntelligenceService } from '../../../../src/domain/ecosystem/CodeIntelligenceService';
 
 const requireFromTest = createRequire(__filename);
 const multimodalModule = requireFromTest('../../../../src/services/plugins/MultimodalProviderSelector');

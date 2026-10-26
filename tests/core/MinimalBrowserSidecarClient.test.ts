@@ -1,5 +1,5 @@
 import http from 'http';
-import { MinimalBrowserSidecarClient } from '../../src/core/MinimalBrowserSidecarClient.js';
+import { MinimalBrowserSidecarClient } from '../../src/shared/runtime/core/MinimalBrowserSidecarClient.js';
 
 describe('MinimalBrowserSidecarClient', () => {
   it('talks to the browser sidecar over HTTP without loading Playwright in core', async () => {

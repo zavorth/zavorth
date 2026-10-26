@@ -6,7 +6,7 @@ import type {
   RoutingCandidate,
   WorkflowFrictionRecommendation,
 } from './types.js';
-import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../WorkspaceTaskKind.js';
+import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 
 export function applyApprovalFrictionPenalty(baseConfidence: number, friction: ApprovalFrictionRecommendation | null): number {
   if (!friction) {

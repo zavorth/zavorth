@@ -1,4 +1,4 @@
-import type { ZavorthProviderReadinessMatrixSnapshot } from '../../src/contracts/ZavorthProviderReadinessMatrixContract.js';
+import type { ZavorthProviderReadinessMatrixSnapshot } from '../../src/contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import { ZavorthControlProviderCockpitService } from '../../src/services/ZavorthControlProviderCockpitService.js';
 
 describe('ZavorthControlProviderCockpitService', () => {

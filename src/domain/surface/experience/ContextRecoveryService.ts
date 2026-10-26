@@ -5,7 +5,7 @@ import {
   type ExperienceContextRecoveryOption,
   type ExperienceSurface,
 } from './ExperienceContracts.js';
-import type { UniversalAgentRun, UniversalApprovalRequest } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun, UniversalApprovalRequest } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 export type ContextRecoveryBuildInput = {
   text?: string | null;

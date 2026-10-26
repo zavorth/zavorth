@@ -1,12 +1,12 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { RealZavorthBridgeWatcher } from '../../src/orchestrator/RealZavorthBridgeWatcher';
+import { RealZavorthBridgeWatcher } from '../../src/domain/execution/orchestrator/RealZavorthBridgeWatcher';
 import type { AgentBridgeManager, PendingZavorthBridgeSession } from '../../src/domain/execution/orchestrator/AgentBridgeManager';
 import type { ZavorthBridgeWindowAutomator } from '../../src/domain/execution/agents/ZavorthBridgeWindowAutomator';
 import type { ZavorthBridgeCompanionBridge } from '../../src/domain/execution/agents/ZavorthBridgeCompanionBridge';
 import type { ZavorthBridgeUiCaptureService, ZavorthBridgeUiSnapshot } from '../../src/services/ZavorthBridgeUiCaptureService';
-import type { Task } from '../../src/contracts/TaskContract';
+import type { Task } from '../../src/contracts/core/TaskContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

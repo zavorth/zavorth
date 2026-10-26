@@ -1,5 +1,5 @@
 import { ChannelCompletenessService } from '../../../../../src/domain/channels/application/services/ChannelCompletenessService.js';
-import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory';
+import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
 
 describe('ChannelCompletenessService — all factory channels first-class', () => {
   const now = () => new Date('2026-07-10T18:00:00.000Z');

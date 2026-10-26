@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginCatalogService, PLUGIN_CATALOG_SCHEMA_VERSION } from '../../../src/services/plugins/PluginCatalogService.js';
-import { PluginInstallService, PluginInstallError } from '../../../src/services/plugins/PluginInstallService.js';
+import { PluginCatalogService, PLUGIN_CATALOG_SCHEMA_VERSION } from '../../../src/domain/ecosystem/plugins/PluginCatalogService.js';
+import { PluginInstallService, PluginInstallError } from '../../../src/domain/ecosystem/plugins/PluginInstallService.js';
 
 describe('PluginCatalogService (bundled curated JSON)', () => {
   it('reads the bundled catalog with schema zavorth.plugin-catalog.v1', () => {

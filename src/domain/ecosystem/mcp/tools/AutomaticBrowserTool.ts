@@ -5,7 +5,7 @@ import {
 } from '../../../../services/RuntimeBrowserSidecarService.js';
 import { asErrorLike } from '../../../../utils/errorLike';
 import { loadComputerUseYaml, selectBrowserIsolation } from '../../../../config/computerUseGate.js';
-import { assertPublicHttpTargetAllowed } from '../../../../ai-gateway/lib/domain/security/egressGuard.js';
+import { assertPublicHttpTargetAllowed } from '../../../../ai-gateway/lib/security/egressGuard.js';
 import {
   extractToolSecurityApprovalEnvelope,
   verifyToolSecurityApprovalEnvelope,

@@ -16,7 +16,7 @@ import {
   RuntimeAdapterCapabilityProvider,
   RuntimeAdapterChannelBridge,
   RuntimeAdapterSessionMemoryBridge,
-} from '../../../src/runtime/zavorth-runtime-adapters/index.js';
+} from '../../../src/adapters/codex/index.js';
 import {
   FixtureExternalExecutorSidecarClient,
 } from '../../../src/shared/runtime/adapters/external-executor/FixtureExternalExecutorSidecarClient.js';

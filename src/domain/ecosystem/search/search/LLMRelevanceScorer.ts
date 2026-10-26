@@ -3,16 +3,16 @@ import type {
   RelevanceScore,
   RelevanceScorerInput,
   RelevanceVerdict,
-} from '../../contracts/search/SemanticIntentContract.js';
+} from '../../../../contracts/search/SemanticIntentContract.js';
 import {
   RELEVANCE_THRESHOLD_RELEVANT,
   RELEVANCE_THRESHOLD_TANGENTIAL,
-} from '../../contracts/search/SemanticIntentContract.js';
+} from '../../../../contracts/search/SemanticIntentContract.js';
 import { StructuralRelevanceScorer } from './StructuralRelevanceScorer.js';
-import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import type { ChatMessage } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { asErrorLike } from '../../utils/errorLike.js';
-import { logger } from '../../logger.js';
+import { LlmRuntimeService } from '../../../providers/infrastructure/llm/LlmRuntimeService.js';
+import type { ChatMessage } from '../../../providers/domain/ports/ILanguageModelProvider.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
+import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
 
 const SYSTEM_PROMPT =
   'You are a relevance scorer for search results. You receive a query, an intent profile, ' +

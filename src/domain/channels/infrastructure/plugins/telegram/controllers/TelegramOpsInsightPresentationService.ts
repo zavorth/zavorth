@@ -10,7 +10,7 @@ import {
   createSurfaceResponse,
   type SurfaceResponse,
 } from '../../../../../../contracts/surface/SurfaceResponseContract.js';
-import { renderPlainSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
+import { renderPlainSurfaceResponse } from '../../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 
 import type {
   CapabilityApprovalRequest,

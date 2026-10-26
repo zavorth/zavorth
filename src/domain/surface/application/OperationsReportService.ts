@@ -1,24 +1,24 @@
 import type { PermissionService } from '../../security/application/services/PermissionService.js';
-import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
-import type { Task } from '../contracts/core/TaskContract.js';
-import type { RuntimeDiagnosticsService } from '../../src/domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
+import type { TaskManager } from '../../execution/orchestrator/TaskManager.js';
+import type { Task } from '../../../contracts/core/TaskContract.js';
+import type { RuntimeDiagnosticsService } from '../../governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { OperationsCockpitService } from './OperationsDashboardService.js';
-import type { OperatorBriefService } from '../observability/OperatorBriefService.js';
-import type { ProductObservabilityService } from '../observability/ProductObservabilityService.js';
+import type { OperatorBriefService } from '../../../application/services/OperatorBriefService.js';
+import type { ProductObservabilityService } from '../../observability/application/ProductObservabilityService.js';
 import type {
   SessionContinuityService,
 } from './services/session/SessionContinuityService.js';
-import { OperationsReportNarrativeSupport } from '../domain/observability/infrastructure/operations-report/OperationsReportNarrativeSupport.js';
+import { OperationsReportNarrativeSupport } from '../../observability/infrastructure/operations-report/OperationsReportNarrativeSupport.js';
 
-import { OperationsReportOverviewSupport } from '../domain/observability/infrastructure/operations-report/OperationsReportOverviewSupport.js';
-import { formatOperationsReportText } from '../domain/observability/infrastructure/operations-report/OperationsReportTextFormatter.js';
+import { OperationsReportOverviewSupport } from '../../observability/infrastructure/operations-report/OperationsReportOverviewSupport.js';
+import { formatOperationsReportText } from '../../observability/infrastructure/operations-report/OperationsReportTextFormatter.js';
 import type {
   OperationsReportOverviewReaders,
   OperationsReportRuntime,
   OperationsReportSnapshot,
   OperationsReportTextInput,
   PermissionListEntry,
-} from '../domain/observability/infrastructure/operations-report/OperationsReportTypes.js';
+} from '../../observability/infrastructure/operations-report/OperationsReportTypes.js';
 
 export type {
   OperationsReportOverviewAction,
@@ -29,7 +29,7 @@ export type {
   OperationsReportSnapshot,
   OperationsReportTextInput,
   PermissionListEntry,
-} from '../domain/observability/infrastructure/operations-report/OperationsReportTypes.js';
+} from '../../observability/infrastructure/operations-report/OperationsReportTypes.js';
 
 export class OperationsReportService {
   private readonly now: () => Date;

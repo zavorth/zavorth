@@ -12,13 +12,13 @@ import {
 import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';
 
 import crypto from 'node:crypto';
-import { assertPublicHttpTargetAllowed } from '../ai-gateway/lib/domain/security/egressGuard.js';
+import { assertPublicHttpTargetAllowed } from '../ai-gateway/lib/security/egressGuard.js';
 import {
   createSurfaceResponse,
   type SurfaceReceiptStatus,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../domain/surface/application/surface-response/index.js';
+} from '../domain/surface/application/approval-card/index.js';
 
 import type { ZavorthVisionPolicyDecision } from '../contracts/external/ZavorthVisionControlPlaneContract.js';
 import {

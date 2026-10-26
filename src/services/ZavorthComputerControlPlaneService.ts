@@ -17,11 +17,11 @@ import {
   type SurfaceReceiptStatus,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../domain/surface/application/surface-response/index.js';
+} from '../domain/surface/application/approval-card/index.js';
 
 import type { ZavorthVisionPolicyDecision } from '../contracts/external/ZavorthVisionControlPlaneContract.js';
 import type { ComputerUseWatchModeService } from './ComputerUseWatchModeService.js';
-import type { WatchModeSnapshot } from './computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
+import type { WatchModeSnapshot } from '../domain/execution/computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
 import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';
 import {
   decideDesktopRiskPolicy,

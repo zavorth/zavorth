@@ -14,7 +14,7 @@ export type { DiffFileSummary } from '../../domain/execution/diff/ZavorthDiffPag
 export type { SystemPowerStatus, PowerThrottlePolicy } from '../../domain/governance/infrastructure/telemetry/ZavorthSystemPowerService.js';
 export type { KanbanCard, KanbanSQLiteDispatcherService } from '../../domain/workspace/KanbanSQLiteDispatcherService.js';
 export type { NaturalSetupMutationPlannerService } from '../../services/NaturalSetupMutationPlannerService.js';
-export type { NormalizedComposerPayload } from '../../domain/surface/application/domain/execution/compose/ComposerPayloadService.js';
+export type { NormalizedComposerPayload } from '../../domain/surface/application/services/compose/ComposerPayloadService.js';
 export type { TaskLifecycleState } from '../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 
 /** Raised when a lazily reached runtime module cannot be loaded. */

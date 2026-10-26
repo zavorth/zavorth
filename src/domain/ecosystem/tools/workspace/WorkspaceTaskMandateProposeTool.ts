@@ -2,7 +2,7 @@ import { asErrorLike } from '../../../../utils/errorLike';
 import path from 'path';
 import { BaseTool } from '../BaseTool.js';
 import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
-import { WorkspacePathGuard } from '../../domain/ecosystem/mcp/workspace/WorkspacePathGuard.js';
+import { WorkspacePathGuard } from '../../mcp/workspace/WorkspacePathGuard.js';
 import {
   WorkspaceTaskMandateService,
   type WorkspaceTaskMandate,

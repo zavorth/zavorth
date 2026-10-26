@@ -1,4 +1,4 @@
-import { UniversalCommandRegistry } from '../../../src/domain/commands/UniversalCommandRegistry.js';
+import { UniversalCommandRegistry } from '../../../src/domain/execution/infrastructure/commands/UniversalCommandRegistry.js';
 import type { UniversalCommandDescriptor } from '../../../src/contracts/commands/UniversalCommandContract.js';
 
 describe('UniversalCommandRegistry', () => {

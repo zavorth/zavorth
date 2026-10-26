@@ -16,7 +16,7 @@ import {
   createSubagentCapabilityScope,
   createSubagentResultReceipt,
   type SubagentResultReceipt,
-} from '../../../runtime/agent/subagents/index.js';
+} from '../infrastructure/agent/subagents/index.js';
 import type {
   ZavorthLiveSubagentExecutionResult,
   ZavorthLiveSubagentExecutionService,

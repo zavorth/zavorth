@@ -3,7 +3,7 @@ import path from 'node:path';
 import type {
   UiExtensionDescriptor,
   UiExtensionSlot,
-} from '../../contracts/ui/UiExtensionContract.js';
+} from '../../../contracts/ui/UiExtensionContract.js';
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,

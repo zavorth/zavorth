@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { ZavorthCapabilityLifecycleService } from '../../src/services/ZavorthCapabilityLifecycleService.js';
-import type { ZavorthCapabilityUsageSignalsSnapshot } from '../../src/contracts/ZavorthCapabilityUsageSignalsContract.js';
+import type { ZavorthCapabilityUsageSignalsSnapshot } from '../../src/contracts/capability/ZavorthCapabilityUsageSignalsContract.js';
 
 describe('ZavorthCapabilityLifecycleService', () => {
   test('previews promote, archive and inspect decisions without writing the store', () => {

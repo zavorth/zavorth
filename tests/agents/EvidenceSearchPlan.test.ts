@@ -3,8 +3,8 @@ import {
   buildEvidenceTrackQueries,
   buildEvidenceSearchPlan,
   weighEvidenceSource,
-} from '../../src/agents/EvidenceSearchPlan';
-import { EvidenceSearchRouter } from '../../src/agents/EvidenceSearchRouter';
+} from '../../src/domain/execution/agents/EvidenceSearchPlan';
+import { EvidenceSearchRouter } from '../../src/domain/execution/agents/EvidenceSearchRouter';
 
 describe('EvidenceSearchPlanBuilder', () => {
   const builder = new EvidenceSearchPlanBuilder();

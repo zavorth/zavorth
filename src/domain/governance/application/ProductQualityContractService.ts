@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 PRODUCT_QUALITY_COMMANDS,
   PRODUCT_QUALITY_DOCS,
@@ -11,7 +11,7 @@ PRODUCT_QUALITY_COMMANDS,
   type ProductQualityCheckStatus,
   type ProductQualityContractSnapshot,
   type ProductQualityDocSpec,
-} from '../contracts/release/ProductQualityContract.js';
+} from '../../../contracts/release/ProductQualityContract.js';
 
 type PackageLike = {
   bin?: Record<string, string>;

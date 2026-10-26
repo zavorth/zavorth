@@ -11,11 +11,11 @@ import {
 
 
 
-import {  type AgentRunRiskReviewStage } from '../domain/security/AgentRunRiskHooks.js';
+import {  type AgentRunRiskReviewStage } from '../security/AgentRunRiskHooks.js';
 import type {
   UniversalAgentRun,
-  UniversalAgentSteeringEntry} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import type {  AgentRunRuntimeEventBus, AgentRunService, AgentRunSteeringInput, SelfModificationRuntime, WatchModeRuntime } from '../../../../../runtime/agent/AgentRunService.js';
+  UniversalAgentSteeringEntry} from '../UniversalAgentRuntimeTypes.js';
+import type {  AgentRunRuntimeEventBus, AgentRunService, AgentRunSteeringInput, SelfModificationRuntime, WatchModeRuntime } from '../AgentRunService.js';
 import { normalizeText } from './AgentRunValueHelpers.js';
 
 export class AgentRunLifecycleSupport {

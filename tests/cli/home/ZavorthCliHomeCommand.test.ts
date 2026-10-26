@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { runZavorthCliHome } from '../../../src/cli/home/ZavorthCliHomeCommand.js';
-import { buildZavorthCliHomeSnapshot } from '../../../src/cli/home/ZavorthCliHomeProjection.js';
-import type { ZavorthMutationPlan } from '../../../src/contracts/ZavorthMutationPlaneContract.js';
+import { runZavorthCliHome } from '../../../src/presentation/cli/home/ZavorthCliHomeCommand.js';
+import { buildZavorthCliHomeSnapshot } from '../../../src/presentation/cli/home/ZavorthCliHomeProjection.js';
+import type { ZavorthMutationPlan } from '../../../src/contracts/runtime/ZavorthMutationPlaneContract.js';
 
 function createWorkspace(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-cli-home-'));

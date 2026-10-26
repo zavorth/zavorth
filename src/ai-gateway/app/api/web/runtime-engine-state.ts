@@ -1,7 +1,7 @@
 import type {
   ExecutionEngineId,
   TrustedWorkspaceState,
-} from "../../../../contracts/ExecutionEngineContract";
+} from "../../../../contracts/runtime/ExecutionEngineContract.js";
 import { logger } from '@/shared/utils/logger';
 
 import {

@@ -1,5 +1,5 @@
-import { normalizeZavorthHeadlessArgs } from '../../../src/cli/headless/ZavorthHeadlessCommand.js';
-import { parseZavorthCliFlags } from '../../../src/cli/ZavorthCliCommandHelpers.js';
+import { normalizeZavorthHeadlessArgs } from '../../../src/presentation/cli/headless/ZavorthHeadlessCommand.js';
+import { parseZavorthCliFlags } from '../../../src/presentation/cli/ZavorthCliCommandHelpers.js';
 
 describe('Zavorth headless mode', () => {
   it('rewrites -p prompts to the ask command', () => {

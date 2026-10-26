@@ -23,8 +23,8 @@ import { ZavorthGatewayRuntimeService } from '../../services/ZavorthGatewayRunti
 import { ZavorthGatewayLauncherService } from '../../services/ZavorthGatewayLauncherService.js';
 import { GatewayCompatibilityDoctorService } from '../../services/GatewayCompatibilityDoctorService.js';
 import { GatewayUpstreamSyncService } from '../../services/GatewayUpstreamSyncService.js';
-import { ProviderControlPlaneService } from '../../services/ProviderControlPlaneService.js';
-import { ModelPickerContractService } from '../.././ProvidersFacade.js';
+import { ProviderControlPlaneService } from '../../domain/providers/application/services/ProviderControlPlaneService.js';
+import { ModelPickerContractService } from '../../domain/providers/ProvidersFacade.js';
 import { OperationsCockpitService } from '../../services/OperationsDashboardService.js';
 import { OperationsHealthService } from '../../services/OperationsHealthService.js';
 import { OperatorBriefService } from '../../services/OperatorBriefService.js';
@@ -51,7 +51,7 @@ import { RuntimeDiagnosticsService } from '../../domain/governance/infrastructur
 import { SharedSurfaceCommandService } from '../../services/SharedSurfaceCommandService.js';
 import { getRuntimeCompositionRoot } from '../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { InternalSurfaceApiService } from '../../api/internal/InternalSurfaceApiService.js';
-import { ZavorthPackagePublisher } from '../../platform/publish/ZavorthPackagePublisher.js';
+import { ZavorthPackagePublisher } from '../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
 import { ExperienceCoreService } from '../../domain/surface/experience/ExperienceCoreService.js';
 import { createBootstrapToolRuntime } from '../../bootstrap/bootstrapToolRuntime.js';
 import { createContextEngineRuntime, wireLegacyUnifiedGatewayAgentCallback } from '../../bootstrap/bootstrapContextEngine.js';

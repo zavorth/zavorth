@@ -2,7 +2,7 @@ import {
   extractSystemPrompt,
   toAnthropicMessages,
   toAnthropicTool,
-} from '../../src/providers/utils/anthropicConversion.js';
+} from '../../src/domain/providers/infrastructure/utils/anthropicConversion.js';
 import type { ChatMessage, ToolDefinition } from '../../src/providers/ILlmProvider.js';
 
 describe('anthropicConversion', () => {

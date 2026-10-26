@@ -1,4 +1,4 @@
-import type { PermissionRequest } from '../../../src/contracts/PermissionRequest';
+import type { PermissionRequest } from '../../../src/contracts/core/PermissionRequest';
 import {
   HeadlessPermissionDecisionService,
   INLINE_PERMISSION_REJECTION_NOTE,

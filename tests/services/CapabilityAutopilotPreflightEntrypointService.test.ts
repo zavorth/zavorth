@@ -2,7 +2,7 @@ import type {
   CapabilityMemoryRecord,
   CapabilityReadinessSnapshot,
   CapabilityReceipt,
-} from '../../src/contracts/CapabilityAutopilotContract';
+} from '../../src/contracts/capability/CapabilityAutopilotContract';
 import { CapabilityAutopilotPreflightEntrypointService } from '../../src/services/CapabilityAutopilotPreflightEntrypointService';
 
 import { CapabilityAutopilotPreflightSurfaceService } from '../../src/services/CapabilityAutopilotPreflightSurfaceService';

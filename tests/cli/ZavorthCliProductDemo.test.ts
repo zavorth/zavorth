@@ -1,5 +1,5 @@
-import { formatCliHelp } from '../../src/cli/ZavorthCliSurfaceHelpers';
-import { runZavorthCli } from '../../src/cli/ZavorthCli';
+import { formatCliHelp } from '../../src/presentation/cli/ZavorthCliSurfaceHelpers';
+import { runZavorthCli } from '../../src/presentation/cli/ZavorthCli';
 
 describe('Zavorth CLI product demo', () => {
   it('renders zavorth demo from the public CLI registry without loading runtime internals', async () => {

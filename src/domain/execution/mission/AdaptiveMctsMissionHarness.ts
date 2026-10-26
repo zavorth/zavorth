@@ -3,7 +3,7 @@ import type {
   MctsActionCandidate,
   MctsSimulationResult,
   MissionTopologyAdaptationReceipt,
-} from '../../contracts/mission/MctsTrajectoryPlannerContract.js';
+} from '../../../contracts/mission/MctsTrajectoryPlannerContract.js';
 import { MctsTrajectoryPlanner } from './MctsTrajectoryPlanner.js';
 import { DualSystemComputeGovernorService, type MissionObservables } from './DualSystemComputeGovernorService.js';
 

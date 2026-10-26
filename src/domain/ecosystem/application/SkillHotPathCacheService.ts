@@ -4,13 +4,13 @@
  */
 
 import fs from 'node:fs';
-import { loadSkillsYaml } from '../config/skillsGate.js';
-import { warnDeprecatedEnvVar } from '../config/yamlPrecedence.js';
+import { loadSkillsYaml } from '../../../config/skillsGate.js';
+import { warnDeprecatedEnvVar } from '../../../config/yamlPrecedence.js';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-import type { ZavorthSkillIrNormalizeResult } from '../contracts/skill/ZavorthSkillIrContract.js';
-import type { SkillExecutorBindingReport } from './SkillExecutorBindingService.js';
+import type { ZavorthSkillIrNormalizeResult } from '../../../contracts/skill/ZavorthSkillIrContract.js';
+import type { SkillExecutorBindingReport } from '../../execution/application/SkillExecutorBindingService.js';
 
 export type SkillHotPathMetricsSnapshot = {
   irHits: number;

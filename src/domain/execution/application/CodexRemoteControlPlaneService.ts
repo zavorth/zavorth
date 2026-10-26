@@ -1,14 +1,14 @@
-import { CodexCliAdapter } from '../domain/execution/agents/CodexCliAdapter.js';
-import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';
+import { CodexCliAdapter } from '../agents/CodexCliAdapter.js';
+import { ZavorthRemoteTransportService } from '../../../application/services/ZavorthRemoteTransportService.js';
 import {
   GatewaySessionStoreService,
   type GatewaySessionSpawnSnapshot,
-} from '../runtime/sessions/GatewaySessionStoreService.js';
+} from '../../surface/infrastructure/session/GatewaySessionStoreService.js';
 import {
   CodexRemoteProfileRegistryService,
   type CodexRemoteExecutionProfile,
   type CodexRemoteProfileRegistrySnapshot,
-} from './CodexRemoteProfileRegistryService.js';
+} from '../../workspace/application/CodexRemoteProfileRegistryService.js';
 import {
   CodexRemoteReadModelService,
   type CodexRemoteReadModelSnapshot,

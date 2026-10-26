@@ -15,7 +15,7 @@ import type {
   SearchQueryMode,
   SearchQueryRequest,
   AdapterSearchOutput,
-} from '../shared/runtime/core/SearchQueryContract.js';
+} from '../core/SearchQueryContract.js';
 import type { SemanticIntent } from './SemanticIntentContract.js';
 
 export const SEARCH_ADAPTER_REGISTRY_CONTRACT_VERSION = 'zavorth-search-adapter-registry/v1' as const;

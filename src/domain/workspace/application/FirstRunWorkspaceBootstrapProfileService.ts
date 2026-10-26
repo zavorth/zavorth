@@ -1,9 +1,9 @@
-import { ModelPickerContractService } from '.././ProvidersFacade.js';
+import { ModelPickerContractService } from '../../providers/ProvidersFacade.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
-import type { ModelPickerContract, SelectedModelProfile } from '../contracts/provider/ModelPickerContract.js';
+import { config } from '../../../config/index.js';
+import { replaceAllCaseInsensitive } from '../../../i18n/caseInsensitiveReplace.js';
+import type { ModelPickerContract, SelectedModelProfile } from '../../../contracts/provider/ModelPickerContract.js';
 import type {
   ZavorthFirstRunBootstrapAnswers,
   ZavorthFirstRunBootstrapApplyResult,
@@ -17,11 +17,11 @@ import type {
   ZavorthFirstRunWizardQuestion,
   ZavorthFirstRunWorkspaceProfile,
   ZavorthWorkspaceIdentityProfileSnapshot,
-} from '../contracts/core/FirstRunWorkspaceBootstrapContract.js';
+} from '../../../contracts/core/FirstRunWorkspaceBootstrapContract.js';
 
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
-import { redactSensitiveText } from '../domain/security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../security/SensitiveDataGuard.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

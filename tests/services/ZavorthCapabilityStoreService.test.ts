@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { CAPABILITY_HUB_CONTRACT_VERSION, type CapabilityHubSnapshot } from '../../src/contracts/CapabilityHubContract';
+import { CAPABILITY_HUB_CONTRACT_VERSION, type CapabilityHubSnapshot } from '../../src/contracts/capability/CapabilityHubContract';
 import { ZavorthCapabilityStoreService } from '../../src/services/ZavorthCapabilityStoreService';
 
 type AnyAsPartial = {

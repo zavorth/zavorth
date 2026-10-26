@@ -1,4 +1,4 @@
-import type { DiffFileSummary } from '../diff/ZavorthDiffPagerService.js';
+import type { DiffFileSummary } from '../../execution/diff/ZavorthDiffPagerService.js';
 
 export type ReviewDecision = 'APPROVE' | 'REQUIRE_CONFIRMATION' | 'VETO';
 

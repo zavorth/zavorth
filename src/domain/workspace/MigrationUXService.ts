@@ -9,7 +9,7 @@ import { logger } from '../../logger.js';
 import {
   UniversalWorkspaceImportService,
   type UniversalWorkspaceImportInput,
-} from '../UniversalWorkspaceImportService.js';
+} from './application/UniversalWorkspaceImportService.js';
 import type {
   UniversalWorkspaceImportSnapshot,
   UniversalWorkspaceProfileId,

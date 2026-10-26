@@ -17,7 +17,7 @@ import {
   type UserStackProviderHop,
 } from '../UserStackProviderChain.js';
 import { isProviderConfigured, resolveProviderDefaultModel } from '../../../../../domain/providers/catalog/UniversalProviderCatalog.js';
-import { getProviderPlugin } from '../../../../../providers/plugin/ProviderPluginSeam.js';
+import { getProviderPlugin } from '../../plugin/ProviderPluginSeam.js';
 import { ProviderFactory } from '../../adapters/ProviderFactory.js';
 import { normalizeUrl } from '../LlmRuntimeAbortUtils.js';
 import { orderProviderModelAttempts, type LlmRunOptions } from './LlmRuntimeContracts.js';

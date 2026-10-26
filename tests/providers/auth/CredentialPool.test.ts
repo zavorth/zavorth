@@ -1,10 +1,10 @@
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CredentialPool, getCredentialPool, setCredentialPoolForTests } from '../../../src/providers/auth/CredentialPool';
-import { resolveCallAuth } from '../../../src/providers/auth/resolveCallAuth';
-import { registerAuth } from '../../../src/providers/auth/Registry';
-import type { AdapterConfig } from '../../../src/providers/protocols/ProtocolAdapter';
+import { CredentialPool, getCredentialPool, setCredentialPoolForTests } from '../../../src/domain/providers/infrastructure/auth/CredentialPool';
+import { resolveCallAuth } from '../../../src/domain/providers/infrastructure/auth/resolveCallAuth';
+import { registerAuth } from '../../../src/domain/providers/infrastructure/auth/Registry';
+import type { AdapterConfig } from '../../../src/domain/providers/infrastructure/protocols/ProtocolAdapter';
 
 const baseConfig = (overrides: Partial<AdapterConfig> = {}): AdapterConfig => ({
   providerId: 'test-provider',

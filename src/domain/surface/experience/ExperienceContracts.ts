@@ -2,9 +2,9 @@ import type {
   UniversalAgentChannel,
   UniversalAgentRunStatus,
   UniversalToolRiskLevel,
-} from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import type { ZavorthLlmBrainSnapshot } from '../../contracts/runtime/ZavorthLlmBrainContract.js';
-import type { ZavorthAgentMaturitySnapshot } from '../ZavorthAgentMaturityService.js';
+} from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import type { ZavorthLlmBrainSnapshot } from '../../../contracts/runtime/ZavorthLlmBrainContract.js';
+import type { ZavorthAgentMaturitySnapshot } from '../../execution/application/ZavorthAgentMaturityService.js';
 
 export const EXPERIENCE_SNAPSHOT_CONTRACT_VERSION = 'ExperienceSnapshot/v1' as const;
 export const EXPERIENCE_COMMAND_CONTRACT_VERSION = 'ExperienceCommand/v1' as const;

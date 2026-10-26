@@ -1,6 +1,6 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import { AnthropicAdapter } from '../../../src/adapters/llm/providers/AnthropicAdapter.js';
-import { safeFetch } from '../../../src/security/SafeFetchService.js';
+import { safeFetch } from '../../../src/domain/security/SafeFetchService.js';
 
 jest.mock('../../../src/domain/security/SafeFetchService.js', () => ({
   safeFetch: jest.fn(),

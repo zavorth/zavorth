@@ -17,4 +17,4 @@ export {
   type InquiryDecisionStatus,
   type InquiryQuestionAnswer,
   type InquiryDecisionResult,
-} from '../surface/domain/interaction/index.js';
+} from '../application/approval-card/index.js';

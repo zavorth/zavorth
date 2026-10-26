@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CanvasShareLinkService } from '../../src/services/design/CanvasShareLinkService.js';
+import { CanvasShareLinkService } from '../../src/domain/surface/design/CanvasShareLinkService.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
 import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';

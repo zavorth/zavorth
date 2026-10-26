@@ -4,8 +4,8 @@ import path from 'node:path';
 import type {
   ZavorthPluginManifest,
   ZavorthPluginModuleKind,
-} from '../contracts/core/PluginManifestContract.js';
-import { definePlugin } from '../sdk/plugin/definePlugin.js';
+} from '../../../contracts/core/PluginManifestContract.js';
+import { definePlugin } from '../../../sdk/plugin/definePlugin.js';
 
 export type PluginScaffoldKind =
   | 'tool'
@@ -402,7 +402,7 @@ function renderTypeScriptSource(input: {
     '// TypeScript source of truth for authors.',
     '// Plugin OS loads CommonJS index.js — keep both files aligned (or compile TS to index.js).',
     `// kind=${input.kind} moduleKind=${input.moduleKind}`,
-    "import type { ZavorthPluginRegistrationContext } from '../../src/contracts/core/PluginRuntimeContract.js';",
+    "import type { ZavorthPluginRegistrationContext } from '../../../contracts/core/PluginRuntimeContract.js';",
     '',
     'export function register(ctx: ZavorthPluginRegistrationContext): void {',
     ...body.filter((line) => line !== '}'),
@@ -446,7 +446,7 @@ function renderDefinePluginExample(input: {
 
   return [
     '// Monorepo author example. Bundled plugins use self-contained index.js at runtime.',
-    "import { definePlugin } from '../../src/sdk/plugin/definePlugin.js';",
+    "import { definePlugin } from '../../../sdk/plugin/definePlugin.js';",
     '',
     'export const plugin = definePlugin({',
     `  id: '${escapeJs(input.id)}',`,

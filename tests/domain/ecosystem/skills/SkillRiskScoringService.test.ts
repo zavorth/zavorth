@@ -1,4 +1,4 @@
-import { SkillRiskScoringService } from '../../../../src/skills/SkillRiskScoringService.js';
+import { SkillRiskScoringService } from '../../../../src/domain/ecosystem/skills/SkillRiskScoringService.js';
 
 describe('SkillRiskScoringService', () => {
   it('keeps permissive, clean imports in low risk', () => {

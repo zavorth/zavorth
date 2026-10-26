@@ -14,7 +14,7 @@ import {
   type SatelliteMessageType,
   type SatelliteStatusPayload,
 } from '../contracts/external/SatelliteContract.js';
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 import { randomUUID } from 'crypto';
 import * as http from 'http';
@@ -24,10 +24,10 @@ import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import {
   getDefaultCapabilityRegistry,
   type CapabilityRegistry,
-} from '../capabilities/CapabilityRegistry.js';
+} from '../../capabilities/CapabilityRegistry.js';
 
-import { ZavorthControlAuthService } from './ZavorthControlAuthService.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { ZavorthControlAuthService } from '../../domain/security/application/ZavorthControlAuthService.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export interface SatelliteSession {
   sessionId: string;

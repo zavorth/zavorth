@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { StaticHtmlRuntime } from '../../../src/services/design/StaticHtmlRuntime.js';
+import { StaticHtmlRuntime } from '../../../src/domain/surface/design/StaticHtmlRuntime.js';
 import { resolvePreviewRuntime } from '../../../src/domain/ecosystem/application/contracts/PreviewRuntimeContract.js';
 import type { CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
 import type { CanvasPreviewServer } from '../../../src/services/CanvasPreviewServer.js';

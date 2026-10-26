@@ -1,4 +1,4 @@
-import type { ZavorthResponseDecision } from '../../src/contracts/ZavorthResponseDecisionContract.js';
+import type { ZavorthResponseDecision } from '../../src/contracts/runtime/ZavorthResponseDecisionContract.js';
 import {
   AiFirstShadowBatchRecorderService,
   type AiFirstShadowBatchRecorderSampleInput,

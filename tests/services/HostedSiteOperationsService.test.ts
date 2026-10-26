@@ -2,7 +2,7 @@ import {
   HostedSiteOperationsService,
   type HostedSiteOperationsServiceOptions,
 } from '../../src/services/HostedSiteOperationsService';
-import { HOSTED_SITE_REQUIRED_CORE_SCRIPTS } from '../../src/contracts/HostedSiteOperationsContract';
+import { HOSTED_SITE_REQUIRED_CORE_SCRIPTS } from '../../src/contracts/core/HostedSiteOperationsContract';
 
 describe('HostedSiteOperationsService', () => {
   it('builds an ok Credential vault4 snapshot from the hosted site fixture', () => {

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { logger } from '../../logger.js';
+import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
 
 export type RetentionPolicy = { type: 'forever' } | { type: 'expire'; days: number } | { type: 'keep_last'; count: number };
 

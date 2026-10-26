@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DrainCoordinator } from '../../../../../src/gateways/DrainCoordinator.js';
-import { ScaleToZeroManager } from '../../../../../src/gateways/ScaleToZeroManager.js';
+import { DrainCoordinator } from '../../../../../src/infrastructure/gateway/src/gateways/DrainCoordinator';
+import { ScaleToZeroManager } from '../../../../../src/infrastructure/gateway/src/gateways/ScaleToZeroManager';
 
 describe('DrainCoordinator & ScaleToZeroManager - Combinatorial Matrix Tests', () => {
   

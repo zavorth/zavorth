@@ -2,8 +2,8 @@ import {
   buildTransportChain,
   compareTransportKinds,
   sanitizeTransportChain,
-} from '../../../src/domain/external-agents/TransportChain.js';
-import type { TransportProbeDetail } from '../../../src/domain/external-agents/TransportProbeResult.js';
+} from '../../../src/domain/ecosystem/domain/external-agents/TransportChain.js';
+import type { TransportProbeDetail } from '../../../src/domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 
 function probe(kind: TransportProbeDetail['kind'], status: TransportProbeDetail['status'] = 'ok'): TransportProbeDetail {
   return { kind, status, at: '2026-08-31T00:00:00.000Z', latencyMs: 10, error: null, metadata: {} };

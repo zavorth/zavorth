@@ -12,9 +12,9 @@ import type {
   ZavorthDeclaredSkillTool,
   ZavorthSkillToolBindStatus,
   ZavorthSkillToolBinding,
-} from '../contracts/skill/ZavorthSkillWorkerMeshContract.js';
-import { getDynamicIntentToolMap, setDynamicIntentToolMap } from '../domain/governance/cognitive-firewall/ToolGatekeeper.js';
-import type { SkillToolRegistryLike } from './SkillToolRegistryBridge.js';
+} from '../../../contracts/skill/ZavorthSkillWorkerMeshContract.js';
+import { getDynamicIntentToolMap, setDynamicIntentToolMap } from '../../security/cognitive-firewall/ToolGatekeeper.js';
+import type { SkillToolRegistryLike } from '../../ecosystem/application/SkillToolRegistryBridge.js';
 
 /**
  * Skill-declared names that map to real registry tools.
@@ -311,7 +311,7 @@ export function bindSkillDeclaredTools(
     try {
       const { getSkillHotPathCache, SkillHotPathCacheService } =
         // eslint-disable-next-line @typescript-eslint/no-var-requires
-        require('./SkillHotPathCacheService.js') as typeof import('./SkillHotPathCacheService.js');
+        require('../../ecosystem/application/SkillHotPathCacheService.js') as typeof import('./SkillHotPathCacheService.js');
       const cache = getSkillHotPathCache();
       if (cache.isEnabled()) {
         const key = SkillHotPathCacheService.buildBindCacheKey({

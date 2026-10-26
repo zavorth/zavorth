@@ -1,4 +1,4 @@
-import { splitSlashCommandTokens } from '../../src/cli/commands/UnifiedSlashCommandHandler.js';
+import { splitSlashCommandTokens } from '../../src/presentation/cli/commands/UnifiedSlashCommandHandler.js';
 
 describe('splitSlashCommandTokens', () => {
   it('splits command and arguments on single spaces', () => {

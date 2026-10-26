@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { MigrationUXService } from '../../../../src/services/plugins/MigrationUXService';
+import { MigrationUXService } from '../../../../src/domain/workspace/MigrationUXService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'migration-ux-'));
 

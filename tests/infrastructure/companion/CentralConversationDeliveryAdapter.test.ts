@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { CentralConversationDeliveryAdapter } from '../../../src/infrastructure/companion/adapters/CentralConversationDeliveryAdapter.js';
-import type { CompanionBriefResult } from '../../../src/domain/companion/contracts/CompanionBriefContracts.js';
+import type { CompanionBriefResult } from '../../../src/domain/channels/companion/contracts/CompanionBriefContracts.js';
 
 function gateway(platform: string, configured: boolean) {
   return {

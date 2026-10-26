@@ -4,10 +4,10 @@ import type {
   PreCanaryGoNoGoAlignmentReceipt,
   PreCanaryGoNoGoAlignmentSnapshot,
   PreCanaryGoNoGoAlignmentStatus,
-} from '../contracts/release/PreCanaryGoNoGoAlignmentContract.js';
-import { ZAVORTH_PRE_CANARY_GO_NO_GO_ALIGNMENT_CONTRACT_VERSION } from '../contracts/release/PreCanaryGoNoGoAlignmentContract.js';
+} from '../../../contracts/release/PreCanaryGoNoGoAlignmentContract.js';
+import { ZAVORTH_PRE_CANARY_GO_NO_GO_ALIGNMENT_CONTRACT_VERSION } from '../../../contracts/release/PreCanaryGoNoGoAlignmentContract.js';
 
-import { ReleaseCandidateDistributionRehearsalService } from '../../src/domain/governance/infrastructure/release/ReleaseCandidateDistributionRehearsalService.js';
+import { ReleaseCandidateDistributionRehearsalService } from '../infrastructure/release/ReleaseCandidateDistributionRehearsalService.js';
 
 type PreCanaryGoNoGoAlignmentRuntime = {
   now?: () => Date;

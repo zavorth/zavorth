@@ -3,7 +3,7 @@ import {
   UserCredentialVaultService,
   type CardCredentialItem,
   type ExternalAgentSecretRef,
-} from '../../../../domain/security/vault/UserCredentialVaultService.js';
+} from '../../../../security/vault/UserCredentialVaultService.js';
 import {
   EncryptedCardRedactionInterceptor,
   type AutomationArtifactCapture,

@@ -1,6 +1,6 @@
 import type { CapabilityOperation, CapabilityScope } from './CapabilityScope.js';
 import { capabilityAllowsResource } from './CapabilityScope.js';
-import type { ResourceRef } from '../../../runtime/effects/EffectScope.js';
+import type { ResourceRef } from '../effects/EffectScope.js';
 
 export type CapabilityToken = {
   kind: 'capability-token';

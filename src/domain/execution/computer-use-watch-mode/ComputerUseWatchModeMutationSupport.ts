@@ -1,16 +1,16 @@
-import type { CapabilityApprovalScope, CapabilityLifecycleService } from '../CapabilityLifecycleService.js';
+import type { CapabilityApprovalScope, CapabilityLifecycleService } from '../../ecosystem/application/CapabilityLifecycleService.js';
 import type { ZavorthMutationPlaneService } from '../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import type { ZavorthMutationPlan } from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationPlan } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { PermissionService } from '../../security/application/services/PermissionService.js';
 import type { TrustDecisionService } from '../../security/application/services/TrustDecisionService.js';
 import type { StartWatchModeRunInput, WatchModeMutationPreview, WatchModeRunSnapshot, WatchModeSnapshot } from './ComputerUseWatchModeSharedTypes.js';
-import { logger } from '../../logger.js';
-import { decideSecurityPolicy } from '../../domain/security/SecurityPolicyBroker.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { decideSecurityPolicy } from '../../security/SecurityPolicyBroker.js';
 import {
   OperatorContinuityKernel,
   decisionFromBroker,
   resultFromToolOutcome,
-} from '../../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../../../runtime/operator/OperatorContinuityEnvelope.js';
 
 type ComputerUseWatchModeMutationSupportDeps = {
   mutationPlane: Pick<ZavorthMutationPlaneService, 'createPlan' | 'readPlan' | 'attachApproval' | 'approvePlan' | 'markApplied' | 'markBlocked'>;

@@ -1,6 +1,6 @@
-import type { DiscoveryCollectionResult, DiscoverySource } from '../../../src/domain/discovery/DiscoverySource.js';
-import { collectFromDiscoverySource } from '../../../src/domain/discovery/DiscoverySource.js';
-import type { DiscoverySourceKind } from '../../../src/domain/discovery/DiscoverySourceKind.js';
+import type { DiscoveryCollectionResult, DiscoverySource } from '../../../src/domain/external-agents/discovery/DiscoverySource.js';
+import { collectFromDiscoverySource } from '../../../src/domain/external-agents/discovery/DiscoverySource.js';
+import type { DiscoverySourceKind } from '../../../src/domain/external-agents/discovery/DiscoverySourceKind.js';
 
 const CANDIDATE: Record<string, unknown> = {
   fingerprint: 'c'.repeat(64),

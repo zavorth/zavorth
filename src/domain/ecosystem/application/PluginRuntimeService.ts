@@ -8,10 +8,10 @@ import type {
   ZavorthPluginProviderBinding,
   ZavorthPluginRuntimeBootstrapSnapshot,
   ZavorthPluginWirePlan,
-} from '../contracts/core/PluginRuntimeContract.js';
-import { ZAVORTH_PLUGIN_RUNTIME_CONTRACT_VERSION } from '../contracts/core/PluginRuntimeContract.js';
-import { PluginCapabilityTool } from '../domain/ecosystem/tools/PluginCapabilityTool.js';
-import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
+} from '../../../contracts/core/PluginRuntimeContract.js';
+import { ZAVORTH_PLUGIN_RUNTIME_CONTRACT_VERSION } from '../../../contracts/core/PluginRuntimeContract.js';
+import { PluginCapabilityTool } from '../tools/PluginCapabilityTool.js';
+import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import {
   PluginDiscoveryService,
   type PluginDiscoveryInput,
@@ -21,7 +21,7 @@ import {
 import { PluginLoadService, type PluginLoadRuntime } from './PluginLoadService.js';
 import type { PluginRegistryService } from './PluginRegistryService.js';
 import { PluginStateBridgeService } from './PluginStateBridgeService.js';
-import type { ToolHookPipelineService } from './ToolHookPipelineService.js';
+import type { ToolHookPipelineService } from '../../workspace/application/ToolHookPipelineService.js';
 
 export type PluginRuntimeWireTargets = {
   pluginRegistry?: Pick<PluginRegistryService, 'registerManifest' | 'registerHandler' | 'getEntry'> & {

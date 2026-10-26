@@ -6,7 +6,7 @@
  * exercised through the coordinator's own test suite (F31.2).
  */
 
-import { InquireDecisionTool } from '../../../src/runtime/agent/tools/InquireDecisionTool.js';
+import { InquireDecisionTool } from '../../../src/shared/runtime/agent/tools/InquireDecisionTool.js';
 import { InteractiveInquiryCoordinator, InquiryLeaseBridge } from '../../../src/application/interaction/index.js';
 
 function makeTool() {

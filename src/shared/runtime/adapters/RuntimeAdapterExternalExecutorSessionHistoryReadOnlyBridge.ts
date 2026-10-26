@@ -3,7 +3,7 @@ import {
 } from './RuntimeAdapterExternalExecutorReadOnlyEventStreamAdapter.js';
 import type {
   UniversalAgentChannel,
-} from '../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ExternalExecutorReadOnlyEventStreamAdapterNormalization,
 } from './RuntimeAdapterExternalExecutorReadOnlyEventStreamAdapter.js';

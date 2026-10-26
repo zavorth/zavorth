@@ -1,8 +1,8 @@
 import http from 'node:http';
 import { WebSocket } from 'ws';
 import * as Y from 'yjs';
-import { HocuspocusCollabServer } from '../../../src/services/collab/HocuspocusCollabServer.js';
-import { YjsSqlitePersistenceAdapter } from '../../../src/services/collab/YjsSqlitePersistenceAdapter.js';
+import { HocuspocusCollabServer } from '../../../src/domain/channels/collab/HocuspocusCollabServer.js';
+import { YjsSqlitePersistenceAdapter } from '../../../src/domain/channels/collab/YjsSqlitePersistenceAdapter.js';
 import {
   applyArtifactMutation,
   type ArtifactMutationInput,
@@ -13,11 +13,11 @@ import {
   type ArtifactTree,
   type ArtifactNode,
 } from '../../../src/domain/surface/application/contracts/artifact/ArtifactTreeContract.js';
-import { DesignCommentService } from '../../../src/services/design/DesignCommentService.js';
+import { DesignCommentService } from '../../../src/domain/surface/design/DesignCommentService.js';
 import { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
 import { CanvasPreviewServer } from '../../../src/services/CanvasPreviewServer.js';
 import { CanvasEgressGuardService } from '../../../src/services/CanvasEgressGuardService.js';
-import { DesignSelectionBridge } from '../../../src/services/design/DesignSelectionBridge.js';
+import { DesignSelectionBridge } from '../../../src/domain/surface/design/DesignSelectionBridge.js';
 
 describe('Frente 2 (Passo 3) — CrdtSecurityAndDeletes Suite', () => {
   let server: http.Server;

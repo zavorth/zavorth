@@ -3,12 +3,12 @@ import type {
   SourceAgentRuntimeToolPolicyDoctorSnapshot,
   SourceAgentRuntimeToolPolicyMode,
   SourceAgentRuntimeToolRisk,
-} from '../contracts/core/SourceAgentRuntimeBridgeContract.js';
-import { ZAVORTH_SOURCE_AGENT_RUNTIME_BRIDGE_CONTRACT_VERSION } from '../contracts/core/SourceAgentRuntimeBridgeContract.js';
+} from '../../../contracts/core/SourceAgentRuntimeBridgeContract.js';
+import { ZAVORTH_SOURCE_AGENT_RUNTIME_BRIDGE_CONTRACT_VERSION } from '../../../contracts/core/SourceAgentRuntimeBridgeContract.js';
 
-import { ToolExposurePolicy } from '../runtime/agent/ToolExposurePolicy.js';
-import { ToolPolicyService } from '../domain/governance/infrastructure/policy/ToolPolicyService.js';
-import type { ZavorthToolPolicyAction, ZavorthToolPolicyLevel } from '../contracts/core/ToolPolicyContract.js';
+import { ToolExposurePolicy } from '../infrastructure/agent/ToolExposurePolicy.js';
+import { ToolPolicyService } from '../../governance/infrastructure/policy/ToolPolicyService.js';
+import type { ZavorthToolPolicyAction, ZavorthToolPolicyLevel } from '../../../contracts/core/ToolPolicyContract.js';
 
 export type SourceAgentRuntimeToolPolicyInput = {
   mode?: SourceAgentRuntimeToolPolicyMode;

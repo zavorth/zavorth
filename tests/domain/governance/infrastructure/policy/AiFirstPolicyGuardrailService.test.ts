@@ -1,5 +1,5 @@
-import type { AiFirstRoutePlanNormalizationResult } from '../../../../../src/contracts/AiFirstRoutePlanContract.js';
-import type { ZavorthResponseDecision } from '../../../../../src/contracts/ZavorthResponseDecisionContract.js';
+import type { AiFirstRoutePlanNormalizationResult } from '../../../../../src/contracts/core/AiFirstRoutePlanContract.js';
+import type { ZavorthResponseDecision } from '../../../../../src/contracts/runtime/ZavorthResponseDecisionContract.js';
 import { AiFirstPolicyGuardrailService } from '../../../../../src/domain/governance/infrastructure/policy/AiFirstPolicyGuardrailService';
 import { AiFirstRoutePlanContractService } from '../../../../../src/services/AiFirstRoutePlanContractService.js';
 

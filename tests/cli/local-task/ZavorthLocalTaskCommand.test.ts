@@ -1,4 +1,4 @@
-import { runLocalTask } from '../../../src/cli/local-task/ZavorthLocalTaskCore.js';
+import { runLocalTask } from '../../../src/presentation/cli/local-task/ZavorthLocalTaskCore.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

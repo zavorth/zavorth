@@ -1,17 +1,17 @@
 import * as path from 'node:path';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
-import { ZavorthComposeParserService } from '../../src/services/compose/ZavorthComposeParserService.js';
-import { BackgroundSwarmManager } from '../../src/agents/swarm/BackgroundSwarmManager.js';
-import { GitWorktreeManager } from '../../src/agents/worktree/GitWorktreeManager.js';
+import { ZavorthComposeParserService } from '../../src/domain/surface/application/services/compose/ZavorthComposeParserService.js';
+import { BackgroundSwarmManager } from '../../src/domain/execution/agents/swarm/BackgroundSwarmManager.js';
+import { GitWorktreeManager } from '../../src/domain/execution/agents/worktree/GitWorktreeManager.js';
 import { SessionPersistenceService } from '../../src/storage/SessionPersistenceService.js';
 import { AutonomousMemorySessionLifecycleBridge } from '../../src/domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
 import { AutonomousMemoryConsolidationService } from '../../src/domain/memory/application/services/AutonomousMemoryConsolidationService.js';
-import { PluginSdkRegistry } from '../../src/plugin-sdk/registry.js';
-import { definePlugin } from '../../src/plugin-sdk/api.js';
-import { ToolExecutor } from '../../src/execution/ToolExecutor.js';
-import { BaseTool } from '../../src/tools/BaseTool.js';
-import { ToolRegistry } from '../../src/tools/ToolRegistry.js';
+import { PluginSdkRegistry } from '../../src/ai-gateway/lib/acp/registry.js';
+import { definePlugin } from '../../src/ai-gateway/shared/utils/api.js';
+import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor.js';
+import { BaseTool } from '../../src/domain/ecosystem/tools/BaseTool.js';
+import { ToolRegistry } from '../../src/domain/ecosystem/tools/ToolRegistry.js';
 import { LogRepository } from '../../src/storage/LogRepository.js';
 
 class MockTransformableTool extends BaseTool {

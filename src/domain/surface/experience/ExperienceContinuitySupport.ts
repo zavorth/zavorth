@@ -1,4 +1,4 @@
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
   type ExperienceAction,
   type ExperienceApproval,
@@ -9,18 +9,18 @@ import {
   type ExperienceLearningCandidate,
   type ExperienceSnapshot,
 } from './ExperienceContracts.js';
-import { ZavorthFirstRunHumanOnboardingService } from '../ZavorthFirstRunHumanOnboardingService.js';
-import { ZavorthLearningRuntimeHubService } from '../ZavorthLearningRuntimeHubService.js';
+import { ZavorthFirstRunHumanOnboardingService } from '../../workspace/application/ZavorthFirstRunHumanOnboardingService.js';
+import { ZavorthLearningRuntimeHubService } from '../../infrastructure/application/ZavorthLearningRuntimeHubService.js';
 import type {
   UniversalAgentModelProfile,
   UniversalAgentRun,
   UniversalApprovalRequest,
-} from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import type { ZavorthRuntimeStateBusSnapshot } from '../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
-import type { ZavorthAgentGatewaySnapshot } from '../../runtime/agent/ZavorthAgentGateway.js';
-import { buildAgentPermissionApprovalResponse } from '../../domain/governance/infrastructure/permissions/AgentPermissionApprovalPresentation.js';
-import { projectResponseForChannel } from '../../domain/surface/application/surface-projection/projectors/SurfaceProjectorRegistry.js';
-import { normalizeText, recordOrNull } from '../../runtime/agent/AgentRunValueHelpers.js';
+} from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import type { ZavorthRuntimeStateBusSnapshot } from '../../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
+import type { ZavorthAgentGatewaySnapshot } from '../../execution/infrastructure/agent/ZavorthAgentGateway.js';
+import { buildAgentPermissionApprovalResponse } from '../../governance/infrastructure/permissions/AgentPermissionApprovalPresentation.js';
+import { projectResponseForChannel } from '../application/surface-projection/projectors/SurfaceProjectorRegistry.js';
+import { normalizeText, recordOrNull } from '../../execution/infrastructure/agent/flows/AgentRunValueHelpers.js';
 
 import type { ExperienceCoreService } from './ExperienceCoreService.js';
 

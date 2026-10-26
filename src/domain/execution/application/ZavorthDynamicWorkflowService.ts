@@ -1,4 +1,4 @@
-import { ZavorthEnsembleService } from '../domain/execution/agents/ZavorthEnsembleService.js';
+import { ZavorthEnsembleService } from '../agents/ZavorthEnsembleService.js';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -10,10 +10,10 @@ import {
   type ZavorthDynamicWorkflowSaveResult,
   type ZavorthDynamicWorkflowSnapshot,
   type ZavorthDynamicWorkflowWorkerGroup,
-} from '../contracts/runtime/ZavorthDynamicWorkflowContract.js';
+} from '../../../contracts/runtime/ZavorthDynamicWorkflowContract.js';
 
-import { logger } from '../logger.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 type SwarmLauncher = Pick<ZavorthEnsembleService, 'launchSwarm'>;
 

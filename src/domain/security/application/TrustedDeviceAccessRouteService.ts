@@ -1,7 +1,7 @@
 
 import * as http from 'http';
 import { TrustedDeviceAccessService, type TrustedDeviceAccessScope } from './TrustedDeviceAccessService.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type LocalAccessRouteDeps = {
   readJsonBody: (req: http.IncomingMessage) => Promise<Record<string, unknown>>;

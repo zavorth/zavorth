@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import {
   ZAVORTH_VISION_CONTROL_PLANE_CONTRACT_VERSION,
   type ZavorthVisionArtifactRef,
@@ -12,13 +12,13 @@ import {
   type ZavorthVisionReceipt,
   type ZavorthVisionSensitivity,
   type ZavorthVisionTargetKind,
-} from '../contracts/external/ZavorthVisionControlPlaneContract.js';
+} from '../../contracts/external/ZavorthVisionControlPlaneContract.js';
 import {
   createSurfaceResponse,
   type SurfaceReceiptStatus,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../domain/surface/application/surface-response/index.js';
+} from '../../domain/surface/application/approval-card/index.js';
 
 export type ZavorthVisionControlPlaneCommandInput = ZavorthVisionControlPlaneInput;
 

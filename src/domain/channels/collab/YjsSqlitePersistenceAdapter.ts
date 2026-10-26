@@ -10,8 +10,8 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as Y from 'yjs';
-import type { CrdtCompactionPolicy } from '../../domain/surface/application/contracts/crdt/CanvasCrdtContract.js';
-import { CrdtCompactionPolicySchema } from '../../domain/surface/application/contracts/crdt/CanvasCrdtContract.js';
+import type { CrdtCompactionPolicy } from '../../surface/application/contracts/crdt/CanvasCrdtContract.js';
+import { CrdtCompactionPolicySchema } from '../../surface/application/contracts/crdt/CanvasCrdtContract.js';
 
 export interface YjsSqlitePersistenceOptions {
   readonly db?: Database.Database;

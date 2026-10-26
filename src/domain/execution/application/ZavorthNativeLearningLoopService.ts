@@ -7,16 +7,16 @@ import {
   type ZavorthNativeLearningLoopSessionSearch,
   type ZavorthNativeLearningLoopSnapshot,
   type ZavorthNativeLearningLoopUserModel,
-} from '../contracts/native/ZavorthNativeLearningLoopContract.js';
-import type { ZavorthLearningMemorySearchResult, ZavorthSkillMemoryCandidateAssessment } from '../contracts/memory/ZavorthMemoryLearningLoopContract.js';
-import { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopService.js';
-import { ZavorthMnemosProceduralMemoryService } from './ZavorthMnemosProceduralMemoryService.js';
-import { ZavorthReplayLearningService, type ZavorthReplayLearningSnapshot } from './ZavorthReplayLearningService.js';
-import { ZavorthSkillEvolutionService, type ZavorthSkillEvolutionSnapshot } from './ZavorthSkillEvolutionService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
-import { ZavorthAdaptiveLearningOsService } from './ZavorthAdaptiveLearningOsService.js';
-import { TieredAutonomyClassifier } from './TieredAutonomyService.js';
-import { redactSecrets } from './secret-redaction.js';
+} from '../../../contracts/native/ZavorthNativeLearningLoopContract.js';
+import type { ZavorthLearningMemorySearchResult, ZavorthSkillMemoryCandidateAssessment } from '../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
+import { ZavorthMemoryLearningLoopService } from '../../memory/application/ZavorthMemoryLearningLoopService.js';
+import { ZavorthMnemosProceduralMemoryService } from '../../memory/application/ZavorthMnemosProceduralMemoryService.js';
+import { ZavorthReplayLearningService, type ZavorthReplayLearningSnapshot } from '../../workspace/application/ZavorthReplayLearningService.js';
+import { ZavorthSkillEvolutionService, type ZavorthSkillEvolutionSnapshot } from '../../ecosystem/application/ZavorthSkillEvolutionService.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
+import { ZavorthAdaptiveLearningOsService } from '../../../application/services/ZavorthAdaptiveLearningOsService.js';
+import { TieredAutonomyClassifier } from '../../governance/application/TieredAutonomyService.js';
+import { redactSecrets } from '../../security/application/secret-redaction.js';
 
 type NativeLearningRuntime = {
   now?: () => Date;

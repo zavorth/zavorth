@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import WebSocket from 'ws';
 import { IZavorthTool, ToolExecutionResult } from '../../types/IZavorthTool.js';
-import { isLocalNetworkHostname } from '../../domain/security/WhitelistConfig.js';
+import { isLocalNetworkHostname } from '../../security/WhitelistConfig.js';
 import { MemoryService } from '../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { config } from '../../../../../config/index.js';
 import { loadVoiceYaml } from '../../../../../config/voiceGate.js';
@@ -17,7 +17,7 @@ import {
 } from '../../../../surface/infrastructure/EchoVoiceAssetStoreService.js';
 import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../utils/errorLike';
-import { computeRetryDelayMs } from '../../../../../providers/protocols/RetryPolicyEngine.js';
+import { computeRetryDelayMs } from '../../../../providers/infrastructure/protocols/RetryPolicyEngine.js';
 
 
 import type {

@@ -6,11 +6,11 @@ import {
   formatDictationTranscriptNotice,
   normalizeDictationTranscript,
   resetVoiceDictationIngressForTests,
-} from '../../src/services/voice/VoiceDictationIngress.js';
+} from '../../src/domain/channels/voice/VoiceDictationIngress.js';
 import {
   VoicePreferenceService,
   resetVoicePreferenceServiceForTests,
-} from '../../src/services/voice/VoicePreferenceService.js';
+} from '../../src/domain/channels/voice/VoicePreferenceService.js';
 
 describe('VoiceDictationIngress', () => {
   let tmpDir: string;

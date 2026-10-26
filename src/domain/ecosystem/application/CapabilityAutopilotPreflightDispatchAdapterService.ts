@@ -1,4 +1,4 @@
-import type { CapabilityAutopilotSurface } from '../contracts/capability/CapabilityAutopilotContract.js';
+import type { CapabilityAutopilotSurface } from '../../../contracts/capability/CapabilityAutopilotContract.js';
 import type { CapabilityAutopilotPreflightCheck } from './CapabilityAutopilotPreflightEntrypointService.js';
 import type {
   CapabilityPreflightDispatchReceipt,
@@ -8,7 +8,7 @@ import {
   getAffordanceLimits,
   isAffordanceEnabled,
   resolveSurfaceProfileForChannel,
-} from '../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
+} from '../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 export type CapabilityPreflightDispatchAdapterKind =
   | 'cli_command_preview'

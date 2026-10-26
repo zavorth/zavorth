@@ -4,10 +4,10 @@
  */
 
 import * as crypto from 'node:crypto';
-import type { PluginConnectionDescriptor } from '../../contracts/connection/index.js';
+import type { PluginConnectionDescriptor } from '../../../contracts/connection/index.js';
 import { LocalOAuthCallbackServer, type LocalOAuthServerInstance } from './LocalOAuthCallbackServer.js';
 import { ConnectionStateStore } from './ConnectionStateStore.js';
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export interface OAuthTokenResponse {
   accessToken: string;

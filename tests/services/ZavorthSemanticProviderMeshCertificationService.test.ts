@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ProviderFactory } from '../../src/providers/ProviderFactory.js';
+import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { ZavorthSemanticProviderMeshCertificationService } from '../../src/services/ZavorthSemanticProviderMeshCertificationService.js';
 
 describe('ZavorthSemanticProviderMeshCertificationService S3', () => {

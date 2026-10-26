@@ -7,7 +7,7 @@ import {
 import { ChannelConnectionPlaybookService } from '../domain/channels/application/setup-guidance/ChannelConnectionPlaybookService.js';
 
 import { ExecutionBackendPlaybookService } from './ExecutionBackendPlaybookService.js';
-import { ProviderConnectionPlaybookService } from './ProviderConnectionPlaybookService.js';
+import { ProviderConnectionPlaybookService } from '../domain/providers/application/services/ProviderConnectionPlaybookService.js';
 
 type ZavorthControlSetupChecklistDeps = {
   now?: () => Date;

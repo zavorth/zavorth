@@ -1,8 +1,8 @@
 import { spawn } from 'child_process';
 import { request as httpRequest } from 'http';
 import { request as httpsRequest } from 'https';
-import type { AgentMeshDynamicCapabilities, AgentMeshProtocol } from '../contracts/runtime/AgentMeshConsentContract.js';
-import type { AgentMeshExecutionRequest } from '../contracts/runtime/AgentMeshExecutionContract.js';
+import type { AgentMeshDynamicCapabilities, AgentMeshProtocol } from '../../../contracts/runtime/AgentMeshConsentContract.js';
+import type { AgentMeshExecutionRequest } from '../../../contracts/runtime/AgentMeshExecutionContract.js';
 import { sanitizeAgentMeshText } from './AgentMeshRedactionService.js';
 
 export type AgentMeshDriverHandshake = {

@@ -1,4 +1,4 @@
-import { createRedeemCommandDescriptor } from '../../../../src/domain/commands/builtin/RedeemCommandDescriptor.js';
+import { createRedeemCommandDescriptor } from '../../../../src/domain/execution/infrastructure/commands/builtin/RedeemCommandDescriptor.js';
 import { ActorSqliteStore } from '../../../../src/infrastructure/actors/ActorSqliteStore.js';
 import { ActorRegistryService } from '../../../../src/application/actors/ActorRegistryService.js';
 import { CouponService } from '../../../../src/application/actors/CouponService.js';

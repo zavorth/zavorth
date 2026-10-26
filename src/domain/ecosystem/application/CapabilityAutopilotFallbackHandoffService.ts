@@ -6,8 +6,8 @@ import type {
   CapabilityRepairStep,
   CapabilityTrustLevel,
   OriginalIntentEnvelope,
-} from '../contracts/capability/CapabilityAutopilotContract.js';
-import type { PermissionRequest } from '../contracts/core/PermissionRequest.js';
+} from '../../../contracts/capability/CapabilityAutopilotContract.js';
+import type { PermissionRequest } from '../../../contracts/core/PermissionRequest.js';
 import {
   CapabilityAutopilotFallbackSelectionService,
   type CapabilityFallbackSelectionResult,
@@ -15,11 +15,11 @@ import {
 import {
   CapabilityAutopilotPermissionService,
   type CapabilityAutopilotPermissionRequestResult,
-} from './CapabilityAutopilotPermissionService.js';
+} from '../../execution/application/CapabilityAutopilotPermissionService.js';
 import {
   CapabilityAutopilotValidationResumeService,
   type CapabilityAutopilotValidationResumeResult,
-} from './CapabilityAutopilotValidationResumeService.js';
+} from '../../sessions/application/CapabilityAutopilotValidationResumeService.js';
 
 
 type ValidationResumeLike = Pick<CapabilityAutopilotValidationResumeService, 'validateForResume'>;

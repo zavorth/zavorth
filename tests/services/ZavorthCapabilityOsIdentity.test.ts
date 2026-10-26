@@ -1,4 +1,4 @@
-import type { CapabilityDefinition, CapabilitySummary } from '../../src/contracts/CapabilityContract';
+import type { CapabilityDefinition, CapabilitySummary } from '../../src/contracts/capability/CapabilityContract';
 import { ZavorthCapabilityOsService } from '../../src/services/ZavorthCapabilityOsService';
 
 type AnyAsPartial = {

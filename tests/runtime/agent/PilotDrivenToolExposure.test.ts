@@ -7,13 +7,13 @@ import {
   TIER_0_INTRINSIC_META_TOOLS,
 } from '../../../src/domain/execution/infrastructure/agent/NaturalCapabilityDiscoveryService.js';
 import { resolveIntentToolNames } from '../../../src/shared/runtime/agent/tools/IntentDrivenExposure.js';
-import { ToolEffectRegistry } from '../../../src/tools/governance/index.js';
-import { ZavorthActionGateway } from '../../../src/runtime/actions/index.js';
+import { ToolEffectRegistry } from '../../../src/domain/governance/evaluation/index.js';
+import { ZavorthActionGateway } from '../../../src/adapters/codex/index.js';
 import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -4,21 +4,21 @@ import {
   type AgentOsSnapshot,
   type AgentOsWorkspaceWrite,
   type AgentOsZavorthControlProjection,
-} from '../contracts/runtime/AgentOsContract.js';
-import type { IntelligenceFabricInput, IntelligenceFabricSnapshot } from '../contracts/native/IntelligenceFabricContract.js';
+} from '../../../contracts/runtime/AgentOsContract.js';
+import type { IntelligenceFabricInput, IntelligenceFabricSnapshot } from '../../../contracts/native/IntelligenceFabricContract.js';
 import { AgentImmuneSystemService } from './AgentImmuneSystemService.js';
-import { ArchitectureDecisionRecorder } from './ArchitectureDecisionRecorder.js';
-import { FutureComparatorService } from './FutureComparatorService.js';
-import { ImpactSimulatorService } from './ImpactSimulatorService.js';
+import { ArchitectureDecisionRecorder } from '../../governance/application/ArchitectureDecisionRecorder.js';
+import { FutureComparatorService } from '../../../application/services/FutureComparatorService.js';
+import { ImpactSimulatorService } from '../../../application/services/ImpactSimulatorService.js';
 import { PermissionBrokerService } from './PermissionBrokerService.js';
-import { ProjectDigitalTwinService } from './ProjectDigitalTwinService.js';
+import { ProjectDigitalTwinService } from '../../../application/services/ProjectDigitalTwinService.js';
 import {
   ReputationScoreboardService,
   type AgentOsReputationEval,
-} from './ReputationScoreboardService.js';
-import { TransactionalExecutionService } from '../domain/governance/infrastructure/transaction/TransactionalExecutionService.js';
+} from '../../../application/services/ReputationScoreboardService.js';
+import { TransactionalExecutionService } from '../../governance/infrastructure/transaction/TransactionalExecutionService.js';
 
-import { ZavorthIntelligenceFabricService } from './ZavorthIntelligencePipelineService.js';
+import { ZavorthIntelligenceFabricService } from '../../workspace/application/ZavorthIntelligencePipelineService.js';
 
 type AgentOsRuntime = {
   now?: () => Date;
