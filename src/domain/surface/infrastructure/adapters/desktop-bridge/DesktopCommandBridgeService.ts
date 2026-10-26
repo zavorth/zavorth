@@ -2,7 +2,7 @@ import {
   globalCommandRegistry,
   initializeBuiltinCommands,
   type UniversalCommandDescriptor,
-} from '../../../../../adapters/codex/index.js';
+} from '../../../../execution/infrastructure/commands/index.js';
 import { logger } from '../../../../../logger.js';
 
 export interface DesktopCommandEntry {

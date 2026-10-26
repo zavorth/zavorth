@@ -4,7 +4,7 @@ import type {
 } from '../../contracts/native/ZavorthAdaptiveLearningOsContract.js';
 import type { ZavorthMemoryLearningLoopService } from '../../domain/memory/application/ZavorthMemoryLearningLoopService.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import { RECALL_QUERY_ALIAS_GROUPS, buildTermPattern } from '../../i18n/catalogs/adaptiveLearningLexicons.js';
+import { RECALL_QUERY_ALIAS_GROUPS, buildTermPattern } from '../../i18n/catalogs/adaptive/index.js';
 
 type AdaptiveRecallRuntime = {
   now?: () => Date;

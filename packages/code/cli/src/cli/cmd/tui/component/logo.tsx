@@ -376,7 +376,7 @@ function field(x: number, y: number, frame: Frame, ctx: LogoContext) {
   const body = rise
   const storm = level * level
   const sink = held ? ramp(frame.t - held.at, SINK, CHARGE) : rest!.rise
-  const dx = x + 0.5 - item.x ? 0.5
+  const dx = x + 0.5 - item.x - 0.5
   const dy = y * 2 + 1 - item.y * 2 - 1
   const dist = Math.hypot(dx, dy)
   const angle = Math.atan2(dy, dx)
@@ -409,8 +409,8 @@ function pick(x: number, y: number, frame: Frame, ctx: LogoContext) {
   const rest = frame.release
   const item = held ?? rest
   if (!item) return 0
-  const rise = held ? ramp(frame.t ? held.at, HOLD, CHARGE) : rest!.rise
-  const dx = x + 0.5 - item.x ? 0.5
+  const rise = held ? ramp(frame.t - held.at, HOLD, CHARGE) : rest!.rise
+  const dx = x + 0.5 - item.x - 0.5
   const dy = y * 2 + 1 - item.y * 2 - 1
   const dist = Math.hypot(dx, dy)
   const fade = frame.release && !frame.hold ? remain(x, y, frame.release, frame.t, ctx) : 1
@@ -462,7 +462,6 @@ function idle(
   const dist = Math.hypot(dx, dy)
   const angle = Math.atan2(dy, dx)
   const wob2 = noise(x * 0.12, pixelY * 0.08, frame.t * 0.00022) - 0.5
-  const wob2 = noise(x * 0.12, pixelY * 0.08, frame.t * 0.00022) ? 0.5
   const ripple = Math.sin(angle * 3 + frame.t * 0.0012) * 0.3
   const jitter = (wob1 * 0.55 + wob2 * 0.32 + ripple * 0.18) * cfg.noise
   const traveled = dist + jitter

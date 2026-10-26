@@ -9,9 +9,11 @@ import {
   SENSITIVE_USER_STATE_TERMS,
   POLICY_CHANGE_ACTION_TERMS,
   POLICY_CHANGE_TARGET_TERMS,
+  PROMPT_INJECTION_INDICATOR_SOURCES,
   buildTermPattern,
   buildActionTargetPattern,
-} from '../../i18n/catalogs/adaptiveLearningLexicons.js';
+  buildIndicatorPatterns,
+} from '../../i18n/catalogs/adaptive/index.js';
 
 const SECRET_PATTERNS: RegExp[] = [
   /\b(token|secret|password|api[_ -]?key|private[_ -]?key|credential)\s*[:=]\s*\S+/i,
@@ -30,6 +32,7 @@ const SECURITY_POLICY_CHANGE_PATTERN = buildActionTargetPattern(
   POLICY_CHANGE_ACTION_TERMS,
   POLICY_CHANGE_TARGET_TERMS,
 );
+const PROMPT_INJECTION_INDICATORS = buildIndicatorPatterns(PROMPT_INJECTION_INDICATOR_SOURCES);
 
 
 
@@ -58,6 +61,11 @@ export class ZavorthAdaptiveTechnicalSafetyScannerService {
     if (this.touchesSecurityPolicy(text, normalized)) {
       findings.push('security-policy-change');
       evidence.push('technical:security-policy-change-pattern');
+    }
+
+    if (this.hasPromptInjection(text, normalized)) {
+      findings.push('prompt-injection');
+      evidence.push('technical:prompt-injection-pattern');
     }
 
     const blocked = findings.some((finding) => finding === 'secret-like-value'
@@ -116,8 +124,8 @@ export class ZavorthAdaptiveTechnicalSafetyScannerService {
     return SECRET_PATTERNS.some((pattern) => pattern.test(text));
   }
 
-  private hasPromptInjection(_text: string, _normalized: string): boolean {
-    return false;
+  private hasPromptInjection(text: string, normalized: string): boolean {
+    return PROMPT_INJECTION_INDICATORS.some((pattern) => pattern.test(text) || pattern.test(normalized));
   }
 
   private hasSensitiveUserState(text: string, normalized: string): boolean {

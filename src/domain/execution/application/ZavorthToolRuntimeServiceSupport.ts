@@ -1,3 +1,5 @@
+import path from 'path';
+import { config } from '../../../shared/config/index.js';
 import {
   createBoundaryCorrelation,
   type ZavorthBoundaryCorrelation,
@@ -13,6 +15,19 @@ import type {
   EchoSurfaceOptions,
   NormalizedEchoSurfaceOptions,
 } from './ZavorthToolRuntimeServiceTypes.js';
+
+/**
+ * Canonical resolution for echo runtime state files (data/runtime/<name>).
+ * Null under tests so suite runs never touch real runtime state. The echo
+ * tool runtime and every boot composition that pre-builds its instances
+ * must resolve through this one function so nothing moves on disk.
+ */
+export function resolveEchoRuntimeFile(name: string): string | null {
+  if ((process.env.NODE_ENV || '').toLowerCase() === 'test') {
+    return null;
+  }
+  return path.join(config.dataDir, 'runtime', name);
+}
 
 export function normalizeToolArgs(args: Record<string, unknown>): Record<string, unknown> {
   return JSON.parse(JSON.stringify(args || {}));

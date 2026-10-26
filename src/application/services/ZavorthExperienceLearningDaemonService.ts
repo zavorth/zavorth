@@ -19,7 +19,7 @@ import {
   PROCEDURE_SIGNAL_TERMS,
   buildTermPattern,
   buildActionTargetPattern,
-} from '../../i18n/catalogs/adaptiveLearningLexicons.js';
+} from '../../i18n/catalogs/adaptive/index.js';
 
 // Detection matchers compiled from locale lexicon data — no language words in code.
 const SENSITIVE_USER_MODEL = buildTermPattern(SENSITIVE_USER_STATE_TERMS);

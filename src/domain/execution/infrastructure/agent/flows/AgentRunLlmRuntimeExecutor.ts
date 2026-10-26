@@ -109,6 +109,9 @@ type AssistantStreamState = {
   providerName: string | null;
   modelName: string | null;
   accumulated: string;
+  /** Surface the run is executing on, carried into progressive painting. */
+  channel: string | null;
+  sessionId: string | null;
 };
 
 function normalizeText(value: unknown, fallback = ''): string {
@@ -247,7 +250,7 @@ export class AgentRunLlmRuntimeExecutor {
     // countToolReceipts is captured by AgentRunLlmRequestBuilder and carried into hallucination mitigation.
     const messages = prepared.messages;
     const nativeTools = this.nativeToolLoop.resolveNativeTools(run, request);
-    const assistantStreamState = this.createAssistantStreamState(run);
+    const assistantStreamState = this.createAssistantStreamState(run, request);
     let options = this.withRuntimeAssistantStream(run, prepared.options, assistantStreamState);
     options.toolPolicy = {
       ...(options.toolPolicy || {
@@ -460,7 +463,10 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
     };
   }
 
-  private createAssistantStreamState(run: UniversalAgentRun): AssistantStreamState {
+  private createAssistantStreamState(
+    run: UniversalAgentRun,
+    request: { channel?: string | null; sessionId?: string | null } = {},
+  ): AssistantStreamState {
     return {
       streamId: `${run.id}:assistant`,
       emitted: false,
@@ -470,6 +476,12 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
       providerName: null,
       modelName: null,
       accumulated: '',
+      channel: request.channel ? String(request.channel) : run.sessionId ? null : null,
+      sessionId: request.sessionId
+        ? String(request.sessionId)
+        : run.sessionId
+          ? String(run.sessionId)
+          : null,
     };
   }
 

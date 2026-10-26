@@ -66,12 +66,13 @@ import type {
 } from './ZavorthToolRuntimeServiceTypes.js';
 
 import {
-asSpeechFailure,
+  asSpeechFailure,
   asSpeechSuccess,
   extractCorrelation,
   normalizeResolverContext,
   normalizeSurfaceOptions,
   optionalText,
+  resolveEchoRuntimeFile,
   text,
 } from './ZavorthToolRuntimeServiceSupport.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
@@ -642,10 +643,7 @@ export class ZavorthEchoService {
   }
 
   private resolveDefaultRuntimeFile(name: string): string | null {
-    if ((process.env.NODE_ENV || '').toLowerCase() === 'test') {
-      return null;
-    }
-    return path.join(config.dataDir, 'runtime', name);
+    return resolveEchoRuntimeFile(name);
   }
 
   private collectRecentPhysicalEvents(): EchoPhysicalSignalRecord[] {
