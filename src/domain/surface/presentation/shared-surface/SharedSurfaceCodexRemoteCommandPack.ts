@@ -553,7 +553,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
       const { buildPermissionApprovalCardSpec, permissionApprovalCardEngine } = await import(
         '../../../../domain/governance/infrastructure/approvals/PermissionApprovalCardSpec.js'
       );
-      const { replyWithSharedSurfaceResponse } = await import('./SharedSurfaceResponseSender.js');
+      const { replyWithSharedSurfaceResponse } = await import('../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js');
       const card = await permissionApprovalCardEngine.render(
         buildPermissionApprovalCardSpec({
           permission: result.permission,
