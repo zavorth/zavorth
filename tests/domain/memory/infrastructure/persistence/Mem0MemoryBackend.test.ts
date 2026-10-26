@@ -1,0 +1,44 @@
+import { Mem0MemoryBackend } from '../../../../../src/domain/memory/infrastructure/persistence/Mem0MemoryBackend';
+
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+describe('Mem0MemoryBackend', () => {
+  it('stays unavailable when no API key is configured', async () => {
+    const importer = jest.fn();
+    const backend = new Mem0MemoryBackend('', asPartial(importer));
+
+    await expect(backend.isAvailable()).resolves.toBe(false);
+    expect(importer).not.toHaveBeenCalled();
+  });
+
+  it('loads the client dynamically when the SDK is available', async () => {
+    const add = jest.fn().mockResolvedValue({ id: 'mem-1' });
+    const search = jest.fn().mockResolvedValue([{ memory: 'usuario prefere respostas curtas' }]);
+    const importer = jest.fn().mockResolvedValue({
+      MemoryClient: class {
+        public add = add;
+        public search = search;
+      },
+    });
+    const backend = new Mem0MemoryBackend('mem0-test-key', asPartial(importer));
+
+    await expect(backend.isAvailable()).resolves.toBe(true);
+    await backend.addMemory('u1', 'fato importante');
+    await expect(backend.searchMemory('u1', 'respostas')).resolves.toEqual([
+      'usuario prefere respostas curtas',
+    ]);
+    expect(add).toHaveBeenCalledWith(
+      'fato importante',
+      expect.objectContaining({ user_id: 'u1' }),
+    );
+    expect(search).toHaveBeenCalledWith(
+      'respostas',
+      expect.objectContaining({ user_id: 'u1' }),
+    );
+  });
+});

@@ -38,7 +38,7 @@ import {
   toUnifiedApprovalCard,
   mapChannelDecisionToTrustLoop,
   formatUnifiedApprovalCardText,
-} from '../services/approval/SurfaceApprovalParity.js';
+} from '../domain/surface/approval/SurfaceApprovalParity.js';
 import { PUBLIC_COMMANDS } from '../../src/presentation/cli/ZavorthCliCommonInfrastructure.js';
 
 describe('intent verbs', () => {

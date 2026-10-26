@@ -12,16 +12,34 @@ import {
   CompanionModeTransitionError,
   type CompanionModeSnapshot,
 } from '../../../../channels/companion/contracts/CompanionModeContracts.js';
+import {
+  CompanionProfileValidationError,
+  type CompanionProfile,
+  type CompanionSetupProposal,
+} from '../../../../channels/companion/contracts/CompanionProfileContracts.js';
+import type { CompanionOnboardingService } from '../../../../channels/companion/application/services/CompanionOnboardingService.js';
 import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
 import { CompanionModeServiceToken } from '../../../../../bootstrap/companionModeServiceToken.js';
+import { CompanionOnboardingToken } from '../../../../../bootstrap/companionOnboardingToken.js';
 
 export interface CompanionModeCommandArgs {
-  readonly action?: 'status' | 'activate' | 'pause' | 'resume' | 'exit';
+  readonly action?: 'status' | 'activate' | 'pause' | 'resume' | 'exit' | 'setup' | 'apply';
   readonly _?: readonly string[];
   readonly [key: string]: unknown;
 }
 
 type CompanionModeAction = NonNullable<CompanionModeCommandArgs['action']>;
+
+/**
+ * Result payload across /companion actions: the mode snapshot for the
+ * historical verbs, the setup proposal, or the saved profile. The
+ * `state?: undefined` marks keep snapshot-only consumers typechecking;
+ * onboarding payloads never carry a mode state.
+ */
+export type CompanionModeCommandData =
+  | CompanionModeSnapshot
+  | (CompanionSetupProposal & { readonly state?: undefined })
+  | (CompanionProfile & { readonly state?: undefined });
 
 const POSITIONAL_ACTIONS: Record<string, CompanionModeAction> = {
   status: 'status',
@@ -31,6 +49,8 @@ const POSITIONAL_ACTIONS: Record<string, CompanionModeAction> = {
   resume: 'resume',
   exit: 'exit',
   off: 'exit',
+  setup: 'setup',
+  apply: 'apply',
 };
 
 /**
@@ -38,7 +58,7 @@ const POSITIONAL_ACTIONS: Record<string, CompanionModeAction> = {
  * The explicit command is the approval: no background activation, ever.
  */
 export class CompanionModeCommandDescriptor
-  implements UniversalCommandDescriptor<CompanionModeCommandArgs, CompanionModeSnapshot> {
+  implements UniversalCommandDescriptor<CompanionModeCommandArgs, CompanionModeCommandData> {
   public readonly id = 'companion.mode';
   public readonly name = 'Thea Companion Mode';
   public readonly description =
@@ -54,8 +74,25 @@ export class CompanionModeCommandDescriptor
     properties: {
       action: {
         type: 'string' as const,
-        description: 'Action to perform: status, activate, pause, resume, or exit.',
-        enum: ['status', 'activate', 'pause', 'resume', 'exit'],
+        description: 'Action to perform: status, activate, pause, resume, exit, setup, or apply.',
+        enum: ['status', 'activate', 'pause', 'resume', 'exit', 'setup', 'apply'],
+      },
+      watch: {
+        type: 'array' as const,
+        description:
+          'Watch sources to save into the Thea profile (connector or repository identifiers); defaults to every discovered candidate.',
+      },
+      briefTime: {
+        type: 'string' as const,
+        description: 'Daily brief time as a 24-hour HH:MM value, e.g. 08:00.',
+      },
+      quietStart: {
+        type: 'string' as const,
+        description: 'Quiet hours start as a 24-hour HH:MM value, e.g. 23:00.',
+      },
+      quietEnd: {
+        type: 'string' as const,
+        description: 'Quiet hours end as a 24-hour HH:MM value, e.g. 07:00.',
       },
     },
   };
@@ -67,7 +104,7 @@ export class CompanionModeCommandDescriptor
   public async execute(
     args: CompanionModeCommandArgs,
     _context?: CommandExecutionContext,
-  ): Promise<CommandExecutionResult<CompanionModeSnapshot>> {
+  ): Promise<CommandExecutionResult<CompanionModeCommandData>> {
     const action = this.resolveAction(args);
 
     if (action === 'status') {
@@ -78,6 +115,61 @@ export class CompanionModeCommandDescriptor
         formattedOutput: describeEnvelopeCard(snapshot.state, snapshot.envelope),
         data: snapshot,
       };
+    }
+
+    if (action === 'setup') {
+      const onboarding = this.onboarding();
+      if (!onboarding) {
+        return {
+          success: false,
+          message: 'Thea onboarding requires the booted companion composition.',
+          error: 'SERVICE_UNAVAILABLE',
+        };
+      }
+      const proposal = await onboarding.buildProposal();
+      return {
+        success: true,
+        message: 'Thea setup proposal ready.',
+        formattedOutput: proposal.card,
+        data: proposal,
+      };
+    }
+
+    if (action === 'apply') {
+      const onboarding = this.onboarding();
+      if (!onboarding) {
+        return {
+          success: false,
+          message: 'Thea onboarding requires the booted companion composition.',
+          error: 'SERVICE_UNAVAILABLE',
+        };
+      }
+      try {
+        const profile = await onboarding.applyProposal({
+          watchSources: this.isStringArray(args.watch) ? args.watch : undefined,
+          briefTime: typeof args.briefTime === 'string' ? args.briefTime : undefined,
+          quietStart: typeof args.quietStart === 'string' ? args.quietStart : undefined,
+          quietEnd: typeof args.quietEnd === 'string' ? args.quietEnd : undefined,
+          notes: this.isPlainRecord(args.notes) ? args.notes : undefined,
+        });
+        return {
+          success: true,
+          message: 'Thea profile saved.',
+          formattedOutput:
+            `Thea profile saved: watching ${profile.watchSources.length} source(s), ` +
+            `daily brief at ${profile.briefTime}, quiet hours ${profile.quietHours.start} - ${profile.quietHours.end}.`,
+          data: profile,
+        };
+      } catch (error: unknown) {
+        if (error instanceof CompanionProfileValidationError) {
+          return {
+            success: false,
+            message: error.message,
+            error: 'INVALID_PROFILE',
+          };
+        }
+        throw error;
+      }
     }
 
     try {
@@ -119,7 +211,7 @@ export class CompanionModeCommandDescriptor
     return 'status';
   }
 
-  private applyTransition(action: Exclude<CompanionModeAction, 'status'>): CompanionModeSnapshot {
+  private applyTransition(action: Exclude<CompanionModeAction, 'status' | 'setup' | 'apply'>): CompanionModeSnapshot {
     const service = this.service();
     switch (action) {
       case 'activate':
@@ -148,6 +240,25 @@ export class CompanionModeCommandDescriptor
     }
     this.modeService = new CompanionModeService(this.serviceOptions);
     return this.modeService;
+  }
+
+  /**
+   * Onboarding is only ever the registered, booted companion composition
+   * instance: construction needs the discovery adapters, so there is no
+   * local fallback.
+   */
+  private onboarding(): CompanionOnboardingService | null {
+    return ServiceRegistry.has(CompanionOnboardingToken)
+      ? ServiceRegistry.get(CompanionOnboardingToken)
+      : null;
+  }
+
+  private isStringArray(value: unknown): value is readonly string[] {
+    return Array.isArray(value) && value.every((item) => typeof item === 'string');
+  }
+
+  private isPlainRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 }
 

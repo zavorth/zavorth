@@ -452,7 +452,7 @@ export const WhitespaceNormalizedReplacer: Replacer = function* (content, find) 
         // Find the actual substring in the original line that matches
         const words = find.trim().split(/\s+/)
         if (words.length > 0) {
-          const pattern = words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\          const pattern = words.map((word) => word.replace(/[.*+...^${}()|[\]\\]/g, "\\$&")).join("\\s+")")).join("\\s+")
+          const pattern = words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+")
           try {
             const regex = new RegExp(pattern)
             const match = line.match(regex)

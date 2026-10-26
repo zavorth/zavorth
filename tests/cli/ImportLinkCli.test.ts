@@ -11,9 +11,9 @@ import {
   resolveImportIntent,
   resolveLinkIntent,
 } from './stubs/ImportLinkCli.js';
-import { DeepHomeImportPlannerService } from '../services/import/DeepHomeImportPlannerService.js';
-import { PeerLinkSurfaceService } from '../services/peer/PeerLinkSurfaceService.js';
-import { PeerToolMirrorService } from '../services/peer/PeerToolMirrorService.js';
+import { DeepHomeImportPlannerService } from '../domain/workspace/import/DeepHomeImportPlannerService.js';
+import { PeerLinkSurfaceService } from '../domain/surface/peer/PeerLinkSurfaceService.js';
+import { PeerToolMirrorService } from '../domain/ecosystem/peer/PeerToolMirrorService.js';
 import { PUBLIC_COMMANDS } from '../../src/presentation/cli/ZavorthCliCommonInfrastructure.js';
 
 type AnyAsPartial = {
