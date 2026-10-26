@@ -19,11 +19,11 @@ import {
   type SurfaceProfile,
 } from '../../../surface/application/surface-affordance/index.js';
 import {
-  SEMANTIC_CARD_CONTRACT_VERSION,
   projectSemanticCard,
   type ProjectedSurfaceMessage,
   type SemanticCard,
-} from '../../../surface/application/approval-card/index.js';
+} from '../../../surface/application/surface-projection/projectSemanticCard.js';
+import { SEMANTIC_CARD_CONTRACT_VERSION } from '../../../surface/application/surface-projection/SemanticControlContract.js';
 import {
   AGENT_PERMISSION_CHOICES,
   type AgentPermissionChoice,

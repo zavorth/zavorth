@@ -1,15 +1,17 @@
 import {
   ProjectManifestError,
   ProjectManifestLoader,
-  ProjectLogWatchService,
-  ProjectProcessSupervisor,
-  ProjectPtySessionFactory,
-  ProjectWorkspaceService,
+} from '../../../workspace/project/ProjectManifestLoader.js';
+import { ProjectLogWatchService } from '../../../workspace/project/ProjectLogWatchService.js';
+import { ProjectProcessSupervisor } from '../../../workspace/project/ProjectProcessSupervisor.js';
+import { ProjectPtySessionFactory } from '../../../workspace/project/ProjectPtySessionFactory.js';
+import { ProjectWorkspaceService } from '../../../workspace/project/ProjectWorkspaceService.js';
+import {
   redactCommand,
   type ProjectLogWatchEvent,
   type ProjectProcessRecord,
-  type ResolvedProjectManifest,
-} from '../../../../adapters/codex/index.js';
+} from '../../../workspace/project/ProjectContract.js';
+import type { ResolvedProjectManifest } from '../../../workspace/project/ProjectManifestContract.js';
 import { logger } from '../../../../logger';
 
 import {

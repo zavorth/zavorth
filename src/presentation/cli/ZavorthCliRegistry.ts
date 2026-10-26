@@ -635,7 +635,7 @@ async function executeZavorthCliCommandInner(params: {
 
   if (commandName === '/power' || commandName === 'power') {
     const { ZavorthSystemPowerService } = await import('../../domain/governance/infrastructure/telemetry/ZavorthSystemPowerService.js');
-    const { ZavorthSurfaceMatrixAdapterService } = await import('../../domain/surface/application/domain/../domain/surface/application/services/surface/ZavorthSurfaceMatrixAdapterService.js');
+    const { ZavorthSurfaceMatrixAdapterService } = await import('../../domain/surface/application/services/surface/ZavorthSurfaceMatrixAdapterService.js');
     const power = new ZavorthSystemPowerService();
     const surface = new ZavorthSurfaceMatrixAdapterService();
     const status = power.getPowerStatus();
@@ -646,7 +646,7 @@ async function executeZavorthCliCommandInner(params: {
   }
 
   if (commandName === '/benchmark' || commandName === 'benchmark') {
-    const { ZavorthBenchmarkTool } = await import('../../tools/ZavorthBenchmarkTool.js');
+    const { ZavorthBenchmarkTool } = await import('../../domain/ecosystem/tools/ZavorthBenchmarkTool.js');
     const tool = new ZavorthBenchmarkTool();
     writer.line('\x1b[90mRunning Zavorth Autonomy Benchmark Suite...\x1b[0m');
     const res = await tool.execute({ action: 'run_suite' });
@@ -663,7 +663,7 @@ async function executeZavorthCliCommandInner(params: {
       writer.error('Usage: /repair <targetFilePath>');
       return { ok: false, handled: true, output: [], error: 'Missing target file' };
     }
-    const { ZavorthAutoRepairTool } = await import('../../tools/ZavorthAutoRepairTool.js');
+    const { ZavorthAutoRepairTool } = await import('../../domain/ecosystem/tools/ZavorthAutoRepairTool.js');
     const tool = new ZavorthAutoRepairTool();
     writer.line(`\x1b[90mExecuting closed-loop auto-repair on "${targetFile}"...\x1b[0m`);
     const res = await tool.execute({

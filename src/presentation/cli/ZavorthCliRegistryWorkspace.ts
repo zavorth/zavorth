@@ -4,10 +4,10 @@ import type { CliExecutionResult, CliWriter, ZavorthCliFlags, ZavorthCliRuntime 
 import {
   ProjectManifestError,
   ProjectManifestLoader,
-  ProjectProcessSupervisor,
-  type ResolvedProjectManifest,
-} from '../../adapters/codex/index.js';
-import { DeveloperWorkspaceSurfaceService } from '../../domain/surface/application/approval-card/index.js';
+} from '../../domain/workspace/project/ProjectManifestLoader.js';
+import { ProjectProcessSupervisor } from '../../domain/workspace/project/ProjectProcessSupervisor.js';
+import type { ResolvedProjectManifest } from '../../domain/workspace/project/ProjectManifestContract.js';
+import { DeveloperWorkspaceSurfaceService } from '../../domain/surface/application/developer-workspace/DeveloperWorkspaceSurfaceService.js';
 
 import { config } from '../../config/index.js';
 import { logger } from '../../logger.js';

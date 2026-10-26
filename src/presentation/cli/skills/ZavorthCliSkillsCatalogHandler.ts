@@ -270,8 +270,8 @@ export async function handleBrowse(rest: string[], writer: CliWriter): Promise<C
     return { ok: false, handled: true, output: [], error: 'Missing query' };
   }
 
-  const { SkillBrowserService } = await import('../../../skills/marketplace/SkillBrowserService.js');
-  const { SkillAutoApproval } = await import('../../../skills/marketplace/SkillAutoApproval.js');
+  const { SkillBrowserService } = await import('../../../domain/ecosystem/skills/marketplace/SkillBrowserService.js');
+  const { SkillAutoApproval } = await import('../../../domain/ecosystem/skills/marketplace/SkillAutoApproval.js');
 
   const dataDir = path.join(process.cwd(), 'data', 'runtime', 'skill-browser');
   const browser = new SkillBrowserService({ dataDir });
@@ -361,8 +361,8 @@ export async function handleScrape(rest: string[], writer: CliWriter): Promise<C
     return { ok: false, handled: true, output: [], error: 'Missing URL' };
   }
 
-  const { SkillWebScraper } = await import('../../../skills/marketplace/SkillWebScraper.js');
-  const { SkillAutoApproval } = await import('../../../skills/marketplace/SkillAutoApproval.js');
+  const { SkillWebScraper } = await import('../../../domain/ecosystem/skills/marketplace/SkillWebScraper.js');
+  const { SkillAutoApproval } = await import('../../../domain/ecosystem/skills/marketplace/SkillAutoApproval.js');
 
   const scraper = new SkillWebScraper();
   const autoApproval = new SkillAutoApproval({
