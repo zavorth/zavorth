@@ -1,5 +1,5 @@
 import { createTwoFilesPatch } from 'diff';
-import { HybridPatchEngine } from '../../src/patch/hybridPatchEngine.js';
+import { HybridPatchEngine } from '../../../../src/domain/workspace/patch/hybridPatchEngine.js';
 
 const engine = new HybridPatchEngine();
 

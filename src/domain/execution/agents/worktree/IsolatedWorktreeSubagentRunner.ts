@@ -5,9 +5,9 @@
  */
 
 import { logger } from '../../../../logger.js';
-import { StaticExecutionAdvisor, type IExecutionAdvisor } from '../../../../isolation/executionAdvisor.js';
-import { IsolationPlane } from '../../../../isolation/isolationPlane.js';
-import type { IsolatedWorkspace } from '../../../../isolation/isolationTypes.js';
+import { StaticExecutionAdvisor, type IExecutionAdvisor } from '../../../workspace/isolation/executionAdvisor.js';
+import { IsolationPlane } from '../../../workspace/isolation/isolationPlane.js';
+import type { IsolatedWorkspace } from '../../../workspace/isolation/isolationTypes.js';
 import { GitWorktreeManager, type WorktreeInfo } from './GitWorktreeManager.js';
 
 export interface WorktreeTaskInput {

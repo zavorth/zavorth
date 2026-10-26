@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createTwoFilesPatch } from 'diff';
-import { ContextFuzzyStrategy } from '../../../patch/contextFuzzyStrategy.js';
+import { ContextFuzzyStrategy } from '../../workspace/patch/contextFuzzyStrategy.js';
 import { WorkspaceResolver } from '../../../domain/security/WorkspaceResolver.js';
 import type {
   ZavorthSpeculativeWorkspaceWrite,

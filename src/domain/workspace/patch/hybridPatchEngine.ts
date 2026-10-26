@@ -1,6 +1,6 @@
 import { ContextFuzzyStrategy } from './contextFuzzyStrategy.js';
 import { HashlineStrategy } from './hashlineStrategy.js';
-import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../observability/governanceMetrics.js';
+import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../../observability/governanceMetrics.js';
 import { StructuredHunkStrategy } from './structuredHunkStrategy.js';
 import { UnifiedDiffStrategy } from './unifiedDiffStrategy.js';
 import { parsePatchChunks, type IPatchStrategy, type PatchChunk, type PatchResult } from './patchTypes.js';

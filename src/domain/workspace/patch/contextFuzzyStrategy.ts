@@ -1,4 +1,4 @@
-import { resolvePolicyBundle } from '../domain/governance/policy/policyBundle.js';
+import { resolvePolicyBundle } from '../../governance/policy/policyBundle.js';
 import type { IPatchStrategy, PatchAttempt, PatchChunk } from './patchTypes.js';
 
 export type ContextFuzzyOptions = {

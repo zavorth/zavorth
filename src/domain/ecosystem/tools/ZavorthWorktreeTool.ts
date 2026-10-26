@@ -6,7 +6,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import { GitWorktreeManager } from '../../../domain/execution/agents/worktree/GitWorktreeManager.js';
-import { IsolationPlane } from '../../../isolation/isolationPlane.js';
+import { IsolationPlane } from '../../workspace/isolation/isolationPlane.js';
 
 export interface ZavorthWorktreeInput {
   action: 'create' | 'list' | 'diff' | 'commit' | 'cleanup';

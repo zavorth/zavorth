@@ -1,4 +1,4 @@
-import { GlassBoxTraceService } from './GlassBoxTraceService';
+import { GlassBoxTraceService } from '../../observability/application/GlassBoxTraceService.js';
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -10,10 +10,10 @@ import type {
   InteractiveDiffApplyResult,
   InteractiveDiffAction,
   InteractiveDiffReview,
-} from '../contracts/ExecutionEngineContract';
+} from '../../../contracts/runtime/ExecutionEngineContract.js';
 
-import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
-import { asErrorLike } from '../utils/errorLike.js';
+import { TrustedWorkspacePolicyService } from '../../governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type InteractiveDiffReviewInput = {
   action: InteractiveDiffAction;

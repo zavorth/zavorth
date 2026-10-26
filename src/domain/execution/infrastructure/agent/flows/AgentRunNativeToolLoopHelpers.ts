@@ -1,16 +1,16 @@
 import type { ChatMessage, ToolCall } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { LlmRuntimeResult } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRequest, UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 import type { NativeToolLoopResult } from './AgentRunNativeToolLoopService.js';
 import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { PrepareZavorthSpeculativeAutonomyInput } from '../../../../../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
-import type { ToolEffectMapping } from '../../../../../tools/governance/index.js';
+import type { ToolEffectMapping } from '../../../../governance/evaluation/index.js';
 import { wrapToolOutputForLlm } from '../../../../../domain/security/ToolOutputTrust.js';
-import { resolveUserExecutionSandboxPreference } from '../../../../../isolation/userIsolationPreference.js';
+import { resolveUserExecutionSandboxPreference } from '../../../../workspace/isolation/userIsolationPreference.js';
 import { config } from '../../../../../config/index.js';
 import { clampText, normalizeText } from './AgentRunNativeToolLoopUtils.js';
-import { createProviderCapabilityMatrix } from '../../../../../composition/container.js';
+import { createProviderCapabilityMatrix } from '../../../../../bootstrap/composition/container.js';
 
 const COMPACT_TOOL_CATALOG_NAME = 'zavorth_tool_catalog';
 const TOOL_PLANNER_NAME = 'zavorth_tool_plan';

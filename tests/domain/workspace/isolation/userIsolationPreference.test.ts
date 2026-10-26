@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { resolveUserIsolationPreference } from '../../src/isolation/userIsolationPreference.js';
-import { IsolationPlane } from '../../src/isolation/isolationPlane.js';
+import { resolveUserIsolationPreference } from '../../../../src/domain/workspace/isolation/userIsolationPreference.js';
+import { IsolationPlane } from '../../../../src/domain/workspace/isolation/isolationPlane.js';
 
 function makeTempRoot(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

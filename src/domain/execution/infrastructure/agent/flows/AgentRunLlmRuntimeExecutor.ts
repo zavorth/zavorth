@@ -13,13 +13,13 @@ import type {
   UniversalAgentExecutorResult,
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
 import {
   buildNaturalFirstLlmRuntimeSnapshot,
   isNaturalFirstLlmReplyRun,
-} from '../../../../../runtime/agent/NaturalFirstLlmFallbackService.js';
-import { sanitizeTrustPlaneText } from '.././SecurityFacade';
+} from '../NaturalFirstLlmFallbackService.js';
+import { sanitizeTrustPlaneText } from '../../../../../contracts/security/TrustPlaneTextContract.js';
 import { redactSecretText } from '../../../../../domain/security/SecretRedactionService.js';
 import {
   resolveCanvasSessionServiceForRuntime,
@@ -40,13 +40,14 @@ import {
 import { AgentRunExecutorPipeline } from './AgentRunExecutorPipeline.js';
 import { withLlmAbortSource } from './LlmAbortSource.js';
 import { AgentRunLlmRequestBuilder } from './AgentRunLlmRequestBuilder.js';
-import { StructuredWorkspaceDraftParser, type StructuredWorkspaceDraft } from '../../../../../runtime/agent/StructuredWorkspaceDraftParser.js';
+import { StructuredWorkspaceDraftParser, type StructuredWorkspaceDraft } from '../StructuredWorkspaceDraftParser.js';
 import { AgentRunNativeToolLoopService } from './AgentRunNativeToolLoopService.js';
 import type { AgentRunSteeringStream, AgentRunSteeringStreamFrame } from './AgentRunSteeringStream.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { logger } from '../../../../../logger.js';
+import { ProgressiveWidgetPainter } from '../../../../surface/application/services/ProgressiveWidgetPainter.js';
 import { SessionModelRouteService } from '../../../../../services/SessionModelRouteService.js';
-import { resolveUserExecutionSandboxPreference } from '../../../../../isolation/userIsolationPreference.js';
+import { resolveUserExecutionSandboxPreference } from '../../../../workspace/isolation/userIsolationPreference.js';
 import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
 import { config } from '../../../../../config/index.js';
 /**
@@ -78,6 +79,13 @@ export type AgentRunLlmRuntimeExecutorRuntime = {
     type: 'agent.stream.lifecycle' | 'agent.stream.assistant' | 'agent.stream.tool',
     payload?: Record<string, unknown>,
   ) => void | Promise<void>;
+  /** Progressive widget painting: the generated surface streams while the model writes. */
+  publishWidgetStream?: (
+    run: UniversalAgentRun,
+    type: 'agent.widget.stream',
+    payload?: Record<string, unknown>,
+  ) => void | Promise<void>;
+  progressiveWidgetPainter?: ProgressiveWidgetPainter | null;
   runtimeEventStreamingEnabled?: boolean;
   memoryPlaneService?: {
     recordMemoryGrounded(key: string): Promise<unknown>;
@@ -136,6 +144,8 @@ export class AgentRunLlmRuntimeExecutor {
   private readonly nativeToolLoop: AgentRunNativeToolLoopService;
   private readonly steeringStream: Pick<AgentRunSteeringStream, 'snapshot' | 'waitForNewerThan'> | null;
   private readonly publishRuntimeEvent: AgentRunLlmRuntimeExecutorRuntime['publishRuntimeEvent'] | null;
+  private readonly publishWidgetStream: AgentRunLlmRuntimeExecutorRuntime['publishWidgetStream'] | null;
+  private readonly progressiveWidgetPainter: ProgressiveWidgetPainter | null;
   private readonly runtimeEventStreamingEnabled: boolean;
   private readonly memoryPlane: AgentRunLlmRuntimeExecutorRuntime['memoryPlaneService'];
 
@@ -155,6 +165,11 @@ export class AgentRunLlmRuntimeExecutor {
       : runtime.canvasSessionService || resolveCanvasSessionServiceForRuntime();
     this.steeringStream = runtime.steeringStream || null;
     this.publishRuntimeEvent = runtime.publishRuntimeEvent || null;
+    this.publishWidgetStream = runtime.publishWidgetStream || null;
+    this.progressiveWidgetPainter =
+      runtime.progressiveWidgetPainter === null
+        ? null
+        : runtime.progressiveWidgetPainter || new ProgressiveWidgetPainter(null);
     this.runtimeEventStreamingEnabled = runtime.runtimeEventStreamingEnabled === true;
     this.requestBuilder = new AgentRunLlmRequestBuilder({
       hallucinationInstruction: () => this.hallucinationMitigation.buildInstruction(),
@@ -518,6 +533,7 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
         modelName: event.modelName,
         toolCallDelta: event.toolCallDelta || null,
       });
+      await this.paintProgressiveWidget(run, event.toolCallDelta || null);
       return;
     }
 
@@ -749,6 +765,34 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
     } catch (err: unknown) {
       logger.warn('[AgentRunLlmRuntimeExecutor] Session model usage recording failed', {
         error: asErrorLike(err).message,
+      });
+    }
+  }
+
+  /**
+   * Paints the generated surface while the model is still writing it. Only
+   * registered paint tools are painted, and painting never fails the stream.
+   */
+  private async paintProgressiveWidget(
+    run: UniversalAgentRun,
+    delta: { index: number; id?: string; name?: string; argumentsDelta?: string } | null,
+  ): Promise<void> {
+    if (!this.progressiveWidgetPainter || !delta) return;
+
+    const bus =
+      this.publishWidgetStream
+        ? {
+            emit: (type: string, payload: unknown): void | Promise<void> =>
+              this.publishWidgetStream?.(run, type as 'agent.widget.stream', payload as Record<string, unknown>),
+          }
+        : null;
+
+    try {
+      await this.progressiveWidgetPainter.observe(run.id, delta, bus);
+    } catch (error: unknown) {
+      logger.warn('[AgentRunLlmRuntimeExecutor] Progressive widget painting skipped', {
+        runId: run.id,
+        error: asErrorLike(error).message,
       });
     }
   }

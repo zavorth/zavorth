@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { GitWorktreeManager } from '../domain/execution/agents/worktree/GitWorktreeManager.js';
+import { GitWorktreeManager } from '../../execution/agents/worktree/GitWorktreeManager.js';
 import type { IIsolationBackend, IsolatedWorkspace, IsolationRequest } from './isolationTypes.js';
 
 function sanitizeId(value: string): string {

@@ -1,7 +1,7 @@
-import { IsolatedWorktreeSubagentRunner } from '../../src/agents/worktree/IsolatedWorktreeSubagentRunner.js';
-import type { GitWorktreeManager } from '../../src/agents/worktree/GitWorktreeManager.js';
-import { SandboxServiceExecutionAdvisor, StaticExecutionAdvisor } from '../../src/isolation/executionAdvisor.js';
-import { IsolationPlane } from '../../src/isolation/isolationPlane.js';
+import { IsolatedWorktreeSubagentRunner } from '../../../../src/domain/execution/agents/worktree/IsolatedWorktreeSubagentRunner.js';
+import type { GitWorktreeManager } from '../../../../src/domain/execution/agents/worktree/GitWorktreeManager.js';
+import { SandboxServiceExecutionAdvisor, StaticExecutionAdvisor } from '../../../../src/domain/workspace/isolation/executionAdvisor.js';
+import { IsolationPlane } from '../../../../src/domain/workspace/isolation/isolationPlane.js';
 
 function workspace(kind: 'copy' | 'git-worktree'): {
   kind: 'copy' | 'git-worktree';

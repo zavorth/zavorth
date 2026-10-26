@@ -4,13 +4,13 @@ import { z } from 'zod';
 import {
   resolveUserExecutionSandboxPreference,
   resolveUserIsolationPreference,
-} from '../../../../isolation/userIsolationPreference.js';
+} from '../../../workspace/isolation/userIsolationPreference.js';
 import { ConfigSensitivityGate, type ConfigWriteDecision } from '../../../../config/configSensitivity.js';
 import { ConfigApprovalTokenStore } from '../../../../config/configApprovalTokens.js';
 import { ConfigAutonomyStore } from '../../../../config/configApplyAutonomy.js';
 import { ConfigAuditLedger } from '../../../../config/configAuditLedger.js';
 import { ConfigWatchService } from '../../../../config/configWatch.js';
-import { sharedGovernanceMetrics } from '../../../../observability/governanceMetrics.js';
+import { sharedGovernanceMetrics } from '../../../../domain/observability/governanceMetrics.js';
 import type { ZavorthActionHandlerInput, ZavorthActionResult } from './ZavorthActionContracts.js';
 export const WORKSPACE_MODES = ['copy', 'worktree', 'auto'] as const;
 export type WorkspaceMode = (typeof WORKSPACE_MODES)[number];

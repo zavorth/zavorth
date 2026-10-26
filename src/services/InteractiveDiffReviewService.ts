@@ -3,14 +3,14 @@ import { GlassBoxTraceService } from './GlassBoxTraceService';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { HybridPatchEngine } from '../patch/hybridPatchEngine.js';
+import { HybridPatchEngine } from '../domain/workspace/patch/hybridPatchEngine.js';
 import type {
   ExecutionEngineId,
   GlassBoxTraceEvent,
   InteractiveDiffApplyResult,
   InteractiveDiffAction,
   InteractiveDiffReview,
-} from '../contracts/ExecutionEngineContract';
+} from '../contracts/runtime/ExecutionEngineContract.js';
 
 import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
 import { asErrorLike } from '../utils/errorLike.js';

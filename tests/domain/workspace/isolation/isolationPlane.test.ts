@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { CopyBackend } from '../../src/isolation/copyBackend.js';
-import { GitWorktreeBackend } from '../../src/isolation/gitWorktreeBackend.js';
-import type { IIsolationBackend } from '../../src/isolation/isolationTypes.js';
-import { IsolationPlane } from '../../src/isolation/isolationPlane.js';
-import { parseIsolationRequest } from '../../src/isolation/isolationTypes.js';
+import { CopyBackend } from '../../../../src/domain/workspace/isolation/copyBackend.js';
+import { GitWorktreeBackend } from '../../../../src/domain/workspace/isolation/gitWorktreeBackend.js';
+import type { IIsolationBackend } from '../../../../src/domain/workspace/isolation/isolationTypes.js';
+import { IsolationPlane } from '../../../../src/domain/workspace/isolation/isolationPlane.js';
+import { parseIsolationRequest } from '../../../../src/domain/workspace/isolation/isolationTypes.js';
 
 function assertWorktreeBackend(backend: IIsolationBackend): asserts backend is GitWorktreeBackend {
   if (!(backend instanceof GitWorktreeBackend)) {
