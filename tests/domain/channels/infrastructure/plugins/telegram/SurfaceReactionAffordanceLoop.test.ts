@@ -11,10 +11,10 @@ import {
   matchLifecycleReactionMapping,
   resolveLifecycleEmojiForStatus,
   parseReactionInteraction,
-} from '../../../../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../../../../src/domain/surface/application/surface-projection/interaction/SurfaceReactions.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramSurfaceResponseSender.js';
 import { replyWithDiscordSurfaceResponse } from '../../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordSurfaceResponseSender.js';
-import type { SurfaceResponse } from '../../../../../../src/domain/surface/application/surface-response/index.js';
+import type { SurfaceResponse } from '../../../../../../src/domain/surface/application/approval-card/index.js';
 
 describe('SurfaceReactionAffordanceLoop (Phase 1)', () => {
   beforeEach(() => {

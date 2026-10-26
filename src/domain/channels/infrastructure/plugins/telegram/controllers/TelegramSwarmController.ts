@@ -1,5 +1,5 @@
 import type { Api, Context } from 'grammy';
-import { SwarmOrchestrator, type SwarmRole } from '@zavorth/runtime/sessions/v2/SwarmOrchestrator.js';
+import { SwarmOrchestrator, type SwarmRole } from '../../../../../execution/infrastructure/sessions/v2/SwarmOrchestrator.js';
 import { LlmRuntimeService } from '../../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import path from 'path';
 import { logger } from '../../../../../../logger';

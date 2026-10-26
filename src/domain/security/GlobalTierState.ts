@@ -11,7 +11,7 @@
 import fs from 'fs';
 import path from 'path';
 import { logger } from '../../logger.js';
-import { SecurityTier } from '../modes/SecurityTier.js';
+import { SecurityTier } from '../modes/index.js';
 import { legacyTierNameToTier } from '../modes/integration/OperationalModeBridge.js';
 
 /** Accepts both the modern tier vocabulary and the frozen legacy names. */
