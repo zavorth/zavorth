@@ -1,4 +1,4 @@
-import { DomainRegistry } from '../../../../../domain/DomainRegistry.js';
+import { DomainRegistry } from '../../../../../bootstrap/DomainRegistry.js';
 import { GatewayFacade } from '../../../../../domain/channels/GatewayFacade.js';
 import { logger } from '../../../../../logger.js';
 import type { GatewayChannelAdapter } from '../../../../../domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';

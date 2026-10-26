@@ -4,7 +4,7 @@ import type {
   ZavorthComputerControlAction,
   ZavorthComputerControlInput,
   ZavorthComputerTargetKind,
-} from '../src/contracts/ZavorthComputerControlPlaneContract.js';
+} from '../src/contracts/external/ZavorthComputerControlPlaneContract.ts.js';
 
 type Args = ZavorthComputerControlInput & {
   json: boolean;

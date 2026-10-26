@@ -12,7 +12,7 @@ jest.mock('openai', () => ({
 
 import { OpenAITransport } from '../../../src/domain/providers/infrastructure/transports/OpenAITransport';
 import { logger } from '../../../src/logger';
-import type { LlmStreamEvent } from '../../../src/providers/ILlmProvider';
+import type { LlmStreamEvent } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 function createForClient(index: number): jest.Mock {
   const instance = MockOpenAI.mock.instances[index] as unknown as FakeOpenAIClient;

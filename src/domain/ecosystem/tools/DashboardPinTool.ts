@@ -3,7 +3,7 @@ import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILan
 import {
   SurfaceWidgetStore,
 } from '../../surface/widgets/SurfaceWidgetStore.js';
-import type { SurfaceBlock } from '../../surface/application/surface-response/SurfaceResponseContract.js';
+import type { SurfaceBlock } from '../../../contracts/surface/SurfaceResponseContract.js';
 import { logger } from '../../../logger.js';
 
 export class DashboardPinTool extends BaseTool {

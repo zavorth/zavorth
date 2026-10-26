@@ -1,4 +1,4 @@
-import { DomainFacadeBase, type DomainSnapshot } from '../DomainFacadeBase.js';
+import { DomainFacadeBase, type DomainSnapshot } from '../../shared/kernel/DomainFacadeBase.js';
 import { SessionPlaneUseCases } from './application/SessionPlaneUseCases.js';
 import type { SessionPlanePort } from './domain/SessionDomainTypes.js';
 import { SessionsDomainPresenter } from './presentation/SessionsDomainPresenter.js';

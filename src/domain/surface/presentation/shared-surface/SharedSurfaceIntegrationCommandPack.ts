@@ -25,7 +25,7 @@ import type {
 import { createSurfaceResponse } from '../../application/approval-card/index.js';
 
 import { isSharedSurfaceChannelCallbackAction } from './SharedSurfaceCallbackCommandPolicy.js';
-import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
+import { replyWithSharedSurfaceResponse } from '../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { tSurface } from '../../../../i18n/surface.js';
 type ChannelActionExecute = Pick<ZavorthChannelActionService, 'execute'>['execute'];

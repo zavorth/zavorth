@@ -1,5 +1,5 @@
 import { ContextCompactionService, ContextCompactionMessage } from '../../src/services/ContextCompactionService';
-import type { ILlmProvider, LlmResponse } from '../../src/providers/ILlmProvider';
+import type { ILlmProvider, LlmResponse } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 describe('ContextCompactionService async semantic compaction', () => {
   it('summarizes bulky old tool results using the provider', async () => {

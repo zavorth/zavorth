@@ -20,7 +20,7 @@ function ledgerWith(runtime: { retentionLimit?: number; offlineStreakThreshold?:
   };
 }
 
-describe('AgentReliabilityLedger (P7.a.1 — facts, not equations)', () => {
+describe('AgentReliabilityLedger — facts, not equations', () => {
   it('governed refusals NEVER degrade the technical badge — security blocks are not failures', () => {
     const { ledger, record } = ledgerWith();
     for (let i = 0; i < 5; i += 1) {
@@ -136,7 +136,7 @@ describe('AgentReliabilityLedger (P7.a.1 — facts, not equations)', () => {
   });
 });
 
-describe('formatCapabilityHealthFacet (P7.a.2 legible telemetry for the pilot)', () => {
+describe('formatCapabilityHealthFacet — legible telemetry for the pilot', () => {
   const CLEAN: CapabilityHealthFacet = {
     agentId: 'discovery-demo-cli',
     health: 'ok',

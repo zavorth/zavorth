@@ -5,7 +5,7 @@ import {
   parseModeSpec,
   validateSpec,
 } from '../../../src/domain/modes/index.js';
-import { CORE_BUILD_SPEC } from '../../../src/domain/modes/native/core-build.js';
+import { CORE_BUILD_SPEC } from '../../../packages/code/shared/src/modes/native/core-build.ts.js';
 
 const lookup = { get: (id: string) => (id === 'core/build' ? CORE_BUILD_SPEC : undefined) };
 

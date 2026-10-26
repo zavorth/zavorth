@@ -17,7 +17,7 @@ import { mapToolCallToEffectDecision, type ToolEffectMapping } from '../../../..
 import { ToolEffectRegistry } from '../../../../ecosystem/tools/governance/ToolEffectRegistry.js';
 import type { RuntimePolicyBundle } from '../../../../../contracts/core/ProfileManifestContract.js';
 import { ProfileEnforcementReceiptService } from '../../../../governance/infrastructure/policy/ProfileEnforcementReceiptService.js';
-import { buildEffectRehearsalEnvelope } from '../../../../../adapters/codex/index.js';
+import { buildEffectRehearsalEnvelope } from '../../../../../shared/runtime/rehearsal/EffectRehearsalEnvelope.js';
 import type { AgentRunLlmRequestBuilder } from './AgentRunLlmRequestBuilder.js';
 import {
   buildSpeculativeAutonomyReceipt,

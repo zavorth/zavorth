@@ -4,7 +4,7 @@ import path from 'path';
 import {
   buildZavorthDoctorPremiumSnapshot,
   runZavorthDoctorPremium,
-} from '../../../src/cli/doctor';
+} from '../../../src/presentation/cli/doctor';
 
 describe('Zavorth premium doctor', () => {
   const tempDirs: string[] = [];

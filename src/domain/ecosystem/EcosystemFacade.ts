@@ -1,4 +1,4 @@
-import { DomainFacadeBase, type DomainSnapshot } from '../DomainFacadeBase.js';
+import { DomainFacadeBase, type DomainSnapshot } from '../../shared/kernel/DomainFacadeBase.js';
 import { PLUGIN_PERMISSIONS } from './plugin-sdk/manifest.js';
 import { SecurityEngine } from './tool-runtime/security/SecurityEngine.js';
 

@@ -7,7 +7,7 @@ import {
   buildToolRegistry,
   calculateSavings,
 } from '../../../../src/domain/security/cognitive-firewall/LazyToolDefinition';
-import type { ToolDefinition } from '../../../../src/providers/ILlmProvider';
+import type { ToolDefinition } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 function buildTool(overrides: Partial<ToolDefinition> = {}): ToolDefinition {
   return {

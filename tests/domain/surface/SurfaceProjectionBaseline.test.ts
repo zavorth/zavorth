@@ -28,7 +28,7 @@ import {
   renderAgentPermissionApprovalForSurface,
 } from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionApprovalPresentation.js';
 import { renderSurfaceResponseForTarget } from '../../../src/domain/surface/application/approval-card/index.js';
-import type { SurfaceRenderTarget } from '../../../src/domain/surface/application/surface-response/SurfaceResponseContract.js';
+import type { SurfaceRenderTarget } from '../../../src/contracts/surface/SurfaceResponseContract.js';
 
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 

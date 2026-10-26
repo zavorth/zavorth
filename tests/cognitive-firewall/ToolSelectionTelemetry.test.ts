@@ -1,6 +1,6 @@
-import { CognitiveFirewall } from '../../src/cognitive-firewall';
+import { CognitiveFirewall } from '../../src/domain/security/cognitive-firewall';
 import { ContextEngine } from '../../src/domain/memory/application/context-engine/ContextEngine';
-import type { ToolDefinition } from '../../src/providers/ILlmProvider';
+import type { ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 function buildTool(name: string, description: string): ToolDefinition {
   return {

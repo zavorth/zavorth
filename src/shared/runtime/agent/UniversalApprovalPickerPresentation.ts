@@ -11,7 +11,7 @@ import {
   type SurfaceResponse,
   type SurfaceResponseAction,
   type SurfaceRenderTarget,
-} from '../../../domain/surface/application/surface-response/SurfaceResponseContract.js';
+} from '../../../contracts/surface/SurfaceResponseContract.js';
 import { renderSurfaceResponseForTarget } from '../../../domain/surface/application/surface-response/SurfaceResponseRenderers.js';
 import {
   isAffordanceEnabled,

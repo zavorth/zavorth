@@ -1,4 +1,4 @@
-import type { DomainMetricValue } from '../../DomainFacadeBase.js';
+import type { DomainMetricValue } from '../../../shared/kernel/DomainFacadeBase.js';
 import type { ObservabilityDomainReadModel } from '../domain/ObservabilityDomainTypes.js';
 
 export class ObservabilityDomainPresenter {

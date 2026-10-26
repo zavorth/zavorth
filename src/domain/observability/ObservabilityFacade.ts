@@ -1,4 +1,4 @@
-import { DomainFacadeBase, type DomainSnapshot } from '../DomainFacadeBase.js';
+import { DomainFacadeBase, type DomainSnapshot } from '../../shared/kernel/DomainFacadeBase.js';
 import { ObservabilityUseCases } from './application/ObservabilityUseCases.js';
 import type { ArchitectureScorecardPort, IntegrationHealthPort, OperationsHealthPort } from './domain/ObservabilityDomainTypes.js';
 import { ObservabilityStackAdapter } from './infrastructure/ObservabilityStackAdapter.js';

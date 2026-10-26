@@ -2,7 +2,7 @@ import { ZavorthOperationalRefinementService } from '../src/services/ZavorthOper
 import { ZavorthMnemosUnifiedMemoryService } from '../src/services/ZavorthMnemosUnifiedMemoryService.js';
 import { VoiceWakeDetectorSetupService } from '../src/services/VoiceWakeDetectorSetupService.js';
 import { SkillQuarantinePipelineService } from '../src/services/SkillQuarantinePipelineService.js';
-import { ZavorthSatelliteApprovalDailyService } from '../src/services/ZavorthSatelliteApprovalDailyService.js';
+import { ZavorthSatelliteApprovalDailyService } from '../src/services/ZavorthWebRemoteApprovalDailyService.ts.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

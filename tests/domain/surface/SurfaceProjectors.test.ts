@@ -16,7 +16,7 @@ import {
 import {
   projectSharedSurfaceResponse,
   replyWithSharedSurfaceResponse,
-} from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceResponseSender.js';
+} from '../../../src/infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

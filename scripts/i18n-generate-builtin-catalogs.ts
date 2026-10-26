@@ -104,7 +104,7 @@ function registerInIndex(catalogsDir: string, locale: string): void {
   if (current.includes(importLine)) {
     return;
   }
-  const importAnchor = "import { hu } from './hu.js';";
+  const importAnchor = "import { hu } from '../src/i18n/catalogs/hu.ts.js';";
   const updated = current.replace(importAnchor, `${importAnchor}\n${importLine}`);
   const entryLine = `  ${locale.includes('-') ? `'${locale}'` : locale},`;
   const entryAnchor = '  hu,';

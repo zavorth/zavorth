@@ -52,7 +52,7 @@ const mountSpec = (image?: string): IsolationMountSpec =>
     image,
   }) as IsolationMountSpec;
 
-describe('ContainerDockerIsolationRuntimeAdapter (P7.c real docker driver)', () => {
+describe('ContainerDockerIsolationRuntimeAdapter — real docker driver', () => {
   it('reports availability through the injectable probe', async () => {
     const up = new ContainerDockerIsolationRuntimeAdapter({
       availabilityProbe: async () => true,

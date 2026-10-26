@@ -1,4 +1,4 @@
-import { DomainFacadeBase, type DomainSnapshot } from '../DomainFacadeBase.js';
+import { DomainFacadeBase, type DomainSnapshot } from '../../shared/kernel/DomainFacadeBase.js';
 import { PlatformEcosystemUseCases } from './application/PlatformEcosystemUseCases.js';
 import type { EcosystemControlPlanePort, PlatformRegistrySnapshotPort } from './domain/PlatformEcosystemDomainTypes.js';
 import { PlatformEcosystemAdapter } from './infrastructure/PlatformEcosystemAdapter.js';

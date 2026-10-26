@@ -3,7 +3,7 @@ import { AgentRunLlmRequestBuilder } from '../../src/domain/execution/infrastruc
 import { AgentRunNativeToolLoopService } from '../../src/domain/execution/infrastructure/agent/flows/AgentRunNativeToolLoopService';;
 import type { UniversalAgentRequest, UniversalAgentRun } from '../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes';
 import type { UniversalAgentToolRuntime } from '../../src/domain/execution/infrastructure/agent/flows/AgentRunEchoHandsExecutor';
-import type { ToolDefinition } from '../../src/providers/ILlmProvider';
+import type { ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ProfileManifestService } from '../../src/services/ProfileManifestService';
 
 

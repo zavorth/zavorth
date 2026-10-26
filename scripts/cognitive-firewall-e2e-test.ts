@@ -11,8 +11,8 @@ import {
   ContextAwareInjector,
   resolveFull,
   buildToolRegistry,
-} from '../src/cognitive-firewall';
-import type { ToolDefinition } from '../src/providers/ILlmProvider.js';
+} from '../src/domain/security/cognitive-firewall';
+import type { ToolDefinition } from '../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 // ── Mock tool registry ──────────────────────────────────────────
 const ALL_TOOLS: ToolDefinition[] = [

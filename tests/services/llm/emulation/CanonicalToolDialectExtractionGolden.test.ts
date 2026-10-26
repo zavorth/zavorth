@@ -7,7 +7,7 @@ import {
   type ExtractionOptions,
 } from '../../../../src/domain/providers/infrastructure/llm/emulation/CanonicalToolExtractionPipeline.js';
 import { DialectPackRegistry } from '../../../../src/domain/providers/infrastructure/llm/emulation/DialectPackRegistry.js';
-import type { ToolDefinition } from '../../../../src/providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 /**
  * F8 Etapa 1: behavior lock for the canonical extraction pipeline BEFORE the

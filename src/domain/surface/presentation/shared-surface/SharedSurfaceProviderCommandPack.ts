@@ -5,7 +5,7 @@ import {
   type SurfaceBlock,
   type SurfaceResponseAction,
 } from '../../application/approval-card/index.js';
-import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
+import { replyWithSharedSurfaceResponse } from '../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 
 export class SharedSurfaceProviderCommandPack {
   public async maybeHandle(ctx: IMessageContext, commandType: string, args: string): Promise<boolean> {

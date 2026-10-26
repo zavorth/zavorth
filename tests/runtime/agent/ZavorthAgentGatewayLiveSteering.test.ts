@@ -1,5 +1,5 @@
 import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
-import type { ChatMessage, ToolDefinition } from '../../../src/providers/ILlmProvider.js';
+import type { ChatMessage, ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 import type { LlmRuntimeResult } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 // Contention budget: agent-run pipeline tests exceed the 5s Jest default

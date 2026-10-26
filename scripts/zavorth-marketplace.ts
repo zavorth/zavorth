@@ -1,5 +1,5 @@
 import { ZavorthSkillMarketplaceService } from '../src/services/ZavorthSkillMarketplaceService.js';
-import type { ZavorthMarketplaceSortMode } from '../src/contracts/ZavorthSkillMarketplaceContract.js';
+import type { ZavorthMarketplaceSortMode } from '../src/contracts/skill/ZavorthSkillMarketplaceContract.ts.js';
 
 type CliOptions = {
   command: string;

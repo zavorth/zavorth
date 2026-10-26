@@ -12,10 +12,11 @@
  * travels through a model conversation.
  */
 
-import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Loader2 } from 'lucide-react';
 import { Icon } from '@iconify/react';
+import type { IconifyIcon } from '@iconify/react';
 // The brands' modern product marks, from the theSVG Color set (MIT) - full
 // color, the icons the products actually wear: Google Slides' 2026 mark and
 // Canva's gradient app logo. Rendered offline through Iconify's official
@@ -23,7 +24,6 @@ import { Icon } from '@iconify/react';
 import googleSlidesLogo from '@iconify-icons/thesvg-color/google-slides-2026';
 import canvaLogo from '@iconify-icons/thesvg-color/canva';
 import type { DesignConnectionCardStrings } from '../../../../domain/ecosystem/application/contracts/DesignConnectionCardLocaleCatalog.js';
-import type { IconifyIcon } from '@iconify/react';
 
 /** The card's copy contract — the domain locale catalog owns the shape. */
 export type ConnectionCardStrings = DesignConnectionCardStrings;
@@ -46,16 +46,11 @@ export interface ConnectionCardProps {
   resolveConnected?: (service: string) => Promise<boolean>;
 }
 
-/** A brand's official glyph wearing its official simple-icons paint. */
-interface BrandGlyph {
-  Icon: ComponentType<SVGProps<SVGSVGElement>>;
-  hex: string;
-}
-
-const BRAND_GLYPHS: Record<string, BrandGlyph> = {
-  googleslides: { Icon: SiGoogleslides, hex: '#F4B400' },
-  // canva deliberately has no glyph entry: its mark is not shippable (see
-  // the import note); the lettermark chip below owns it.
+/** The brands' modern product marks (theSVG Color, MIT) - the full-color
+ *  logos the products actually wear, not flat abstractions of them. */
+const BRAND_GLYPHS: Record<string, IconifyIcon> = {
+  googleslides: googleSlidesLogo,
+  canva: canvaLogo,
 };
 
 /** Brand colors for the lettermark rung - a brand without a shippable glyph
@@ -74,12 +69,12 @@ const DEFAULT_STRINGS: ConnectionCardStrings = {
   tokenHelp: 'The token goes straight to the runtime - it never enters the conversation.',
 };
 
-/** Resolves the brand's mark: the official glyph when one is shippable,
- *  else the lettermark's paint. Never a network call. */
-export function resolveBrandGlyph(brandIcon: string): { glyph: BrandGlyph | null; color: string } {
+/** Resolves the brand's mark: the modern product logo when the library has
+ *  one, else the lettermark's paint. Never a network call. */
+export function resolveBrandGlyph(brandIcon: string): { glyph: IconifyIcon | null; color: string } {
   return {
     glyph: BRAND_GLYPHS[brandIcon] ?? null,
-    color: BRAND_COLORS[brandIcon] ?? BRAND_GLYPHS[brandIcon]?.hex ?? '#64748b',
+    color: BRAND_COLORS[brandIcon] ?? '#64748b',
   };
 }
 
@@ -155,10 +150,10 @@ export function ConnectionCard({
         aria-hidden
       >
         {glyph ? (
-          <glyph.Icon className="size-5" style={{ color: glyph.hex }} />
+          <Icon icon={glyph} className="size-6" />
         ) : (
           // The lettermark: the brand's own initial wearing its own paint on
-          // a rounded chip - the way its app icon presents it.
+          // a rounded chip - the fallback for a brand no library carries.
           <span
             className="flex size-6 items-center justify-center rounded-md text-[0.8125rem] font-bold leading-none text-white"
             data-testid="zv-connection-card-monogram"
@@ -223,7 +218,7 @@ export function ConnectionCard({
               />
               <button
                 type="button"
-                className="inline-flex items-center gap-1.5 rounded-md bg-indigo-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-400 disabled:opacity-60"
+                className="zv-btn zv-btn--primary zv-btn--xs inline-flex items-center gap-1.5 disabled:opacity-60"
                 disabled={isBusy}
                 onClick={() => void handleConnect()}
                 data-testid="zv-connection-card-connect-submit"
@@ -238,7 +233,7 @@ export function ConnectionCard({
         ) : (
           <button
             type="button"
-            className="mt-2 w-fit rounded-md bg-indigo-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-400"
+            className="zv-btn zv-btn--primary zv-btn--xs mt-2 w-fit"
             onClick={() => setFormOpen(true)}
             data-testid="zv-connection-card-connect"
           >

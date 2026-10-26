@@ -2,9 +2,9 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { ProviderRuntimeStatus } from '../../../apps/zavorth-desktop/src/components/ProviderRuntimeStatus.tsx';
-import { ModelSelectionService } from '../../../src/services/ModelSelectionService.js';
+import { ModelSelectionService } from '../../../src/domain/providers/application/services/ModelSelectionService.ts.js';
 
-jest.mock('../../../src/services/ModelSelectionService.js', () => {
+jest.mock('../../../src/domain/providers/application/services/ModelSelectionService.ts.js', () => {
   return {
     ModelSelectionService: {
       getInstance: jest.fn().mockReturnValue({

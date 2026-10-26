@@ -1,6 +1,6 @@
 import { ContextImageCompressor } from '../../../../src/domain/providers/infrastructure/llm/compression/ContextImageCompressor';
 import { registry } from '../../../../src/domain/providers/infrastructure/llm/compression/ImageTokenCostCalculator';
-import type { ChatMessage } from '../../../../src/providers/ILlmProvider';
+import type { ChatMessage } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 describe('ContextImageCompressor', () => {
   let compressor: ContextImageCompressor;

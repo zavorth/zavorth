@@ -4,8 +4,8 @@ import type {
   SurfaceBlock,
   SurfaceResponse,
   SurfaceResponseAction,
-} from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
-import { SURFACE_RESPONSE_CONTRACT_VERSION } from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
+} from '../../contracts/surface/SurfaceResponseContract.js';
+import { SURFACE_RESPONSE_CONTRACT_VERSION } from '../../contracts/surface/SurfaceResponseContract.js';
 
 export class ActorMenuRenderer {
   /**

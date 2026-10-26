@@ -4,7 +4,7 @@ import {
   renderPremiumProgressRail,
   renderPremiumStatusRows,
   renderZavorthPremiumCliScreen,
-} from '../../../src/cli/premium';
+} from '../../../src/presentation/cli/premium';
 
 describe('Zavorth premium CLI foundation', () => {
   it('renders a stable premium screen without ANSI when color is disabled', () => {

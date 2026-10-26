@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { ILlmProvider } from '../../../../../src/providers/ILlmProvider.js';
+import type { ILlmProvider } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 import {
   SelfModificationGoalPlanner,
   type SelfmodGoalPlan,

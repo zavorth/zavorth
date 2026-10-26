@@ -1,4 +1,4 @@
-import { DomainFacadeBase, type DomainSnapshot } from '../DomainFacadeBase.js';
+import { DomainFacadeBase, type DomainSnapshot } from '../../shared/kernel/DomainFacadeBase.js';
 import { TransportsUseCases } from './application/TransportsUseCases.js';
 import type { RemoteTransportSnapshotPort } from './domain/TransportsDomainTypes.js';
 import { RemoteTransportAdapter } from './infrastructure/RemoteTransportAdapter.js';

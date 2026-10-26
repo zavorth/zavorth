@@ -21,8 +21,8 @@ import type {
   SurfaceReceiptStatus,
   SurfaceBlock,
   SurfaceResponseAction,
-} from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
-import { createSurfaceResponse } from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
+} from '../../contracts/surface/SurfaceResponseContract.js';
+import { createSurfaceResponse } from '../../contracts/surface/SurfaceResponseContract.js';
 import type {
   ExternalAgentInvocationState,
   ExternalAgentInvocationStatus,

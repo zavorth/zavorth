@@ -7,7 +7,7 @@ import {
 import type {
   ZavorthUniversalSkillExpansionPresetId,
   ZavorthUniversalSkillExpansionSourceInput,
-} from '../src/contracts/ZavorthUniversalSkillExpansionContract.js';
+} from '../src/contracts/skill/ZavorthUniversalSkillExpansionContract.ts.js';
 
 type CliOptions = UniversalSkillScaleHardeningInput & {
   json: boolean;

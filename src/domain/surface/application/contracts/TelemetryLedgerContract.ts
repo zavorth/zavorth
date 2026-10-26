@@ -9,7 +9,17 @@ export interface TelemetryLedgerRecord {
   toolsInvoked: string[];
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'extra_high' | string;
   fastMode?: boolean;
+  actor?: string;
+  mode?: string;
   createdAt: string;
+}
+
+export interface ActorSpendSummary {
+  readonly actor: string | null;
+  readonly mode: string | null;
+  readonly turns: number;
+  readonly totalTokens: number;
+  readonly costUsd: number;
 }
 
 export interface ConsolidatedTelemetryMetrics {

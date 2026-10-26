@@ -3,7 +3,7 @@ import type {
   SurfaceRenderOptions,
   SurfaceRenderTarget,
   SurfaceResponse,
-} from './SurfaceResponseContract.js';
+} from '../../../../contracts/surface/SurfaceResponseContract.js';
 import {
   buildDeterministicSurfaceId,
   compactSurfaceLine,

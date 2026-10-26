@@ -26,7 +26,7 @@ import {
 } from './projectors/SurfaceProjectorRegistry.js';
 import { PlainSurfaceProjector } from './projectors/PlainSurfaceProjector.js';
 import { FallbackMessagingSurfaceProjector } from './projectors/FallbackMessagingSurfaceProjector.js';
-import type { SurfaceRenderTarget } from '../surface-response/SurfaceResponseContract.js';
+import type { SurfaceRenderTarget } from '../../../../contracts/surface/SurfaceResponseContract.js';
 
 export const SURFACE_REGISTRATION_CONTRACT_VERSION = 'surface-registration/v1' as const;
 

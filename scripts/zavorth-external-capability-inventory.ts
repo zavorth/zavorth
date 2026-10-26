@@ -1,5 +1,5 @@
 import { ZavorthExternalCapabilityInventoryService } from '../src/services/ZavorthExternalCapabilityInventoryService.js';
-import type { ZavorthExternalRuntimeBridgeStatus } from '../src/contracts/ZavorthExternalRuntimeBridgeContract.js';
+import type { ZavorthExternalRuntimeBridgeStatus } from '../src/contracts/external/ZavorthExternalRuntimeBridgeContract.ts.js';
 
 type CliOptions = {
   json: boolean;

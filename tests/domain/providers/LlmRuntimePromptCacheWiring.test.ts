@@ -7,7 +7,7 @@ import type {
   ILlmProvider,
   LlmResponse,
   ToolDefinition,
-} from '../../../src/providers/ILlmProvider.js';
+} from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

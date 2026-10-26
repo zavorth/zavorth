@@ -1,5 +1,5 @@
 import type { SurfaceProfile } from '../../surface-affordance/index.js';
-import type { SurfaceRenderTarget } from '../../surface-response/SurfaceResponseContract.js';
+import type { SurfaceRenderTarget } from '../../../../../contracts/surface/SurfaceResponseContract.js';
 import { renderSurfaceResponseForTarget } from '../../surface-response/SurfaceResponseRenderers.js';
 import {
   SURFACE_PROJECTOR_CONTRACT_VERSION,

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 
-import { ZavorthFederatedMeshControlPlaneService } from '@zavorth/mesh/ZavorthFederatedMeshControlPlaneService.js';
+import { ZavorthFederatedMeshControlPlaneService } from '../src/domain/channels/application/mesh/ZavorthFederatedMeshControlPlaneService.ts.js';
 import type {
   FederatedMeshCommandScope,
   FederatedMeshProfile,
   FederatedMeshTrust,
-} from '@zavorth/mesh/ZavorthFederatedMeshControlPlaneService.js';
+} from '../src/domain/channels/application/mesh/ZavorthFederatedMeshControlPlaneService.ts.js';
 import type { NodeMeshCapabilityId } from '../src/contracts/core/NodeMeshContract.ts.js';
 
 function readFlag(argv: string[], names: string[]): string | null {

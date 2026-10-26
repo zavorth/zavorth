@@ -1,5 +1,5 @@
 import { TrajectoryFormatAdapter } from '../../../src/infrastructure/compression/TrajectoryFormatAdapter.js';
-import type { ChatMessage } from '../../../src/providers/ILlmProvider.js';
+import type { ChatMessage } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 describe('TrajectoryFormatAdapter', () => {
   let adapter: TrajectoryFormatAdapter;

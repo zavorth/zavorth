@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { CompanionControlService } from '../src/services/CompanionControlService.js';
-import type { CompanionActionId, CompanionId } from '../src/contracts/CompanionControlContract.js';
+import type { CompanionActionId, CompanionId } from '../src/contracts/external/CompanionControlContract.ts.js';
 
 async function main() {
   const argv = process.argv.slice(2);

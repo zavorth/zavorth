@@ -1,5 +1,5 @@
 import { ToolCallValidationBoundary } from '../../../src/domain/providers/infrastructure/llm/ToolCallValidationBoundary.js';
-import type { ToolCall, ToolDefinition } from '../../../src/providers/ILlmProvider.js';
+import type { ToolCall, ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 function tool(name: string): ToolDefinition {
   return { name, description: name, parameters: { type: 'object', properties: {} } };

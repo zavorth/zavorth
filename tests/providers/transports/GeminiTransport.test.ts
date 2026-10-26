@@ -25,7 +25,7 @@ import type {
   ChatMessage,
   LlmStreamEvent,
   ProviderChatOptions,
-} from '../../../src/providers/ILlmProvider';
+} from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 type GeminiPart = {
   text?: string;

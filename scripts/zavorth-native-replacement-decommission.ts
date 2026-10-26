@@ -1,7 +1,7 @@
 import { ZavorthNativeReplacementDecommissionService } from '../src/services/ZavorthNativeReplacementDecommissionService.js';
 import type {
   ZavorthDelegatedWorkerBridgeStatus,
-} from '../src/contracts/ZavorthDelegatedWorkerBridgeContract.js';
+} from '../src/contracts/external/ZavorthDelegatedWorkerBridgeContract.ts.js';
 
 type CliOptions = {
   json: boolean;

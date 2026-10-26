@@ -6,7 +6,7 @@ import type { DiscordSurfacePolicyService } from '../../../../services/DiscordSu
 import { getSharedSurfaceCommandContract } from '../../../channels/domain/contracts/SharedSurfaceCommandContract.js';
 import type { RuntimeMaintenanceIntent } from './SharedSurfaceRuntimeMaintenanceCommandPack.js';
 import { createSurfaceResponse } from '../../application/approval-card/index.js';
-import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
+import { replyWithSharedSurfaceResponse } from '../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 import { resolveSurfaceProfileForChannel } from '../../application/surface-affordance/SurfaceProfileRegistry.js';
 import { isInteractiveWidgetSurface } from '../../application/surface-affordance/SurfaceCapabilityPredicates.js';
 

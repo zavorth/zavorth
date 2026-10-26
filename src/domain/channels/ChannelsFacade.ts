@@ -1,4 +1,4 @@
-import { DomainFacadeBase, type DomainSnapshot } from '../DomainFacadeBase.js';
+import { DomainFacadeBase, type DomainSnapshot } from '../../shared/kernel/DomainFacadeBase.js';
 import { ChannelMeshUseCases } from './application/ChannelMeshUseCases.js';
 import type { ChannelMeshPort, ChannelRegistryPort } from './domain/ChannelsDomainTypes.js';
 import { ChannelsDomainPresenter } from './presentation/ChannelsDomainPresenter.js';

@@ -1,7 +1,7 @@
 import { ZavorthCapabilityProviderRegistryService } from '../src/services/ZavorthCapabilityProviderRegistryService.js';
 import type {
   ZavorthExternalSidecarAdapterStatus,
-} from '../src/contracts/ZavorthExternalSidecarAdapterContract.js';
+} from '../src/contracts/external/ZavorthExternalSidecarAdapterContract.ts.js';
 
 type CliOptions = {
   json: boolean;

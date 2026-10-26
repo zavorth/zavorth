@@ -3,7 +3,7 @@ import {
   resolveSurfaceProfileForChannel,
   normalizeChannelId,
 } from '../../surface-affordance/index.js';
-import type { SurfaceRenderOptions, SurfaceResponse } from '../../surface-response/SurfaceResponseContract.js';
+import type { SurfaceRenderOptions, SurfaceResponse } from '../../../../../contracts/surface/SurfaceResponseContract.js';
 import type { ProjectedSurfaceMessage } from '../projectSemanticCard.js';
 import {
   explainSurfaceProjection,
@@ -14,10 +14,11 @@ import { DesktopSurfaceProjector } from './DesktopSurfaceProjector.js';
 import { DiscordSurfaceProjector } from './DiscordSurfaceProjector.js';
 import { FallbackMessagingSurfaceProjector } from './FallbackMessagingSurfaceProjector.js';
 import { PlainSurfaceProjector } from './PlainSurfaceProjector.js';
-import type {
-  SurfaceProjector,
-  SurfaceProjectorInput,
-  SurfaceProjectorOutput,
+export {
+  SURFACE_PROJECTOR_CONTRACT_VERSION,
+  type SurfaceProjector,
+  type SurfaceProjectorInput,
+  type SurfaceProjectorOutput,
 } from './SurfaceProjectorContract.js';
 import { TelegramSurfaceProjector } from './TelegramSurfaceProjector.js';
 import { WebSurfaceProjector } from './WebSurfaceProjector.js';

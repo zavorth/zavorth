@@ -9,7 +9,7 @@ import type {
   SurfaceResponseAction,
   SurfaceTable,
   SurfaceTableCell,
-} from './SurfaceResponseContract.js';
+} from '../../../../contracts/surface/SurfaceResponseContract.js';
 import { tSurface } from '../../../../i18n/surface.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import {

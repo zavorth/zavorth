@@ -1,4 +1,4 @@
-import type { DomainMetricValue } from '../../DomainFacadeBase.js';
+import type { DomainMetricValue } from '../../../shared/kernel/DomainFacadeBase.js';
 import type { SessionsDomainReadModel } from '../domain/SessionDomainTypes.js';
 
 export class SessionsDomainPresenter {

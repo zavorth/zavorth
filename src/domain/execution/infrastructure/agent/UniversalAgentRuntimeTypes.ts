@@ -1,6 +1,6 @@
 import type { ModelPickerReadiness, SelectedModelProfile } from '../../../../contracts/provider/ModelPickerContract.js';
-import { UNIVERSAL_AGENT_CHANNELS } from '../../../../contracts/runtime/UniversalAgentChannelsContract.js';
-import type { UniversalAgentChannel } from '../../../../contracts/runtime/UniversalAgentChannelsContract.js';
+import { UNIVERSAL_AGENT_CHANNELS } from '../../../../domain/execution/application/contracts/UniversalAgentChannelsContract.js';
+import type { UniversalAgentChannel } from '../../../../domain/execution/application/contracts/UniversalAgentChannelsContract.js';
 
 export { UNIVERSAL_AGENT_CHANNELS };
 export type { UniversalAgentChannel };

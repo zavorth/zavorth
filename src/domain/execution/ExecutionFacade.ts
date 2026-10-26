@@ -1,4 +1,4 @@
-import { DomainFacadeBase, type DomainSnapshot } from '../DomainFacadeBase.js';
+import { DomainFacadeBase, type DomainSnapshot } from '../../shared/kernel/DomainFacadeBase.js';
 import type { ExecutionBoundaryPort } from './domain/ExecutionDomainTypes.js';
 import { ExecutionUseCases } from './application/ExecutionUseCases.js';
 import { ExecutionDomainPresenter } from './presentation/ExecutionDomainPresenter.js';

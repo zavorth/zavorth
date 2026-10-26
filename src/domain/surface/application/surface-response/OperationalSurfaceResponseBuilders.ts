@@ -5,8 +5,8 @@ import type {
   SurfaceResponseAction,
   SurfaceResponseIntent,
   SurfaceResponseTone,
-} from './SurfaceResponseContract.js';
-import { createSurfaceResponse } from './SurfaceResponseContract.js';
+} from '../../../../contracts/surface/SurfaceResponseContract.js';
+import { createSurfaceResponse } from '../../../../contracts/surface/SurfaceResponseContract.js';
 
 import { compactSurfaceLine } from './SurfaceResponseUtils.js';
 

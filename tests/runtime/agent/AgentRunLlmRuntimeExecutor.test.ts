@@ -3,7 +3,7 @@ import type {
   UniversalAgentRequest,
   UniversalAgentRun,
 } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
-import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

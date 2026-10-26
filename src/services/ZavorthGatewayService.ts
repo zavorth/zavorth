@@ -1,5 +1,5 @@
 import { ZavorthHookPlaneService } from './ZavorthHookPlaneService.js';
-import { DomainRegistry, type DomainRegistrySnapshot, type DomainRegistrySummarySnapshot } from '../domain/DomainRegistry.js';
+import { DomainRegistry, type DomainRegistrySnapshot, type DomainRegistrySummarySnapshot } from '../bootstrap/DomainRegistry.js';
 import { ArtifactsFacade } from '../domain/execution/ArtifactsFacade.js';
 import { ChannelsFacade } from '../domain/channels/ChannelsFacade.js';
 import { ExecutionFacade } from '../domain/execution/ExecutionFacade.js';

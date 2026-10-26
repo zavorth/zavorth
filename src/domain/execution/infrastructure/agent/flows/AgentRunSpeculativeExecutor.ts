@@ -5,7 +5,7 @@ import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domai
 import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { ToolEffectMapping } from '../../../../governance/evaluation/index.js';
-import { buildEffectRehearsalEnvelope } from '../../../../../adapters/codex/index.js';
+import { buildEffectRehearsalEnvelope } from '../../../../../shared/runtime/rehearsal/EffectRehearsalEnvelope.js';
 import {
   buildSpeculativeAutonomyReceipt,
   ZavorthSpeculativeAutonomyService,

@@ -1,4 +1,4 @@
-import { DomainFacadeBase, type DomainSnapshot } from '../DomainFacadeBase.js';
+import { DomainFacadeBase, type DomainSnapshot } from '../../shared/kernel/DomainFacadeBase.js';
 import {
   ALWAYS_BLOCKED_TOOL_IDENTIFIERS,
   ALWAYS_BLOCKED_TOOL_PATTERNS,

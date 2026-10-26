@@ -1,6 +1,6 @@
 import path from 'path';
 import { UniversalSkillBridgeRegistryService } from '../src/domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.ts.js';
-import type { ZavorthUniversalSkillBridgeMode } from '../src/contracts/ZavorthUniversalSkillBridgeRuntimeContract.js';
+import type { ZavorthUniversalSkillBridgeMode } from '../src/contracts/skill/ZavorthUniversalSkillBridgeRuntimeContract.ts.js';
 import { SkillCatalogService } from '../src/domain/ecosystem/skills/SkillCatalogService.ts.js';
 import { SkillLoader } from '../src/domain/ecosystem/skills/SkillLoader.js';
 import { SkillSourceRegistryService } from '../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.ts.js';

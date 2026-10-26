@@ -28,7 +28,7 @@ const steps = [
   {
     label: 'Domain reorganization',
     command: commandFor('npx'),
-    args: ['jest', 'tests/domain/DomainRegistry.test.ts', '--runInBand'],
+    args: ['jest', 'tests/bootstrap/DomainRegistry.test.ts', '--runInBand'],
   },
   {
     label: 'Platform ecosystem real',

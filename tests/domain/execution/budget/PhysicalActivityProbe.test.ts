@@ -7,7 +7,7 @@ import {
 
 const T0 = 1_780_000_000_000;
 
-describe('PhysicalActivityProbe (P7.b.1 black-box progress evidence)', () => {
+describe('PhysicalActivityProbe — black-box progress evidence', () => {
   it('reads a never-observed process as inactive with an honest reason', () => {
     const verdict = evaluatePhysicalActivity(createActivityEvidence(), { now: T0 });
     expect(verdict.active).toBe(false);

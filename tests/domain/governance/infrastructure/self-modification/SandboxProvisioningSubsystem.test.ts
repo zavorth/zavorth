@@ -113,7 +113,7 @@ describe('SandboxProvisioningSubsystem (P8/S7 — provisionamento governado chat
     if (!result.ok) expect(result.errors.join(' ')).toMatch(/daemon is not reachable/);
   });
 
-  it('applies a governed provision: pull -> probe -> receipt, streaming every step (P7.e)', async () => {
+  it('applies a governed provision: pull -> probe -> receipt, streaming every step', async () => {
     const { ports, calls, receiptsRef } = makePorts({ status: { imagePresent: false, canRun: false } });
     const result = await makeSubsystem(ports).apply({ operation: 'provision', language: 'javascript' });
     expect(result).toMatchObject({ success: true, operation: 'provision', image: 'zavorth-sandbox:latest' });

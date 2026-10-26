@@ -134,6 +134,14 @@ export class PluginSdkRegistry {
       },
     };
 
+    const profile = resolveCapabilityProfile(plugin.manifest, {
+      onProfileResolved: (input) => {
+        if (input.kind === 'legacy_unrestricted') {
+          logger.warn(`[PluginRegistry] Legacy capability profile: plugin "${input.pluginId}" ${input.reason}`);
+        }
+      },
+    });
+
     const middlewareChainService = ServiceRegistry.has(ServiceTokens.MiddlewareChainService)
       ? ServiceRegistry.get(ServiceTokens.MiddlewareChainService)
       : null;
@@ -187,7 +195,9 @@ export class PluginSdkRegistry {
       exec: (command, argv, options) => sandbox.exec(command, argv, options),
       assertWebSocket: (url) => sandbox.assertWebSocket(url),
       registerMiddleware: (input) => {
-        sandbox.assertPermission('middleware.intercept', 'register middleware on the governed chain');
+        if (profile.kind !== 'legacy_unrestricted') {
+          sandbox.assertPermission('middleware.intercept', 'register middleware on the governed chain');
+        }
         if (!middlewareChainService) {
           throw new Error(`[PluginRegistry] Middleware chain service is not available; cannot register middleware for "${pluginId}".`);
         }
@@ -199,13 +209,6 @@ export class PluginSdkRegistry {
       },
     };
 
-    const profile = resolveCapabilityProfile(plugin.manifest, {
-      onProfileResolved: (input) => {
-        if (input.kind === 'legacy_unrestricted') {
-          logger.warn(`[PluginRegistry] Legacy capability profile: plugin "${input.pluginId}" ${input.reason}`);
-        }
-      },
-    });
     const deliveredContext = createAttenuatedPluginContext(context, profile);
 
     const record: InstalledPluginRecord = {

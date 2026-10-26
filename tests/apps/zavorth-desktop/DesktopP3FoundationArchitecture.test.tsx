@@ -6,7 +6,7 @@ import {
   deleteSubagent,
   loadSubagents,
   persistSubagents,
-} from '../../../apps/zavorth-desktop/src/desktop-state/subagents';
+} from '../../../src/domain/execution/infrastructure/agent/subagents';
 import {
   classifyRuntimeRecovery,
   shouldRefreshRuntimeForEvent,
@@ -183,7 +183,7 @@ describe('Desktop P3 foundation architecture', () => {
     );
 
     expect(source).toContain("from './desktop-state/agentProfiles'");
-    expect(source).toContain("from './desktop-state/subagents'");
+    expect(source).toContain("from '../../../src/domain/execution/infrastructure/agent/subagents'");
     expect(source).toContain("from './desktop-state/useDesktopAutomations'");
     expect(source).toContain("from './desktop-state/useMascotController'");
     expect(source).toContain("from './desktop-state/useRuntimeRecoveryRefresh'");

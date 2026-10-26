@@ -60,7 +60,7 @@ const mountSpec = (): IsolationMountSpec =>
     workspaceRoot: 'C:/tmp/work',
   }) as IsolationMountSpec;
 
-describe('DeclarativeCliIsolationRuntimeAdapter (P7.c user-pluggable engine)', () => {
+describe('DeclarativeCliIsolationRuntimeAdapter — user-pluggable engine', () => {
   it('probes availability through the injected runner', async () => {
     const probes: string[] = [];
     const adapter = new DeclarativeCliIsolationRuntimeAdapter({

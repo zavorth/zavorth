@@ -11,7 +11,7 @@ const VALID_RECORD: Record<string, unknown> = {
   summary: 'socket hung up while the agent answered the health probe',
 };
 
-describe('ExecutionOutcomeKind contract (P7.a.1 lean health)', () => {
+describe('ExecutionOutcomeKind contract — lean health', () => {
   it('accepts exactly the four canonical outcome kinds', () => {
     expect(EXECUTION_OUTCOME_KINDS).toEqual([
       'succeeded',

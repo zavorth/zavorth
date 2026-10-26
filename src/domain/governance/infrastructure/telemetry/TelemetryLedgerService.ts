@@ -2,6 +2,7 @@ import { Database } from '../../../../shared/infrastructure/storage/Database.js'
 import type { Database as SQLiteDatabase } from 'better-sqlite3';
 import {
   ActivityInsights,
+  ActorSpendSummary,
   ConsolidatedTelemetryMetrics,
   HeatmapDayCell,
   HeatmapGridResponse,
@@ -11,15 +12,24 @@ import {
 } from '../../../../contracts/telemetry/TelemetryLedgerContract.js';
 import { resolveCategoryFromCapabilities } from './ToolCategoryResolver.js';
 import { resolveDefaultAgentToolSecurityDefinition } from '../../../security/AgentToolSecurityCatalog.js';
+import { logger } from '../../../../logger.js';
+
+interface TelemetryDbClient {
+  run(sql: string, params?: unknown[]): void;
+  get<T = Record<string, unknown>>(sql: string, params?: unknown[]): T | undefined;
+  all<T = Record<string, unknown>>(sql: string, params?: unknown[]): T[];
+}
 
 export interface TelemetryLedgerOptions {
   database?: Database;
   rawDb?: SQLiteDatabase;
+  onRecord?: (record: TelemetryLedgerRecord & { id: number }) => void;
 }
 
 export class TelemetryLedgerService {
   private customDb?: Database;
   private customRawDb?: SQLiteDatabase;
+  private onRecord?: TelemetryLedgerOptions['onRecord'];
   private initialized = false;
 
   /**
@@ -35,13 +45,12 @@ export class TelemetryLedgerService {
     if (options?.rawDb) {
       this.customRawDb = options.rawDb;
     }
+    if (options?.onRecord) {
+      this.onRecord = options.onRecord;
+    }
   }
 
-  private async getDb(): Promise<{
-    run(sql: string, params?: unknown[]): void;
-    get<T = Record<string, unknown>>(sql: string, params?: unknown[]): T | undefined;
-    all<T = Record<string, unknown>>(sql: string, params?: unknown[]): T[];
-  }> {
+  private async getDb(): Promise<TelemetryDbClient> {
     if (this.customRawDb) {
       const raw = this.customRawDb;
       return {
@@ -77,9 +86,19 @@ export class TelemetryLedgerService {
         tools_invoked_json TEXT NOT NULL DEFAULT '[]',
         reasoning_effort TEXT,
         fast_mode INTEGER NOT NULL DEFAULT 0,
+        actor TEXT,
+        mode TEXT,
         created_at TEXT NOT NULL
       );
     `);
+    const columns = db.all<{ name: string }>('PRAGMA table_info(zavorth_telemetry_ledger)');
+    const columnNames = new Set(columns.map((column) => column.name));
+    if (!columnNames.has('actor')) {
+      db.run('ALTER TABLE zavorth_telemetry_ledger ADD COLUMN actor TEXT;');
+    }
+    if (!columnNames.has('mode')) {
+      db.run('ALTER TABLE zavorth_telemetry_ledger ADD COLUMN mode TEXT;');
+    }
     db.run('CREATE INDEX IF NOT EXISTS idx_telemetry_created_at ON zavorth_telemetry_ledger(created_at);');
     db.run('CREATE INDEX IF NOT EXISTS idx_telemetry_session_id ON zavorth_telemetry_ledger(session_id);');
     this.initialized = true;
@@ -88,25 +107,102 @@ export class TelemetryLedgerService {
   public async recordTurn(record: Omit<TelemetryLedgerRecord, 'id'>): Promise<void> {
     await this.initialize();
     const db = await this.getDb();
+    const stored: Omit<TelemetryLedgerRecord, 'id'> = {
+      sessionId: record.sessionId,
+      turnId: record.turnId,
+      promptTokens: Math.max(0, Math.floor(record.promptTokens)),
+      completionTokens: Math.max(0, Math.floor(record.completionTokens)),
+      totalTokens: Math.max(0, Math.floor(record.totalTokens)),
+      costUsd: record.costUsd || 0.0,
+      toolsInvoked: record.toolsInvoked || [],
+      reasoningEffort: record.reasoningEffort || 'none',
+      fastMode: record.fastMode ? true : false,
+      createdAt: record.createdAt || new Date().toISOString(),
+    };
+    if (record.actor !== undefined) {
+      stored.actor = record.actor;
+    }
+    if (record.mode !== undefined) {
+      stored.mode = record.mode;
+    }
     const sql = `
       INSERT INTO zavorth_telemetry_ledger (
         session_id, turn_id, prompt_tokens, completion_tokens, total_tokens,
-        cost_usd, tools_invoked_json, reasoning_effort, fast_mode, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        cost_usd, tools_invoked_json, reasoning_effort, fast_mode, actor, mode, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
     const params = [
-      record.sessionId,
-      record.turnId,
-      Math.max(0, Math.floor(record.promptTokens)),
-      Math.max(0, Math.floor(record.completionTokens)),
-      Math.max(0, Math.floor(record.totalTokens)),
-      record.costUsd || 0.0,
-      JSON.stringify(record.toolsInvoked || []),
-      record.reasoningEffort || 'none',
-      record.fastMode ? 1 : 0,
-      record.createdAt || new Date().toISOString(),
+      stored.sessionId,
+      stored.turnId,
+      stored.promptTokens,
+      stored.completionTokens,
+      stored.totalTokens,
+      stored.costUsd,
+      JSON.stringify(stored.toolsInvoked),
+      stored.reasoningEffort,
+      stored.fastMode ? 1 : 0,
+      stored.actor ?? null,
+      stored.mode ?? null,
+      stored.createdAt,
     ];
     db.run(sql, params);
+    this.emitRecordedTurn(db, stored);
+  }
+
+  /**
+   * Notifies the optional onRecord port after a successful insert. The ledger
+   * is the source of truth: a broken observer must never fail the turn, so the
+   * callback error is logged with context and swallowed on purpose.
+   */
+  private emitRecordedTurn(db: TelemetryDbClient, stored: Omit<TelemetryLedgerRecord, 'id'>): void {
+    const callback = this.onRecord;
+    if (!callback) {
+      return;
+    }
+    try {
+      const idRow = db.get<{ id: number | bigint }>('SELECT last_insert_rowid() AS id;');
+      const id = idRow?.id;
+      if (id === undefined || id === null) {
+        logger.error(
+          `TelemetryLedgerService: onRecord skipped for turn '${stored.turnId}' (session '${stored.sessionId}'): inserted row id could not be resolved.`
+        );
+        return;
+      }
+      callback({ ...stored, id: Number(id) });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      logger.error(
+        `TelemetryLedgerService: onRecord callback failed for turn '${stored.turnId}' (session '${stored.sessionId}'): ${message}`
+      );
+    }
+  }
+
+  public async getSpendByActor(options?: { since?: string }): Promise<ActorSpendSummary[]> {
+    await this.initialize();
+    const db = await this.getDb();
+    const since = options?.since;
+    const sql = `
+      SELECT actor, mode, COUNT(*) AS turns, SUM(total_tokens) AS totalTokens,
+             COALESCE(SUM(cost_usd), 0) AS costUsd
+      FROM zavorth_telemetry_ledger
+      ${since ? 'WHERE created_at >= ?' : ''}
+      GROUP BY actor, mode
+      ORDER BY costUsd DESC, actor ASC;
+    `;
+    const rows = db.all<{
+      actor: string | null;
+      mode: string | null;
+      turns: number;
+      totalTokens: number;
+      costUsd: number;
+    }>(sql, since ? [since] : []);
+    return rows.map((row) => ({
+      actor: row.actor ?? null,
+      mode: row.mode ?? null,
+      turns: Number(row.turns ?? 0),
+      totalTokens: Number(row.totalTokens ?? 0),
+      costUsd: Number(row.costUsd ?? 0),
+    }));
   }
 
   public async getConsolidatedMetrics(): Promise<ConsolidatedTelemetryMetrics> {

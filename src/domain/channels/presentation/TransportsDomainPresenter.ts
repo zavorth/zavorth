@@ -1,4 +1,4 @@
-import type { DomainMetricValue } from '../../DomainFacadeBase.js';
+import type { DomainMetricValue } from '../../../shared/kernel/DomainFacadeBase.js';
 import type { TransportsDomainReadModel } from '../domain/TransportsDomainTypes.js';
 
 export class TransportsDomainPresenter {

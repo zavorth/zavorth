@@ -4,7 +4,7 @@ import path from 'node:path';
 import { beforeAll, afterAll, describe, expect, it } from '@jest/globals';
 
 import { DesignGenerateTool } from '../../../src/domain/ecosystem/tools/DesignGenerateTool.js';
-import type { ChatMessage, ILlmProvider, LlmResponse } from '../../../src/providers/ILlmProvider.js';
+import type { ChatMessage, ILlmProvider, LlmResponse } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 class RecordingProvider implements ILlmProvider {
   public readonly name = 'fake-recording-provider';

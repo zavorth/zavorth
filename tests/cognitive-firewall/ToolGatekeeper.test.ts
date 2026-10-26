@@ -3,8 +3,8 @@ import {
   getDynamicIntentToolMap,
   setDynamicIntentToolMap,
   ToolGatekeeper,
-} from '../../src/cognitive-firewall';
-import type { ToolDefinition } from '../../src/providers/ILlmProvider';
+} from '../../src/domain/security/cognitive-firewall';
+import type { ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { PluginStateService, type StoredPluginState } from '../../src/services/PluginStateService';
 
 function buildPluginState(entries: Record<string, Partial<StoredPluginState>> = {}): PluginStateService {

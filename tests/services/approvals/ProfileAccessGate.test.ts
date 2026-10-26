@@ -1,4 +1,4 @@
-import { ZavorthEchoService } from '../../../src/services/ZavorthEchoService.js';
+import { ZavorthEchoService } from '../../../src/services/ZavorthToolRuntimeService.ts.js';
 import { ZavorthProactivePermissionService } from '../../../src/services/ZavorthProactivePermissionService.js';
 import type { EchoPendingExecutionStoreService } from '../../../src/domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
 import type {

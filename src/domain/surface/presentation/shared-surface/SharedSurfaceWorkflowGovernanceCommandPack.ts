@@ -31,7 +31,7 @@ import {
   parseSelfModificationArgs,
 } from './workflow-governance/workflowGovernanceSelfModification.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
-import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
+import { replyWithSharedSurfaceResponse } from '../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 import type { SurfaceCommandLifecycleObserver } from '../../application/command-lifecycle/index.js';
 import type { SurfaceCommandLifecycleRecorder } from '../../application/command-lifecycle/index.js';
 

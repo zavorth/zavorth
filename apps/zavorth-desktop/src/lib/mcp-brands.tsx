@@ -22,7 +22,6 @@ import {
   SiGooglecalendar,
   SiGoogledrive,
   SiGooglesheets,
-  SiGoogleslides,
   SiHuggingface,
   SiIntercom,
   SiJira,
@@ -45,6 +44,23 @@ import {
   SiYoutube,
   SiZapier
 } from '@icons-pack/react-simple-icons'
+import { Icon, type IconifyIcon } from '@iconify/react'
+// The modern product marks for the design connections - full-color logos
+// from theSVG Color (MIT), rendered offline through Iconify's official
+// React component. No invented glyphs, no network.
+import googleSlidesLogo from '@iconify-icons/thesvg-color/google-slides-2026'
+import canvaLogo from '@iconify-icons/thesvg-color/canva'
+
+/** Wraps a full-color product logo as a brand Icon the AvatarChip contract
+ *  accepts; the logo carries its own palette, the color feeds the chip's
+ *  tint halo. */
+const productLogo = (logo: IconifyIcon) =>
+  function ProductLogo({ className }: { className?: string }) {
+    return <Icon className={className} icon={logo} />
+  }
+
+const googleSlidesProductLogo = productLogo(googleSlidesLogo)
+const canvaProductLogo = productLogo(canvaLogo)
 import { IconBrandSlack } from '@tabler/icons-react'
 import type { ComponentType, SVGProps } from 'react'
 
@@ -74,12 +90,12 @@ export const MCP_BRAND_ICONS: Record<string, McpBrand> = {
   googledrive: { Icon: SiGoogledrive, color: '#4285F4' },
   'google-drive': { Icon: SiGoogledrive, color: '#4285F4' },
   googlesheets: { Icon: SiGooglesheets, color: '#34A853' },
-  googleslides: { Icon: SiGoogleslides, color: '#F4B400' },
-  'google-slides': { Icon: SiGoogleslides, color: '#F4B400' },
-  // No Canva glyph: simple-icons dropped the mark on a trademark request and
-  // Tabler ships none - the connector-logo ladder owns the fallback (favicon,
-  // then the initial), the same way it does for any brand without a
-  // shippable mark.
+  googleslides: { Icon: googleSlidesProductLogo, color: '#F4B400' },
+  'google-slides': { Icon: googleSlidesProductLogo, color: '#F4B400' },
+  // Canva: no simple-icons mark exists (dropped on a trademark request), so
+  // the brand wears its modern product logo from theSVG Color instead - the
+  // full-color app mark, the same rung the Google siblings above wear.
+  canva: { Icon: canvaProductLogo, color: '#00C4CC' },
   hugging_face: { Icon: SiHuggingface, color: '#FFD21E' },
   huggingface: { Icon: SiHuggingface, color: '#FFD21E' },
   intercom: { Icon: SiIntercom, color: '#6AFDEF' },

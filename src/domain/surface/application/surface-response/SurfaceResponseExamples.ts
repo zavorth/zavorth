@@ -1,4 +1,4 @@
-import { createSurfaceResponse, type SurfaceResponse } from './SurfaceResponseContract.js';
+import { createSurfaceResponse, type SurfaceResponse } from '../../../../contracts/surface/SurfaceResponseContract.js';
 
 export function buildStatusSurfaceResponseExample(): SurfaceResponse {
   return createSurfaceResponse({

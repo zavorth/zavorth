@@ -17,13 +17,13 @@ import {
   ToolUsageTracker,
   ToolResultCache,
   ContextAwareInjector,
-} from '../../src/cognitive-firewall';
+} from '../../src/domain/security/cognitive-firewall';
 import { TieredAutonomyClassifier, TieredApplier } from '../../src/services/TieredAutonomyService';
 import { ProfileOnboardingService } from '../../src/services/ProfileOnboardingService';
 import { SmartDefaultsService } from '../../src/services/SmartDefaultsService';
 import { ProgressiveDisclosureService } from '../../src/services/ProgressiveDisclosureService';
 import { ProfileTieredAutonomyService } from '../../src/services/ProfileTieredAutonomyService';
-import type { ToolDefinition } from '../../src/providers/ILlmProvider';
+import type { ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { ZavorthNativeLearningLoopCandidate } from '../../src/contracts/native/ZavorthNativeLearningLoopContract';
 
 // ── Mock tools ────────────────────────────────────────────────

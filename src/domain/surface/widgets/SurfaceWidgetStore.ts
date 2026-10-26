@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import BetterSqlite3 from 'better-sqlite3';
-import type { SurfaceBlock } from '../application/surface-response/SurfaceResponseContract.js';
+import type { SurfaceBlock } from '../../../contracts/surface/SurfaceResponseContract.js';
 import { logger } from '../../../logger.js';
 
 export interface PinnedWidget {

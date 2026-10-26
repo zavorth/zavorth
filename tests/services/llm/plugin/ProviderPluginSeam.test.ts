@@ -6,7 +6,7 @@ import {
   makeOutTreePlugin,
   OUT_OF_TREE_PLUGIN_ID,
 } from './fixtures/OutTreeProviderPlugin.fixture.js';
-import type { ILlmProvider, LlmResponse } from '../../../../src/providers/ILlmProvider.js';
+import type { ILlmProvider, LlmResponse } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 function fakeClient(
   handler: (messages: unknown, tools?: unknown, options?: unknown) => Promise<LlmResponse>,

@@ -23,7 +23,7 @@ import { DynamicModuleHotLoader } from '../../src/domain/governance/infrastructu
 import { UiExtensionRegistry } from '../../src/domain/surface/ui-extensions/UiExtensionRegistry.js';
 import { ToolHookPipelineService, HookVetoError } from '../../src/services/ToolHookPipelineService.js';
 import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor.js';
-import { replyWithSharedSurfaceResponse } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceResponseSender.js';
+import { replyWithSharedSurfaceResponse } from '../../src/infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 import type { DynamicModRecord } from '../../src/domain/governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
 import { getSystemLifecycleBus, resetSystemLifecycleBus } from '../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';

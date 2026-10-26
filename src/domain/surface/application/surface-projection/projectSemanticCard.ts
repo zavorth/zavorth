@@ -4,7 +4,7 @@ import {
   type SurfaceResponseAction,
   type SurfaceResponseActionStyle,
   type SurfaceResponseIntent,
-} from '../surface-response/SurfaceResponseContract.js';
+} from '../../../../contracts/surface/SurfaceResponseContract.js';
 import {
   resolveSurfaceProfileForChannel,
   type SurfaceProfile,

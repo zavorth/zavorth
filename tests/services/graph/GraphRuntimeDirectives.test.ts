@@ -5,7 +5,7 @@ import {
 } from '../../../src/domain/memory/graph/GraphRuntimeDirectives.js';
 import { resolveGraphExecutionProfile } from '../../../src/domain/memory/graph/GraphRuntimeProfileResolver.js';
 import type { GraphExecutionProfile } from '../../../src/domain/memory/graph/GraphRuntimeTypes.js';
-import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

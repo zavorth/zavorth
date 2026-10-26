@@ -19,7 +19,7 @@ import {
   buildRuntimeSurfaceResponse,
   mapBooleanReceiptStatus,
 } from '../../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
-import type { SurfaceReceiptStatus } from '@zavorth/contracts/surface/SurfaceResponseContract.js';
+import type { SurfaceReceiptStatus } from '../../../../../../contracts/surface/SurfaceResponseContract.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 import { EphemeralWebAccessTokenService } from '../../../../../../domain/security/EphemeralWebAccessTokenService.js';
 import { OperatorPresenceService } from '../../../../../../domain/channels/presence/OperatorPresenceService.js';

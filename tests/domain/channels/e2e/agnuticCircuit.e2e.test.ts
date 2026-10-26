@@ -29,7 +29,7 @@ import {
   renderSurfaceResponseForMode,
   renderSurfaceResponseForTarget,
 } from '../../../../src/domain/surface/application/surface-response/SurfaceResponseRenderers.js';
-import type { SurfaceResponse } from '../../../../src/domain/surface/application/surface-response/SurfaceResponseContract.js';
+import type { SurfaceResponse } from '../../../../src/contracts/surface/SurfaceResponseContract.js';
 
 describe('E2E living proof: agnostic ingress -> interceptors -> agentic reply -> capability render', () => {
   it('runs the full circuit for a capability-declared dynamic channel with zero platform names', async () => {

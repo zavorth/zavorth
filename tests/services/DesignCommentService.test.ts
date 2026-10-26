@@ -6,7 +6,7 @@ import { DesignSelectionBridge } from '../../src/domain/surface/design/DesignSel
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
 import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
-import type { ILlmProvider, ChatMessage, LlmResponse } from '../../src/providers/ILlmProvider.js';
+import type { ILlmProvider, ChatMessage, LlmResponse } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

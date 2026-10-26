@@ -1,7 +1,7 @@
 import { ZavorthExternalSidecarAdapterService } from '../src/services/ZavorthExternalSidecarAdapterService.js';
 import type {
   ZavorthExternalSidecarProbeMode,
-} from '../src/contracts/ZavorthExternalSidecarAdapterContract.js';
+} from '../src/contracts/external/ZavorthExternalSidecarAdapterContract.ts.js';
 import type {
   ZavorthNativeEngineAbsorptionStatus,
 } from '../src/contracts/native/ZavorthNativeEngineAbsorptionContract.ts.js';

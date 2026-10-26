@@ -1,4 +1,4 @@
-import { ZavorthAppsSatelliteNodesService } from '../../src/services/ZavorthAppsSatelliteNodesService.js';
+import { ZavorthAppsSatelliteNodesService } from '../../src/services/ZavorthAppsWebRemoteNodesService.ts.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

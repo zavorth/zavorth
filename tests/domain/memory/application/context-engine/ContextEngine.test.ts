@@ -1,5 +1,5 @@
 import { ContextEngine } from '../../../../../src/domain/memory/application/context-engine/ContextEngine';
-import type { ToolDefinition } from '../../../../../src/providers/ILlmProvider';
+import type { ToolDefinition } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 describe('ContextEngine gateway ingest', () => {
   it('does not duplicate the current user message when the gateway already ingested it', () => {

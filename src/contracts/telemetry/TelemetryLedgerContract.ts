@@ -1,4 +1,5 @@
 export type {
+  ActorSpendSummary,
   TelemetryLedgerRecord,
   ConsolidatedTelemetryMetrics,
   HeatmapDayCell,

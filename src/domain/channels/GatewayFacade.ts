@@ -1,4 +1,4 @@
-import { DomainFacadeBase, type DomainSnapshot } from '../DomainFacadeBase.js';
+import { DomainFacadeBase, type DomainSnapshot } from '../../shared/kernel/DomainFacadeBase.js';
 import { GatewayUseCases } from './application/GatewayUseCases.js';
 import type {
   GatewayChannelRegistryPort,

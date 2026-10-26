@@ -1,6 +1,6 @@
 import { AutomaticTrajectoryCompactorService } from '../../../src/infrastructure/compression/AutomaticTrajectoryCompactorService.js';
 import type { TrajectoryTurn } from '../../../src/infrastructure/compression/ZavorthTrajectoryCompressorService.js';
-import type { ChatMessage } from '../../../src/providers/ILlmProvider.js';
+import type { ChatMessage } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 describe('AutomaticTrajectoryCompactorService', () => {
   let compactor: AutomaticTrajectoryCompactorService;

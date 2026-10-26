@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ZavorthTokenEconomyPipeline } from '../src/application/tokens/ZavorthTokenEconomyPipeline.js';
 import { countMessagesTokens, countTokens } from '../src/utils/tokenCounter.js';
-import type { ChatMessage } from '../src/providers/ILlmProvider.js';
+import type { ChatMessage } from '../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 function loadEnvFile(filePath: string): void {
   if (!fs.existsSync(filePath)) return;

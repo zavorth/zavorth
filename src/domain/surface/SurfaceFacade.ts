@@ -1,4 +1,4 @@
-import { DomainFacadeBase, type DomainSnapshot } from '../DomainFacadeBase.js';
+import { DomainFacadeBase, type DomainSnapshot } from '../../shared/kernel/DomainFacadeBase.js';
 import type { SurfaceApiPort } from './domain/SurfaceDomainTypes.js';
 import { SurfaceUseCases } from './application/SurfaceUseCases.js';
 import { StaticSurfaceBoundaryAdapter } from './infrastructure/StaticSurfaceBoundaryAdapter.js';

@@ -84,7 +84,7 @@ function ttyRenderer() {
   return { renderer, out };
 }
 
-describe('AnsiInlineExecutionRenderer (P7.d CLI surface)', () => {
+describe('AnsiInlineExecutionRenderer — CLI surface', () => {
   it('interactive mode: started prints one status line', () => {
     const { renderer, out } = ttyRenderer();
     renderer.consume(started);

@@ -7,7 +7,7 @@ import {
   type SecurityScanResult,
   type SkillSignatureVerifyResult,
 } from '../../domain/ecosystem/skills/marketplace/SkillMarketplaceSecurity.js';
-import type { SurfaceBlock } from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
+import type { SurfaceBlock } from '../../contracts/surface/SurfaceResponseContract.js';
 
 export type AuthorTrustGroup = 'verified' | 'community' | 'untrusted';
 

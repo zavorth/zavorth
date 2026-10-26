@@ -50,7 +50,7 @@ function makeRuntime(invokeStatus: string) {
   return { supervisor, events, isolationReleases, tool, setCancelled: () => { cancelled = true; } };
 }
 
-describe('DelegatingCapabilityTool budget wiring (P7.b revised — activity-driven)', () => {
+describe('DelegatingCapabilityTool budget wiring — revised — activity-driven', () => {
   it('supervises a delegation end-to-end: the session opens and closes with the outcome', async () => {
     const { supervisor, tool } = makeRuntime('completed');
     const outcome = await tool.delegate({

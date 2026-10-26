@@ -1,4 +1,4 @@
-import { DomainFacadeBase, type DomainSnapshot } from '../DomainFacadeBase.js';
+import { DomainFacadeBase, type DomainSnapshot } from '../../shared/kernel/DomainFacadeBase.js';
 import { MemoryUseCases } from './application/MemoryUseCases.js';
 import type { MemoryPlaneSnapshotPort } from './domain/MemoryDomainTypes.js';
 import { MemoryPlaneServiceAdapter } from './infrastructure/MemoryPlaneServiceAdapter.js';

@@ -29,7 +29,7 @@ import {
   createSurfaceResponse,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../../../../domain/surface/application/surface-response/SurfaceResponseContract.js';
+} from '../../../../contracts/surface/SurfaceResponseContract.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

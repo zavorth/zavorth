@@ -25,7 +25,7 @@ import {
   type SurfaceReceiptStatus,
   type SurfaceResponseAction,
 } from '../../application/approval-card/index.js';
-import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
+import { replyWithSharedSurfaceResponse } from '../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { tSurface } from '../../../../i18n/surface.js';
 type SharedSurfaceGatewayToolingCommandPackDeps = {

@@ -1,6 +1,6 @@
 import { AgentRunLlmRequestBuilder } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder.js';
 import { AgentRunNativeToolLoopService } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunNativeToolLoopService.js';
-import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,

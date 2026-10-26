@@ -34,7 +34,7 @@ function descriptor(
   return { kind, label, capabilities, adapter: fakeAdapter(kind) };
 }
 
-describe('ExecutionEngineRegistry (P7.c agnostic engine balcão)', () => {
+describe('ExecutionEngineRegistry — agnostic engine balcão', () => {
   it('registers engines and lists them with honest capabilities', () => {
     const registry = new ExecutionEngineRegistry();
     registry.register(

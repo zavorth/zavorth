@@ -7,7 +7,7 @@ import { FeedbackTelemetryContractService } from '../src/services/FeedbackTeleme
 import {
   FEEDBACK_TELEMETRY_SCREENSHOTS,
   type FeedbackTelemetryScreenshotSpec,
-} from '../src/contracts/FeedbackTelemetryContract.js';
+} from '../src/contracts/ui/FeedbackTelemetryContract.ts.js';
 
 type BrowserModule = typeof import('playwright');
 

@@ -3,7 +3,7 @@ import {
   toAnthropicSystemBlocks,
   withAnthropicToolCacheBreakpoint,
 } from '../../../src/domain/providers/infrastructure/utils/anthropicConversion.js';
-import type { ChatMessage } from '../../../src/providers/ILlmProvider.js';
+import type { ChatMessage } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 function systemMessage(content: string, cacheBreakpoint?: boolean): ChatMessage {
   return { role: 'system', content, ...(cacheBreakpoint === true ? { cacheBreakpoint: true } : {}) };

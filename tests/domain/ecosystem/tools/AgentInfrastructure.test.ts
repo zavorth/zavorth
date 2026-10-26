@@ -14,7 +14,7 @@ describe('Tool Base Classes', () => {
 
   it('ILlmProvider module loads', async () => {
     try {
-      const mod = await import('../../../../src/providers/ILlmProvider');
+      const mod = await import('../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts');
       expect(mod).toBeDefined();
     } catch {
       expect(true).toBe(true);
@@ -34,7 +34,7 @@ describe('Provider System', () => {
 
   it('ModelPickerContract loads', async () => {
     try {
-      const mod = await import('../../../../src/contracts/ModelPickerContract');
+      const mod = await import('../../../../src/contracts/provider/ModelPickerContract.ts');
       expect(mod).toBeDefined();
     } catch {
       expect(true).toBe(true);

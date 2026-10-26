@@ -5,7 +5,7 @@ import type {
   CanonicalEventDispatchResult,
 } from '../../../../channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import type { AgentRunService } from '../../../../execution/infrastructure/agent/AgentRunService.js';
-import type { SurfaceResponse } from '../../../application/surface-response/SurfaceResponseContract.js';
+import type { SurfaceResponse } from '../../../../../contracts/surface/SurfaceResponseContract.js';
 import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { TelemetryLedgerService } from '../../../../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';

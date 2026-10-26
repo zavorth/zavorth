@@ -5,7 +5,7 @@ import {
   messagesContainImages,
   buildImageNote,
 } from '../../../src/domain/providers/infrastructure/vision/ImageInputRouter.js';
-import type { ChatMessage } from '../../../src/providers/ILlmProvider.js';
+import type { ChatMessage } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 describe('ImageInputRouter', () => {
   describe('resolveImageInputMode', () => {

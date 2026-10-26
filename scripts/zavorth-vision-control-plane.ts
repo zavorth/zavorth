@@ -6,7 +6,7 @@ import {
 import type {
   ZavorthVisionControlPlaneAction,
   ZavorthVisionTargetKind,
-} from '../src/contracts/ZavorthVisionControlPlaneContract.js';
+} from '../src/contracts/external/ZavorthVisionControlPlaneContract.ts.js';
 
 type Args = ZavorthVisionControlPlaneCommandInput & {
   json: boolean;

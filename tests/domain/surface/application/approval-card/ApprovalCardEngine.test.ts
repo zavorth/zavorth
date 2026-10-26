@@ -7,7 +7,7 @@ import {
 import {
   SURFACE_RESPONSE_CONTRACT_VERSION,
   type SurfaceResponseAction,
-} from '../../../../../src/domain/surface/application/surface-response/SurfaceResponseContract.js';
+} from '../../../../../src/contracts/surface/SurfaceResponseContract.js';
 import * as i18nServices from '../../../../../src/i18n/services.js';
 
 const SUBJECT = 'selfmod/apply';

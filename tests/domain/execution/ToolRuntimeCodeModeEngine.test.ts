@@ -9,7 +9,7 @@ import {
 } from '../../../src/domain/execution/infrastructure/ToolRuntimeCodeModeEngine.js';
 import { ToolRegistry } from '../../../src/domain/ecosystem/tools/ToolRegistry.js';
 import { BaseTool } from '../../../src/domain/ecosystem/tools/BaseTool.js';
-import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 class MockCalculatorTool extends BaseTool {
   public readonly name = 'calculator';

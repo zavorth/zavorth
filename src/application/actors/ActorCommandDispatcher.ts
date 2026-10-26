@@ -4,8 +4,8 @@ import {
   OWNER_CAPABILITY_BUNDLE,
   type CapabilityBundle,
 } from '../../domain/governance/domain/actors/CapabilityBundle.js';
-import type { SurfaceResponse } from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
-import { SURFACE_RESPONSE_CONTRACT_VERSION } from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
+import type { SurfaceResponse } from '../../contracts/surface/SurfaceResponseContract.js';
+import { SURFACE_RESPONSE_CONTRACT_VERSION } from '../../contracts/surface/SurfaceResponseContract.js';
 import type { ActorSqliteStore } from '../../infrastructure/actors/ActorSqliteStore.js';
 import { ActorMenuRenderer } from '../../presentation/actors/ActorMenuRenderer.js';
 import { OwnerActorAdminRenderer } from '../../presentation/actors/OwnerActorAdminRenderer.js';

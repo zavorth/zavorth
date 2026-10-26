@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { ZavorthExtensionPluginSdkService } from '../src/services/ZavorthExtensionPluginSdkService.js';
-import type { ZavorthExtensionPluginSdkInput } from '../src/contracts/ZavorthExtensionPluginSdkContract.js';
+import type { ZavorthExtensionPluginSdkInput } from '../src/contracts/external/ZavorthExtensionPluginSdkContract.ts.js';
 
 type Args = Record<string, string | boolean>;
 

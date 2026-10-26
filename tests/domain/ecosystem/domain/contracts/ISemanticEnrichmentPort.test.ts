@@ -3,7 +3,7 @@ import {
   parseSemanticEnrichment,
 } from '../../../../../src/domain/ecosystem/domain/contracts/ISemanticEnrichmentPort.js';
 
-describe('ISemanticEnrichmentPort contract (P7.a.1 — enrichment at registration only)', () => {
+describe('ISemanticEnrichmentPort contract — enrichment at registration only', () => {
   it('the default port enriches nothing — the query path stays untouched', async () => {
     const port = createNoopSemanticEnrichmentPort();
     const enrichment = await port.enrich({

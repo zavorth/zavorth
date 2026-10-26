@@ -1,4 +1,4 @@
-import type { SurfaceRenderTarget } from '../../surface-response/SurfaceResponseContract.js';
+import type { SurfaceRenderTarget } from '../../../../../contracts/surface/SurfaceResponseContract.js';
 import { BaseSurfaceProjector } from './BaseSurfaceProjector.js';
 import type { SurfaceProjectorInput, SurfaceProjectorOutput } from './SurfaceProjectorContract.js';
 import { SURFACE_PROJECTOR_CONTRACT_VERSION } from './SurfaceProjectorContract.js';

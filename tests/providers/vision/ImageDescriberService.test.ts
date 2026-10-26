@@ -5,7 +5,7 @@ import {
   isVisionDescriptionActive,
   setImageDescriberForTests,
 } from '../../../src/domain/providers/infrastructure/vision/ImageDescriberService.js';
-import type { ChatMessage, InlineData } from '../../../src/providers/ILlmProvider.js';
+import type { ChatMessage, InlineData } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 import type { SelectionRequest, SelectionResult } from '../../../src/ai-gateway/lib/oauth/providers/index.js';
 
 const image: InlineData = { mimeType: 'image/png', data: 'aGVsbG8taW1hZ2U=' };

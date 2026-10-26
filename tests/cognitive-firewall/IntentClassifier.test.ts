@@ -1,4 +1,4 @@
-import { IntentClassifier } from '../../src/cognitive-firewall';
+import { IntentClassifier } from '../../src/domain/security/cognitive-firewall';
 
 describe('IntentClassifier free-text hints', () => {
   const classifier = new IntentClassifier();

@@ -6,7 +6,7 @@ import { ZavorthOperationalRefinementService } from '../../src/services/ZavorthO
 import { ZavorthMnemosUnifiedMemoryService } from '../../src/services/ZavorthMnemosUnifiedMemoryService.js';
 import { VoiceWakeDetectorSetupService } from '../../src/services/VoiceWakeDetectorSetupService.js';
 import { SkillQuarantinePipelineService } from '../../src/services/SkillQuarantinePipelineService.js';
-import { ZavorthSatelliteApprovalDailyService } from '../../src/services/ZavorthSatelliteApprovalDailyService.js';
+import { ZavorthSatelliteApprovalDailyService } from '../../src/services/ZavorthWebRemoteApprovalDailyService.ts.js';
 
 function makeRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-operational-refinement-'));

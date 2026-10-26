@@ -31,7 +31,7 @@ import type { ZavorthComputerControlInput } from '../../../../contracts/external
 import { ZavorthAndroidAdbBridgeService } from '../../../../services/ZavorthAndroidAdbBridgeService.js';
 import type { ZavorthAndroidAdbInput } from '../../../../contracts/external/ZavorthAndroidAdbBridgeContract.js';
 import { ZavorthPerceptionInvocationRouter } from '../../../../services/ZavorthPerceptionInvocationRouter.js';
-import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
+import { replyWithSharedSurfaceResponse } from '../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 
 type SharedSurfaceEcosystemCommandPackDeps = {
   platformActionService: Pick<ZavorthPlatformActionService, 'execute'>;

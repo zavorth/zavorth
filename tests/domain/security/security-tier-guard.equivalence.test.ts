@@ -14,7 +14,7 @@ import {
   SecurityTierGuardError,
   minimumTierFor,
 } from '../../../src/domain/security/SecurityTierGuard.js';
-import { SecurityTier } from '../../../src/domain/modes/SecurityTier.js';
+import { SecurityTier } from '../../../packages/code/shared/src/modes/SecurityTier.ts.js';
 
 const ALL_TIERS: SecurityTier[] = [
   SecurityTier.ReadOnly,

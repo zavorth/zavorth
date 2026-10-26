@@ -5,7 +5,7 @@
  */
 
 import { ProviderPluginSeam, type ProviderPlugin } from '../../../../../src/domain/providers/infrastructure/plugin/ProviderPluginSeam.js';
-import type { ILlmProvider, LlmResponse } from '../../../../../src/providers/ILlmProvider.js';
+import type { ILlmProvider, LlmResponse } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 export const OUT_OF_TREE_PLUGIN_ID = 'acme-outtree';
 

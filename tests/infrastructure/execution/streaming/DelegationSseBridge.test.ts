@@ -25,7 +25,7 @@ function eventOf(kind: DelegationStreamEvent['kind'], executionId: string): Dele
   return { kind: 'delegation.failed', ...base, outputBytes: 100, durationMs: 2_000, reason: 'boom' };
 }
 
-describe('DelegationSseBridge (P7.d Workbench/PrismUI seam)', () => {
+describe('DelegationSseBridge — Workbench/PrismUI seam', () => {
   it('publishes typed events with monotonic ids to live subscribers', () => {
     const bridge = new DelegationSseBridge();
     const received: Array<{ id: number; kind: string; data: string }> = [];

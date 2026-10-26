@@ -6,7 +6,7 @@ import type {
   DelegationStreamEvent,
 } from '../../../../src/domain/execution/streaming/DelegationStreamEvent.js';
 
-describe('DelegationStreamCoordinator (P7.d streaming motor)', () => {
+describe('DelegationStreamCoordinator — streaming motor', () => {
   let events: DelegationStreamEvent[];
   let currentMs: number;
   let coordinator: DelegationStreamCoordinator;

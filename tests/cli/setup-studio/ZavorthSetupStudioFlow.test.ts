@@ -4,7 +4,7 @@ import path from 'path';
 import {
   buildZavorthSetupStudioDryRunScreen,
   buildZavorthSetupStudioSnapshot,
-} from '../../../src/cli/setup-studio';
+} from '../../../src/presentation/cli/setup-studio';
 
 describe('Zavorth Setup Studio premium flow', () => {
   const tempDirs: string[] = [];

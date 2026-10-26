@@ -2,7 +2,7 @@ import {
   parseDayPathRankResponse,
   rankDayPathCommands,
 } from '../../../src/services/DayPathSemanticRanker.js';
-import type { ILlmProvider, LlmResponse } from '../../../src/providers/ILlmProvider.js';
+import type { ILlmProvider, LlmResponse } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 function mockProvider(content: string): ILlmProvider {
   return {

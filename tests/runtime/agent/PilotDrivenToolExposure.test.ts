@@ -9,7 +9,7 @@ import {
 import { resolveIntentToolNames } from '../../../src/shared/runtime/agent/tools/IntentDrivenExposure.js';
 import { ToolEffectRegistry } from '../../../src/domain/governance/evaluation/index.js';
 import { ZavorthActionGateway } from '../../../src/adapters/codex/index.js';
-import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,

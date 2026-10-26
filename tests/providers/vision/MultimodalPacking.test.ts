@@ -1,5 +1,5 @@
 import { planImageDelivery } from '../../../src/domain/providers/infrastructure/vision/ImageInputRouter.js';
-import type { ChatMessage } from '../../../src/providers/ILlmProvider.js';
+import type { ChatMessage } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 const image = { mimeType: 'image/png', data: 'aW1hZ2U=' };
 const audio = { mimeType: 'audio/mpeg', data: 'YXVkaW8=' };

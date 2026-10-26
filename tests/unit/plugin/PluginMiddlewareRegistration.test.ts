@@ -1,10 +1,10 @@
 import { ServiceRegistry } from '../../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../src/bootstrap/ServiceTokens.js';
 import { ZavorthMiddlewareChainService } from '../../../src/application/middleware/ZavorthMiddlewareChainService.js';
-import { PluginSdkRegistry } from '../../../src/ai-gateway/lib/acp/registry.js';
-import { definePlugin } from '../../../src/ai-gateway/shared/utils/api.js';
+import { PluginSdkRegistry } from '../../../src/domain/ecosystem/plugin-sdk/registry.js';
+import { definePlugin } from '../../../src/domain/ecosystem/plugin-sdk/api.js';
 import { createMiddlewareBudget } from '../../../src/contracts/middleware/ZavorthMiddlewareChainContract.js';
-import type { PluginContext, PluginManifest } from '../../../src/ai-gateway/domain/types.js';
+import type { PluginContext, PluginManifest } from '../../../src/domain/ecosystem/plugin-sdk/types.js';
 import { CapabilityAccessDeniedException } from '../../../src/domain/ecosystem/plugin-sdk/ZavorthPluginCapabilityProfileContract.js';
 
 const buildManifest = (permissions: PluginManifest['permissions']): PluginManifest => ({

@@ -37,7 +37,7 @@ function eventOf(kind: DelegationStreamEvent['kind'], overrides: Record<string, 
   return { kind: 'delegation.failed', ...base, outputBytes: 100, durationMs: 1_000, reason: 'invoke exploded', ...overrides } as DelegationStreamEvent;
 }
 
-describe('MessagingDelegationDebouncer (P7.d rate-limit shield)', () => {
+describe('MessagingDelegationDebouncer — rate-limit shield', () => {
   let digests: DelegationMessageDigest[];
   let debouncer: MessagingDelegationDebouncer;
 

@@ -3,7 +3,7 @@ import {
   GeminiRestProviderLiveClient,
   OpenAICompatibleProviderLiveClient,
 } from '../src/adapters/providers/ProviderP0LiveClients.js';
-import type { ProviderRuntimeActivationEntry } from '../src/contracts/ProviderRuntimeActivationContract.js';
+import type { ProviderRuntimeActivationEntry } from '../src/contracts/provider/ProviderRuntimeActivationContract.ts.js';
 import { ProviderRuntimeActivationService } from '../src/domain/providers/application/services/ProviderRuntimeActivationService.ts.js';
 
 type Profile = 'configured' | 'staging-live';

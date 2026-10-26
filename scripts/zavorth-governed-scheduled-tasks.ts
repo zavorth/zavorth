@@ -3,7 +3,7 @@ import type {
   ZavorthScheduledTaskBudget,
   ZavorthScheduledTaskInput,
   ZavorthScheduledTaskRenewalPolicy,
-} from '../src/contracts/ZavorthScheduledTaskContract.js';
+} from '../src/contracts/scheduler/ZavorthScheduledTaskContract.ts.js';
 import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.ts.js';
 import { ZavorthGovernedScheduledTaskRegistryService } from '../src/domain/execution/infrastructure/scheduler/tasks/ZavorthGovernedScheduledTaskRegistryService.js';
 

@@ -24,7 +24,7 @@ function evidenceWithOutput(at: number, bytes = 512): PhysicalActivityEvidence {
   return recordOutputChunk(createActivityEvidence(), bytes, at);
 }
 
-describe('ExecutionBudgetSupervisor (P7.b revised — activity-driven, zero LLM)', () => {
+describe('ExecutionBudgetSupervisor — revised — activity-driven, zero LLM', () => {
   it('lets an ACTIVE process run for an indeterminate time — no wall-clock cap unless opted in', () => {
     const { supervisor, tick } = makeSupervisor();
     supervisor.openSession({ executionId: 'exec-long', agentId: 'demo-agent', spec: { idleTimeoutMs: IDLE } });

@@ -8,7 +8,7 @@ import type {
   ProviderChatOptions,
   ToolCall,
   ToolDefinition,
-} from '../../../src/providers/ILlmProvider';
+} from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 
 type ProviderBootstrapModule = typeof import('../../../src/domain/providers/infrastructure/adapters/ProviderBootstrap.ts');
 type GeminiInteractionsTransportModule = typeof import('../../../src/domain/providers/infrastructure/transports/GeminiInteractionsTransport.ts');

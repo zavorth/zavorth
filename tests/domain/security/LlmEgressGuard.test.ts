@@ -3,7 +3,7 @@ import {
   sanitizeLlmEgressPayload,
   wrapLlmProviderWithEgressGuard,
 } from '../../../src/domain/security/LlmEgressGuard';
-import type { ChatMessage, ToolDefinition } from '../../../src/providers/ILlmProvider';
+import type { ChatMessage, ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 

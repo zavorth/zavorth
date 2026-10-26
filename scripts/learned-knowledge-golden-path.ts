@@ -35,7 +35,7 @@ import {
   resetConversationContinuumCache,
   scoreLearnedKnowledgeIntent,
   wrapUntrustedLearnedKnowledge,
-} from '../src/services/learned-knowledge/index.js';
+} from '../src/domain/memory/learned-knowledge';
 import { ExperienceSkillLearningLoopService } from '../src/services/ExperienceSkillLearningLoopService.js';
 import { UserExperienceIntentRouter } from '../src/services/UserExperienceIntentRouter.js';
 

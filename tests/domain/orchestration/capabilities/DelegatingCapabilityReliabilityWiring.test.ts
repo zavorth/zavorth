@@ -30,7 +30,7 @@ function makeRuntime(invokeStatus: string, options: { taintTracker?: AgentContex
   return { ledger, tool, invokeCalls };
 }
 
-describe('DelegatingCapabilityTool reliability wiring (P7.a.2 — facts, not equations)', () => {
+describe('DelegatingCapabilityTool reliability wiring — facts, not equations', () => {
   it('records a succeeded fact when the gateway completes the delegation', async () => {
     const { ledger, tool } = makeRuntime('completed');
     const outcome = await tool.delegate({ capabilityId: CAPABILITY_ID, prompt: 'run', sessionId: 's1' });

@@ -7,7 +7,7 @@ import {
 import {
   createSurfaceResponse,
   type SurfaceResponse,
-} from '../../../src/domain/surface/application/surface-response/SurfaceResponseContract.js';
+} from '../../../src/contracts/surface/SurfaceResponseContract.js';
 import {
   setSharedCentralRuntime,
   dispatchTerminalTurn,

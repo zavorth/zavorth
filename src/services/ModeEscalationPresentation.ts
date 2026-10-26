@@ -7,7 +7,7 @@ import {
   SURFACE_RESPONSE_CONTRACT_VERSION,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../domain/surface/application/surface-response/SurfaceResponseContract.js';
+} from '../contracts/surface/SurfaceResponseContract.js';
 import {
   isAffordanceEnabled,
   resolveSurfaceProfileForChannel,

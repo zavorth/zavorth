@@ -1,4 +1,4 @@
-import { DomainRegistry } from '../../src/domain/DomainRegistry.js';
+import { DomainRegistry } from '../../src/bootstrap/DomainRegistry.js';
 import { ArtifactsFacade } from '../../src/domain/execution/ArtifactsFacade.js';
 import { ChannelsFacade } from '../../src/domain/channels/ChannelsFacade.js';
 import { ExecutionFacade } from '../../src/domain/execution/ExecutionFacade.js';

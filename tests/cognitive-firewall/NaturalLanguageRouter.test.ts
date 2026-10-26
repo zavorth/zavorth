@@ -1,4 +1,4 @@
-import { NaturalLanguageRouter } from '../../src/cognitive-firewall';
+import { NaturalLanguageRouter } from '../../src/domain/security/cognitive-firewall';
 
 describe('NaturalLanguageRouter honest command contract', () => {
   const router = new NaturalLanguageRouter();

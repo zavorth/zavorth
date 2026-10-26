@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../../src/providers/ILlmProvider';
+import type { ChatMessage } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import {
   LlmScheduleResolverService,
   type ScheduleResolverLlmRuntime,

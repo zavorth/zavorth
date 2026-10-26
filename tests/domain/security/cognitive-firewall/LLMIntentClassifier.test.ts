@@ -1,5 +1,5 @@
 import { LLMIntentClassifier } from '../../../../src/domain/ecosystem/search/search/LLMIntentClassifier';
-import type { ILlmProvider, LlmResponse } from '../../../../src/providers/ILlmProvider';
+import type { ILlmProvider, LlmResponse } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ProviderFactory } from '../../../../src/domain/providers/infrastructure/adapters/ProviderFactory';
 
 type AnyAsPartial = {

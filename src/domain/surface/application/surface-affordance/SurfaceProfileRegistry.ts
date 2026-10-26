@@ -9,7 +9,7 @@ import {
   type SurfaceProfile,
   type SurfaceProfilePresetId,
 } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
-import type { SurfaceRenderTarget } from '../surface-response/SurfaceResponseContract.js';
+import type { SurfaceRenderTarget } from '../../../../contracts/surface/SurfaceResponseContract.js';
 import type { ChannelCapabilityNativeMode } from '../../../../contracts/channel/ChannelCapabilityContract.js';
 import {
   getSurfacePresetDefinition,

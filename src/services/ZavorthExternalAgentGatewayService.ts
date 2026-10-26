@@ -33,7 +33,7 @@ import {
   ExternalAgentProgressProjector,
   type ProjectorSurfaceOptions,
 } from '../application/external-agents/ExternalAgentProgressProjector.js';
-import type { SurfaceResponse } from '../domain/surface/application/surface-response/SurfaceResponseContract.js';
+import type { SurfaceResponse } from '../contracts/surface/SurfaceResponseContract.js';
 import { PtyTransportAdapter } from '../shared/infrastructure/external-agents/PtyTransportAdapter.js';
 
 import { logger } from '../logger.js';

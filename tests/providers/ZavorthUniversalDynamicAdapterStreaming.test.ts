@@ -1,7 +1,7 @@
 import '../../src/domain/providers/infrastructure/protocols/index.js'; // side-effect: registers built-in protocols
 import { sanitizedProviderFetch } from '../../src/domain/security/SanitizedProviderFetch.js';
 import { ZavorthUniversalAdapter } from '../../src/domain/providers/infrastructure/adapters/ZavorthUniversalAdapter.js';
-import type { LlmStreamEvent } from '../../src/providers/ILlmProvider.js';
+import type { LlmStreamEvent } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 jest.mock('../../src/domain/security/SanitizedProviderFetch.js', () => ({
   sanitizedProviderFetch: jest.fn(),

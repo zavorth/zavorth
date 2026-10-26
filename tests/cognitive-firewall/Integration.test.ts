@@ -11,7 +11,7 @@ import {
   ContextAwareInjector,
   resolveFull,
   buildToolRegistry,
-} from '../../src/cognitive-firewall';
+} from '../../src/domain/security/cognitive-firewall';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

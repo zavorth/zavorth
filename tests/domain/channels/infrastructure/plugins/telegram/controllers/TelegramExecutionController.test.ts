@@ -7,7 +7,7 @@ jest.mock('../../../../../../../src/services/DeepSearchService', () => ({
 
 import { LocalExecutor } from '../../../../../../../src/domain/execution/infrastructure/executors/LocalExecutor';
 import { SecurityTierGuard } from '../../../../../../../src/domain/security/SecurityTierGuard';
-import { SecurityTier } from '../../../../../../../src/domain/modes/SecurityTier';
+import { SecurityTier } from '../../../../../../../packages/code/shared/src/modes/SecurityTier.ts';
 import { TelegramExecutionController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramExecutionController';
 import type { TelegramExecutionControllerDeps } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramExecutionController';
 import type { Task } from '../../../../../../../src/contracts/core/TaskContract';

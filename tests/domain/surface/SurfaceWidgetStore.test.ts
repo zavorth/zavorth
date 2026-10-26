@@ -4,7 +4,7 @@ import os from 'node:os';
 import { SurfaceWidgetStore } from '../../../src/domain/surface/widgets/SurfaceWidgetStore.js';
 import { DashboardPinTool } from '../../../src/domain/ecosystem/tools/DashboardPinTool.js';
 import { renderSurfaceBlock } from '../../../src/domain/surface/application/surface-response/SurfaceResponseUtils.js';
-import type { SurfaceBlock } from '../../../src/domain/surface/application/surface-response/SurfaceResponseContract.js';
+import type { SurfaceBlock } from '../../../src/contracts/surface/SurfaceResponseContract.js';
 
 describe('SurfaceWidgetStore & DashboardPinTool (F22.2 Living Widgets)', () => {
   let tempDir: string;

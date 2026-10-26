@@ -1,5 +1,5 @@
 import { ProviderFactory, type ProviderFactoryRuntimeTarget } from '../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
-import type { ChatMessage, ILlmProvider, LlmResponse } from '../../../src/providers/ILlmProvider.js';
+import type { ChatMessage, ILlmProvider, LlmResponse } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 import { EmulatedToolCallingProviderDecorator } from '../../../src/domain/providers/infrastructure/adapters/EmulatedToolCallingProviderDecorator.js';
 import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { RuntimeRouteResolver, type RuntimeRouteResolverDeps } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';

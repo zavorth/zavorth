@@ -26,7 +26,7 @@ const tickEvent = {
   tail: 'running tests 3/9',
 };
 
-describe('DelegationStreamEvent (P7.d canonical streaming contract)', () => {
+describe('DelegationStreamEvent — canonical streaming contract', () => {
   it('parses a valid started event', () => {
     const parsed = parseDelegationStreamEvent(startedEvent);
     expect(parsed.kind).toBe('delegation.started');

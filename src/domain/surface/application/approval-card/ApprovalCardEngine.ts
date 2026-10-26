@@ -19,7 +19,7 @@ import {
   SURFACE_RESPONSE_CONTRACT_VERSION,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../surface-response/SurfaceResponseContract.js';
+} from '../../../../contracts/surface/SurfaceResponseContract.js';
 
 /** Body content line: an engine i18n key (translated) or a domain literal. */
 export type ApprovalCardLine =

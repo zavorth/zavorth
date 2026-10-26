@@ -8,7 +8,7 @@ import type {
   SurfaceRenderOptions,
   SurfaceRenderedResponse,
   SurfaceResponse,
-} from '../../surface-response/SurfaceResponseContract.js';
+} from '../../../../../contracts/surface/SurfaceResponseContract.js';
 import type { ProjectedSurfaceMessage } from '../projectSemanticCard.js';
 
 export const SURFACE_PROJECTOR_CONTRACT_VERSION = 'surface-projector/v1' as const;

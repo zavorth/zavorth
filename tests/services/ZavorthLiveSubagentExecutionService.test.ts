@@ -1,5 +1,5 @@
 ﻿import { ZavorthLiveSubagentExecutionService } from '../../src/services/ZavorthLiveSubagentExecutionService.js';
-import type { ToolDefinition } from '../../src/providers/ILlmProvider.js';
+import type { ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
