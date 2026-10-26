@@ -24,7 +24,7 @@
  *                     shared ChannelRuntimeEventBusPort
  */
 
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 import { AgentActionBarrier } from '../../../../../../domain/agent-control/AgentActionBarrier.js';
 import { SqliteTurnControlStore } from '../../../../../../domain/agent-control/SqliteTurnControlStore.js';
 import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';

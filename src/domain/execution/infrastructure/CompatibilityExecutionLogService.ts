@@ -1,4 +1,4 @@
-import type { EchoExecutionEntry } from '../../../domain/ecosystem/tool-runtime/types/EchoTypes.js';
+import type { EchoExecutionEntry } from '../../ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 
 /**
  * Small compatibility ledger used only by standalone Echo flows that still

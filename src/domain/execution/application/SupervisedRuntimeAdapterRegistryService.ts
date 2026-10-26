@@ -1,10 +1,10 @@
 import type {
   SystemOverlordRuntimeAdapter,
-} from '../contracts/core/SystemOverlordAdapterContract.js';
+} from '../../../contracts/SystemOverlordAdapterContract.js';
 import type {
   SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,
-} from '../contracts/core/SystemOverlordContract.js';
+} from '../../../contracts/core/SystemOverlordContract.js';
 import { SupervisedBrowserControlAdapter } from '../../../adapters/supervisor/SupervisedBrowserControlAdapter.js';
 
 import { SupervisedComputerUseAdapter } from '../../../adapters/supervisor/SupervisedComputerUseAdapter.js';

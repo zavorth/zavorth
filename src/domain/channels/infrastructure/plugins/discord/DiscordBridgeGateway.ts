@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { IMessageBroker } from '../../../../../contracts/core/IMessageBroker.js';
 import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../../../contracts/core/PlatformContract.js';
 import type { ZavorthAgentGateway } from '../../../../../runtime/agent/index.js';

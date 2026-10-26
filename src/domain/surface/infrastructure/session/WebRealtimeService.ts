@@ -21,7 +21,7 @@ import {
 
 import { GatewaySessionStoreService } from './GatewaySessionStoreService.js';
 import { GatewaySessionLedgerService } from './GatewaySessionLedgerService.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { ZavorthMnemosCompilerService } from '../../../../services/ZavorthMnemosCompilerService.js';
 import { logger } from '../../../../logger.js';
 

@@ -6,7 +6,7 @@ import type { ExecutionRequest, ExecutionResult } from '../contracts/runtime/Exe
 import type {
   SystemOverlordAdapterResult,
   SystemOverlordRuntimeAdapter,
-} from '../contracts/core/SystemOverlordAdapterContract.js';
+} from '../contracts/SystemOverlordAdapterContract.js';
 import type {
   SystemOverlordActionRecord,
   SystemOverlordActionMutationRequest,

@@ -34,7 +34,7 @@ import {
 import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import type { ChannelOperatorDecisionSpineDeps } from '../../../../application/surface-ports/ChannelSurfaceOpsPort.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 
 type TelegramMessageEditContext = {
   api?: {

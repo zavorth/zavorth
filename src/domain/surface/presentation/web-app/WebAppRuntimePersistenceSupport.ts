@@ -2,7 +2,7 @@ import * as http from 'http';
 import fs from 'fs';
 import path from 'path';
 import type { HybridMemoryRecallInput, HybridMemoryRecallResult, HybridMemorySourcesResult } from '../../../../contracts/memory/HybridMemoryContract.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import type { ZavorthSensitiveActionFlowDecision } from '../../../../contracts/core/ZavorthSensitiveActionFlowContract.js';

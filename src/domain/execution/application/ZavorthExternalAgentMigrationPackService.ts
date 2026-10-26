@@ -2,7 +2,7 @@ import { asErrorLike } from '../../../utils/errorLike.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import {
   ZAVORTH_EXTERNAL_AGENT_MIGRATION_PACK_CONTRACT_VERSION,
   type ZavorthExternalAgentMigrationAsset,

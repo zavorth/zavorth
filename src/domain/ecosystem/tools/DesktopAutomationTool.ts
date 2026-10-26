@@ -1,7 +1,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import { execFile } from 'child_process';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import path from 'path';
 import fs from 'fs';
 import { decideSecurityPolicy, formatSecurityPolicyReceipt } from '../../../domain/security/SecurityPolicyBroker.js';

@@ -2,7 +2,7 @@ import {
   presentUniversalApprovalIntentDecision,
   renderUniversalApprovalIntentDecisionResult,
 } from '../../../adapters/codex/index.js';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { ZavorthEffortControlService } from '../../../application/services/ZavorthEffortControlService.js';
 import { FirstRunPersonalizationService } from '../../../application/services/FirstRunPersonalizationService.js';
 

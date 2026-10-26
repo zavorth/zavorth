@@ -1,5 +1,5 @@
 import type { WhatsAppGateway } from '../whatsapp/WhatsAppGateway.js';
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 
 export type WhatsAppBridgeInboundPollerSnapshot = {
   contractVersion: 'zavorth-whatsapp-bridge-inbound-poller/1';

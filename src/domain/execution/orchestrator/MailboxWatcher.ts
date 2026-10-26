@@ -6,7 +6,7 @@ import { LogRepository } from '../../../shared/infrastructure/storage/LogReposit
 import { ZavorthBridgeAdapter } from '../agents/ZavorthBridgeAdapter.js';
 import { MailboxProtocol } from './MailboxProtocol.js';
 import { BridgeProtocolAdapter } from './BridgeProtocolAdapter.js';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { ExecutionGateway } from '../infrastructure/gateway/ExecutionGateway.js';
 import { LocalExecutor } from '../infrastructure/executors/LocalExecutor.js';
 import { ExternalAgentGatewayExecutorAdapter } from '../infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';

@@ -2,7 +2,7 @@ import { asErrorLike } from '../../../utils/errorLike.js';
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type CodexRemotePowerShellBrokerRuntime = {

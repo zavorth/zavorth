@@ -4,12 +4,12 @@ import { logger } from '../logger.js';
 import type {
   ZavorthBoundaryCorrelation,
 } from '../contracts/core/InternalBoundaryContract.js';
-import type { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/domain/execution/orchestrator/ZavorthEchoOrchestrator.js';
+import type { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
 import type { ToolCategory } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import type {
   EchoExecutionEntry,
   EchoToolCall,
-} from '../domain/ecosystem/tool-runtime/types/EchoTypes.js';
+} from '../domain/ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 import type {
   ChatMessage,
   ToolDefinition,
@@ -20,9 +20,9 @@ import type { LlmRunOptions, LlmRuntimeService } from '../domain/providers/infra
 import type {
   NormalizedEchoSurfaceOptions,
   ToolExecutionTrace,
-} from './ZavorthEchoServiceTypes.js';
+} from '../domain/execution/application/ZavorthToolRuntimeServiceTypes.js';
 import type { ZavorthProactivePermissionService } from './ZavorthProactivePermissionService.js';
-import { normalizeToolArgs } from './ZavorthEchoServiceSupport.js';
+import { normalizeToolArgs } from '../domain/execution/application/ZavorthToolRuntimeServiceSupport.js';
 import {
   buildUntrustedContentFirewallInstruction,
   containsUntrustedContentMarker,

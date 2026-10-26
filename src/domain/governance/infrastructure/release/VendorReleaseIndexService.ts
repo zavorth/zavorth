@@ -2,7 +2,7 @@ import { SidecarStatusService, type SidecarStatusCard } from '../../../../servic
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
 import type {
   VendorDiffSummary,

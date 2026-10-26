@@ -1,4 +1,4 @@
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { Task } from '../../../contracts/core/TaskContract.js';
 import { DeepSearchService } from '../../../services/DeepSearchService.js';
 import { SmartOutputService } from '../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';

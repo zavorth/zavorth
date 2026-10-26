@@ -5,7 +5,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import { LiveContextTelemetryService } from '../../../domain/governance/infrastructure/telemetry/LiveContextTelemetryService.js';
-import { getModelForProvider } from '../../../config/index.js';
+import { getModelForProvider } from '../../../shared/config/index.js';
 import { OPENAI_PROVIDER_ID } from '../../providers/infrastructure/adapters/ids.js';
 
 export interface ZavorthContextMeterInput {

@@ -3,7 +3,7 @@ import {
   type ZavorthControlVisualApprovalBlock,
   type ZavorthControlVisualApprovalPack,
 } from '../contracts/ui/ZavorthControlVisualApprovalPackContract.js';
-import type { ZavorthControlProviderCockpitProjection } from '../contracts/ui/ZavorthControlProviderCockpitContract.js';
+import type { ZavorthControlProviderCockpitProjection } from '../domain/ecosystem/application/contracts/ZavorthControlProviderDashboardContract.js';
 import {
   ZavorthControlProviderCockpitService,
   type ZavorthControlProviderCockpitInput,

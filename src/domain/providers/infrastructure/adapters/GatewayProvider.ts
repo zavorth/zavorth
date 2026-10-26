@@ -1,6 +1,6 @@
 import { logger } from '../../../../logger.js';
 import OpenAI from 'openai';
-import { config, getModelForProvider } from '../../../../config/index.js';
+import { config, getModelForProvider } from '../../../../shared/config/index.js';
 import { extractFunctionToolCalls } from './openaiToolCalls.js';
 import { convertChatMessagesToOpenAI } from './openaiMessageConversion.js';
 import { ILlmProvider, ChatMessage, ToolDefinition, LlmResponse, ToolCall, ProviderChatOptions, LlmStreamEvent } from '../../domain/ports/ILanguageModelProvider.js';

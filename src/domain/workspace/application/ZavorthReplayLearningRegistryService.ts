@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type { ZavorthLearningArtifact } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { ZavorthEvalDatasetManifest } from '../../governance/application/ZavorthEvalControlPlaneService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';

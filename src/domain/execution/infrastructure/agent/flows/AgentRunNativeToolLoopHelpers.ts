@@ -8,7 +8,7 @@ import type { PrepareZavorthSpeculativeAutonomyInput } from '../../../../../doma
 import type { ToolEffectMapping } from '../../../../governance/evaluation/index.js';
 import { wrapToolOutputForLlm } from '../../../../../domain/security/ToolOutputTrust.js';
 import { resolveUserExecutionSandboxPreference } from '../../../../workspace/isolation/userIsolationPreference.js';
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { clampText, normalizeText } from './AgentRunNativeToolLoopUtils.js';
 import { createProviderCapabilityMatrix } from '../../../../../bootstrap/composition/container.js';
 

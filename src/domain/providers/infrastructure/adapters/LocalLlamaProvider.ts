@@ -4,7 +4,7 @@ import { safeFetch, readSafeJsonResponse } from '../../../../domain/security/Saf
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
-import { getModelForProvider } from '../../../../config/index.js';
+import { getModelForProvider } from '../../../../shared/config/index.js';
 
 export interface LocalLlamaProviderOptions {
     baseUrl?: string;

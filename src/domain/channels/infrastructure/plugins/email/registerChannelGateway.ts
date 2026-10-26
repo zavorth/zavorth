@@ -4,7 +4,7 @@
  * folder removes the channel from the next scan with zero compile-time impact.
  */
 
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { EmailGateway } from '../../../../../domain/channels/infrastructure/plugins/email/EmailGateway.js';
 import { emailDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';

@@ -1,6 +1,6 @@
 import path from 'path';
 import type { PendingZavorthBridgeSession } from '../AgentBridgeManager.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import type { Task } from '../../../../contracts/core/TaskContract.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { asRecordLike, readString } from '../../../../utils/metadataAccess.js';

@@ -1,6 +1,6 @@
 import * as http from 'http';
 
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { ZavorthRuntimeReadinessService } from '../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 import { ZavorthRuntimeGuidedFixesService } from '../../../../services/ZavorthRuntimeGuidedFixesService.js';
 import { ZavorthRuntimeReadinessUxService } from '../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.js';

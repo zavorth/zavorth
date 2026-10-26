@@ -1,4 +1,4 @@
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { SchedulerRepository, type ScheduledTask } from '../../../../shared/infrastructure/storage/SchedulerRepository.js';
 import { ZavorthAutomationDeliveryService, type AutomationOutboxStatus } from '../scheduler/ZavorthAutomationDeliveryService.js';

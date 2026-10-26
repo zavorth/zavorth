@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { asBoundaryRecord } from '../../gateway/ChannelBoundaryPayload.js';
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import type { GatewayChannelAdapter } from '../../gateway/GatewayChannelAdapter';
 import type { GatewayEventBus } from '../../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import {

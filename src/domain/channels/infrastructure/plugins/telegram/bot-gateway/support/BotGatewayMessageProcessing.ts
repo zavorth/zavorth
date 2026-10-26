@@ -2,7 +2,7 @@ import { Context, InputFile } from 'grammy';
 import { createInternalSurfaceCommandApi } from '../../../../../../../api/internal/InternalSurfaceApiCompat.js';
 import type { IMessageContext } from '../../../../../../../contracts/core/IMessageBroker.js';
 import { getDefaultCapabilityRegistry } from '../../../../../../../capabilities/CapabilityRegistry.js';
-import { config } from '../../../../../../../config/index.js';
+import { config } from '../../../../../../../shared/config/index.js';
 import { SurfaceOperationalIntentService } from '../../../../../../../services/SurfaceOperationalIntentService.js';
 import { WorkspaceResolver } from '../../../../../../../domain/security/WorkspaceResolver.js';
 import { parseTelegramCommand } from '../../BotGatewayHelpers.js';

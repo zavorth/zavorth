@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { config } from '@zavorth/config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 import { ZavorthControlService } from '@zavorth/services/ZavorthControlService.js';
 import { RuntimeAccessManifestService } from '../../../runtime-access/RuntimeAccessManifestService.js';
 import { RuntimeBootstrapService } from '../../../../../infrastructure/application/RuntimeBootstrapService.js';

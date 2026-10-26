@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { ZavorthSandboxControlPlaneService } from '../../security/application/ZavorthSandboxControlPlaneService.js';
 
 const logger = console;

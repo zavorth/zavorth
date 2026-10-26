@@ -16,7 +16,7 @@
  * without aborting the boot loop).
  */
 
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 import { WhatsAppGateway } from '../WhatsAppGateway.js';
 import {
   WhatsAppChannel,

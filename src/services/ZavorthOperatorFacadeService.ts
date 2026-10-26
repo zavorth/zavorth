@@ -1,4 +1,4 @@
-import type { ZavorthEchoService } from './ZavorthEchoService.js';
+import type { ZavorthEchoService } from '../domain/execution/application/ZavorthToolRuntimeService.js';
 import type { PermissionRequest } from './ZavorthProactivePermissionService.js';
 import type { EchoExecutionEntry, EchoToolCall } from '../domain/ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 import type {
@@ -14,7 +14,7 @@ import {
 import { OperationalMaturityService } from '../domain/ecosystem/application/OperationalMaturityService.js';
 
 import type { OperationalMaturitySnapshot } from '../contracts/core/OperationalMaturityContract.js';
-import type { NexusExecuteRequestDto } from './ZavorthControlEchoRouteSchemas.js';
+import type { NexusExecuteRequestDto } from '../domain/execution/application/ZavorthControlToolRuntimeRouteSchemas.js';
 import { AgentMeshOrchestrationService } from './AgentMeshOrchestrationService.js';
 import { AgentMeshLedgerService } from './AgentMeshLedgerService.js';
 import { AgentMeshExecutionService } from './AgentMeshExecutionService.js';

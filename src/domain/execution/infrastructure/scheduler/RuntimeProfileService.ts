@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { readZavorthEnv } from '../../../../shared/config/configHelpers.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { logger } from '../../../../logger.js';
 
 export type ZavorthProfile = 'core' | 'ops' | 'full';

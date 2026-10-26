@@ -4,7 +4,7 @@ import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { FileInspectionPlan, FileInspectionService } from '../../../../../../services/FileInspectionService.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 
 type TelegramInspectionPermissionServiceDeps = {
   fileInspectionService: FileInspectionService;

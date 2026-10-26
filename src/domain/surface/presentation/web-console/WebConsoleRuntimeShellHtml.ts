@@ -1,4 +1,4 @@
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { renderLegacySurfaceBanner } from '../../../../presentation/LegacySurfacePresentationPolicy.js';
 import { buildRuntimeShellHtmlPart1 } from './web-console-runtime-shell-html/part1.js';
 import { buildRuntimeShellHtmlPart2 } from './web-console-runtime-shell-html/part2.js';

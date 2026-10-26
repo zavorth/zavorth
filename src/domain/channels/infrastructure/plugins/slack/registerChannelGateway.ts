@@ -4,7 +4,7 @@
  * folder removes the channel from the next scan with zero compile-time impact.
  */
 
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { SlackGateway } from './SlackGateway.js';
 import { SlackChannelGateway } from './wiring/slackChannelWiring.js';
 import { slackDescriptor } from '../../gateway/channelDescriptorCatalog.js';

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type { SystemLog } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { isWeakZavorthControlToken } from '../../../application/services/ZavorthControlTokenService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';

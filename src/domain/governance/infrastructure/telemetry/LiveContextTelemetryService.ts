@@ -7,7 +7,7 @@
 
 import { DynamicCostEstimator } from '../../../../domain/governance/pricing/DynamicCostEstimator.js';
 import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';
-import { getModelForProvider } from '../../../../config/index.js';
+import { getModelForProvider } from '../../../../shared/config/index.js';
 import { OPENAI_PROVIDER_ID } from '../../../providers/infrastructure/adapters/ids.js';
 
 export interface ContextWindowSnapshot {

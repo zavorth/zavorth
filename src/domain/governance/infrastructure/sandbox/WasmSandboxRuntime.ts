@@ -1,7 +1,7 @@
 
 import { Worker } from 'worker_threads';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { logger } from '../../../../logger.js';
 import type { ISandboxRuntime, SandboxRequest, SandboxResult } from './ISandboxRuntime.js';
 

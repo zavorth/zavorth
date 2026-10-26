@@ -17,7 +17,7 @@ const FORBIDDEN_HOTPATH_MARKERS: Array<{ label: string; re: RegExp; files: strin
   {
     label: 'pack pillar keyword RE dictionaries',
     re: /\b(WORKFLOW_RE|CONVO_RE|ABOUT_RE|KNOWLEDGE_RE)\b/,
-    files: ['src/services/learned-knowledge/LearnedKnowledgePlaneService.ts'],
+    files: ['src/domain/memory/learned-knowledge/LearnedKnowledgePlaneService.ts'],
   },
   {
     label: 'runtime maintenance free-text phrase packs',
@@ -55,7 +55,7 @@ const REQUIRED_INVARIANTS: Array<{ file: string; markers: Array<{ label: string;
     ],
   },
   {
-    file: 'src/services/learned-knowledge/LearnedKnowledgePlaneService.ts',
+    file: 'src/domain/memory/learned-knowledge/LearnedKnowledgePlaneService.ts',
     markers: [
       { label: 'equal pillar weights', re: /equalPillarWeights/ },
       { label: 'no keyword intent routing safety', re: /noKeywordIntentRouting:\s*true/ },
@@ -126,11 +126,11 @@ const EN_CRITICAL_FILES: Array<{ file: string; forbidden: RegExp; allowlist?: Re
     forbidden: /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/,
   },
   {
-    file: 'src/services/learned-knowledge/LearnedKnowledgePlaneService.ts',
+    file: 'src/domain/memory/learned-knowledge/LearnedKnowledgePlaneService.ts',
     forbidden: /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/,
   },
   {
-    file: 'src/services/learned-knowledge/LearnedKnowledgeAdvanced.ts',
+    file: 'src/domain/memory/learned-knowledge/LearnedKnowledgeAdvanced.ts',
     forbidden: /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/,
   },
   {

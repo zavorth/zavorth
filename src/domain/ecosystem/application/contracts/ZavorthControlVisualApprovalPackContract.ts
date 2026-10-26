@@ -1,4 +1,4 @@
-import type { ZavorthControlProviderCockpitProjection } from './ZavorthControlProviderCockpitContract.js';
+import type { ZavorthControlProviderCockpitProjection } from './ZavorthControlProviderDashboardContract.js';
 
 export const ZAVORTH_ZAVORTH_CONTROL_VISUAL_APPROVAL_PACK_CONTRACT_VERSION = '2026-05-13.gate-7' as const;
 

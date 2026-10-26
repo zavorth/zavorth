@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { PublishComparisonService, type PublishComparisonReport, type PublishSnapshotDescriptor } from '../../../../services/PublishComparisonService.js';
 import { PublishHistoryService, type PublishHistoryEntry } from '../../../../services/PublishHistoryService.js';
 import type { OperationsHealthSnapshot, OperationsHealthService } from '../../../../services/OperationsHealthService.js';

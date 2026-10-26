@@ -211,7 +211,7 @@ export class CapabilityAutopilotSurfaceUxService {
       actions.push(this.action({
         id: 'reject-permission',
         kind: 'reject_permission',
-        label: machineLabels ? 'reject_permission' : 'Rejeitar',
+        label: machineLabels ? 'reject_permission' : 'Reject',
         description: 'Reject repair and keep the capability blocked.',
         command: null,
         route: this.appendRoute(routeBase, 'reject'),

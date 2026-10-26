@@ -1,6 +1,6 @@
 import { config, getModelForProvider } from '../config/index.js';
 import { EchoExecutionBoundaryService } from '../domain/execution/infrastructure/ExecutionBoundaryService.js';
-import { EchoCapabilityCatalogService } from '../domain/platform-ecosystem/infrastructure/EchoCapabilityCatalogService.js';
+import { EchoCapabilityCatalogService } from '../domain/ecosystem/infrastructure/EchoCapabilityCatalogService.js';
 import {
   ZavorthWatchModeControlPlaneService,
   type ZavorthWatchModeControlPlaneSnapshot,
@@ -17,7 +17,7 @@ import {
 import { DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../shared/config/sections/providerConfig.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
 import { InternalControlPlaneApiService } from '../api/internal/InternalControlPlaneApiService.js';
-import { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/domain/execution/orchestrator/ZavorthEchoOrchestrator.js';
+import { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
 import { SmartDecisionAdvisor } from '../domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import { PeerReviewAdvisoryService } from '../domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
 import { getAgentPermissionService } from '../domain/governance/infrastructure/permissions/AgentPermissionService.js';
@@ -40,7 +40,7 @@ import {
   type EchoVoiceMetricsSnapshot,
 } from '../domain/observability/infrastructure/EchoVoiceTelemetryService.js';
 
-import { EchoCapabilitySurfaceStateService } from '../domain/platform-ecosystem/application/EchoCapabilitySurfaceStateService.js';
+import { EchoCapabilitySurfaceStateService } from '../domain/ecosystem/application/EchoCapabilitySurfaceStateService.js';
 import {
   EchoSpeechSynthesisService,
 } from '../domain/surface/application/EchoSpeechSynthesisService.js';
@@ -59,11 +59,11 @@ import type {
   EchoSnapshot,
   EchoToolCall,
   EchoWatchModeSurfaceSnapshot,
-} from '../domain/ecosystem/tool-runtime/types/EchoTypes.js';
+} from '../domain/ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 import type {
   ZavorthEchoRuntime,
   EchoSurfaceOptions,
-} from './ZavorthEchoServiceTypes.js';
+} from '../domain/execution/application/ZavorthToolRuntimeServiceTypes.js';
 
 import {
 asSpeechFailure,
@@ -73,7 +73,7 @@ asSpeechFailure,
   normalizeSurfaceOptions,
   optionalText,
   text,
-} from './ZavorthEchoServiceSupport.js';
+} from '../domain/execution/application/ZavorthToolRuntimeServiceSupport.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
 /**

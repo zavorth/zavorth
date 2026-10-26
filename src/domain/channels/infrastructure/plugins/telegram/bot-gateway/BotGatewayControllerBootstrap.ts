@@ -98,7 +98,7 @@ import {
 import { createLlmRuntimeChatPort } from '../../../../../execution/agents/LlmChatPort.js';
 import { getUnifiedApprovalHarness } from '../../../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { LlmRuntimeService } from '../../../../../../domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 import { JsonFileModeRepository } from '../../../../../modes/index.js';
 
 type BotGatewayControllerTarget = {

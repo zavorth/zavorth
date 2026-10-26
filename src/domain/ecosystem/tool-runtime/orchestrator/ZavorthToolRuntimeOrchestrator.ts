@@ -16,9 +16,9 @@ import { PlaywrightActionTool } from '../tools/browser/PlaywrightActionTool';
 import type { ProfileAccessGate } from '../tools/browser/ProfileAccessGateContract.js';
 import { buildVerifiedActionHarnessTools } from '../tools/web/ActionHarnessTools.js';
 import { ConnectionManageTool } from '../tools/connection/ConnectionManageTool.js';
-import type { ToolDefinition } from '../../../../providers/ILlmProvider';
-import type { EchoExecutionEntry, EchoToolCall } from '../types/EchoTypes';
-import { EchoCompatibilityExecutionLogService } from '../../../execution/infrastructure/EchoCompatibilityExecutionLogService.js';
+import type { ToolDefinition } from '../../../../adapters/llm/LLMAdapterContract.js';
+import type { EchoExecutionEntry, EchoToolCall } from '../types/ToolRuntimeTypes.js';
+import { EchoCompatibilityExecutionLogService } from '../../../execution/infrastructure/CompatibilityExecutionLogService.js';
 import type { ZavorthActionGateway } from '../../../execution/infrastructure/actions/ZavorthActionGateway.js';
 import { decideSecurityPolicy } from '../../../../domain/security/SecurityPolicyBroker.js';
 import {

@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { config, getModelForProvider } from '../../../../config/index.js';
+import { config, getModelForProvider } from '../../../../shared/config/index.js';
 import { extractFunctionToolCalls } from './openaiToolCalls.js';
 import { convertChatMessagesToOpenAI } from './openaiMessageConversion.js';
 import {

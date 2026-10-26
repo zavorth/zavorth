@@ -1,7 +1,7 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import type { ChildProcess } from 'child_process';
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { execNativeCommandSync, spawnNativeCommand } from '../../../../../shared/runtime/core/CommandSpawn.js';
 import type { SandboxRequest, SandboxResult } from '../ISandboxRuntime.js';
 import { logger } from '../../../../../logger.js';

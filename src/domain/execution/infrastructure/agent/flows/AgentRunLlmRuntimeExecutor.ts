@@ -49,7 +49,7 @@ import { ProgressiveWidgetPainter } from '../../../../surface/application/servic
 import { SessionModelRouteService } from '../../../../../services/SessionModelRouteService.js';
 import { resolveUserExecutionSandboxPreference } from '../../../../workspace/isolation/userIsolationPreference.js';
 import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 /**
  * The agent executor consumes the canonical LLM runtime. `chatDetailed` keeps
  * the preserved run-options overload (one shared execution loop behind both

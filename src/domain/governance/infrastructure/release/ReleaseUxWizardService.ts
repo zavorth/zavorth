@@ -1,7 +1,7 @@
 import { buildRuntimeShellHtml } from '../../../surface/presentation/web-console/WebConsoleRuntimeShellHtml.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import {
   RELEASE_UX_CONTRACTS,
   RELEASE_UX_PACKAGE_SCRIPTS,

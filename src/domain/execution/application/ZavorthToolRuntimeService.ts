@@ -1,6 +1,6 @@
 import { config, getModelForProvider } from '../../../adapters/codex/index.js';
 import { EchoExecutionBoundaryService } from '../infrastructure/ExecutionBoundaryService.js';
-import { EchoCapabilityCatalogService } from '../domain/platform-ecosystem/infrastructure/EchoCapabilityCatalogService.js';
+import { EchoCapabilityCatalogService } from '../../ecosystem/infrastructure/EchoCapabilityCatalogService.js';
 import {
   ZavorthWatchModeControlPlaneService,
   type ZavorthWatchModeControlPlaneSnapshot,
@@ -17,7 +17,7 @@ import {
 import { DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../../../shared/config/sections/providerConfig.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
 import { InternalControlPlaneApiService } from '../../../api/internal/InternalControlPlaneApiService.js';
-import { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/domain/execution/orchestrator/ZavorthEchoOrchestrator.js';
+import { ZavorthEchoOrchestrator } from '../../ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
 import { SmartDecisionAdvisor } from '../../governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import { PeerReviewAdvisoryService } from '../infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
 import { getAgentPermissionService } from '../../governance/infrastructure/permissions/AgentPermissionService.js';
@@ -32,18 +32,18 @@ import {
   type PermissionRequest,
 } from './ZavorthProactivePermissionService.js';
 
-import { EchoExecutionLedgerService } from '../domain/execution/infrastructure/EchoExecutionLedgerService.js';
-import { EchoPendingExecutionStoreService } from '../domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
+import { EchoExecutionLedgerService } from '../infrastructure/EchoExecutionLedgerService.js';
+import { EchoPendingExecutionStoreService } from '../infrastructure/EchoPendingExecutionStoreService.js';
 import {
   estimateGeminiTtsCostUsd,
   EchoVoiceTelemetryService,
   type EchoVoiceMetricsSnapshot,
-} from '../domain/observability/infrastructure/EchoVoiceTelemetryService.js';
+} from '../../observability/infrastructure/EchoVoiceTelemetryService.js';
 
-import { EchoCapabilitySurfaceStateService } from '../domain/platform-ecosystem/application/EchoCapabilitySurfaceStateService.js';
+import { EchoCapabilitySurfaceStateService } from '../../ecosystem/application/EchoCapabilitySurfaceStateService.js';
 import {
   EchoSpeechSynthesisService,
-} from '../domain/surface/application/EchoSpeechSynthesisService.js';
+} from '../../surface/application/EchoSpeechSynthesisService.js';
 
 import { EchoExecutionLoop } from './EchoExecutionLoop.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
@@ -59,11 +59,11 @@ import type {
   EchoSnapshot,
   EchoToolCall,
   EchoWatchModeSurfaceSnapshot,
-} from '../domain/ecosystem/tool-runtime/types/EchoTypes.js';
+} from '../../ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 import type {
   ZavorthEchoRuntime,
   EchoSurfaceOptions,
-} from './ZavorthEchoServiceTypes.js';
+} from './ZavorthToolRuntimeServiceTypes.js';
 
 import {
 asSpeechFailure,
@@ -73,7 +73,7 @@ asSpeechFailure,
   normalizeSurfaceOptions,
   optionalText,
   text,
-} from './ZavorthEchoServiceSupport.js';
+} from './ZavorthToolRuntimeServiceSupport.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 /**

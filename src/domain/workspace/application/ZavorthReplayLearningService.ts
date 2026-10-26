@@ -2,7 +2,7 @@ import { PermissionService } from '../../security/application/services/Permissio
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type {
   ZavorthLearningArtifact,
   ZavorthMutationPlan,

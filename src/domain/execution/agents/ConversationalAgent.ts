@@ -3,7 +3,7 @@ import { loadContextYaml } from '../../../shared/config/contextGate.js';
 import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 import path from 'node:path';
 import * as os from 'os';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type { ChatMessage, ILlmProvider, ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../infrastructure/agent/RuntimeCompositionRoot.js';

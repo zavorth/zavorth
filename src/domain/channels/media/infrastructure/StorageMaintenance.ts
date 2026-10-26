@@ -2,7 +2,7 @@ import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../../../../adapters/codex/index.js';
+import { config } from '../../../../shared/config/index.js';
 interface CleanupSummary {
   deletedFiles: number;
   freedBytes: number;

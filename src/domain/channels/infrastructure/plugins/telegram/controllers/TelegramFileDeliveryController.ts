@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { Context, InputFile, InlineKeyboard } from 'grammy';
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import { FinalResponseFormattingService } from '../../../../../../services/FinalResponseFormattingService.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';

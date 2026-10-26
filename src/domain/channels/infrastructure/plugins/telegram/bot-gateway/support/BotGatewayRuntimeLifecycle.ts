@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { config } from '../../../../../../../config/index.js';
+import { config } from '../../../../../../../shared/config/index.js';
 import { SmartOutputService } from '../../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { WorkspaceResolver } from '../../../../../../../domain/security/WorkspaceResolver.js';
 import { TelegramGatewayHandlerRegistrar } from '../../TelegramGatewayHandlerRegistrar.js';

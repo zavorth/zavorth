@@ -23,7 +23,7 @@ import path from 'node:path';
 import { spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';
 import type { ExecutionIsolationRequirement } from '../../../../contracts/runtime/ExecutionContract.js';
 import { DockerSandboxRuntime } from '../../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { logger } from '../../../../logger.js';
 import { ProviderSandboxExecutionError } from './ProviderSandboxPort.js';
 import type {

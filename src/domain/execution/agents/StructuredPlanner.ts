@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { getProviderSettings } from '../../../shared/config/sections/providerConfig.js';
 import { Plan } from '../../../contracts/core/PlanContract.js';
 import { Task } from '../../../contracts/core/TaskContract.js';

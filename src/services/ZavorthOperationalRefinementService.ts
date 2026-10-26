@@ -13,7 +13,7 @@ import {
 } from '../contracts/release/ZavorthOperationalRefinementContract.js';
 
 import { ZavorthMnemosUnifiedMemoryService } from './ZavorthMnemosUnifiedMemoryService.js';
-import { ZavorthSatelliteApprovalDailyService } from './ZavorthSatelliteApprovalDailyService.js';
+import { ZavorthSatelliteApprovalDailyService } from '../domain/security/application/ZavorthWebRemoteApprovalDailyService.js';
 import { VoiceWakeDetectorSetupService } from './VoiceWakeDetectorSetupService.js';
 import { SkillQuarantinePipelineService } from './SkillQuarantinePipelineService.js';
 

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { Task } from '../../../contracts/core/TaskContract.js';
 import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { AgentBridgeManager, PendingZavorthBridgeSession } from './AgentBridgeManager.js';
 import { ZavorthBridgeWindowAutomator } from '../agents/ZavorthBridgeWindowAutomator.js';
 import { ZavorthBridgeCompanionBridge } from '../agents/ZavorthBridgeCompanionBridge.js';

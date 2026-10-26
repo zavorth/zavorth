@@ -1,6 +1,10 @@
 import type { AgentRunRuntimeEventBus, AgentRunRuntimeEventType } from '../../../../runtime/agent/index.js';
 import { ChatStreamSessionService } from '../../application/services/ChatStreamSessionService.js';
-import type { ToolCallModel, ToolCallStatus } from '../../application/services/ChatStreamSessionService.js';
+import type {
+  ChatStreamWidgetRenderPayload,
+  ToolCallModel,
+  ToolCallStatus,
+} from '../../application/services/ChatStreamSessionService.js';
 
 export class ChatStreamRuntimeBridgeService implements AgentRunRuntimeEventBus {
   private readonly chatStreamService: ChatStreamSessionService;
@@ -54,6 +58,34 @@ export class ChatStreamRuntimeBridgeService implements AgentRunRuntimeEventBus {
         });
       }
       this.chatStreamService.publishDone(sessionId, runId);
+    } else if (type === 'agent.widget.render') {
+      const widgetPayload = payload.payload as Record<string, unknown> | undefined;
+      if (widgetPayload) {
+        const mode = widgetPayload.mode === 'text' ? 'text' : 'interactive';
+        const sandbox = (widgetPayload.sandbox ?? {}) as Record<string, unknown>;
+        const motion = (sandbox.motion ?? {}) as Record<string, unknown>;
+        const widget: ChatStreamWidgetRenderPayload = {
+          widgetId: String(widgetPayload.widgetId ?? `widget-${Date.now()}`),
+          mode,
+          title: String(widgetPayload.title ?? 'Generated surface'),
+          final: payload.final === true,
+          html: mode === 'interactive' ? String(sandbox.html ?? '') : undefined,
+          css: mode === 'interactive' ? String(sandbox.css ?? '') : undefined,
+          jsFunctions: mode === 'interactive' ? String(sandbox.jsFunctions ?? '') : undefined,
+          jsExpressions: mode === 'interactive' ? String(sandbox.jsExpressions ?? '') : undefined,
+          initialHeight: typeof sandbox.initialHeight === 'number' ? sandbox.initialHeight : undefined,
+          motionToken: typeof motion.token === 'string' ? motion.token : 'none',
+          motionDurationMs: typeof motion.durationMs === 'number' ? motion.durationMs : undefined,
+          motionStaggerMs: typeof motion.staggerMs === 'number' ? motion.staggerMs : undefined,
+          externalScripts: Array.isArray(widgetPayload.externalScripts)
+            ? (widgetPayload.externalScripts as string[])
+            : undefined,
+          csp: (widgetPayload.csp ?? undefined) as ChatStreamWidgetRenderPayload['csp'],
+          text: mode === 'text' ? String(widgetPayload.text ?? '') : undefined,
+          reason: mode === 'text' ? String(widgetPayload.reason ?? '') : undefined,
+        };
+        this.chatStreamService.publishWidgetRender(sessionId, widget);
+      }
     } else if (type === 'agent.execution.failed') {
       const errorMsg = typeof payload.error === 'string' ? payload.error : 'Execution failed';
       this.chatStreamService.publishMessage(sessionId, {

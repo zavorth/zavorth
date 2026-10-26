@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { SpawnSyncReturns, spawnSync } from 'child_process';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { SecureStorageService } from '../../../application/services/SecureStorageService.js';
 import { asRecordLike } from '../../../utils/metadataAccess.js';
 import { Database } from '../../../shared/infrastructure/storage/Database.js';

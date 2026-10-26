@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { IMessageBroker } from '../../../../../contracts/core/IMessageBroker.js';
 import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../../../contracts/core/PlatformContract.js';
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { SignalLiveClient } from '../../../../../adapters/channels/SignalLiveClient.js';
 import { logger } from '../../../../../logger.js';
 import { persistChannelOutboxEnvelope } from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';

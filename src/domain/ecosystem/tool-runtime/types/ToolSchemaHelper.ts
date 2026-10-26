@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ToolDefinition, ToolParameter } from '../../../../providers/ILlmProvider';
+import type { ToolDefinition, ToolParameter } from '../../../providers/domain/ports/ILanguageModelProvider.js';
 import type { IZavorthTool } from './IZavorthTool';
 import { logger } from '../../../../logger.js';
 /**

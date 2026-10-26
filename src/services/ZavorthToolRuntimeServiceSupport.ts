@@ -4,7 +4,7 @@ import {
 } from '../contracts/core/InternalBoundaryContract.js';
 import type {
   EchoPermissionResolverContext,
-} from '../domain/ecosystem/tool-runtime/types/EchoTypes.js';
+} from '../domain/ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 import type {
   EchoSpeechSynthesisFailure,
   EchoSpeechSynthesisSuccess,
@@ -12,7 +12,7 @@ import type {
 import type {
   EchoSurfaceOptions,
   NormalizedEchoSurfaceOptions,
-} from './ZavorthEchoServiceTypes.js';
+} from '../domain/execution/application/ZavorthToolRuntimeServiceTypes.js';
 
 export function normalizeToolArgs(args: Record<string, unknown>): Record<string, unknown> {
   return JSON.parse(JSON.stringify(args || {}));

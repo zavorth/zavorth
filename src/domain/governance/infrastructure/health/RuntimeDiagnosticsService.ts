@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
 import { StateMachine } from '../../../../domain/execution/orchestrator/StateMachine.js';
 import { SidecarStatusService, type SidecarStatusSummary } from '../../../../services/SidecarStatusService.js';

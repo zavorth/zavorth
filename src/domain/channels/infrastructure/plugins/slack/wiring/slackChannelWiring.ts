@@ -14,7 +14,7 @@
  * without aborting the boot loop).
  */
 
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 import { SlackGateway } from '../SlackGateway.js';
 import {
   SlackChannel,

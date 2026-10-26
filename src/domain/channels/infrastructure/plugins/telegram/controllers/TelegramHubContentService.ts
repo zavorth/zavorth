@@ -1,5 +1,5 @@
 import * as path from 'path';
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';

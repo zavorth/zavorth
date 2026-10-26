@@ -2,7 +2,7 @@ import fs from 'fs';
 import { logger } from '../../../../logger.js';
 import os from 'os';
 import path from 'path';
-import { config as defaultConfig, type ZavorthConfig } from '../../../../config/index.js';
+import { config as defaultConfig, type ZavorthConfig } from '../../../../shared/config/index.js';
 import { SandboxExecutionService } from '../../../../services/SandboxExecutionService.js';
 import { DockerSandboxRuntime, type DockerSandboxStatus } from '../sandbox/DockerSandboxRuntime.js';
 import { FirecrackerSandboxRuntime, type FirecrackerSandboxStatus } from '../sandbox/FirecrackerSandboxRuntime.js';

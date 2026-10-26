@@ -3,7 +3,7 @@ import { buildWorkspaceStrategyMessage } from './GraphRuntimeWorkspaceStrategy.j
 
 import { v4 as uuidv4 } from 'uuid';
 
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import {
   buildSupervisorGraph,
   type SupervisorGraphResult,

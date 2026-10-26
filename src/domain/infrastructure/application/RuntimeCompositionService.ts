@@ -1,4 +1,4 @@
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type { ToolExecutor } from '../../execution/infrastructure/executors/ToolExecutor.js';
 import type { ToolRegistry } from '../../ecosystem/tools/ToolRegistry.js';
 import { GraphRuntimeService } from '../../memory/graph/GraphRuntimeService.js';

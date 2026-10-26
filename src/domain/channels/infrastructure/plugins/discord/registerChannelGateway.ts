@@ -4,7 +4,7 @@
  * folder removes the channel from the next scan with zero compile-time impact.
  */
 
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { DiscordGateway } from './DiscordGateway.js';
 import { DiscordChannelGateway } from './wiring/discordChannelWiring.js';
 import { DiscordBridgeGateway } from '../../../../../adapters/codex/index.js';

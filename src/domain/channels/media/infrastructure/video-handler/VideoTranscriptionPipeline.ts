@@ -1,5 +1,5 @@
 import { logger } from '../../../../../ai-gateway/shared/utils/logger.js';
-import { config, getModelForProvider } from '../../../../../adapters/codex/index.js';
+import { config, getModelForProvider } from '../../../../../shared/config/index.js';
 import { GEMINI_PROVIDER_ID } from '../../../../providers/infrastructure/adapters/ids.js';
 import { AudioChunker, type PreparedAudioChunk } from '../AudioChunker.js';
 import type {

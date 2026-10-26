@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { config } from '@zavorth/config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 import { PermissionRequest } from '@zavorth/contracts/core/PermissionRequest.js';
 import { asRecordLike } from '../../../../../../utils/metadataAccess.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';

@@ -1,4 +1,4 @@
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 import { Plan } from '../../../../../../contracts/core/PlanContract.js';
 import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import { Task } from '../../../../../../contracts/core/TaskContract.js';

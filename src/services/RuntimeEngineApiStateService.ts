@@ -1,5 +1,5 @@
 import { CanvasEgressGuardService } from './CanvasEgressGuardService';
-import { CanvasPreviewServer } from './CanvasPreviewServer.js';
+import { CanvasPreviewServer } from '../domain/surface/application/CanvasPreviewServer.js';
 import { CanvasSessionService } from './CanvasSessionService';
 import { ExecutionEngineRegistryService } from './ExecutionEngineRegistryService';
 import { ExecutionEngineRouterService } from './ExecutionEngineRouterService';

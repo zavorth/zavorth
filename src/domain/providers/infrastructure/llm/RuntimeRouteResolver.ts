@@ -5,7 +5,7 @@
  * `credentialRef` only names the credential store entry.
  */
 
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { ProviderFactory, type ProviderFactoryRuntimeTarget } from '../adapters/ProviderFactory.js';
 import { resolveProviderDefaultModel } from '../../../../domain/providers/catalog/UniversalProviderCatalog.js';
 import {

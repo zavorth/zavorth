@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 import { ProviderControlPlaneService } from '../../../../../providers/application/services/ProviderControlPlaneService.js';
 import { LlmRoleRoutingService } from '../../../../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { LlmRoleSurfaceCommands } from '../../../../../../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js';

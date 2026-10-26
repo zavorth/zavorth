@@ -1,6 +1,6 @@
 import type {
   SystemOverlordRuntimeAdapter,
-} from '../contracts/core/SystemOverlordAdapterContract.js';
+} from '../contracts/SystemOverlordAdapterContract.js';
 import type {
   SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,

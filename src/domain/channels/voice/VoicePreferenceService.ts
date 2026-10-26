@@ -5,7 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import {
   VOICE_STT_CONFIGURE_HINT,
   VOICE_S2S_CONFIGURE_HINT,

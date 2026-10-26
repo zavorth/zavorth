@@ -1,4 +1,4 @@
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { ZavorthLearningPlaneService, type LearningCandidateSnapshot } from '../../../application/services/ZavorthLearningPlaneService.js';
 import {
   ZavorthMemoryPlaneService,

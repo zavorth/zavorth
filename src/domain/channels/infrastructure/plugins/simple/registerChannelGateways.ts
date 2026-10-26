@@ -7,7 +7,7 @@
  * zero compile-time impact.
  */
 
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineWebhookChannel } from '../../../application/plugins/defineWebhookChannel.js';
 

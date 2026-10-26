@@ -15,7 +15,7 @@ import {
   type LearnedKnowledgePack,
 } from '../../../../domain/memory/learned-knowledge/index.js';
 import { logger } from '../../../../logger.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 
 export type AgentRunCanonicalContextRuntime = {
   contextAssembler?: CanonicalSessionContextAssembler | null;

@@ -3,7 +3,7 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import os from 'os';
 import { logger } from '../../logger.js';
-import { getModelForProvider } from '../../config/index.js';
+import { getModelForProvider } from '../../shared/config/index.js';
 
 export interface DocumentMetadata {
   filename: string;

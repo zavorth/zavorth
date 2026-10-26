@@ -13,7 +13,7 @@ import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { tService } from '../../../i18n/services.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { execCommandSync } from '../../../shared/runtime/core/CommandSpawn.js';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { ProviderFactory } from '../../providers/infrastructure/adapters/ProviderFactory.js';

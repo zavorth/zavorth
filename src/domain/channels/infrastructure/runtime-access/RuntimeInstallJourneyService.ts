@@ -9,7 +9,7 @@ import {
   type RuntimeAccessManifest,
 } from './RuntimeAccessManifestService.js';
 import { RuntimeStartupService, type RuntimeStartupResult } from '../../../../services/RuntimeStartupService.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 
 
 import {

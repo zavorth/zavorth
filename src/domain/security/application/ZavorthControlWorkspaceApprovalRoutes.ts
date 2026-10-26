@@ -8,7 +8,7 @@ import { WorkspaceWriteApprovalService } from '../../governance/infrastructure/a
 import { WorkspaceSessionGrantCache } from '../../sessions/application/WorkspaceSessionGrantCache.js';
 import { WorkspacePathGuard } from '../../ecosystem/mcp/workspace/WorkspacePathGuard.js';
 import { Database } from '../../../shared/infrastructure/storage/Database.js';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { TrustedWorkspaceService } from './TrustedWorkspaceService.js';
 import { WorkspaceResolver } from '../WorkspaceResolver.js';

@@ -44,7 +44,7 @@ type NodePairingLike = {
   approvePairing(nodeId: string, input?: NodeRouteDynamic): NodeRouteDynamic | null;
   setApprovedCapabilities?(
     nodeId: string,
-    approvedCapabilityIds: import('../contracts/shared/runtime/core/NodeMeshContract.js').NodeMeshCapabilityId[] | null | undefined,
+    approvedCapabilityIds: import('../contracts/core/NodeMeshContract.js').NodeMeshCapabilityId[] | null | undefined,
     input?: NodeRouteDynamic,
   ): NodeRouteDynamic | null;
   revokePairing(nodeId: string, reason: string | null): NodeRouteDynamic | null;
@@ -307,7 +307,7 @@ export class WebAppNodeRouteService {
         return true;
       }
 
-      const updated = deps.nodePairing.setApprovedCapabilities(approvedCapabilitiesNodeId, body.approvedCapabilityIds as import('../contracts/shared/runtime/core/NodeMeshContract.js').NodeMeshCapabilityId[], {
+      const updated = deps.nodePairing.setApprovedCapabilities(approvedCapabilitiesNodeId, body.approvedCapabilityIds as import('../contracts/core/NodeMeshContract.js').NodeMeshCapabilityId[], {
         approvedBy: deps.runtime?.webUserId || 'web-user',
         reason: String(body.reason || '').trim() || null,
         mode: String(body.mode || '').trim() || (body.approvedCapabilityIds.length > 0 ? 'custom' : 'clear'),
@@ -369,8 +369,8 @@ export class WebAppNodeRouteService {
         nodeId: String(body.nodeId || '').trim() || null,
         profileId: String(body.profileId || '').trim() || null,
         label: String(body.label || '').trim() || null,
-        kind: String(body.kind || '').trim() || null as import('../contracts/shared/runtime/core/NodeMeshContract.js').NodeMeshNodeKind | null,
-        transport: String(body.transport || '').trim() || null as import('../contracts/shared/runtime/core/NodeMeshContract.js').NodeMeshTransport | null,
+        kind: String(body.kind || '').trim() || null as import('../contracts/core/NodeMeshContract.js').NodeMeshNodeKind | null,
+        transport: String(body.transport || '').trim() || null as import('../contracts/core/NodeMeshContract.js').NodeMeshTransport | null,
         capabilityIds: Array.isArray(body.capabilityIds) ? body.capabilityIds : null,
         approvedCapabilityIds: Array.isArray(body.approvedCapabilityIds) ? body.approvedCapabilityIds : null,
         requestedBy: String(body.requestedBy || deps.runtime?.webUserId || '').trim() || null,

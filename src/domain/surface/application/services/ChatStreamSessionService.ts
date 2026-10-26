@@ -12,7 +12,31 @@ export interface ToolCallModel {
   error?: string;
 }
 
-export type ChatStreamEventType = 'token' | 'tool_call' | 'message' | 'done' | 'ping';
+export type ChatStreamEventType = 'token' | 'tool_call' | 'message' | 'widget_render' | 'done' | 'ping';
+
+/** Renderable generated-surface payload, as decided by the render mile. */
+export interface ChatStreamWidgetRenderPayload {
+  readonly widgetId: string;
+  readonly mode: 'interactive' | 'text';
+  readonly title: string;
+  readonly final: boolean;
+  readonly html?: string;
+  readonly css?: string;
+  readonly jsFunctions?: string;
+  readonly jsExpressions?: string;
+  readonly initialHeight?: number;
+  readonly motionToken?: string;
+  readonly motionDurationMs?: number;
+  readonly motionStaggerMs?: number;
+  readonly externalScripts?: readonly string[];
+  readonly csp?: {
+    connectOrigins?: readonly string[];
+    allowedCdns?: readonly string[];
+    allowInlineScripts?: boolean;
+  };
+  readonly text?: string;
+  readonly reason?: string;
+}
 
 export interface ChatStreamEvent {
   id: string;
@@ -132,6 +156,15 @@ export class ChatStreamSessionService {
       type: 'done',
       sessionId,
       payload: { messageId, durationMs },
+    });
+  }
+
+  /** Publishes a generated surface payload (preview or final) for the chat surface to paint. */
+  public publishWidgetRender(sessionId: string, widget: ChatStreamWidgetRenderPayload): void {
+    this.emitEvent({
+      type: 'widget_render',
+      sessionId,
+      payload: { widget },
     });
   }
 

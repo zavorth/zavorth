@@ -1,7 +1,7 @@
 import { DiscordGatewayRepairFlowService, type DiscordGatewayRepairFlowReport } from '../../channels/infrastructure/plugins/discord/DiscordGatewayRepairFlowService.js';
 import { GatewayHealthRenewalService, type GatewayHealthRenewalReport } from '../../channels/infrastructure/runtime-access/GatewayHealthRenewalService.js';
 import type { RuntimeAccessReadinessReport } from '../../channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 
 export type RuntimeRecoveryAssessment = {
   readyForUse: boolean;

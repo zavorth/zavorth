@@ -5,13 +5,13 @@ import type { EchoExecutionBoundaryService } from '../domain/execution/infrastru
 import type { EchoExecutionLedgerService } from '../domain/execution/infrastructure/EchoExecutionLedgerService.js';
 import type { EchoPendingExecutionStoreService } from '../domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
 import type { EchoVoiceTelemetryService } from '../domain/observability/infrastructure/EchoVoiceTelemetryService.js';
-import type { EchoCapabilitySurfaceStateService } from '../domain/platform-ecosystem/application/EchoCapabilitySurfaceStateService.js';
+import type { EchoCapabilitySurfaceStateService } from '../domain/ecosystem/application/EchoCapabilitySurfaceStateService.js';
 import type { EchoSpeechSynthesisService } from '../domain/surface/application/EchoSpeechSynthesisService.js';
 import type { ZavorthWatchModeControlPlaneService } from './ZavorthWatchModeControlPlaneService.js';
 import type { EchoSpeechSynthesisProvider } from '../domain/surface/domain/SpeechSynthesisPorts.js';
 import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { ToolCategory } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
-import type { EchoToolCall } from '../domain/ecosystem/tool-runtime/types/EchoTypes.js';
+import type { EchoToolCall } from '../domain/ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 
 export type EchoSurfaceOptions = {
   category?: ToolCategory;

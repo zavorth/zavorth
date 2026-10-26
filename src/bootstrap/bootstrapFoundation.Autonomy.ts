@@ -18,6 +18,10 @@ import { config } from '../config/index.js';
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import { UserModelFactStore } from '../domain/memory/user-model/UserModelFactStore.js';
 import { UserModelLegacyMigrationService } from '../domain/memory/user-model/UserModelLegacyMigrationService.js';
+import { ServiceRegistry } from './ServiceRegistry.js';
+import { UnifiedSchedulerBrakeService } from '../../src/domain/execution/application/services/scheduler/UnifiedSchedulerBrakeService.js';
+import { UnifiedSchedulerBrakeToken } from './unifiedSchedulerBrakeToken.js';
+import type { MaintenanceAutomationService } from '../domain/execution/infrastructure/action/MaintenanceAutomationService.js';
 import { logger } from '../logger.js';
 
 export type FoundationAutonomyPlanes = {
@@ -33,8 +37,9 @@ export type FoundationAutonomyPlanes = {
 export function wireAutonomyPlanes(services: {
   logRepo: LogRepository;
   agentGateway: ZavorthAgentGateway;
+  maintenance: Pick<MaintenanceAutomationService, 'disable' | 'enable' | 'getStatus'>;
 }): FoundationAutonomyPlanes {
-  const { logRepo, agentGateway } = services;
+  const { logRepo, agentGateway, maintenance } = services;
 
   // Always materialize the shared schedule plane storage (restart survival).
   // Daemon tick is optional; control/cron/action bind this same path when plane is missing.
@@ -46,6 +51,16 @@ export function wireAutonomyPlanes(services: {
     runtimeDir: config.runtimeDir,
     taskPlane: sharedTaskPlane,
   });
+
+  // One brake for every recurring-work system (U0.1): the engine kill switch,
+  // the autonomy plane kill switch and the maintenance cycle's persisted
+  // enabled flag. Registered lazily so importing this module constructs
+  // nothing; the /automation command resolves it on first execution.
+  ServiceRegistry.registerOnce(UnifiedSchedulerBrakeToken, () => new UnifiedSchedulerBrakeService({
+    engine: resolveSchedulerEngineOnce(),
+    autonomyPlane: sharedSchedulePlane,
+    maintenance,
+  }));
 
   // Natural-language schedules are interpreted exclusively by this
   // LLM resolver (registered before the daemon or every tool can resolve text).

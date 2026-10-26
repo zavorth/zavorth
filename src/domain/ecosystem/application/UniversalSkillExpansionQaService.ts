@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import {
   ZAVORTH_UNIVERSAL_SKILL_EXPANSION_QA_CONTRACT_VERSION,
   type ZavorthUniversalSkillExpansionQaMatrixRow,

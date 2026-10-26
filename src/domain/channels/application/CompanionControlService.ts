@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { execFile } from 'child_process';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type {
   CompanionActionId,
   CompanionActionResult,

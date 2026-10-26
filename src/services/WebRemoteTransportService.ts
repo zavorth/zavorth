@@ -13,7 +13,7 @@ import {
   type SatelliteHeartbeatPongPayload,
   type SatelliteMessageType,
   type SatelliteStatusPayload,
-} from '../contracts/external/SatelliteContract.js';
+} from '../domain/surface/application/contracts/WebRemoteContract.js';
 import { logger } from '../logger.js';
 
 import { randomUUID } from 'crypto';

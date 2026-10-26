@@ -1,7 +1,7 @@
 import type {
   ProductObservabilitySnapshot,
   ProductObservabilityService,
-} from './ProductObservabilityService.js';
+} from '../domain/observability/application/ProductObservabilityService.js';
 import type { ZavorthEvalHistorySnapshot } from './ZavorthEvalHistoryFileService.js';
 import type { ZavorthTelemetryLedgerSnapshot } from './ZavorthTelemetryLedgerService.js';
 import type { ZavorthReadinessGate } from '../contracts/runtime/ZavorthMutationPlaneContract.js';

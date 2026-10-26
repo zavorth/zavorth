@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { ZavorthSandboxControlPlaneService } from '../../security/application/ZavorthSandboxControlPlaneService.js';
 
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type {
   ZavorthOperationalRefinementReceipt,
   ZavorthOperationalSkillQuarantine,

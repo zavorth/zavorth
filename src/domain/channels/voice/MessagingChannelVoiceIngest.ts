@@ -10,7 +10,7 @@ import { getVoiceDictationIngress } from './VoiceDictationIngress.js';
 import { getVoicePreferenceService } from './VoicePreferenceService.js';
 import { recordVoiceMetric } from './VoiceMetricsService.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 
 const AUDIO_MIME = /^(audio\/|video\/webm|application\/ogg)/i;
 const AUDIO_EXT = /\.(ogg|oga|mp3|wav|m4a|webm|opus|flac|aac|amr|3gp)$/i;

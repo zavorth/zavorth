@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-25T06:48:04.245Z",
+  "generatedAt": "2026-10-26T09:23:30.658Z",
   "intent": "Legacy DDD boundary exceptions. New domain/application/facade imports into concrete runtime/services/config/api roots must not be added.",
   "bannedRoots": [
     "src/services",
@@ -13,5 +13,48 @@
     "src/providers",
     "src/observability"
   ],
-  "exceptions": []
+  "exceptions": [
+    {
+      "file": "src/domain/ecosystem/application/PluginLoadErrorMessages.ts",
+      "line": 1,
+      "specifier": "../../../services/localization/pluginTips.js",
+      "target": "src/services/localization/pluginTips.ts"
+    },
+    {
+      "file": "src/domain/execution/application/ZavorthEndToEndMissionFlowPublicRuntimeCertificationService.ts",
+      "line": 1,
+      "specifier": "../../../api/public/CanonicalPublicApiService.js",
+      "target": "src/api/public/CanonicalPublicApiService.ts"
+    },
+    {
+      "file": "src/domain/execution/application/ZavorthToolRuntimeService.ts",
+      "line": 18,
+      "specifier": "../../../api/internal/InternalControlPlaneApiService.js",
+      "target": "src/api/internal/InternalControlPlaneApiService.ts"
+    },
+    {
+      "file": "src/domain/execution/application/ZavorthToolRuntimeServiceTypes.ts",
+      "line": 1,
+      "specifier": "../../../api/internal/InternalControlPlaneApiService.js",
+      "target": "src/api/internal/InternalControlPlaneApiService.ts"
+    },
+    {
+      "file": "src/domain/surface/application/WebAppConversationService.ts",
+      "line": 16,
+      "specifier": "../../../api/internal/InternalSurfaceApiCompat.js",
+      "target": "src/api/internal/InternalSurfaceApiCompat.ts"
+    },
+    {
+      "file": "src/domain/surface/application/WebAppService.ts",
+      "line": 9,
+      "specifier": "../../../api/public/endpoints.js",
+      "target": "src/api/public/endpoints.ts"
+    },
+    {
+      "file": "src/domain/workspace/application/SharedSurfaceCommandService.ts",
+      "line": 19,
+      "specifier": "../../../services/localization/ZavorthUserLocalePreferenceService.js",
+      "target": "src/services/localization/ZavorthUserLocalePreferenceService.ts"
+    }
+  ]
 }

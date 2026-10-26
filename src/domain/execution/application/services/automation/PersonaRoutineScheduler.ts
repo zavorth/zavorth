@@ -72,6 +72,7 @@ export class PersonaRoutineScheduler {
   private readonly channelRuntime: ChannelOutboundDeliveryRuntime | null;
   private readonly clock: () => Date;
   private readonly activeRoutines = new Map<string, { personaId: string; routine: PersonaRoutine }>();
+  private readonly firedMinuteByKey = new Map<string, number>();
 
   constructor(deps: PersonaRoutineSchedulerDeps) {
     this.registry = deps.personaRegistry;
@@ -163,6 +164,16 @@ export class PersonaRoutineScheduler {
       }
 
       if (matchesCron(routine.cronExpression, now)) {
+        // One fire per cron minute: the governed engine ticks every 30s, so a
+        // matching minute would otherwise execute twice. The minute bucket is
+        // claimed before the await so concurrent ticks cannot double-fire.
+        const minuteBucket = Math.floor(now.getTime() / 60_000);
+        const dedupeKey = `${personaId.toLowerCase()}:${routine.id}`;
+        if (this.firedMinuteByKey.get(dedupeKey) === minuteBucket) {
+          continue;
+        }
+        this.firedMinuteByKey.set(dedupeKey, minuteBucket);
+
         const persona = this.registry.getPersona(personaId);
         if (persona) {
           try {

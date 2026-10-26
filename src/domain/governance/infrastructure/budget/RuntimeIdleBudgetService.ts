@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import {
   RUNTIME_IDLE_BACKGROUND_SCRIPTS,
   RUNTIME_IDLE_BUDGET_METRICS,

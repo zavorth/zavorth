@@ -5,7 +5,7 @@ EchoCapabilityArtifactRecord,
   EchoCapabilityLifecycleRecord,
   EchoCapabilityPolicyRecord,
   EchoCapabilitySurfaceState,
-} from '../../../domain/ecosystem/tool-runtime/types/EchoTypes.js';
+} from '../tool-runtime/types/ToolRuntimeTypes.js';
 type ToolExecutionSurfaceProjection = {
   lifecycle: EchoCapabilityLifecycleRecord | null;
   artifact: EchoCapabilityArtifactRecord | null;

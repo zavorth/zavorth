@@ -1,6 +1,6 @@
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import fs from 'fs';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { SupervisedBrowserControlAdapter } from '../../../../adapters/supervisor/SupervisedBrowserControlAdapter.js';
 import { SupervisedDockerExecAdapter } from '../../../../adapters/supervisor/SupervisedDockerExecAdapter.js';
 import { SupervisedNetworkTunnelAdapter } from '../../../../adapters/supervisor/SupervisedNetworkTunnelAdapter.js';

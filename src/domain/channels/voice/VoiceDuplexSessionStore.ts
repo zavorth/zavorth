@@ -5,7 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { loadVoiceYaml } from '../../../shared/config/voiceGate.js';
 import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 import type { VoiceDuplexSessionSnapshot } from './VoiceRealtimeDuplexSession.js';

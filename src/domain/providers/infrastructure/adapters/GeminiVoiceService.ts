@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { config, getModelForProvider } from '../../../../config/index.js';
+import { config, getModelForProvider } from '../../../../shared/config/index.js';
 import { readSafeJsonResponse } from '../../../../domain/security/SafeFetchService.js';
 import { logger } from '../../../../logger.js';
 export type GeminiVoiceSynthesisOptions = {

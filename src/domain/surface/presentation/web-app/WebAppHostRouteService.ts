@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as http from 'http';
 import * as path from 'path';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import type { HostIdentityStatus } from '../../../../services/HostIdentityService.js';
 import { DiskMutationGateService } from '../../../../domain/governance/infrastructure/control-planes/DiskMutationGateService.js';
 import { ProjectConstitutionImportService } from '../../../../services/ProjectConstitutionImportService.js';

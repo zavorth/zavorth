@@ -12,6 +12,9 @@ import {
   ScheduledRunReplayService,
 } from '../../../../../services/ScheduledRunReplayService.js';
 import type { SchedulerService } from '../../../../../../src/domain/execution/application/services/SchedulerService.js';
+import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
+import { UnifiedSchedulerBrakeToken } from '../../../../../bootstrap/unifiedSchedulerBrakeToken.js';
+import type { UnifiedSchedulerBrakeService } from '../../../../../../src/domain/execution/application/services/scheduler/UnifiedSchedulerBrakeService.js';
 
 export interface AutomationSchedulerCommandArgs {
   readonly action?:
@@ -50,6 +53,7 @@ export type AutomationSchedulerCommandDeps = {
   >;
   readonly runRepository: Pick<SchedulerRunRepository, 'listDeadLetterRuns'>;
   readonly replay: Pick<ScheduledRunReplayService, 'replayRun'>;
+  readonly unifiedBrake?: Pick<UnifiedSchedulerBrakeService, 'engageAll' | 'releaseAll' | 'status'>;
 };
 
 let cachedDefaultDeps: AutomationSchedulerCommandDeps | null = null;
@@ -59,6 +63,9 @@ function buildDefaultDeps(): AutomationSchedulerCommandDeps {
     engine: resolveSchedulerEngineOnce(),
     runRepository: new SchedulerRunRepository(Database.getInstanceSync()),
     replay: createDefaultScheduledRunReplayService(),
+    unifiedBrake: ServiceRegistry.has(UnifiedSchedulerBrakeToken)
+      ? ServiceRegistry.get(UnifiedSchedulerBrakeToken)
+      : undefined,
   };
 }
 
@@ -226,6 +233,22 @@ export function createAutomationSchedulerCommandDescriptor(
       }
 
       if (action === 'kill_switch') {
+        if (d.unifiedBrake) {
+          const outcome = d.unifiedBrake.engageAll(args.reason ?? null, requestedBy);
+          const systems = outcome.targets.map((target) => target.system).join(', ');
+          const failed = outcome.targets
+            .filter((target) => !target.ok)
+            .map((target) => target.system)
+            .join(', ');
+          return {
+            success: outcome.allApplied,
+            message: i18n.t('commands.scheduler.kill_switch_all_active', {
+              fallback: `Kill switch active on every scheduling system: ${systems}.` + (outcome.allApplied ? '' : ` Failed to engage: ${failed}.`) + ` Reason: ${String(args.reason || 'not recorded')}.`,
+              vars: { systems, failed, reason: String(args.reason || 'not recorded') },
+            }),
+            data: { killSwitchActive: outcome.allApplied, unifiedBrake: true, targets: outcome.targets },
+          };
+        }
         d.engine.activateKillSwitch(args.reason ?? null, requestedBy);
         return {
           success: true,
@@ -238,6 +261,22 @@ export function createAutomationSchedulerCommandDescriptor(
       }
 
       if (action === 'clear_kill_switch') {
+        if (d.unifiedBrake) {
+          const outcome = d.unifiedBrake.releaseAll(requestedBy);
+          const systems = outcome.targets.map((target) => target.system).join(', ');
+          const failed = outcome.targets
+            .filter((target) => !target.ok)
+            .map((target) => target.system)
+            .join(', ');
+          return {
+            success: outcome.allApplied,
+            message: i18n.t('commands.scheduler.kill_switch_all_cleared', {
+              fallback: `Kill switch cleared on every scheduling system: ${systems}.` + (outcome.allApplied ? '' : ` Failed to release: ${failed}.`),
+              vars: { systems, failed },
+            }),
+            data: { killSwitchActive: false, unifiedBrake: true, targets: outcome.targets },
+          };
+        }
         d.engine.clearKillSwitch(requestedBy);
         return {
           success: true,

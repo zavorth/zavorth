@@ -3,7 +3,7 @@ import { Context, InputFile } from 'grammy';
 import type { Message } from 'grammy/types';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { buildCapabilityProvisionHint, isCapabilityUnavailableError } from '../../../../../services/OptionalCapabilityGuard.js';
 import { AudioHandler } from './AudioHandler.js';
 const TELEGRAM_MAX_LENGTH = 4096;

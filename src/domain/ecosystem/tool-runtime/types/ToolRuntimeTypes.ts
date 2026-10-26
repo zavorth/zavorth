@@ -1,4 +1,4 @@
-import type { ToolDefinition } from '../../../../providers/ILlmProvider';
+import type { ToolDefinition } from '../../../../adapters/llm/LLMAdapterContract.js';
 import type {
   ZavorthBoundaryCorrelation,
   RunContext,

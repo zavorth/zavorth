@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import type {
   IntegrationActionPlan,
   IntegrationGuidedAction,

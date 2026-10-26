@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { ChildProcess, SpawnOptions } from 'child_process';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { buildChildProcessEnv } from '../../security/ChildProcessEnv.js';
 import type { CodexRemoteNotificationService } from '../application/CodexRemoteNotificationService.js';
 import type { CodexRemotePowerShellBrokerClientService } from '../application/CodexRemotePowerShellBrokerClientService.js';

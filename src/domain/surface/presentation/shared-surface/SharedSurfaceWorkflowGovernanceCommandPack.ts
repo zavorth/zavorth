@@ -1,4 +1,4 @@
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import type { PermissionRequest } from '../../../../contracts/core/PermissionRequest.js';
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';

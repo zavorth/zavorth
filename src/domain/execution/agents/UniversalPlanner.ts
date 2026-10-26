@@ -1,7 +1,7 @@
 import { logger } from '../../../logger.js';
 import { Plan } from '../../../contracts/core/PlanContract.js';
 import { Task } from '../../../contracts/core/TaskContract.js';
-import { config, getModelForProvider } from '../../../config/index.js';
+import { config, getModelForProvider } from '../../../shared/config/index.js';
 import { StructuredPlanner } from './StructuredPlanner.js';
 import { ProviderResolutionLadderService } from '../../providers/application/services/ProviderResolutionLadderService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';

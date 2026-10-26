@@ -165,7 +165,7 @@ export async function initializeBootstrapFoundation(
 
 wireSessionContinuumCapture({ agentGateway, logRepo });
 
-  const { goalLoopDaemon } = wireAutonomyPlanes({ logRepo, agentGateway });
+  const { goalLoopDaemon } = wireAutonomyPlanes({ logRepo, agentGateway, maintenance: maintenanceAutomation });
 
   initializeUserModelPipeline(logRepo);
 

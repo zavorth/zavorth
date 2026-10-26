@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type { ZavorthOperationalSatelliteDaily } from '../../../contracts/release/ZavorthOperationalRefinementContract.js';
 import { ZavorthAppsSatelliteNodesService } from '../../../application/services/ZavorthAppsWebRemoteNodesService.js';
 import { ZavorthSatelliteApprovalCompanionService } from '../../channels/application/ZavorthWebRemoteApprovalCompanionService.js';

@@ -1,7 +1,7 @@
 import { LocalLlamaProvider } from '../adapters/LocalLlamaProvider.js';
 import type { ProviderPlugin } from '../plugin/ProviderPluginSeam.js';
 import { isProviderConfigured } from '../../catalog/UniversalProviderCatalog.js';
-import { getModelForProvider } from '../../../../config/index.js';
+import { getModelForProvider } from '../../../../shared/config/index.js';
 
 const ollamaPlugin: ProviderPlugin = {
   metadata: {

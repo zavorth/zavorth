@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { logger } from '../../logger.js';
 import { asRecordLike, readList } from '../../utils/metadataAccess.js';
 export type SecurityOperationalPresetId = 'personal' | 'professional' | 'enterprise';

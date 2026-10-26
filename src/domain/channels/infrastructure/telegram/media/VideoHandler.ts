@@ -2,7 +2,7 @@ import { logger } from '../../../../../../src/logger.js';
 import fs from 'fs';
 import path from 'path';
 import { Context } from 'grammy';
-import { config, getModelForProvider } from '../../../../../../src/config/index.js';
+import { config, getModelForProvider } from '../../../../../shared/config/index.js';
 import { GEMINI_PROVIDER_ID } from '../../../../../../src/domain/providers/infrastructure/adapters/ids.ts';
 import { InlineData } from '../../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { AudioChunker } from '../../../../../../src/domain/channels/media/infrastructure/AudioChunker.js';

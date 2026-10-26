@@ -2,7 +2,7 @@ import { logger } from '../../../logger.js';
 import fs from 'fs';
 import { execSync, spawnSync } from 'child_process';
 import yaml from 'js-yaml';
-import { config as defaultConfig } from '../../../config/index.js';
+import { config as defaultConfig } from '../../../shared/config/index.js';
 import { decideSecurityPolicy } from '../../../domain/security/SecurityPolicyBroker.js';
 import {
   OperatorContinuityKernel,

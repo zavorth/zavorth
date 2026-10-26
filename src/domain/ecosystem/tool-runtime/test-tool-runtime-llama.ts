@@ -1,6 +1,6 @@
 import { LocalLlamaProvider } from '../../providers/infrastructure/adapters/LocalLlamaProvider.js';
 import { ZavorthEchoOrchestrator } from './orchestrator/ZavorthEchoOrchestrator';
-import { ChatMessage } from '../../../providers/ILlmProvider';
+import { ChatMessage } from '../../../adapters/llm/LLMAdapterContract.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 async function runTest() {

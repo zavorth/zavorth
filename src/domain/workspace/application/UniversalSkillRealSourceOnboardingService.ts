@@ -6,7 +6,7 @@ import fs from 'fs';
 import { loadSkillsYaml } from '../../../shared/config/skillsGate.js';
 import { warnDeprecatedEnvVar } from '../../../shared/config/yamlPrecedence.js';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import {
   ZAVORTH_UNIVERSAL_SKILL_REAL_SOURCE_ONBOARDING_CONTRACT_VERSION,
   type ZavorthUniversalSkillRealSourceCandidate,

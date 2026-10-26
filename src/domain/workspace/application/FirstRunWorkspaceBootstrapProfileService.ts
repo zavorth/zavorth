@@ -1,7 +1,7 @@
 import { ModelPickerContractService } from '../../providers/ProvidersFacade.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { replaceAllCaseInsensitive } from '../../../i18n/caseInsensitiveReplace.js';
 import type { ModelPickerContract, SelectedModelProfile } from '../../../contracts/provider/ModelPickerContract.js';
 import type {

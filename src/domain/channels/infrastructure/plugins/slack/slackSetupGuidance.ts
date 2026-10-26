@@ -8,7 +8,7 @@
  * setup guidance registry and never name the channel.
  */
 
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 
 export const slackSetupGuidance: ChannelSetupGuidance = {

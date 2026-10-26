@@ -2,7 +2,7 @@ import { logger } from '../../../logger.js';
 import fs from 'fs';
 import path from 'path';
 import yaml from 'js-yaml';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import {
   SkillBundleService,
 } from './SkillBundleService.js';

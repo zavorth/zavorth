@@ -1,6 +1,6 @@
 import { Bot, Context, InlineKeyboard } from 'grammy';
 import type { InlineKeyboardMarkup } from 'grammy/types';
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { AuthGuard } from './AuthGuard.js';
 import { parseTelegramCommand } from './BotGatewayHelpers.js';
 import { TelegramChannelContractService } from './TelegramChannelContractService.js';

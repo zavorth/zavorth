@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { logger } from '../../../../logger.js';
 import {
 PUBLIC_RELEASE_BUNDLE_FORBIDDEN_CLAIMS,

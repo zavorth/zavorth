@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { config, getModelForProvider } from '@zavorth/config/index.js';
+import { config, getModelForProvider } from '../../../../../../shared/config/index.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { IntegrationHubService } from '@zavorth/services/IntegrationHubService.js';
 import { OperatorModeService } from '@zavorth/services/OperatorModeService.js';

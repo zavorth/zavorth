@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../config/index.js';
+import { config } from '../../shared/config/index.js';
 import { logger } from '../../logger.js';
 function normalizePath(target: string): string {
   return path.resolve(target).replace(/\\/g, '/');

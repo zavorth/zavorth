@@ -5,7 +5,7 @@ import type {
   IntegrationActionPlan,
   IntegrationManifest,
 } from '../../../contracts/core/IntegrationHubContract.js';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 
 import { spawnCommand } from '../../../shared/runtime/core/CommandSpawn.js';
 import { IntegrationHealthService } from './IntegrationHealthService.js';

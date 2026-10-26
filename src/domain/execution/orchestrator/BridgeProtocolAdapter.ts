@@ -11,7 +11,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { MailboxProtocol, MailboxEnvelope } from './MailboxProtocol.js';
 import { logger } from '../../../logger.js';
 import type {

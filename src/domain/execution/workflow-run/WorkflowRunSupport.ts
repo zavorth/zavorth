@@ -3,7 +3,7 @@ import { SmartOutputService } from '../../channels/infrastructure/telegram/prese
 
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type { ArtifactPipelineService } from '../../workspace/application/ArtifactPipelineService.js';
 import {
   type ZavorthExecutionCorrelation,

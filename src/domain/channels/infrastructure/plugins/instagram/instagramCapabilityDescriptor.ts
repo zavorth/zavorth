@@ -7,7 +7,7 @@
  * channel.
  */
 
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { LEGACY_LOCAL_MODE } from '../../capability-descriptor/ChannelCapabilityDescriptorSupport.js';
 import type {
   CapabilityDescriptor,

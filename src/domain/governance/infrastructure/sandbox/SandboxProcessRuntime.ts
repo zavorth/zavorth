@@ -2,7 +2,7 @@ import http from 'node:http';
 import { spawn, execSync, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { logger } from '../../../../logger.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { CanvasEgressGuardService } from '../../../../services/CanvasEgressGuardService.js';
 import { GlassBoxTraceService } from '../../../../services/GlassBoxTraceService.js';
 import { SandboxPolicyService } from './SandboxPolicyService.js';

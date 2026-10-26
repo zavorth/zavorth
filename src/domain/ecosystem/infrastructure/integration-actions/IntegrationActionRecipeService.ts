@@ -5,7 +5,7 @@ import type {
   IntegrationInstallStep,
   IntegrationManifest,
 } from '../../../../contracts/core/IntegrationHubContract.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 
 import { AIGatewaySidecarService } from '../../../../services/AIGatewaySidecarService.js';

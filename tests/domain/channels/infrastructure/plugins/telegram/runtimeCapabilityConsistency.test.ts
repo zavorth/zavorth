@@ -21,8 +21,8 @@ const NEUTRAL_OPERATOR_SURFACE_SOURCES = [
 ];
 
 const NEUTRAL_TASK_SOURCES = [
-  'src/services/TaskSurfaceSecurityService.ts',
-  'src/runtime/context/TaskWorkflowRouteOutcomeService.ts',
+  'src/domain/execution/application/TaskSurfaceSecurityService.ts',
+  'src/domain/execution/infrastructure/context/TaskWorkflowRouteOutcomeService.ts',
 ];
 
 const CHANNEL_BOOTSTRAP_SOURCES = [
@@ -153,8 +153,8 @@ describe('runtime capability consistency gate', () => {
   });
 
   it('keeps neutral task services outside the channel directories', () => {
-    expect(existsSync(join(process.cwd(), 'src/services/TaskSurfaceSecurityService.ts'))).toBe(true);
-    expect(existsSync(join(process.cwd(), 'src/runtime/context/TaskWorkflowRouteOutcomeService.ts'))).toBe(true);
+    expect(existsSync(join(process.cwd(), 'src/domain/execution/application/TaskSurfaceSecurityService.ts'))).toBe(true);
+    expect(existsSync(join(process.cwd(), 'src/domain/execution/infrastructure/context/TaskWorkflowRouteOutcomeService.ts'))).toBe(true);
     expect(existsSync(join(process.cwd(), 'src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramTaskSurfaceSecurityService.ts'))).toBe(false);
     expect(existsSync(join(process.cwd(), 'src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramTaskWorkflowRouteOutcomeService.ts'))).toBe(false);
   });

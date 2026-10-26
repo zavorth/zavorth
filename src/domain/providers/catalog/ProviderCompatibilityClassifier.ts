@@ -10,7 +10,7 @@ import type {
   ProviderIntegrationRouteManifest,
 } from './ProviderIntegrationManifest.js';
 import { providerCatalogRegistry } from './ProviderCatalogRegistry.js';
-import { getFirstClassProvidersSet, getAnthropicRouteIdsSet, getOpenAiCompatibleRouteIdsSet } from '../../../config/index.js';
+import { getFirstClassProvidersSet, getAnthropicRouteIdsSet, getOpenAiCompatibleRouteIdsSet } from '../../../shared/config/index.js';
 
 export type ProviderCompatibilityKind =
   | 'bespoke'

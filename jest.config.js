@@ -103,9 +103,15 @@ module.exports = {
     '^.+\\.tsx?$': [
       'ts-jest',
       {
-        useESM: true,
+        useESM: false,
         diagnostics: false,
         tsconfig: {
+          // Jest classifies every .ts as CommonJS; the emission must match.
+          // module: NodeNext would emit ESM for files under "type":"module"
+          // packages (packages/code/shared) while jest requires them as CJS
+          // — the named-export lexer then dies on the ESM statements. Forcing
+          // commonjs aligns emission with classification for the whole tree.
+          module: 'commonjs',
           jsx: 'react-jsx',
         },
       },

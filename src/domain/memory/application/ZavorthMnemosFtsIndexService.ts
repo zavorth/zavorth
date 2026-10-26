@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { performance } from 'node:perf_hooks';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { errorMessage } from '../../../utils/errorLike.js';
 type WikiIndex = {

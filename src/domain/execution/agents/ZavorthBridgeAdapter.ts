@@ -1,7 +1,7 @@
 import { logger } from '../../../logger.js';
 import { Plan } from '../../../contracts/core/PlanContract.js';
 import { Task } from '../../../contracts/core/TaskContract.js';
-import { config, getModelForProvider } from '../../../config/index.js';
+import { config, getModelForProvider } from '../../../shared/config/index.js';
 import { GEMINI_PROVIDER_ID } from '../../providers/infrastructure/adapters/ids.js';
 import { StructuredPlanner } from './StructuredPlanner.js';
 import type { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';

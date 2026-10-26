@@ -1,5 +1,5 @@
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type { CapabilityManifest } from '../application/CapabilityLifecycleService.js';
 import type { ZavorthProfile } from '../../execution/infrastructure/scheduler/RuntimeProfileService.js';
 import { BUILTIN_SURFACE_DESCRIPTORS } from '../../channels/infrastructure/gateway/channelDescriptorCatalog.js';

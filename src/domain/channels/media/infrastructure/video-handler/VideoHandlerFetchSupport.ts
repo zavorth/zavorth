@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import type { Context } from "grammy";
 import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
-import { config } from "../../../../../adapters/codex/index.js";
+import { config } from '../../../../../shared/config/index.js';
 import type { InlineData } from "../../../../providers/domain/ports/ILanguageModelProvider.js";
 import { safeFetch } from "../../../../security/SafeFetchService.js";
 import { safeParseInt } from '../../../../../ai-gateway/shared/utils/safeParseInt.js';

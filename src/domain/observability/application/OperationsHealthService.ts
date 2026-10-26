@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { OperationalSecurityService, type OperationalSecuritySnapshot } from '../../security/application/OperationalSecurityService.js';
 import { SidecarStatusService, type SidecarStatusSummary } from '../../../application/services/SidecarStatusService.js';

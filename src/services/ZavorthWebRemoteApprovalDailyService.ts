@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { config } from '../config/index.js';
 import type { ZavorthOperationalSatelliteDaily } from '../contracts/release/ZavorthOperationalRefinementContract.js';
-import { ZavorthAppsSatelliteNodesService } from './ZavorthAppsSatelliteNodesService.js';
+import { ZavorthAppsSatelliteNodesService } from '../application/services/ZavorthAppsWebRemoteNodesService.js';
 import { ZavorthSatelliteApprovalCompanionService } from './ZavorthWebRemoteApprovalCompanionService.js';
 
 export type ZavorthSatelliteApprovalDailyInput = {

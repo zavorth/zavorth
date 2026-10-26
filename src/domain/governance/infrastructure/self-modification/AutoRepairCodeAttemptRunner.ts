@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import type { SelfModificationPreviewResult, SelfModificationService } from '../../../../services/SelfModificationService.js';
 import type { SafeModificationService } from '../../../../services/SafeModificationService.js';
 import type { AutoRepairValidationService } from './AutoRepairValidationService.js';

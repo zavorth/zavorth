@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { Task } from '../../../contracts/core/TaskContract.js';
 import { MailboxAgent, MailboxProtocol } from './MailboxProtocol.js';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 
 export class BridgeManager {
   private inboxDir: string;

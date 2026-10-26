@@ -1,4 +1,4 @@
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { McpToolPolicy } from '../../ecosystem/mcp/McpToolPolicy.js';
 import { ZavorthChannelMeshService } from '../../channels/application/services/ZavorthChannelMeshService.js';
 import { ZavorthNodeMeshService } from '../../../application/services/ZavorthNodeMeshService.js';

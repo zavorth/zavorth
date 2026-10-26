@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import path from 'path';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import {
   upsertEnvFileValues,
 } from './ChannelSetupGuideEnvSupport.js';

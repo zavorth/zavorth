@@ -1,7 +1,7 @@
 import { logger } from '../../../../logger.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { safeFetch } from '../../../../domain/security/SafeFetchService.js';
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const INLINE_MEDIA_LIMIT_BYTES = 20 * 1024 * 1024;

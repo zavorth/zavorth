@@ -1,4 +1,4 @@
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 import type { SidecarStatusCard } from '../../../../../../services/SidecarStatusService.js';
 import { type ProductObservabilitySnapshot } from '../../../../../observability/application/ProductObservabilityService.js';
 import { SharedSurfaceConsistencyService } from '../../../../../../services/SharedSurfaceConsistencyService.js';

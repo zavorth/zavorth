@@ -1,4 +1,4 @@
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { ProviderFactory } from '../infrastructure/adapters/ProviderFactory.js';
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../../../shared/kernel/contracts/WorkspaceTaskKind.js';
 import { LlmRoleRoutingService, formatRoleTelemetry } from '../infrastructure/llm/LlmRoleRoutingService.js';

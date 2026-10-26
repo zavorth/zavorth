@@ -5,7 +5,7 @@ import { PolicyEvaluation } from '../../security/PolicyEngine.js';
 import { asRecordLike } from '../../../utils/metadataAccess.js';
 import { SecureStorageService } from '../../../services/SecureStorageService.js';
 import { Database } from '../../../shared/infrastructure/storage/Database.js';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { SecurityAuditTrailService } from './SecurityAuditTrailService.js';
 export interface AuditEvent {
   timestamp: string;

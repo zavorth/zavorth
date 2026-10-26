@@ -1,4 +1,4 @@
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import type { ChannelAdapterStatus } from '../../../../../contracts/channel/ChannelMeshContract.js';
 import { WebhookGateway, type WebhookGatewayMode, type WebhookGatewayOptions } from '../../../../../infrastructure/gateway/src/gateways/WebhookGateway';
 

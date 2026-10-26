@@ -9,7 +9,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createHash } from 'crypto';
 import { pipeline } from 'stream/promises';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import {
   estimateGeminiTtsCostUsd,
   EchoVoiceTelemetryService,

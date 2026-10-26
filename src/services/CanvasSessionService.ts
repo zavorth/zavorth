@@ -1,4 +1,4 @@
-import { CanvasPreviewServer } from './CanvasPreviewServer';
+import { CanvasPreviewServer } from '../domain/surface/application/CanvasPreviewServer.js';
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';

@@ -1,7 +1,7 @@
 import path from 'path';
 import crypto from 'crypto';
 import fs from 'fs';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { ProviderFactory } from '../../../providers/infrastructure/adapters/ProviderFactory.js';

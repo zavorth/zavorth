@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { ZavorthBridgeCompanionBridge } from '../../execution/agents/ZavorthBridgeCompanionBridge.js';
 import type { TerminalSidecarSnapshot } from '../../surface/infrastructure/terminal/TerminalSidecarService.js';
 import { RemoteModeManager, type RemoteModeResult } from '../../../application/services/RemoteModeManager.js';

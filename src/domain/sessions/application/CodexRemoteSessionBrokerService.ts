@@ -1,4 +1,4 @@
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { CodexRemoteProfileRegistryService } from '../../workspace/application/CodexRemoteProfileRegistryService.js';
 import {
   CodexRemoteSessionStoreService,

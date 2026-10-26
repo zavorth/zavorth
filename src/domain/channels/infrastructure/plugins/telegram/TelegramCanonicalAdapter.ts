@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { Context } from 'grammy';
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import type {
   CanonicalChannelEvent,
   CanonicalAgentResponse,

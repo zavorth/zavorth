@@ -49,7 +49,7 @@ import type {
   SatelliteCapabilityInvokePayload,
   SatelliteChatSendPayload,
   SatelliteHeartbeatPingPayload,
-} from '../../../../contracts/external/SatelliteContract.js';
+} from '../../application/contracts/WebRemoteContract.js';
 
 import { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { SharedSurfaceConsistencyService } from '../../../../services/SharedSurfaceConsistencyService.js';

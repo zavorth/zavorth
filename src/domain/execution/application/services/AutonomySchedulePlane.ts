@@ -509,6 +509,10 @@ export class AutonomySchedulePlane {
     });
   }
 
+  public isKillSwitchActive(): boolean {
+    return this.readControl().killSwitchActive;
+  }
+
   public freezeScope(scope: string, actor = 'operator'): AutonomyScheduleMutationResult {
     const tag = String(scope || '').trim().toLowerCase();
     if (!tag) {

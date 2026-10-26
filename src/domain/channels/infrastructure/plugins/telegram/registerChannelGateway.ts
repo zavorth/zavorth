@@ -4,7 +4,7 @@
  * folder removes the channel from the next scan with zero compile-time impact.
  */
 
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { TelegramGateway } from './TelegramGateway.js';
 import { createTelegramSurfaceGateway } from './wiring/telegramChannelWiring.js';
 import { telegramDescriptor } from '../../gateway/channelDescriptorCatalog.js';

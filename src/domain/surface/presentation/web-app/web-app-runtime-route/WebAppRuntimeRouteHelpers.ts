@@ -57,7 +57,7 @@ type LooseRecord = {
 
 import type { HybridMemoryRecallResult } from '../../../../../contracts/memory/HybridMemoryContract.js';
 import type { GatewayCanonicalStatePayload } from '../../../../../contracts/channel/GatewayContract.js';
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import { buildZavorthProductModeSnapshot } from '../../../../../services/ProductModeService.js';
 import { ProductChannelExperienceService } from '../../../../../domain/channels/application/services/ProductChannelExperienceService.js';
 

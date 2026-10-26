@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type { ModelPickerContract, SelectedModelProfile } from '../../../contracts/provider/ModelPickerContract.js';
 import type { PlatformCapability } from '../../../contracts/core/PlatformContract.js';
 import { PLATFORM_KEYS } from '../../../contracts/core/PlatformContract.js';

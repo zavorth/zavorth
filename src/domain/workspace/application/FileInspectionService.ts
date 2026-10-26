@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { createPatch } from 'diff';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { PolicyEngine } from '../../security/PolicyEngine.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 

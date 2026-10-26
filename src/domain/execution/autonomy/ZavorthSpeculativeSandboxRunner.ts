@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { redactSecretValue } from '../../../domain/security/SecretRedactionService.js';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { linkAbortToKill, spawnCommand } from '../../../shared/runtime/core/CommandSpawn.js';
 import type { DockerSandboxStatus, DockerSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
 import type {

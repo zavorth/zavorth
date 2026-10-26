@@ -22,7 +22,7 @@ import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepo
 import { ModeManager, OperationalMode } from '../../../../domain/security/OperationalMode.js';
 import { PolicyEngine, type PolicyEvaluation } from '../../../../domain/security/PolicyEngine.js';
 import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import {
   resolveExecutionGatewayExecutorName,
   resolveExecutionGatewayWorkspace,

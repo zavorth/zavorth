@@ -11,7 +11,7 @@ import {
   type ZavorthSandboxLifecycleStatus,
 } from '../../../contracts/sandbox/ZavorthSandboxLifecycleContract.js';
 import { ZavorthSandboxControlPlaneService } from '../../security/application/ZavorthSandboxControlPlaneService.js';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 
 import type { ZavorthSandboxRuntimeProfile } from '../../security/application/ZavorthSandboxControlPlaneService.js';
 import {

@@ -6,7 +6,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
-import { getModelForProvider } from '../../../config/index.js';
+import { getModelForProvider } from '../../../shared/config/index.js';
 import {
   GEMINI_DISPLAY_NAME,
   GEMINI_PROVIDER_ID,

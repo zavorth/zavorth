@@ -1,6 +1,6 @@
 
 import * as http from 'http';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { SnippetService } from '../../../application/services/SnippetService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { resolveCanonicalActorUserId } from '../../actors/CanonicalActorResolver.js';

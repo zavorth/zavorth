@@ -1,6 +1,6 @@
 import * as http from 'http';
 import crypto from 'crypto';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { ZavorthControlAuthService } from './ZavorthControlAuthService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 

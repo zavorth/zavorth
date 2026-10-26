@@ -26,7 +26,7 @@ import {
   queryKnowledgeFacts,
   recallConversations,
 } from '../../../../domain/memory/learned-knowledge/index.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { tService } from '../../../../i18n/services.js';
 

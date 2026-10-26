@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import yaml from 'js-yaml';
 import JSZip from 'jszip';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import {
   ZAVORTH_UNIVERSAL_SKILL_IMPORT_CONTRACT_VERSION,
   type ZavorthUniversalSkillImportDecision,

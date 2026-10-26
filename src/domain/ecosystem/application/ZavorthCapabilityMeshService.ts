@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import {
   ZAVORTH_CAPABILITY_MESH_CONTRACT_VERSION,
   type ZavorthCapabilityMeshCandidate,

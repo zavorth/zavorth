@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import {
   ZAVORTH_MNEMOS_LIFECYCLE_HOOK_VERSION,
   type ZavorthMnemosLifecycleHookInput,

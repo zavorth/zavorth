@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { config } from '@zavorth/config/index.js';
+import { config } from '../../../../../../shared/config/index.js';
 import { Task } from '@zavorth/contracts/core/TaskContract.js';
 import { ZavorthBridgeControlService } from '@zavorth/services/ZavorthBridgeControlService.js';
 import {

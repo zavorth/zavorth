@@ -1,5 +1,5 @@
 
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import type { ChannelProviderDoctorItem } from './ChannelProviderDoctorService.js';
 import { logger } from '../../../..//logger.js';
 import { errorMessage } from '../../../../utils/errorLike.js';

@@ -1,4 +1,4 @@
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import type { NaturalFirstRunClassification } from './NaturalFirstRunClassifier.js';
 import type { UniversalAgentRequest } from './UniversalAgentRuntimeTypes.js';
 

@@ -1,4 +1,4 @@
-import { config, getModelForProvider } from '../../../../config/index.js';
+import { config, getModelForProvider } from '../../../../shared/config/index.js';
 import { logger } from '../../../../logger.js';
 import { ProviderFactory } from '../adapters/ProviderFactory.js';
 import { defaultModelDiscoveryRegistry } from '../adapters/ProviderModelDiscoveryAdapters.js';

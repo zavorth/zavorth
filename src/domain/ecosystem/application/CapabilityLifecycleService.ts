@@ -10,7 +10,7 @@ import {
 import { buildCapabilityManifests } from '../capability-lifecycle/CapabilityLifecycleManifests.js';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { getDefaultCapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
 import { type ZavorthProfile, normalizeZavorthProfile, RuntimeProfileService } from '../../execution/infrastructure/scheduler/RuntimeProfileService.js';
 

@@ -1,7 +1,7 @@
 import { RuntimeAccessReadinessService, type RuntimeAccessReadinessReport } from './RuntimeAccessReadinessService.js';
 import { DiscordGatewayRepairFlowService } from '../../../../domain/channels/infrastructure/plugins/discord/DiscordGatewayRepairFlowService.js';
 import { GatewayHealthRenewalService } from '../../../../domain/channels/infrastructure/runtime-access/GatewayHealthRenewalService.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { buildZavorthProductModeSnapshot } from '../../../../services/ProductModeService.js';
 import { ProductChannelExperienceService } from '../../../../domain/channels/application/services/ProductChannelExperienceService.js';
 import { LegacySurfaceContainmentService } from '../../../../services/LegacySurfaceContainmentService.js';

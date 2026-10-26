@@ -8,7 +8,7 @@ import {
   resolveWebAppRuntimeCanonicalSessionCommand,
 } from './web-app-runtime-route/WebAppRuntimeRouteHelpers.js';
 import { readAgentGatewaySnapshot } from './web-app-runtime-route/WebAppAgentGatewaySnapshotSupport.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 
 import { shouldPersistZavorthArtifacts } from '../../../../contracts/runtime/ZavorthResponseDecisionContract.js';
 import type { RemoteMeshNotebookMcpApplyToolName } from '../../../../contracts/sandbox/RemoteMeshNotebookMcpProxyContract.js';

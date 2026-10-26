@@ -4,7 +4,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { PluginRouterService } from '../../../services/PluginRouterService.js';
 import { CapabilityMissService } from '../../../services/CapabilityMissService.js';
-import { config as runtimeConfig } from '../../../config/index.js';
+import { config as runtimeConfig } from '../../../shared/config/index.js';
 import { logger } from '../../../logger.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 

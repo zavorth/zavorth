@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import type { ZavorthOperationalMnemosUnifiedMemory } from '../../../contracts/release/ZavorthOperationalRefinementContract.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 

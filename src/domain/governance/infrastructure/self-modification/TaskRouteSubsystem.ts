@@ -9,7 +9,7 @@ import type {
   TaskRouteBinding,
 } from '../../../../contracts/runtime/TaskRouteContract.js';
 import { TaskRouteService } from '../../../providers/infrastructure/llm/TaskRouteService.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 
 const ALLOWED_OPERATIONS = ['set', 'remove'] as const;
 const ALLOWED_EFFORTS: readonly TaskRouteEffort[] = ['none', 'low', 'medium', 'high', 'xhigh'];

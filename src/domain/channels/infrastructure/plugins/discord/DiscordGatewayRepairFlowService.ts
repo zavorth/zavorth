@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { config } from '../../../../../config/index.js';
+import { config } from '../../../../../shared/config/index.js';
 import type { RuntimeAccessDiscordBridgeSnapshot } from '../../runtime-access/RuntimeAccessReadinessService.js';
 import { logger } from '../../../../..//logger.js';
 import { readRecord } from '../../../../../utils/metadataAccess.js';

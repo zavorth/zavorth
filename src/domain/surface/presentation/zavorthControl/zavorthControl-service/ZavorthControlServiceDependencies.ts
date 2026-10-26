@@ -1,4 +1,4 @@
-export { config } from '../../../../../config/index.js';
+export { config } from '../../../../../shared/config/index.js';
 export { LogRepository } from '../../../../../shared/infrastructure/storage/LogRepository.js';
 
 export { RuntimeAccessManifestService } from '../../../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
@@ -47,7 +47,7 @@ export { WorkspaceExtensionRegistryService } from '../../../../../services/Works
 export { AutomaticBrowserDoctorService } from '../../../../../domain/ecosystem/mcp/AutomaticBrowserDoctorService.js';
 export { ZavorthA2UIService } from '../../../../../services/ZavorthA2UIService.js';
 export { ZavorthProactivePermissionService } from '../../../../../services/ZavorthProactivePermissionService.js';
-export { ZavorthEchoService } from '../../../../../services/ZavorthEchoService.js';
+export { ZavorthEchoService } from '../../../../../services/ZavorthToolRuntimeService.js';
 export { WebAppOperationsDepsBridgeService } from '../../../../../services/WebAppOperationsDepsBridgeService.js';
 export { ZavorthPackagePublisher } from '../../../../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
 export { ZavorthChannelActionService } from '../../../../../domain/channels/application/services/ZavorthChannelActionService.js';

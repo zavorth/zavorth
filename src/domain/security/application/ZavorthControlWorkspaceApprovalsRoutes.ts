@@ -13,7 +13,7 @@ import { WorkspacePathGuard } from '../../ecosystem/mcp/workspace/WorkspacePathG
 import { WorkspaceResolver } from '../WorkspaceResolver.js';
 import { TrustedWorkspaceService } from './TrustedWorkspaceService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import * as schemas from '../../../contracts/controlSchemas.js';
 import type { ZavorthControlCoreRouteDeps } from '../../gateway/application/ZavorthControlCoreRouteService.js';
 

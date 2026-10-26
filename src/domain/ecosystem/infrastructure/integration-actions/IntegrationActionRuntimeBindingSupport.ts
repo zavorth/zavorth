@@ -4,7 +4,7 @@ import type {
   IntegrationManifest,
   IntegrationRequirement,
 } from '../../../../contracts/core/IntegrationHubContract.js';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 
 import type { IntegrationInstallerService } from '../../../../services/IntegrationInstallerService.js';
 

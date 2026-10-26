@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../../config/index.js';
+import { config } from '../../../shared/config/index.js';
 import { WorkspaceResolver } from '../../security/WorkspaceResolver.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';

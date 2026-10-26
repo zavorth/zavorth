@@ -5,15 +5,15 @@ import {
   NexusExecuteRequestSchema,
   parseZavorthControlRouteBody,
   type EchoPermissionResolveRequestDto,
-} from './ZavorthControlEchoRouteSchemas.js';
+} from '../domain/execution/application/ZavorthControlToolRuntimeRouteSchemas.js';
 
 import * as http from 'http';
-import { EchoEdgeHardeningService } from '../domain/trust-governance/infrastructure/EchoEdgeHardeningService.js';
+import { EchoEdgeHardeningService } from '../domain/governance/infrastructure/trust/infrastructure/EchoEdgeHardeningService.js';
 import {
   EchoVoiceAssetStoreService,
   getDefaultEchoVoiceAssetStore,
 } from '../domain/surface/infrastructure/EchoVoiceAssetStoreService.js';
-import type { ZavorthEchoService } from './ZavorthEchoService.js';
+import type { ZavorthEchoService } from '../domain/execution/application/ZavorthToolRuntimeService.js';
 import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
 import { NexusFacadeService } from './ZavorthOperatorFacadeService.js';
 import type {

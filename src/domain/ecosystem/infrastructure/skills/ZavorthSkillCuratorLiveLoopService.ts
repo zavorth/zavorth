@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { asErrorLike } from '../../../../utils/errorLike';
 
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../shared/config/index.js';
 import { logger } from '../../../../logger.js';
 import { SkillSourceRegistryService, type SkillSourceRegistryEntry } from './SkillSourceRegistryService.js';
 import { ZavorthPersistentApprovalPolicyService } from '../../../../domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';
