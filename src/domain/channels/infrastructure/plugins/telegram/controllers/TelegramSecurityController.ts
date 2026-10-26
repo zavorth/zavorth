@@ -4,7 +4,7 @@ import { HostIdentityService } from '@zavorth/services/HostIdentityService.js';
 import {
   RuntimeAccessManifestService,
   type RuntimeAccessManifest,
-} from '@zavorth/runtime/access/RuntimeAccessManifestService.js';
+} from '../../../runtime-access/RuntimeAccessManifestService.js';
 import { SecurityLockService } from '@zavorth/domain/governance/application/services/SecurityLockService.js';
 
 import { SystemCleanupService } from '@zavorth/services/SystemCleanupService.js';

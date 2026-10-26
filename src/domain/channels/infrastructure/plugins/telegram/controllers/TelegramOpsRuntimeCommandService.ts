@@ -1,14 +1,14 @@
 import { Context } from 'grammy';
 import { config } from '@zavorth/config/index.js';
 import { ZavorthControlService } from '@zavorth/services/ZavorthControlService.js';
-import { RuntimeAccessManifestService } from '@zavorth/runtime/access/RuntimeAccessManifestService.js';
-import { RuntimeBootstrapService } from '@zavorth/runtime/access/RuntimeBootstrapService.js';
+import { RuntimeAccessManifestService } from '../../../runtime-access/RuntimeAccessManifestService.js';
+import { RuntimeBootstrapService } from '../../../../../infrastructure/application/RuntimeBootstrapService.js';
 import { collapseWhitespace } from '../../../../../../i18n/caseInsensitiveReplace.js';
 import {
   RuntimeOfficialRemoteAccessService,
   type RuntimeOfficialRemoteAccessReport,
   type RuntimeOfficialRemoteRolloutCandidateId,
-} from '@zavorth/runtime/access/RuntimeOfficialRemoteAccessService.js';
+} from '../../../runtime-access/RuntimeOfficialRemoteAccessService.js';
 import { SidecarStatusService } from '@zavorth/services/SidecarStatusService.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 

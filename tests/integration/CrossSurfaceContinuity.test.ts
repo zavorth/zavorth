@@ -2,9 +2,9 @@ import { WebAppConversationService } from '../../src/services/WebAppConversation
 import { ChannelCommandParser } from '../../src/domain/channels/application/commands/ChannelCommandParser.js';
 
 /**
- * Plugin seam (P8/S2): this cross-surface suite touches the telegram
- * plugin's gateway shape through a dynamic import — zero compile-time
- * coupling to the plugin package.
+ * Plugin seam (P8/S2): the cross-surface suite consumes the telegram
+ * plugin's gateway through a dynamic import — zero compile-time coupling to
+ * the plugin package. Types come from the module's own shape.
  */
 type BotGatewayModule = typeof import('../../src/domain/channels/infrastructure/plugins/telegram/BotGateway.js');
 type BotGateway = BotGatewayModule['BotGateway'];
@@ -74,7 +74,10 @@ function createRuntime() {
 }
 
 function createTelegramGateway(sharedSurfaceCommandService: unknown) {
-  const gateway = asPartial(Object.create(BotGatewayClass.prototype));
+  // Structural partial over the REAL gateway prototype: processTextMessage
+  // runs the actual dispatch spine against stubbed controllers, so the
+  // runtime class must be loaded (see beforeAll dynamic import).
+  const gateway = asPartial<BotGateway>(Object.create(BotGatewayClass.prototype));
   gateway.parser = new ChannelCommandParser();
   gateway.surfaceIdentityService = {
     linkIdentity: jest.fn(),
@@ -136,6 +139,12 @@ function createTelegramContext() {
 }
 
 describe('Cross-surface continuity', () => {
+  // The web conversation service constructs its media-understanding pipeline
+  // eagerly, which resolves the default LLM provider at construction time.
+  // Integration harness config: the local provider satisfies the contract
+  // without keys or network access.
+  process.env.ZAVORTH_DEFAULT_PROVIDER ??= 'ollama';
+
   beforeAll(async () => {
     ({ BotGateway: BotGatewayClass } = await import('../../src/domain/channels/infrastructure/plugins/telegram/BotGateway.js'));
   });
