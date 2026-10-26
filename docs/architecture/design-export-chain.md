@@ -54,6 +54,27 @@ The bundle composes the PDF and deck renderers through the same seam the
 panel uses, plus the brand tokens as CSS and an honest manifest. No new
 dependency.
 
+**ADR-4: Design connections speak the typed control-socket methods, not the remote OAuth family.**
+The house has two connector worlds. The managed app connectors (Gmail,
+Slack, …) live behind the remote gateway's OAuth operation machinery
+(`manage_connections`, `connectors.connect`, `mcp.servers.oauth` — browser
+authorization URLs, operation deadlines, target state machines). The
+design connections (Google Slides, Canva) are local-first, token-paste
+hands: the operator mints their own access token and it must reach THIS
+runtime's connectors file — never a model conversation, and there is no
+authorization URL for a browser dance. Alternatives: (a) teach the design
+connections to answer `mcp.servers.oauth` — a forced fit that would fake
+an OAuth state machine around a paste field, a rigid fallback wearing a
+costume; (b) typed control-socket methods (`design.connections`,
+`design.connect`, `design.disconnect`) plus the gateway connections
+route, with the connectors service as the single owner of the token
+file. Chosen: (b). Consequence: the connect flow is uniform per surface
+(the desktop chat offers the house ConnectorCard kit with the credential
+field; the web chat offers the ConnectionCard against the connections
+route), and an authenticated OAuth client tomorrow replaces the
+service's `connect()` body and nothing downstream changes — the seam
+ADR-2 promised. Reversal cost: one service method.
+
 ## Consequences
 
 - The route (`/api/web/canvas/export`) answers GET with the format list and
@@ -62,8 +83,11 @@ dependency.
 - The header widget stays client-pure (state lives in the panel, per the
   FASE 3 discipline); the export menu stays open when an export fails so
   the explanation stays on screen.
-- Limitation: the export renders the item's text content (title, author,
-  document nodes, markdown). It does not screenshot the canvas.
+- The export carries the item's content (title, author, document nodes,
+  markdown). A visible preview adds a client-side snapshot (html2canvas of
+  the preview iframe): the deck gains a full-bleed snapshot slide and the
+  bundle gains snapshot.png. Absent a preview the export stays
+  content-based — the server never screenshots the canvas DOM.
 - Limitation: Slides/Canva artifacts require a manual import step until an
   authenticated API client exists — the instructions in the bundle say so.
 
@@ -75,3 +99,12 @@ dependency.
 (real artifacts: PDF magic header, OOXML package with the title on its
 slides, import-ready bundles, ZIP contents with the brand tokens CSS and
 manifest, uniform refusal of contentless requests).
+
+The connection protocol is pinned from both sides of its seam:
+`tests/domain/ecosystem/application/contracts/DesignConnectionCatalog.test.ts`
+(catalog, card payload, the frozen wire bytes) with the desktop leg in
+`apps/zavorth-desktop/src/components/assistant-ui/design-connection-tool.test.tsx`
+(parse pin, full connect flow, backend word) and the web leg in
+`tests/ai-gateway/ZavorthControlConnectionCardSegment.test.ts` (chat
+detection on the real emitter, malformed-block refusal); the socket
+family in `tests/domain/gateway/zavorth-gateway-control-socket/`.
