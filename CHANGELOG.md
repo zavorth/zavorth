@@ -56,6 +56,13 @@ All notable changes to Zavorth will be documented in this file.
 - The council escalates through the central swarm scale plane instead of a parallel dispatch path: the plane accepts an explicit agent roster (`SwarmScaleAgentSpec`) with per-agent instruction, identity, and model, bypassing the planner, and it now passes `providerName`/`modelName` to the LLM runtime per agent — every swarm flow gains per-worker models, not just the council
 - `ReviewActionExecutor` launches the council roster through the plane (read-only, approval-gated, per-reviewer model at the central LLM runtime) and keeps the governed subagent gateway as the fallback when no plane is wired; the agent-review service, tool, and CLI receive the plane through the composition root
 
+### widget-render-mile-and-housekeeping
+
+- New `WidgetStreamRenderService`: streamed widget chunks are assembled into a complete, renderable payload and announced as `agent.widget.render` (html, css, scripts, height, motion policy, CSP), with progressive previews published while the model writes and the tool's final emission authoritative. Channels that cannot render get the text form through the channel degradation engine, which the composition root now actually invokes. The service is wired beside the state bridge in the surface runtime composition and subscribes to the run event bus
+- `zavorth_show_widget` marks its emission `progressive: false`, so the render mile can tell a live preview from the final payload
+- Housekeeping: the duplicated prompt service and canvas preview server are now single-source with forwarder barrels at their old paths (the channel gateway registry already had one home); the prohibited wave/phase markers (P7.x) are swept from 17 test files, keeping their descriptive text
+- Repaired more module-relocation chains on the render path (artifact tree, canvas bridge, premium CLI panels, home and hatch projections, memory graph tools, subagent factories, semantic card contract, action gateway, payment connectors, remote middleware relay, self-repair pipeline, command registry, workspace registry, workspace tools)
+
 ### progressive-widget-painting
 
 - A generated surface now paints while the model is still writing it: the providers already stream tool-call fragments, and a new incremental parser (`ProgressiveToolCallParser`) reads the complete-so-far value of each top-level string field from the partial JSON, never throwing on a cut anywhere
