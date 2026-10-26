@@ -87,8 +87,8 @@ export async function ZavorthAuthPlugin(_input: PluginInput): Promise<Hooks> {
       // Register the paid-gateway provider slot so it appears before login.
       // Technical provider id remains "xiaomi" (gateway catalog key); display
       // name is Zavorth. Free "zavorth" provider stays separate.
-      input.provider.xiaomi ......= {}
-      input.provider.xiaomi.name ......= "Zavorth"
+      input.provider.xiaomi ??= {}
+      input.provider.xiaomi.name ??= "Zavorth"
       // Free "zavorth" models are gated by the custom loader until auth is
       // present. "zavorth-go" only loads with a subscription key.
     },
