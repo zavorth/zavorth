@@ -51,6 +51,7 @@ import type {
 import type { CanvasDesignExportFormat } from './useCanvasDesignExport.js';
 
 import { Download, Monitor, PanelRight, Share2, Smartphone, Tablet } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { SessionArtifactItem } from '../ZavorthControlArtifactsDrawer.js';
 import type { CanvasLogItem } from './canvasPanelTypes.js';
 
@@ -90,6 +91,12 @@ export interface WidgetStudioHeaderProps {
    * panel's, and a failure is displayed verbatim - never swallowed.
    */
   designExportFormats: CanvasDesignExportFormat[];
+  /**
+   * The live connection state of the cloud hands, fetched by the panel.
+   * The export menu marks the formats whose service is connected; the
+   * connect flow itself lives in the chat's connection card.
+   */
+  designConnections: Array<{ service: string; connected: boolean }>;
   isExportMenuOpen: boolean;
   isDesignExporting: boolean;
   designExportError: string | null;
@@ -154,6 +161,7 @@ export function WidgetStudioHeader({
   patchText,
   onExport,
   designExportFormats,
+  designConnections,
   isExportMenuOpen,
   isDesignExporting,
   designExportError,
@@ -472,22 +480,36 @@ export function WidgetStudioHeader({
                 <Download size={13} />
                 <span>Current file (.txt)</span>
               </button>
-              {designExportFormats.map((entry) => (
-                <button
-                  key={entry.format}
-                  type="button"
-                  role="menuitem"
-                  className="zv-btn zv-btn--xs zv-btn--ghost"
-                  disabled={isDesignExporting}
-                  title={entry.description}
-                  onClick={() => {
-                    onDesignExport(entry.format);
-                  }}
-                >
-                  <Download size={13} />
-                  <span>{entry.label}</span>
-                </button>
-              ))}
+              {designExportFormats.map((entry) => {
+                // A cloud hand's format id IS its connection service id; the
+                // quiet check marks the exports that land in the operator's
+                // account. The connect flow lives in the chat's card.
+                const isConnected =
+                  designConnections.find((connection) => connection.service === entry.format)?.connected === true;
+                return (
+                  <button
+                    key={entry.format}
+                    type="button"
+                    role="menuitem"
+                    className="zv-btn zv-btn--xs zv-btn--ghost"
+                    disabled={isDesignExporting}
+                    title={isConnected ? `${entry.description} — connected` : entry.description}
+                    onClick={() => {
+                      onDesignExport(entry.format);
+                    }}
+                  >
+                    <Download size={13} />
+                    <span>{entry.label}</span>
+                    {isConnected ? (
+                      <Check
+                        size={13}
+                        data-testid={`zv-canvas-export-connected-${entry.format}`}
+                        aria-label="Connected"
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
               {designExportError && (
                 <p className="zv-canvas-export-menu-error" data-testid="zv-canvas-export-menu-error">
                   {designExportError}

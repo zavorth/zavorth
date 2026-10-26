@@ -80,6 +80,7 @@ import { WidgetVariantsTab } from './widgets/WidgetVariantsTab.js';
 import { WidgetBottomDock, WidgetToolDock, WidgetZoomToolbar } from './widgets/WidgetCanvasChrome.js';
 import { WidgetDocBar, WidgetStudioHeader } from './widgets/WidgetStudioHeader.js';
 import { useCanvasDesignExport } from './widgets/useCanvasDesignExport.js';
+import { useCanvasDesignConnections } from './widgets/useCanvasDesignConnections.js';
 import { WidgetArtifactsTab, WidgetDiffTab } from './widgets/WidgetStaticTabs.js';
 import type {
   CanvasActiveDocument,
@@ -725,6 +726,7 @@ export function ZavorthControlCanvasPanel({
   // the menu state is the panel's, and the menu stays open when an export
   // fails so the explanation stays on screen.
   const designExport = useCanvasDesignExport();
+  const designConnections = useCanvasDesignConnections();
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const handleToggleExportMenu = useCallback(() => {
     setIsExportMenuOpen((prev) => !prev);
@@ -1355,6 +1357,7 @@ export function ZavorthControlCanvasPanel({
         patchText={patchText}
         onExport={onExport}
         designExportFormats={designExport.formats}
+        designConnections={designConnections.connections}
         isExportMenuOpen={isExportMenuOpen}
         isDesignExporting={designExport.isExporting}
         designExportError={designExport.exportError}
