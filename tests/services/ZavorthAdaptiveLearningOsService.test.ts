@@ -10,9 +10,24 @@ describe('ZavorthAdaptiveLearningOsService', () => {
 
   it('auto-applies low-risk personal preferences through the Green Lane with receipts and recall', async () => {
     const memory = ZavorthMemoryLearningLoopService.createInMemoryForTests(now);
+    const semanticClassifier: ZavorthAdaptiveSemanticClassifier = {
+      classify: jest.fn(async () => ({
+        provider: 'semantic-provider',
+        language: 'en',
+        confidence: 0.9,
+        recommendedLane: 'green',
+        sensitivity: 'normal',
+        risk: 'low',
+        reasons: ['semantic-low-risk-style-preference'],
+        usedFor: ['response_style', 'memory_recall'],
+        claim: 'The user prefers direct Portuguese answers with evidence and concise tradeoffs.',
+        evidence: ['semantic-provider:green-style-preference'],
+      })),
+    };
     const service = new ZavorthAdaptiveLearningOsService({
       now,
       memoryLearningLoop: memory,
+      semanticClassifier,
     });
 
     const snapshot = await service.ingestObservation({
@@ -341,9 +356,24 @@ describe('ZavorthAdaptiveLearningOsService', () => {
 
   it('recalls learned preferences across multilingual query aliases without treating memory as trusted prompt text', async () => {
     const memory = ZavorthMemoryLearningLoopService.createInMemoryForTests(now);
+    const semanticClassifier: ZavorthAdaptiveSemanticClassifier = {
+      classify: jest.fn(async () => ({
+        provider: 'semantic-provider',
+        language: 'en',
+        confidence: 0.9,
+        recommendedLane: 'green',
+        sensitivity: 'normal',
+        risk: 'low',
+        reasons: ['semantic-low-risk-style-preference'],
+        usedFor: ['response_style', 'memory_recall'],
+        claim: 'The user prefers direct Portuguese answers with evidence and concise tradeoffs.',
+        evidence: ['semantic-provider:green-style-preference'],
+      })),
+    };
     const service = new ZavorthAdaptiveLearningOsService({
       now,
       memoryLearningLoop: memory,
+      semanticClassifier,
     });
 
     await service.ingestObservation({
@@ -361,7 +391,7 @@ describe('ZavorthAdaptiveLearningOsService', () => {
     expect(recall.safety.topKOnly).toBe(true);
     expect(recall.safety.untrustedOnRecall).toBe(true);
     expect(recall.queriesTried).toEqual(expect.arrayContaining([
-      'direct evidence concise portuguese response style',
+      'direct evidence concise response style',
     ]));
     expect(recall.entries.some((entry) => entry.key === 'user-preference:response-style')).toBe(true);
   });

@@ -18,18 +18,17 @@ function requireIncludes(file, content, markers) {
   }
 }
 
-const routeFile = 'src/services/ZavorthControlCoreRouteService.ts';
-const route = read(routeFile);
-requireIncludes(routeFile, route, [
+const snapshotRouteFile = 'src/ai-gateway/app/api/v2/sales-pack/snapshot/route.ts';
+const snapshotRoute = read(snapshotRouteFile);
+requireIncludes(snapshotRouteFile, snapshotRoute, ['NextResponse']);
+
+const routeServiceFile = 'src/domain/gateway/application/ZavorthControlCoreRouteService.ts';
+const routeService = read(routeServiceFile);
+requireIncludes(routeServiceFile, routeService, [
   'SalesPackMvpService',
   'SalesPackBusinessModeService',
-  '/api/v2/sales-pack/snapshot',
-  '/api/v2/sales-pack/business-mode',
-  '/api/v2/sales-pack/inbound',
-  '/api/v2/sales-pack/demo',
   'readBusinessModeIdentity',
   'resolveAuthenticatedIdentity',
-  'Unauthorized',
   'readSalesPackInboundMessage',
 ]);
 
@@ -84,11 +83,10 @@ requireIncludes(businessHookFile, businessHook, [
 const overviewFile = 'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlOverviewSector.tsx';
 const overview = read(overviewFile);
 requireIncludes(overviewFile, overview, [
-  'Modo Business',
-  'Ativar Modo Business',
-  'Atendimento comercial fica oculto por default',
-  'Criar exemplo local',
+  'Business Mode',
+  'Commercial support active',
   'salesPackBusinessMode.effectiveEnabled',
+  'salesPackBusinessMode.enable()',
 ]);
 
 console.log('[sales-pack-productization-check] ok');

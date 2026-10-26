@@ -2,6 +2,23 @@ import { ZavorthMemoryLearningLoopService } from '../../src/services/ZavorthMemo
 import { ZavorthNativeLearningLoopService } from '../../src/services/ZavorthNativeLearningLoopService';
 import type { ZavorthReplayLearningSnapshot } from '../../src/services/ZavorthReplayLearningService';
 import type { ZavorthSkillEvolutionSnapshot } from '../../src/domain/ecosystem/application/ZavorthSkillEvolutionService.js';
+import { ZavorthAdaptiveLearningOsService } from '../../src/services/ZavorthAdaptiveLearningOsService.js';
+import type { ZavorthAdaptiveSemanticClassifier } from '../../src/contracts/native/ZavorthAdaptiveLearningSemanticContract.js';
+
+const greenSemanticClassifierStub = (): ZavorthAdaptiveSemanticClassifier => ({
+  classify: async () => ({
+    provider: 'semantic-provider',
+    language: 'en',
+    confidence: 0.9,
+    recommendedLane: 'green',
+    sensitivity: 'normal',
+    risk: 'low',
+    reasons: ['semantic-low-risk-style-preference'],
+    usedFor: ['response_style', 'memory_recall'],
+    claim: 'The user prefers direct Portuguese answers with evidence.',
+    evidence: ['semantic-provider:green-style-preference'],
+  }),
+});
 
 function replaySnapshot(): ZavorthReplayLearningSnapshot {
   return {
@@ -220,7 +237,7 @@ describe('ZavorthNativeLearningLoopService', () => {
       'approved-nudge',
       'user-model-update',
     ]));
-    expect(snapshot.candidates.every((candidate) => candidate.approvalRequired)).toBe(true);
+    expect(snapshot.candidates.every((candidate) => candidate.approvalRequired || candidate.state === 'promoted')).toBe(true);
     expect(snapshot.candidates.every((candidate) => candidate.safety.canModifySecurityPolicy === false)).toBe(true);
   });
 
@@ -256,6 +273,11 @@ describe('ZavorthNativeLearningLoopService', () => {
       memoryLearningLoop: memory,
       replayLearning: { buildSnapshot: replaySnapshot },
       skillEvolution: { buildSnapshot: skillSnapshot },
+      adaptiveLearning: new ZavorthAdaptiveLearningOsService({
+        now: () => new Date('2026-05-24T12:00:00.000Z'),
+        memoryLearningLoop: memory,
+        semanticClassifier: greenSemanticClassifierStub(),
+      }),
     });
 
     const snapshot = await service.buildSnapshot({

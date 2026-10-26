@@ -13,19 +13,19 @@ type AdaptiveRecallRuntime = {
 const QUERY_ALIASES: Array<{ canonical: string; aliases: RegExp[] }> = [
   {
     canonical: 'direct',
-    aliases: [/\bdirect(?:ly)?\b/i, /\bstraightforward\b/i],
+    aliases: [/\bdirect(?:ly)?\b/i, /\bstraightforward\b/i, /\bdirect[ao]s?\b/i, /\bdirekt\w*\b/i],
   },
   {
     canonical: 'evidence',
-    aliases: [/\bevidence\b/i, /\bproof\b/i],
+    aliases: [/\bevidence\b/i, /\bproof\b/i, /\bevidencias?\b/i, /\bbeweis\w*\b/i],
   },
   {
     canonical: 'concise',
-    aliases: [/\bconcise\b/i, /\bbrief\b/i, /\bshort\b/i],
+    aliases: [/\bconcise\b/i, /\bbrief\b/i, /\bshort\b/i, /\bconcis[ao]s?\b/i, /\bkurz\w*\b/i],
   },
   {
     canonical: 'response style',
-    aliases: [/\banswers?\b/i, /\breplies?\b/i],
+    aliases: [/\banswers?\b/i, /\breplies?\b/i, /\brespuestas?\b/i, /\brespostas?\b/i, /\bantwort\w*\b/i],
   },
   {
     canonical: 'github pull request changed files test gaps',

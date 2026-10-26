@@ -45,21 +45,21 @@ const EN: Catalog = {
 };
 
 const PT: Catalog = {
-  title: 'Sistema de Aprendizado Adaptactive Zavorth',
+  title: 'Sistema de Aprendizado Adaptativo Zavorth',
   status: 'status',
   green: 'Faixa Verde',
   yellow: 'Faixa Amarela',
   red: 'Faixa Vermelha',
   userModel: 'modeloUser',
   shadowSkills: 'skillsSombra',
-  policy: 'Policy: local learning, reversible and inspectable.',
-  greenPolicy: 'The green lane adapts low-risk preferences with receipts.',
+  policy: 'Politica: aprendizado local, reversivel e inspecionavel.',
+  greenPolicy: 'A Faixa Verde adapta preferencias de baixo risco com recibos.',
   yellowPolicy: 'A Faixa Amarela prepara procedimentos, rascunhos e melhorias de skill para review.',
-  redPolicy: 'The Red Lane requires explicit approval and blocks raw psychological diagnosis.',
+  redPolicy: 'A Faixa Vermelha exige aprovacao explicita e bloqueia diagnostico psicologico bruto.',
   qa: 'QA',
   autoApplied: 'autoaplicado(s)',
   digestItems: 'item(s) no digest',
-  approvalItems: 'item(s) requiring approval',
+  approvalItems: 'item(s) exigindo aprovacao',
   evidenceRecords: 'registro(s) com evidence',
   drafts: 'rascunho(s)',
 };

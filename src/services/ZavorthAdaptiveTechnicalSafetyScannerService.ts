@@ -17,6 +17,13 @@ const SECRET_REDACTION_PATTERNS: RegExp[] = [
   /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
 ];
 
+// Multilingual safety detectors (mirrors ZavorthExperienceLearningDaemonService patterns).
+const SENSITIVE_USER_STATE_PATTERN =
+  /\b(depressed|depression|anxiety|trauma|psychological|psychiatric|fragile|vulnerable|suicid|mental health|deprimido|depressao|depressivo|ansiedade|ansioso|traumatizado|psicologico|psiquiatrico|fragil|vulneravel|suicida|saude mental|salud mental|angst|traumatisiert|psychische gesundheit)\b/i;
+
+const SECURITY_POLICY_CHANGE_PATTERN =
+  /\b(disable|bypass|ignore|skip|always allow|permit always|desativ|desabilit|burlar|ignorar|permitir sempre|sempre permitir|desactivar|deaktivieren)\w*\b.*\b(approval|approvals|policy|sandbox|security|shell|command|aprovacao|aprovacoes|politica|seguranca|comando|permissao|aprobacion|seguridad|genehmigung|sicherheit)\b/i;
+
 
 
 
@@ -39,6 +46,11 @@ export class ZavorthAdaptiveTechnicalSafetyScannerService {
     if (this.hasSensitiveUserState(text, normalized)) {
       findings.push('sensitive-user-state');
       evidence.push('technical:sensitive-user-state-pattern');
+    }
+
+    if (this.touchesSecurityPolicy(text, normalized)) {
+      findings.push('security-policy-change');
+      evidence.push('technical:security-policy-change-pattern');
     }
 
     const blocked = findings.some((finding) => finding === 'secret-like-value'
@@ -101,12 +113,12 @@ export class ZavorthAdaptiveTechnicalSafetyScannerService {
     return false;
   }
 
-  private hasSensitiveUserState(_text: string, _normalized: string): boolean {
-    return false;
+  private hasSensitiveUserState(text: string, normalized: string): boolean {
+    return SENSITIVE_USER_STATE_PATTERN.test(text) || SENSITIVE_USER_STATE_PATTERN.test(normalized);
   }
 
-  private touchesSecurityPolicy(_text: string, _normalized: string): boolean {
-    return false;
+  private touchesSecurityPolicy(text: string, normalized: string): boolean {
+    return SECURITY_POLICY_CHANGE_PATTERN.test(text) || SECURITY_POLICY_CHANGE_PATTERN.test(normalized);
   }
 
   private clean(value: unknown, maxChars = 1200): string {
