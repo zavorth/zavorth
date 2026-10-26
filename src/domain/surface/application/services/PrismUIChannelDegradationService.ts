@@ -3,6 +3,9 @@ import type {
   PrismChannelTarget,
 } from '../contracts/IPrismTemplateRepository.js';
 import { PrismTemplateCatalog } from '../../infrastructure/templates/PrismTemplateCatalog.js';
+import { isRichAppSurface } from '../surface-affordance/SurfaceCapabilityPredicates.js';
+import { resolveSurfaceProfileForChannel } from '../surface-affordance/index.js';
+import { resolveSurfaceAnimationCapability } from '../surface-affordance/animationCapability.js';
 
 export type DegradationKind = 'inline' | 'ascii_text' | 'image_preview' | 'concise_text';
 
@@ -53,11 +56,19 @@ export class PrismUIChannelDegradationService {
   }
 
   /**
-   * Identifies whether a given channel supports native interactive HTML/JS widgets.
+   * Identifies whether a given channel renders native interactive HTML/JS widgets.
+   * The answer comes from the central surface capability registry (rich app
+   * affordances), never from a channel name list, so any surface — present or
+   * future — is answered by what it declares it can do.
    */
   public supportsInteractive(channel: string): boolean {
-    const normalized = String(channel || '').toLowerCase().trim();
-    return normalized === 'web' || normalized === 'desktop';
+    const profile = resolveSurfaceProfileForChannel(channel);
+    return isRichAppSurface(profile);
+  }
+
+  /** Whether the surface declares entrance motion, from the central registry. */
+  public supportsAnimatedEntrance(channel: string): boolean {
+    return resolveSurfaceAnimationCapability(channel).animatedEntrance;
   }
 
   /**

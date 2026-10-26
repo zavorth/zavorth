@@ -34,6 +34,19 @@ export {
 export { surfaceProfileToLegacySupport } from './channelCapabilityBridge.js';
 
 export {
+  isPlainTextSurface,
+  isInteractiveWidgetSurface,
+  isRichAppSurface,
+  getPrimaryInteractionMode,
+  supportsAnimatedEntrance,
+} from './SurfaceCapabilityPredicates.js';
+
+export {
+  resolveSurfaceAnimationCapability,
+  type SurfaceAnimationCapability,
+} from './animationCapability.js';
+
+export {
   resolveSurfaceExperiencePresentation,
   type SurfaceExperiencePresentation,
 } from './SurfaceExperiencePresentationCatalog.js';

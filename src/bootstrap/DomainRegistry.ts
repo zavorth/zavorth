@@ -1,14 +1,14 @@
 import { ArtifactsFacade, type ArtifactsDomainSnapshot } from '../domain/workspace/artifacts/index.js';
-import { ChannelsFacade, type ChannelsDomainSnapshot } from '../domain/channels/index.js';
-import { ExecutionFacade, type ExecutionDomainSnapshot } from '../domain/execution/index.js';
-import { GatewayFacade, type GatewayDomainSnapshot } from '../domain/gateway/index.js';
-import { MemoryFacade, type MemoryDomainSnapshot } from '../domain/memory/index.js';
-import { NodesFacade, type NodesDomainSnapshot } from '../domain/nodes/index.js';
-import { OpsFacade, type OpsDomainSnapshot } from '../domain/ops/index.js';
+import { ChannelsFacade, type ChannelsDomainSnapshot } from '../domain/../../../../domain/channels/infrastructure/plugins/email/EmailGateway.js';
+import { ExecutionFacade, type ExecutionDomainSnapshot } from '.././innerLoopGate.js';
+import { GatewayFacade, type GatewayDomainSnapshot } from '../domain/channels/GatewayFacade.js';
+import { MemoryFacade, type MemoryDomainSnapshot } from '../domain/../../../domain/domain/memory/context/outputCondenserTypes.js';
+import { NodesFacade, type NodesDomainSnapshot } from '.././NodesFacade';
+import { OpsFacade, type OpsDomainSnapshot } from '../domain/execution/infrastructure/ops/index.js';
 import { PlatformFacade, type PlatformDomainSnapshot } from '../domain/ecosystem/PlatformFacade.js';
-import { ProvidersFacade, type ProvidersDomainSnapshot } from '../domain/providers/index.js';
-import { SecurityFacade, type SecurityDomainSnapshot } from '../domain/security/index.js';
-import { SessionsFacade, type SessionsDomainSnapshot } from '../domain/sessions/index.js';
+import { ProvidersFacade, type ProvidersDomainSnapshot } from '.././ProvidersFacade.js';
+import { SecurityFacade, type SecurityDomainSnapshot } from '.././SecurityFacade';
+import { SessionsFacade, type SessionsDomainSnapshot } from '.././SessionsFacade';
 import { TransportsFacade, type TransportsDomainSnapshot } from '../domain/channels/TransportsFacade.js';
 
 type DomainRegistryRuntime = {

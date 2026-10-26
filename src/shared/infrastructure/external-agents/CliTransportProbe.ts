@@ -15,7 +15,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { isWindows } from './TransportRuntime.js';
 import { spawnCommand } from '../../../shared/runtime/core/CommandSpawn.js';
-import type { TransportProbeDetail, TransportProbeRequest } from '../../../domain/external-agents/TransportProbeResult.js';
+import type { TransportProbeDetail, TransportProbeRequest } from '../../../domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 
 const HELP_FLAGS: readonly string[] = ['--help', '-h'];
 const PROBE_TIMEOUT_MS = 8_000;

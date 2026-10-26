@@ -1,5 +1,5 @@
-import type { ActorIdentity } from '../../domain/actors/ActorIdentity.js';
-import type { CouponCode } from '../../domain/actors/CouponCode.js';
+import type { ActorIdentity } from '../../domain/governance/domain/actors/ActorIdentity.js';
+import type { CouponCode } from '../../domain/governance/domain/actors/CouponCode.js';
 import type { BlockedActorEntry } from '../../domain/actors/policies/BlocklistPolicy.js';
 import type {
   SurfaceBlock,

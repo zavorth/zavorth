@@ -8,8 +8,8 @@ import {
   type ZavorthExternalAgentNetworkMode,
   type ZavorthExternalAgentProfile,
 } from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
-import { sanitizeTransportChain, type TransportChainEntry } from '../domain/external-agents/TransportChain.js';
-import type { SessionResumeProfileConfig } from '../domain/external-agents/ExternalAgentSessionBinding.js';
+import { sanitizeTransportChain, type TransportChainEntry } from '../domain/ecosystem/domain/external-agents/TransportChain.js';
+import type { SessionResumeProfileConfig } from '../domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
 
 export const DEFAULT_TIMEOUT_MS = 60_000;
 export const MAX_OUTPUT_CHARS = 24_000;

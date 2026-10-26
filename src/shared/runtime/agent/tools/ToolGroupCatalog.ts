@@ -1,6 +1,6 @@
 import type { UniversalToolRiskLevel } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import { globalCommandRegistry, initializeBuiltinCommands } from '../../../../domain/commands/index.js';
-import { CommandToToolAdapter } from '../../../../domain/commands/CommandToToolAdapter.js';
+import { globalCommandRegistry, initializeBuiltinCommands } from '../../../../domain/execution/infrastructure/commands/index.js';
+import { CommandToToolAdapter } from '../../../../domain/execution/infrastructure/commands/CommandToToolAdapter.js';
 
 export type RuntimeAgentToolGroup =
   | 'workspace'

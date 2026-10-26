@@ -50,7 +50,7 @@ import {
 import { getSharedComposedCapabilitySearchAdapter } from '../domain/ecosystem/infrastructure/retrieval/SharedComposedCapabilitySearchAdapter.js';
 import { TransportSelectionPolicy } from '../application/external-agents/TransportSelectionPolicy.js';
 import type { TransportCapabilityDeclaration } from '../application/external-agents/TransportSelectionPolicy.js';
-import type { TransportKind } from '../domain/external-agents/TransportKind.js';
+import type { TransportKind } from '../domain/ecosystem/domain/external-agents/TransportKind.js';
 import { LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { logger } from '../logger.js';
 

@@ -11,7 +11,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
-import type { TransportProbeDetail, TransportProbeRequest } from '../../../domain/external-agents/TransportProbeResult.js';
+import type { TransportProbeDetail, TransportProbeRequest } from '../../../domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 
 const PROBE_TIMEOUT_MS = 5_000;
 const ACP_CLIENT_INFO = { name: 'zavorth', protocol: 'ACP', governedBy: 'Zavorth' } as const;

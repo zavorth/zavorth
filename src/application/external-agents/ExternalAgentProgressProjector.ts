@@ -27,7 +27,7 @@ import type {
   ExternalAgentInvocationState,
   ExternalAgentInvocationStatus,
   ExternalAgentLivenessRecord,
-} from '../../domain/external-agents/ExternalAgentInvocationState.js';
+} from '../../domain/ecosystem/domain/external-agents/ExternalAgentInvocationState.js';
 import type { ZavorthExternalAgentGatewayReceipt } from '../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 
 export type ExternalAgentSessionEventType =

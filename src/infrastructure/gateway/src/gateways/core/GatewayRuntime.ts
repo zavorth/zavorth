@@ -1,5 +1,5 @@
 import { DomainRegistry } from '../../../../../domain/DomainRegistry.js';
-import { GatewayFacade } from '../../../../../domain/gateway/GatewayFacade.js';
+import { GatewayFacade } from '../../../../../domain/channels/GatewayFacade.js';
 import { logger } from '../../../../../logger.js';
 import type { GatewayChannelAdapter } from '../../../../../domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';
 import { GatewayEventBus } from '../events/GatewayEventBus.js';

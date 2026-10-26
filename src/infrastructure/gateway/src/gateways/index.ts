@@ -8,7 +8,7 @@ export {
   configureScaleToZeroRuntime,
   resetScaleToZeroRuntimeForTests,
 } from './ScaleToZeroRuntime.js';
-export * from '../../../../domain/channels/index.js';
+export * from '../../../../domain/../../../../domain/channels/infrastructure/plugins/email/EmailGateway.js';
 export { GatewayRuntime, type GatewayRuntimeOptions, type GatewayRuntimeSnapshot } from './core/GatewayRuntime.js';
 export { GatewayEventBus, type GatewayEvent, type InternalGatewayEvent } from './events/GatewayEventBus.js';
 export { GatewayLifecycle, type GatewayState } from './core/GatewayLifecycle.js';

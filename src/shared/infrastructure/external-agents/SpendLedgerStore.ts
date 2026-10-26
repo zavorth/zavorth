@@ -9,7 +9,7 @@
 import type {
   SpendRecord,
   SpendSummary,
-} from '../../../domain/actors/SpendLedger.js';
+} from '../../../domain/governance/domain/actors/SpendLedger.js';
 
 export class SpendLedgerStore {
   private readonly records: SpendRecord[] = [];

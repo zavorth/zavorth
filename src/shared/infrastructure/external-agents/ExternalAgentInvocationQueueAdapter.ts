@@ -19,7 +19,7 @@ import type {
 import type {
   ExternalAgentInvocationState,
   ExternalAgentLivenessRecord,
-} from '../../../domain/external-agents/ExternalAgentInvocationState.js';
+} from '../../../domain/ecosystem/domain/external-agents/ExternalAgentInvocationState.js';
 
 export interface ExternalAgentInvocationQueueAdapterRuntime {
   now?: () => string;

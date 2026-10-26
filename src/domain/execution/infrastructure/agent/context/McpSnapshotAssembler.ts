@@ -9,7 +9,7 @@ import {
   type ImportedCapabilityRiskReport,
   type ImportedCapabilityTrustState,
   type ImportedCapabilityTrustSummary,
-} from '../../../../../runtime/agent/domain/security/index.js';
+} from '../../../../../runtime/agent/./SecurityFacade';
 
 import type { CanonicalColdContextInput } from './CanonicalSessionContextAssembler.js';
 export type McpSnapshotRuntime = Pick<McpRuntimeService, 'readSnapshot'>;

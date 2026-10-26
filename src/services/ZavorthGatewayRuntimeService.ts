@@ -1,4 +1,4 @@
-import { ModelPickerContractService } from '../domain/providers/index.js';
+import { ModelPickerContractService } from '.././ProvidersFacade.js';
 import {
   AIGatewayNativeConvergenceService,
   type AIGatewayNativeConvergenceSnapshot,

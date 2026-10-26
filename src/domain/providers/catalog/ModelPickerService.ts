@@ -16,7 +16,7 @@ import {
 import { ModelPickerExplainabilityService } from './ModelPickerExplainabilityService.js';
 
 
-import { ModelPickerContractService } from '../../../domain/providers/index.js';
+import { ModelPickerContractService } from '../../.././ProvidersFacade.js';
 
 export type ModelPickerBuildOptions = ModelPickerContractBuildOptions & {
   selectedFamilyId?: string | null;

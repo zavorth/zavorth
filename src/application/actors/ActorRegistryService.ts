@@ -7,12 +7,12 @@ import type {
   ActorStatus,
   ActorRole,
   ActorPermission,
-} from '../../domain/actors/ActorIdentity.js';
+} from '../../domain/governance/domain/actors/ActorIdentity.js';
 import {
   DEFAULT_PUBLIC_GUEST_BUNDLE_ID,
   OWNER_CAPABILITY_BUNDLE_ID,
   type CapabilityBundle,
-} from '../../domain/actors/CapabilityBundle.js';
+} from '../../domain/governance/domain/actors/CapabilityBundle.js';
 import type { ActorSqliteStore } from '../../infrastructure/actors/ActorSqliteStore.js';
 import { ScopedCapabilityGrantService } from '../../domain/security/ScopedCapabilityGrantService.js';
 import { logger } from '@zavorth/logger';

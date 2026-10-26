@@ -18,17 +18,17 @@ import {
   type ZavorthExternalAgentNetworkMode,
   type ZavorthExternalAgentProfile,
 } from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
-import { sanitizeTransportChain, type TransportChainEntry } from '../domain/external-agents/TransportChain.js';
-import type { UnifiedToolObservation } from '../domain/external-agents/UnifiedExternalReceipt.js';
-import type { SessionResumeProfileConfig } from '../domain/external-agents/ExternalAgentSessionBinding.js';
+import { sanitizeTransportChain, type TransportChainEntry } from '../domain/ecosystem/domain/external-agents/TransportChain.js';
+import type { UnifiedToolObservation } from '../domain/ecosystem/domain/external-agents/UnifiedExternalReceipt.js';
+import type { SessionResumeProfileConfig } from '../domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
 import { UnifiedReceiptMapper } from '../infrastructure/external-agents/UnifiedReceiptMapper.js';
 import { ExternalAgentSessionStore } from '../infrastructure/external-agents/ExternalAgentSessionStore.js';
 import { SessionResumeService } from '../application/external-agents/SessionResumeService.js';
 import { TransportNegotiationPolicy } from '../application/external-agents/TransportNegotiationPolicy.js';
-import type { TransportDegradationNotice } from '../domain/external-agents/TransportDegradationNotice.js';
+import type { TransportDegradationNotice } from '../domain/ecosystem/domain/external-agents/TransportDegradationNotice.js';
 import { resolveInvocationChain } from '../application/external-agents/TransportChainResolverService.js';
 import { CliAsyncInvocationService } from '../application/external-agents/CliAsyncInvocationService.js';
-import type { ExternalAgentInvocationState } from '../domain/external-agents/ExternalAgentInvocationState.js';
+import type { ExternalAgentInvocationState } from '../domain/ecosystem/domain/external-agents/ExternalAgentInvocationState.js';
 import {
   ExternalAgentProgressProjector,
   type ProjectorSurfaceOptions,

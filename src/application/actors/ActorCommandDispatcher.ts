@@ -1,9 +1,9 @@
-import type { ActorIdentity } from '../../domain/actors/ActorIdentity.js';
+import type { ActorIdentity } from '../../domain/governance/domain/actors/ActorIdentity.js';
 import {
   DEFAULT_PUBLIC_GUEST_BUNDLE,
   OWNER_CAPABILITY_BUNDLE,
   type CapabilityBundle,
-} from '../../domain/actors/CapabilityBundle.js';
+} from '../../domain/governance/domain/actors/CapabilityBundle.js';
 import type { SurfaceResponse } from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
 import { SURFACE_RESPONSE_CONTRACT_VERSION } from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
 import type { ActorSqliteStore } from '../../infrastructure/actors/ActorSqliteStore.js';
@@ -12,7 +12,7 @@ import { OwnerActorAdminRenderer } from '../../presentation/actors/OwnerActorAdm
 import type { ActorAuditService } from './ActorAuditService.js';
 import type { ActorRegistryService } from './ActorRegistryService.js';
 import type { CouponService } from './CouponService.js';
-import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/commands/index.js';
+import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/execution/infrastructure/commands/index.js';
 import { getI18nService } from '../../i18n/ZavorthI18nService.js';
 import type { TranslationOptions } from '../../i18n/types.js';
 

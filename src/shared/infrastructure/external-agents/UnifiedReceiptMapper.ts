@@ -14,8 +14,8 @@ import {
   type CliResultLike,
   type UnifiedExternalInvocation,
   type UnifiedToolObservation,
-} from '../../../domain/external-agents/UnifiedExternalReceipt.js';
-import type { TransportKind } from '../../../domain/external-agents/TransportKind.js';
+} from '../../../domain/ecosystem/domain/external-agents/UnifiedExternalReceipt.js';
+import type { TransportKind } from '../../../domain/ecosystem/domain/external-agents/TransportKind.js';
 
 export type GenericAcpEvent = {
   kind: string;

@@ -5,7 +5,7 @@
  * — no I/O. Raw secrets never enter a descriptor: values are sanitized.
  */
 
-import type { TransportKind } from '../../../domain/external-agents/TransportKind.js';
+import type { TransportKind } from '../../../domain/ecosystem/domain/external-agents/TransportKind.js';
 import { redactSensitiveText } from '../../../domain/security/SensitiveDataGuard.js';
 
 /**

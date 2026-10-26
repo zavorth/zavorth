@@ -11,7 +11,7 @@ import {
   type ImportedCapabilityRiskReport,
   type ImportedCapabilityTrustState,
   type ImportedCapabilityTrustSummary,
-} from '../../../../../runtime/agent/domain/security/index.js';
+} from '../../../../../runtime/agent/./SecurityFacade';
 import type { CanonicalColdContextInput } from './CanonicalSessionContextAssembler.js';
 import { asErrorLike, errorMessage } from '../../../../../utils/errorLike.js';
 import {

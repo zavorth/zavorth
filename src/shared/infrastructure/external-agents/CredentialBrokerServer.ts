@@ -25,7 +25,7 @@ import { AgentCredentialGrantService } from '../../../application/external-agent
 import {
   type BrokerUsageObservation,
   estimateCostUsd,
-} from '../../../domain/external-agents/BrokerUsageObservation.js';
+} from '../../../domain/ecosystem/domain/external-agents/BrokerUsageObservation.js';
 import { SpendLedgerStore } from './SpendLedgerStore.js';
 import { UNIVERSAL_PROVIDER_CATALOG } from '../../../domain/providers/catalog/UniversalProviderCatalog.js';
 

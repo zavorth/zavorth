@@ -3,10 +3,10 @@ import { DomainRegistry, type DomainRegistrySnapshot, type DomainRegistrySummary
 import { ArtifactsFacade } from '../domain/workspace/artifacts/ArtifactsFacade.js';
 import { ChannelsFacade } from '../domain/channels/ChannelsFacade.js';
 import { ExecutionFacade } from '../domain/execution/ExecutionFacade.js';
-import { GatewayFacade } from '../domain/gateway/GatewayFacade.js';
+import { GatewayFacade } from '../domain/channels/GatewayFacade.js';
 import { MemoryFacade } from '../domain/memory/MemoryFacade.js';
 import { NodesFacade } from '../domain/nodes/NodesFacade.js';
-import { OpsFacade } from '../domain/ops/OpsFacade.js';
+import { OpsFacade } from '../domain/execution/infrastructure/ops/OpsFacade.js';
 import type {
   OperationsHealthPort,
   OperationsHealthSnapshotPort,
@@ -14,7 +14,7 @@ import type {
 import { PlatformFacade } from '../domain/platform-ecosystem/platform/PlatformFacade.js';
 import { ProvidersFacade } from '../domain/providers/ProvidersFacade.js';
 import { SecurityFacade } from '../domain/security/SecurityFacade.js';
-import { SessionsFacade } from '../domain/sessions/SessionsFacade.js';
+import { SessionsFacade } from '../domain/execution/SessionsFacade.js';
 import { TransportsFacade } from '../domain/channels/TransportsFacade.js';
 import { ArtifactPipelineService } from './ArtifactPipelineService.js';
 import { PlatformCapabilityService } from './PlatformCapabilityService.js';

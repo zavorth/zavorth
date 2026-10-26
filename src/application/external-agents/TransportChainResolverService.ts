@@ -5,9 +5,9 @@
  * remaining entries keep the richness order from the persisted chain.
  */
 
-import type { TransportChainEntry } from '../../domain/external-agents/TransportChain.js';
-import { compareTransportKinds } from '../../domain/external-agents/TransportChain.js';
-import { TRANSPORT_RICHNESS, type TransportKind } from '../../domain/external-agents/TransportKind.js';
+import type { TransportChainEntry } from '../../domain/ecosystem/domain/external-agents/TransportChain.js';
+import { compareTransportKinds } from '../../domain/ecosystem/domain/external-agents/TransportChain.js';
+import { TRANSPORT_RICHNESS, type TransportKind } from '../../domain/ecosystem/domain/external-agents/TransportKind.js';
 
 export type ResolvableAgentProfile = {
   transports?: TransportChainEntry[] | null;

@@ -9,8 +9,8 @@
  * for the same kind is fail-closed; listing is deterministic (richest
  * transport first, mirroring the canonical chain ordering).
  */
-import { compareTransportKinds } from '../../domain/external-agents/TransportChain.js';
-import type { TransportKind } from '../../domain/external-agents/TransportKind.js';
+import { compareTransportKinds } from '../../domain/ecosystem/domain/external-agents/TransportChain.js';
+import type { TransportKind } from '../../domain/ecosystem/domain/external-agents/TransportKind.js';
 
 export interface ExternalAgentTransportAdapter {
   readonly kind: TransportKind;

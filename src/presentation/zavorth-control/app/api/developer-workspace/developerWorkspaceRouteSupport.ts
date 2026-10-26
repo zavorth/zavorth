@@ -3,7 +3,7 @@ import {
 DeveloperWorkspaceSurfacePresenter,
   DeveloperWorkspaceSurfaceService,
   type DeveloperWorkspaceSurfaceActionInput,
-} from "../../../../../domain/surface/index.js";const developerWorkspaceService = new DeveloperWorkspaceSurfaceService();
+} from "../../../../.././domain/index.js";const developerWorkspaceService = new DeveloperWorkspaceSurfaceService();
 const developerWorkspacePresenter = new DeveloperWorkspaceSurfacePresenter();
 
 export type DeveloperWorkspaceRouteOptions = {

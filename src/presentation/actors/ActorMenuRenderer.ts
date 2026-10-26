@@ -1,5 +1,5 @@
-import type { ActorIdentity } from '../../domain/actors/ActorIdentity.js';
-import type { CapabilityBundle } from '../../domain/actors/CapabilityBundle.js';
+import type { ActorIdentity } from '../../domain/governance/domain/actors/ActorIdentity.js';
+import type { CapabilityBundle } from '../../domain/governance/domain/actors/CapabilityBundle.js';
 import type {
   SurfaceBlock,
   SurfaceResponse,

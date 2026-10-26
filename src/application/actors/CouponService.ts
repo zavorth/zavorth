@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import type { CapabilityBundle } from '../../domain/actors/CapabilityBundle.js';
-import type { CouponCode, CouponRedemption, CouponStatus } from '../../domain/actors/CouponCode.js';
+import type { CapabilityBundle } from '../../domain/governance/domain/actors/CapabilityBundle.js';
+import type { CouponCode, CouponRedemption, CouponStatus } from '../../domain/governance/domain/actors/CouponCode.js';
 import { CouponRedemptionPolicy } from '../../domain/actors/policies/CouponRedemptionPolicy.js';
 import type { ActorSqliteStore } from '../../infrastructure/actors/ActorSqliteStore.js';
 import type { ActorRegistryService } from './ActorRegistryService.js';

@@ -18,10 +18,10 @@ import {
   type RuntimeFailureClass,
   type RuntimeModelFailure,
 } from '../../contracts/runtime/model/index.js';
-import type { TransportChainEntry } from '../../domain/external-agents/TransportChain.js';
-import type { TransportKind } from '../../domain/external-agents/TransportKind.js';
-import { compareTransportKinds } from '../../domain/external-agents/TransportChain.js';
-import type { TransportDegradationNotice } from '../../domain/external-agents/TransportDegradationNotice.js';
+import type { TransportChainEntry } from '../../domain/ecosystem/domain/external-agents/TransportChain.js';
+import type { TransportKind } from '../../domain/ecosystem/domain/external-agents/TransportKind.js';
+import { compareTransportKinds } from '../../domain/ecosystem/domain/external-agents/TransportChain.js';
+import type { TransportDegradationNotice } from '../../domain/ecosystem/domain/external-agents/TransportDegradationNotice.js';
 import { describeTransportRoute } from '../../infrastructure/external-agents/TransportRouteMapper.js';
 import { redactSensitiveText } from '../../domain/security/SensitiveDataGuard.js';
 import {

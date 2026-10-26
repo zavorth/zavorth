@@ -19,8 +19,8 @@ import { CliTransportProbe } from '../../infrastructure/external-agents/CliTrans
 import { HttpTransportProbe } from '../../infrastructure/external-agents/HttpTransportProbe.js';
 import { McpTransportProbe } from '../../infrastructure/external-agents/McpTransportProbe.js';
 import { AcpTransportProbe } from '../../infrastructure/external-agents/AcpTransportProbe.js';
-import type { TransportChain } from '../../domain/external-agents/TransportChain.js';
-import type { TransportProbeDetail } from '../../domain/external-agents/TransportProbeResult.js';
+import type { TransportChain } from '../../domain/ecosystem/domain/external-agents/TransportChain.js';
+import type { TransportProbeDetail } from '../../domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 
 export type ExternalAgentConnectInput = {
   id: string;

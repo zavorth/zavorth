@@ -1,4 +1,4 @@
-import { ModelPickerContractService } from '../domain/providers/index.js';
+import { ModelPickerContractService } from '.././ProvidersFacade.js';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';

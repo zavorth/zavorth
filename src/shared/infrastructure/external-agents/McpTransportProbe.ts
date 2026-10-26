@@ -7,7 +7,7 @@
  * not JSON-RPC, or a 4xx/5xx answer, marks the transport `degraded`.
  */
 
-import type { TransportProbeDetail, TransportProbeRequest } from '../../../domain/external-agents/TransportProbeResult.js';
+import type { TransportProbeDetail, TransportProbeRequest } from '../../../domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 import { withProbeTimeout, readBodyCapped } from './TransportRuntime.js';
 
 const PROBE_TIMEOUT_MS = 5_000;

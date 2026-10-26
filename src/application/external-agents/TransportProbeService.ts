@@ -6,12 +6,12 @@
  * single broken probe never blocks the full sweep.
  */
 
-import { TRANSPORT_KINDS, type TransportKind } from '../../domain/external-agents/TransportKind.js';
+import { TRANSPORT_KINDS, type TransportKind } from '../../domain/ecosystem/domain/external-agents/TransportKind.js';
 import type {
   TransportProbeDetail,
   TransportProbeRequest,
-} from '../../domain/external-agents/TransportProbeResult.js';
-import { describeProbeFailure } from '../../domain/external-agents/TransportProbeResult.js';
+} from '../../domain/ecosystem/domain/external-agents/TransportProbeResult.js';
+import { describeProbeFailure } from '../../domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 
 export type TransportProbe = {
   readonly kind: TransportKind;

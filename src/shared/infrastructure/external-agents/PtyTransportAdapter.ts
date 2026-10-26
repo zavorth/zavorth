@@ -23,10 +23,10 @@ import {
   generatePtyMarkerToken,
   type PtyCompletionStrategy,
   type PtyExecutionResult,
-} from '../../../domain/external-agents/PtyCompletionContract.js';
+} from '../../../domain/ecosystem/domain/external-agents/PtyCompletionContract.js';
 import path from 'node:path';
-import type { TransportDegradationNotice } from '../../../domain/external-agents/TransportDegradationNotice.js';
-import type { TransportKind } from '../../../domain/external-agents/TransportKind.js';
+import type { TransportDegradationNotice } from '../../../domain/ecosystem/domain/external-agents/TransportDegradationNotice.js';
+import type { TransportKind } from '../../../domain/ecosystem/domain/external-agents/TransportKind.js';
 
 function resolveRequire(): NodeRequire {
   if (typeof require === 'function') {

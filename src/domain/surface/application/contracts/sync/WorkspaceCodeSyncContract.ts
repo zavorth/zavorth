@@ -5,7 +5,7 @@
  *
  * M9 Governance & Clean Architecture rules:
  * - Strictly placed in domain surface application contracts (src/domain/surface/application/contracts/sync/).
- * - Imports exclusively from canonical public barrel: src/domain/workspace/index.js (never internal files).
+ * - Imports exclusively from canonical public barrel: src/./ArtifactsFacade (never internal files).
  * - Strict typing (Zero any), English-First identifiers, resilient Zod safeParse schemas.
  */
 

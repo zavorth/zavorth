@@ -78,9 +78,6 @@ export const MOTION_TOKEN_POLICY: Readonly<Record<MotionTokenName, MotionTokenPo
     },
   });
 
-/** Channel targets whose renderers can animate. Mirrors the interactive-surface predicate. */
-export const MOTION_CAPABLE_CHANNEL_TARGETS: readonly string[] = ['web', 'desktop'];
-
 /**
  * Capability answer from the central surface system. The contract never knows
  * or asks for channel names: capability is resolved by the affordance

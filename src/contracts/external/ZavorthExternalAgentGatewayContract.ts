@@ -1,10 +1,10 @@
 export const ZAVORTH_EXTERNAL_AGENT_GATEWAY_CONTRACT_VERSION =
   'zavorth-external-agent-gateway/1' as const;
 
-import type { TransportChainEntry } from '../../domain/external-agents/TransportChain.js';
-import type { UnifiedToolObservation } from '../../domain/external-agents/UnifiedExternalReceipt.js';
-import type { SessionResumeProfileConfig } from '../../domain/external-agents/ExternalAgentSessionBinding.js';
-import type { TransportDegradationNotice } from '../../domain/external-agents/TransportDegradationNotice.js';
+import type { TransportChainEntry } from '../../domain/ecosystem/domain/external-agents/TransportChain.js';
+import type { UnifiedToolObservation } from '../../domain/ecosystem/domain/external-agents/UnifiedExternalReceipt.js';
+import type { SessionResumeProfileConfig } from '../../domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
+import type { TransportDegradationNotice } from '../../domain/ecosystem/domain/external-agents/TransportDegradationNotice.js';
 
 export type ZavorthExternalAgentAdapterKind = 'cli' | 'http' | 'acp' | 'mcp' | 'pty';
 export type ZavorthExternalAgentIsolationKind = 'local-supervised' | 'wsl' | 'docker';

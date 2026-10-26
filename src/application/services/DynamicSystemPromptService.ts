@@ -14,6 +14,8 @@ import {
 } from '../../domain/channels/application/capabilities/SurfaceCapabilityGate';
 import { resolveSurfaceProfileForChannel } from '../../domain/surface/application/surface-affordance/index.js';
 import { PrismUIChannelDegradationService } from '../../domain/surface/application/services/PrismUIChannelDegradationService.js';
+import { supportsAnimatedEntrance } from '../../domain/surface/application/surface-affordance/SurfaceCapabilityPredicates.js';
+import { describeMotionVocabulary } from '../../contracts/surface/MotionContract.js';
 import type { ChannelCapabilityEvidenceStore } from '../../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore';
 import { softInjectPluginOsPrompt } from '../../domain/ecosystem/application/PluginOsPromptInjectionService.js';
 import { SystemIntrospectionService } from '../../domain/observability/introspection/SystemIntrospectionService.js';
@@ -197,13 +199,19 @@ export function buildVisualWidgetAffordanceBlock(platform?: string | null): stri
   }
 
   if (PrismUIChannelDegradationService.getInstance().supportsInteractive(normalized)) {
-    return [
+    const lines = [
       '',
       '## Generative Visual Widget Affordance',
       '- Interactive visual widgets: Enabled on this surface. Offer the `zavorth_show_widget` visual path as a suggestion when an answer is heavy as prose or a visual explains it better; never force it.',
       '- Prefer the light path: a macro-template with a structured JSON report over bespoke widget code.',
       '- If the user asked for a plain text answer, answer in text.',
-    ].join('\n');
+    ];
+    if (supportsAnimatedEntrance(resolveSurfaceProfileForChannel(normalized))) {
+      lines.push(
+        `- Motion is available on this surface. Name a token from the universal vocabulary instead of writing animation code (${describeMotionVocabulary()}).`,
+      );
+    }
+    return lines.join('\n');
   }
 
   return [

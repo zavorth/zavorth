@@ -11,9 +11,9 @@
  * resume handle.
  */
 
-import type { ExternalAgentSessionBinding, SessionResumeProfileConfig, SessionResumeMode } from '../../domain/external-agents/ExternalAgentSessionBinding.js';
-import { buildResumeArgs, isValidSessionId } from '../../domain/external-agents/ExternalAgentSessionBinding.js';
-import type { TransportKind } from '../../domain/external-agents/TransportKind.js';
+import type { ExternalAgentSessionBinding, SessionResumeProfileConfig, SessionResumeMode } from '../../domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
+import { buildResumeArgs, isValidSessionId } from '../../domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
+import type { TransportKind } from '../../domain/ecosystem/domain/external-agents/TransportKind.js';
 
 export type SessionResumeDecision = {
   attempted: boolean;

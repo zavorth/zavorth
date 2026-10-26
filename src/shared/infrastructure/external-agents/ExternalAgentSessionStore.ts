@@ -11,7 +11,7 @@
 import type {
   ExternalAgentSessionBinding,
   SessionResumeMode,
-} from '../../../domain/external-agents/ExternalAgentSessionBinding.js';
+} from '../../../domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
 import {
   ExternalAgentSessionSqliteStore,
   type ExternalAgentSessionRecord,

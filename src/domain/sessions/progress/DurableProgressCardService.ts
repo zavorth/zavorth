@@ -15,7 +15,7 @@ import {
   type ProgressCardEventType,
   type ProgressCardStatus,
   type ProgressStep,
-} from '../../domain/sessions/DurableProgressCard.js';
+} from '../../domain/execution/domain/DurableProgressCard.js';
 import {
   DurableProgressCardSqliteStore,
   createProgressCardId,

@@ -12,8 +12,8 @@
  * excluded fail-closed. Every decision carries a one-sentence reason.
  */
 import { DeclarativeChain } from '../../domain/ecosystem/selection/DeclarativeChain.js';
-import { compareTransportKinds } from '../../domain/external-agents/TransportChain.js';
-import type { TransportKind } from '../../domain/external-agents/TransportKind.js';
+import { compareTransportKinds } from '../../domain/ecosystem/domain/external-agents/TransportChain.js';
+import type { TransportKind } from '../../domain/ecosystem/domain/external-agents/TransportKind.js';
 
 export interface TransportCapabilityDeclaration {
   readonly kind: TransportKind;

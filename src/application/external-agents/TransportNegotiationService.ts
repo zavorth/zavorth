@@ -10,8 +10,8 @@
 import {
   buildTransportChain,
   type TransportChain,
-} from '../../domain/external-agents/TransportChain.js';
-import type { TransportProbeDetail } from '../../domain/external-agents/TransportProbeResult.js';
+} from '../../domain/ecosystem/domain/external-agents/TransportChain.js';
+import type { TransportProbeDetail } from '../../domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 import { TransportProbeService } from './TransportProbeService.js';
 
 export type TransportNegotiationResult = {

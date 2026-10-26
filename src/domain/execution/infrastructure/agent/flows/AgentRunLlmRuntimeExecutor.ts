@@ -19,7 +19,7 @@ import {
   buildNaturalFirstLlmRuntimeSnapshot,
   isNaturalFirstLlmReplyRun,
 } from '../../../../../runtime/agent/NaturalFirstLlmFallbackService.js';
-import { sanitizeTrustPlaneText } from '../domain/security/index.js';
+import { sanitizeTrustPlaneText } from '.././SecurityFacade';
 import { redactSecretText } from '../../../../../domain/security/SecretRedactionService.js';
 import {
   resolveCanvasSessionServiceForRuntime,

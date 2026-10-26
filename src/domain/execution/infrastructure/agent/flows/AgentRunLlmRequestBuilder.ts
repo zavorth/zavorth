@@ -5,7 +5,7 @@ import type { UniversalAgentRequest, UniversalAgentRun, UniversalToolExposure } 
 import {
   buildUntrustedContentFirewallInstruction,
 } from '../../../../../domain/security/UntrustedContent.js';
-import { sanitizeTrustPlaneText } from '../domain/security/index.js';
+import { sanitizeTrustPlaneText } from '.././SecurityFacade';
 
 import { isNaturalFirstLlmReplyRun } from '../../../../../runtime/agent/NaturalFirstLlmFallbackService.js';
 import { planProviderNativeTools } from '../../../../../../src/domain/providers/infrastructure/llm/ProviderNativeToolPlanner.js';

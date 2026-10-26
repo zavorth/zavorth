@@ -10,7 +10,7 @@ import type {
 } from '../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ImportedCapabilityTrustState,
-} from '../../../runtime/agent/domain/security/index.js';
+} from '../../../runtime/agent/./SecurityFacade';
 import {
   buildToolExposurePolicyInputFromExternalCapabilities,
   normalizeRuntimeAdapterCapabilitiesToZavorthProviderContract,

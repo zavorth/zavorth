@@ -78,7 +78,7 @@ import { handleZavorthInspectCommand } from './inspect/ZavorthInspectCommand.js'
 import { handleZavorthManagedConfigCommand } from './managed-config/ZavorthManagedConfigCommand.js';
 import { handleZavorthLocalTaskCommand } from './local-task/ZavorthLocalTaskCommand.js';
 import { handleZavorthBotCliCommand } from './commands/ZavorthBotCliCommand.js';
-import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/commands/index.js';
+import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/execution/infrastructure/commands/index.js';
 import { errorMessage } from '../../utils/errorLike.js';
 import { UnifiedSlashCommandHandler } from './commands/UnifiedSlashCommandHandler.js';
 export type {
@@ -635,7 +635,7 @@ async function executeZavorthCliCommandInner(params: {
 
   if (commandName === '/power' || commandName === 'power') {
     const { ZavorthSystemPowerService } = await import('../../domain/governance/infrastructure/telemetry/ZavorthSystemPowerService.js');
-    const { ZavorthSurfaceMatrixAdapterService } = await import('../../domain/surface/application/domain/surface/ZavorthSurfaceMatrixAdapterService.js');
+    const { ZavorthSurfaceMatrixAdapterService } = await import('../../domain/surface/application/domain/../domain/surface/application/services/surface/ZavorthSurfaceMatrixAdapterService.js');
     const power = new ZavorthSystemPowerService();
     const surface = new ZavorthSurfaceMatrixAdapterService();
     const status = power.getPowerStatus();

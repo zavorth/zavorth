@@ -5,19 +5,19 @@ import type {
   ActorIdentity,
   ActorKind,
   ActorStatus,
-} from '../../domain/actors/ActorIdentity.js';
+} from '../../domain/governance/domain/actors/ActorIdentity.js';
 import {
   DEFAULT_PUBLIC_GUEST_BUNDLE,
   OWNER_CAPABILITY_BUNDLE,
   type CapabilityBundle,
   type CapabilityGrant,
   type CapabilityRiskLevel,
-} from '../../domain/actors/CapabilityBundle.js';
+} from '../../domain/governance/domain/actors/CapabilityBundle.js';
 import type {
   CouponCode,
   CouponRedemption,
   CouponStatus,
-} from '../../domain/actors/CouponCode.js';
+} from '../../domain/governance/domain/actors/CouponCode.js';
 import type { BlockedActorEntry } from '../../domain/actors/policies/BlocklistPolicy.js';
 
 type SqliteStatement = {

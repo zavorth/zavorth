@@ -6,7 +6,7 @@ import {
   type ZavorthExternalAgentIsolationKind,
   type ZavorthExternalAgentProfile,
 } from '../contracts/external/ZavorthExternalAgentGatewayContract.js';
-import type { UnifiedToolObservation } from '../domain/external-agents/UnifiedExternalReceipt.js';
+import type { UnifiedToolObservation } from '../domain/ecosystem/domain/external-agents/UnifiedExternalReceipt.js';
 import {
   hashPrompt,
   redactSensitiveText,

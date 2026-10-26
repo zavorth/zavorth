@@ -6,7 +6,7 @@
  * rejecting credentials), and `unavailable` on connection failure or 5xx.
  */
 
-import type { TransportProbeDetail, TransportProbeRequest } from '../../../domain/external-agents/TransportProbeResult.js';
+import type { TransportProbeDetail, TransportProbeRequest } from '../../../domain/ecosystem/domain/external-agents/TransportProbeResult.js';
 import { withProbeTimeout, readBodyCapped, isWindows } from './TransportRuntime.js';
 
 const PROBE_TIMEOUT_MS = 5_000;

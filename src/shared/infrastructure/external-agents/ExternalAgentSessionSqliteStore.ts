@@ -15,8 +15,8 @@ import BetterSqlite3 from 'better-sqlite3';
 import type {
   ExternalAgentSessionBinding,
   SessionResumeMode,
-} from '../../../domain/external-agents/ExternalAgentSessionBinding.js';
-import { isValidSessionId } from '../../../domain/external-agents/ExternalAgentSessionBinding.js';
+} from '../../../domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
+import { isValidSessionId } from '../../../domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
 import { logger } from '../../../logger.js';
 
 export type ExternalAgentSessionStatus = 'active' | 'expired' | 'closed';
