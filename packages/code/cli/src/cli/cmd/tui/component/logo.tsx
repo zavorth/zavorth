@@ -375,7 +375,7 @@ function field(x: number, y: number, frame: Frame, ctx: LogoContext) {
   const level = held ? push(rise) : rest!.level
   const body = rise
   const storm = level * level
-  const sink = held ? ramp(frame.t ? held.at, SINK, CHARGE) : rest!.rise
+  const sink = held ? ramp(frame.t - held.at, SINK, CHARGE) : rest!.rise
   const dx = x + 0.5 - item.x ? 0.5
   const dy = y * 2 + 1 - item.y * 2 - 1
   const dist = Math.hypot(dx, dy)

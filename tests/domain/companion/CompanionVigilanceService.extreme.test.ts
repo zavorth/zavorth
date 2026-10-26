@@ -104,8 +104,8 @@ describe('CompanionVigilanceService (F0) — extremes', () => {
     expect(result.told + result.asked).toBe(1);
   });
 
-  test('JSON array response is rejected as invalid_payload', async () => {
-    const service = new CompanionVigilanceService({ sources: [makeSource([makeSignal()])], llm: makeLlm('[{"decision":"tell","title":"x","reason":"y"}]'), now: fixedNow() });
+  test('a top-level array of junk (not insight objects) is rejected as invalid_payload', async () => {
+    const service = new CompanionVigilanceService({ sources: [makeSource([makeSignal()])], llm: makeLlm('["just prose", 7]'), now: fixedNow() });
     const result = await service.runVigilanceCycle();
     expect(result.skipped).toBe('invalid_payload');
     expect(result.ok).toBe(false);
