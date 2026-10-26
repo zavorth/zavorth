@@ -1,5 +1,5 @@
 import { ZavorthPerceptionCrossSurfaceCertificationService } from '../../../src/services/ZavorthPerceptionCrossSurfaceCertificationService.js';
-import { ZAVORTH_PERCEPTION_CROSS_SURFACE_CERTIFICATION_VERSION } from '../../../src/contracts/ZavorthPerceptionCrossSurfaceCertificationContract.js';
+import { ZAVORTH_PERCEPTION_CROSS_SURFACE_CERTIFICATION_VERSION } from '../../../src/contracts/core/ZavorthPerceptionCrossSurfaceCertificationContract.js';
 
 describe('ZavorthPerceptionCrossSurfaceCertificationService', () => {
   it('builds a snapshot and formats snapshot text successfully', async () => {

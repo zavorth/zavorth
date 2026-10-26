@@ -1,5 +1,5 @@
 import { ZavorthLlmBrainService } from '../../../../../src/domain/providers/application/services/ZavorthLlmBrainService.js';
-import type { UniversalAgentRun } from '../../../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../../../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 describe('ZavorthLlmBrainService', () => {
   const now = () => new Date('2026-05-25T12:00:00.000Z');

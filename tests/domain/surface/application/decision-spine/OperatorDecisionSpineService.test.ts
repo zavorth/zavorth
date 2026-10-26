@@ -4,7 +4,7 @@ import {
 } from '../../../../../src/domain/surface/application/decision-spine/index.js';
 import { ServiceRegistry } from '../../../../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../src/bootstrap/ServiceTokens.js';
-import type { PermissionRequest } from '../../../../../src/contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../../../src/contracts/core/PermissionRequest.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

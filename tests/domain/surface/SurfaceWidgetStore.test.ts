@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { SurfaceWidgetStore } from '../../../src/domain/surface/widgets/SurfaceWidgetStore.js';
-import { DashboardPinTool } from '../../../src/tools/DashboardPinTool.js';
+import { DashboardPinTool } from '../../../src/domain/ecosystem/tools/DashboardPinTool.js';
 import { renderSurfaceBlock } from '../../../src/domain/surface/application/surface-response/SurfaceResponseUtils.js';
 import type { SurfaceBlock } from '../../../src/domain/surface/application/surface-response/SurfaceResponseContract.js';
 

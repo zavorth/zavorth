@@ -2,8 +2,8 @@ import type {
   SurfaceResponse,
   SurfaceResponseAction,
   SurfaceResponseTone,
-} from '../domain/surface/application/surface-response/index.js';
-import { createSurfaceResponse } from '../domain/surface/application/surface-response/index.js';
+} from '../contracts/surface/SurfaceResponseContract.js';
+import { createSurfaceResponse } from '../contracts/surface/SurfaceResponseContract.js';
 
 import type { ZavorthNaturalInvocationPlan } from '../contracts/runtime/ZavorthNaturalInvocationContract.js';
 import type {

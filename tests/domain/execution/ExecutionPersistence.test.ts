@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { EchoExecutionLedgerService } from '../../../src/domain/execution/infrastructure/EchoExecutionLedgerService.js';
-import { EchoPendingExecutionStoreService } from '../../../src/domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
+import { EchoExecutionLedgerService } from '../../../src/domain/execution/infrastructure/ExecutionLedgerService.js';
+import { EchoPendingExecutionStoreService } from '../../../src/domain/execution/infrastructure/PendingExecutionStoreService.js';
 import { ZavorthProactivePermissionService } from '../../../src/services/ZavorthProactivePermissionService.js';
 import type { EchoExecutionEntry } from '../../../src/tool-runtime/types/EchoTypes.js';
 

@@ -1,7 +1,7 @@
 import {
   buildZavorthTransactionIntentContractSnapshot,
   ZAVORTH_TRANSACTION_INTENT_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthTransactionIntentContract.js';
+} from '../../src/contracts/transaction/ZavorthTransactionIntentContract.js';
 
 describe('ZavorthTransactionIntentContract', () => {
   it('publishes the Intent model transaction intent contract', () => {

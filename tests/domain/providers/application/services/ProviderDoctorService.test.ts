@@ -1,5 +1,5 @@
 import { config } from '../../../../../src/config/index';
-import { ProviderControlPlaneService } from '../../../../../src/services/ProviderControlPlaneService';
+import { ProviderControlPlaneService } from '../../../../../src/domain/providers/application/services/ProviderControlPlaneService';
 import { ProviderDoctorService } from '../../../../../src/domain/providers/application/services/ProviderDoctorService';
 
 type AnyAsPartial = {

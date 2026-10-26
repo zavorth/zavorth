@@ -6,7 +6,7 @@ import {
   SemanticApprovalClassifier,
   SEMANTIC_INTERACTION_CONTRACT_VERSION,
   toPermissionApprovalArgs,
-} from '../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../src/domain/surface/application/approval-card/index.js';
 import type { LLMAdapter } from '../../../src/adapters/llm/LLMAdapterContract.js';
 
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';

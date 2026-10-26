@@ -4,12 +4,12 @@ import { CrossSurfaceSatelliteBridgeService } from '../../../surface/infrastruct
 import { ShadowCheckpointStoreService } from '../../../../domain/workspace/snapshot/ShadowCheckpointStoreService.js';
 import { HashlineAnchorPatcherService } from '../../../../domain/surface/editor/HashlineAnchorPatcherService.js';
 import { StagnationAndLoopBreakerService } from '../agent/StagnationAndLoopBreakerService.js';
-import { TerminalMermaidRendererService } from '../../../../domain/surface/application/domain/surface/tui/TerminalMermaidRendererService.js';
+import { TerminalMermaidRendererService } from '../../../surface/application/services/tui/TerminalMermaidRendererService.js';
 import { SessionTimelineNavigatorService } from '../sessions/SessionTimelineNavigatorService.js';
-import { TerminalDiffViewerComponent } from '../../../../presentation/presentation/cli/components/TerminalDiffViewerComponent.js';
+import { TerminalDiffViewerComponent } from '../../../../presentation/cli/components/TerminalDiffViewerComponent.js';
 import { SkillLifecycleCuratorService } from '../../../../domain/ecosystem/skills/skills/SkillLifecycleCuratorService.js';
 import { ToolRuntimeCodeModeEngine } from '../../infrastructure/ToolRuntimeCodeModeEngine.js';
-import { CommandSecurityStaticScannerService } from '../../../domain/security/domain/services/CommandSecurityStaticScannerService.js';
+import { CommandSecurityStaticScannerService } from '../../../security/domain/services/CommandSecurityStaticScannerService.js';
 import { PromptCachePrefixOptimizerService } from '../../../providers/domain/PromptCachePrefixOptimizerService.js';
 import { ZavorthCliPostureCommand, type ZavorthCliPostureOptions } from '../../../../presentation/cli/commands/ZavorthCliPostureCommand.js';
 import { ZavorthCliAgentOnboardingCommand, type ZavorthCliAgentOnboardingOptions } from '../../../../presentation/cli/commands/ZavorthCliAgentOnboardingCommand.js';
@@ -507,7 +507,7 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         const target = String(args.target || '').trim();
 
         if (action === 'review') {
-          const { PeerReviewAdvisoryService } = await import('../../../../runtime/agent/advisory/PeerReviewAdvisoryService.js');
+          const { PeerReviewAdvisoryService } = await import('../agent/advisory/PeerReviewAdvisoryService.js');
           const advisory = new PeerReviewAdvisoryService();
           const debate = await advisory.conductDialecticDebate(target || 'Proposed changes');
           return {

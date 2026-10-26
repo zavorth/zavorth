@@ -7,10 +7,10 @@ import { CanonicalSkillLoader } from '../../../../../src/domain/ecosystem/skills
 import { ZavorthControlService } from '../../../../../src/services/ZavorthControlService';
 import { ZavorthCapabilityCatalogService } from '../../../../../src/services/ZavorthCapabilityCatalogService';
 import { IntegrationHubService } from '../../../../../src/services/IntegrationHubService';
-import { ProviderControlPlaneService } from '../../../../../src/services/ProviderControlPlaneService';
-import { RuntimeInstallJourneyService } from '../../../../../src/runtime/access/RuntimeInstallJourneyService.js';
-import { RuntimeOfficialRemoteAccessService } from '../../../../../src/runtime/access/RuntimeOfficialRemoteAccessService.js';
-import { RuntimeRemoteAccessService } from '../../../../../src/runtime/access/RuntimeRemoteAccessService.js';
+import { ProviderControlPlaneService } from '../../../../../src/domain/providers/application/services/ProviderControlPlaneService';
+import { RuntimeInstallJourneyService } from '../../../../../src/domain/channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
+import { RuntimeOfficialRemoteAccessService } from '../../../../../src/domain/channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
+import { RuntimeRemoteAccessService } from '../../../../../src/domain/channels/infrastructure/runtime-access/RuntimeRemoteAccessService.js';
 import { WorkflowRunService } from '../../../../../src/services/WorkflowRunService';
 
 import {

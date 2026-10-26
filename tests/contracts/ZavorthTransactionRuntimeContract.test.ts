@@ -1,7 +1,7 @@
 import {
   buildZavorthTransactionRuntimeContractSnapshot,
   ZAVORTH_TRANSACTION_RUNTIME_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthTransactionRuntimeContract.js';
+} from '../../src/contracts/transaction/ZavorthTransactionRuntimeContract.js';
 
 describe('ZavorthTransactionRuntimeContract', () => {
   it('publishes the Runtime gateway transaction runtime contract', () => {

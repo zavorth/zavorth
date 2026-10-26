@@ -4,9 +4,9 @@ import {
   resetPendingSurfaceApprovalIndexForTests,
   resolvePendingSurfaceApproval,
   tryConsumeMessagingPermissionText,
-} from '../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../src/domain/surface/application/approval-card/index.js';
 import { resolveSurfaceProfileForChannel } from '../../../src/domain/surface/application/surface-affordance/index.js';
-import { buildAgentPermissionApprovalResponse } from '../../../src/services/permission/AgentPermissionApprovalPresentation.js';
+import { buildAgentPermissionApprovalResponse } from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionApprovalPresentation.js';
 
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 

@@ -4,7 +4,7 @@ import {
   createSurfaceResponse,
   type SurfaceBlock,
   type SurfaceResponseAction,
-} from '../../application/surface-response/index.js';
+} from '../../application/approval-card/index.js';
 import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
 
 export class SharedSurfaceProviderCommandPack {

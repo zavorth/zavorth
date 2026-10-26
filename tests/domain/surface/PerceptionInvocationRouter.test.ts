@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ZavorthPerceptionInvocationRouter } from '../../../src/services/ZavorthPerceptionInvocationRouter';
-import { RiskPolicyPostureService } from '../../../src/security/RiskPolicyPostureService';
+import { RiskPolicyPostureService } from '../../../src/domain/security/RiskPolicyPostureService';
 
 describe('ZavorthPerceptionInvocationRouter', () => {
   it('never keyword-activates perception from free text alone', () => {

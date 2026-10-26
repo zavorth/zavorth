@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ZavorthProviderLiveCanaryService } from '../../../../../src/domain/providers/application/services/ZavorthProviderLiveCanaryService.js';
-import { ProviderFactory } from '../../../../../src/providers/ProviderFactory.js';
+import { ProviderFactory } from '../../../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { CapabilityProbeEvidenceStore } from '../../../../../src/domain/providers/infrastructure/llm/CapabilityProbeEvidenceStore.js';
 
 describe('ZavorthProviderLiveCanaryService', () => {

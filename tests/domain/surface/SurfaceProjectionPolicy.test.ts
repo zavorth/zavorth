@@ -5,7 +5,7 @@ import {
   resolveProjectionMode,
   SEMANTIC_CARD_CONTRACT_VERSION,
   type SemanticCard,
-} from '../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../src/domain/surface/application/approval-card/index.js';
 import {
   CLI_SURFACE_PROFILE,
   DISCORD_SURFACE_PROFILE,
@@ -19,7 +19,7 @@ import {
   buildAgentPermissionCallbackData,
   renderAgentPermissionApprovalForProfile,
   renderAgentPermissionApprovalForSurface,
-} from '../../../src/services/permission/AgentPermissionApprovalPresentation.js';
+} from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionApprovalPresentation.js';
 
 describe('SurfaceProjectionPolicy / projectSemanticCard (F2)', () => {
   const taskId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';

@@ -1,12 +1,12 @@
 import {
   ModelPickerContractService,
-} from '../../../src/domain/providers/index.js';
+} from '../../../src/domain/providers/infrastructure/ModelPickerContractService.js';
 import type {
   ProviderCatalogEntry,
   ProviderControlPlaneSelection,
   ProviderProfile,
   ProviderProfileSelection,
-} from '../../../src/services/ProviderControlPlaneService.js';
+} from '../../../src/domain/providers/application/services/ProviderControlPlaneService.js';
 import {
   toModelFamilyCatalog,
   toSelectedModelProfile,

@@ -1,9 +1,9 @@
 import { ProviderFallbackPolicyService } from '../../../../../src/domain/providers/application/services/ProviderFallbackPolicyService.js';
-import { ProviderInvocationService } from '../../../../../src/services/ProviderInvocationService.js';
-import { ProviderConfigService } from '../../../../../src/services/ProviderConfigService.js';
+import { ProviderInvocationService } from '../../../../../src/domain/providers/application/services/ProviderInvocationService.js';
+import { ProviderConfigService } from '../../../../../src/domain/providers/application/services/ProviderConfigService.js';
 import { SecurityAuditLogger } from '../../../../../src/domain/security/application/services/SecurityAuditLogger.js';
 
-jest.mock('../../../../../src/services/ProviderInvocationService.js', () => {
+jest.mock('../../../../../src/domain/providers/application/services/ProviderInvocationService.js', () => {
   return {
     ProviderInvocationService: {
       getInstance: jest.fn().mockReturnValue({
@@ -13,7 +13,7 @@ jest.mock('../../../../../src/services/ProviderInvocationService.js', () => {
   };
 });
 
-jest.mock('../../../../../src/services/ProviderConfigService.js', () => {
+jest.mock('../../../../../src/domain/providers/application/services/ProviderConfigService.js', () => {
   return {
     ProviderConfigService: {
       getInstance: jest.fn().mockReturnValue({

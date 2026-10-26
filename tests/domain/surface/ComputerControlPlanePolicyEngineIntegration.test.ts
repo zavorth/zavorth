@@ -1,6 +1,6 @@
 import { ZavorthComputerControlPlaneService } from '../../../src/services/ZavorthComputerControlPlaneService';
-import { DEFAULT_POSTURES } from '../../../src/security/RiskPolicyEngine';
-import { RiskPolicyPostureService } from '../../../src/security/RiskPolicyPostureService';
+import { DEFAULT_POSTURES } from '../../../src/domain/security/RiskPolicyEngine';
+import { RiskPolicyPostureService } from '../../../src/domain/security/RiskPolicyPostureService';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

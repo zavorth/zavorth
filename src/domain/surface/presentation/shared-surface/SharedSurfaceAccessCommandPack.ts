@@ -1,8 +1,8 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
-import type { RuntimeAccessManifestService } from '../../../../runtime/access/RuntimeAccessManifestService.js';
-import type { RuntimeBootstrapService } from '../../../../runtime/access/RuntimeBootstrapService.js';
-import type { RuntimeInstallJourneyService } from '../../../../runtime/access/RuntimeInstallJourneyService.js';
-import type { RuntimeOfficialRemoteAccessService } from '../../../../runtime/access/RuntimeOfficialRemoteAccessService.js';
+import type { RuntimeAccessManifestService } from '../../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
+import type { RuntimeBootstrapService } from '../../../infrastructure/application/RuntimeBootstrapService.js';
+import type { RuntimeInstallJourneyService } from '../../../channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
+import type { RuntimeOfficialRemoteAccessService } from '../../../channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
 import type { SharedSurfaceConsistencyService } from '../../../../services/SharedSurfaceConsistencyService.js';
 
 type SharedSurfaceAccessCommandPackDeps = {

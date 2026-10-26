@@ -2,7 +2,7 @@ import type {
   AccessRouteCatalogEntry,
   AccessRouteReadinessCode,
   ModelPickerReadiness,
-} from '../../../../../src/contracts/ModelPickerContract.js';
+} from '../../../../../src/contracts/provider/ModelPickerContract.js';
 import { ZavorthProviderReadinessMatrixService } from '../../../../../src/domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
 
 describe('ZavorthProviderReadinessMatrixService', () => {

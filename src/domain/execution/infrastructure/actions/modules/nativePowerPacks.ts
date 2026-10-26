@@ -5,7 +5,7 @@ import type {
   ZavorthActionResult,
   ZavorthActionSchema,
 } from '../ZavorthActionContracts.js';
-import { capabilityRuntimeRegistry } from '../../../../../runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
+import { capabilityRuntimeRegistry } from '../../../../../shared/runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
 import { ZavorthWorkspaceMemoryOsService, type ZavorthMemoryReviewAction } from '../../../../../services/ZavorthWorkspaceMemoryOsService.js';
 
 

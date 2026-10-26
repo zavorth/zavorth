@@ -3,10 +3,10 @@ import {
   type ApprovalCoordinatorGatewayPort,
 } from '../../../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import { SurfaceDecisionSpine } from '../../../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
-import type { AgentPermissionService } from '../../../../../src/services/permission/AgentPermissionService.js';
+import type { AgentPermissionService } from '../../../../../src/domain/governance/infrastructure/permissions/AgentPermissionService.js';
 import { PermissionRegistryPort } from '../../../../../src/domain/governance/infrastructure/approvals/ports/PermissionRegistryPort.js';
 import { TaskDecisionPort } from '../../../../../src/domain/governance/infrastructure/approvals/ports/TaskDecisionPort.js';
-import type { ParsedCommand } from '../../../../../src/channels/commands/ChannelCommandParser.js';
+import type { ParsedCommand } from '../../../../../src/domain/channels/application/commands/ChannelCommandParser.js';
 import type { IMessageContext } from '../../../../../src/contracts/core/IMessageBroker';
 import { SharedSurfaceDecisionCommandPack } from '../../../../../src/domain/surface/presentation/shared-surface/SharedSurfaceDecisionCommandPack';
 

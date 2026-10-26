@@ -14,6 +14,7 @@ describe('ChatWidgetStreamingService', () => {
 
   it('exposes the widget stream channels in canonical order', () => {
     expect(WIDGET_STREAM_CHANNELS).toEqual([
+      'motion',
       'initialHeight',
       'placeholderMessages',
       'css',
@@ -110,6 +111,19 @@ describe('ChatWidgetStreamingService', () => {
     ]);
     expect(chunks.map((c) => c.sequence)).toEqual([0, 1, 2, 3, 4, 5]);
     expect(chunks.every((c) => c.widgetId === 'widget_123')).toBe(true);
+  });
+
+  it('announces the motion intent as the first chunk when present', () => {
+    const chunks = service.buildOrderedChunks({
+      widgetId: 'widget_motion',
+      motion: { token: 'reveal', durationMs: 220, easing: 'entrance' },
+      html: '<div>Panel</div>',
+    });
+
+    expect(chunks[0].channel).toBe('motion');
+    expect(chunks[0].sequence).toBe(0);
+    expect(chunks[0].content).toMatchObject({ token: 'reveal' });
+    expect(service.validateChunkSequence(chunks)).toBe(true);
   });
 
   it('omits empty channels without breaking sequence numbering', () => {

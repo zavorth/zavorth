@@ -4,13 +4,11 @@ import type {
   SurfaceRenderOptions,
   SurfaceRenderTarget,
   SurfaceResponse,
-} from '../../../../domain/surface/application/surface-response/index.js';
+} from '../../../../contracts/surface/SurfaceResponseContract.js';
 import { resolveSurfaceProfileForChannel } from '../../../../domain/surface/application/surface-affordance/index.js';
-import {
-  projectResponseForChannel,
-  registerPendingSurfaceApproval,
-  type SurfaceProjectorOutput,
-} from '../../../../domain/surface/application/surface-projection/index.js';
+import { projectResponseForChannel } from '../../../../domain/surface/application/surface-projection/projectors/SurfaceProjectorRegistry.js';
+import type { SurfaceProjectorOutput } from '../../../../domain/surface/application/surface-projection/projectors/SurfaceProjectorContract.js';
+import { registerPendingSurfaceApproval } from '../../../../domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
 import { normalizeChannelId } from '../../../../domain/channels/domain/normalizeChannelId.js';
 import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
 

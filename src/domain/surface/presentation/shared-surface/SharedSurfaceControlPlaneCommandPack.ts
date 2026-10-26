@@ -14,7 +14,7 @@ import {
   buildReportSurfaceResponse,
   renderPlainSurfaceResponse,
   type SurfaceReceiptStatus,
-} from '../../application/surface-response/index.js';
+} from '../../application/approval-card/index.js';
 
 type SharedSurfaceControlPlaneCommandPackDeps = {
   evalControlPlaneService: Pick<ZavorthEvalControlPlaneService, 'buildSnapshot'>;

@@ -282,7 +282,7 @@ describe('countAnyTypeNodes', () => {
 describe('auditCompositionRoot', () => {
   it('counts value imports as wiring and never as barrels', () => {
     const modulePath = writeFixture('wiringRoot.ts', [
-      "import { makeLogger } from './logger.js';",
+      "import { makeLogger } from '../../src/ai-gateway/shared/utils/logger.js';",
       "import { makeClock } from './clock.js';",
       'export const root = { logger: makeLogger(), clock: makeClock() };',
     ].join('\n'));
@@ -293,7 +293,7 @@ describe('auditCompositionRoot', () => {
 
   it('does not count a type-only import as wiring', () => {
     const modulePath = writeFixture('typeOnlyRoot.ts', [
-      "import type { Ports } from './ports.js';",
+      "import type { Ports } from '../../src/ai-gateway/lib/runtime/ports.js';",
       'export const root: Ports = {} as Ports;',
     ].join('\n'));
     const audit = auditCompositionRoot(modulePath);
@@ -313,7 +313,7 @@ describe('auditCompositionRoot', () => {
 
   it('counts export * re-exports as barrel output', () => {
     const modulePath = writeFixture('starBarrel.ts', [
-      "export * from './surface.js';",
+      "export * from '../../src/i18n/surface.js';",
     ].join('\n'));
     const audit = auditCompositionRoot(modulePath);
     expect(audit.barrelReexports).toBe(1);
@@ -322,7 +322,7 @@ describe('auditCompositionRoot', () => {
 
   it('counts a namespace re-export as barrel output', () => {
     const modulePath = writeFixture('namespaceBarrel.ts', [
-      "export * as ns from './surface.js';",
+      "export * as ns from '../../src/i18n/surface.js';",
     ].join('\n'));
     const audit = auditCompositionRoot(modulePath);
     expect(audit.barrelReexports).toBe(1);
@@ -331,7 +331,7 @@ describe('auditCompositionRoot', () => {
 
   it('counts named re-exports with aliasing as a single barrel entry', () => {
     const modulePath = writeFixture('namedBarrel.ts', [
-      "export { a, b as c } from './surface.js';",
+      "export { a, b as c } from '../../src/i18n/surface.js';",
     ].join('\n'));
     const audit = auditCompositionRoot(modulePath);
     expect(audit.barrelReexports).toBe(1);
@@ -340,7 +340,7 @@ describe('auditCompositionRoot', () => {
 
   it('does not count a type-only re-export as a barrel', () => {
     const modulePath = writeFixture('typeBarrel.ts', [
-      "export type { Ports } from './ports.js';",
+      "export type { Ports } from '../../src/ai-gateway/lib/runtime/ports.js';",
     ].join('\n'));
     const audit = auditCompositionRoot(modulePath);
     expect(audit.barrelReexports).toBe(0);
@@ -349,8 +349,8 @@ describe('auditCompositionRoot', () => {
 
   it('reports both counters for a module that wires and re-exports (barrel in disguise)', () => {
     const modulePath = writeFixture('mixedRoot.ts', [
-      "import { makeLogger } from './logger.js';",
-      "export * from './surface.js';",
+      "import { makeLogger } from '../../src/ai-gateway/shared/utils/logger.js';",
+      "export * from '../../src/i18n/surface.js';",
       'export const root = makeLogger();',
     ].join('\n'));
     const audit = auditCompositionRoot(modulePath);
@@ -379,8 +379,8 @@ describe('auditCompositionRoot', () => {
 describe('buildCompositionRootDependencyRule', () => {
   it('rejects a composition root that mixes wiring imports with barrel re-exports', () => {
     const modulePath = writeFixture('mixedRoot.ts', [
-      "import { makeLogger } from './logger.js';",
-      "export * from './surface.js';",
+      "import { makeLogger } from '../../src/ai-gateway/shared/utils/logger.js';",
+      "export * from '../../src/i18n/surface.js';",
       'export const root = makeLogger();',
     ].join('\n'));
     const files = [fileSnapshot('src/bootstrap/mixedRoot.ts', 3, false)];
@@ -396,7 +396,7 @@ describe('buildCompositionRootDependencyRule', () => {
 
   it('does not accuse a pure-wiring composition root of barrel mixing', () => {
     const modulePath = writeFixture('pureWiringRoot.ts', [
-      "import { makeLogger } from './logger.js';",
+      "import { makeLogger } from '../../src/ai-gateway/shared/utils/logger.js';",
       'export const root = makeLogger();',
     ].join('\n'));
     const files = [fileSnapshot('src/bootstrap/pureWiringRoot.ts', 2, false)];
@@ -428,8 +428,8 @@ describe('buildAnyBudgetRule zero-file guard', () => {
 
   it('fails when candidate files exist but none match the budget subtree (src/telegram regression)', () => {
     const relocatedTree: FileSnapshot[] = [
-      fileSnapshot('src/gateways/channels/telegram/TelegramAdapter.ts', 120, false),
-      fileSnapshot('src/gateways/channels/telegram/TelegramTransport.ts', 80, false),
+      fileSnapshot('src/domain/channels/infrastructure/plugins/telegram/TelegramAdapter.ts', 120, false),
+      fileSnapshot('src/domain/channels/infrastructure/plugins/telegram/TelegramTransport.ts', 80, false),
     ];
     const rule = buildAnyBudgetRule(relocatedTree, telegramBudget);
     expect(rule.status).toBe('failed');

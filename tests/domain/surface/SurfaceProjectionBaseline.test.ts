@@ -20,14 +20,14 @@ import {
 import {
   projectSemanticCard,
   SEMANTIC_CARD_CONTRACT_VERSION,
-} from '../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../src/domain/surface/application/approval-card/index.js';
 import {
   buildAgentPermissionCallbackData,
   buildAgentPermissionSemanticCard,
   parseAgentPermissionTaskCallback,
   renderAgentPermissionApprovalForSurface,
-} from '../../../src/services/permission/AgentPermissionApprovalPresentation.js';
-import { renderSurfaceResponseForTarget } from '../../../src/domain/surface/application/surface-response/index.js';
+} from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionApprovalPresentation.js';
+import { renderSurfaceResponseForTarget } from '../../../src/domain/surface/application/approval-card/index.js';
 import type { SurfaceRenderTarget } from '../../../src/domain/surface/application/surface-response/SurfaceResponseContract.js';
 
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';

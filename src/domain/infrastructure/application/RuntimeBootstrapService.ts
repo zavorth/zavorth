@@ -1,17 +1,17 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import type { ModelPickerContract, SelectedModelProfile } from '../contracts/provider/ModelPickerContract.js';
-import type { PlatformCapability } from '../contracts/core/PlatformContract.js';
-import { PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
-import { ModelPickerContractService } from '.././ProvidersFacade.js';
+import { config } from '../../../config/index.js';
+import type { ModelPickerContract, SelectedModelProfile } from '../../../contracts/provider/ModelPickerContract.js';
+import type { PlatformCapability } from '../../../contracts/core/PlatformContract.js';
+import { PLATFORM_KEYS } from '../../../contracts/core/PlatformContract.js';
+import { ModelPickerContractService } from '../../providers/infrastructure/ModelPickerContractService.js';
 import { PlatformCapabilityService } from '../../ecosystem/application/PlatformCapabilityService.js';
-import { logger } from '../logger.js';
-import { asRecordLike } from '../utils/metadataAccess.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asRecordLike } from '../../../utils/metadataAccess.js';
 import {
 SupervisedRuntimeService,
   type SupervisedRuntimeInspection,
-} from './SupervisedRuntimeService.js';
+} from '../../execution/application/SupervisedRuntimeService.js';
 
 export type RuntimeBootstrapAction = {
   id: string;

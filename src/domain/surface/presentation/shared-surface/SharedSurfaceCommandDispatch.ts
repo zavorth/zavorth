@@ -25,7 +25,7 @@ import type { SharedSurfaceWorkflowGovernanceCommandPack } from './SharedSurface
 import type { SharedSurfaceSlashEnhancementCommandPack } from './SharedSurfaceSlashEnhancementCommandPack.js';
 import type { SharedSurfaceBotCommandPack } from './SharedSurfaceBotCommandPack.js';
 import type { SharedSurfaceConnectCommandPack } from './SharedSurfaceConnectCommandPack.js';
-import { globalCommandRegistry, initializeBuiltinCommands } from '../../../commands/index.js';
+import { globalCommandRegistry, initializeBuiltinCommands } from '../../../../domain/execution/infrastructure/commands/index.js';
 import { naturalizeSharedSurfaceArgs } from './NaturalSlashConvention.js';
 import {
   isSurfaceAgentFirstEnabled,
@@ -196,68 +196,6 @@ export async function dispatchSharedSurfaceCommandPacks(
     return true;
   }
 
-  initializeBuiltinCommands();
-  if (globalCommandRegistry.hasAlias(command_type)) {
-    const namedArgs: Record<string, unknown> = {
-      channel: ctx.platform,
-      userId: ctx.userId,
-      chatId: ctx.chatId,
-    };
-    const tokens = command_args.trim() ? command_args.trim().split(/\s+/) : [];
-    const positional: string[] = [];
-
-    for (const token of tokens) {
-      if (token === '--json') {
-        namedArgs.json = true;
-        continue;
-      }
-      if (token.startsWith('--')) {
-        const eqIdx = token.indexOf('=');
-        if (eqIdx > 0) {
-          namedArgs[token.slice(2, eqIdx)] = token.slice(eqIdx + 1);
-        } else {
-          namedArgs[token.slice(2)] = true;
-        }
-        continue;
-      }
-      const eqIdx = token.indexOf('=');
-      if (eqIdx > 0) {
-        const key = token.slice(0, eqIdx);
-        const val = token.slice(eqIdx + 1);
-        namedArgs[key] = val === 'true' ? true : val === 'false' ? false : !Number.isNaN(Number(val)) && val !== '' ? Number(val) : val;
-      } else {
-        positional.push(token);
-      }
-    }
-
-    if (positional.length > 0) {
-      namedArgs._ = positional;
-      if (!namedArgs.action) {
-        namedArgs.action = positional[0];
-      }
-      if (!namedArgs.tool) {
-        namedArgs.tool = positional[0];
-      }
-      if (positional.length > 1 && !namedArgs.command) {
-        namedArgs.command = positional.slice(1).join(' ');
-      }
-    }
-
-    try {
-      const result = await globalCommandRegistry.executeByAlias(command_type, namedArgs, {
-        sessionId: ctx.chatId,
-        userId: ctx.userId,
-        channel: ctx.platform,
-      });
-      await ctx.reply(result.formattedOutput || result.message);
-      return true;
-    } catch (error: unknown) {
-      const err = error instanceof Error ? error.message : String(error);
-      await ctx.reply(`❌ Command execution failed: ${err}`);
-      return true;
-    }
-  }
-
   return false;
 }
 
@@ -373,7 +311,71 @@ export async function dispatchSharedSurfaceBuiltinCommand(deps: SharedSurfaceBui
     case '/undo':
       await deps.taskControlCommandPack.handleTaskUndoCommand(ctx, command_args);
       return true;
-    default:
+    default: {
+    initializeBuiltinCommands();
+    if (globalCommandRegistry.hasAlias(command_type)) {
+      const namedArgs: Record<string, unknown> = {
+        channel: ctx.platform,
+        userId: ctx.userId,
+        chatId: ctx.chatId,
+      };
+      const tokens = command_args.trim() ? command_args.trim().split(/\s+/) : [];
+      const positional: string[] = [];
+
+      for (const token of tokens) {
+        if (token === '--json') {
+          namedArgs.json = true;
+          continue;
+        }
+        if (token.startsWith('--')) {
+          const eqIdx = token.indexOf('=');
+          if (eqIdx > 0) {
+            namedArgs[token.slice(2, eqIdx)] = token.slice(eqIdx + 1);
+          } else {
+            namedArgs[token.slice(2)] = true;
+          }
+          continue;
+        }
+        const eqIdx = token.indexOf('=');
+        if (eqIdx > 0) {
+          const key = token.slice(0, eqIdx);
+          const val = token.slice(eqIdx + 1);
+          namedArgs[key] = val === 'true' ? true : val === 'false' ? false : !Number.isNaN(Number(val)) && val !== '' ? Number(val) : val;
+        } else {
+          positional.push(token);
+        }
+      }
+
+      if (positional.length > 0) {
+        namedArgs._ = positional;
+        if (!namedArgs.action) {
+          namedArgs.action = positional[0];
+        }
+        if (!namedArgs.tool) {
+          namedArgs.tool = positional[0];
+        }
+        if (positional.length > 1 && !namedArgs.command) {
+          namedArgs.command = positional.slice(1).join(' ');
+        }
+      }
+
+      try {
+        const result = await globalCommandRegistry.executeByAlias(command_type, namedArgs, {
+          sessionId: ctx.chatId,
+          userId: ctx.userId,
+          channel: ctx.platform,
+        });
+        await ctx.reply(result.formattedOutput || result.message);
+        return true;
+      } catch (error: unknown) {
+        const err = error instanceof Error ? error.message : String(error);
+        await ctx.reply(`Command execution failed: ${err}`);
+        return true;
+      }
+    }
+
       return false;
+
+    }
   }
 }

@@ -8,7 +8,7 @@ import { ZavorthGatewayService } from "../../../../../services/ZavorthGatewaySer
 import { AIGatewayProxyService } from "../../../../../services/AIGatewayProxyService.js";
 import { ZavorthLayeredMemoryService } from "../../../../../services/ZavorthLayeredMemoryService.js";
 import { ZavorthLearningPlaneService } from "../../../../../services/ZavorthLearningPlaneService.js";
-import { ZavorthSessionToolsService } from "../../../../../runtime/sessions/ZavorthSessionToolsService.js";
+import { ZavorthSessionToolsService } from "../../../infrastructure/session/ZavorthSessionToolsService.js";
 import { ZavorthHookPlaneService } from "../../../../../services/ZavorthHookPlaneService.js";
 import { ZavorthPluginActionService } from "../../../../../services/ZavorthPluginActionService.js";
 import { ZavorthPluginRegistryService } from "../../../../../services/ZavorthPluginRegistryService.js";
@@ -32,16 +32,16 @@ import { NodeDeviceProfileService } from "../../../../../services/NodeDeviceProf
 import { NodeInvokeService } from "../../../../../services/NodeInvokeService.js";
 import { NodePairingService } from "../../../../../services/NodePairingService.js";
 import { NodeRegistryService } from "../../../../../services/NodeRegistryService.js";
-import { ProviderControlPlaneService } from "../../../../../services/ProviderControlPlaneService.js";
-import { ProviderDoctorService } from "../../../../../services/ProviderDoctorService.js";
+import { ProviderControlPlaneService } from "../../../../providers/application/services/ProviderControlPlaneService.js";
+import { ProviderDoctorService } from "../../../../providers/application/services/ProviderDoctorService.js";
 import { CodexRemoteControlPlaneService } from "../../../../../services/CodexRemoteControlPlaneService.js";
 import { CodexRemoteActionService } from "../../../../../services/CodexRemoteActionService.js";
 import { CodexRemoteReadModelService } from "../../../../../services/CodexRemoteReadModelService.js";
 import { ZavorthBridgeMobileAccessService } from "../../../../../services/ZavorthBridgeMobileAccessService.js";
-import { RuntimeAccessManifestService } from "../../../../../runtime/access/RuntimeAccessManifestService.js";
-import { RuntimeBootstrapService } from "../../../../../runtime/access/RuntimeBootstrapService.js";
-import { RuntimeInstallJourneyService } from "../../../../../runtime/access/RuntimeInstallJourneyService.js";
-import { RuntimeOfficialRemoteAccessService } from "../../../../../runtime/access/RuntimeOfficialRemoteAccessService.js";
+import { RuntimeAccessManifestService } from "../../../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js";
+import { RuntimeBootstrapService } from "../../../../infrastructure/application/RuntimeBootstrapService.js";
+import { RuntimeInstallJourneyService } from "../../../../channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js";
+import { RuntimeOfficialRemoteAccessService } from "../../../../channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js";
 import { GatewayCompatibilityDoctorService } from "../../../../../services/GatewayCompatibilityDoctorService.js";
 import { GatewayUpstreamSyncService } from "../../../../../services/GatewayUpstreamSyncService.js";
 import { ZavorthGatewayLauncherService } from "../../../../../services/ZavorthGatewayLauncherService.js";
@@ -77,14 +77,14 @@ import { ZavorthWatchModeControlPlaneService } from "../../../../../services/Zav
 import { ZavorthTrustPlaneService } from "../../../../../services/ZavorthTrustPlaneService.js";
 import { ZavorthTrustPlaneActionService } from "../../../../../domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js";
 import { McpToolPolicy } from "../../../../../domain/ecosystem/mcp/McpToolPolicy.js";
-import { SkillTrustPolicyService } from "../../../../../services/SkillTrustPolicyService.js";
+import { SkillTrustPolicyService } from "../../../../ecosystem/infrastructure/skills/SkillTrustPolicyService.js";
 import { McpToolPolicyFileService } from "../../../../../services/McpToolPolicyFileService.js";
 import { ComputerUseWatchModePolicyFileService } from "../../../../../services/ComputerUseWatchModePolicyFileService.js";
 import { ProductObservabilityService } from "../../../../../services/ProductObservabilityService.js";
 import type { TaskManagerLike as ProductObservabilityTaskManagerLike } from "../../../../../domain/observability/product-observability/types.js";
 import { CapabilityLifecycleService } from "../../../../../services/CapabilityLifecycleService.js";
 import type { DesktopResourcePlaneService } from "../../../../../services/DesktopResourcePlaneService.js";
-import { TaskResourcePlannerService } from "../../../../../services/TaskResourcePlannerService.js";
+import { TaskResourcePlannerService } from "../../../../execution/application/services/TaskResourcePlannerService.js";
 import { buildSharedSurfaceCommandServiceAssembly } from "./SharedSurfaceCommandServiceAssembly.js";
 import type { SharedSurfaceCommandServiceDeps } from "./SharedSurfaceCommandServiceDeps.js";
 

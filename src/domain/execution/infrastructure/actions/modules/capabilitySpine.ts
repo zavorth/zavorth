@@ -13,7 +13,7 @@ import type {
 } from '../ZavorthActionContracts.js';
 import { ZavorthHiddenCapabilitySpineService } from '../../../../../services/ZavorthHiddenCapabilitySpineService.js';
 
-import { UniversalSkillExpansionService } from '../../../../../services/UniversalSkillExpansionService.js';
+import { UniversalSkillExpansionService } from '../../../../ecosystem/application/services/UniversalSkillExpansionService.js';
 import { ZavorthExternalAgentGatewayService } from '../../../../../services/ZavorthExternalAgentGatewayService.js';
 import { UniversalCapabilityFabricService } from '../../../../../services/UniversalCapabilitySubsystemService.js';
 import { UniversalWorkspaceImportService } from '../../../../../services/UniversalWorkspaceImportService.js';

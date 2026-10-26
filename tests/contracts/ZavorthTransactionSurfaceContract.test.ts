@@ -1,7 +1,7 @@
 import {
   buildZavorthTransactionSurfaceContractSnapshot,
   ZAVORTH_TRANSACTION_SURFACE_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthTransactionSurfaceContract.js';
+} from '../../src/contracts/transaction/ZavorthTransactionSurfaceContract.js';
 
 describe('ZavorthTransactionSurfaceContract', () => {
   it('publishes the Surface controls transaction surface contract', () => {

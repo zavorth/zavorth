@@ -4,9 +4,9 @@ import type { SupervisedRuntimeService } from '../../../../services/SupervisedRu
 import {
   buildRuntimeSurfaceResponse,
   mapBooleanReceiptStatus,
-  renderPlainSurfaceResponse,
-  type SurfaceReceiptStatus,
-} from '../../application/surface-response/index.js';
+    type SurfaceReceiptStatus,
+} from '../../application/surface-response/OperationalSurfaceResponseBuilders.js';
+import { renderPlainSurfaceResponse } from '../../application/surface-response/SurfaceResponseRenderers.js';
 
 export type RuntimeMaintenanceIntent = {
   action: 'changes' | 'reload' | 'autorepair';

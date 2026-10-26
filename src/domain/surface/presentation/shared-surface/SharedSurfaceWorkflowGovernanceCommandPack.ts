@@ -356,12 +356,10 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
     try {
       if (parsed.mode === 'preview') {
         lifecycle?.recordRunning();
-        const result = await this.deps.selfModificationCommandService.createPreview(
-          parsed.filePath,
-          parsed.instruction,
-          requestedBy,
-          policyContext,
-        );
+        const hasPolicyContext = Object.keys(policyContext).length > 0;
+        const result = await (hasPolicyContext
+          ? this.deps.selfModificationCommandService.createPreview(parsed.filePath, parsed.instruction, requestedBy, policyContext)
+          : this.deps.selfModificationCommandService.createPreview(parsed.filePath, parsed.instruction, requestedBy));
         this.recordPreviewSettled(lifecycle, result, previewFileLabel);
         await this.replySelfmodProposalOpener(ctx, result);
         return;
@@ -369,11 +367,10 @@ export class SharedSurfaceWorkflowGovernanceCommandPack {
 
       if (parsed.mode === 'goal') {
         lifecycle?.recordRunning();
-        const result = await this.deps.selfModificationCommandService.createGoalPreview(
-          parsed.goal,
-          requestedBy,
-          policyContext,
-        );
+        const hasPolicyContext = Object.keys(policyContext).length > 0;
+        const result = await (hasPolicyContext
+          ? this.deps.selfModificationCommandService.createGoalPreview(parsed.goal, requestedBy, policyContext)
+          : this.deps.selfModificationCommandService.createGoalPreview(parsed.goal, requestedBy));
         this.recordPreviewSettled(lifecycle, result, previewFileLabel);
         await this.replySelfmodProposalOpener(ctx, result);
         return;

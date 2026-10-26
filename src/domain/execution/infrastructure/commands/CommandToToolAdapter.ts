@@ -1,6 +1,6 @@
 import type { UniversalCommandDescriptor } from '../../../../contracts/commands/UniversalCommandContract.js';
-import type { ToolGroupCatalogEntry } from '../../../../runtime/agent/tools/ToolGroupCatalog.js';
-import type { UniversalToolRiskLevel } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { ToolGroupCatalogEntry } from '../../../../shared/runtime/agent/tools/ToolGroupCatalog.js';
+import type { UniversalToolRiskLevel } from '../agent/UniversalAgentRuntimeTypes.js';
 
 export class CommandToToolAdapter {
   public static toToolGroupCatalogEntry(descriptor: UniversalCommandDescriptor): ToolGroupCatalogEntry {

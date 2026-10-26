@@ -5,7 +5,7 @@ import type {
   IVideoFrameExtractor,
   IVideoAudioTranscriber,
 } from '../../../src/domain/providers/domain/ports/IVisionDistillerEngine.js';
-import { ZavorthVideoDetectiveTool } from '../../../src/tools/ZavorthVideoDetectiveTool.js';
+import { ZavorthVideoDetectiveTool } from '../../../src/domain/ecosystem/tools/ZavorthVideoDetectiveTool.js';
 
 describe('UniversalVisionDistillerEngine (Phase 4)', () => {
   let mockVisionAdapter: jest.Mocked<IVisionModelAdapter>;

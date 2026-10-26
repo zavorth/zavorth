@@ -1,16 +1,16 @@
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
-import { PersonaRegistryService } from '../../../../runtime/agent/roster/PersonaRegistryService.js';
-import { DynamicPersonaCompilerService } from '../../../../runtime/agent/roster/DynamicPersonaCompilerService.js';
-import { PeerReviewAdvisoryService } from '../../../../runtime/agent/advisory/PeerReviewAdvisoryService.js';
-import type { PersonaTaskRunner } from '../../../../runtime/agent/roster/PersonaTaskRunnerContract.js';
-import { LivingPersonaEntity } from '../../../../runtime/agent/roster/LivingPersonaEntity.js';
-import { PersonaDiskMemoryProvider } from '../../../../runtime/agent/roster/PersonaMemoryProvider.js';
-import type { Persona } from '../../../../runtime/agent/roster/PersonaContract.js';
+import { PersonaRegistryService } from '../../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import { DynamicPersonaCompilerService } from '../../../execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
+import { PeerReviewAdvisoryService } from '../../../execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
+import type { PersonaTaskRunner } from '../../../execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
+import { LivingPersonaEntity } from '../../../execution/infrastructure/agent/roster/LivingPersonaEntity.js';
+import { PersonaDiskMemoryProvider } from '../../../execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
+import type { Persona } from '../../../execution/infrastructure/agent/roster/PersonaContract.js';
 import {
   parsePipelineCommand,
   parsePipelineChainWithPrompts,
 } from '../../application/surface-projection/interaction/OmniMentionRouter.js';
-import { PersonaPipelineExecutor } from '../../../../runtime/agent/roster/PersonaPipelineExecutor.js';
+import { PersonaPipelineExecutor } from '../../../execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
 import { createLegacyAwareLocalizationService } from '../../../../services/localization/legacySupport.js';
 import type { ZavorthLocalizationService } from '../../../../services/localization/ZavorthLocalizationService.js';
 

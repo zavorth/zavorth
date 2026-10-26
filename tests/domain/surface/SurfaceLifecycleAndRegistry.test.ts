@@ -14,7 +14,7 @@ import {
   resolveProjectionMode,
   SURFACE_MESSAGE_LIFECYCLE_VERSION,
   SURFACE_REGISTRATION_CONTRACT_VERSION,
-} from '../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../src/domain/surface/application/approval-card/index.js';
 import {
   resolveSurfaceProfileForChannel,
   RICH_SELECT_SURFACE_PROFILE,
@@ -22,8 +22,8 @@ import {
 import {
   buildAgentPermissionApprovalResponse,
   buildAgentPermissionSemanticCard,
-} from '../../../src/services/permission/AgentPermissionApprovalPresentation.js';
-import { parseSurfaceInteraction } from '../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionApprovalPresentation.js';
+import { parseSurfaceInteraction } from '../../../src/domain/surface/application/approval-card/index.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

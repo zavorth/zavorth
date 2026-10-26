@@ -1,7 +1,7 @@
 import {
   buildZavorthTransactionCertificationContractSnapshot,
   ZAVORTH_TRANSACTION_CERTIFICATION_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthTransactionCertificationContract.js';
+} from '../../src/contracts/transaction/ZavorthTransactionCertificationContract.js';
 
 describe('ZavorthTransactionCertificationContract', () => {
   it('publishes the Certification matrix transaction certification contract', () => {

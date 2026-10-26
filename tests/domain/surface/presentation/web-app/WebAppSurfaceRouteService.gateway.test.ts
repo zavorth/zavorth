@@ -1,5 +1,5 @@
 import * as http from 'http';
-import { CHANNEL_MESH_ROUTE_PATHS } from '../../../../../src/contracts/ChannelMeshContract.js';
+import { CHANNEL_MESH_ROUTE_PATHS } from '../../../../../src/contracts/channel/ChannelMeshContract.js';
 import {
   WebAppSurfaceRouteService,
   type WebAppSurfaceRouteDeps,

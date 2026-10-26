@@ -2,7 +2,7 @@ import {
   buildZavorthTransactionConnectorContractSnapshot,
   ZAVORTH_TRANSACTION_CONNECTOR_CONTRACT_VERSION,
   type ZavorthTransactionTypedConnectorDefinition,
-} from '../../src/contracts/ZavorthTransactionConnectorContract.js';
+} from '../../src/contracts/transaction/ZavorthTransactionConnectorContract.js';
 
 describe('ZavorthTransactionConnectorContract', () => {
   const connectors: ZavorthTransactionTypedConnectorDefinition[] = [

@@ -1,7 +1,7 @@
 import {
   buildZavorthTransactionApprovalContractSnapshot,
   ZAVORTH_TRANSACTION_APPROVAL_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthTransactionApprovalContract.js';
+} from '../../src/contracts/transaction/ZavorthTransactionApprovalContract.js';
 
 describe('ZavorthTransactionApprovalContract', () => {
   it('publishes the Approval gate approval ledger contract', () => {

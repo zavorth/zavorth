@@ -1,7 +1,7 @@
 import fsp from 'fs/promises';
 import path from 'path';
 import { createTwoFilesPatch } from 'diff';
-import { WorkspaceFsPolicy } from '../../../../../tools/workspace/WorkspaceFsPolicy.js';
+import { WorkspaceFsPolicy } from '../../../../ecosystem/tools/workspace/WorkspaceFsPolicy.js';
 import type {
   ZavorthActionDefinition,
   ZavorthActionHandlerInput,

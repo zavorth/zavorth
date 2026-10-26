@@ -1,7 +1,7 @@
 import {
   buildZavorthTransactionZavorthControlContractSnapshot,
   ZAVORTH_TRANSACTION_ZAVORTH_CONTROL_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthTransactionZavorthControlContract.js';
+} from '../../src/contracts/transaction/ZavorthTransactionZavorthControlContract.js';
 
 describe('ZavorthTransactionZavorthControlContract', () => {
   it('publishes the ZavorthControl controls transaction ZavorthControl contract', () => {

@@ -14,8 +14,8 @@ import type {
   GatewayUpstreamSyncService,
   AIGatewayUpstreamSyncReport,
 } from '../../../../services/GatewayUpstreamSyncService.js';
-import type { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
-import type { ProviderDoctorService } from '../../../../services/ProviderDoctorService.js';
+import type { ProviderControlPlaneService } from '../../../providers/application/services/ProviderControlPlaneService.js';
+import type { ProviderDoctorService } from '../../../providers/application/services/ProviderDoctorService.js';
 import {
   buildReportSurfaceResponse,
   buildRuntimeSurfaceResponse,
@@ -24,7 +24,7 @@ import {
   type SurfaceBlock,
   type SurfaceReceiptStatus,
   type SurfaceResponseAction,
-} from '../../application/surface-response/index.js';
+} from '../../application/approval-card/index.js';
 import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { tSurface } from '../../../../i18n/surface.js';

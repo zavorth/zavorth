@@ -2,7 +2,7 @@ import {
   ZAVORTH_TRANSACTION_PLANE_CONTRACT_VERSION,
   buildZavorthTransactionPlaneContractSnapshot,
   evaluateZavorthTransactionPlaneSafety,
-} from '../../src/contracts/ZavorthTransactionPlaneContract.js';
+} from '../../src/contracts/transaction/ZavorthTransactionPlaneContract.js';
 
 describe('ZavorthTransactionPlaneContract', () => {
   it('defines the security contract and default invariants', () => {

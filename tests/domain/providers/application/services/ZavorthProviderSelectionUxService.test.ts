@@ -2,9 +2,9 @@ import type {
   AccessRouteCatalogEntry,
   AccessRouteReadinessCode,
   ModelPickerReadiness,
-} from '../../../../../src/contracts/ModelPickerContract.js';
+} from '../../../../../src/contracts/provider/ModelPickerContract.js';
 import { ZavorthProviderSelectionUxService } from '../../../../../src/domain/providers/application/services/ZavorthProviderSelectionUxService.js';
-import { ZAVORTH_PROVIDER_SELECTION_UX_CONTRACT_VERSION } from '../../../../../src/contracts/ZavorthProviderSelectionUxContract.js';
+import { ZAVORTH_PROVIDER_SELECTION_UX_CONTRACT_VERSION } from '../../../../../src/contracts/provider/ZavorthProviderSelectionUxContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

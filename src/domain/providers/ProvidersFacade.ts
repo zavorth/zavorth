@@ -16,6 +16,8 @@ export type ProvidersDomainSnapshot = DomainSnapshot & {
   };
 };
 
+export { ModelPickerContractService } from './infrastructure/ModelPickerContractService.js';
+
 export class ProvidersFacade extends DomainFacadeBase<ProvidersDomainSnapshot> {
   private readonly providerControlPlane: ProviderControlPlanePort | null;
 

@@ -13,9 +13,11 @@ const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
  * Ceilings only go DOWN as shims are removed during consumer migration.
  */
 const SHIM_CEILINGS: Record<string, number> = {
-  'src/providers/': 65,
-  'src/agents/': 35,
-  'src/execution/': 10,
+  'src/providers/': 0,
+  'src/agents/': 0,
+  'src/execution/': 0,
+  'src/privacy/': 0,
+  'src/domain/actors/': 0,
 };
 
 describe('DDD: deprecated shim directories never grow', () => {

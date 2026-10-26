@@ -1,16 +1,16 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import type { IMessageContext } from '../../../../../src/contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../../src/contracts/core/IMessageBroker.js';
 import { SharedSurfaceConnectCommandPack } from '../../../../../src/domain/surface/presentation/shared-surface/SharedSurfaceConnectCommandPack.js';
 import {
   ConnectionTargetResolver,
   type ConnectionPluginRegistryPort,
-} from '../../../../../src/services/connection/ConnectionTargetResolver.js';
-import { ConnectionVerificationService } from '../../../../../src/services/connection/ConnectionVerificationService.js';
-import { ConnectionStateStore } from '../../../../../src/services/connection/ConnectionStateStore.js';
-import { ConnectionOAuthHandshakeService } from '../../../../../src/services/connection/ConnectionOAuthHandshakeService.js';
-import { LocalOAuthCallbackServer } from '../../../../../src/services/connection/LocalOAuthCallbackServer.js';
+} from '../../../../../src/domain/channels/connection/ConnectionTargetResolver.js';
+import { ConnectionVerificationService } from '../../../../../src/domain/channels/connection/ConnectionVerificationService.js';
+import { ConnectionStateStore } from '../../../../../src/domain/channels/connection/ConnectionStateStore.js';
+import { ConnectionOAuthHandshakeService } from '../../../../../src/domain/channels/connection/ConnectionOAuthHandshakeService.js';
+import { LocalOAuthCallbackServer } from '../../../../../src/domain/channels/connection/LocalOAuthCallbackServer.js';
 import type { PluginConnectionDescriptor } from '../../../../../src/contracts/connection/index.js';
 
 function createMockContext(prefix: string = 'test-user'): { ctx: IMessageContext; replies: string[] } {

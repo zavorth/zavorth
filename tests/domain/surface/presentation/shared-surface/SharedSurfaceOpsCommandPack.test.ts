@@ -1,5 +1,5 @@
 import type { Context } from 'grammy';
-import { ChannelCommandParser, type ParsedCommand } from '../../../../../src/channels/commands/ChannelCommandParser';
+import { ChannelCommandParser, type ParsedCommand } from '../../../../../src/domain/channels/application/commands/ChannelCommandParser.js';
 import type { IMessageContext } from '../../../../../src/contracts/core/IMessageBroker';
 import {
   SharedSurfaceOpsCommandPack,

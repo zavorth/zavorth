@@ -5,7 +5,7 @@ import {
   SEMANTIC_CARD_CONTRACT_VERSION,
   type SemanticCard,
   type SemanticControl,
-} from '../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../src/domain/surface/application/approval-card/index.js';
 import {
   CLI_SURFACE_PROFILE,
   TELEGRAM_SURFACE_PROFILE,

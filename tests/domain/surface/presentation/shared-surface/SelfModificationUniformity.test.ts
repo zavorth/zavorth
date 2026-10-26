@@ -1,4 +1,4 @@
-import type { IMessageContext } from '../../../../../src/contracts/IMessageBroker.js';
+import type { IMessageContext } from '../../../../../src/contracts/core/IMessageBroker.js';
 import { SharedSurfaceWorkflowGovernanceCommandPack } from '../../../../../src/domain/surface/presentation/shared-surface/SharedSurfaceWorkflowGovernanceCommandPack.js';
 
 function makeContext(): {

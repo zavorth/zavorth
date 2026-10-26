@@ -3,11 +3,11 @@ import {
   GeminiRestProviderLiveClient,
   OpenAICompatibleProviderLiveClient,
 } from '../../../../../src/adapters/providers/ProviderP0LiveClients.js';
-import { ProviderFactory } from '../../../../../src/providers/ProviderFactory.js';
+import { ProviderFactory } from '../../../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 
 import { LiveReadinessService } from '../../../../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 import { ProviderRuntimeActivationService } from '../../../../../src/domain/providers/application/services/ProviderRuntimeActivationService.js';
-import { ZavorthProviderReadinessMatrixService } from '../../../../../src/services/ZavorthProviderReadinessMatrixService.js';
+import { ZavorthProviderReadinessMatrixService } from '../../../../../src/domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
 
 const response = (payload: Record<string, unknown>, init: { status?: number } = {}) =>
   new Response(JSON.stringify(payload), {

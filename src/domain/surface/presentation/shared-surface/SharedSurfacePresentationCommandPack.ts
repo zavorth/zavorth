@@ -3,9 +3,9 @@ import type { RuntimeDiagnosticsSnapshot } from '../../../../domain/governance/i
 import type { ZavorthSecurityMeshService } from '../../../../services/ZavorthSecurityMeshService.js';
 import type { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
 import type { DiscordSurfacePolicyService } from '../../../../services/DiscordSurfacePolicyService.js';
-import { getSharedSurfaceCommandContract } from '../../../../services/SharedSurfaceCommandContract.js';
+import { getSharedSurfaceCommandContract } from '../../../channels/domain/contracts/SharedSurfaceCommandContract.js';
 import type { RuntimeMaintenanceIntent } from './SharedSurfaceRuntimeMaintenanceCommandPack.js';
-import { createSurfaceResponse } from '../../application/surface-response/index.js';
+import { createSurfaceResponse } from '../../application/approval-card/index.js';
 import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';
 import { resolveSurfaceProfileForChannel } from '../../application/surface-affordance/SurfaceProfileRegistry.js';
 import { isInteractiveWidgetSurface } from '../../application/surface-affordance/SurfaceCapabilityPredicates.js';

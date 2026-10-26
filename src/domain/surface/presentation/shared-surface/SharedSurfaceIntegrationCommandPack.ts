@@ -21,8 +21,8 @@ import type {
   SurfaceReceiptStatus,
   SurfaceResponseAction,
   SurfaceResponseTone,
-} from '../../application/surface-response/index.js';
-import { createSurfaceResponse } from '../../application/surface-response/index.js';
+} from '../../application/approval-card/index.js';
+import { createSurfaceResponse } from '../../application/approval-card/index.js';
 
 import { isSharedSurfaceChannelCallbackAction } from './SharedSurfaceCallbackCommandPolicy.js';
 import { replyWithSharedSurfaceResponse } from './SharedSurfaceResponseSender.js';

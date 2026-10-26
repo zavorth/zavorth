@@ -13,7 +13,7 @@ import {
   mapBooleanReceiptStatus,
   renderPlainSurfaceResponse,
   type SurfaceReceiptStatus,
-} from '../../application/surface-response/index.js';
+} from '../../application/approval-card/index.js';
 
 type HubActionResult = Awaited<ReturnType<Pick<ZavorthHubActionService, 'execute'>['execute']>>;
 type AutomationExecutionResult =

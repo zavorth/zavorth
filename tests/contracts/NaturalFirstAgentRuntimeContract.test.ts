@@ -1,7 +1,7 @@
 import {
   NATURAL_FIRST_AGENT_RUNTIME_CONTRACT_VERSION,
   decideNaturalFirstRuntimeEntrypoint,
-} from '../../src/contracts/NaturalFirstAgentRuntimeContract.js';
+} from '../../src/contracts/runtime/NaturalFirstAgentRuntimeContract.js';
 
 describe('NaturalFirstAgentRuntimeContract', () => {
   it('routes free text through ZavorthAgentGateway', () => {

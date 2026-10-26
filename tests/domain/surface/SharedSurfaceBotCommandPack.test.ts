@@ -2,13 +2,13 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 import { SharedSurfaceBotCommandPack } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceBotCommandPack.js';
-import { PersonaRegistryService } from '../../../src/runtime/agent/roster/PersonaRegistryService.js';
-import { DynamicPersonaCompilerService } from '../../../src/runtime/agent/roster/DynamicPersonaCompilerService.js';
-import type { PersonaTaskRunner } from '../../../src/runtime/agent/roster/PersonaTaskRunnerContract.js';
-import type { IMessageContext } from '../../../src/contracts/IMessageBroker.js';
-import { LivingPersonaEntity } from '../../../src/runtime/agent/roster/LivingPersonaEntity.js';
-import { PersonaDiskMemoryProvider } from '../../../src/runtime/agent/roster/PersonaMemoryProvider.js';
-import type { IMemoryProvider } from '../../../src/runtime/agent/roster/PersonaContract.js';
+import { PersonaRegistryService } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import { DynamicPersonaCompilerService } from '../../../src/domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
+import type { PersonaTaskRunner } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
+import type { IMessageContext } from '../../../src/contracts/core/IMessageBroker.js';
+import { LivingPersonaEntity } from '../../../src/domain/execution/infrastructure/agent/roster/LivingPersonaEntity.js';
+import { PersonaDiskMemoryProvider } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
+import type { IMemoryProvider } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaContract.js';
 
 describe('SharedSurfaceBotCommandPack', () => {
   const testStorageDir = path.join(os.tmpdir(), `zavorth-bot-pack-test-${Date.now()}`);

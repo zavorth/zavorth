@@ -39,16 +39,16 @@ import type { NodeCapabilityService } from "../../../../../services/NodeCapabili
 import type { NodeDeviceProfileService } from "../../../../../services/NodeDeviceProfileService.js";
 import type { NodeInvokeService } from "../../../../../services/NodeInvokeService.js";
 import type { NodePairingService } from "../../../../../services/NodePairingService.js";
-import type { ProviderControlPlaneService } from "../../../../../services/ProviderControlPlaneService.js";
-import type { ProviderDoctorService } from "../../../../../services/ProviderDoctorService.js";
+import type { ProviderControlPlaneService } from "../../../../providers/application/services/ProviderControlPlaneService.js";
+import type { ProviderDoctorService } from "../../../../providers/application/services/ProviderDoctorService.js";
 import type { CodexRemoteControlPlaneService } from "../../../../../services/CodexRemoteControlPlaneService.js";
 import type { CodexRemoteActionService } from "../../../../../services/CodexRemoteActionService.js";
 import type { CodexRemoteReadModelService } from "../../../../../services/CodexRemoteReadModelService.js";
 import type { ZavorthBridgeMobileAccessService } from "../../../../../services/ZavorthBridgeMobileAccessService.js";
-import type { RuntimeAccessManifestService } from "../../../../../runtime/access/RuntimeAccessManifestService.js";
-import type { RuntimeBootstrapService } from "../../../../../runtime/access/RuntimeBootstrapService.js";
-import type { RuntimeInstallJourneyService } from "../../../../../runtime/access/RuntimeInstallJourneyService.js";
-import type { RuntimeOfficialRemoteAccessService } from "../../../../../runtime/access/RuntimeOfficialRemoteAccessService.js";
+import type { RuntimeAccessManifestService } from "../../../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js";
+import type { RuntimeBootstrapService } from "../../../../infrastructure/application/RuntimeBootstrapService.js";
+import type { RuntimeInstallJourneyService } from "../../../../channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js";
+import type { RuntimeOfficialRemoteAccessService } from "../../../../channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js";
 import type { GatewayCompatibilityDoctorService } from "../../../../../services/GatewayCompatibilityDoctorService.js";
 import type { GatewayUpstreamSyncService } from "../../../../../services/GatewayUpstreamSyncService.js";
 import type { ZavorthGatewayLauncherService } from "../../../../../services/ZavorthGatewayLauncherService.js";
@@ -85,7 +85,7 @@ import type { ZavorthTrustPlaneActionService } from "../../../../../domain/gover
 import type { AutomaticBrowserDoctorService } from "../../../../../domain/ecosystem/mcp/AutomaticBrowserDoctorService.js";
 import type { ComputerUseWatchModePolicyFileService } from "../../../../../services/ComputerUseWatchModePolicyFileService.js";
 import type { CapabilityLifecycleService } from "../../../../../services/CapabilityLifecycleService.js";
-import type { TaskResourcePlannerService } from "../../../../../services/TaskResourcePlannerService.js";
+import type { TaskResourcePlannerService } from "../../../../execution/application/services/TaskResourcePlannerService.js";
 import type { SharedSurfaceOpsPort } from "../SharedSurfaceOpsCommandPack.js";
 import type { SurfaceDecisionSpine } from "../../../../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js";
 

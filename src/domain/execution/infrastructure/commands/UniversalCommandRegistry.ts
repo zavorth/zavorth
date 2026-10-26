@@ -3,7 +3,7 @@ import type {
   CommandExecutionResult,
   CommandExecutionContext,
 } from '../../../../contracts/commands/UniversalCommandContract.js';
-import type { RuntimeAgentToolGroup } from '../../../../runtime/agent/tools/ToolGroupCatalog.js';
+import type { RuntimeAgentToolGroup } from '../../../../shared/runtime/agent/tools/ToolGroupCatalog.js';
 
 export class UniversalCommandRegistry {
   private readonly commandsById = new Map<string, UniversalCommandDescriptor>();

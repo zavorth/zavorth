@@ -10,9 +10,9 @@ import { ZavorthLearnSkillService } from '../../../../services/ZavorthLearnSkill
 import { invokeConsensusSurface, formatConsensusHelp } from '../../../../services/ConsensusSurface.js';
 import { LlmRoleSurfaceCommands } from '../../../../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js';
 import { TaskRouteSurfaceCommands } from '../../../../../src/domain/providers/infrastructure/llm/TaskRouteSurfaceCommands.js';
-import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { LlmRoleRoutingService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
-import { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
+import { ProviderControlPlaneService } from '../../../providers/application/services/ProviderControlPlaneService.js';
 import { ExperienceSkillLearningLoopService } from '../../../../services/ExperienceSkillLearningLoopService.js';
 import {
   AboutYouService,

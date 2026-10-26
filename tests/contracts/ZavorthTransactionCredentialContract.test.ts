@@ -1,7 +1,7 @@
 import {
   buildZavorthTransactionCredentialContractSnapshot,
   ZAVORTH_TRANSACTION_CREDENTIAL_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthTransactionCredentialContract.js';
+} from '../../src/contracts/transaction/ZavorthTransactionCredentialContract.js';
 
 describe('ZavorthTransactionCredentialContract', () => {
   it('publishes the Credential vault credential ref contract', () => {

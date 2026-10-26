@@ -14,7 +14,7 @@ import {
   renderSurfaceResponseForTarget,
   renderTelegramSurfaceResponse,
 } from '../../../src/domain/surface/application/surface-response';
-import { formatCliSurfaceResponse } from '../../../src/cli/ZavorthCliSurfaceResponseRenderer';
+import { formatCliSurfaceResponse } from '../../../src/presentation/cli/ZavorthCliSurfaceResponseRenderer';
 
 describe('Surface Response Contract', () => {
   it('defines canonical examples for status, models, approvals and tool receipts', () => {

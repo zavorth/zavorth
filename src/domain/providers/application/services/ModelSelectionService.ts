@@ -19,7 +19,7 @@ function loadProviderConfigService(): ProviderConfigModule['ProviderConfigServic
   if (typeof dynamicRequire !== 'function') {
     throw new Error('Provider config store is unavailable: the services root could not be loaded in this process.');
   }
-  return (dynamicRequire('../../../../services/ProviderConfigService.js') as ProviderConfigModule)
+  return (dynamicRequire('./ProviderConfigService.js') as ProviderConfigModule)
     .ProviderConfigService;
 }
 

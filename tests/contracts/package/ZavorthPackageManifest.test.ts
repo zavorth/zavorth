@@ -6,17 +6,17 @@
  */
 
 import { ZavorthPackageManifestValidator } from '../../../src/contracts/package/ZavorthPackageManifestValidator.js';
-import { PackageManifestAdapterService } from '../../../src/services/package-manifests/PackageManifestAdapterService.js';
+import { PackageManifestAdapterService } from '../../../src/domain/ecosystem/package-manifests/PackageManifestAdapterService.js';
 import {
   ZAVORTH_PACKAGE_CONTRACT_VERSION,
   type ZavorthPackageManifest,
 } from '../../../src/contracts/package/ZavorthPackageManifest.js';
-import type { PluginManifest } from '../../../src/plugin-sdk/manifest.js';
+import type { PluginManifest } from '../../../src/domain/ecosystem/plugin-sdk/manifest.js';
 import {
   ZAVORTH_PLUGIN_OS_API_VERSION,
   type ZavorthPluginManifest,
 } from '../../../src/contracts/core/PluginManifestContract.js';
-import type { ProviderPluginDeclaration } from '../../../src/providers/plugins/ProviderPlugin.js';
+import type { ProviderPluginDeclaration } from '../../../src/domain/providers/infrastructure/plugins/ProviderPlugin.js';
 import type { CapabilityImportManifest } from '../../../src/contracts/capability/CapabilityImportContract.js';
 
 const SDK_MANIFEST: PluginManifest = {

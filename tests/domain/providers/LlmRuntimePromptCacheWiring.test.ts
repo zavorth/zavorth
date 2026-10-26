@@ -1,6 +1,6 @@
-import { ProviderFactory } from '../../../src/providers/ProviderFactory.js';
+import { ProviderFactory } from '../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { ProviderPluginSeam } from '../../../src/providers/plugin/ProviderPluginSeam.js';
+import { ProviderPluginSeam } from '../../../src/domain/providers/infrastructure/plugin/ProviderPluginSeam.js';
 import { UniversalPromptCacheOptimizerService } from '../../../src/domain/providers/application/services/UniversalPromptCacheOptimizerService.js';
 import type {
   ChatMessage,

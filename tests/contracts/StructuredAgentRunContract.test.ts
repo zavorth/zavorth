@@ -2,7 +2,7 @@ import {
   createStructuredAgentRunAction,
   isStructuredAgentRunAction,
   STRUCTURED_AGENT_RUN_ACTION_TYPE,
-} from '../../src/contracts/StructuredAgentRunContract';
+} from '../../src/contracts/runtime/StructuredAgentRunContract';
 
 describe('StructuredAgentRunContract', () => {
   it('creates the canonical structured agent run action shape', () => {

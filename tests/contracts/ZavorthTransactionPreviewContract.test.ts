@@ -1,7 +1,7 @@
 import {
   buildZavorthTransactionPreviewContractSnapshot,
   ZAVORTH_TRANSACTION_PREVIEW_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthTransactionPreviewContract.js';
+} from '../../src/contracts/transaction/ZavorthTransactionPreviewContract.js';
 
 describe('ZavorthTransactionPreviewContract', () => {
   it('publishes the Preview engine transaction preview contract', () => {
