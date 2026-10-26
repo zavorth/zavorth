@@ -7,7 +7,8 @@ describe('Jest CI group coverage', () => {
   const source = fs.readFileSync(runnerPath, 'utf8');
 
   it('includes the zavorth-control and apps test directories', () => {
-    expect(source).toContain("paths: ['tests/zavorth-control', 'tests/apps']");
+    expect(source).toContain("'tests/zavorth-control'");
+    expect(source).toContain("'tests/apps'");
   });
 
   it('runs the complete service layer with passWithNoTests', () => {

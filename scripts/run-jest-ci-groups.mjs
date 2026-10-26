@@ -51,14 +51,14 @@ const GROUPS = [
     id: 'telegram',
     label: 'Telegram channel runtime',
     // M12.1: telegram transport suites mirrored under the canonical channels tree.
-    paths: ['tests/domain/channels/infrastructure/transports/telegram'],
+    paths: ['tests/domain/channels/infrastructure/plugins/telegram'],
   },
   {
     id: 'channels',
     label: 'Channel adapters and mesh',
     // M12.1: channel suites mirrored under tests/domain/channels (telegram transport owned by its own group).
     paths: ['tests/domain/channels'],
-    exclude: ['tests/domain/channels/infrastructure/transports/telegram'],
+    exclude: ['tests/domain/channels/infrastructure/plugins/telegram'],
   },
   {
     id: 'services',
