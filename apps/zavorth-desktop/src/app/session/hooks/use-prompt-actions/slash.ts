@@ -39,6 +39,8 @@ import { getActiveExecutionTarget, getExecutionTargetLabel, setExecutionTarget }
 import { addCustomMod, getAllMods, isModEnabled, removeCustomMod, toggleModEnabled } from '@/store/input-mods'
 import { getNestedSessionsForParent, spawnNestedSession } from '@/store/nested-sessions'
 import { $projects, $projectTree, moveSessionToProject } from '@/store/projects'
+import { openRemoteHandoverModal, generateRemoteHandover } from '@/store/remote-handover'
+import { createSnapshot, listSnapshots, restoreSnapshot } from '@/store/session-snapshots'
 import {
   $connection,
   $currentModel,
@@ -1076,6 +1078,66 @@ export function useSlashCommand(deps: SlashCommandDeps) {
           } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : String(err)
             notify({ kind: 'error', message: `Failed to move session: ${msg}` })
+          }
+        },
+        remote: async () => {
+          const sid = activeSessionIdRef.current
+          if (!sid) {
+            notify({ kind: 'error', message: 'No active session to hand over.' })
+            return
+          }
+          const handover = generateRemoteHandover(sid)
+          notify({
+            kind: 'info',
+            message: `Remote Handover generated. Opening QR code. Link: ${handover.handoverUrl}`
+          })
+        },
+        checkpoint: async ctx => {
+          const sid = activeSessionIdRef.current
+          if (!sid) {
+            notify({ kind: 'error', message: 'No active session to create checkpoint.' })
+            return
+          }
+          const name = ctx.arg.trim() || undefined
+          const snap = createSnapshot(sid, name)
+          notify({
+            kind: 'success',
+            message: `Snapshot "${snap.name}" saved (${snap.messageCount} messages).`
+          })
+        },
+        snapshots: async () => {
+          const sid = activeSessionIdRef.current
+          if (!sid) {
+            notify({ kind: 'error', message: 'No active session to list snapshots.' })
+            return
+          }
+          const list = listSnapshots(sid)
+          if (list.length === 0) {
+            notify({ kind: 'info', message: 'No saved checkpoints for this session yet. Create one with /checkpoint.' })
+            return
+          }
+          const summary = list.map(s => `- ${s.name} [id: ${s.id}] (${s.messageCount} msgs)`).join('\n')
+          notify({
+            kind: 'info',
+            message: `Session Snapshots:\n${summary}\n\nRestore using: /restore <snapshot-id>`
+          })
+        },
+        restore: async ctx => {
+          const sid = activeSessionIdRef.current
+          if (!sid) {
+            notify({ kind: 'error', message: 'No active session to restore.' })
+            return
+          }
+          const snapId = ctx.arg.trim()
+          if (!snapId) {
+            notify({ kind: 'error', message: 'Usage: /restore <snapshot-id>' })
+            return
+          }
+          const ok = restoreSnapshot(sid, snapId)
+          if (ok) {
+            notify({ kind: 'success', message: `Session restored to checkpoint "${snapId}".` })
+          } else {
+            notify({ kind: 'error', message: `Snapshot "${snapId}" not found for this session.` })
           }
         },
         outputstyle: async ctx => {

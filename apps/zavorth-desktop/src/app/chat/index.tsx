@@ -76,6 +76,7 @@ import { ScrollToBottomButton } from './scroll-to-bottom-button'
 import { useSessionView } from './session-view'
 import { DoctorReportModal } from './doctor/DoctorReportModal'
 import { SovereignMeshModal } from './mesh/SovereignMeshModal'
+import { RemoteHandoverModal } from './remote/RemoteHandoverModal'
 import { SideChatDrawer } from './side-chat/SideChatDrawer'
 import { SessionActionsMenu } from './sidebar/session-actions-menu'
 import { routedSessionIsLoading, threadLoadingState } from './thread-loading'
@@ -855,6 +856,7 @@ const ChatViewContent = memo(function ChatViewContent({
       <SideChatDrawer />
       <DoctorReportModal />
       <SovereignMeshModal />
+      <RemoteHandoverModal />
     </div>
   )
 })

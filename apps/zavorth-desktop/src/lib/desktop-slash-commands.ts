@@ -59,6 +59,7 @@ export type DesktopActionId =
   | 'branch'
   | 'browser'
   | 'btw'
+  | 'checkpoint'
   | 'compress'
   | 'doctor'
   | 'handoff'
@@ -74,7 +75,10 @@ export type DesktopActionId =
   | 'pet'
   | 'profile'
   | 'project'
+  | 'remote'
+  | 'restore'
   | 'skilldoctor'
+  | 'snapshots'
   | 'spawn'
   | 'skin'
   | 'stop'
@@ -342,6 +346,28 @@ const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
     description: 'Assign or organize current chat into a project folder [list|<name>]',
     surface: action('project'),
     argumentMode: 'options'
+  },
+  {
+    name: '/remote',
+    description: 'Hand over active session to mobile or web companion via QR link',
+    surface: action('remote')
+  },
+  {
+    name: '/checkpoint',
+    description: 'Save durable snapshot checkpoint of current session [name]',
+    surface: action('checkpoint'),
+    argumentMode: 'options'
+  },
+  {
+    name: '/snapshots',
+    description: 'List saved checkpoints and snapshots for current session',
+    surface: action('snapshots')
+  },
+  {
+    name: '/restore',
+    description: 'Restore session state to a previous snapshot [snapshot-id]',
+    surface: action('restore'),
+    argumentMode: 'required'
   },
   {
     name: '/status',

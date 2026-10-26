@@ -328,6 +328,26 @@ describe('desktop slash command curation', () => {
     expect(desktopSlashCommandArgumentMode('/project')).toBe('options')
   })
 
+  it('routes Phase 7 Remote Handover and Snapshot commands (/remote, /checkpoint, /snapshots, /restore)', () => {
+    expect(resolveDesktopCommand('/remote')?.surface).toEqual({ kind: 'action', action: 'remote' })
+    expect(isDesktopSlashCommand('/remote')).toBe(true)
+    expect(isDesktopSlashSuggestion('/remote')).toBe(true)
+
+    expect(resolveDesktopCommand('/checkpoint')?.surface).toEqual({ kind: 'action', action: 'checkpoint' })
+    expect(isDesktopSlashCommand('/checkpoint')).toBe(true)
+    expect(isDesktopSlashSuggestion('/checkpoint')).toBe(true)
+    expect(desktopSlashCommandArgumentMode('/checkpoint')).toBe('options')
+
+    expect(resolveDesktopCommand('/snapshots')?.surface).toEqual({ kind: 'action', action: 'snapshots' })
+    expect(isDesktopSlashCommand('/snapshots')).toBe(true)
+    expect(isDesktopSlashSuggestion('/snapshots')).toBe(true)
+
+    expect(resolveDesktopCommand('/restore')?.surface).toEqual({ kind: 'action', action: 'restore' })
+    expect(isDesktopSlashCommand('/restore')).toBe(true)
+    expect(isDesktopSlashSuggestion('/restore')).toBe(true)
+    expect(desktopSlashCommandArgumentMode('/restore')).toBe('required')
+  })
+
   it('routes /btw to the prompt.btw side-question action', () => {
     expect(resolveDesktopCommand('/btw')?.surface).toEqual({ kind: 'action', action: 'btw' })
     expect(isDesktopSlashCommand('/btw')).toBe(true)
