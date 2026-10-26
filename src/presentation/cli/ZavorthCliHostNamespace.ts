@@ -42,7 +42,7 @@ export async function runStatusLike(root: string, command: string, args: string[
 }
 
 export async function runHostPresence(root: string, args: string[]) {
-  const { HostPresenceUnit, renderHostPresenceText } = await import('../../host/HostPresenceUnit.js');
+  const { HostPresenceUnit, renderHostPresenceText } = await import('../../infrastructure/host/HostPresenceUnit.js');
   const home = new ZavorthHomePathService({
     projectRoot: root,
     explicitHome: readFlag(args, 'home') || null,

@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { HostBackupStore } from '../../src/host/HostBackupStore';
-import { NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS } from '../../src/security/AgentToolSecurityCatalog';
-import { BackupService } from '../../src/services/plugins/BackupService';
+import { HostBackupStore } from '../../src/infrastructure/host/HostBackupStore';
+import { NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS } from '../../src/domain/security/AgentToolSecurityCatalog';
+import { BackupService } from '../../src/domain/workspace/BackupService';
 
 describe('backup path trust boundaries', () => {
   const roots: string[] = [];

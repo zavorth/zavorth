@@ -5,7 +5,7 @@
  */
 import { PassThrough, Readable, Writable } from 'node:stream';
 import * as acp from '@agentclientprotocol/sdk';
-import { ZavorthAcpServer } from '../../src/acp/ZavorthAcpServer.js';
+import { ZavorthAcpServer } from '../../../src/infrastructure/acp/ZavorthAcpServer.js';
 
 jest.setTimeout(20000);
 

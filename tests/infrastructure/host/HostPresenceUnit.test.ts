@@ -7,7 +7,7 @@ import {
   HostPresenceUnit,
   renderHostPresenceText,
   type HostPresenceGoalLoopHeartbeat,
-} from '../../src/host/HostPresenceUnit.js';
+} from '../../../src/infrastructure/host/HostPresenceUnit.js';
 
 describe('HostPresenceUnit', () => {
   let root: string;

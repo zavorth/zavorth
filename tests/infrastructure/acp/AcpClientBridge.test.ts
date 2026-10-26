@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import { AcpClientBridge } from '../../src/acp/AcpClientBridge.js';
-import { SessionPersistenceService } from '../../src/storage/SessionPersistenceService.js';
+import { AcpClientBridge } from '../../../src/infrastructure/acp/AcpClientBridge.js';
+import { SessionPersistenceService } from '../../../src/storage/SessionPersistenceService.js';
 
-jest.mock('../../src/providers/ProviderFactory.js', () => ({
+jest.mock('../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js', () => ({
   ProviderFactory: {
     create: jest.fn().mockReturnValue({
       chat: jest.fn().mockResolvedValue({ content: 'Test response from provider' }),

@@ -6,21 +6,21 @@ import {
   clearAutoRepairTriggerState,
   persistAutoRepairTriggerState,
   readAutoRepairCooldownState,
-} from './host/HostAutoRepairState.js';
-import { HostBackupStore } from './host/HostBackupStore.js';
+} from './infrastructure/host/HostAutoRepairState.js';
+import { HostBackupStore } from './infrastructure/host/HostBackupStore.js';
 import {
   ZAVORTH_PROCESS_LOCK_CONFLICT_EXIT_CODE,
   ZavorthProcessLockConflictError,
   ProcessLockService,
 } from './domain/governance/application/services/ProcessLockService.js';
 
-import { sanitizeWindowsEnv } from './host/HostEnvironment.js';
+import { sanitizeWindowsEnv } from './infrastructure/host/HostEnvironment.js';
 import { asErrorLike } from './utils/errorLike.js';
 import { asRecordLike, readList } from './utils/metadataAccess.js';
 import {
   startExternalLauncherReload,
   type ExternalLauncherReloadInput,
-} from './host/HostSupervisorLauncher.js';
+} from './infrastructure/host/HostSupervisorLauncher.js';
 
 const DEFAULT_WORKER_EXTENSION = path.extname(__filename) === '.ts' ? '.ts' : '.js';
 const DEFAULT_WORKER_SCRIPT = path.resolve(__dirname, `index${DEFAULT_WORKER_EXTENSION}`);
@@ -33,7 +33,7 @@ const DEFAULT_MAX_CONSECUTIVE_CRASHES = 3;
 const DEFAULT_RESTART_DELAY_MS = 3_000;
 const MAX_BACKUPS_PER_FILE = 3;
 
-export type { BackupManifest } from './host/HostBackupStore.js';
+export type { BackupManifest } from './infrastructure/host/HostBackupStore.js';
 type HostRuntime = {
   forkImpl?: typeof fork;
   spawnImpl?: typeof spawn;

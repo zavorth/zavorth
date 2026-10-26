@@ -1,5 +1,5 @@
-import { ZavorthAcpServer } from '../src/acp/ZavorthAcpServer.js';
-import { buildDefaultManifest } from '../src/acp/AcpServerManifest.js';
+import { ZavorthAcpServer } from '../src/infrastructure/acp/ZavorthAcpServer.js';
+import { buildDefaultManifest } from '../src/infrastructure/acp/AcpServerManifest.js';
 
 function redirectConsoleToStderr() {
   console.log = (...args: unknown[]) => console.error(...args);

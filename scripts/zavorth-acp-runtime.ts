@@ -9,8 +9,8 @@ import { asErrorLike } from '../src/utils/errorLike';
  * Usage: npx tsx scripts/zavorth-acp-runtime.ts
  */
 
-import { ZavorthAcpServer } from '../src/acp/ZavorthAcpServer.js';
-import { AcpApprovalQueue, defaultAcpApprovalStatePath } from '../src/acp/AcpApprovalQueue.js';
+import { ZavorthAcpServer } from '../src/infrastructure/acp/ZavorthAcpServer.js';
+import { AcpApprovalQueue, defaultAcpApprovalStatePath } from '../src/infrastructure/acp/AcpApprovalQueue.js';
 import { ToolRegistry } from '../src/tools/ToolRegistry.js';
 import { LogRepository } from '../src/storage/LogRepository.js';
 import { ToolExecutor } from '../src/execution/ToolExecutor.js';

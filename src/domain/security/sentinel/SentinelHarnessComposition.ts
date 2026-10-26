@@ -6,8 +6,8 @@ import { SentinelPersonaBridge } from './SentinelPersonaBridge.js';
 import { SurrogateTokenService, globalSurrogateTokenService } from './SurrogateTokenService.js';
 import { ZavorthSentinelDaemon, getDefaultSentinelSocketPath, type SentinelViolationRecord } from './ZavorthSentinelDaemon.js';
 import { SentinelIpcClient } from './SentinelIpcClient.js';
-import { SentinelOperationalGuard } from '../../../security/sentinel/SentinelOperationalGuard.js';
-import { ZavorthSubagentLifecycleSupervisor } from '../../../runtime/domain/execution/agents/ZavorthSubagentLifecycleSupervisor.js';
+import { SentinelOperationalGuard } from './SentinelOperationalGuard.js';
+import { ZavorthSubagentLifecycleSupervisor } from '../../../shared/runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
 import { ZavorthProcessKillswitch } from '../../../domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 
 export type SentinelHarnessState = 'not-started' | 'starting' | 'listening' | 'degraded' | 'stopped';
@@ -256,4 +256,18 @@ export class SentinelHarnessComposition {
       logger.warn('[SentinelHarness] Daemon start degraded', { error: this.lastError });
     }
   }
+}
+
+
+let defaultSentinelHarnessInstance: SentinelHarnessComposition | null = null;
+
+export function getSentinelHarness(): SentinelHarnessComposition {
+  if (!defaultSentinelHarnessInstance) {
+    defaultSentinelHarnessInstance = new SentinelHarnessComposition();
+  }
+  return defaultSentinelHarnessInstance;
+}
+
+export function resetSentinelHarnessForTesting(): void {
+  defaultSentinelHarnessInstance = null;
 }

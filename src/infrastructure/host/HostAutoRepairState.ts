@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { asErrorLike } from '../utils/errorLike.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type HostAutoRepairStateDeps = {
   stateFilePath: string;

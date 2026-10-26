@@ -9,7 +9,7 @@ import {
   type ExternalLauncherReloadInput,
 } from './HostSupervisorLauncher.js';
 import { sanitizeWindowsEnv } from './HostEnvironment.js';
-import { errorMessage } from '../utils/errorLike.js';
+import { errorMessage } from '../../utils/errorLike.js';
 
 export type HostPresenceBinaryMode = 'binary' | 'sources+bun' | 'missing';
 
@@ -564,7 +564,7 @@ export class HostPresenceUnit {
       // Lazy require keeps unit tests free of sqlite when path absent
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const { ZavorthOperationalStateDbService } = require('../../domain/execution/application/services/ZavorthOperationalStateDbService.js') as {
+      const { ZavorthOperationalStateDbService } = require('../domain/execution/application/services/ZavorthOperationalStateDbService.js') as {
         ZavorthOperationalStateDbService: new (opts: { dbPath: string; now?: () => Date }) => {
           getMeta: <T = unknown>(key: string) => T | null;
           close: () => void;

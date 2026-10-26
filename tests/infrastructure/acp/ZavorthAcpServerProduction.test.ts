@@ -1,6 +1,6 @@
 import { PassThrough } from 'stream';
 
-import { ZavorthAcpServer } from '../../src/acp/ZavorthAcpServer.js';
+import { ZavorthAcpServer } from '../../../src/infrastructure/acp/ZavorthAcpServer.js';
 
 function makeServerPair() {
   const stdin = new PassThrough();

@@ -10,9 +10,9 @@ import {
   unifiedToSurfaceChoice,
   type SurfaceDecisionChoice,
 } from '../../../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
-import { CentralChannelRuntimeService } from '../../../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
-import { DesktopApprovalBridgeService } from '../../../../../src/services/desktop-bridge/DesktopApprovalBridgeService.js';
-import { ZavorthAcpServer } from '../../../../../src/acp/ZavorthAcpServer.js';
+import { CentralChannelRuntimeService } from '../../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
+import { DesktopApprovalBridgeService } from '../../../../../src/domain/surface/infrastructure/adapters/desktop-bridge/DesktopApprovalBridgeService.js';
+import { ZavorthAcpServer } from '../../../../../src/infrastructure/acp/ZavorthAcpServer.js';
 import { PassThrough } from 'node:stream';
 
 describe('CrossSurfaceApprovalParity', () => {

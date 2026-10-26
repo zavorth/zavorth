@@ -1,10 +1,10 @@
 import { PassThrough } from 'stream';
 
-import { ZavorthAcpServer } from '../../src/acp/ZavorthAcpServer.js';
-import { buildDefaultManifest, ZAVORTH_ACP_SERVER_CONTRACT_VERSION } from '../../src/acp/AcpServerManifest.js';
-import { BaseTool } from '../../src/tools/BaseTool.js';
-import { ToolRegistry } from '../../src/tools/ToolRegistry.js';
-import type { AgentToolSecurityDefinition } from '../../src/security/AgentSecurityPolicyEngine.js';
+import { ZavorthAcpServer } from '../../../src/infrastructure/acp/ZavorthAcpServer.js';
+import { buildDefaultManifest, ZAVORTH_ACP_SERVER_CONTRACT_VERSION } from '../../../src/infrastructure/acp/AcpServerManifest.js';
+import { BaseTool } from '../../../src/domain/ecosystem/tools/BaseTool.js';
+import { ToolRegistry } from '../../../src/domain/ecosystem/tools/ToolRegistry.js';
+import type { AgentToolSecurityDefinition } from '../../../src/domain/security/AgentSecurityPolicyEngine.js';
 
 class DummyRegistryTool extends BaseTool {
   readonly name = 'registry_only_tool';

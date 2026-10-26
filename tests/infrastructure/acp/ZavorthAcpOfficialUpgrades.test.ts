@@ -14,8 +14,8 @@ import { PassThrough } from 'node:stream';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthAcpServer } from '../../src/acp/ZavorthAcpServer.js';
-import { AcpApprovalQueue } from '../../src/acp/AcpApprovalQueue.js';
+import { ZavorthAcpServer } from '../../../src/infrastructure/acp/ZavorthAcpServer.js';
+import { AcpApprovalQueue } from '../../../src/infrastructure/acp/AcpApprovalQueue.js';
 
 type JsonObject = Record<string, unknown>;
 
