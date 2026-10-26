@@ -56,6 +56,14 @@ All notable changes to Zavorth will be documented in this file.
 - The council escalates through the central swarm scale plane instead of a parallel dispatch path: the plane accepts an explicit agent roster (`SwarmScaleAgentSpec`) with per-agent instruction, identity, and model, bypassing the planner, and it now passes `providerName`/`modelName` to the LLM runtime per agent — every swarm flow gains per-worker models, not just the council
 - `ReviewActionExecutor` launches the council roster through the plane (read-only, approval-gated, per-reviewer model at the central LLM runtime) and keeps the governed subagent gateway as the fallback when no plane is wired; the agent-review service, tool, and CLI receive the plane through the composition root
 
+### generated-surface-painting
+
+- The generated surface now reaches a screen: the render mile publishes renderable payloads carrying the session id, the chat stream bridge translates `agent.widget.render` into a `widget_render` event on the chat stream (previews and final, with motion, external scripts, and CSP), and the control chat surface mounts the frames
+- New pure frame builder (`buildGeneratedWidgetFrame`) shared by engine and browser: a complete sandboxed document with the CSP meta, the widget content, the universal motion vocabulary rendered as CSS with policy variables and stagger, an always-on `prefers-reduced-motion` guard, https-only external scripts, and title escaping. Zero dependencies, so the same bytes are testable in node and painted in the browser
+- `HtmlWidgetSandboxAdapter` finally implements the widget sandbox port (registered in the surface runtime composition), so the contract has a real implementation instead of zero
+- The control chat renders generated surfaces: interactive surfaces mount a sandboxed iframe with the frame, and degraded surfaces show the text form with the reason. Streamed events merge without losing earlier channels, and the final payload reconciles the preview
+- Repaired the relocated links on the render path: the effect rehearsal envelope (shared runtime), the sentinel harness consumers, the shared surface response senders, product observability, workflow run config, artifact tree, canvas preview, premium CLI panels, home and hatch projections, and the memory graph tools
+
 ### widget-render-mile-and-housekeeping
 
 - New `WidgetStreamRenderService`: streamed widget chunks are assembled into a complete, renderable payload and announced as `agent.widget.render` (html, css, scripts, height, motion policy, CSP), with progressive previews published while the model writes and the tool's final emission authoritative. Channels that cannot render get the text form through the channel degradation engine, which the composition root now actually invokes. The service is wired beside the state bridge in the surface runtime composition and subscribes to the run event bus

@@ -2167,3 +2167,58 @@
   user-select: none;
   line-height: 1.2;
 }
+
+/* Generated visual surfaces (PrismUI): mounted frames and degraded text. */
+.zv-generated-widgets {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 8px 0 16px;
+}
+
+.zv-generated-widget {
+  border: 1px solid var(--bcc-border, rgba(255, 255, 255, 0.1));
+  border-radius: 10px;
+  background: var(--bcc-panel, #121318);
+  overflow: hidden;
+}
+
+.zv-generated-widget__title {
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bcc-muted, #8e8d94);
+  border-bottom: 1px solid var(--bcc-border, rgba(255, 255, 255, 0.1));
+}
+
+.zv-generated-widget__frame {
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  border: 0;
+  background: transparent;
+}
+
+.zv-generated-widget--text .zv-generated-widget__text {
+  margin: 0;
+  padding: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  color: var(--bcc-text, #f7f4ea);
+}
+
+.zv-generated-widget__reason {
+  padding: 0 12px 10px;
+  font-size: 11px;
+  color: var(--bcc-muted, #8e8d94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-generated-widget {
+    transition: none;
+    animation: none;
+  }
+}

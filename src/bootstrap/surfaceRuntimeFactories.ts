@@ -47,6 +47,7 @@ import {
   WidgetStreamRenderService,
   type WidgetStreamChunk,
 } from '../domain/surface/application/services/WidgetStreamRenderService.js';
+import { HtmlWidgetSandboxAdapter } from '../domain/surface/infrastructure/adapters/HtmlWidgetSandboxAdapter.js';
 import { ZavorthRuntimeStateBusService } from '../services/ZavorthRuntimeStateBusService.js';
 import type {
   AgentRunRuntimeEventBus,
@@ -124,6 +125,9 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   ServiceRegistry.registerOnce(ServiceTokens.NestedSessionReporter, () => NestedSessionReporter.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.GenerativeUIReliabilityService, () => GenerativeUIReliabilityService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.PrismTemplateCatalog, () => PrismTemplateCatalog.getInstance());
+  // The sandbox port finally has an implementation: the same pure builder the
+  // browser uses, so what the engine declares is what any surface mounts.
+  ServiceRegistry.registerOnce(ServiceTokens.WidgetSandboxPort, () => new HtmlWidgetSandboxAdapter());
   ServiceRegistry.registerOnce(ServiceTokens.PrismStateService, (resolver) => {
     const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)
       ? resolver.get(ServiceTokens.AgentRunRuntimeEventBus)
@@ -213,7 +217,9 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
         const chunk = payload as unknown as WidgetStreamChunk;
         if (!renderService.observe(chunk)) return;
         const channel = typeof payload.channel === 'string' ? payload.channel : null;
-        void renderService.render(chunk.widgetId, channel).catch((error: unknown) => {
+        const sessionId =
+          typeof payload.sessionId === 'string' ? payload.sessionId : null;
+        void renderService.render(chunk.widgetId, channel, sessionId).catch((error: unknown) => {
           logger.warn('[WidgetStreamRenderService] Render failed', {
             widgetId: chunk.widgetId,
             error: error instanceof Error ? error.message : String(error),

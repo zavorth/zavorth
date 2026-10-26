@@ -64,6 +64,7 @@ export type WidgetRenderPayload =
         };
       };
       readonly csp: WidgetCspPolicy;
+      readonly externalScripts: readonly string[];
       readonly pin: boolean;
     }
   | {
@@ -104,6 +105,7 @@ export class WidgetStreamRenderService {
   public async render(
     widgetId: string,
     channel?: PrismChannelTarget | string | null,
+    sessionId?: string | null,
   ): Promise<WidgetRenderPayload | null> {
     const chunk = this.pending.get(widgetId);
     if (!chunk) return null;
@@ -118,7 +120,7 @@ export class WidgetStreamRenderService {
       this.rendered.add(widgetId);
       this.pending.delete(widgetId);
     }
-    await this.publish(widgetId, payload, channel, final);
+    await this.publish(widgetId, payload, channel, final, sessionId);
     return payload;
   }
 
@@ -204,6 +206,7 @@ export class WidgetStreamRenderService {
       spec,
       sandbox,
       csp: buildCsp(chunk),
+      externalScripts: [...(chunk.externalScripts ?? [])],
       pin: chunk.pin === true,
     };
   }
@@ -213,6 +216,7 @@ export class WidgetStreamRenderService {
     payload: WidgetRenderPayload,
     channel?: PrismChannelTarget | string | null,
     final: boolean,
+    sessionId?: string | null,
   ): Promise<void> {
     if (!this.bus) return;
     try {
@@ -221,6 +225,7 @@ export class WidgetStreamRenderService {
         payload,
         channel: channel ?? null,
         final,
+        sessionId: sessionId ?? null,
       });
     } catch (error: unknown) {
       logger.warn('[WidgetStreamRenderService] Failed to publish render payload', {

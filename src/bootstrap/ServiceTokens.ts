@@ -9,7 +9,7 @@ import type { RuntimeCapabilityStateTracker } from '../domain/governance/infrast
 import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
 import type { OperatorModeService } from '../services/OperatorModeService.js';
 import type { HostIdentityService } from '../services/HostIdentityService.js';
-import type { EchoOutputStageService } from '../services/EchoOutputStageService.js';
+import type { OutputStageService } from '../domain/surface/application/OutputStageService.js';
 import type { ZavorthControlService } from '../services/ZavorthControlService.js';
 import type { ZavorthChannelActionService } from '../domain/channels/application/services/ZavorthChannelActionService.js';
 import type { OperationsReportService } from '../domain/surface/application/OperationsReportService.js';
@@ -67,6 +67,7 @@ import type { ChatWidgetStreamingService } from '../domain/surface/application/s
 import type { IPrismTemplateRepository } from '../domain/surface/application/contracts/IPrismTemplateRepository.js';
 import type { IPrismStateService, IWidgetStateBridgeService } from '../domain/surface/application/contracts/IPrismStateBridge.js';
 import type { WidgetStreamRenderService } from '../domain/surface/application/services/WidgetStreamRenderService.js';
+import type { IWidgetSandboxPort } from '../domain/surface/contracts/DynamicWidgetContract.js';
 import type { GenerativeUIReliabilityService } from '../domain/surface/application/services/GenerativeUIReliabilityService.js';
 import type { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
 import type { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
@@ -130,10 +131,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.OperatorSurfaceHostIdentityService'),
     description: 'OperatorSurfaceHostIdentityService',
   } as ServiceToken<HostIdentityService>,
-  OperatorSurfaceEchoOutputStageService: {
-    id: Symbol.for('zavorth.OperatorSurfaceEchoOutputStageService'),
-    description: 'OperatorSurfaceEchoOutputStageService',
-  } as ServiceToken<EchoOutputStageService>,
+  OperatorSurfaceOutputStageService: {
+    id: Symbol.for('zavorth.OperatorSurfaceOutputStageService'),
+    description: 'OperatorSurfaceOutputStageService',
+  } as ServiceToken<OutputStageService>,
   OperatorWebControlService: {
     id: Symbol.for('zavorth.OperatorWebControlService'),
     description: 'OperatorWebControlService',
@@ -366,6 +367,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.WidgetRenderService'),
     description: 'WidgetStreamRenderService',
   } as ServiceToken<WidgetStreamRenderService>,
+  WidgetSandboxPort: {
+    id: Symbol.for('zavorth.WidgetSandboxPort'),
+    description: 'HtmlWidgetSandboxAdapter',
+  } as ServiceToken<IWidgetSandboxPort>,
   GenerativeUIReliabilityService: {
     id: Symbol.for('zavorth.GenerativeUIReliabilityService'),
     description: 'GenerativeUIReliabilityService',

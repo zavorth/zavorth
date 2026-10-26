@@ -37,6 +37,11 @@ import {
   ZavorthControlToolCallCard,
   type ToolCallModel,
 } from './ZavorthControlToolCallCard.js';
+import { GeneratedWidgetFrame } from './GeneratedWidgetFrame.js';
+import {
+  mergeGeneratedWidgetEvent,
+  type GeneratedWidgetStreamEvent,
+} from './generatedWidgetStream.js';
 import { ConnectionCard } from '../../../../../shared/components/design/ConnectionCard.js';
 import { useConnectionCardStrings } from './useConnectionCardStrings.js';
 import {
@@ -411,6 +416,9 @@ export function ZavorthControlChatSurface({
 
   const [internalStreamingText, setInternalStreamingText] = useState<string>('');
   const [internalLiveToolCalls, setInternalLiveToolCalls] = useState<ToolCallModel[]>([]);
+  const [internalGeneratedWidgets, setInternalGeneratedWidgets] = useState<
+    Record<string, GeneratedWidgetStreamEvent>
+  >({});
 
   // SSE Stream listener for real-time tokens & tool-calls
   useEffect(() => {
@@ -445,6 +453,20 @@ export function ZavorthControlChatSurface({
           });
           onToolCall?.(data.toolCall);
         }
+      } catch {
+        // ignore parse error
+      }
+    });
+
+    eventSource.addEventListener('widget_render', (evt: MessageEvent) => {
+      try {
+        const data = JSON.parse(evt.data) as { widget?: GeneratedWidgetStreamEvent };
+        const widget = data?.widget;
+        if (!widget?.widgetId) return;
+        setInternalGeneratedWidgets((prev) => ({
+          ...prev,
+          [widget.widgetId]: mergeGeneratedWidgetEvent(prev[widget.widgetId], widget),
+        }));
       } catch {
         // ignore parse error
       }
@@ -792,6 +814,15 @@ export function ZavorthControlChatSurface({
             </motion.article>
           );
         })}
+
+        {/* Generated visual surfaces produced by this turn */}
+        {Object.keys(internalGeneratedWidgets).length > 0 ? (
+          <div className="zv-generated-widgets" data-testid="zv-generated-widgets">
+            {Object.values(internalGeneratedWidgets).map((widget) => (
+              <GeneratedWidgetFrame key={widget.widgetId} widget={widget} />
+            ))}
+          </div>
+        ) : null}
 
         {/* Live Continuous Streaming Turn */}
         {(internalStreamingText || streamingText) ? (
