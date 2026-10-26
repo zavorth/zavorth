@@ -4,7 +4,7 @@ import path from 'path';
 import type { ChildProcess } from 'child_process';
 import { config } from '../../../../config/index.js';
 import { spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { asErrorLike, errorMessage } from '../../../../utils/errorLike.js';
 type ActionPriority = 'high' | 'normal';
 

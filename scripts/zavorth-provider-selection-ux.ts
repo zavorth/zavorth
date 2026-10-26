@@ -1,4 +1,4 @@
-import { ZavorthProviderSelectionUxService } from '../src/services/ZavorthProviderSelectionUxService.js';
+import { ZavorthProviderSelectionUxService } from '../src/domain/providers/application/services/ZavorthProviderSelectionUxService.ts.js';
 
 const _SUPPORTED_FLAGS = ['--provider', '--target', '--intent', '--profile', '--require-live', '--live-proof'] as const;
 

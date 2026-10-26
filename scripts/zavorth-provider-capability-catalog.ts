@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthProviderCapabilityCatalogService } from '../src/services/ZavorthProviderCapabilityCatalogService.js';
+import { ZavorthProviderCapabilityCatalogService } from '../src/domain/providers/application/services/ZavorthProviderCapabilityCatalogService.ts.js';
 
 const asJson = process.argv.includes('--json');
 const service = new ZavorthProviderCapabilityCatalogService();

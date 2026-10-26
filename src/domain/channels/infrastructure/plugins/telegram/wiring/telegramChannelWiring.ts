@@ -40,7 +40,7 @@ import type { TaskManager } from '../../../../../../domain/execution/orchestrato
 import type { AgentRunRuntimeEventType } from '../../../../../../runtime/agent/index.js';
 import { ChannelProgressRuntimeBridgeService } from '../../../../../../services/ChannelProgressRuntimeBridgeService.js';
 import type { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
-import type { LogRepository } from '../../../../../../storage/LogRepository.js';
+import type { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
 import type { BootstrapFoundation, BootstrapSupervisor } from '../../../../../../bootstrap/bootstrapTypes.js';

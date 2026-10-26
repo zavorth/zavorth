@@ -3,8 +3,8 @@ import * as path from 'node:path';
 import {
   ProjectEvolutionMemoryService,
   type MemoryRule,
-} from '../../../../storage/ProjectEvolutionMemoryService.js';
-import { SessionPersistenceService } from '../../../../storage/SessionPersistenceService.js';
+} from '../../../../shared/infrastructure/storage/ProjectEvolutionMemoryService.js';
+import { SessionPersistenceService } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { KnowledgeGraphStore } from '../../infrastructure/graph/KnowledgeGraphStore.js';
 
 /** Stable graph node id prefix for nodes materialized from project memory rules. */

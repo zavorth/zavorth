@@ -1,9 +1,9 @@
-import { ZavorthAgentGateway } from '../src/runtime/agent/ZavorthAgentGateway.js';
+import { ZavorthAgentGateway } from '../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.ts.js';
 import type {
   UniversalAgentChannel,
   UniversalAgentExecutor,
   UniversalAgentRun,
-} from '../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.ts.js';
 
 type SurfaceScenario = {
   id: string;

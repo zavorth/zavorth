@@ -1,5 +1,5 @@
-import { SkillImportService } from '../src/skills/SkillImportService.js';
-import { SkillCatalogService } from '../src/skills/SkillCatalogService.js';
+import { SkillImportService } from '../src/domain/ecosystem/skills/SkillImportService.ts.js';
+import { SkillCatalogService } from '../src/domain/ecosystem/skills/SkillCatalogService.ts.js';
 
 type CliOptions = {
   sourceId: string | null;

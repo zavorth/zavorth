@@ -1,5 +1,5 @@
 import type { RuntimeCompositionService } from '../services/RuntimeCompositionService.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import {
   createContextEngineRuntime,
   wireLegacyUnifiedGatewayAgentCallback,

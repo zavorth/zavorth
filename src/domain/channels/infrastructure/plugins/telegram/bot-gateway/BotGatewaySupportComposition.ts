@@ -2,7 +2,7 @@ import { ChannelCommandParser } from '../../../../../../domain/channels/applicat
 import { TelegramChannelContractService } from '../TelegramChannelContractService.js';
 import { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
 import { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
-import { LogRepository } from '../../../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { BotGatewaySupport } from './BotGatewaySupport.js';
 import type { Context } from 'grammy';
 import type {

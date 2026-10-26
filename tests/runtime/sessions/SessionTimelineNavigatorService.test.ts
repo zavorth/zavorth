@@ -1,4 +1,4 @@
-import { SessionPersistenceService, type StoredSession } from '../../../src/storage/SessionPersistenceService.js';
+import { SessionPersistenceService, type StoredSession } from '../../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 import { SessionTimelineNavigatorService } from '../../../src/domain/execution/infrastructure/sessions/SessionTimelineNavigatorService.js';
 
 describe('SessionTimelineNavigatorService', () => {

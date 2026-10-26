@@ -3,9 +3,9 @@ import { AutomationBlueprintService } from '../../src/domain/execution/applicati
 import { globalResourceBudgetCoordinator } from '../application/resources/ResourceBudgetCoordinatorService.js';
 import { resolveSchedulerEngineOnce } from '../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { createDefaultScheduledRunReplayService } from './ScheduledRunReplayService.js';
-import { Database } from '../storage/Database.js';
-import { SchedulerRunRepository } from '../storage/SchedulerRunRepository.js';
-import type { ScheduledTask } from '../storage/SchedulerRepository.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
+import { SchedulerRunRepository } from '../shared/infrastructure/storage/SchedulerRunRepository.js';
+import type { ScheduledTask } from '../shared/infrastructure/storage/SchedulerRepository.js';
 import type {
   ZavorthScheduledTaskRunRecord,
 } from '../contracts/scheduler/ZavorthScheduledTaskContract.js';

@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { performance } from 'node:perf_hooks';
-import { ProviderFactory } from '../src/providers/ProviderFactory.js';
+import { ProviderFactory } from '../src/domain/providers/infrastructure/adapters/ProviderFactory.ts.js';
 import type { ILlmProvider, ToolDefinition } from '../src/providers/ILlmProvider.js';
 
 type EvaluationResult = {

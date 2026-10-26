@@ -4,7 +4,7 @@ import {
   type ZavorthSetupDemoReadinessSnapshot,
   type ZavorthSetupDemoSmokeCheck,
   type ZavorthSetupDemoStep,
-} from '../../src/contracts/ZavorthSetupDemoReadinessContract.js';
+} from '../../src/contracts/core/ZavorthSetupDemoReadinessContract.ts.js';
 
 export type ZavorthSetupDemoReadinessRuntime = {
   now?: () => Date;

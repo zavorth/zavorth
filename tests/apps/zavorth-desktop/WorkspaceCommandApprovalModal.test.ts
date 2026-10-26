@@ -2,12 +2,12 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import * as http from 'http';
-import { Database } from '../../../src/storage/Database.js';
+import { Database } from '../../../src/shared/infrastructure/storage/Database.js';
 import { WorkspaceCommandApprovalService } from '../../../src/domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService';;
 import { WorkspaceSessionGrantCache } from '../../../src/services/WorkspaceSessionGrantCache.js';
 import { ZavorthControlCoreRouteService } from '../../../src/services/ZavorthControlCoreRouteService.js';
 import { SecurityAuditLogger } from '../../../src/domain/security/application/services/SecurityAuditLogger';;
-import { LogRepository } from '../../../src/storage/LogRepository.js';
+import { LogRepository } from '../../../src/shared/infrastructure/storage/LogRepository.js';
 
 describe('WorkspaceCommandApproval Integration Tests', () => {
   let tempDir: string;

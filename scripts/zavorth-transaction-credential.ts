@@ -1,12 +1,12 @@
 import type {
   ZavorthTransactionActionKind,
-} from '../src/contracts/ZavorthTransactionPlaneContract.js';
+} from '../src/contracts/transaction/ZavorthTransactionPlaneContract.ts.js';
 import type {
   ZavorthTransactionConnectorKind,
-} from '../src/contracts/ZavorthTransactionPreviewContract.js';
+} from '../src/contracts/transaction/ZavorthTransactionPreviewContract.ts.js';
 import type {
   ZavorthTransactionCredentialEnvironment,
-} from '../src/contracts/ZavorthTransactionCredentialContract.js';
+} from '../src/contracts/transaction/ZavorthTransactionCredentialContract.ts.js';
 import { ZavorthTransactionCredentialRefService } from '../src/domain/governance/application/services/ZavorthTransactionCredentialRefService.js';
 
 type CliOptions = {

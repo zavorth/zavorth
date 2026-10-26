@@ -1,6 +1,6 @@
 import { PtyInputPolicyService } from '../../../../../src/domain/surface/infrastructure/terminal/PtyInputPolicyService';
 import { WorkspaceTaskMandateService } from '../../../../../src/services/WorkspaceTaskMandateService';
-import { Database } from '../../../../../src/storage/Database';
+import { Database } from '../../../../../src/shared/infrastructure/storage/Database';
 
 describe('PtyInputPolicyService', () => {
   let service: PtyInputPolicyService;

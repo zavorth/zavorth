@@ -1,7 +1,7 @@
 ﻿import {
   ScheduledTaskImportService,
 } from '../../../../../src/domain/execution/application/services/ScheduledTaskImportService.js';
-import type { ScheduledTask } from '../../../../../src/storage/SchedulerRepository.js';
+import type { ScheduledTask } from '../../../../../src/shared/infrastructure/storage/SchedulerRepository.js';
 
 function buildEngine() {
   const created: ScheduledTask[] = [];

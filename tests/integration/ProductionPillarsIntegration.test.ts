@@ -4,7 +4,7 @@ import * as os from 'node:os';
 import { ZavorthComposeParserService } from '../../src/domain/surface/application/services/compose/ZavorthComposeParserService.js';
 import { BackgroundSwarmManager } from '../../src/domain/execution/agents/swarm/BackgroundSwarmManager.js';
 import { GitWorktreeManager } from '../../src/domain/execution/agents/worktree/GitWorktreeManager.js';
-import { SessionPersistenceService } from '../../src/storage/SessionPersistenceService.js';
+import { SessionPersistenceService } from '../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 import { AutonomousMemorySessionLifecycleBridge } from '../../src/domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
 import { AutonomousMemoryConsolidationService } from '../../src/domain/memory/application/services/AutonomousMemoryConsolidationService.js';
 import { PluginSdkRegistry } from '../../src/ai-gateway/lib/acp/registry.js';
@@ -12,7 +12,7 @@ import { definePlugin } from '../../src/ai-gateway/shared/utils/api.js';
 import { ToolExecutor } from '../../src/domain/execution/infrastructure/executors/ToolExecutor.js';
 import { BaseTool } from '../../src/domain/ecosystem/tools/BaseTool.js';
 import { ToolRegistry } from '../../src/domain/ecosystem/tools/ToolRegistry.js';
-import { LogRepository } from '../../src/storage/LogRepository.js';
+import { LogRepository } from '../../src/shared/infrastructure/storage/LogRepository.js';
 
 class MockTransformableTool extends BaseTool {
   readonly name = 'mock_transform_tool';

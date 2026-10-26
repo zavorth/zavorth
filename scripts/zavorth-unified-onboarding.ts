@@ -1,4 +1,4 @@
-import { ProviderDoctorService } from '../src/services/ProviderDoctorService.js';
+import { ProviderDoctorService } from '../src/domain/providers/application/services/ProviderDoctorService.ts.js';
 import { ZavorthUnifiedOnboardingService } from '../src/services/ZavorthUnifiedOnboardingService.js';
 
 function readFlag(argv: string[], name: string): string | null {

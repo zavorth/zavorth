@@ -4,7 +4,7 @@ import { MaintenanceAutomationService } from '../../src/domain/execution/infrast
 import { OperationsActionService } from '../../src/domain/execution/infrastructure/action/OperationsActionService.js';
 import { RuntimeProfileService } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import { SkillCuratorPlaneService } from '../domain/ecosystem/skills/SkillCuratorPlaneService.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 
 export const DORMANT_BOOT_CAPABILITIES = ['remote', 'qa', 'sandbox', 'public-tunnel'];
 

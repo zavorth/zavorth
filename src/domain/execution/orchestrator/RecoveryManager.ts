@@ -1,8 +1,8 @@
 import { TaskManager } from './TaskManager.js';
 import type { Task } from '../../../contracts/core/TaskContract.js';
 import fs from 'fs';
-import { LogRepository } from '../../../storage/LogRepository.js';
-import { Database } from '../../../storage/Database.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
 import { config } from '../../../config/index.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike';

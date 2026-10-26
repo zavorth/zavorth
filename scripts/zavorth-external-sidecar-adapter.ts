@@ -4,7 +4,7 @@ import type {
 } from '../src/contracts/ZavorthExternalSidecarAdapterContract.js';
 import type {
   ZavorthNativeEngineAbsorptionStatus,
-} from '../src/contracts/ZavorthNativeEngineAbsorptionContract.js';
+} from '../src/contracts/native/ZavorthNativeEngineAbsorptionContract.ts.js';
 
 type CliOptions = {
   json: boolean;

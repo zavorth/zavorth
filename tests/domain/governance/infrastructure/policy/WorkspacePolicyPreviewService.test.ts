@@ -1,5 +1,5 @@
 import { WorkspacePolicyPreviewService } from '../../../../../src/domain/governance/infrastructure/policy/WorkspacePolicyPreviewService';
-import { Database } from '../../../../../src/storage/Database.js';
+import { Database } from '../../../../../src/shared/infrastructure/storage/Database.js';
 
 describe('WorkspacePolicyPreviewService', () => {
   afterEach(async () => {

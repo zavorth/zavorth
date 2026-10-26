@@ -4,9 +4,9 @@ import fs from 'fs';
 import { spawn, spawnSync } from 'child_process';
 import path from 'path';
 import { config } from '../src/config/index.js';
-import { RuntimeAccessLaunchService } from '../src/runtime/access/RuntimeAccessLaunchService.js';
+import { RuntimeAccessLaunchService } from '../src/domain/channels/infrastructure/runtime-access/RuntimeAccessLaunchService.ts.js';
 import { RuntimeBootstrapRepairService } from '../src/runtime/access/RuntimeBootstrapRepairService.js';
-import { RuntimeAccessReadinessService } from '../src/runtime/access/RuntimeAccessReadinessService.js';
+import { RuntimeAccessReadinessService } from '../src/domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.ts.js';
 import { RuntimeStartupService } from '../src/runtime/access/RuntimeStartupService.js';
 
 function parseNumericFlag(argv: string[], name: string, fallback: number): number {

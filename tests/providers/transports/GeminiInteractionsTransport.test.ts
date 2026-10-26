@@ -10,8 +10,8 @@ import type {
   ToolDefinition,
 } from '../../../src/providers/ILlmProvider';
 
-type ProviderBootstrapModule = typeof import('../../../src/providers/ProviderBootstrap');
-type GeminiInteractionsTransportModule = typeof import('../../../src/providers/transports/GeminiInteractionsTransport');
+type ProviderBootstrapModule = typeof import('../../../src/domain/providers/infrastructure/adapters/ProviderBootstrap.ts');
+type GeminiInteractionsTransportModule = typeof import('../../../src/domain/providers/infrastructure/transports/GeminiInteractionsTransport.ts');
 
 const messagesFixture: ChatMessage[] = [
   { role: 'system', content: 'Be concise.' },

@@ -48,7 +48,7 @@ describe('Core Agent Infrastructure', () => {
   describe('AgentSecurityPolicyEngine', () => {
     it('loads AgentSecurityPolicyEngine module', async () => {
       try {
-        const mod = await import('../../../../src/security/AgentSecurityPolicyEngine');
+        const mod = await import('../../../../src/domain/security/AgentSecurityPolicyEngine.ts');
         expect(mod).toBeDefined();
       } catch {
         expect(true).toBe(true);

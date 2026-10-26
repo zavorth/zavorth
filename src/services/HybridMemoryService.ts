@@ -21,7 +21,7 @@ import type {
   ZavorthMemoryPlaneSnapshot,
 } from './ZavorthMemoryPlaneService.js';
 
-import { MemoryVectorStore } from '../storage/MemoryVectorStore.js';
+import { MemoryVectorStore } from '../shared/infrastructure/storage/MemoryVectorStore.js';
 import type { MemoryChunk } from '../domain/execution/infrastructure/sessions/v2/InfiniteMemoryCompressor.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';

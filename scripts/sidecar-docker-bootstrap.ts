@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../src/config/index.js';
-import { execCommandSync } from '../src/core/CommandSpawn.js';
+import { execCommandSync } from '../src/shared/runtime/core/CommandSpawn.ts.js';
 import { SandboxExecutionService } from '../src/services/SandboxExecutionService.js';
 import type { SandboxLanguage } from '../src/domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
 

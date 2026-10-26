@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../../../config/index.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
-import { LogRepository } from '../../../storage/LogRepository.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { type McpServerManifestEntry } from './McpManifest.js';
 export type McpInstallRequest = {
   id: string;

@@ -2,7 +2,7 @@
 import { asErrorLike } from '../src/utils/errorLike';
 
 import { ZavorthExternalAgentGatewayService } from '../src/services/ZavorthExternalAgentGatewayService.js';
-import { AgentChainBuilder } from '../src/agents/AgentChainBuilder.js';
+import { AgentChainBuilder } from '../src/domain/execution/agents/AgentChainBuilder.ts.js';
 import { logger } from '../src/logger.js';
 
 async function main(): Promise<void> {

@@ -55,7 +55,7 @@ requireIncludes(contractFile, contract, [
 const sdkFile = 'src/sdk/sales-pack.ts';
 const sdk = read(sdkFile);
 requireIncludes(sdkFile, sdk, [
-  "export * from '../contracts/SalesPackContract.js'",
+  "export * from '../src/contracts/core/SalesPackContract.ts.js'",
   "export * from '../domain/platform-ecosystem/application/sales-pack/index.js'",
 ]);
 

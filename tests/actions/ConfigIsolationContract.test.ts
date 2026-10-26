@@ -7,7 +7,7 @@ import {
   configIsolationStatusHandler,
   isolationSetArgsSchema,
 } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigIsolation.js';
-import { resolveUserExecutionSandboxPreference, resolveUserIsolationPreference } from '../../src/isolation/userIsolationPreference.js';
+import { resolveUserExecutionSandboxPreference, resolveUserIsolationPreference } from '../../src/domain/workspace/isolation/userIsolationPreference.ts.js';
 import { resolveSpeculativeSandboxIsolation } from '../../src/domain/execution/infrastructure/agent/flows/AgentRunNativeToolLoopHelpers.js';
 import type { UniversalAgentRun } from '../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 

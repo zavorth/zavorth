@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   if (authError) return authError;
   const url = new URL(request.url);
   const hours = Math.min(168, Math.max(1, Number(url.searchParams.get('hours') || 24)));
-  const { Database } = await import('../../../../../storage/Database.js');
+  const { Database } = await import('../../../../../shared/infrastructure/storage/Database.js');
   const db = await Database.getInstance();
   const metrics = db.getRawDb().prepare(`
     SELECT provider, COUNT(*) AS requests,

@@ -4,8 +4,8 @@ import type {
   CommandExecutionContext,
 } from '../../../../../contracts/commands/UniversalCommandContract.js';
 import { getI18nService } from '../../../../../i18n/ZavorthI18nService.js';
-import { Database } from '../../../../../storage/Database.js';
-import { SchedulerRunRepository } from '../../../../../storage/SchedulerRunRepository.js';
+import { Database } from '../../../../../shared/infrastructure/storage/Database.js';
+import { SchedulerRunRepository } from '../../../../../shared/infrastructure/storage/SchedulerRunRepository.js';
 import { resolveSchedulerEngineOnce } from '../../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import {
   createDefaultScheduledRunReplayService,

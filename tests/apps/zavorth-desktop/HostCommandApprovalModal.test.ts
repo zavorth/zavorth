@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import * as http from 'http';
-import { Database } from '../../../src/storage/Database.js';
+import { Database } from '../../../src/shared/infrastructure/storage/Database.js';
 import { HostPowerModeService } from '../../../src/services/HostPowerModeService.js';
 import { HostCommandApprovalService } from '../../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService';;
 import { HostCommandPayloadCache } from '../../../src/services/HostCommandPayloadCache.js';

@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import { resolve } from 'node:path';
 import * as path from 'path';
-import { VectorSemanticStore } from '../../src/storage/VectorSemanticStore';
+import { VectorSemanticStore } from '../../src/shared/infrastructure/storage/VectorSemanticStore';
 
 
 describe('VectorSemanticStore', () => {

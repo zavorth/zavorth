@@ -15,7 +15,7 @@ import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guid
 import { whatsappSetupGuidance } from './whatsappSetupGuidance.js';
 
 import { SecurityAuditLogger } from '../../../../../domain/security/application/services/SecurityAuditLogger.js';
-import { LogRepository } from '../../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../../shared/infrastructure/storage/LogRepository.js';
 import { logger } from '../../../../../logger.js';
 
 interface WhatsAppWebhookPayload {

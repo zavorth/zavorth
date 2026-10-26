@@ -10,7 +10,7 @@ import { OpenAICompatibleAdapter } from '../../../src/adapters/llm/providers/Ope
 import { AgentRunSteeringFlows } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunSteeringFlows.js';
 import { AgentRunSteeringStream } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunSteeringStream';;
 import type { UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
-import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
+import type { ScheduledTask } from '../../../src/shared/infrastructure/storage/SchedulerRepository.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

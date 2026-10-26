@@ -1,5 +1,5 @@
 import { CapabilityRegistry } from '../../src/capabilities/CapabilityRegistry';
-import { EchoCapabilityCatalogService } from '../../src/domain/platform-ecosystem/infrastructure/EchoCapabilityCatalogService';
+import { EchoCapabilityCatalogService } from '../../src/domain/ecosystem/infrastructure/EchoCapabilityCatalogService.ts';
 
 describe('EchoCapabilityCatalogService', () => {
   it('registers Echo tools with explicit executor, policy, lifecycle, artifacts, and network scope', () => {

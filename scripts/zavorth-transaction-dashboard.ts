@@ -1,6 +1,6 @@
-import type { ZavorthTransactionZavorthControlProjectInput } from '../src/contracts/ZavorthTransactionZavorthControlContract.js';
-import type { ZavorthTransactionSurfaceKind } from '../src/contracts/ZavorthTransactionSurfaceContract.js';
-import type { ZavorthTransactionConnectorMode } from '../src/contracts/ZavorthTransactionConnectorContract.js';
+import type { ZavorthTransactionZavorthControlProjectInput } from '../src/contracts/transaction/ZavorthTransactionZavorthControlContract.ts.js';
+import type { ZavorthTransactionSurfaceKind } from '../src/contracts/transaction/ZavorthTransactionSurfaceContract.ts.js';
+import type { ZavorthTransactionConnectorMode } from '../src/contracts/transaction/ZavorthTransactionConnectorContract.ts.js';
 import { ZavorthTransactionApprovalLedgerService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService.js';
 import { ZavorthTransactionZavorthControlProjectionService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionZavorthControlProjectionService.js';
 import { ZavorthTransactionConnectorRegistryService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';

@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { Database } from '../src/storage/Database.js';
-import { SchedulerRepository } from '../src/storage/SchedulerRepository.js';
+import { Database } from '../src/shared/infrastructure/storage/Database.js';
+import { SchedulerRepository } from '../src/shared/infrastructure/storage/SchedulerRepository.js';
 import { SchedulerService } from '../src/domain/execution/application/services/SchedulerService.js';
 import { ZavorthScheduledTaskDailyOpsReadinessService } from '../src/domain/governance/infrastructure/health/ZavorthScheduledTaskDailyOpsReadinessService.js';
 

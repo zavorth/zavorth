@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { Database } from '../../../../storage/Database.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { v4 as uuidv4 } from 'uuid';
 

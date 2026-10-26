@@ -5,7 +5,7 @@ import {
 import type { SchedulerService } from '../../../src/domain/execution/application/services/SchedulerService.js';
 import type { PersonaRoutineScheduler } from '../../../src/domain/execution/application/services/automation/PersonaRoutineScheduler.js';
 import type { PersonaRegistryService } from '../../domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
-import type { ScheduledTask } from '../../storage/SchedulerRepository.js';
+import type { ScheduledTask } from '../../shared/infrastructure/storage/SchedulerRepository.js';
 import { logger } from '../../logger.js';
 
 export type AutomationSource = 'blueprint' | 'cron' | 'persona-routine';

@@ -1,7 +1,7 @@
 import { PtyInputApprovalService } from '../../../../../src/domain/surface/infrastructure/terminal/PtyInputApprovalService';
-import { Database } from '../../../../../src/storage/Database';
+import { Database } from '../../../../../src/shared/infrastructure/storage/Database';
 import { SecurityAuditLogger } from '../../../../../src/domain/security/application/services/SecurityAuditLogger';;
-import { LogRepository } from '../../../../../src/storage/LogRepository';
+import { LogRepository } from '../../../../../src/shared/infrastructure/storage/LogRepository';
 
 describe('PtyInputApprovalService', () => {
   let db: Database;

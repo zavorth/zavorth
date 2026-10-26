@@ -1,5 +1,5 @@
 import { ZavorthSensitiveActionFlowUxService } from '../src/services/ZavorthSensitiveActionFlowUxService.js';
-import type { ZavorthSensitiveActionFlowDecision } from '../src/contracts/ZavorthSensitiveActionFlowContract.js';
+import type { ZavorthSensitiveActionFlowDecision } from '../src/contracts/core/ZavorthSensitiveActionFlowContract.ts.js';
 
 const args = process.argv.slice(2);
 const service = new ZavorthSensitiveActionFlowUxService();

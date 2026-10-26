@@ -1,6 +1,6 @@
 import * as http from 'http';
 import path from 'path';
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 import { HostCommandApprovalService } from '../domain/governance/infrastructure/approvals/HostCommandApprovalService.js';
 import { HostCommandPayloadCache } from './HostCommandPayloadCache.js';
 import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthEnsembleService } from '@zavorth/agents/ZavorthEnsembleService.js';
+import { ZavorthEnsembleService } from '../src/domain/execution/agents/ZavorthEnsembleService.ts.js';
 
 type Args = {
   roles: number;

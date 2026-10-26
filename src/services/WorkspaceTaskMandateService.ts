@@ -2,7 +2,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import { globalContainedSessionRegistry } from '../domain/security/sentinel/ContainedSessionRegistry.js';
-import { LogRepository } from '../storage/LogRepository.js';
+import { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
 import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import type { MandateWorkspaceLimits } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';

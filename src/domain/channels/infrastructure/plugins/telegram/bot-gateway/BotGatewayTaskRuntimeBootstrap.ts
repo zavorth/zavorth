@@ -1,7 +1,7 @@
 import { Context, InputFile, Bot } from 'grammy';
 import { resolveCanonicalActorUserId } from '../../../../../actors/CanonicalActorResolver.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
-import { LogRepository } from '../../../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import type { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { TrustedBoundary } from '../../../../../../domain/security/TrustedBoundary.js';
 import { WorkspaceOperationalMemoryService } from '../../../../../memory/application/services/WorkspaceOperationalMemoryService.js';

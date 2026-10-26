@@ -21,7 +21,7 @@ import type { PluginManifest } from '../../../../src/domain/ecosystem/plugin-sdk
 import { ProviderSecretStore } from '../../../../src/domain/providers/application/services/ProviderSecretStore.js';
 import { PackageSecretVault } from '../../../../src/domain/ecosystem/package-manifests/PackageSecretVault.js';
 import { PackageSettingsService } from '../../../../src/domain/ecosystem/package-manifests/PackageSettingsService.js';
-import { PackageSettingsSqliteStore } from '../../../../src/storage/PackageSettingsSqliteStore.js';
+import { PackageSettingsSqliteStore } from '../../../../src/shared/infrastructure/storage/PackageSettingsSqliteStore.js';
 import {
   ZAVORTH_PACKAGE_CONTRACT_VERSION,
   type ZavorthPackageManifest,

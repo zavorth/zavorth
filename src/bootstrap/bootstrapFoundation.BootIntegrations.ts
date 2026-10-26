@@ -2,7 +2,7 @@ import { config } from '../config/index.js';
 import { ZavorthComposeParserService } from '../domain/surface/application/services/compose/ZavorthComposeParserService.js';
 import { AutonomousMemorySessionLifecycleBridge } from '../domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
 import { getSentinelHarness } from '../domain/security/sentinel/SentinelHarnessComposition.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 
 /**
  * Final boot integrations: the declarative compose stack declared in the

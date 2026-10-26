@@ -1,11 +1,11 @@
 import path from 'path';
-import { UniversalSkillBridgeRegistryService } from '../src/services/UniversalSkillBridgeRegistryService.js';
+import { UniversalSkillBridgeRegistryService } from '../src/domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.ts.js';
 import type { ZavorthUniversalSkillBridgeMode } from '../src/contracts/ZavorthUniversalSkillBridgeRuntimeContract.js';
-import { SkillCatalogService } from '../src/skills/SkillCatalogService.js';
+import { SkillCatalogService } from '../src/domain/ecosystem/skills/SkillCatalogService.ts.js';
 import { SkillLoader } from '../src/domain/ecosystem/skills/SkillLoader.js';
-import { SkillSourceRegistryService } from '../src/services/SkillSourceRegistryService.js';
-import { SkillTrustPolicyService } from '../src/services/SkillTrustPolicyService.js';
-import { UniversalSkillBridgeRuntimeService } from '../src/skills/UniversalSkillBridgeRuntimeService.js';
+import { SkillSourceRegistryService } from '../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.ts.js';
+import { SkillTrustPolicyService } from '../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.ts.js';
+import { UniversalSkillBridgeRuntimeService } from '../src/domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.ts.js';
 
 type CliOptions = {
   projectRoot: string | null;

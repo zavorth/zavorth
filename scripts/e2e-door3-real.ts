@@ -130,7 +130,7 @@ Model: weather-mini-v1`;
 
   // ── Import the authoring service ──
   const { ProviderAuthoringService } = await import('../src/domain/providers/infrastructure/authoring/ProviderAuthoringService.js');
-  const { loadDiskProviderPlugins } = await import('../src/providers/plugins/PluginLoader.js');
+  const { loadDiskProviderPlugins } = await import('../src/domain/providers/infrastructure/plugins/PluginLoader.ts.js');
 
   console.log('=== DOOR 3 REAL E2E TEST ===');
   console.log('Fixture API:', baseUrl);

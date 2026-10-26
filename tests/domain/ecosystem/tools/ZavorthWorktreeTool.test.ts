@@ -26,7 +26,7 @@ describe('ZavorthWorktreeTool', () => {
     execFileSync('git', ['commit', '-m', 'initial commit'], { cwd: testRepoDir });
 
     const manager = new GitWorktreeManager(testRepoDir);
-    (ZavorthWorktreeTool as unknown as { globalManager: import('../../../../src/agents/worktree/GitWorktreeManager').GitWorktreeManager }).globalManager = manager;
+    (ZavorthWorktreeTool as unknown as { globalManager: import('../../../../src/domain/execution/agents/worktree/GitWorktreeManager.ts').GitWorktreeManager }).globalManager = manager;
   });
 
   afterAll(() => {

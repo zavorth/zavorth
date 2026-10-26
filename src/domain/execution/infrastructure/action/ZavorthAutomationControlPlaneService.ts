@@ -1,5 +1,5 @@
 import { config } from '../../../../config/index.js';
-import { Database } from '../../../../storage/Database.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { SchedulerRepository, type ScheduledTask } from '../../../../shared/infrastructure/storage/SchedulerRepository.js';
 import { ZavorthAutomationDeliveryService, type AutomationOutboxStatus } from '../scheduler/ZavorthAutomationDeliveryService.js';
 import { MaintenanceAutomationService, type MaintenanceAutomationStatus } from './MaintenanceAutomationService.js';
@@ -9,7 +9,7 @@ import { SchedulerService } from '../../application/services/SchedulerService.js
 import type { SchedulerTaskRuntimeDescriptor } from '../../application/services/SchedulerService.js';
 import { ZavorthScheduledTaskOperationalGuardService } from '../../application/services/action/ZavorthScheduledTaskOperationalGuardService.js';
 import type { ZavorthScheduledTaskOperationalGuardSnapshot } from '../../../../contracts/scheduler/ZavorthScheduledTaskOperationalGuardContract.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { logger } from '../../../../logger.js';
 
 type AutomationPosture = 'healthy' | 'attention' | 'critical';

@@ -5,7 +5,7 @@ import { ExecutionGateway } from '../../../../../../domain/execution/infrastruct
 import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import { StateMachine } from '../../../../../../domain/execution/orchestrator/StateMachine.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
-import { LogRepository } from '../../../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { TaskResponseEnvelopeService } from '../../../../../../services/TaskResponseEnvelopeService.js';
 import { logger } from '../../../../../../logger.js';

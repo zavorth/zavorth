@@ -3,7 +3,7 @@ import {
   ZavorthContextualTipsService,
   CONTEXTUAL_TIP_FLAGS,
 } from '../../src/services/ZavorthContextualTipsService.js';
-import type { Database } from '../../src/storage/Database.js';
+import type { Database } from '../../src/shared/infrastructure/storage/Database.js';
 
 describe('ZavorthContextualTipsService', () => {
   function makeMockDb() {

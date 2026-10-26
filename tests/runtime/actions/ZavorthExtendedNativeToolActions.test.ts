@@ -1,6 +1,6 @@
 import { ZavorthActionCatalog } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionCatalog';
 import { ZavorthActionGateway } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway';
-import { ZavorthEchoOrchestrator } from '../../../src/tool-runtime/orchestrator/ZavorthEchoOrchestrator';
+import { ZavorthEchoOrchestrator } from '../../../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.ts';
 
 const EXTENDED_ACTION_IDS = [
   'video.generate',

@@ -1,4 +1,4 @@
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 
 export type AntiSpamAction = 'delete' | 'warn' | 'mute' | 'ban' | 'none';
 

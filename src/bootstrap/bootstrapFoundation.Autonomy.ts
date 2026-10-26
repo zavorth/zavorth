@@ -15,7 +15,7 @@ import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/age
 import { loadAutomationsYaml } from '../shared/config/automationsGate.js';
 import { yamlFirst } from '../shared/config/yamlPrecedence.js';
 import { config } from '../config/index.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import { UserModelFactStore } from '../domain/memory/user-model/UserModelFactStore.js';
 import { UserModelLegacyMigrationService } from '../domain/memory/user-model/UserModelLegacyMigrationService.js';
 import { logger } from '../logger.js';

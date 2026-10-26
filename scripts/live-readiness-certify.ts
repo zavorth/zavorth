@@ -3,7 +3,7 @@ import {
 } from '../src/domain/governance/infrastructure/health/LiveReadinessCertificationService.js';
 import type {
   LiveReadinessCertificationProfile,
-} from '../src/contracts/LiveReadinessCertificationContract.js';
+} from '../src/contracts/core/LiveReadinessCertificationContract.ts.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

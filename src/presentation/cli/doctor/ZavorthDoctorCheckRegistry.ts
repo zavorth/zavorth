@@ -19,7 +19,7 @@ import { WhatsAppBridgeSupervisorService } from '../../../domain/channels/infras
 import { ZavorthProductReadinessService } from '../../../domain/governance/infrastructure/health/ZavorthProductReadinessService.js';
 import { defaultChannelGatewayRegistry, type SurfaceReadinessResult } from '../../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 import BetterSqlite3 from 'better-sqlite3';
-import { Database } from '../../../storage/Database.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
 import { resolveMemoryScoringRuntime } from '../../../shared/config/recallScoringMode.js';
 
 export type BuildZavorthDoctorPremiumInput = {

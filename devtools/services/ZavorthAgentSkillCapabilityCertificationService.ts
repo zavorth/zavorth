@@ -2,7 +2,7 @@ import {
   type ZavorthLargeSkillAbsorptionSourceInput,
 } from '../../src/contracts/native/ZavorthLargeSkillAbsorptionContract.js';
 import type { SkillMetadata } from '../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { ZavorthSubagentRuntimeService } from '../../src/agents/ZavorthSubagentRuntimeService.js';
+import { ZavorthSubagentRuntimeService } from '../../src/domain/execution/agents/ZavorthSubagentRuntimeService.ts.js';
 import { ZavorthNaturalInvocationRouter } from '../../src/services/ZavorthNaturalInvocationRouter.js';
 import { ZavorthSkillAbsorptionMaterializationService } from '../../src/services/ZavorthSkillAbsorptionMaterializationService.js';
 

@@ -1,6 +1,6 @@
 import { IMessageBroker, IMessageContext } from '../../../contracts/core/IMessageBroker.js';
 import { PlatformGatewayContract, PlatformKey, TaskSource } from '../../../contracts/core/PlatformContract.js';
-import { LogRepository } from '../../../storage/LogRepository.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import type { SurfaceTaskDispatcherLike, SurfaceControllerContext } from '../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { EchoOutputStageService } from '../../../services/EchoOutputStageService.js';
 import { ChannelCommandParser } from '../../../domain/channels/application/commands/ChannelCommandParser';

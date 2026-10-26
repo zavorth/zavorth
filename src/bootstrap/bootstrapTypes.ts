@@ -19,7 +19,7 @@ import type { SharedSurfaceCommandService } from '../services/SharedSurfaceComma
 import type { TerminalSidecarService } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import type { ToolCatalogService } from '../domain/ecosystem/tools/tools/ToolCatalogService.js';
 import type { SkillCuratorPlaneService } from '../domain/ecosystem/skills/SkillCuratorPlaneService.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import type { ContextEngineRuntime } from './bootstrapContextEngine.js';
 

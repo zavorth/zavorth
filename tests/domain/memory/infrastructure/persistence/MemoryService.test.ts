@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { MemoryService } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryService';
 import { MemoryDraftStoreService } from '../../../../../src/services/MemoryDraftStoreService';
-import { Database } from '../../../../../src/storage/Database';
+import { Database } from '../../../../../src/shared/infrastructure/storage/Database';
 import { config } from '../../../../../src/config/index';
 
 type AnyAsPartial = {

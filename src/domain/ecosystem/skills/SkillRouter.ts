@@ -36,7 +36,7 @@ export class SkillRouter {
 
   private async logTelemetry(skillId: string): Promise<void> {
     try {
-      const { Database } = await import('../../../storage/Database.js');
+      const { Database } = await import('../../../shared/infrastructure/storage/Database.js');
       const db = await Database.getInstance();
       db.run(
         `

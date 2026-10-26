@@ -1,10 +1,10 @@
 import { Bot } from 'grammy';
 import { config } from '../src/config/index.js';
-import { McpManifestLoader } from '../src/mcp/McpManifest.js';
-import { ExternalExecutor } from '../src/execution/ExternalExecutor.js';
+import { McpManifestLoader } from '../src/domain/ecosystem/mcp/McpManifest.ts.js';
+import { ExternalExecutor } from '../src/domain/execution/infrastructure/executors/ExternalExecutor.ts.js';
 import { StitchExecutor } from '../src/execution/StitchExecutor.js';
 import { AiStudioExecutor } from '../src/execution/AiStudioExecutor.js';
-import { ToolExecutor } from '../src/execution/ToolExecutor.js';
+import { ToolExecutor } from '../src/domain/execution/infrastructure/executors/ToolExecutor.ts.js';
 import { RuntimeCompositionService } from '../src/services/RuntimeCompositionService.js';
 import { ZavorthBridgeControlService } from '../src/services/ZavorthBridgeControlService.js';
 import { ChannelProviderDoctorService } from '../src/domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';

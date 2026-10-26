@@ -1,6 +1,6 @@
 import { ZavorthSandboxActionService } from '../src/services/ZavorthSandboxActionService.js';
 import { ZavorthSandboxControlPlaneService } from '../src/services/ZavorthSandboxControlPlaneService.js';
-import type { ZavorthCapabilityRunEnvelope } from '../src/contracts/ZavorthMutationPlaneContract.js';
+import type { ZavorthCapabilityRunEnvelope } from '../src/contracts/runtime/ZavorthMutationPlaneContract.ts.js';
 import { SandboxHostReadinessService } from '../src/domain/governance/infrastructure/health/SandboxHostReadinessService.js';
 import type { SandboxLanguage } from '../src/domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
 

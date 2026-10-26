@@ -7,7 +7,7 @@ import {
   PermissionStatus,
 } from '../../../../contracts/core/PermissionRequest.js';
 
-import { PermissionRepository } from '../../../../storage/PermissionRepository.js';
+import { PermissionRepository } from '../../../../shared/infrastructure/storage/PermissionRepository.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import type { ApprovalPostureRiskLevel } from '../../../governance/posture/ApprovalPostureContract.js';

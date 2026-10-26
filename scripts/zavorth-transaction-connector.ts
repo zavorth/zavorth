@@ -1,16 +1,16 @@
 import { ZavorthTransactionApprovalLedgerService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService.js';
 import { ZavorthTransactionConnectorRegistryService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
 import { ZavorthTransactionPreviewService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionPreviewService.js';
-import type { ZavorthTransactionConnectorMode } from '../src/contracts/ZavorthTransactionConnectorContract.js';
+import type { ZavorthTransactionConnectorMode } from '../src/contracts/transaction/ZavorthTransactionConnectorContract.ts.js';
 
 type CliOptions = {
   json: boolean;
   list: boolean;
   approve: boolean;
   text?: string;
-  kind?: import('../src/contracts/ZavorthTransactionIntentContract.js').ZavorthTransactionIntentKind;
-  actionKind?: import('../src/contracts/ZavorthTransactionPlaneContract.js').ZavorthTransactionActionKind;
-  targetKind?: import('../src/contracts/ZavorthTransactionIntentContract.js').ZavorthTransactionIntentTargetKind;
+  kind?: import('../src/contracts/transaction/ZavorthTransactionIntentContract.ts.js').ZavorthTransactionIntentKind;
+  actionKind?: import('../src/contracts/transaction/ZavorthTransactionPlaneContract.ts.js').ZavorthTransactionActionKind;
+  targetKind?: import('../src/contracts/transaction/ZavorthTransactionIntentContract.ts.js').ZavorthTransactionIntentTargetKind;
   mode?: ZavorthTransactionConnectorMode;
   connectorId?: string;
   credentialRef?: string;

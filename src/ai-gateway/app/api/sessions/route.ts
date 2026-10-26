@@ -5,7 +5,7 @@ import {
   getAllActiveSessionCountsByKey,
 } from "@zavorth/ai-gateway/open-sse/services/sessionManager.ts";
 import { requireStrictManagementAuth } from "@/lib/api/requireManagementAuth";
-import { SessionPersistenceService } from '../../../../storage/SessionPersistenceService.js';
+import { SessionPersistenceService } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
 
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../utils/errorLike.js';

@@ -5,7 +5,7 @@ import { RouteIntent } from '../../../../../../domain/execution/orchestrator/Int
 import { RiskClassification } from '../../../../../../domain/execution/orchestrator/RiskClassifier.js';
 import { StateMachine } from '../../../../../../domain/execution/orchestrator/StateMachine.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
-import { LogRepository } from '../../../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { SecurityAuditLogger } from '../../../../../../domain/security/application/services/SecurityAuditLogger.js';
 import type { OperatorModeService } from '@zavorth/services/OperatorModeService.js';
 import { TaskResponseEnvelopeService } from '@zavorth/services/TaskResponseEnvelopeService.js';

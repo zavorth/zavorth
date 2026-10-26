@@ -60,7 +60,7 @@ describe('TelegramExecutionController', () => {
     jest.restoreAllMocks();
   });
 
-  function createController(overrides: Partial<TelegramExecutionControllerDeps> & { toolRuntime?: import('../../../../../../../src/services/tools/ToolRuntimeService').ToolRuntimeService } = {}) {
+  function createController(overrides: Partial<TelegramExecutionControllerDeps> & { toolRuntime?: import('../../../../../../../src/domain/ecosystem/tools/tools/ToolRuntimeService.ts').ToolRuntimeService } = {}) {
     const toolRuntime = overrides.toolRuntime;
     const deps = {
       taskManager: {
@@ -70,7 +70,7 @@ describe('TelegramExecutionController', () => {
       },
       logRepo: {
         log: jest.fn(),
-      } as import('../../../../../../../src/storage/LogRepository').LogRepository,
+      } as import('../../../../../../../src/shared/infrastructure/storage/LogRepository').LogRepository,
       executionGateway: {
         getActiveGuard: jest.fn().mockReturnValue(new SecurityTierGuard(() => SecurityTier.Execute)),
         getPolicyEngine: jest.fn().mockReturnValue({

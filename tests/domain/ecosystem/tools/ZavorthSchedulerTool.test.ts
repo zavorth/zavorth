@@ -1,6 +1,6 @@
 ﻿import fs from 'node:fs';
 import { ZavorthSchedulerTool } from '../../../../src/domain/ecosystem/tools/ZavorthSchedulerTool.js';
-import type { ScheduledTask } from '../../../../src/storage/SchedulerRepository.js';
+import type { ScheduledTask } from '../../../../src/shared/infrastructure/storage/SchedulerRepository.js';
 
 function buildTask(overrides: Partial<ScheduledTask> = {}): ScheduledTask {
   return {

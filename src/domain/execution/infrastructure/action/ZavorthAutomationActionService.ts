@@ -1,5 +1,5 @@
-import { Database } from '../../../../storage/Database.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { SchedulerRepository, type ScheduledTask } from '../../../../shared/infrastructure/storage/SchedulerRepository.js';
 import { ZavorthAutomationControlPlaneService, type ZavorthAutomationControlPlaneSnapshot } from './ZavorthAutomationControlPlaneService.js';
 import { ZavorthAutomationIntentService } from '../../application/services/action/ZavorthAutomationIntentService.js';

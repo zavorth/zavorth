@@ -1,5 +1,5 @@
 import { AgentWorkspaceConfigService } from '../../src/services/AgentWorkspaceConfigService.js';
-import { Database } from '../../src/storage/Database.js';
+import { Database } from '../../src/shared/infrastructure/storage/Database.js';
 
 describe('AgentWorkspaceConfigService', () => {
   afterEach(async () => {

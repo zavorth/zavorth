@@ -1,6 +1,6 @@
 import type { Bot, Context, InlineKeyboard } from 'grammy';
 import type { TaskManager } from '../../../../../domain/execution/orchestrator/TaskManager.js';
-import type { LogRepository } from '../../../../../storage/LogRepository.js';
+import type { LogRepository } from '../../../../../shared/infrastructure/storage/LogRepository.js';
 import type { ExecutionGateway } from '../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import type { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService.js';
 import type { PermissionRequest } from '../../../../../contracts/core/PermissionRequest.js';

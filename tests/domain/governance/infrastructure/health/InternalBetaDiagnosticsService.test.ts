@@ -1,12 +1,12 @@
 import { InternalBetaDiagnosticsService } from '../../../../../src/domain/governance/infrastructure/health/InternalBetaDiagnosticsService';
-import { Database } from '../../../../../src/storage/Database';
+import { Database } from '../../../../../src/shared/infrastructure/storage/Database';
 import { SecurityAuditLogger } from '../../../../../src/domain/security/application/services/SecurityAuditLogger';
 import { TrustedWorkspaceService } from '../../../../../src/services/TrustedWorkspaceService';
 import { AgentWorkspaceConfigService } from '../../../../../src/services/AgentWorkspaceConfigService';
 import { WorkspaceRuntimeReadinessService } from '../../../../../src/domain/governance/infrastructure/health/WorkspaceRuntimeReadinessService';
 import { ProviderConfigService } from '../../../../../src/domain/providers/application/services/ProviderConfigService';
 
-jest.mock('../../../../../src/storage/Database');
+jest.mock('../../../../../src/shared/infrastructure/storage/Database');
 jest.mock('../../../../../src/domain/security/application/services/SecurityAuditLogger');
 jest.mock('../../../../../src/services/TrustedWorkspaceService');
 jest.mock('../../../../../src/services/AgentWorkspaceConfigService');

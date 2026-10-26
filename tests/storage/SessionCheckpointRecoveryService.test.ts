@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { SessionCheckpointRecoveryService } from '../../src/storage/SessionCheckpointRecoveryService.js';
+import { SessionCheckpointRecoveryService } from '../../src/shared/infrastructure/storage/SessionCheckpointRecoveryService.js';
 
 describe('SessionCheckpointRecoveryService (Tool Boundary Snapshots & Crash Recovery)', () => {
   const sessionId = 'test-session-crash-recovery';

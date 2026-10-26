@@ -2,7 +2,7 @@
 
 import path from 'path';
 import { findProjectRoot } from '../src/shared/config/configHelpers.js';
-import { MinimalRuntimeRetentionService } from '../src/core/MinimalRuntimeRetentionService.js';
+import { MinimalRuntimeRetentionService } from '../src/shared/runtime/core/MinimalRuntimeRetentionService.ts.js';
 
 function readNumberFlag(argv: string[], name: string): number | null {
   const prefix = `--${name}=`;

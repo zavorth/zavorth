@@ -3,7 +3,7 @@ import * as crypto from 'crypto';
 import * as os from 'os';
 import * as fs from 'fs';
 import * as path from 'path';
-import { Database } from '../../../../storage/Database.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { asErrorLike } from '../../../../utils/errorLike';
 
 export interface SecretSaveResult {
@@ -128,7 +128,7 @@ export class LocalEncryptedProviderSecretStore extends ProviderSecretStore {
       decrypted += decipher.final('utf8');
 
       try {
-        const LogRepository = (await import('../../../../storage/LogRepository.js')).LogRepository;
+        const LogRepository = (await import('../../../../shared/infrastructure/storage/LogRepository.js')).LogRepository;
         new LogRepository().log('security', 'security_audit', 'provider_secret_store_fallback_used', {
           status: 'success',
           userId: 'system',

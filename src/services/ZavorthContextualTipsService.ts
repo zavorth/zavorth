@@ -1,4 +1,4 @@
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 
 export const CONTEXTUAL_TIP_FLAGS = {
   FIRST_LOOP_USE: 'loop_first_use',

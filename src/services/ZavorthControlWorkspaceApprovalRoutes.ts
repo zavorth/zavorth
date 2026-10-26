@@ -7,7 +7,7 @@ import { WorkspaceWriteApprovalPayloadCache } from './WorkspaceWriteApprovalPayl
 import { WorkspaceWriteApprovalService } from '../domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService.js';
 import { WorkspaceSessionGrantCache } from './WorkspaceSessionGrantCache.js';
 import { WorkspacePathGuard } from '../domain/ecosystem/mcp/workspace/WorkspacePathGuard.js';
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
 import { TrustedWorkspaceService } from './TrustedWorkspaceService.js';

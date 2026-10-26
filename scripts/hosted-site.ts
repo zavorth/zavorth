@@ -8,7 +8,7 @@ import {
   HOSTED_SITE_REQUIRED_ROUTES,
   HOSTED_SITE_SCREENSHOTS,
   type HostedSiteScreenshotSpec,
-} from '../src/contracts/HostedSiteOperationsContract.js';
+} from '../src/contracts/core/HostedSiteOperationsContract.ts.js';
 
 type BrowserModule = typeof import('playwright');
 

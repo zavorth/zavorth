@@ -1,5 +1,5 @@
 import { ZavorthSensitiveActionFlowService } from '../src/services/ZavorthSensitiveActionFlowService.js';
-import type { ZavorthSensitiveActionFlowDecision } from '../src/contracts/ZavorthSensitiveActionFlowContract.js';
+import type { ZavorthSensitiveActionFlowDecision } from '../src/contracts/core/ZavorthSensitiveActionFlowContract.ts.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const prefix = `--${name}=`;

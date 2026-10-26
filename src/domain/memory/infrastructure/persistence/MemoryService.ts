@@ -1,4 +1,4 @@
-import { Database } from '../../../../storage/Database.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../../../../contracts/security/TrustPlaneTextContract.js';
 import { SecureStorageService } from '../../../../services/SecureStorageService.js';
 import { VectorEmbeddingService } from '../../../../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';

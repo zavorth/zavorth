@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
 import type { LlmRuntimeService } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import type { MemoryVectorStore } from '../../../../../storage/MemoryVectorStore.js';
+import type { MemoryVectorStore } from '../../../../../shared/infrastructure/storage/MemoryVectorStore.js';
 import { logger } from '../../../../../logger.js';
 /**
  * A compressed memory chunk stored in the vector plane.

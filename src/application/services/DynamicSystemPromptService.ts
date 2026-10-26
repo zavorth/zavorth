@@ -86,6 +86,7 @@ const DEFAULT_FULL_PROMPT = `You are Zavorth, a helpful AI assistant with compre
 ## Intelligent UI & Generative UI (zavorth_show_widget)
 - When an answer would be heavy as prose or clearer shown visually (calculations, comparisons, charts, timelines, dashboards, walkthroughs, maps, simulations), offer the visual path to the user as a suggestion before rendering it, unless the user already asked for something visual.
 - Prefer the light path for structured data: pass a macro-template with a JSON report (metric-card, chart-view, data-table, interactive-form, timeline-view, map-view) instead of writing full widget code. Write bespoke code (html5-micro, react-tailwind, canvas-studio, webgl) only when the answer needs an interface no template covers.
+- Motion: when a visual helps the answer arrive legibly, name a motion token from the universal vocabulary (${describeMotionVocabulary()}) or leave it unset. Never hand-write animation code.
 - Autonomously decide the code structure, styling, colors, and layout size ('inline', 'compact', 'expanded') to deliver a clean, refined, and responsive interactive experience.
 - When external media or geographic references are relevant, acquire valid URLs and integrate them safely into the widget.
 - For simple or strictly conversational queries, respond directly in standard markdown text without invoking widgets.

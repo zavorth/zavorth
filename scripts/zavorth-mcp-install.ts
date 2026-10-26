@@ -6,7 +6,7 @@ import { McpManagementService } from '../src/domain/ecosystem/mcp/McpManagementS
 import { McpDiscoverySandbox, SafeMcpInstaller } from '../src/domain/ecosystem/mcp/SafeMcpInstaller.js';
 import { McpToolPolicyFileService } from '../src/services/McpToolPolicyFileService.js';
 import { SecurityAuditLogger } from '../src/domain/security/application/services/SecurityAuditLogger.js';
-import { LogRepository } from '../src/storage/LogRepository.js';
+import { LogRepository } from '../src/shared/infrastructure/storage/LogRepository.js';
 
 const args = process.argv.slice(2);
 const commandName = args[0] || 'list';

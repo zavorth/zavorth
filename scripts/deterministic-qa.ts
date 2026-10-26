@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { DeterministicQaMatrixService } from '../src/services/DeterministicQaMatrixService.js';
-import type { DeterministicQaTier } from '../src/contracts/DeterministicQaContract.js';
+import type { DeterministicQaTier } from '../src/contracts/core/DeterministicQaContract.ts.js';
 
 function readFlag(name: string): string | null {
   const argv = process.argv.slice(2);

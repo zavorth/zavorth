@@ -1,4 +1,4 @@
-import { ArchitectureDependencyGraphService } from '../src/observability/ArchitectureDependencyGraphService.js';
+import { ArchitectureDependencyGraphService } from '../src/domain/observability/ArchitectureDependencyGraphService.ts.js';
 
 async function main() {
   const argv = process.argv.slice(2);

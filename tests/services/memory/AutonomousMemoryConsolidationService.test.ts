@@ -2,8 +2,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { AutonomousMemoryConsolidationService } from '../../../src/domain/memory/application/services/AutonomousMemoryConsolidationService.js';
-import { ProjectEvolutionMemoryService } from '../../../src/storage/ProjectEvolutionMemoryService.js';
-import { SessionPersistenceService, type StoredSession } from '../../../src/storage/SessionPersistenceService.js';
+import { ProjectEvolutionMemoryService } from '../../../src/shared/infrastructure/storage/ProjectEvolutionMemoryService.js';
+import { SessionPersistenceService, type StoredSession } from '../../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 
 describe('AutonomousMemoryConsolidationService', () => {
   let service: AutonomousMemoryConsolidationService;

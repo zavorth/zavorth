@@ -1,5 +1,5 @@
 import { config } from '../config/index.js';
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type ConversationTurn = {

@@ -4,7 +4,7 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import { SessionCheckpointRecoveryService } from '../../../storage/SessionCheckpointRecoveryService.js';
+import { SessionCheckpointRecoveryService } from '../../../shared/infrastructure/storage/SessionCheckpointRecoveryService.js';
 import { logger } from '../../../logger.js';
 
 export class ZavorthCheckpointTool extends BaseTool {

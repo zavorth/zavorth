@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthProviderCapabilityMatrixService } from '../src/services/ZavorthProviderCapabilityMatrixService.js';
+import { ZavorthProviderCapabilityMatrixService } from '../src/domain/providers/application/services/ZavorthProviderCapabilityMatrixService.ts.js';
 
 const asJson = process.argv.includes('--json');
 const query = readArg('--query');

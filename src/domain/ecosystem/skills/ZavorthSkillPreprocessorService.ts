@@ -10,7 +10,7 @@ import {
   digestOperatorPayload,
   resultFromToolOutcome,
 } from '../../../runtime/operator/OperatorContinuityEnvelope.js';
-import { Database } from '../../../storage/Database.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
 import type { SkillMetadata } from './SkillCatalogContract.js';
 import { ZavorthPathCompactor } from './ZavorthPathCompactor.js';
 import { asErrorLike } from '../../../utils/errorLike';

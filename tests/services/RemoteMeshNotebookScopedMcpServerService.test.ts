@@ -1,10 +1,10 @@
 import type { Server } from 'node:http';
-import { RemoteMeshNotebookScopedMcpServerService } from '@zavorth/mesh/RemoteMeshNotebookScopedMcpServerService.js';
+import { RemoteMeshNotebookScopedMcpServerService } from '../../src/domain/channels/infrastructure/mesh/RemoteMeshNotebookScopedMcpServerService.ts.js';
 
 import type {
   RemoteMeshNotebookDockerObservabilityProvider,
   RemoteMeshNotebookProjectFileReadProvider,
-} from '@zavorth/mesh/RemoteMeshNotebookScopedMcpServerService.js';
+} from '../../src/domain/channels/infrastructure/mesh/RemoteMeshNotebookScopedMcpServerService.ts.js';
 
 import { RemoteMeshSandboxScopedMcpStatusTransportService } from '../../src/services/RemoteMeshSandboxScopedMcpStatusTransportService.js';
 import type { RemoteMeshSandboxReadinessSnapshot } from '../../src/contracts/sandbox/RemoteMeshSandboxReadinessContract.js';

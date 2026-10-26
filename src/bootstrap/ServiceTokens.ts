@@ -21,7 +21,7 @@ import type { WslControlService } from '../services/WslControlService.js';
 import type { SurfaceDecisionSpine } from '../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import type { SurfaceTaskDispatchService } from '../domain/execution/orchestrator/SurfaceTaskDispatchService.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
 import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';

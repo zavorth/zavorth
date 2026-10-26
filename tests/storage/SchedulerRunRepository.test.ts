@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Database } from '../../src/storage/Database.js';
+import { Database } from '../../src/shared/infrastructure/storage/Database.js';
 import {
   SCHEDULER_RUN_HISTORY_CAP,
   SchedulerRunRepository,
-} from '../../src/storage/SchedulerRunRepository.js';
+} from '../../src/shared/infrastructure/storage/SchedulerRunRepository.js';
 import { config } from '../../src/config/index.js';
 
 type AnyAsPartial = {

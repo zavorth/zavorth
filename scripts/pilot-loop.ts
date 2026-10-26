@@ -8,7 +8,7 @@ import {
   PILOT_LEDGER_ENTRIES,
   PILOT_SUPPORT_POLICY,
   PILOT_TRIAGE_RULES,
-} from '../src/contracts/PilotLoopContract.js';
+} from '../src/contracts/core/PilotLoopContract.ts.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

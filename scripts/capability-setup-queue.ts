@@ -1,10 +1,10 @@
 import type {
   CapabilitySetupAudience,
-} from '../src/contracts/CapabilitySetupConversationContract.js';
+} from '../src/contracts/capability/CapabilitySetupConversationContract.ts.js';
 import type {
   CapabilitySetupQueueUpdateInput,
   CapabilitySetupQueueTicketStatus,
-} from '../src/contracts/CapabilitySetupQueueContract.js';
+} from '../src/contracts/capability/CapabilitySetupQueueContract.ts.js';
 import { ZavorthCapabilitySetupQueueApiService } from '../src/services/ZavorthCapabilitySetupQueueApiService.js';
 
 const args = process.argv.slice(2);

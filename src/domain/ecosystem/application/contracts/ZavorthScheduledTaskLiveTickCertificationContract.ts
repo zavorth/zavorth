@@ -1,4 +1,4 @@
-type ScheduledTask = import('../../../../storage/SchedulerRepository.js').ScheduledTask;
+type ScheduledTask = import('../../../../shared/infrastructure/storage/SchedulerRepository.js').ScheduledTask;
 import type { ZavorthScheduledTaskOperationalGuardSnapshot } from './ZavorthScheduledTaskOperationalGuardContract.js';
 import type { ZavorthScheduledTaskRuntimeSnapshot } from './ZavorthScheduledTaskRuntimeContract.js';
 

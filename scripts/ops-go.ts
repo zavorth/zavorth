@@ -6,7 +6,7 @@ import {
 import {
   formatZavorthGoFailure,
   formatZavorthGoReport,
-} from '../src/cli/ZavorthCliGoRenderer.js';
+} from '../src/presentation/cli/ZavorthCliGoRenderer.ts.js';
 import { FirstRunWorkspaceBootstrapProfileService } from '../src/services/FirstRunWorkspaceBootstrapProfileService.js';
 
 const cliArgs = parseOfficialInstallArgs(process.argv.slice(2));

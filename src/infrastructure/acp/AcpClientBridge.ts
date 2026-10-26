@@ -3,7 +3,7 @@
  * Unifies session management, live streaming, tool approval, and model catalogs.
  */
 
-import { SessionPersistenceService, type SessionRecord } from '../../storage/SessionPersistenceService.js';
+import { SessionPersistenceService, type SessionRecord } from '../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { DynamicModelCatalogService } from '../../domain/providers/catalog/DynamicModelCatalogService.js';
 import { DynamicCostEstimator } from '../../domain/governance/pricing/DynamicCostEstimator.js';
 import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.ts';

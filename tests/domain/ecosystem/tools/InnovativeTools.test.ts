@@ -8,7 +8,7 @@ import { ZavorthAgentEvalTool } from '../../../../src/domain/ecosystem/tools/Zav
 import { ZavorthPrivacyVaultTool } from '../../../../src/domain/ecosystem/tools/ZavorthPrivacyVaultTool';
 
 describe('ZavorthMcpMarketplaceTool', () => {
-  function configuredEntries(): import('../../../../src/mcp/McpManifest').ResolvedMcpServerManifestEntry[] {
+  function configuredEntries(): import('../../../../src/domain/ecosystem/mcp/McpManifest.ts').ResolvedMcpServerManifestEntry[] {
     return [
       {
         id: 'filesystem',

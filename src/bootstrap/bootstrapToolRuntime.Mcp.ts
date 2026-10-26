@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import { McpCostEstimateRegistry } from '../domain/ecosystem/mcp/McpCostEstimateRegistry.js';
 import type { McpCostEstimateData } from '../domain/ecosystem/mcp/McpCostEstimateRegistry.js';

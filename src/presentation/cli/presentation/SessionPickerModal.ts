@@ -7,7 +7,7 @@ import { TerminalTheme } from './TerminalTheme.js';
 import {
   SessionPersistenceService,
   type SessionRecord,
-} from '../../../storage/SessionPersistenceService.js';
+} from '../../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
 
 export interface SessionPickerModalState {

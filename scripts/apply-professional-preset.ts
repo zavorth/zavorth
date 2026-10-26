@@ -1,4 +1,4 @@
-import { applySecurityOperationalPreset } from '../src/security/SecurityOperationalPreset.js';
+import { applySecurityOperationalPreset } from '../src/domain/security/SecurityOperationalPreset.ts.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 

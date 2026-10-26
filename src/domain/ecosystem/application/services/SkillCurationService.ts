@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import JSZip from 'jszip';
 import type { ProviderRuntimeConfigPort } from '../../../providers/domain/ports/ProviderRuntimeConfigPort.js';
-import { Database } from '../../../../storage/Database.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import type { SkillCatalogEntry } from '../../skills/SkillCatalogContract.js';
 import { SkillCatalogService } from '../../skills/SkillCatalogService.js';
 

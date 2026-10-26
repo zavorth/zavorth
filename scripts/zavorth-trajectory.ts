@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { ZavorthTrajectoryExportFormat } from '../src/contracts/ZavorthTrajectoryExportContract.js';
+import type { ZavorthTrajectoryExportFormat } from '../src/contracts/runtime/ZavorthTrajectoryExportContract.ts.js';
 import { ZavorthTrajectoryCaptureService } from '../src/services/ZavorthTrajectoryCaptureService.js';
 import { ZavorthBatchRunnerService } from '../src/services/ZavorthBatchRunnerService.js';
 

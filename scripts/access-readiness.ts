@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { RuntimeAccessReadinessService } from '../src/runtime/access/RuntimeAccessReadinessService.js';
+import { RuntimeAccessReadinessService } from '../src/domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.ts.js';
 
 async function main() {
   const argv = process.argv.slice(2);

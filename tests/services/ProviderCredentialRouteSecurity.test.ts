@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { handleControlProviderHostRoutes } from '../../src/domain/governance/infrastructure/control-planes/ZavorthControlProviderHostRoutes';
 import { ProviderConfigService } from '../../src/domain/providers/application/services/ProviderConfigService';
 import { LocalEncryptedProviderSecretStore } from '../../src/domain/providers/application/services/ProviderSecretStore';
-import { Database } from '../../src/storage/Database';
+import { Database } from '../../src/shared/infrastructure/storage/Database';
 import { config } from '../../src/config';
 
 type AnyAsPartial = {

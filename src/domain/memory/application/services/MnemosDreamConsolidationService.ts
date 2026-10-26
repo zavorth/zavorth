@@ -25,7 +25,7 @@ import type {
   ChatStreamEventLike,
   IChatStreamSessionReader,
 } from '../../domain/ports/IChatStreamSessionReader.js';
-import { SessionPersistenceService } from '../../../../storage/SessionPersistenceService.js';
+import { SessionPersistenceService } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { logger } from '../../../../logger.js';
 
 export type DreamConsolidationTrigger = 'idle' | 'session_end' | 'manual';

@@ -10,7 +10,7 @@ import { ZavorthChannelActionService } from '../domain/channels/application/serv
 import { ZavorthControlService } from '../services/ZavorthControlService.js';
 import type { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import { resolveCanonicalActorUserId } from '../domain/actors/CanonicalActorResolver.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
 import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';

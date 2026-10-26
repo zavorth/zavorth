@@ -1,7 +1,7 @@
 import { resolveCanonicalActorUserId } from "../../../../../actors/CanonicalActorResolver.js";
 import type { LiveChannelBroadcastGatewayContract } from "../../../../../../contracts/core/PlatformContract.js";
 import { TaskManager } from "../../../../../../domain/execution/orchestrator/TaskManager.js";
-import { LogRepository } from "../../../../../../storage/LogRepository.js";
+import { LogRepository } from "../../../../../../shared/infrastructure/storage/LogRepository.js";
 import {
   ZavorthChannelActionService,
   type BroadcastCapableGateway,

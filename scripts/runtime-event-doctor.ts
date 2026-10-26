@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { MinimalRuntimeKernel } from '../src/core/MinimalRuntimeKernel.js';
+import { MinimalRuntimeKernel } from '../src/shared/runtime/core/MinimalRuntimeKernel.ts.js';
 
 async function main() {
   const argv = process.argv.slice(2);

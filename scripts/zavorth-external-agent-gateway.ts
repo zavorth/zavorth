@@ -5,7 +5,7 @@ import type {
   ZavorthExternalAgentAdapterKind,
   ZavorthExternalAgentIsolationKind,
   ZavorthExternalAgentNetworkMode,
-} from '../src/contracts/ZavorthExternalAgentGatewayContract.js';
+} from '../src/contracts/external/ZavorthExternalAgentGatewayContract.ts.js';
 
 type CliOptions = {
   action: string;

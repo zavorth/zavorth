@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { Database } from '../../../../storage/Database.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
 
 /**

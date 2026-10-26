@@ -1,4 +1,4 @@
-import { Database } from '../../../../storage/Database.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import type { Database as SQLiteDatabase } from 'better-sqlite3';
 import {
   ActivityInsights,

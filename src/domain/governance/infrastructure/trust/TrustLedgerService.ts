@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
-import { Database } from '../../../../storage/Database.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { logger } from '../../../../logger.js';
 import {
   type SystemLifecycleBus,

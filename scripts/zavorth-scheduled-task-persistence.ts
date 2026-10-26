@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import type { ScheduledTask } from '../src/storage/SchedulerRepository.js';
-import { Database } from '../src/storage/Database.js';
-import { SchedulerRepository } from '../src/storage/SchedulerRepository.js';
+import type { ScheduledTask } from '../src/shared/infrastructure/storage/SchedulerRepository.js';
+import { Database } from '../src/shared/infrastructure/storage/Database.js';
+import { SchedulerRepository } from '../src/shared/infrastructure/storage/SchedulerRepository.js';
 import { SchedulerService } from '../src/domain/execution/application/services/SchedulerService.js';
 import type {
   ZavorthScheduledTaskPersistenceAction,
@@ -12,7 +12,7 @@ import type {
   ZavorthScheduledTaskInput,
   ZavorthScheduledTaskRenewalPolicy,
 } from '../src/contracts/ZavorthScheduledTaskContract.js';
-import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.ts.js';
 import { ZavorthScheduledTaskPersistenceService } from '../src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskPersistenceService.js';
 
 type Args = {

@@ -7,7 +7,7 @@ import {
   INTEGRATION_SHOWCASE_ITEMS,
   PARTNER_SURFACE_POLICY,
   type IntegrationShowcaseSmokeResult,
-} from '../src/contracts/IntegrationShowcaseContract.js';
+} from '../src/contracts/core/IntegrationShowcaseContract.ts.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

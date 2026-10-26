@@ -5,8 +5,8 @@ import { asErrorLike } from '../../../../../utils/errorLike.js';
 import type { ZavorthCrossSurfaceProjectionSurface } from "../../../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js";
 
 async function createSurfaceService() {
-  const { Database } = await import("../../../../../storage/Database.js");
-  const { SchedulerRepository } = await import("../../../../../storage/SchedulerRepository.js");
+  const { Database } = await import("../../../../../shared/infrastructure/storage/Database.js");
+  const { SchedulerRepository } = await import("../../../../../shared/infrastructure/storage/SchedulerRepository.js");
   const { SchedulerService } = await import("../../../../../../src/domain/execution/application/services/SchedulerService.js");
   const { ZavorthScheduledTaskSurfaceService } = await import(
     "../../../../../../src/domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.js"

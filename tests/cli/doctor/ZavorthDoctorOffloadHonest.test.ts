@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import DatabaseLib from 'better-sqlite3';
-import { Database } from '../../../src/storage/Database.js';
+import { Database } from '../../../src/shared/infrastructure/storage/Database.js';
 import { buildZavorthDoctorPremiumSnapshot } from '../../../src/presentation/cli/doctor/ZavorthDoctorCheckRegistry.js';
 
 describe('Database Health Offload & Honest Doctor Evaluation', () => {

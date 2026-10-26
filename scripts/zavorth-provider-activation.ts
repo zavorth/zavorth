@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthProviderActivationService } from '../src/services/ZavorthProviderActivationService.js';
+import { ZavorthProviderActivationService } from '../src/domain/providers/application/services/ZavorthProviderActivationService.ts.js';
 
 const asJson = process.argv.includes('--json');
 const liveConfigured = process.argv.includes('--live-configured');

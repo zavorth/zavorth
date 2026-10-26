@@ -9,7 +9,7 @@ export * from './ZavorthCliBootstrap.js';
 export * from './presentation/ModelPickerModal.js';
 export * from './presentation/VariantPickerModal.js';
 export * from './presentation/SessionPickerModal.js';
-export * from '../../storage/SessionPersistenceService.js';
+export * from '../../shared/infrastructure/storage/SessionPersistenceService.js';
 export * from '../../infrastructure/acp/AcpClientBridge.js';
 export * from '../../domain/execution/agents/DynamicSwarmPlanner.js';
 export * from './commands/UnifiedSlashCommandHandler.js';

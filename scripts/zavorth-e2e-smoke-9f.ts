@@ -24,13 +24,13 @@ async function runSmokeTest() {
   console.log(`📂 Workspace Root: ${workspaceDir}`);
 
   // Dynamically import local modules after environment variables are set
-  const { Database } = await import('../src/storage/Database.js');
+  const { Database } = await import('../src/shared/infrastructure/storage/Database.js');
   const { WorkspaceWriteApprovalService } = await import('../src/domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService.js');
   const { WorkspaceWriteApprovalPayloadCache } = await import('../src/services/WorkspaceWriteApprovalPayloadCache.js');
   const { ZavorthControlCoreRouteService } = await import('../src/services/ZavorthControlCoreRouteService.js');
   const { SecurityAuditLogger } = await import('../src/domain/security/application/services/SecurityAuditLogger.js');
-  const { LogRepository } = await import('../src/storage/LogRepository.js');
-  const { McpToolWrapper } = await import('../src/tools/McpToolWrapper.js');
+  const { LogRepository } = await import('../src/shared/infrastructure/storage/LogRepository.js');
+  const { McpToolWrapper } = await import('../src/domain/ecosystem/tools/McpToolWrapper.ts.js');
   const { ZavorthControlAuthService } = await import('../src/services/ZavorthControlAuthService.js');
 
   // 2. Initialize real database, services, and route service

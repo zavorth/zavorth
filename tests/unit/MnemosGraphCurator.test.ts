@@ -1,4 +1,4 @@
-import { MnemosGraphCurator, MemoryNode } from "../../src/storage/MnemosGraphCurator";
+import { MnemosGraphCurator, MemoryNode } from "../../src/shared/infrastructure/storage/MnemosGraphCurator";
 
 describe("MnemosGraphCurator", () => {
   let curator: MnemosGraphCurator;

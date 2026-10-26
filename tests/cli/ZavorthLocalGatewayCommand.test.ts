@@ -7,7 +7,7 @@ type AnyAsPartial = {
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
-jest.mock('../../src/storage/Database.js', () => ({
+jest.mock('../../src/shared/infrastructure/storage/Database.js', () => ({
   Database: {
     getInstance: jest.fn().mockResolvedValue({
       run: jest.fn(),

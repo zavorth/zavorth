@@ -1,4 +1,4 @@
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 
 interface WelcomeConfig {
   chat_id: string;

@@ -5,7 +5,7 @@ import { config } from '../../../../../config/index.js';
 import { IMessageBroker } from '../../../../../contracts/core/IMessageBroker.js';
 import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../../../contracts/core/PlatformContract.js';
 import type { ZavorthAgentGateway } from '../../../../../runtime/agent/index.js';
-import { LogRepository } from '../../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../../shared/infrastructure/storage/LogRepository.js';
 import { logger } from '../../../../../logger.js';
 import { canActorWriteLearning } from '../../../../../services/ZavorthLearningWriteAuth.js';
 import { errorMessage, asErrorLike } from '../../../../../utils/errorLike.js';

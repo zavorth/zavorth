@@ -1,5 +1,5 @@
 import { logger } from '../../../../logger.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import crypto from 'crypto';
 import path from 'path';// Typed metadata for audit events: allows structured values
 type AuditMetadata = Record<

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-import { TaskManager } from '../src/orchestrator/TaskManager.js';
-import { LogRepository } from '../src/storage/LogRepository.js';
-import { PermissionRepository } from '../src/storage/PermissionRepository.js';
-import { TaskRepository } from '../src/storage/TaskRepository.js';
+import { TaskManager } from '../src/domain/execution/orchestrator/TaskManager.ts.js';
+import { LogRepository } from '../src/shared/infrastructure/storage/LogRepository.js';
+import { PermissionRepository } from '../src/shared/infrastructure/storage/PermissionRepository.js';
+import { TaskRepository } from '../src/shared/infrastructure/storage/TaskRepository.js';
 import { PermissionService } from '../src/domain/security/application/services/PermissionService.js';
 import { ProductObservabilityService } from '../src/services/ProductObservabilityService.js';
 import { WorkflowRunService } from '../src/services/WorkflowRunService.js';

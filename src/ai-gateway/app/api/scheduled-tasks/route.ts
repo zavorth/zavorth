@@ -4,9 +4,9 @@ import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 async function createSurfaceService() {
-  const { Database } = await import("../../../../storage/Database.js");
-  const { SchedulerRepository } = await import("../../../../storage/SchedulerRepository.js");
-  const { SchedulerRunRepository } = await import("../../../../storage/SchedulerRunRepository.js");
+  const { Database } = await import("../../../../shared/infrastructure/storage/Database.js");
+  const { SchedulerRepository } = await import("../../../../shared/infrastructure/storage/SchedulerRepository.js");
+  const { SchedulerRunRepository } = await import("../../../../shared/infrastructure/storage/SchedulerRunRepository.js");
   const { SchedulerService } = await import("../../../../domain/execution/application/services/SchedulerService.js");
   const { ZavorthScheduledTaskSurfaceService } = await import(
     "../../../../domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.js"

@@ -7,7 +7,7 @@ import {
   getProductSurfaceRuntime,
   type ProductSurfaceToolExecution,
 } from '../services/ZavorthProductSurfaceRuntimeService.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 
 type AgentRunCompletedRequest = {
   messages?: Array<{ role?: string; content?: unknown }>;

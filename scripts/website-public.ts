@@ -7,7 +7,7 @@ import { WebsitePublicContractService } from '../src/services/WebsitePublicContr
 import {
   WEBSITE_PUBLIC_SCREENSHOTS,
   type WebsitePublicScreenshotSpec,
-} from '../src/contracts/WebsitePublicContract.js';
+} from '../src/contracts/core/WebsitePublicContract.ts.js';
 
 type BrowserModule = typeof import('playwright');
 

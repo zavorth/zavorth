@@ -3,7 +3,7 @@ import {
   buildContinuousSecurityMonitorReport,
   formatContinuousSecurityMonitorReport,
   writeContinuousSecurityBaseline,
-} from '../src/security/ContinuousSecurityMonitor.js';
+} from '../src/domain/security/ContinuousSecurityMonitor.ts.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

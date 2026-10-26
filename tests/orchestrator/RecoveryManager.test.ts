@@ -1,5 +1,5 @@
 import { RecoveryManager } from '../../src/domain/execution/orchestrator/RecoveryManager';
-import { Database } from '../../src/storage/Database';
+import { Database } from '../../src/shared/infrastructure/storage/Database';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

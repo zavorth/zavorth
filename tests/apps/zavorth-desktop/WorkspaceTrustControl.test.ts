@@ -2,10 +2,10 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import * as http from 'http';
-import { Database } from '../../../src/storage/Database.js';
+import { Database } from '../../../src/shared/infrastructure/storage/Database.js';
 import { WorkspaceSessionGrantCache } from '../../../src/services/WorkspaceSessionGrantCache.js';
 import { ZavorthControlCoreRouteService } from '../../../src/services/ZavorthControlCoreRouteService.js';
-import { WorkspaceResolver } from '../../../src/security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../src/domain/security/WorkspaceResolver.ts.js';
 import { TrustedWorkspaceService } from '../../../src/services/TrustedWorkspaceService.js';
 import { config } from '../../../src/config/index.js';
 

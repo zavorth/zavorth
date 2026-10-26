@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { LocalEncryptedProviderSecretStore } from '../../../../../src/domain/providers/application/services/ProviderSecretStore';
-import { Database } from '../../../../../src/storage/Database';
+import { Database } from '../../../../../src/shared/infrastructure/storage/Database';
 
 describe('ProviderSecretStore Security Tests', () => {
   let store: LocalEncryptedProviderSecretStore;

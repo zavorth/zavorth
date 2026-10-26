@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { runZavorthSetupStudioCommand } from '../src/cli/setup-studio/ZavorthSetupStudioCommand.js';
+import { runZavorthSetupStudioCommand } from '../src/presentation/cli/setup-studio/ZavorthSetupStudioCommand.ts.js';
 import { TaskPlaneService } from '../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthHomePathService } from '../src/services/ZavorthHomePathService.js';
 

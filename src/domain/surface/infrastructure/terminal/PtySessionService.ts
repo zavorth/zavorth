@@ -3,7 +3,7 @@ import { HostPowerModeService } from '../../../../services/HostPowerModeService.
 import { PtySessionApprovalService } from './PtySessionApprovalService.js';
 import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { WorkspaceTaskMandateService } from '../../../../services/WorkspaceTaskMandateService.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import fs from 'fs';
 import { platform } from 'os';
 

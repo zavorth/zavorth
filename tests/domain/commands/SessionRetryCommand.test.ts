@@ -1,4 +1,4 @@
-import { SessionPersistenceService, type StoredSession } from '../../../src/storage/SessionPersistenceService.js';
+import { SessionPersistenceService, type StoredSession } from '../../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 import {
   globalCommandRegistry,
   initializeBuiltinCommands,

@@ -1,6 +1,6 @@
 import * as http from 'http';
 import { PassThrough } from 'stream';
-import { EchoEdgeHardeningService } from '../../src/domain/trust-governance/infrastructure/EchoEdgeHardeningService.js';
+import { EchoEdgeHardeningService } from '../../src/domain/governance/infrastructure/trust/infrastructure/EchoEdgeHardeningService.ts.js';
 import { getDefaultEchoVoiceAssetStore } from '../../src/domain/surface/infrastructure/EchoVoiceAssetStoreService.js';
 import { ZavorthControlEchoRouteService } from '../../src/services/ZavorthControlToolRuntimeRouteService.js';
 

@@ -85,7 +85,7 @@ async function main(): Promise<void> {
   let swarmPlane = null as import('../src/domain/execution/infrastructure/SwarmScalePlaneService.js').SwarmScalePlaneService | null;
   if (options.launchLiveAgents || options.fix) {
     const { SwarmScalePlaneService } = await import('../src/domain/execution/infrastructure/SwarmScalePlaneService.js');
-    const { getRuntimeCompositionRoot } = await import('../src/runtime/agent/RuntimeCompositionRoot.js');
+    const { getRuntimeCompositionRoot } = await import('../src/domain/execution/infrastructure/agent/RuntimeCompositionRoot.ts.js');
     const llmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
     swarmPlane = new SwarmScalePlaneService({
       llmRuntime,

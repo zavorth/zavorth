@@ -11,9 +11,9 @@ import { MockChannelGateway, type ChannelPlatform, type OutboundMessage } from '
 import { PluginSdkRegistry } from '../../../src/domain/ecosystem/plugin-sdk/registry.js';
 import { GitWorktreeManager } from '../../../src/domain/execution/agents/worktree/GitWorktreeManager.js';
 import { IsolatedWorktreeSubagentRunner } from '../../../src/domain/execution/agents/worktree/IsolatedWorktreeSubagentRunner.js';
-import { Database } from '../../../src/storage/Database.js';
-import { SchedulerRepository } from '../../../src/storage/SchedulerRepository.js';
-import { SchedulerRunRepository } from '../../../src/storage/SchedulerRunRepository.js';
+import { Database } from '../../../src/shared/infrastructure/storage/Database.js';
+import { SchedulerRepository } from '../../../src/shared/infrastructure/storage/SchedulerRepository.js';
+import { SchedulerRunRepository } from '../../../src/shared/infrastructure/storage/SchedulerRunRepository.js';
 import { SchedulerService } from '../../../src/domain/execution/application/services/SchedulerService.js';
 import { config } from '../../../src/config/index.js';
 import { ZavorthPluginSdkTool } from '../../../src/domain/ecosystem/tools/ZavorthPluginSdkTool.js';

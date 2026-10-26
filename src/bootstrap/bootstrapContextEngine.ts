@@ -26,7 +26,7 @@ import { EpisodicMemoryBridge } from '../domain/memory/application/context-engin
 import { canActorWriteLearning } from '../services/ZavorthLearningWriteAuth.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ToolRuntimeService } from '../domain/ecosystem/tools/tools/ToolRuntimeService.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 
 export const GlobalContextReloadEvents = {
   reloadSkills: (): CognitiveFirewallSkillMap | null => null,

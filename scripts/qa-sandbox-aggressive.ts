@@ -1,5 +1,5 @@
-import { DeepSandboxIsolationService } from '../src/domain/trust-governance/infrastructure/DeepSandboxIsolationService.js';
-import type { ExecutionRequest } from '../src/contracts/ExecutionContract.js';
+import { DeepSandboxIsolationService } from '../src/domain/governance/infrastructure/trust/infrastructure/DeepSandboxIsolationService.ts.js';
+import type { ExecutionRequest } from '../src/contracts/runtime/ExecutionContract.ts.js';
 
 function main(): void {
   const service = new DeepSandboxIsolationService();

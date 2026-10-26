@@ -65,7 +65,7 @@ async function main(): Promise<void> {
 
   // Optional live chat turn with default role (cheap ping)
   try {
-    const { ConversationalAgent } = await import('../src/agents/ConversationalAgent.js');
+    const { ConversationalAgent } = await import('../src/domain/execution/agents/ConversationalAgent.ts.js');
     process.env.ZAVORTH_LLM_ROLE_SETUP_INTERCEPT = '1';
     const agent = new ConversationalAgent();
     const reply = await agent.chat('Reply with exactly: dual-role-smoke-ok', undefined, {

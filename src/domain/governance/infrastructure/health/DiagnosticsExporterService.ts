@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { Database } from '../../../../storage/Database.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
-import { TaskRepository } from '../../../../storage/TaskRepository.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
+import { TaskRepository } from '../../../../shared/infrastructure/storage/TaskRepository.js';
 import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
 import { RuntimeDiagnosticsService } from './RuntimeDiagnosticsService.js';
 import { ErrorNormalizationService } from '../../../../services/ErrorNormalizationService.js';

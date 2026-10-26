@@ -1,5 +1,5 @@
 import { WorkspaceRuntimeReadinessService } from '../../../../../src/domain/governance/infrastructure/health/WorkspaceRuntimeReadinessService';
-import { Database } from '../../../../../src/storage/Database.js';
+import { Database } from '../../../../../src/shared/infrastructure/storage/Database.js';
 
 describe('WorkspaceRuntimeReadinessService', () => {
   afterEach(async () => {

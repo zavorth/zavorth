@@ -3,7 +3,7 @@ import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
-import { LogRepository } from '../../../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { TaskResponseEnvelopeService } from '../../../../../../services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../../../services/UserFacingResponseService.js';

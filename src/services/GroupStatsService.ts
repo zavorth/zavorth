@@ -1,4 +1,4 @@
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 
 interface MessageStatRow {
   user_id: string;

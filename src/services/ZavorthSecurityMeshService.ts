@@ -1,7 +1,7 @@
 import { SandboxPolicyService } from '../domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
 import { ZavorthRuntimeModesService, type ZavorthRuntimeModeSnapshot } from './ZavorthRuntimeModesService.js';
 import { OperationsHealthService, type OperationsHealthSnapshot } from '../domain/observability/application/OperationsHealthService.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 
 type OperationsHealthLike = Pick<OperationsHealthService, 'readSnapshot'> &
   Partial<Pick<OperationsHealthService, 'readSnapshotFast'>>;

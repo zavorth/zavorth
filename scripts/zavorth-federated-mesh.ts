@@ -6,7 +6,7 @@ import type {
   FederatedMeshProfile,
   FederatedMeshTrust,
 } from '@zavorth/mesh/ZavorthFederatedMeshControlPlaneService.js';
-import type { NodeMeshCapabilityId } from '../src/contracts/NodeMeshContract.js';
+import type { NodeMeshCapabilityId } from '../src/contracts/core/NodeMeshContract.ts.js';
 
 function readFlag(argv: string[], names: string[]): string | null {
   for (const name of names) {

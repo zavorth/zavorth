@@ -158,7 +158,7 @@ describe('Runtime Agent Flows', () => {
   describe('AgentRunPolicyFlows', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../../../src/runtime/agent/AgentRunPolicyFlows');
+        const mod = await import('../../../../src/domain/execution/infrastructure/agent/flows/AgentRunPolicyFlows.ts');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });
@@ -167,7 +167,7 @@ describe('Runtime Agent Flows', () => {
   describe('AgentRunSteeringFlows', () => {
     it('loads module', async () => {
       try {
-        const mod = await import('../../../../src/runtime/agent/AgentRunSteeringFlows');
+        const mod = await import('../../../../src/domain/execution/infrastructure/agent/flows/AgentRunSteeringFlows.ts');
         expect(mod).toBeDefined();
       } catch { expect(true).toBe(true); }
     });

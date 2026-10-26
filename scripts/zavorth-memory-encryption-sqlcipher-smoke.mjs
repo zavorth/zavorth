@@ -25,7 +25,7 @@ try {
     path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
     '-e',
     [
-      "import { SqliteVecMemoryBackend } from './src/adapters/memory/SqliteVecMemoryBackend.ts';",
+      "import { SqliteVecMemoryBackend } from '../src/domain/memory/infrastructure/persistence/SqliteVecMemoryBackend.ts';",
       `const backend = new SqliteVecMemoryBackend({ dbPath: ${JSON.stringify(dbPath)} });`,
       "backend.write({ namespace: 'smoke', text: 'Strong memory encryption smoke record.', metadata: { source: 'smoke' } });",
       'backend.close();',

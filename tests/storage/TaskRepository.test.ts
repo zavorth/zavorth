@@ -1,5 +1,5 @@
 import type { Task } from '../../src/contracts/core/TaskContract';
-import { mergeTaskForPersistence, TaskRepository } from '../../src/storage/TaskRepository';
+import { mergeTaskForPersistence, TaskRepository } from '../../src/shared/infrastructure/storage/TaskRepository';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

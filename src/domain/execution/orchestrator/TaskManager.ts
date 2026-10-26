@@ -1,8 +1,8 @@
 import { v4 as uuidv4 } from 'uuid';
 import { ApprovalStatus, Task, TaskStatus } from '../../../contracts/core/TaskContract.js';
 import { TelegramResponse } from '../../../contracts/core/TelegramResponse.js';
-import { TaskRepository } from '../../../storage/TaskRepository.js';
-import { LogRepository } from '../../../storage/LogRepository.js';
+import { TaskRepository } from '../../../shared/infrastructure/storage/TaskRepository.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { StateMachine } from './StateMachine.js';
 import { DurableProgressCardService } from '../../../domain/sessions/progress/DurableProgressCardService.js';
 import { ArtifactPipelineService } from '../../../services/ArtifactPipelineService.js';

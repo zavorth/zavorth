@@ -5,7 +5,7 @@
  */
 
 import * as path from 'node:path';
-import { SessionPersistenceService } from '../../../../storage/SessionPersistenceService.js';
+import { SessionPersistenceService } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { AutonomousMemoryConsolidationService } from './AutonomousMemoryConsolidationService.js';
 import { getSharedKnowledgeGraphStore } from '../../infrastructure/graph/SharedKnowledgeGraphStore.js';
 import { ZavorthComposeParserService } from '../../../surface/application/services/compose/ZavorthComposeParserService.js';

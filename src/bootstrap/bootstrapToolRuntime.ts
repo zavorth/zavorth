@@ -13,7 +13,7 @@
  * executor/composition spine and owns the unified package tool surface.
  */
 
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import { logger } from '../logger.js';
 import { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { ToolExecutor } from '../domain/execution/infrastructure/executors/ToolExecutor.js';

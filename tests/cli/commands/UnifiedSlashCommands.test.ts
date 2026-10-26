@@ -7,7 +7,7 @@ import {
 } from '../../../src/presentation/cli/commands/UnifiedSlashCommandHandler.js';
 import { ModelPickerModal } from '../../../src/presentation/cli/presentation/ModelPickerModal.js';
 import { VariantPickerModal } from '../../../src/presentation/cli/presentation/VariantPickerModal.js';
-import { SessionPersistenceService } from '../../../src/storage/SessionPersistenceService.js';
+import { SessionPersistenceService } from '../../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 import { stripCliAnsi } from '../../../src/presentation/cli/ZavorthCliVisualTheme.js';
 import type { ZavorthCliFlags, CliWriter } from '../../../src/presentation/cli/ZavorthCliContract.js';
 

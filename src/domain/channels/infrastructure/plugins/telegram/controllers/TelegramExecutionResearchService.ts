@@ -1,5 +1,5 @@
 import { Task } from '../../../../../../contracts/core/TaskContract.js';
-import { LogRepository } from '../../../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { DeepSearchService } from '../../../../../../services/DeepSearchService.js';
 import { TaskResponseEnvelopeService } from '../../../../../../services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../../../services/UserFacingResponseService.js';

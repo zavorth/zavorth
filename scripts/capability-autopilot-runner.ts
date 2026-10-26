@@ -5,8 +5,8 @@ import { CapabilityAutopilotReceiptService } from '../src/services/CapabilityAut
 import type {
   CapabilityReceipt,
   CapabilityRepairRunResult,
-} from '../src/contracts/CapabilityAutopilotContract.js';
-import type { PermissionRequest } from '../src/contracts/PermissionRequest.js';
+} from '../src/contracts/capability/CapabilityAutopilotContract.ts.js';
+import type { PermissionRequest } from '../src/contracts/core/PermissionRequest.ts.js';
 
 type CapabilityAutopilotRunnerCheck = {
   id: string;

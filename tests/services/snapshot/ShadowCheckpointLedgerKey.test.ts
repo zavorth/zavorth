@@ -4,7 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { ShadowCheckpointStoreService } from '../../../src/domain/workspace/snapshot/ShadowCheckpointStoreService.js';
 import { SessionTimelineNavigatorService } from '../../../src/domain/execution/infrastructure/sessions/SessionTimelineNavigatorService.js';
-import { SessionPersistenceService, type StoredSession } from '../../../src/storage/SessionPersistenceService.js';
+import { SessionPersistenceService, type StoredSession } from '../../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 
 describe('ShadowCheckpointStoreService - Ledger Key Binding & Safe Restore', () => {
   let tempDir: string;

@@ -1,5 +1,5 @@
 import path from 'path';
-import { UniversalSkillBridgeRuntimeService } from '../src/skills/UniversalSkillBridgeRuntimeService.js';
+import { UniversalSkillBridgeRuntimeService } from '../src/domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.ts.js';
 import type { ZavorthUniversalSkillBridgeMode } from '../src/contracts/ZavorthUniversalSkillBridgeRuntimeContract.js';
 
 type CliOptions = {

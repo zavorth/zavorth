@@ -1,5 +1,5 @@
 import os from 'os';
-import { LogRepository } from '../../../storage/LogRepository.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 
 export class Monitor {
   private logRepo: LogRepository;

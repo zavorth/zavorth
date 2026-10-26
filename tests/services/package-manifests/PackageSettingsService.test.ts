@@ -17,7 +17,7 @@ import type { ZavorthPackageManifest } from '../../../src/contracts/package/Zavo
 import { ProviderSecretStore } from '../../../src/domain/providers/application/services/ProviderSecretStore.js';
 import { PackageSecretVault } from '../../../src/domain/ecosystem/package-manifests/PackageSecretVault.js';
 import { PackageSettingsService, type PackageSettingsForm } from '../../../src/domain/ecosystem/package-manifests/PackageSettingsService.js';
-import { PackageSettingsSqliteStore } from '../../../src/storage/PackageSettingsSqliteStore.js';
+import { PackageSettingsSqliteStore } from '../../../src/shared/infrastructure/storage/PackageSettingsSqliteStore.js';
 import { handleZavorthPackageCliCommand } from '../../../src/presentation/cli/commands/ZavorthPackageCliCommand.js';
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../../../src/presentation/cli/ZavorthCliContract.js';
 

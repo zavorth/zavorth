@@ -34,8 +34,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { probeVoiceMediaPlane } from '../src/services/voice/VoiceMediaPlane.js';
-import { pcmInt16ToWav } from '../src/services/voice/VoicePcmWav.js';
+import { probeVoiceMediaPlane } from '../src/domain/channels/voice/VoiceMediaPlane.ts.js';
+import { pcmInt16ToWav } from '../src/domain/channels/voice/VoicePcmWav.ts.js';
 import { AudioTranscriptionService } from '../src/services/AudioTranscriptionService.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

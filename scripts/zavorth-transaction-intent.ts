@@ -2,8 +2,8 @@ import { ZavorthTransactionIntentService } from '../src/domain/governance/infras
 import type {
   ZavorthTransactionIntentKind,
   ZavorthTransactionIntentTargetKind,
-} from '../src/contracts/ZavorthTransactionIntentContract.js';
-import type { ZavorthTransactionActionKind } from '../src/contracts/ZavorthTransactionPlaneContract.js';
+} from '../src/contracts/transaction/ZavorthTransactionIntentContract.ts.js';
+import type { ZavorthTransactionActionKind } from '../src/contracts/transaction/ZavorthTransactionPlaneContract.ts.js';
 
 type CliOptions = {
   json: boolean;

@@ -1,5 +1,5 @@
 import type { ProviderRuntimeRequest, ResolvedProviderRuntime } from './ModelSelectionService.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type ModelSelectionModule = typeof import('./ModelSelectionService.js');

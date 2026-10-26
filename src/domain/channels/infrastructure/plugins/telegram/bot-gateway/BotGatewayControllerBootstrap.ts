@@ -1,7 +1,7 @@
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { MultiAgentPipeline } from '../../../telegram/pipeline/MultiAgentPipeline.js';
 import { Monitor } from '../../../../../observability/monitoring/Monitor.js';
-import { LogRepository } from '../../../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { DeepSearchService } from '../../../../../../services/DeepSearchService.js';
 import { FileDeliveryService } from '../../../../../../services/FileDeliveryService.js';
 import { SnippetService } from '../../../../../../services/SnippetService.js';

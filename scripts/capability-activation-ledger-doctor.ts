@@ -2,7 +2,7 @@
 
 import path from 'path';
 import { findProjectRoot } from '../src/shared/config/configHelpers.js';
-import { MinimalCapabilityActivationLedger } from '../src/core/MinimalCapabilityActivationLedger.js';
+import { MinimalCapabilityActivationLedger } from '../src/shared/runtime/core/MinimalCapabilityActivationLedger.ts.js';
 
 function readNumberFlag(argv: string[], name: string, fallback: number): number {
   const prefix = `--${name}=`;

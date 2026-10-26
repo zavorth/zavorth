@@ -6,7 +6,7 @@ import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManag
 import { StateMachine } from '../../../../domain/execution/orchestrator/StateMachine.js';
 import { SidecarStatusService, type SidecarStatusSummary } from '../../../../services/SidecarStatusService.js';
 import { TenantRegistryService, type TenantRegistrySummary } from '../../../../services/TenantRegistryService.js';
-import { LogRepository, type SystemLog } from '../../../../storage/LogRepository.js';
+import { LogRepository, type SystemLog } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import type { Task } from '../../../../contracts/core/TaskContract.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

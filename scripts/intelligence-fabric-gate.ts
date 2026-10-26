@@ -1,5 +1,5 @@
-import type { CapabilityHubItem } from '../src/contracts/CapabilityHubContract.js';
-import type { IntelligenceFabricInput } from '../src/contracts/IntelligenceFabricContract.js';
+import type { CapabilityHubItem } from '../src/contracts/capability/CapabilityHubContract.ts.js';
+import type { IntelligenceFabricInput } from '../src/contracts/native/IntelligenceFabricContract.ts.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ZavorthIntelligenceFabricLearningService } from '../src/services/ZavorthIntelligenceFabricLearningService.js';

@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { requireManagementAuth } from '@/lib/api/requireManagementAuth';
 
 async function loadRunRepository() {
-  const { Database } = await import('../../../../../storage/Database.js');
-  const { SchedulerRunRepository } = await import('../../../../../storage/SchedulerRunRepository.js');
+  const { Database } = await import('../../../../../shared/infrastructure/storage/Database.js');
+  const { SchedulerRunRepository } = await import('../../../../../shared/infrastructure/storage/SchedulerRunRepository.js');
   const db = await Database.getInstance();
   return new SchedulerRunRepository(db);
 }

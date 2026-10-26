@@ -4,8 +4,8 @@ import * as os from 'node:os';
 import { AutonomousMemoryConsolidationService } from '../../../src/domain/memory/application/services/AutonomousMemoryConsolidationService.js';
 import { getSharedKnowledgeGraphStore } from '../../../src/domain/memory/infrastructure/graph/SharedKnowledgeGraphStore.js';
 import { KnowledgeGraphStore } from '../../../src/domain/memory/infrastructure/graph/KnowledgeGraphStore.js';
-import { ProjectEvolutionMemoryService } from '../../../src/storage/ProjectEvolutionMemoryService.js';
-import { SessionPersistenceService, type StoredSession } from '../../../src/storage/SessionPersistenceService.js';
+import { ProjectEvolutionMemoryService } from '../../../src/shared/infrastructure/storage/ProjectEvolutionMemoryService.js';
+import { SessionPersistenceService, type StoredSession } from '../../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 
 /** Must mirror the stable prefix used by AutonomousMemoryConsolidationService. */
 const RULE_NODE_ID_PREFIX = 'memory:rule:';

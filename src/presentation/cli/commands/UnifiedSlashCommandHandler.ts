@@ -6,9 +6,9 @@
 import { ModelPickerModal } from '../presentation/ModelPickerModal.js';
 import { VariantPickerModal } from '../presentation/VariantPickerModal.js';
 import { SessionPickerModal } from '../presentation/SessionPickerModal.js';
-import { SessionPersistenceService } from '../../../storage/SessionPersistenceService.js';
+import { SessionPersistenceService } from '../../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { DynamicSwarmPlanner } from '../../../domain/execution/agents/DynamicSwarmPlanner.js';
-import { ProjectEvolutionMemoryService } from '../../../storage/ProjectEvolutionMemoryService.js';
+import { ProjectEvolutionMemoryService } from '../../../shared/infrastructure/storage/ProjectEvolutionMemoryService.js';
 import { TerminalAudioNotifier } from '../presentation/TerminalAudioNotifier.js';
 import { SwarmTreeRenderer } from '../presentation/SwarmTreeRenderer.js';
 import { EmbeddedLspManager } from '../../../domain/providers/lsp/EmbeddedLspManager.js';

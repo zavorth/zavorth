@@ -4,7 +4,7 @@ import { IntegrationHubService } from './IntegrationHubService.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import type { OperationsHealthSnapshot } from '../domain/observability/application/OperationsHealthService.js';
 import { OperationsHealthService } from '../domain/observability/application/OperationsHealthService.js';
-import type { LogRepository } from '../storage/LogRepository.js';
+import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 
 type OperationsHealthLike = Pick<OperationsHealthService, 'readSnapshot'> &
   Partial<Pick<OperationsHealthService, 'readSnapshotFast'>>;

@@ -1,6 +1,6 @@
 import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
-import { Database } from '../../../../storage/Database.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { SchedulerRepository } from '../../../../shared/infrastructure/storage/SchedulerRepository.js';
 import { SchedulerRunRepository } from '../../../../shared/infrastructure/storage/SchedulerRunRepository.js';
 import { SchedulerGuardrailRepository } from '../../../../shared/infrastructure/storage/SchedulerGuardrailRepository.js';

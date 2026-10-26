@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { AgentSmartnessService } from '../src/services/agent-smartness/AgentSmartnessService.js';
+import { AgentSmartnessService } from '../src/domain/governance/agent-smartness/AgentSmartnessService.ts.js';
 import { ProfileManifestService } from '../src/services/ProfileManifestService.js';
 
 async function main(): Promise<void> {

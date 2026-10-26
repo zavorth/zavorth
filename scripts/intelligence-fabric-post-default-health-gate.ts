@@ -6,7 +6,7 @@ import type {
   UniversalAgentChannel,
   UniversalAgentRun,
   UniversalAgentRunStatus,
-} from '../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.ts.js';
 
 type GateResult = {
   id: string;

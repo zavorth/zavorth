@@ -1,11 +1,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { Database } from '../../src/storage/Database';
+import { Database } from '../../src/shared/infrastructure/storage/Database';
 import { TrustedWorkspaceService } from '../../src/services/TrustedWorkspaceService';
 import { WorkspaceSessionGrantCache } from '../../src/services/WorkspaceSessionGrantCache';
 import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';
-import { LogRepository } from '../../src/storage/LogRepository';
+import { LogRepository } from '../../src/shared/infrastructure/storage/LogRepository';
 import { config } from '../../src/config/index';
 
 type AnyAsPartial = {

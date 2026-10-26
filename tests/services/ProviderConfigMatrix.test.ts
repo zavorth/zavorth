@@ -1,6 +1,6 @@
 import { ProviderConfigService } from '../../src/domain/providers/application/services/ProviderConfigService';
 
-jest.mock('../../src/storage/Database');
+jest.mock('../../src/shared/infrastructure/storage/Database');
 
 describe('ProviderConfigService - Combinatorial Base URL Validation Matrix Tests', () => {
   let service: ProviderConfigService;

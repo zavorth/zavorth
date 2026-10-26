@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { ProjectEvolutionMemoryService } from '../../src/storage/ProjectEvolutionMemoryService.js';
+import { ProjectEvolutionMemoryService } from '../../src/shared/infrastructure/storage/ProjectEvolutionMemoryService.js';
 
 describe('ProjectEvolutionMemoryService', () => {
   beforeEach(() => {

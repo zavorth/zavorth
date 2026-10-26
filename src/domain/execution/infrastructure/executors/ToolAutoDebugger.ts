@@ -11,7 +11,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import type { LogRepository } from '../../../../storage/LogRepository.js';
+import type { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import type { ToolRegistry } from '../../../../domain/ecosystem/tools/ToolRegistry.js';
 import type { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
 import { ExternalAiRelayService } from '../../../../services/ExternalAiRelayService.js';

@@ -2,7 +2,7 @@
 
 import path from 'path';
 import { findProjectRoot } from '../src/shared/config/configHelpers.js';
-import { MinimalRuntimeProfileRegistry } from '../src/core/MinimalRuntimeProfileRegistry.js';
+import { MinimalRuntimeProfileRegistry } from '../src/shared/runtime/core/MinimalRuntimeProfileRegistry.ts.js';
 
 async function main() {
   const argv = process.argv.slice(2);

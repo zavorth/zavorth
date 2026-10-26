@@ -3,7 +3,7 @@ import path from 'path';
 import {
   UniversalSkillExpansionService,
   type UniversalSkillExpansionInput,
-} from '../src/services/UniversalSkillExpansionService.js';
+} from '../src/domain/ecosystem/application/services/UniversalSkillExpansionService.ts.js';
 import type {
   ZavorthUniversalSkillExpansionPresetId,
   ZavorthUniversalSkillExpansionSourceInput,

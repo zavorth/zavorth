@@ -1,7 +1,7 @@
 import {
   type ZavorthCapabilityUsageEventKind,
   type ZavorthCapabilityUsageSurface,
-} from '../src/contracts/ZavorthCapabilityUsageSignalsContract.js';
+} from '../src/contracts/capability/ZavorthCapabilityUsageSignalsContract.ts.js';
 import { ZavorthCapabilityUsageSignalsService } from '../src/services/ZavorthCapabilityUsageSignalsService.js';
 
 const args = process.argv.slice(2);

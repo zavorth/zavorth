@@ -12,7 +12,7 @@ import {
   rememberDesktopSession,
   readRememberedDesktopSession,
 } from '../../../src/services/DesktopContinuityBinding.js';
-import { Database } from '../../../src/storage/Database.js';
+import { Database } from '../../../src/shared/infrastructure/storage/Database.js';
 import { config } from '../../../src/config/index.js';
 
 type AnyAsPartial = {

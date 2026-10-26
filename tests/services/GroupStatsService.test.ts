@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { GroupStatsService } from '../../src/services/GroupStatsService';
-import { Database } from '../../src/storage/Database';
+import { Database } from '../../src/shared/infrastructure/storage/Database';
 import { config } from '../../src/config/index';
 
 type AnyAsPartial = {

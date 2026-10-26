@@ -1,8 +1,8 @@
 import { config, getModelForProvider } from '../../config/index.js';
 import { TaskManager } from '../../domain/execution/orchestrator/TaskManager.js';
-import { Database } from '../../storage/Database.js';
-import { LogRepository } from '../../storage/LogRepository.js';
-import { TaskRepository } from '../../storage/TaskRepository.js';
+import { Database } from '../../shared/infrastructure/storage/Database.js';
+import { LogRepository } from '../../shared/infrastructure/storage/LogRepository.js';
+import { TaskRepository } from '../../shared/infrastructure/storage/TaskRepository.js';
 import { ZavorthGatewayService } from '../../services/ZavorthGatewayService.js';
 import { ZavorthMemoryPlaneService } from '../../services/ZavorthMemoryPlaneService.js';
 import { ZavorthLayeredMemoryService } from '../../services/ZavorthLayeredMemoryService.js';

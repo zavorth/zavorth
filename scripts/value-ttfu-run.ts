@@ -3,7 +3,7 @@ import {
   TimeToFirstUsefulWorkService,
   type LiveSmartnessReportForTtfu,
   type TtfuMeasurement,
-} from '../src/services/agent-smartness/TimeToFirstUsefulWorkService.js';
+} from '../src/domain/governance/agent-smartness/TimeToFirstUsefulWorkService.ts.js';
 
 function readArg(prefix: string): string | null {
   const found = process.argv.find((arg) => arg.startsWith(prefix));

@@ -1,9 +1,9 @@
 import { ToolExecutor } from '../../../../src/domain/execution/infrastructure/executors/ToolExecutor';
 import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistry';
-import { LogRepository } from '../../../../src/storage/LogRepository';
+import { LogRepository } from '../../../../src/shared/infrastructure/storage/LogRepository';
 
 jest.mock('../../../../src/domain/ecosystem/tools/ToolRegistry');
-jest.mock('../../../../src/storage/LogRepository');
+jest.mock('../../../../src/shared/infrastructure/storage/LogRepository');
 
 describe('WhatsAppCentralToolExecutionBoundary', () => {
   let registry: jest.Mocked<ToolRegistry>;

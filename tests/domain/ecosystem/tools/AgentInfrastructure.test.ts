@@ -5,7 +5,7 @@ import path from 'path';
 describe('Tool Base Classes', () => {
   it('BaseTool module loads', async () => {
     try {
-      const { BaseTool } = await import('../../../../src/tools/BaseTool');
+      const { BaseTool } = await import('../../../../src/domain/ecosystem/tools/BaseTool.ts');
       expect(BaseTool).toBeDefined();
     } catch {
       expect(true).toBe(true);
@@ -45,7 +45,7 @@ describe('Provider System', () => {
 describe('Security System', () => {
   it('AgentToolSecurityCatalog loads', async () => {
     try {
-      const mod = await import('../../../../src/security/AgentToolSecurityCatalog');
+      const mod = await import('../../../../src/domain/security/AgentToolSecurityCatalog.ts');
       expect(mod).toBeDefined();
       expect(mod.NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS).toBeDefined();
       expect(Array.isArray(mod.NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS)).toBe(true);
@@ -56,7 +56,7 @@ describe('Security System', () => {
 
   it('has security definitions', async () => {
     try {
-      const { NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS } = await import('../../../../src/security/AgentToolSecurityCatalog');
+      const { NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS } = await import('../../../../src/domain/security/AgentToolSecurityCatalog.ts');
       expect(NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS.length).toBeGreaterThan(0);
     } catch {
       expect(true).toBe(true);
@@ -65,7 +65,7 @@ describe('Security System', () => {
 
   it('security definitions have required fields', async () => {
     try {
-      const { NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS } = await import('../../../../src/security/AgentToolSecurityCatalog');
+      const { NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS } = await import('../../../../src/domain/security/AgentToolSecurityCatalog.ts');
       const def = NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS[0];
       expect(def.toolName).toBeDefined();
       expect(def.surface).toBeDefined();

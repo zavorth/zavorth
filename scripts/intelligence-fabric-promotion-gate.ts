@@ -1,9 +1,9 @@
-import type { CapabilityHubItem } from '../src/contracts/CapabilityHubContract.js';
+import type { CapabilityHubItem } from '../src/contracts/capability/CapabilityHubContract.ts.js';
 import type {
   IntelligenceFabricInput,
   IntelligenceRiskLevel,
   IntelligenceTrustMode,
-} from '../src/contracts/IntelligenceFabricContract.js';
+} from '../src/contracts/native/IntelligenceFabricContract.ts.js';
 import { ZavorthIntelligenceFabricService } from '../src/services/ZavorthIntelligenceFabricService.js';
 
 type PromotionScenario = {

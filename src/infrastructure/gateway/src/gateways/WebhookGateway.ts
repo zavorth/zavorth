@@ -11,7 +11,7 @@ import {
 import type { CanonicalChannelPlatform } from '../../../../domain/channels/domain/contracts/ChannelMessageContract';
 import { ChannelPolicyManager } from '../../../../domain/channels/application/policies/ChannelPolicyManager';
 import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { attachSystemLifecycleGatewayBridge } from './events/lifecycleGatewayBridge.js';
 import type { ChannelAdapterStatus, ChannelFeatureSet } from '../../../../contracts/channel/ChannelMeshContract.js';
 import type {

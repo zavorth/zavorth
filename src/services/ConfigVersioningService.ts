@@ -4,7 +4,7 @@ import { SpawnSyncReturns, spawnSync } from 'child_process';
 import { config } from '../config/index.js';
 import { SecureStorageService } from './SecureStorageService.js';
 import { asRecordLike } from '../utils/metadataAccess.js';
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 import { logger } from '../logger.js';
 
 export class ConfigVersioningService {

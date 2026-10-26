@@ -1,7 +1,7 @@
 import path from 'path';
 import { config } from '../src/config/index.js';
-import { SkillImportService } from '../src/skills/SkillImportService.js';
-import { SkillTrustPolicyService } from '../src/services/SkillTrustPolicyService.js';
+import { SkillImportService } from '../src/domain/ecosystem/skills/SkillImportService.ts.js';
+import { SkillTrustPolicyService } from '../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.ts.js';
 
 type CliOptions = {
   apply: boolean;

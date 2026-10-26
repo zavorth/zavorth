@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { LogRepository } from '../../src/storage/LogRepository.js';
+import { LogRepository } from '../../src/shared/infrastructure/storage/LogRepository.js';
 import { createBootstrapToolRuntime } from '../../src/bootstrap/bootstrapToolRuntime.js';
 import { ToolExposurePolicy } from '../../src/domain/execution/infrastructure/agent/ToolExposurePolicy.js';
 import { initializeBuiltinCommands } from '../../src/adapters/codex/index.js';

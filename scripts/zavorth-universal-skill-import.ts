@@ -1,5 +1,5 @@
 import path from 'path';
-import { UniversalSkillTrustImportService } from '../src/skills/UniversalSkillTrustImportService.js';
+import { UniversalSkillTrustImportService } from '../src/domain/ecosystem/skills/UniversalSkillTrustImportService.ts.js';
 
 type CliOptions = {
   sourcePath: string;

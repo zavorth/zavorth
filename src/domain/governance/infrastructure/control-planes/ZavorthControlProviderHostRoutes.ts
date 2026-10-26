@@ -2,7 +2,7 @@ import { asErrorLike } from '../../../../utils/errorLike.js';
 
 import * as http from 'http';
 import path from 'path';
-import { Database } from '../../../../storage/Database.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { ErrorNormalizationService } from '../../../../services/ErrorNormalizationService.js';
 
 import { AgentWorkspaceConfigService } from '../../../../services/AgentWorkspaceConfigService.js';

@@ -1,6 +1,6 @@
 import { Task } from '../../../contracts/core/TaskContract.js';
 import { UniversalPlanner } from './UniversalPlanner.js';
-import { LogRepository } from '../../../storage/LogRepository.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { Plan } from '../../../contracts/core/PlanContract.js';
 import { asErrorLike } from '../../../utils/errorLike';
 

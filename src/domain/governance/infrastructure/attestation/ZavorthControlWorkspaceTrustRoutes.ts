@@ -9,7 +9,7 @@ import { TemporaryDirectoryTrustService } from './TemporaryDirectoryTrustService
 import { PtySessionService } from '../../../surface/infrastructure/terminal/PtySessionService.js';
 import { PtySessionApprovalService } from '../../../surface/infrastructure/terminal/PtySessionApprovalService.js';
 import { PtyInputApprovalService } from '../../../surface/infrastructure/terminal/PtyInputApprovalService.js';
-import { Database } from '../../../../storage/Database.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
 
 import * as schemas from '../../../../contracts/controlSchemas.js';

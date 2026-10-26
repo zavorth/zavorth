@@ -1,5 +1,5 @@
 import { Monitor } from '../domain/observability/monitoring/Monitor.js';
-import { LogRepository } from '../storage/LogRepository.js';
+import { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import {
   OperationsHealthService,
   type OperationsHealthSnapshot,

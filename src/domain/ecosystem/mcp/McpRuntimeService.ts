@@ -4,7 +4,7 @@ import path from 'path';
 import { config } from '../../../config/index.js';
 import { logger } from '../../../logger.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
-import { LogRepository } from '../../../storage/LogRepository.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { BaseTool } from '../tools/BaseTool.js';
 import { ToolRegistry, type ToolDisposer, type ToolRegistrationOutcome } from '../tools/ToolRegistry.js';
 import { McpClientManager } from './McpClientManager.js';

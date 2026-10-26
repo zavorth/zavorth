@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 import { ZavorthExternalAgentGatewayService } from '../src/services/ZavorthExternalAgentGatewayService.js';
-import type { ZavorthExternalAgentAdapterKind } from '../src/contracts/ZavorthExternalAgentGatewayContract.js';
+import type { ZavorthExternalAgentAdapterKind } from '../src/contracts/external/ZavorthExternalAgentGatewayContract.ts.js';
 
 type DiscoveredAgent = {
   id: string;

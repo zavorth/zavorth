@@ -1,4 +1,4 @@
-import { Database } from '../../../../../src/storage/Database';
+import { Database } from '../../../../../src/shared/infrastructure/storage/Database';
 import { WorkspaceCommandApprovalService } from '../../../../../src/domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService';
 
 describe('WorkspaceCommandApprovalService', () => {

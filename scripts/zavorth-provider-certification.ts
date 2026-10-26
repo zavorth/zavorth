@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ProviderIntegrationRegistry } from '../src/services/providers/catalog/ProviderIntegrationRegistry.js';
+import { ProviderIntegrationRegistry } from '../src/domain/providers/catalog/ProviderIntegrationRegistry.ts.js';
 import { ZAVORTH_CAPABILITY_CERTIFICATION_REQUIRED_PROVIDER_ROUTES } from '../devtools/services/ZavorthCapabilityCertificationPackService.js';
 
 const args = process.argv.slice(2);

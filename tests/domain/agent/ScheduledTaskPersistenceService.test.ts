@@ -1,4 +1,4 @@
-import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
+import type { ScheduledTask } from '../../../src/shared/infrastructure/storage/SchedulerRepository.js';
 import { ZavorthScheduledTaskPersistenceService } from '../../../src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskPersistenceService.js';
 import {
   ZAVORTH_SCHEDULED_TASK_PERSISTENCE_CONTRACT_VERSION,

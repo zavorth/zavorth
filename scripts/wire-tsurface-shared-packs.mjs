@@ -36,7 +36,7 @@ const map = [
   ],
 ];
 
-const importLine = "import { tSurface } from '../../../../i18n/surface.js';";
+const importLine = "import { tSurface } from '../src/i18n/surface.ts.js';";
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
 import { WorkspaceTaskMandateService } from '../../../../services/WorkspaceTaskMandateService.js';
 import { logger } from '../../../../logger.js';

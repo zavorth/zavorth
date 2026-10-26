@@ -2,7 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 import { WorkspaceSessionGrantCache } from './WorkspaceSessionGrantCache.js';
 import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
 import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ProviderIntegrationRegistry } from '../../src/services/providers/catalog/ProviderIntegrationRegistry.js';
+import { ProviderIntegrationRegistry } from '../../src/domain/providers/catalog/ProviderIntegrationRegistry.ts.js';
 
 import {
   ZAVORTH_CAPABILITY_CERTIFICATION_PACK_CONTRACT_VERSION,
@@ -10,7 +10,7 @@ import {
   type ZavorthCapabilityCertificationStage,
   type ZavorthCapabilityCertificationSnapshot,
   type ZavorthCapabilityCertificationStatus,
-} from '../../src/contracts/ZavorthCapabilityCertificationPackContract.js';
+} from '../../src/contracts/capability/ZavorthCapabilityCertificationPackContract.ts.js';
 
 import { ZavorthCliTuiPolishService } from '../../src/services/ZavorthCliTuiPolishService.js';
 import { ZavorthControlVisualQaService } from '../../src/services/ZavorthControlVisualQaService.js';

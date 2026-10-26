@@ -9,7 +9,7 @@ import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructu
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 import { redactSensitiveText } from '../../../domain/security/SensitiveDataGuard.js';
-import { Database } from '../../../storage/Database.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
 import type {
   ProfileImprovementLane,
   ProfileImprovementPolicy,

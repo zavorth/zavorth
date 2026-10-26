@@ -4,7 +4,7 @@ import {
   MnemosHumanInTheLoopService,
   type MnemosToolInvoker,
 } from '@zavorth/services/MnemosHumanInTheLoopService.js';
-import type { LogRepository } from '@zavorth/storage/LogRepository.js';
+import type { LogRepository } from '@zavorth/shared/infrastructure/storage/LogRepository.js';
 import { logger } from '../../../../../../logger';type TelegramMnemosControllerOptions = {
   logRepo: LogRepository;
   mcpRuntimeService?: Pick<McpRuntimeService, 'readSnapshot'> | null;

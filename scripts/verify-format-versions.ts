@@ -9,10 +9,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import { FORMAT_VERSIONS, assertFormatVersion, type FormatVersionName } from '../src/core/formatVersions.js';
-import { SessionPersistenceStore } from '../src/runtime/sessions/SessionPersistenceStore.js';
-import { SessionRecorder } from '../src/runtime/sessions/v2/SessionRecorder.js';
-import type { AgentState } from '../src/runtime/sessions/v2/AgentState.js';
+import { FORMAT_VERSIONS, assertFormatVersion, type FormatVersionName } from '../src/shared/runtime/core/formatVersions.ts.js';
+import { SessionPersistenceStore } from '../src/domain/execution/infrastructure/sessions/SessionPersistenceStore.ts.js';
+import { SessionRecorder } from '../src/domain/execution/infrastructure/sessions/v2/SessionRecorder.ts.js';
+import type { AgentState } from '../src/domain/execution/infrastructure/sessions/v2/AgentState.ts.js';
 
 const nodeRequire = createRequire(import.meta.url);
 

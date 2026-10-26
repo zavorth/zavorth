@@ -4,8 +4,8 @@ import path from 'path';
 import { WorkspaceTaskMandateService } from '../../src/services/WorkspaceTaskMandateService';
 import { TrustedWorkspaceService } from '../../src/services/TrustedWorkspaceService';
 import { WorkspaceResolver } from '../../src/domain/security/WorkspaceResolver';
-import { LogRepository } from '../../src/storage/LogRepository';
-import { Database } from '../../src/storage/Database';
+import { LogRepository } from '../../src/shared/infrastructure/storage/LogRepository';
+import { Database } from '../../src/shared/infrastructure/storage/Database';
 import { config } from '../../src/config/index';
 
 type AnyAsPartial = {

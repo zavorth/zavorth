@@ -1,4 +1,4 @@
-import type { ScheduledTask } from '../../../../storage/SchedulerRepository.js';
+import type { ScheduledTask } from '../../../../shared/infrastructure/storage/SchedulerRepository.js';
 import type { SchedulerTaskRuntimeDescriptor } from '../../../execution/application/services/SchedulerService.js';
 import { ZavorthScheduledTaskLiveTickCertificationService } from '../../../../services/ZavorthScheduledTaskLiveTickCertificationService.js';
 import {

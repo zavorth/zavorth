@@ -1,9 +1,9 @@
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
 import { ProcessLockService } from '../domain/governance/application/services/ProcessLockService.js';
-import { Database } from '../storage/Database.js';
-import { LogRepository } from '../storage/LogRepository.js';
-import { TaskRepository } from '../storage/TaskRepository.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
+import { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
+import { TaskRepository } from '../shared/infrastructure/storage/TaskRepository.js';
 
 export type FoundationStorage = {
   processLock: ProcessLockService;

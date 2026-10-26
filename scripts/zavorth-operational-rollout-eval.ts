@@ -3,9 +3,9 @@ import { ZavorthOperationalRolloutEvalService } from '../src/services/ZavorthOpe
 import type {
   ZavorthOperationalRolloutEvalInput,
   ZavorthOperationalRolloutScenarioInput,
-} from '../src/contracts/ZavorthOperationalRolloutEvalContract.js';
-import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
-import type { ZavorthToolOrchestrationVerificationStatus } from '../src/contracts/ZavorthToolOrchestrationVerificationContract.js';
+} from '../src/contracts/release/ZavorthOperationalRolloutEvalContract.ts.js';
+import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.ts.js';
+import type { ZavorthToolOrchestrationVerificationStatus } from '../src/contracts/runtime/ZavorthToolOrchestrationVerificationContract.ts.js';
 
 type Args = {
   json: boolean;

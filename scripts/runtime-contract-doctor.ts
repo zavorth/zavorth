@@ -2,7 +2,7 @@
 
 import path from 'path';
 import { findProjectRoot } from '../src/shared/config/configHelpers.js';
-import { MinimalRuntimeContractService } from '../src/core/MinimalRuntimeContractService.js';
+import { MinimalRuntimeContractService } from '../src/shared/runtime/core/MinimalRuntimeContractService.ts.js';
 
 async function main() {
   const argv = process.argv.slice(2);

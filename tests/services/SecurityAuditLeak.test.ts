@@ -1,7 +1,7 @@
 import { ProviderConnectionTestService } from '../../src/domain/providers/application/services/ProviderConnectionTestService';
 import { ProviderConfigService } from '../../src/domain/providers/application/services/ProviderConfigService';
 import { LocalEncryptedProviderSecretStore } from '../../src/domain/providers/application/services/ProviderSecretStore';
-import { LogRepository } from '../../src/storage/LogRepository';
+import { LogRepository } from '../../src/shared/infrastructure/storage/LogRepository';
 
 describe('Logs/Audit/Console Leak Test', () => {
   const testSecret = 'sk-zavorth-audit-leak-test-21H';

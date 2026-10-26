@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthSubagentRuntimeService } from '@zavorth/agents/ZavorthSubagentRuntimeService.js';
+import { ZavorthSubagentRuntimeService } from '../../../../src/domain/execution/agents/ZavorthSubagentRuntimeService.ts.js';
 import { ZavorthLiveSubagentExecutionService } from '../../../../src/services/ZavorthLiveSubagentExecutionService.js';
 import { SubagentStepLedger } from '../../../../src/domain/governance/policy/subagentStepLedger.js';
 

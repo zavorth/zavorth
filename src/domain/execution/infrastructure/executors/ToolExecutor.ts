@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
 import { TelemetryRuntimeService } from '../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import { ToolRegistry } from '../../../../domain/ecosystem/tools/ToolRegistry.js';

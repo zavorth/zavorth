@@ -1,10 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { Database } from '../../../../../src/storage/Database.js';
+import { Database } from '../../../../../src/shared/infrastructure/storage/Database.js';
 import { WorkspaceWriteApprovalService } from '../../../../../src/domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService';
 import { SecurityAuditLogger } from '../../../../../src/domain/security/application/services/SecurityAuditLogger';
-import { LogRepository } from '../../../../../src/storage/LogRepository.js';
+import { LogRepository } from '../../../../../src/shared/infrastructure/storage/LogRepository.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

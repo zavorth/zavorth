@@ -2,13 +2,13 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import * as http from 'http';
-import { Database } from '../../../src/storage/Database.js';
+import { Database } from '../../../src/shared/infrastructure/storage/Database.js';
 import { WorkspaceWriteApprovalService } from '../../../src/domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService';;
 import { WorkspaceWriteApprovalPayloadCache } from '../../../src/services/WorkspaceWriteApprovalPayloadCache.js';
 import { ZavorthControlCoreRouteService } from '../../../src/services/ZavorthControlCoreRouteService.js';
 import { SecurityAuditLogger } from '../../../src/domain/security/application/services/SecurityAuditLogger';;
-import { LogRepository } from '../../../src/storage/LogRepository.js';
-import { McpToolWrapper } from '../../../src/tools/McpToolWrapper.js';
+import { LogRepository } from '../../../src/shared/infrastructure/storage/LogRepository.js';
+import { McpToolWrapper } from '../../../src/domain/ecosystem/tools/McpToolWrapper.ts.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 
 describe('WorkspaceWriteApproval Integration Tests', () => {

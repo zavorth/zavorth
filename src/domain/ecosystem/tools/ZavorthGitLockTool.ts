@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { Database } from '../../../storage/Database.js';
+import { Database } from '../../../shared/infrastructure/storage/Database.js';
 import { executionContextScope } from '../../execution/infrastructure/context/ExecutionContextScope.js';
 import { WorkspaceFsPolicy } from './workspace/WorkspaceFsPolicy.js';
 

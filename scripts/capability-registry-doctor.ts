@@ -2,8 +2,8 @@
 
 import path from 'path';
 import { findProjectRoot } from '../src/shared/config/configHelpers.js';
-import { MinimalCapabilityRegistry } from '../src/core/MinimalCapabilityRegistry.js';
-import { MinimalRuntimeProfileRegistry } from '../src/core/MinimalRuntimeProfileRegistry.js';
+import { MinimalCapabilityRegistry } from '../src/shared/runtime/core/MinimalCapabilityRegistry.ts.js';
+import { MinimalRuntimeProfileRegistry } from '../src/shared/runtime/core/MinimalRuntimeProfileRegistry.ts.js';
 
 async function main() {
   const argv = process.argv.slice(2);

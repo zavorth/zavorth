@@ -4,7 +4,7 @@ import { ChannelCommandParser } from '../../../../../../domain/channels/applicat
 import { AudioHandler } from '../AudioHandler.js';
 import { VideoHandler } from '../../../../../../domain/channels/infrastructure/telegram/media/VideoHandler.js';
 import { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
-import { LogRepository } from '../../../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { LocalExecutor } from '../../../../../../domain/execution/infrastructure/executors/LocalExecutor.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { ExternalAgentGatewayExecutorAdapter } from '../../../../../../domain/execution/infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';

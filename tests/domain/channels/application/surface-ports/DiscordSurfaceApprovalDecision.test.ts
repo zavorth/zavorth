@@ -11,7 +11,7 @@ import {
   type DiscordChannelDeps,
 } from '../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordChannel.js';
 import { MatrixGateway } from '../../../../../src/domain/channels/infrastructure/plugins/simple/MatrixGateway.js';
-import type { LogRepository } from '../../../../../src/storage/LogRepository.js';
+import type { LogRepository } from '../../../../../src/shared/infrastructure/storage/LogRepository.js';
 import {
   registerPendingSurfaceApproval,
   resetPendingSurfaceApprovalIndexForTests,

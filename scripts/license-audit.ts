@@ -1,5 +1,5 @@
-import { SkillCatalogService } from '../src/skills/SkillCatalogService.js';
-import { LicensePolicyService } from '../src/skills/LicensePolicyService.js';
+import { SkillCatalogService } from '../src/domain/ecosystem/skills/SkillCatalogService.ts.js';
+import { LicensePolicyService } from '../src/domain/ecosystem/skills/LicensePolicyService.ts.js';
 
 async function main(): Promise<void> {
   const catalog = new SkillCatalogService();

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ExecutionGateway } from '../../src/domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { OperationalMode } from '../../src/domain/security/OperationalMode.js';
-import { LogRepository } from '../../src/storage/LogRepository.js';
+import { LogRepository } from '../../src/shared/infrastructure/storage/LogRepository.js';
 
 describe('ExecutionGateway Mode Persistence', () => {
   let tempDir: string;

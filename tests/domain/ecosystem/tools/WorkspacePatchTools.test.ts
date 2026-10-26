@@ -38,10 +38,10 @@ describe('Workspace patch/edit tools', () => {
         getToolDefinitions: jest.fn().mockReturnValue([]),
         getAllTools: jest.fn().mockReturnValue(tools),
         getTool: jest.fn((name: string) => tools.find((tool) => tool.name === name)),
-      } as unknown as import('../../../../src/tools/ToolRegistry').ToolRegistry,
+      } as unknown as import('../../../../src/domain/ecosystem/tools/ToolRegistry.ts').ToolRegistry,
       {
         executeTool: jest.fn(),
-      } as unknown as import('../../../../src/execution/ToolExecutor').ToolExecutor,
+      } as unknown as import('../../../../src/domain/execution/infrastructure/executors/ToolExecutor.ts').ToolExecutor,
     );
 
     expect(runtime.listToolsByGroup('workspace').map((tool) => tool.id)).toEqual([

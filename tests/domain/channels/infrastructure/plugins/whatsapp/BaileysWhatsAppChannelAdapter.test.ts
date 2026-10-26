@@ -6,7 +6,7 @@ import {
 import { GatewayEventBus } from '../../../../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ChannelPolicyManager } from '../../../../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
 import { SecurityAuditLogger } from '../../../../../../src/domain/security/application/services/SecurityAuditLogger.js';
-import { LogRepository } from '../../../../../../src/storage/LogRepository.js';
+import { LogRepository } from '../../../../../../src/shared/infrastructure/storage/LogRepository.js';
 
 describe('BaileysWhatsAppChannelAdapter (Production Grade F16.2)', () => {
   const testAuthDir = path.resolve('data/test-baileys-lifecycle-auth');

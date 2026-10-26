@@ -2,7 +2,7 @@ import { asErrorLike } from '../utils/errorLike';
 import * as http from 'http';
 import path from 'path';
 import fs from 'fs';
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 import { WorkspaceWriteApprovalPayloadCache } from './WorkspaceWriteApprovalPayloadCache.js';
 import { WorkspaceWriteApprovalService } from '../domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService.js';
 import { WorkspaceSessionGrantCache } from './WorkspaceSessionGrantCache.js';

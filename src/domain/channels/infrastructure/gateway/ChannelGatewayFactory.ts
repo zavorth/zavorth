@@ -1,7 +1,7 @@
 import { GatewayEventBus } from '../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ChannelPolicyManager } from '../../../../domain/channels/application/policies/ChannelPolicyManager.js';
 import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import type { WebhookGateway, WebhookGatewayOptions } from '../../../../infrastructure/gateway/src/gateways/WebhookGateway';
 import { ChannelGatewayRegistry } from './ChannelGatewayRegistry';
 import { logger } from '../../../../logger.js';

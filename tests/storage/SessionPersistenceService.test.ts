@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { SessionPersistenceService } from '../../src/storage/SessionPersistenceService.js';
+import { SessionPersistenceService } from '../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 import { SessionPickerModal } from '../../src/presentation/cli/presentation/SessionPickerModal.js';
 import { stripCliAnsi } from '../../src/presentation/cli/ZavorthCliVisualTheme.js';
 

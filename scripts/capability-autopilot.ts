@@ -8,7 +8,7 @@ import { CapabilityAutopilotReceiptService } from '../src/services/CapabilityAut
 import type {
   CapabilityReceipt,
   CapabilityRepairPlan,
-} from '../src/contracts/CapabilityAutopilotContract.js';
+} from '../src/contracts/capability/CapabilityAutopilotContract.ts.js';
 
 type CapabilityAutopilotGateCheck = {
   id: string;

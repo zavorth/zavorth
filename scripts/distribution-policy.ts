@@ -7,7 +7,7 @@ import { DistributionPolicyContractService } from '../src/domain/governance/infr
 import {
   DISTRIBUTION_POLICY_SCREENSHOTS,
   type DistributionPolicyScreenshotSpec,
-} from '../src/contracts/DistributionPolicyContract.js';
+} from '../src/contracts/release/DistributionPolicyContract.ts.js';
 
 type BrowserModule = typeof import('playwright');
 

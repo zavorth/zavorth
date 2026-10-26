@@ -1,7 +1,7 @@
 
 import path from 'path';
 import { BaseTool } from '../BaseTool.js';
-import { Database } from '../../../../storage/Database.js';
+import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { HostPowerModeService } from '../../../../services/HostPowerModeService.js';
 import { HostCommandApprovalService } from '../../../../domain/governance/infrastructure/approvals/HostCommandApprovalService.js';

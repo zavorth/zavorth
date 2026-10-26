@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { LogRepository } from '../../../storage/LogRepository.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { config } from '../../../config/index.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

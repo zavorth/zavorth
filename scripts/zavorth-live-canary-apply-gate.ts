@@ -4,15 +4,15 @@ import {
   type ZavorthLiveCanaryApplyGateRollbackDrillInput,
   type ZavorthLiveCanaryFinalTriggerInput,
   type ZavorthLiveCanaryRollbackDrillInput,
-} from '../src/contracts/ZavorthLiveCanaryApplyGateRollbackDrillContract.js';
+} from '../src/contracts/release/ZavorthLiveCanaryApplyGateRollbackDrillContract.ts.js';
 import type {
   ZavorthLiveCanaryAdapterActionKind,
   ZavorthLiveCanaryAdapterInput,
-} from '../src/contracts/ZavorthLiveCanaryExecutionAdapterReviewContract.js';
-import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
-import type { ZavorthOperationalRolloutScenarioInput } from '../src/contracts/ZavorthOperationalRolloutEvalContract.js';
-import type { ZavorthToolOrchestrationVerificationStatus } from '../src/contracts/ZavorthToolOrchestrationVerificationContract.js';
-import type { ZavorthUxEvidenceKind, ZavorthUxRolloutEvidenceInput } from '../src/contracts/ZavorthUxRolloutEvidenceCanaryContract.js';
+} from '../src/contracts/release/ZavorthLiveCanaryExecutionAdapterReviewContract.ts.js';
+import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.ts.js';
+import type { ZavorthOperationalRolloutScenarioInput } from '../src/contracts/release/ZavorthOperationalRolloutEvalContract.ts.js';
+import type { ZavorthToolOrchestrationVerificationStatus } from '../src/contracts/runtime/ZavorthToolOrchestrationVerificationContract.ts.js';
+import type { ZavorthUxEvidenceKind, ZavorthUxRolloutEvidenceInput } from '../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.ts.js';
 import { ZavorthLiveCanaryApplyGateRollbackDrillService } from '../src/services/ZavorthLiveCanaryApplyGateRollbackDrillService.js';
 
 type Args = {

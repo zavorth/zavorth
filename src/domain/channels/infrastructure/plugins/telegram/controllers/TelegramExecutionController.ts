@@ -3,7 +3,7 @@ import { config } from '../../../../../../config/index.js';
 import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
-import { LogRepository } from '../../../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';

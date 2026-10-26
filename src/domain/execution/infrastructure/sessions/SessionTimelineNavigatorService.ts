@@ -1,5 +1,5 @@
 import * as crypto from 'node:crypto';
-import { SessionPersistenceService, type StoredSession, type StoredMessage } from '../../../../storage/SessionPersistenceService.js';
+import { SessionPersistenceService, type StoredSession, type StoredMessage } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { ShadowCheckpointStoreService } from '../../../../domain/workspace/snapshot/ShadowCheckpointStoreService.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 

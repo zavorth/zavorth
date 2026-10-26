@@ -4,9 +4,9 @@ type CliOptions = {
   json: boolean;
   summary: boolean;
   text?: string;
-  kind?: import('../src/contracts/ZavorthTransactionIntentContract.js').ZavorthTransactionIntentKind;
-  actionKind?: import('../src/contracts/ZavorthTransactionPlaneContract.js').ZavorthTransactionActionKind;
-  targetKind?: import('../src/contracts/ZavorthTransactionIntentContract.js').ZavorthTransactionIntentTargetKind;
+  kind?: import('../src/contracts/transaction/ZavorthTransactionIntentContract.ts.js').ZavorthTransactionIntentKind;
+  actionKind?: import('../src/contracts/transaction/ZavorthTransactionPlaneContract.ts.js').ZavorthTransactionActionKind;
+  targetKind?: import('../src/contracts/transaction/ZavorthTransactionIntentContract.ts.js').ZavorthTransactionIntentTargetKind;
   decision?: 'approved' | 'rejected';
   reason?: string;
   actor?: 'owner' | 'operator' | 'system';

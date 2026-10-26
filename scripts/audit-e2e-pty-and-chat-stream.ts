@@ -2,7 +2,7 @@ import { PtySessionService } from '../src/domain/surface/infrastructure/terminal
 import { ChatStreamSessionService } from '../src/domain/surface/application/services/ChatStreamSessionService.js';
 import { ChatStreamRuntimeBridgeService } from '../src/domain/surface/infrastructure/adapters/ChatStreamRuntimeBridgeService.js';
 import { AgentRunService } from '../src/domain/execution/infrastructure/agent/AgentRunService.js';
-import type { UniversalAgentRun } from '../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRun } from '../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.ts.js';
 
 async function auditRealHostPty(): Promise<boolean> {
   console.log('\n=== [PROVA 1] Execucao Real no Host via PtySessionService ===');

@@ -1,4 +1,4 @@
-import { ZavorthProviderPreferencePersistenceService } from '../src/services/ZavorthProviderPreferencePersistenceService.js';
+import { ZavorthProviderPreferencePersistenceService } from '../src/domain/providers/application/services/ZavorthProviderPreferencePersistenceService.ts.js';
 
 const args = process.argv.slice(2);
 const action = String(args[0] || 'preview').trim().toLowerCase();

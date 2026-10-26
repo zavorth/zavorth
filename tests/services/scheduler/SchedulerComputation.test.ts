@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
+import type { ScheduledTask } from '../../../src/shared/infrastructure/storage/SchedulerRepository.js';
 import {
   applyScheduleStagger,
   buildDefaultTaskBudget,

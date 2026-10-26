@@ -3,7 +3,7 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { AutomaticBrowserTool } from '../../mcp/tools/AutomaticBrowserTool.js';
-import type { LogRepository } from '../../../../storage/LogRepository.js';
+import type { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export type EchoHandsAction = 'open_app' | 'browser_search' | 'open_url' | 'protocol_run';

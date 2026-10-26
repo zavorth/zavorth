@@ -2,7 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../../config/index.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { OperationsActionService } from './OperationsActionService.js';
 import { OperationsHealthService } from '../../../observability/application/OperationsHealthService.js';
 import { logger } from '../../../../logger.js';

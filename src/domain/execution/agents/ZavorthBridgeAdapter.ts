@@ -4,7 +4,7 @@ import { Task } from '../../../contracts/core/TaskContract.js';
 import { config, getModelForProvider } from '../../../config/index.js';
 import { GEMINI_PROVIDER_ID } from '../../providers/infrastructure/adapters/ids.js';
 import { StructuredPlanner } from './StructuredPlanner.js';
-import type { LogRepository } from '../../../storage/LogRepository.js';
+import type { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 export class ZavorthBridgeAdapter {

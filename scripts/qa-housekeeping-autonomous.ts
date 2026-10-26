@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { AutonomousHousekeepingAgentService } from '../src/domain/ops/infrastructure/AutonomousHousekeepingAgentService.js';
+import { AutonomousHousekeepingAgentService } from '../src/domain/execution/infrastructure/ops/AutonomousHousekeepingAgentService.ts.js';
 
 async function main(): Promise<void> {
   const service = new AutonomousHousekeepingAgentService({

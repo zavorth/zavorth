@@ -1,7 +1,7 @@
 import { ZavorthSessionMemoryContinuationService } from '../src/services/ZavorthSessionMemoryContinuationService.js';
 import type {
   ZavorthChannelMessagingBridgeStatus,
-} from '../src/contracts/ZavorthChannelMessagingBridgeContract.js';
+} from '../src/contracts/channel/ZavorthChannelMessagingBridgeContract.ts.js';
 
 type CliOptions = {
   json: boolean;

@@ -1,4 +1,4 @@
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 import { logger } from '../logger.js';
 import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';

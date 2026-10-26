@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import { ZavorthSkillCuratorLiveLoopService } from '@zavorth/skills/ZavorthSkillCuratorLiveLoopService.js';
-import { SkillCuratorPlaneService } from '../src/skills/SkillCuratorPlaneService.js';
+import { ZavorthSkillCuratorLiveLoopService } from '../src/domain/ecosystem/infrastructure/skills/ZavorthSkillCuratorLiveLoopService.ts.js';
+import { SkillCuratorPlaneService } from '../src/domain/ecosystem/skills/SkillCuratorPlaneService.ts.js';
 
 const args = process.argv.slice(2);
 const planeCommands = new Set(['status', 'run', 'pause', 'resume', 'pin', 'unpin', 'restore']);

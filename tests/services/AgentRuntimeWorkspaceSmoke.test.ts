@@ -22,7 +22,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 jest.mock('../../src/domain/providers/application/services/ModelSelectionService');
-jest.mock('../../src/storage/Database', () => ({
+jest.mock('../../src/shared/infrastructure/storage/Database', () => ({
   Database: {
     getInstance: jest.fn().mockResolvedValue({
       get: jest.fn().mockReturnValue(null),

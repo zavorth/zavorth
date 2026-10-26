@@ -1,5 +1,5 @@
 export { config } from '../../../../../config/index.js';
-export { LogRepository } from '../../../../../storage/LogRepository.js';
+export { LogRepository } from '../../../../../shared/infrastructure/storage/LogRepository.js';
 
 export { RuntimeAccessManifestService } from '../../../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
 export { SessionContinuityService } from '../../../application/services/session/SessionContinuityService.js';

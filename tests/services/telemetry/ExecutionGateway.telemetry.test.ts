@@ -4,7 +4,7 @@ import type { IExecutor } from '../../../src/contracts/core/IExecutor';
 import type { Plan } from '../../../src/contracts/core/PlanContract';
 import type { Task } from '../../../src/contracts/core/TaskContract';
 import { OperationalMode } from '../../../src/domain/security/OperationalMode';
-import type { LogRepository } from '../../../src/storage/LogRepository';
+import type { LogRepository } from '../../../src/shared/infrastructure/storage/LogRepository';
 import type { TelemetryRuntimeService } from '../../../src/domain/governance/infrastructure/telemetry/TelemetryRuntimeService';
 
 class TelemetryExecutor implements IExecutor {

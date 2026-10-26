@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import fs from 'fs';
 import { ZavorthSkillAbsorptionMaterializationService } from '../src/services/ZavorthSkillAbsorptionMaterializationService.js';
-import type { ZavorthLargeSkillAbsorptionSourceInput } from '../src/contracts/ZavorthLargeSkillAbsorptionContract.js';
+import type { ZavorthLargeSkillAbsorptionSourceInput } from '../src/contracts/native/ZavorthLargeSkillAbsorptionContract.ts.js';
 
 type Args = {
   json: boolean;

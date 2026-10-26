@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { LogRepository } from '../src/storage/LogRepository.js';
+import { LogRepository } from '../src/shared/infrastructure/storage/LogRepository.js';
 import { OperationsCockpitService } from '../src/services/OperationsDashboardService.js';
 import { OperatorBriefService } from '../src/services/OperatorBriefService.js';
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireStrictManagementAuth } from '@/lib/api/requireManagementAuth';
-import { SessionPersistenceService } from '../../../../../storage/SessionPersistenceService.js';
+import { SessionPersistenceService } from '../../../../../shared/infrastructure/storage/SessionPersistenceService.js';
 
 type Context = { params: Promise<{ sessionId: string }> };
 

@@ -4,12 +4,12 @@ import type {
   ZavorthUxEvidenceKind,
   ZavorthUxRolloutEvidenceCanaryInput,
   ZavorthUxRolloutEvidenceInput,
-} from '../src/contracts/ZavorthUxRolloutEvidenceCanaryContract.js';
+} from '../src/contracts/release/ZavorthUxRolloutEvidenceCanaryContract.ts.js';
 import type {
   ZavorthOperationalRolloutScenarioInput,
-} from '../src/contracts/ZavorthOperationalRolloutEvalContract.js';
-import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
-import type { ZavorthToolOrchestrationVerificationStatus } from '../src/contracts/ZavorthToolOrchestrationVerificationContract.js';
+} from '../src/contracts/release/ZavorthOperationalRolloutEvalContract.ts.js';
+import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.ts.js';
+import type { ZavorthToolOrchestrationVerificationStatus } from '../src/contracts/runtime/ZavorthToolOrchestrationVerificationContract.ts.js';
 
 type Args = {
   json: boolean;

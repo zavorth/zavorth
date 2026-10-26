@@ -1,4 +1,4 @@
-import { ArchitectureRefactorScorecardService } from '../src/observability/ArchitectureRefactorScorecardService.js';
+import { ArchitectureRefactorScorecardService } from '../src/domain/observability/ArchitectureRefactorScorecardService.ts.js';
 
 async function main() {
   const argv = process.argv.slice(2);

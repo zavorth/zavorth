@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../contracts/security/TrustPlaneTextContract.js';
 import { logger } from '../logger.js';
 import type {

@@ -7,7 +7,7 @@ import {
 } from '../../../../src/domain/ecosystem/skills/ZavorthSkillPreprocessorService.js';
 import { decideSecurityPolicy } from '../../../../src/domain/security/SecurityPolicyBroker.js';
 
-import type { Database } from '../../../../src/storage/Database.js';
+import type { Database } from '../../../../src/shared/infrastructure/storage/Database.js';
 import type { SkillMetadata } from '../../../../src/domain/ecosystem/skills/SkillCatalogContract.js';
 
 type AnyAsPartial = {

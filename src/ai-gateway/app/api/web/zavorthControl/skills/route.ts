@@ -7,7 +7,7 @@ import { SkillCurationService } from "../../../../../../domain/ecosystem/applica
 import { readProviderRuntimeConfig } from "../../../../../../domain/providers/domain/ports/ProviderRuntimeConfigPort.js";
 import { SkillCuratorPlaneService } from "../../../../../../domain/ecosystem/skills/SkillCuratorPlaneService.js";
 import { SkillCatalogService } from "../../../../../../domain/ecosystem/skills/SkillCatalogService.js";
-import { Database } from "../../../../../../storage/Database.js";
+import { Database } from "../../../../../../shared/infrastructure/storage/Database.js";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 

@@ -11,7 +11,7 @@ type BridgePromptHost = {
   matchesSession: (session: PendingZavorthBridgeSession, artifact: ZavorthBridgeArtifact) => boolean;
   getArtifactPriority: (artifactType: string) => number;
   resolveArtifactContentPath: (dirPath: string, baseName: string) => Promise<string | null>;
-  logRepo: import('../../storage/LogRepository.js').LogRepository;
+  logRepo: import('../../shared/infrastructure/storage/LogRepository.js').LogRepository;
   uiCaptureService: import('../ZavorthBridgeUiCaptureService.js').ZavorthBridgeUiCaptureService;
   bridge: import('../../agents/ZavorthBridgeCompanionBridge.js').ZavorthBridgeCompanionBridge;
   delay: (ms: number) => Promise<void>;

@@ -1,6 +1,6 @@
 import { loadAutomationsYaml } from '../shared/config/automationsGate.js';
 import { yamlFirst } from '../shared/config/yamlPrecedence.js';
-import { Database } from '../storage/Database.js';
+import { Database } from '../shared/infrastructure/storage/Database.js';
 import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../domain/channels/infrastructure/gateway/managedShutdown.js';
 import type {
   BootstrapFoundation,
@@ -116,7 +116,7 @@ export function registerShutdownHandlers(
     }
 
     try {
-      const { SessionPersistenceService } = await import('../storage/SessionPersistenceService.js');
+      const { SessionPersistenceService } = await import('../shared/infrastructure/storage/SessionPersistenceService.js');
       const { AutonomousMemorySessionLifecycleBridge } = await import('../domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js');
       const sessions = SessionPersistenceService.listSessions(10);
       for (const s of sessions) {

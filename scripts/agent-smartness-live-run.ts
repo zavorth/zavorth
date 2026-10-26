@@ -1,5 +1,5 @@
-import { AgentSmartnessLiveService, type LiveSmartnessReport } from '../src/services/agent-smartness/AgentSmartnessLiveService.js';
-import { TimeToFirstUsefulWorkService } from '../src/services/agent-smartness/TimeToFirstUsefulWorkService.js';
+import { AgentSmartnessLiveService, type LiveSmartnessReport } from '../src/domain/governance/agent-smartness/AgentSmartnessLiveService.ts.js';
+import { TimeToFirstUsefulWorkService } from '../src/domain/governance/agent-smartness/TimeToFirstUsefulWorkService.ts.js';
 
 export type LiveSmartnessReportWithTiming = LiveSmartnessReport & {
   timing: {

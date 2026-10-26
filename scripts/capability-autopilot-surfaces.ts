@@ -6,7 +6,7 @@ import type {
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,
   CapabilitySurfaceUxPayload,
-} from '../src/contracts/CapabilityAutopilotContract.js';
+} from '../src/contracts/capability/CapabilityAutopilotContract.ts.js';
 
 type CapabilityAutopilotSurfacesCheck = {
   id: string;

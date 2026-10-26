@@ -1,5 +1,5 @@
 import path from 'path';
-import { CompanionDistributionService } from '../src/nodes/companion/CompanionDistributionService.js';
+import { CompanionDistributionService } from '../src/domain/nodes/companion/CompanionDistributionService.ts.js';
 import { config } from '../src/config/index.js';
 
 function parseOutputRoot(argv: string[]): string | undefined {

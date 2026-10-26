@@ -125,7 +125,7 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
     }
 
     try {
-      const { Database } = await import('./storage/Database.js');
+      const { Database } = await import('./shared/infrastructure/storage/Database.js');
       const db = await Database.getInstance();
       db.rotateKey(newKey);
 

@@ -5,7 +5,7 @@ import type { AgentState, SessionEventMap } from '../domain/execution/infrastruc
 import { InfiniteMemoryCompressor } from '../domain/execution/infrastructure/sessions/v2/InfiniteMemoryCompressor.js';
 import { SessionManager } from '../domain/execution/infrastructure/sessions/v2/SessionManager.js';
 import { SessionRecorder } from '../domain/execution/infrastructure/sessions/v2/SessionRecorder.js';
-import { MemoryVectorStore } from '../storage/MemoryVectorStore.js';
+import { MemoryVectorStore } from '../shared/infrastructure/storage/MemoryVectorStore.js';
 import { VectorEmbeddingService } from '../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';

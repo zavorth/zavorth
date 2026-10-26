@@ -7,7 +7,7 @@ import {
 import type {
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,
-} from '../src/contracts/CapabilityAutopilotContract.js';
+} from '../src/contracts/capability/CapabilityAutopilotContract.ts.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

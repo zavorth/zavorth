@@ -8,7 +8,7 @@ import { PtySessionService } from '../../src/domain/surface/infrastructure/termi
 import { WorkspaceWriteApprovalService } from '../../src/domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService';
 import { WorkspaceSessionGrantCache } from '../../src/services/WorkspaceSessionGrantCache';
 import { TrustedWorkspaceService } from '../../src/services/TrustedWorkspaceService';
-import { Database } from '../../src/storage/Database';
+import { Database } from '../../src/shared/infrastructure/storage/Database';
 import { HostCommandApprovalService } from '../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService';
 import { HostPowerModeService } from '../../src/services/HostPowerModeService';
 import { HostCommandPayloadCache } from '../../src/services/HostCommandPayloadCache';
@@ -33,7 +33,7 @@ jest.mock('../../src/domain/surface/infrastructure/terminal/PtySessionService');
 jest.mock('../../src/domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService');
 jest.mock('../../src/services/WorkspaceSessionGrantCache');
 jest.mock('../../src/services/TrustedWorkspaceService');
-jest.mock('../../src/storage/Database');
+jest.mock('../../src/shared/infrastructure/storage/Database');
 jest.mock('../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService');
 jest.mock('../../src/services/HostPowerModeService');
 jest.mock('../../src/services/HostCommandPayloadCache');

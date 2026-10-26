@@ -182,8 +182,8 @@ export type ShellDictionaryKey = keyof typeof controlShellEn;
  * under the canonical catalog by
  * scripts/migrate-surface-strings-to-catalog.mjs.
  */
-export * from './agentShellStrings.js';
-export * from './controlShellStrings.js';
+export * from '../src/i18n/catalogs/surface/agentShellStrings.ts.js';
+export * from '../src/i18n/catalogs/surface/controlShellStrings.ts.js';
 `;
   writeSeed(path.join(OUTPUT_DIR, 'index.ts'), indexSeed);
 

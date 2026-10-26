@@ -1,5 +1,5 @@
 import type { GatewayDecision } from '../../../src/domain/execution/infrastructure/gateway/ExecutionGateway.js';
-import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
+import type { ScheduledTask } from '../../../src/shared/infrastructure/storage/SchedulerRepository.js';
 import type { SchedulerGovernedScheduledTaskMetadata } from '../../../src/domain/execution/application/services/SchedulerService.js';
 import { ZavorthScheduledTaskLiveTickCertificationService } from '../../../src/services/ZavorthScheduledTaskLiveTickCertificationService.js';
 

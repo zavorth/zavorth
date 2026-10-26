@@ -1,5 +1,5 @@
 import { SecurityAuditLogger } from '../../../src/domain/security/application/services/SecurityAuditLogger.js';
-import { LogRepository } from '../../../src/storage/LogRepository.js';
+import { LogRepository } from '../../../src/shared/infrastructure/storage/LogRepository.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

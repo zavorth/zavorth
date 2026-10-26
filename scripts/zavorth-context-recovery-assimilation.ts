@@ -3,7 +3,7 @@ import { ZavorthContextRecoveryAssimilationService } from '../src/services/Zavor
 import type {
   ZavorthContextRecoveryInput,
   ZavorthContextRecoveryMemoryFact,
-} from '../src/contracts/ZavorthContextRecoveryAssimilationContract.js';
+} from '../src/contracts/runtime/ZavorthContextRecoveryAssimilationContract.ts.js';
 
 type Args = {
   json: boolean;

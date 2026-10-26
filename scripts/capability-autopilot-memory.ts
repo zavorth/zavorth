@@ -8,7 +8,7 @@ import type {
   CapabilityMemoryRecord,
   CapabilityReplayFrame,
   OriginalIntentEnvelope,
-} from '../src/contracts/CapabilityAutopilotContract.js';
+} from '../src/contracts/capability/CapabilityAutopilotContract.ts.js';
 
 type CapabilityAutopilotMemoryCheck = {
   id: string;

@@ -60,7 +60,7 @@ async function main() {
   cleanup();
 
   console.log('=== Test 1: Single file download ===');
-  const { ZavorthBrowserAutomationTool } = await import('../../../../src/tools/ZavorthBrowserAutomationTool.js');
+  const { ZavorthBrowserAutomationTool } = await import('../../../../src/domain/ecosystem/tools/ZavorthBrowserAutomationTool.ts.js');
   const tool = new ZavorthBrowserAutomationTool();
 
   const r1 = await tool.execute({ action: 'download', url: `${BASE_URL}/test.pdf`, output_path: TEST_DIR, headless: true });

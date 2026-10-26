@@ -7,7 +7,7 @@ import { PtyInputPolicyService } from '../../../../../src/domain/surface/infrast
 import { HostPowerModeService } from '../../../../services/HostPowerModeService.js';
 import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { PtySessionService } from '../../../../../src/domain/surface/infrastructure/terminal/PtySessionService.js';
-import { LogRepository } from '../../../../storage/LogRepository.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { logger } from '../../../../logger.js';
 
 export class PtySessionProposeTool extends BaseTool {
