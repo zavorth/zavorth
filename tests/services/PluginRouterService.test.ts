@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginRouterService } from '../../src/services/PluginRouterService.js';
+import { PluginRouterService } from '../../src/domain/ecosystem/application/PluginRouterService.js';
 
 
 describe('PluginRouterService', () => {

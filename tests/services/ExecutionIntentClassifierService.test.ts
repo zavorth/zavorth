@@ -1,4 +1,4 @@
-import { ExecutionIntentClassifierService } from '../../src/services/ExecutionIntentClassifierService';
+import { ExecutionIntentClassifierService } from '../../src/domain/execution/application/ExecutionIntentClassifierService.js';
 
 describe('ExecutionIntentClassifierService', () => {
   it('respects explicit task profile hints and planner mode', () => {

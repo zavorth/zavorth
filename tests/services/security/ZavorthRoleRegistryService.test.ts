@@ -1,5 +1,5 @@
-import { ZavorthExtensionRegistryService } from '../../../src/services/ZavorthExtensionRegistryService.js';
-import { ZavorthRoleRegistryService, defaultRoleDescriptors } from '../../../src/services/ZavorthRoleRegistryService.js';
+import { ZavorthExtensionRegistryService } from '../../../src/application/services/ZavorthExtensionRegistryService.js';
+import { ZavorthRoleRegistryService, defaultRoleDescriptors } from '../../../src/application/services/ZavorthRoleRegistryService.js';
 import { defaultRoleLibrary, resolveSyncRoleSelection } from '../../../src/domain/execution/agents/ZavorthEnsembleHelpers.js';
 
 describe('ZavorthRoleRegistryService', () => {

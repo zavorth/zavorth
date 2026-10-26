@@ -31,8 +31,8 @@ import {
   buildNotebookScopedMcpGuards,
   hostForUrl,
   resolveNotebookScopedMcpStatus,
-} from '@zavorth/services/RemoteMeshNotebookScopedMcpServerGuardHelpers.js';
-import { buildNotebookScopedMcpSelfTestReadiness } from '@zavorth/services/RemoteMeshNotebookScopedMcpSelfTestReadiness.js';
+} from '../../../ecosystem/application/RemoteMeshNotebookScopedMcpServerGuardHelpers.js';
+import { buildNotebookScopedMcpSelfTestReadiness } from '../../../ecosystem/application/RemoteMeshNotebookScopedMcpSelfTestReadiness.js';
 
 import type { RemoteMeshJson } from '../../../../contracts/sandbox/RemoteMeshSandboxContract.js';
 import { RemoteMeshSandboxScopedMcpStatusTransportService } from '@zavorth/services/RemoteMeshSandboxScopedMcpStatusTransportService.js';

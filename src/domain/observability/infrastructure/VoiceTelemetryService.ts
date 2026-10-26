@@ -389,4 +389,3 @@ function readNullableEnvNumber(value: unknown): number | null {
   return Number.isFinite(numeric) ? numeric : null;
 }
 
-export { VoiceTelemetryService as VoiceTelemetryService };

@@ -15,7 +15,7 @@ import type {
 } from '../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
 
 
-import { SourceDocumentExtractionService } from './SourceDocumentExtractionService.js';
+import { SourceDocumentExtractionService } from '../domain/workspace/application/SourceDocumentExtractionService.js';
 import { SourceSearchFetchService } from './SourceSearchFetchService.js';
 import { ShellSafetyClassifier } from './ShellSafetyClassifier.js';
 import { resolveZavorthSourceRoot } from '../utils/ZavorthSourceRootResolver.js';

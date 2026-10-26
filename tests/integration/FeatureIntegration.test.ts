@@ -10,7 +10,7 @@ import { MessageBus } from '../../src/domain/execution/agents/MessageBus';
 import { AgentCommunicator } from '../../src/domain/execution/agents/AgentCommunicator';
 import { ToolVersionRegistry } from '../../src/domain/ecosystem/tools/ToolVersionRegistry';
 import { SupplyChainVerifier } from '../../src/domain/security/SupplyChainVerifier';
-import { SessionAnalyticsZavorthControl as SessionAnalyticsDashboard } from '../../src/services/SessionAnalyticsZavorthControl';
+import { SessionAnalyticsZavorthControl as SessionAnalyticsDashboard } from '../../src/domain/sessions/application/SessionAnalyticsZavorthControl.js';
 import { ModelFallbackChain } from '../../src/domain/execution/agents/ModelFallbackChain';
 import { ZavorthI18nService } from '../../src/i18n/ZavorthI18nService';
 

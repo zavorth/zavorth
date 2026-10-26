@@ -13,7 +13,7 @@ import type {
   ExecutionEngineId,
 } from '../contracts/runtime/ExecutionEngineContract.js';
 
-import { GlassBoxTraceService } from './GlassBoxTraceService';
+import { GlassBoxTraceService } from '../domain/observability/application/GlassBoxTraceService.js';
 import { StaticHtmlRuntime } from '../domain/surface/design/StaticHtmlRuntime.js';
 import { SandboxProcessRuntime } from '../domain/governance/infrastructure/sandbox/SandboxProcessRuntime.js';
 import { resolvePreviewRuntime } from '../domain/ecosystem/application/contracts/PreviewRuntimeContract';

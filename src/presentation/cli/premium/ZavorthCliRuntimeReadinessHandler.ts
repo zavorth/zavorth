@@ -74,7 +74,7 @@ export async function runAcp(rawArgs: string[] = []): Promise<number> {
   const nextArgs = action === 'live' || action === 'status' || action === 'bridge'
     ? rawArgs.slice(1)
     : rawArgs;
-  const { AcpLiveBridgeService } = await import('../../../services/AcpLiveBridgeService.js');
+  const { AcpLiveBridgeService } = await import('../../../domain/execution/application/AcpLiveBridgeService.js');
   const service = new AcpLiveBridgeService();
   const snapshot = service.buildSnapshot();
   if (nextArgs.includes('--json')) {
@@ -242,7 +242,7 @@ export async function runCliExperienceConsistency(rawArgs: string[] = []): Promi
       : 0;
   }
 
-  const { ZavorthCliExperienceCertificationService } = await import('../../../services/ZavorthCliExperienceCertificationService.js');
+  const { ZavorthCliExperienceCertificationService } = await import('../../../application/services/ZavorthCliExperienceCertificationService.js');
   const service = new ZavorthCliExperienceCertificationService();
   const snapshot = service.buildSnapshot();
 
@@ -417,7 +417,7 @@ export async function runUnifiedOnboarding(rawArgs: string[] = []): Promise<numb
 }
 
 export async function runSensitiveActionFlow(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthSensitiveActionFlowService } = await import('../../../services/ZavorthSensitiveActionFlowService.js');
+  const { ZavorthSensitiveActionFlowService } = await import('../../../application/services/ZavorthSensitiveActionFlowService.js');
   const service = new ZavorthSensitiveActionFlowService();
   const request = readFlexibleStringFlag(rawArgs, 'request')
     || rawArgs.filter((arg) => !arg.startsWith('--')).join(' ')
@@ -667,7 +667,7 @@ export async function runDynamicWorkflows(rawArgs: string[] = []): Promise<numbe
 }
 
 export async function runEffortControl(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthEffortControlService } = await import('../../../services/ZavorthEffortControlService.js');
+  const { ZavorthEffortControlService } = await import('../../../application/services/ZavorthEffortControlService.js');
   const service = new ZavorthEffortControlService();
   const positional = collectEffortControlPositionals(rawArgs);
   const knownLevel = /^(low|light|fast|standard|high|deep|heavy|ultra|ultra-code|ultra_code|ultracode|max|massive)$/i;

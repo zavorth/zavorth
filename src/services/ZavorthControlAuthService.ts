@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import { generateZavorthControlToken, isWeakZavorthControlToken } from './ZavorthControlTokenService.js';
+import { generateZavorthControlToken, isWeakZavorthControlToken } from '../application/services/ZavorthControlTokenService.js';
 import { logger } from '../logger.js';
 import {
 TrustedDeviceAccessService,

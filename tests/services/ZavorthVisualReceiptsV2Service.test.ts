@@ -1,5 +1,5 @@
 import type { ZavorthVisualReceiptContract } from '../../src/contracts/ui/ZavorthVisualReceiptContract';
-import { ZavorthVisualReceiptsV2Service } from '../../src/services/ZavorthVisualReceiptsV2Service';
+import { ZavorthVisualReceiptsV2Service } from '../../src/application/services/ZavorthVisualReceiptsV2Service.js';
 
 describe('ZavorthVisualReceiptsV2Service', () => {
   it('turns legacy receipt UX into product cards without execution authority', () => {

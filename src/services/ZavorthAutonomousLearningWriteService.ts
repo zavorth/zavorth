@@ -11,7 +11,7 @@ import {
   resolveLearningRuntimePolicy,
   type LearningRuntimePolicySnapshot,
 } from './ZavorthLearningRuntimePolicy.js';
-import { redactSensitiveText } from './ZavorthNativeAutonomyShared.js';
+import { redactSensitiveText } from '../domain/workspace/application/ZavorthNativeAutonomyShared.js';
 
 export type AutonomousLearningWriteResult = {
   mode: LearningRuntimePolicySnapshot['mode'];

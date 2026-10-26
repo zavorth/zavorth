@@ -6,23 +6,23 @@ import {
 import {
   ZavorthControlOperationsIntegrationRouteService,
   type ZavorthControlOperationsIntegrationRouteDeps,
-} from './ZavorthControlOperationsIntegrationRouteService.js';
+} from '../domain/ecosystem/application/ZavorthControlOperationsIntegrationRouteService.js';
 import {
   ZavorthControlOperationsPlaneRouteService,
   type ZavorthControlOperationsPlaneRouteDeps,
-} from './ZavorthControlOperationsPlaneRouteService.js';
+} from '../domain/gateway/application/ZavorthControlOperationsPlaneRouteService.js';
 import {
   ZavorthControlOperationsRuntimeRouteService,
   type ZavorthControlOperationsRuntimeRouteDeps,
-} from './ZavorthControlOperationsRuntimeRouteService.js';
+} from '../domain/gateway/application/ZavorthControlOperationsRuntimeRouteService.js';
 import {
   ZavorthControlOperationsSnapshotRouteService,
   type ZavorthControlOperationsSnapshotRouteDeps,
-} from './ZavorthControlOperationsSnapshotRouteService.js';
+} from '../domain/workspace/application/ZavorthControlOperationsSnapshotRouteService.js';
 import {
   ZavorthControlOperationsActionRouteService,
   type ZavorthControlOperationsActionRouteDeps,
-} from './ZavorthControlOperationsActionRouteService.js';
+} from '../domain/gateway/application/ZavorthControlOperationsActionRouteService.js';
 import { PluginOsHttpApiService } from './PluginOsHttpApiService.js';
 import { SkillRegistryOpsHttpApiService } from './SkillRegistryOpsHttpApiService.js';
 
@@ -130,7 +130,7 @@ type NodePairingLike = {
   revokePairing(nodeId: string, reason: string | null): RouteCompatPayload;
 };
 
-type NodeHeartbeatLike = Pick<import('./NodeHeartbeatService.js').NodeHeartbeatService, 'claimPairing' | 'receiveHeartbeat'>;
+type NodeHeartbeatLike = Pick<import('../application/services/NodeHeartbeatService.js').NodeHeartbeatService, 'claimPairing' | 'receiveHeartbeat'>;
 
 type IntegrationHubLike = Pick<import('./IntegrationHubService.js').IntegrationHubService, 'buildCatalogSnapshot' | 'executeGuidedAction'>;
 

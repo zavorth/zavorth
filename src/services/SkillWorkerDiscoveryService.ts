@@ -14,7 +14,7 @@ import { searchGitHubReposBroad } from '../domain/ecosystem/skills/marketplace/S
 import type { GitHubRepoInfo } from '../domain/ecosystem/skills/marketplace/SkillPackageTypes.js';
 import { detectSource } from '../domain/ecosystem/skills/marketplace/SkillSourceDetector.js';
 import { WorkerMeshService } from './WorkerMeshService.js';
-import { SkillTrustScoreService } from './SkillTrustScoreService.js';
+import { SkillTrustScoreService } from '../domain/security/application/SkillTrustScoreService.js';
 import { SkillSearchIndexService } from './SkillSearchIndexService.js';
 import { LlmSkillRankService, type LlmSkillRankChat } from '../domain/providers/application/services/LlmSkillRankService.js';
 

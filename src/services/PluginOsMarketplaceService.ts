@@ -6,8 +6,8 @@ import {
   PluginMarketplaceInstallService,
   type MarketplaceCatalogEntry,
   type PluginMarketplaceInstallResult,
-} from './PluginMarketplaceInstallService.js';
-import { PluginStateBridgeService } from './PluginStateBridgeService.js';
+} from '../domain/ecosystem/application/PluginMarketplaceInstallService.js';
+import { PluginStateBridgeService } from '../domain/ecosystem/application/PluginStateBridgeService.js';
 import { PluginOsPermissionPreviewService } from './PluginOsPermissionPreviewService.js';
 import { PluginUrlInstallService } from './PluginUrlInstallService.js';
 

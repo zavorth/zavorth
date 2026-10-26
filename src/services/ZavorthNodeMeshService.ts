@@ -9,9 +9,9 @@ import type {
   NodeCertificationReceipt,
   FleetCertificationReceipt,
 } from '../contracts/core/NodeMeshContract.js';
-import { NodeCapabilityService } from './NodeCapabilityService.js';
+import { NodeCapabilityService } from '../domain/ecosystem/application/NodeCapabilityService.js';
 
-import { NodeDeviceProfileService } from './NodeDeviceProfileService.js';
+import { NodeDeviceProfileService } from '../domain/workspace/application/NodeDeviceProfileService.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
 

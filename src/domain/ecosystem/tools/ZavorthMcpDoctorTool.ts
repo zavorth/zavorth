@@ -12,7 +12,7 @@ import { McpManifestLoader } from '../mcp/McpManifest.js';
 import {
   getPluginOsMcpRuntime,
   type PluginOsMcpRuntimeHandle,
-} from '../../../services/PluginOsMcpRuntimeAccess.js';
+} from '../application/PluginOsMcpRuntimeAccess.js';
 
 export type ZavorthMcpDoctorDeps = {
   manifestLoader?: Pick<McpManifestLoader, 'load'>;

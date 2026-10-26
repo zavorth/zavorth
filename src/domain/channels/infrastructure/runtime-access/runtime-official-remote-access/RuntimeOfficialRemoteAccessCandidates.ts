@@ -1,7 +1,7 @@
 import path from 'path';
 import { config } from '../../../../../shared/config/index.js';
-import type { LocalCloudflareRolloutSnapshot } from '../../../../../services/LocalCloudflareRolloutService.js';
-import type { OracleCloudflareRolloutSnapshot } from '../../../../../services/OracleCloudflareRolloutService.js';
+import type { LocalCloudflareRolloutSnapshot } from '../../../../../application/services/LocalCloudflareRolloutService.js';
+import type { OracleCloudflareRolloutSnapshot } from '../../../../../application/services/OracleCloudflareRolloutService.js';
 import type { RuntimeOfficialRemoteRolloutCandidate } from './RuntimeOfficialRemoteAccessTypes.js';
 
 export function buildRemoteRolloutCandidates(

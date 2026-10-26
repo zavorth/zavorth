@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginDevService } from '../../src/services/PluginDevService.js';
+import { PluginDevService } from '../../src/domain/ecosystem/application/PluginDevService.js';
 import { PluginScaffoldService } from '../../src/services/PluginScaffoldService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginDevService', () => {
   const tempRoots: string[] = [];

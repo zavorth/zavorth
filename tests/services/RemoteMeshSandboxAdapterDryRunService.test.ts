@@ -1,5 +1,5 @@
 import { RemoteMeshSandboxAdapterDryRunService } from '../../src/services/RemoteMeshSandboxAdapterDryRunService.js';
-import { RemoteMeshSandboxContractService } from '../../src/services/RemoteMeshSandboxContractService.js';
+import { RemoteMeshSandboxContractService } from '../../src/domain/security/application/RemoteMeshSandboxContractService.js';
 import { RemoteMeshSandboxPolicyService } from '../../src/services/RemoteMeshSandboxPolicyService.js';
 
 describe('RemoteMeshSandboxAdapterDryRunService R3', () => {

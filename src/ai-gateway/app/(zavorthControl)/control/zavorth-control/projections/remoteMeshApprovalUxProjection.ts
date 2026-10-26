@@ -2,7 +2,7 @@ import type {
   RemoteMeshNotebookApprovalUxCard,
   RemoteMeshNotebookApprovalUxSource,
 } from '../../../../../../contracts/sandbox/RemoteMeshNotebookApprovalUxContract.js';
-import { RemoteMeshNotebookApprovalUxService } from '../../../../../../services/RemoteMeshNotebookApprovalUxService.js';
+import { RemoteMeshNotebookApprovalUxService } from '../../../../../../domain/security/application/RemoteMeshNotebookApprovalUxService.js';
 
 export const COMMAND_CENTER_REMOTE_MESH_APPROVAL_UX_PROJECTION_VERSION =
   'command-center-remote-mesh-approval-ux/v1' as const;

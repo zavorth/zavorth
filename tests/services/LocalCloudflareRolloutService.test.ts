@@ -1,4 +1,4 @@
-import { LocalCloudflareRolloutService } from '../../src/services/LocalCloudflareRolloutService';
+import { LocalCloudflareRolloutService } from '../../src/application/services/LocalCloudflareRolloutService.js';
 
 describe('LocalCloudflareRolloutService', () => {
   it('reports plan B ready when launcher, startup, Gemini and Cloudflare are configured', () => {

@@ -10,7 +10,7 @@ import type {
   NodeMeshPairingDraft,
 } from '../contracts/core/NodeMeshContract.js';
 import type { NodeHostExecutionResult } from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityTypes.js';
-import { NodeHeartbeatService } from './NodeHeartbeatService.js';
+import { NodeHeartbeatService } from '../application/services/NodeHeartbeatService.js';
 import { NodeHostCapabilityService } from './NodeHostCapabilityService.js';
 import { NodeInvocationStoreService } from './NodeInvocationStoreService.js';
 import { NodeInvokeService } from './NodeInvokeService.js';

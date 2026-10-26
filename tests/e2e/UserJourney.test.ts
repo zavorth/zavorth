@@ -19,8 +19,8 @@ import {
   ContextAwareInjector,
 } from '../../src/domain/security/cognitive-firewall';
 import { TieredAutonomyClassifier, TieredApplier } from '../../src/services/TieredAutonomyService';
-import { ProfileOnboardingService } from '../../src/services/ProfileOnboardingService';
-import { SmartDefaultsService } from '../../src/services/SmartDefaultsService';
+import { ProfileOnboardingService } from '../../src/domain/workspace/application/ProfileOnboardingService.js';
+import { SmartDefaultsService } from '../../src/application/services/SmartDefaultsService.js';
 import { ProgressiveDisclosureService } from '../../src/services/ProgressiveDisclosureService';
 import { ProfileTieredAutonomyService } from '../../src/services/ProfileTieredAutonomyService';
 import type { ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';

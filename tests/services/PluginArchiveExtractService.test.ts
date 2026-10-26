@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
-import { PluginArchiveExtractService } from '../../src/services/PluginArchiveExtractService.js';
+import { PluginArchiveExtractService } from '../../src/domain/ecosystem/application/PluginArchiveExtractService.js';
 
 function buildStoreZip(entries: Array<{ name: string; content: Buffer | string }>): Buffer {
   const parts: Buffer[] = [];

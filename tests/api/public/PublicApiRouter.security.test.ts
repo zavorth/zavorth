@@ -1,7 +1,7 @@
 import { EventEmitter } from 'events';
 import { PublicApiRouter } from '../../../src/api/public/PublicApiRouter.js';
 import { config } from '../../../src/config/index.js';
-import { generateZavorthControlToken } from '../../../src/services/ZavorthControlTokenService.js';
+import { generateZavorthControlToken } from '../../../src/application/services/ZavorthControlTokenService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

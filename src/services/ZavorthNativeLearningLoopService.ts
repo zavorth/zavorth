@@ -16,7 +16,7 @@ import { ZavorthSkillEvolutionService, type ZavorthSkillEvolutionSnapshot } from
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { ZavorthAdaptiveLearningOsService } from './ZavorthAdaptiveLearningOsService.js';
 import { TieredAutonomyClassifier } from './TieredAutonomyService.js';
-import { redactSecrets } from './secret-redaction.js';
+import { redactSecrets } from '../domain/security/application/secret-redaction.js';
 
 type NativeLearningRuntime = {
   now?: () => Date;

@@ -4,7 +4,7 @@ import {
   type ZavorthExperienceLearningDaemonSnapshot,
   type ZavorthExperienceLearningTurnInput,
 } from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
-import { addDays, clampConfidence, redactSensitiveText, stableId } from './ZavorthNativeAutonomyShared.js';
+import { addDays, clampConfidence, redactSensitiveText, stableId } from '../domain/workspace/application/ZavorthNativeAutonomyShared.js';
 
 type ExperienceLearningDaemonDeps = {
   now?: () => Date;

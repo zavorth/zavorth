@@ -17,7 +17,7 @@ import type {
 import {
   ZavorthCapabilityHubApiService,
   type CapabilityHubApiListInput,
-} from './ZavorthCapabilityHubApiService.js';
+} from '../domain/ecosystem/application/ZavorthCapabilityHubApiService.js';
 
 import type { ZavorthCapabilityHubRuntime } from './ZavorthCapabilityHubService.js';
 

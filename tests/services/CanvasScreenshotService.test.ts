@@ -3,9 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { CanvasScreenshotService } from '../../src/domain/surface/design/CanvasScreenshotService.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
-import { ZavorthVisionControlPlaneService } from '../../src/services/ZavorthVisionControlPlaneService.js';
+import { ZavorthVisionControlPlaneService } from '../../src/application/services/ZavorthVisionControlPlaneService.js';
 import type { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
-import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
+import type { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

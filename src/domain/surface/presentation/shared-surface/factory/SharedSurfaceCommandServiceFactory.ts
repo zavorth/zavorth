@@ -27,8 +27,8 @@ import { IntegrationHubService } from "../../../../../services/IntegrationHubSer
 import { ChannelCommandParser } from "../../../../channels/application/commands/ChannelCommandParser";
 import { DiscordSurfacePolicyService } from "../../../../../services/DiscordSurfacePolicyService.js";
 import { ZavorthNodeMeshService } from "../../../../../services/ZavorthNodeMeshService.js";
-import { NodeCapabilityService } from "../../../../../services/NodeCapabilityService.js";
-import { NodeDeviceProfileService } from "../../../../../services/NodeDeviceProfileService.js";
+import { NodeCapabilityService } from "../../../../ecosystem/application/NodeCapabilityService.js";
+import { NodeDeviceProfileService } from "../../../../workspace/application/NodeDeviceProfileService.js";
 import { NodeInvokeService } from "../../../../../services/NodeInvokeService.js";
 import { NodePairingService } from "../../../../../services/NodePairingService.js";
 import { NodeRegistryService } from "../../../../../services/NodeRegistryService.js";

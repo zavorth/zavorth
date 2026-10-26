@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { EnvFileService } from '../../../services/EnvFileService.js';
+import { EnvFileService } from '../../workspace/application/EnvFileService.js';
 import { config, getModelForProvider } from '../../../shared/config/index.js';
 import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import { ProviderOnboardingService } from '../../../domain/providers/catalog/ProviderOnboardingService.js';

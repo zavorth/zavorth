@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SourcePluginOsAbsorptionService } from '../../src/services/SourcePluginOsAbsorptionService.js';
-import { ZavorthSemanticPluginPackageCertificationService } from '../../src/services/ZavorthSemanticPluginPackageCertificationService.js';
+import { SourcePluginOsAbsorptionService } from '../../src/domain/ecosystem/application/SourcePluginOsAbsorptionService.js';
+import { ZavorthSemanticPluginPackageCertificationService } from '../../src/domain/ecosystem/application/ZavorthSemanticPluginPackageCertificationService.js';
 
 describe('ZavorthSemanticPluginPackageCertificationService S1', () => {
   const now = () => new Date('2026-05-05T16:00:00.000Z');

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { DesignGenerationService } from '../../src/domain/surface/design/DesignGenerationService.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
 import type { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
-import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
+import type { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';
 import type { ILlmProvider, ChatMessage, LlmResponse } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 type AnyAsPartial = {

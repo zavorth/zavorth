@@ -1,4 +1,4 @@
-import { renderSessionCommandMarkdown } from './WebAppRuntimeSessionCommandMarkdown.js';
+import { renderSessionCommandMarkdown } from '../domain/sessions/application/WebAppRuntimeSessionCommandMarkdown.js';
 import { logger } from '../logger.js';
 import { randomUUID } from 'crypto';
 import { redactSecretText } from '../domain/security/SecretRedactionService.js';

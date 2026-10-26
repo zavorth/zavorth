@@ -1,5 +1,5 @@
 import type { SkillCatalogEntry } from '../../src/domain/ecosystem/skills/SkillCatalogContract.js';
-import { ZavorthSemanticSkillEcosystemCertificationService } from '../../src/services/ZavorthSemanticSkillEcosystemCertificationService.js';
+import { ZavorthSemanticSkillEcosystemCertificationService } from '../../src/domain/ecosystem/application/ZavorthSemanticSkillEcosystemCertificationService.js';
 import { ZavorthSkillEcosystemImporterService } from '../../src/services/ZavorthSkillEcosystemImporterService.js';
 import { ZavorthSkillEcosystemPackService } from '../../src/services/ZavorthSkillEcosystemPackService.js';
 

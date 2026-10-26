@@ -61,7 +61,7 @@ import {
   type WebAppRuntimeGatewayInfrastructure,
 } from '../domain/surface/presentation/web-app/WebAppRuntimeInfrastructureService.js';
 import type { WebRealtimeBusSnapshot } from '../domain/surface/infrastructure/session/WebRealtimeService.js';
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../application/services/ZavorthHomePathService.js';
 import { logger } from '../logger.js';
 import { errorMessage } from '../utils/errorLike.js';
 export type ZavorthGatewayRuntimeHealthSnapshot = {

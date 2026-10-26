@@ -3,7 +3,7 @@ import { CodexModelCatalogAdapter } from '../../src/adapters/codex/CodexModelCat
 import { CodexStdioTransportAdapter } from '../../src/adapters/codex/CodexStdioTransportAdapter.js';
 import { CodexWebSocketTransportAdapter } from '../../src/adapters/codex/CodexWebSocketTransportAdapter.js';
 import type { CodexResumeStepRecord, CodexRuntimeRpcRequest } from '../../src/contracts/runtime/CodexRuntimeContract.js';
-import { CapabilityNormalizationService } from '../../src/services/CapabilityNormalizationService.js';
+import { CapabilityNormalizationService } from '../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
 import { CodexRuntimePlaneService } from '../../src/services/CodexRuntimePlaneService.js';
 
 describe('CodexRuntimePlaneService Worker 2', () => {

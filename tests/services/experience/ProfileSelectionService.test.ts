@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { ProfileManifestService } from '../../../src/services/ProfileManifestService';
+import { ProfileManifestService } from '../../../src/domain/workspace/application/ProfileManifestService.js';
 import { ProfileSelectionService } from '../../../src/domain/surface/experience/ProfileSelectionService';
 
 

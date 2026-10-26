@@ -8,7 +8,7 @@ import type { McpCostEstimateData } from '../domain/ecosystem/mcp/McpCostEstimat
 import { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
 import { ZavorthMcpDoctorTool } from '../domain/ecosystem/tools/ZavorthMcpDoctorTool.js';
 import { ZavorthMcpMarketplaceTool } from '../domain/ecosystem/tools/ZavorthMcpMarketplaceTool.js';
-import { setPluginOsMcpRuntime } from '../services/PluginOsMcpRuntimeAccess.js';
+import { setPluginOsMcpRuntime } from '../domain/ecosystem/application/PluginOsMcpRuntimeAccess.js';
 
 export function registerMcpTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ZavorthMcpDoctorTool());

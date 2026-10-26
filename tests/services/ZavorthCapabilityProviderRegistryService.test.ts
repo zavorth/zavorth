@@ -1,7 +1,7 @@
 import {
   ZAVORTH_CAPABILITY_PROVIDER_REGISTRY_CONTRACT_VERSION,
 } from '../../src/contracts/capability/ZavorthCapabilityProviderRegistryContract.js';
-import { ZavorthCapabilityProviderRegistryService } from '../../src/services/ZavorthCapabilityProviderRegistryService.js';
+import { ZavorthCapabilityProviderRegistryService } from '../../src/domain/providers/application/ZavorthCapabilityProviderRegistryService.js';
 
 describe('ZavorthCapabilityProviderRegistryService Connector registry', () => {
   it('publishes the capability provider registry snapshot after Approval gate readiness', () => {

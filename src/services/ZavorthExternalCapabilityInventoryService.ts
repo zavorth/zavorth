@@ -342,7 +342,7 @@ const INVENTORY_ITEMS: InventoryItemDefinition[] = [
     stateConfigDependencies: ['task envelope', 'worker descriptor', 'timeout/cancellation policy', 'artifact mapping', 'approval envelope'],
     approvalRequiredForLive: true,
     provenanceRequired: true,
-    zavorthEquivalent: owner('ZavorthDelegatedWorkerBridgeContract', 'ZavorthDelegatedWorkerBridgeService', 'ZavorthControlDelegatedWorkerBridge'),
+    zavorthEquivalent: owner('ZavorthDelegatedWorkerBridgeContract', '../domain/governance/application/ZavorthDelegatedWorkerBridgeService.js', 'ZavorthControlDelegatedWorkerBridge'),
     acceptanceGate: 'Worker dispatch is dry-run first, launch is approval-gated, and results return only as Zavorth artifacts/events/status.',
   }),
   item({

@@ -1,4 +1,4 @@
-import { ZavorthSelfHealingDaemonSupervisor, ManagedTaskWorker } from "../../src/services/ZavorthSelfHealingDaemonSupervisor";
+import { ZavorthSelfHealingDaemonSupervisor, ManagedTaskWorker } from "../../src/domain/execution/application/ZavorthSelfHealingDaemonSupervisor.js";
 
 describe("ZavorthSelfHealingDaemonSupervisor", () => {
   let supervisor: ZavorthSelfHealingDaemonSupervisor;

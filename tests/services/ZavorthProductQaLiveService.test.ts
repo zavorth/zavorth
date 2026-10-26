@@ -1,4 +1,4 @@
-import { ZavorthProductQaLiveService } from '../../src/services/ZavorthProductQaLiveService.js';
+import { ZavorthProductQaLiveService } from '../../src/application/services/ZavorthProductQaLiveService.js';
 
 describe('ZavorthProductQaLiveService', () => {
   const now = () => new Date('2026-05-24T12:00:00.000Z');

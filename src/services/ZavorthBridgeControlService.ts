@@ -7,8 +7,8 @@ import { ZavorthBridgeCompanionBridge } from '../domain/execution/agents/Zavorth
 import { ZavorthBridgePreferenceStore } from '../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { ZavorthBridgeWindowAutomator } from '../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
 import type { AutomationDiagnostics } from '../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
-import { RemoteModeManager } from './RemoteModeManager.js';
-import { loadOptionalDependency } from './OptionalCapabilityGuard.js';
+import { RemoteModeManager } from '../application/services/RemoteModeManager.js';
+import { loadOptionalDependency } from '../domain/ecosystem/application/OptionalCapabilityGuard.js';
 import { WindowsSessionService, type WindowsSessionStatus } from './WindowsSessionService.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthRuntimeCapabilitiesService } from '../../src/services/ZavorthRuntimeCapabilitiesService.js';
+import { ZavorthRuntimeCapabilitiesService } from '../../src/domain/infrastructure/application/ZavorthRuntimeCapabilitiesService.js';
 import { ZavorthRuntimeStateBusService } from '../../src/services/ZavorthRuntimeStateBusService.js';
 
 function makeRoot() {

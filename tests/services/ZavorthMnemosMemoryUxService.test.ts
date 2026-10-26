@@ -1,4 +1,4 @@
-import { ZavorthMnemosMemoryUxService } from '../../src/services/ZavorthMnemosMemoryUxService';
+import { ZavorthMnemosMemoryUxService } from '../../src/domain/memory/application/ZavorthMnemosMemoryUxService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

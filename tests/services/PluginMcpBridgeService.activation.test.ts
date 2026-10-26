@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { PluginMcpBridgeService } from '../../src/services/PluginMcpBridgeService.js';
+import { PluginMcpBridgeService } from '../../src/domain/ecosystem/application/PluginMcpBridgeService.js';
 
 describe('PluginMcpBridgeService activation', () => {
   let root: string;

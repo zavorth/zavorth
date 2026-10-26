@@ -20,7 +20,7 @@ import path from 'path';
 import { config } from '../../../shared/config/index.js';
 import { decideSecurityPolicy } from '../../../domain/security/SecurityPolicyBroker.js';
 import { ZavorthGovernedSubagentService } from '../../../services/ZavorthGovernedSubagentService.js';
-import { formatSubagentRuntimeSnapshotText } from '../../../services/ZavorthSubagentRuntimePresenter.js';
+import { formatSubagentRuntimeSnapshotText } from '../application/ZavorthSubagentRuntimePresenter.js';
 import { ZavorthSubagentRuntimeSnapshotService } from './ZavorthSubagentRuntimeSnapshotService.js';
 import { ZavorthSubagentRuntimeStateService } from './ZavorthSubagentRuntimeStateService.js';
 import { normalizeAction } from './ZavorthSubagentRuntimeHelpers.js';

@@ -4,7 +4,7 @@ import type { Message } from 'grammy/types';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../../../shared/config/index.js';
-import { buildCapabilityProvisionHint, isCapabilityUnavailableError } from '../../../../../services/OptionalCapabilityGuard.js';
+import { buildCapabilityProvisionHint, isCapabilityUnavailableError } from '../../../../ecosystem/application/OptionalCapabilityGuard.js';
 import { AudioHandler } from './AudioHandler.js';
 const TELEGRAM_MAX_LENGTH = 4096;
 

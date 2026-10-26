@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { KillerMissionCatalogService, type KillerAudience, type KillerMission } from './KillerMissionCatalogService.js';
+import { KillerMissionCatalogService, type KillerAudience, type KillerMission } from '../domain/execution/application/KillerMissionCatalogService.js';
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { resolveUserProviderSelection } from './UserSelectionResolver.js';
 

@@ -11,12 +11,12 @@ import {
 const MAX_PLUGIN_DOWNLOAD_BYTES = 50 * 1024 * 1024;
 const MAX_PLUGIN_REDIRECTS = 5;
 
-import { PluginArchiveExtractService } from './PluginArchiveExtractService.js';
+import { PluginArchiveExtractService } from '../domain/ecosystem/application/PluginArchiveExtractService.js';
 import {
   PluginSignatureService,
   type PluginVerifyResult,
   type PluginVerifyOptions,
-} from './PluginSignatureService.js';
+} from '../domain/ecosystem/application/PluginSignatureService.js';
 
 export type PluginUrlDownloadResult = {
   ok: boolean;

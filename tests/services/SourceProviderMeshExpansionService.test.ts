@@ -4,7 +4,7 @@ import path from 'node:path';
 import { AnthropicDirectProviderAdapter } from '../../src/adapters/providers/AnthropicDirectProviderAdapter.js';
 import { BedrockClaudeProviderAdapter } from '../../src/adapters/providers/BedrockClaudeProviderAdapter.js';
 import { GoogleGenAiProviderAdapter } from '../../src/adapters/providers/GoogleGenAiProviderAdapter.js';
-import { SourceProviderCredentialRouteService } from '../../src/services/SourceProviderCredentialRouteService.js';
+import { SourceProviderCredentialRouteService } from '../../src/domain/providers/application/SourceProviderCredentialRouteService.js';
 import { SourceProviderMeshExpansionService } from '../../src/services/SourceProviderMeshExpansionService.js';
 import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 

@@ -1,4 +1,4 @@
-import { ZavorthEffortControlService } from '../../src/services/ZavorthEffortControlService.js';
+import { ZavorthEffortControlService } from '../../src/application/services/ZavorthEffortControlService.js';
 
 describe('ZavorthEffortControlService', () => {
   it('maps low effort to a cheap, quiet, bounded route', () => {

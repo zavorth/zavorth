@@ -1,4 +1,4 @@
-import { sanitizeAgentMeshText } from './AgentMeshRedactionService.js';
+import { sanitizeAgentMeshText } from '../domain/execution/application/AgentMeshRedactionService.js';
 
 import { randomUUID } from 'crypto';
 import type {
@@ -14,7 +14,7 @@ import { AgentMeshPolicyService } from '../../src/domain/governance/infrastructu
 import {
   AgentMeshDriverRegistryService,
   AgentMeshDriverUnavailableException,
-} from './AgentMeshDriverRegistryService.js';
+} from '../domain/execution/application/AgentMeshDriverRegistryService.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
 export class ConsentRequiredException extends Error {

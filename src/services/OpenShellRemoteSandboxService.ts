@@ -18,9 +18,9 @@ import {
 } from '../adapters/sandbox/OpenShellConfigAdapter.js';
 
 import { OpenShellSshTransportAdapter } from '../adapters/sandbox/OpenShellSshTransportAdapter.js';
-import { CapabilityNormalizationService } from './CapabilityNormalizationService.js';
+import { CapabilityNormalizationService } from '../domain/ecosystem/application/CapabilityNormalizationService.js';
 import { OpenShellReadinessService } from '../../src/domain/governance/infrastructure/health/OpenShellReadinessService.js';
-import { OpenShellWorkspaceBridgeService } from './OpenShellWorkspaceBridgeService.js';
+import { OpenShellWorkspaceBridgeService } from '../domain/workspace/application/OpenShellWorkspaceBridgeService.js';
 
 type OpenShellRemoteSandboxRuntime = {
   now?: () => Date;

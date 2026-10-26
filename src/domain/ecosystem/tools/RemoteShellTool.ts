@@ -4,7 +4,7 @@ import { promisify } from 'util';
 import { logger } from '../../../logger.js';
 import { RuntimeEphemeralShellAdapter } from '../../../services/RuntimeEphemeralShellAdapter.js';
 import { RuntimeIsolatedShellSidecarService } from '../../../services/RuntimeIsolatedShellSidecarService.js';
-import { RuntimeIsolationGuardService } from '../../../services/RuntimeIsolationGuardService.js';
+import { RuntimeIsolationGuardService } from '../../infrastructure/application/RuntimeIsolationGuardService.js';
 import { BaseTool } from './BaseTool.js';
 
 const execFileAsync = promisify(execFile);

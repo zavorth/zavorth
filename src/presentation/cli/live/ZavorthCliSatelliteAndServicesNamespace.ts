@@ -145,7 +145,7 @@ export async function runSatellite(root: string, args: string[]): Promise<{ exit
     ], snapshot as unknown as JsonObject);
   }
   if (action === 'foundation' || action === 'device-foundation' || action === 'devices-foundation') {
-    const { ZavorthPairedDeviceFoundationService } = await import('../../../services/ZavorthPairedDeviceFoundationService.js');
+    const { ZavorthPairedDeviceFoundationService } = await import('../../../application/services/ZavorthPairedDeviceFoundationService.js');
     const snapshot = new ZavorthPairedDeviceFoundationService().buildSnapshot();
     return render(args, 'Zavorth Satellite foundation', [
       `status: ${snapshot.status}`,

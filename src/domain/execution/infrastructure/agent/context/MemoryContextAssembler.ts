@@ -6,7 +6,7 @@ import {
   MNEMOS_CONTEXT_REQUIRED_TOOLS,
   MNEMOS_INDEX_FILE_TOOL,
   MNEMOS_INDEXING_APPROVAL_BOUNDARY,
-} from '../../../../../services/MnemosCognitiveProtocol.js';
+} from '../../../../memory/application/MnemosCognitiveProtocol.js';
 import type { CanonicalColdContextInput } from './CanonicalSessionContextAssembler.js';
 
 export type MemoryContextIndexingPolicy = {

@@ -10,10 +10,10 @@ import type {
 } from '../contracts/capability/CapabilityAutopilotContract.js';
 import type { PermissionRequest } from '../contracts/core/PermissionRequest.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
-import { CapabilityAutopilotDiagnosisService } from './CapabilityAutopilotDiagnosisService.js';
-import { CapabilityAutopilotReadinessService } from './CapabilityAutopilotReadinessService.js';
-import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptService.js';
-import { CapabilityAutopilotRepairPlannerService } from './CapabilityAutopilotRepairPlannerService.js';
+import { CapabilityAutopilotDiagnosisService } from '../domain/ecosystem/application/CapabilityAutopilotDiagnosisService.js';
+import { CapabilityAutopilotReadinessService } from '../domain/ecosystem/application/CapabilityAutopilotReadinessService.js';
+import { CapabilityAutopilotReceiptService } from '../domain/ecosystem/application/CapabilityAutopilotReceiptService.js';
+import { CapabilityAutopilotRepairPlannerService } from '../domain/ecosystem/application/CapabilityAutopilotRepairPlannerService.js';
 
 type PermissionServiceLike = Pick<PermissionService, 'getRequest'>;
 type CapabilityAutopilotReadinessLike = Pick<

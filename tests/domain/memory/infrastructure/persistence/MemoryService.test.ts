@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { MemoryService } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryService';
-import { MemoryDraftStoreService } from '../../../../../src/services/MemoryDraftStoreService';
+import { MemoryDraftStoreService } from '../../../../../src/domain/memory/application/MemoryDraftStoreService.js';
 import { Database } from '../../../../../src/shared/infrastructure/storage/Database';
 import { config } from '../../../../../src/config/index';
 

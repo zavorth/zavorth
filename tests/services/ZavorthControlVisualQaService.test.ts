@@ -1,4 +1,4 @@
-import { ZavorthControlVisualQaService } from '../../src/services/ZavorthControlVisualQaService';
+import { ZavorthControlVisualQaService } from '../../src/application/services/ZavorthControlVisualQaService.js';
 
 const NOW = new Date('2026-05-10T12:00:00.000Z');
 

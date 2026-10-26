@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginOsObservabilityService } from '../../src/services/PluginOsObservabilityService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
+import { PluginOsObservabilityService } from '../../src/domain/ecosystem/application/PluginOsObservabilityService.js';
+import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsObservabilityService', () => {
   const tempRoots: string[] = [];

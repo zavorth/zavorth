@@ -1,11 +1,11 @@
-import type { FinalResponseFormattingService } from '../../../../services/FinalResponseFormattingService.js';
+import type { FinalResponseFormattingService } from '../../../surface/application/FinalResponseFormattingService.js';
 import {
   doesZavorthBridgeUiResponseMatchPrompt,
   isZavorthBridgeUiResponseReadyForDelivery,
   isZavorthBridgeUiSurfaceReady,
   normalizeZavorthBridgeUiText,
   sanitizeZavorthBridgeUiResponse,
-} from '../../../../services/ZavorthBridgeUiResponseHeuristics.js';
+} from '../../../../application/services/ZavorthBridgeUiResponseHeuristics.js';
 import type { ZavorthBridgeArtifact } from './RealZavorthBridgeWatcherArtifactLogHelpers.js';
 import type { PendingZavorthBridgeSession } from '../AgentBridgeManager.js';
 import type { ZavorthBridgeUiSnapshot } from '../../../../services/ZavorthBridgeUiCaptureService.js';

@@ -1,5 +1,5 @@
 import { RuntimeInstallJourneyService } from '../../src/domain/channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
-import type { RuntimeBootstrapRepairReport } from '../../src/services/RuntimeBootstrapRepairService';
+import type { RuntimeBootstrapRepairReport } from '../../src/domain/infrastructure/application/RuntimeBootstrapRepairService.js';
 import type { RuntimeStartupResult } from '../../src/services/RuntimeStartupService';
 
 type AnyAsPartial = {

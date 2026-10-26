@@ -19,7 +19,7 @@ import type {
 } from '../contracts/provider/SourceProviderMeshExpansionContract.js';
 
 
-import { SourceProviderCredentialRouteService } from './SourceProviderCredentialRouteService.js';
+import { SourceProviderCredentialRouteService } from '../domain/providers/application/SourceProviderCredentialRouteService.js';
 import { resolveZavorthSourceRoot } from '../utils/ZavorthSourceRootResolver.js';
 import { logger } from '../logger.js';
 

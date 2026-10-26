@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { PluginOsOnboardingService } from '../../src/services/PluginOsOnboardingService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsOnboardingService', () => {
   const tempRoots: string[] = [];

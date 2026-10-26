@@ -250,7 +250,7 @@ export class ZavorthLearningRuntimeHubService {
 function sanitizeLearnedSummary(value: string): string {
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { redactSensitiveText } = require('./ZavorthNativeAutonomyShared.js') as typeof import('./ZavorthNativeAutonomyShared.js');
+    const { redactSensitiveText } = require('../domain/workspace/application/ZavorthNativeAutonomyShared.js') as typeof import('../domain/workspace/application/ZavorthNativeAutonomyShared.js');
     return redactSensitiveText(value).slice(0, 240);
   } catch {
     return String(value || '').slice(0, 240);

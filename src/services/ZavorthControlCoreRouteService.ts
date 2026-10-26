@@ -1,6 +1,6 @@
 import { asErrorLike } from '../utils/errorLike';
 import { SalesPackBusinessModeService } from './SalesPackBusinessModeService.js';
-import type { NodeHeartbeatService } from './NodeHeartbeatService.js';
+import type { NodeHeartbeatService } from '../application/services/NodeHeartbeatService.js';
 
 import * as http from 'http';
 import path from 'path';
@@ -25,7 +25,7 @@ import { ExperienceCoreService } from '../domain/surface/experience/ExperienceCo
 import type { ZavorthRuntimeStateActionType } from '../contracts/runtime/ZavorthRuntimeStateBusContract.js';
 import { globalLiveNodeRegistry } from './LiveNodeRegistryService.js';
 import { TrustedDeviceAccessService } from './TrustedDeviceAccessService.js';
-import { TrustedDeviceAccessRouteService } from './TrustedDeviceAccessRouteService.js';
+import { TrustedDeviceAccessRouteService } from '../domain/security/application/TrustedDeviceAccessRouteService.js';
 import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
 import { logger } from '../logger.js';
 import { handleControlPlatformRoutes } from './ZavorthControlPlatformRoutes.js';

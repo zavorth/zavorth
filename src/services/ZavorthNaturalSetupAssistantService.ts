@@ -15,15 +15,15 @@ import {
   ZavorthCapabilityHubApiService,
   type CapabilityHubApiInspectResult,
   type CapabilityHubApiListInput,
-} from './ZavorthCapabilityHubApiService.js';
-import { ZavorthGovernanceRecipeApiService } from './ZavorthGovernanceRecipeApiService.js';
+} from '../domain/ecosystem/application/ZavorthCapabilityHubApiService.js';
+import { ZavorthGovernanceRecipeApiService } from '../domain/governance/application/ZavorthGovernanceRecipeApiService.js';
 import { tService } from '../i18n/services.js';
 
 import type { GovernanceRecipeExecutionReceipt, GovernanceRecipePlan } from '../contracts/core/GovernanceRecipeContract.js';
 
 import type { GovernanceRecipePlanInput } from './ZavorthGovernanceRecipeService.js';
 import type { ZavorthCapabilityHubRuntime } from './ZavorthCapabilityHubService.js';
-import { redactSecrets, SECRET_PATTERNS } from './secret-redaction.js';
+import { redactSecrets, SECRET_PATTERNS } from '../domain/security/application/secret-redaction.js';
 
 type CapabilityHubApiLike = {
   list(input?: CapabilityHubApiListInput): CapabilityHubItem[];

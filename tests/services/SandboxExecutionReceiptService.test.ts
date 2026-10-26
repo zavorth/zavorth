@@ -1,4 +1,4 @@
-import { SandboxExecutionReceiptService } from '../../src/services/SandboxExecutionReceiptService.js';
+import { SandboxExecutionReceiptService } from '../../src/domain/execution/application/SandboxExecutionReceiptService.js';
 
 describe('SandboxExecutionReceiptService', () => {
   it('records command digest, limits, policies and cleanup state', () => {

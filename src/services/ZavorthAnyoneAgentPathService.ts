@@ -9,7 +9,7 @@ import { ZavorthAutonomousLearningWriteService } from './ZavorthAutonomousLearni
 import { ZavorthFirstRunHumanOnboardingService } from './ZavorthFirstRunHumanOnboardingService.js';
 import { ZavorthLearningRuntimeHubService } from './ZavorthLearningRuntimeHubService.js';
 import { ZavorthHumanSuperpowersService } from './ZavorthHumanSuperpowersService.js';
-import { ZavorthHumanReachService } from './ZavorthHumanReachService.js';
+import { ZavorthHumanReachService } from '../application/services/ZavorthHumanReachService.js';
 
 export type AnyonePathAreaId = 'learning' | 'first-run' | 'superpowers' | 'reach';
 

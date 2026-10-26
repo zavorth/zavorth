@@ -13,8 +13,8 @@ import type {
   CapabilityMemoryRecord,
   OriginalIntentEnvelope,
 } from '../contracts/capability/CapabilityAutopilotContract.js';
-import { CapabilityAutopilotMemoryReplayService } from './CapabilityAutopilotMemoryReplayService.js';
-import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptService.js';
+import { CapabilityAutopilotMemoryReplayService } from '../domain/memory/application/CapabilityAutopilotMemoryReplayService.js';
+import { CapabilityAutopilotReceiptService } from '../domain/ecosystem/application/CapabilityAutopilotReceiptService.js';
 
 import type { CapabilityPreflightHintResult } from './CapabilityAutopilotPreflightHintService.js';
 import { CapabilityAutopilotPreflightHintService } from './CapabilityAutopilotPreflightHintService.js';

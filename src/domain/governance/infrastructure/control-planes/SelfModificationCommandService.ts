@@ -9,9 +9,9 @@ import type { ILlmProvider } from '../../../providers/domain/ports/ILanguageMode
 import { SafeModificationService } from '../../../../services/SafeModificationService.js';
 import { SelfModificationService } from '../../../../services/SelfModificationService.js';
 import { SelfmodImpactAnalyzer } from '../../../../services/SelfmodImpactAnalyzer.js';
-import { SelfmodOptimizationCatalog } from '../../../../services/SelfmodOptimizationCatalog.js';
+import { SelfmodOptimizationCatalog } from '../../../ecosystem/application/SelfmodOptimizationCatalog.js';
 import { SelfmodPatternMemory } from '../../../../services/SelfmodPatternMemory.js';
-import { SelfmodRuntimeGuard } from '../../../../services/SelfmodRuntimeGuard.js';
+import { SelfmodRuntimeGuard } from '../../../infrastructure/application/SelfmodRuntimeGuard.js';
 import { SelfModCanaryMonitor } from './SelfModCanaryMonitor.js';
 import { DynamicModuleHotLoader } from './DynamicModuleHotLoader.js';
 import {

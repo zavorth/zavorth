@@ -13,7 +13,7 @@ import {
 } from "./RuntimeAccessReadinessDataSnapshotBuilders.js";
 import type { RuntimeAccessReadinessSnapshotReaderOptions } from "./RuntimeAccessReadinessSnapshotReaderTypes.js";
 import { RuntimeAccessReadinessSmokeSnapshotReader } from "./RuntimeAccessReadinessSmokeSnapshotReader.js";
-import { isWeakZavorthControlToken } from "../../../../services/ZavorthControlTokenService.js";
+import { isWeakZavorthControlToken } from "../../../../application/services/ZavorthControlTokenService.js";
 import { logger } from '../../../../logger';
 import type {
   RuntimeAccessAuthStatus,

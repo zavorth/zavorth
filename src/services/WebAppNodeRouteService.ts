@@ -1,8 +1,8 @@
 import * as http from 'http';
 import { CompanionDistributionService } from '../domain/nodes/companion/CompanionDistributionService.js';
-import { NodeMeshRecoveryService } from './NodeMeshRecoveryService.js';
+import { NodeMeshRecoveryService } from '../application/services/NodeMeshRecoveryService.js';
 import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.js';
-import { NodeOnboardingService } from './NodeOnboardingService.js';
+import { NodeOnboardingService } from '../domain/workspace/application/NodeOnboardingService.js';
 import type { SharedSurfaceRuntime } from '../domain/execution/orchestrator/SurfaceRuntime.js';
 import type {
   NodeMeshSnapshot as NodeMeshSnapshotContract,
@@ -54,7 +54,7 @@ export type WebAppNodeRouteDeps = {
   nodeMesh: SnapshotReader | null;
   nodeInvoke: NodeInvokeLike | null;
   nodePairing: NodePairingLike | null;
-  nodeHeartbeat: Pick<import("./NodeHeartbeatService.js").NodeHeartbeatService, "claimPairing" | "receiveHeartbeat"> | null;
+  nodeHeartbeat: Pick<import("../application/services/NodeHeartbeatService.js").NodeHeartbeatService, "claimPairing" | "receiveHeartbeat"> | null;
   runtime: SharedSurfaceRuntime | null;
   writeJson: WriteJson;
   readJsonBody: ReadJsonBody;

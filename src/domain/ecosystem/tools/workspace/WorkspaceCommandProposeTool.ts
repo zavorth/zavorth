@@ -3,7 +3,7 @@ import path from 'path';
 import { BaseTool } from '../BaseTool.js';
 import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { WorkspacePathGuard } from '../../mcp/workspace/WorkspacePathGuard.js';
-import { WorkspaceSessionGrantCache } from '../../../../services/WorkspaceSessionGrantCache.js';
+import { WorkspaceSessionGrantCache } from '../../../sessions/application/WorkspaceSessionGrantCache.js';
 import { WorkspaceCommandRiskClassifier } from '../../../../services/WorkspaceCommandRiskClassifier.js';
 import { WorkspaceCommandApprovalService } from '../../../../domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService.js';
 import { logger } from '../../../../logger.js';

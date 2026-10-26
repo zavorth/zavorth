@@ -1435,12 +1435,12 @@ NOTE: At any point in time through this workflow you should feel free to ask the
       }
 
       const inputModel = input.modelRef
-        - yield* provider
+        ? yield* provider
             .resolveModelRef(input.modelRef)
             .pipe(Effect.map((m) => ({ providerID: m.providerID, modelID: m.id })))
         : input.model
       const agentModel = ag.modelRef
-        - yield* provider
+        ? yield* provider
             .resolveModelRef(ag.modelRef)
             .pipe(Effect.map((m) => ({ providerID: m.providerID, modelID: m.id })))
         : ag.model

@@ -2,7 +2,7 @@ import type {
   PermissionRequest,
   PermissionStatus,
 } from '../../../../../../contracts/core/PermissionRequest.js';
-import { FinalResponseFormattingService } from '../../../../../../services/FinalResponseFormattingService.js';
+import { FinalResponseFormattingService } from '../../../../../surface/application/FinalResponseFormattingService.js';
 
 import type { TelegramPermissionPresentationPolicy } from './TelegramPermissionPresentationTypes.js';
 

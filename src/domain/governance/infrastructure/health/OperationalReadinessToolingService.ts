@@ -16,7 +16,7 @@ import { PluginRegistryService } from '../../../../services/PluginRegistryServic
 import type { ProviderMeshReadinessSnapshot } from '../../../../contracts/provider/ProviderMeshReadinessContract.js';
 import type { SatelliteAppConsistencySnapshot } from '../../../../contracts/SatelliteAppConsistencyContract.js';
 import type { ZavorthPluginManifest } from '../../../../contracts/core/PluginManifestContract.js';
-import { CapabilityNormalizationService } from '../../../../services/CapabilityNormalizationService.js';
+import { CapabilityNormalizationService } from '../../../ecosystem/application/CapabilityNormalizationService.js';
 import { ChannelMeshConsistencyService } from '../../../../domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import { MemoryArtifactConsistencyService } from '../../../../services/MemoryArtifactConsistencyService.js';
 import { ProviderMeshReadinessService } from '../../../providers/application/services/ProviderMeshReadinessService.js';

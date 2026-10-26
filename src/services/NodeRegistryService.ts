@@ -17,7 +17,7 @@ import type {
   NodeMeshTransport,
 } from '../contracts/core/NodeMeshContract.js';
 
-import { NodeCapabilityService } from './NodeCapabilityService.js';
+import { NodeCapabilityService } from '../domain/ecosystem/application/NodeCapabilityService.js';
 import { logger } from '../logger.js';
 
 type NodeRegistryRuntime = {

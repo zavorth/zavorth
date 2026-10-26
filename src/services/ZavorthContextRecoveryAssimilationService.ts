@@ -19,7 +19,7 @@ import type {
   ZavorthReasoningActionPatternSnapshot,
 } from '../contracts/runtime/ZavorthReasoningActionPatternContract.js';
 import { ZavorthReasoningActionPatternService } from './ZavorthReasoningActionPatternService.js';
-import { redactSecrets } from './secret-redaction.js';
+import { redactSecrets } from '../domain/security/application/secret-redaction.js';
 
 type Runtime = {
   now?: () => Date;

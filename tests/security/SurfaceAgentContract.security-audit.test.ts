@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { SurfaceAgentContractService } from '../../src/domain/surface/application/services/surface/SurfaceAgentContractService.js';
-import { HighRiskConfirmationService } from '../../src/services/HighRiskConfirmationService.js';
+import { HighRiskConfirmationService } from '../../src/domain/security/application/HighRiskConfirmationService.js';
 import { SkillInstallPipelineService } from '../../src/services/SkillInstallPipelineService.js';
 import type { Task } from '../../src/contracts/core/TaskContract.js';
 

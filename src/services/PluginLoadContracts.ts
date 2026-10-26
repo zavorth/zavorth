@@ -8,7 +8,7 @@ import type {
   ZavorthPluginProviderBinding,
   ZavorthPluginRuntimeHookEvent,
 } from '../contracts/core/PluginRuntimeContract.js';
-import type { PluginSandboxPolicyService } from './PluginSandboxPolicyService.js';
+import type { PluginSandboxPolicyService } from '../domain/governance/application/PluginSandboxPolicyService.js';
 import type { PluginSandbox } from '../domain/ecosystem/plugin-sdk/sandbox.js';
 import type { PluginSandboxBrokerService } from '../domain/ecosystem/plugin-sdk/sandboxBroker.js';
 

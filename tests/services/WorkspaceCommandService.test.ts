@@ -1,4 +1,4 @@
-import { WorkspaceCommandService } from '../../src/services/WorkspaceCommandService';
+import { WorkspaceCommandService } from '../../src/domain/workspace/application/WorkspaceCommandService.js';
 
 describe('WorkspaceCommandService', () => {
   it('lists reusable commands from workspace metadata', () => {

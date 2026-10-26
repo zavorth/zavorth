@@ -1,5 +1,5 @@
 import type { PermissionRequest } from '@zavorth/contracts/core/PermissionRequest.js';
-import { FinalResponseFormattingService } from '@zavorth/services/FinalResponseFormattingService.js';
+import { FinalResponseFormattingService } from '../../../../../surface/application/FinalResponseFormattingService.js';
 import type { TelegramPermissionPresentationPolicy } from './TelegramPermissionPresentationTypes.js';
 
 export class TelegramPermissionPromptPresentationService {

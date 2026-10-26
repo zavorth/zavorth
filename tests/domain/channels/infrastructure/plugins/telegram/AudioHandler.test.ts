@@ -5,7 +5,7 @@ import { Readable } from 'stream';
 
 import { config } from '../../../../../../src/config/index';
 import { AudioHandler } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/AudioHandler';
-import { CapabilityUnavailableError } from '../../../../../../src/services/OptionalCapabilityGuard';
+import { CapabilityUnavailableError } from '../../../../../../src/domain/ecosystem/application/OptionalCapabilityGuard.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

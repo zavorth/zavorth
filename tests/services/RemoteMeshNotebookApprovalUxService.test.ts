@@ -4,7 +4,7 @@ import type {
   RemoteMeshNotebookProjectFileReadPreviewPayload,
   RemoteMeshNotebookProjectFileReadReceiptPayload,
 } from '../../src/contracts/sandbox/RemoteMeshNotebookScopedMcpServerContract.js';
-import { RemoteMeshNotebookApprovalUxService } from '../../src/services/RemoteMeshNotebookApprovalUxService.js';
+import { RemoteMeshNotebookApprovalUxService } from '../../src/domain/security/application/RemoteMeshNotebookApprovalUxService.js';
 
 const now = () => new Date('2026-05-05T19:00:00.000Z');
 

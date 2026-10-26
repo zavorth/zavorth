@@ -7,7 +7,7 @@ import type { PermissionService } from '../../../../../src/domain/security/appli
 import type {
   ZavorthBridgeUiCaptureService,
 } from '../../../../services/ZavorthBridgeUiCaptureService.js';
-import type { FinalResponseFormattingService } from '../../../../services/FinalResponseFormattingService.js';
+import type { FinalResponseFormattingService } from '../../../surface/application/FinalResponseFormattingService.js';
 
 export type BroadcastClient = {
   broadcast(message: string): Promise<void>;

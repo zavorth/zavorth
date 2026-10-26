@@ -1,7 +1,7 @@
 import {
   ZAVORTH_EXTERNAL_CONTRACT_LAYER_VERSION,
 } from '../../src/contracts/external/ZavorthExternalContractLayerContract.js';
-import { ZavorthExternalContractLayerService } from '../../src/services/ZavorthExternalContractLayerService.js';
+import { ZavorthExternalContractLayerService } from '../../src/application/services/ZavorthExternalContractLayerService.js';
 
 describe('ZavorthExternalContractLayerService Intent model', () => {
   it('publishes the Zavorth-owned contract layer after Security contract inventory readiness', () => {

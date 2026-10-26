@@ -1,6 +1,6 @@
 import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import { Task } from '../../../../../../contracts/core/TaskContract.js';
-import { TaskSecurityPostureService } from '../../../../../../services/TaskSecurityPostureService.js';
+import { TaskSecurityPostureService } from '../../../../../execution/application/TaskSecurityPostureService.js';
 
 const TERMINAL_TASK_STATUSES = new Set<Task['status']>([
   'completed',

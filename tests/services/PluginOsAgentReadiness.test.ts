@@ -3,13 +3,13 @@ import {
   waitForPluginOsReady,
   isPluginOsReady,
   getPluginOsReadyPromise,
-} from '../../src/services/PluginOsAgentReadiness.js';
-import { createPluginOsWireAdapterStores } from '../../src/services/PluginOsWireAdapterStores.js';
+} from '../../src/domain/execution/application/PluginOsAgentReadiness.js';
+import { createPluginOsWireAdapterStores } from '../../src/domain/ecosystem/application/PluginOsWireAdapterStores.js';
 import {
   formatCredentialReadinessBlock,
   hasAnyLlmProviderCredential,
   buildProviderCredentialHints,
-} from '../../src/services/AgentHarnessCredentialHints.js';
+} from '../../src/domain/execution/application/AgentHarnessCredentialHints.js';
 import { resolveDefaultAgentToolSecurityDefinition } from '../../src/domain/security/AgentToolSecurityCatalog.js';
 
 describe('P0/P1 agent harness readiness wiring', () => {

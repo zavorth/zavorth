@@ -35,8 +35,8 @@ import type { IntegrationHubService } from "../../../../../services/IntegrationH
 import type { ChannelCommandParser } from "../../../../channels/application/commands/ChannelCommandParser";
 import type { DiscordSurfacePolicyService } from "../../../../../services/DiscordSurfacePolicyService.js";
 import type { ZavorthNodeMeshService } from "../../../../../services/ZavorthNodeMeshService.js";
-import type { NodeCapabilityService } from "../../../../../services/NodeCapabilityService.js";
-import type { NodeDeviceProfileService } from "../../../../../services/NodeDeviceProfileService.js";
+import type { NodeCapabilityService } from "../../../../ecosystem/application/NodeCapabilityService.js";
+import type { NodeDeviceProfileService } from "../../../../workspace/application/NodeDeviceProfileService.js";
 import type { NodeInvokeService } from "../../../../../services/NodeInvokeService.js";
 import type { NodePairingService } from "../../../../../services/NodePairingService.js";
 import type { ProviderControlPlaneService } from "../../../../providers/application/services/ProviderControlPlaneService.js";

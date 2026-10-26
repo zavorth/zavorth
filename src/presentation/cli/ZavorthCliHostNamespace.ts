@@ -25,7 +25,7 @@ import {
   pairingExpired,
   redactPairingRecord,
 } from './ZavorthCliCommunicationNamespace.js';
-import { ZavorthHomePathService } from '../../services/ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../../application/services/ZavorthHomePathService.js';
 import { spawnCommandLine } from '../../domain/security/SafeProcessExec.js';
 import { errorMessage } from '../../utils/errorLike.js';
 import { logger } from '../../logger.js';

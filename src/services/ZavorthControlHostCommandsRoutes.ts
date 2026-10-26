@@ -2,7 +2,7 @@ import * as http from 'http';
 import path from 'path';
 import { Database } from '../shared/infrastructure/storage/Database.js';
 import { HostCommandApprovalService } from '../domain/governance/infrastructure/approvals/HostCommandApprovalService.js';
-import { HostCommandPayloadCache } from './HostCommandPayloadCache.js';
+import { HostCommandPayloadCache } from '../application/services/HostCommandPayloadCache.js';
 import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
 import { HostPowerModeService } from './HostPowerModeService.js';
 import { HostCommandRunnerService } from './HostCommandRunnerService.js';

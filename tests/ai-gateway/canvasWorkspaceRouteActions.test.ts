@@ -2,7 +2,7 @@ import { GET, POST } from '../../src/ai-gateway/app/api/web/canvas/workspace/rou
 import { getRuntimeEngineApiState } from '../../src/services/RuntimeEngineApiStateService.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
 import type { CanvasSessionSnapshot } from '../../src/contracts/runtime/ExecutionEngineContract.js';
-import { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
+import { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';
 
 const WORKSPACE_URL = 'http://localhost:3000/api/web/canvas/workspace';
 

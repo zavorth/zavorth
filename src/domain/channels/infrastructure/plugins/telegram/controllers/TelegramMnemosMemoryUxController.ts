@@ -1,5 +1,5 @@
 import type { Context } from 'grammy';
-import { ZavorthMnemosMemoryUxService } from '../../../../../../services/ZavorthMnemosMemoryUxService.js';
+import { ZavorthMnemosMemoryUxService } from '../../../../../memory/application/ZavorthMnemosMemoryUxService.js';
 import { ZavorthMnemosProceduralMemoryService } from '../../../../../../services/ZavorthMnemosProceduralMemoryService.js';
 import { ZavorthMnemosQueryService } from '../../../../../../services/ZavorthMnemosQueryService.js';
 

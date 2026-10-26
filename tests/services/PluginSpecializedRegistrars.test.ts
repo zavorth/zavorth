@@ -1,4 +1,4 @@
-import { createSpecializedRegistrars } from '../../src/services/PluginSpecializedRegistrars.js';
+import { createSpecializedRegistrars } from '../../src/domain/ecosystem/application/PluginSpecializedRegistrars.js';
 
 type PluginCapabilityHandler = (...args: unknown[]) => unknown;
 

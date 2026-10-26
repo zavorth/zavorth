@@ -19,7 +19,7 @@ import { AgentMeshOrchestrationService } from './AgentMeshOrchestrationService.j
 import { AgentMeshLedgerService } from './AgentMeshLedgerService.js';
 import { AgentMeshExecutionService } from './AgentMeshExecutionService.js';
 import { SalesPackChannelIoService } from './SalesPackChannelIoService.js';
-import { ZavorthCapabilityPackReadinessDoctorService } from './ZavorthCapabilityPackReadinessDoctorService.js';
+import { ZavorthCapabilityPackReadinessDoctorService } from '../domain/ecosystem/application/ZavorthCapabilityPackReadinessDoctorService.js';
 import type {
   CapabilityPackItemReadiness,
   CapabilityPackReadinessSnapshot,

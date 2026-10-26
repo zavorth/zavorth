@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ProfileManifestService } from '../../src/services/ProfileManifestService';
+import { ProfileManifestService } from '../../src/domain/workspace/application/ProfileManifestService.js';
 
 import {
   ZAVORTH_COGNITIVE_CONTEXT_BUNDLE_VERSION,

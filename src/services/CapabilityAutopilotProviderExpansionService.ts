@@ -1,6 +1,6 @@
-import { CapabilityAutopilotFallbackSelectionService } from './CapabilityAutopilotFallbackSelectionService.js';
-import { CapabilityAutopilotReadinessService } from './CapabilityAutopilotReadinessService.js';
-import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptService.js';
+import { CapabilityAutopilotFallbackSelectionService } from '../domain/ecosystem/application/CapabilityAutopilotFallbackSelectionService.js';
+import { CapabilityAutopilotReadinessService } from '../domain/ecosystem/application/CapabilityAutopilotReadinessService.js';
+import { CapabilityAutopilotReceiptService } from '../domain/ecosystem/application/CapabilityAutopilotReceiptService.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import type {
   CapabilityAutopilotAudience,

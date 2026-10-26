@@ -11,7 +11,7 @@ import type { UniversalAgentRequest, UniversalAgentRun } from './UniversalAgentR
 import {
   ZavorthEffortControlService,
   type ZavorthEffortControlService as EffortServiceType,
-} from '../../../../services/ZavorthEffortControlService.js';
+} from '../../../../application/services/ZavorthEffortControlService.js';
 import type {
   ZavorthEffortLevel,
   ZavorthProviderReasoningEffort,

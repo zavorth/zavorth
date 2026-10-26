@@ -1,4 +1,4 @@
-import { NodeMeshRecoveryService } from '../../src/services/NodeMeshRecoveryService.js';
+import { NodeMeshRecoveryService } from '../../src/application/services/NodeMeshRecoveryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

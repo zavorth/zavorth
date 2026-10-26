@@ -1,4 +1,4 @@
-import { UserFacingResponseService } from '../../src/services/UserFacingResponseService';
+import { UserFacingResponseService } from '../../src/application/services/UserFacingResponseService.js';
 
 describe('UserFacingResponseService', () => {
   it('formats polished execution output without losing the success cue', () => {

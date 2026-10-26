@@ -6,12 +6,12 @@ import { PtySessionApprovalService } from '../../src/domain/surface/infrastructu
 import { PtyInputApprovalService } from '../../src/domain/surface/infrastructure/terminal/PtyInputApprovalService';
 import { PtySessionService } from '../../src/domain/surface/infrastructure/terminal/PtySessionService';
 import { WorkspaceWriteApprovalService } from '../../src/domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService';
-import { WorkspaceSessionGrantCache } from '../../src/services/WorkspaceSessionGrantCache';
+import { WorkspaceSessionGrantCache } from '../../src/domain/sessions/application/WorkspaceSessionGrantCache.js';
 import { TrustedWorkspaceService } from '../../src/services/TrustedWorkspaceService';
 import { Database } from '../../src/shared/infrastructure/storage/Database';
 import { HostCommandApprovalService } from '../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService';
 import { HostPowerModeService } from '../../src/services/HostPowerModeService';
-import { HostCommandPayloadCache } from '../../src/services/HostCommandPayloadCache';
+import { HostCommandPayloadCache } from '../../src/application/services/HostCommandPayloadCache.js';
 import { HostCommandRunnerService } from '../../src/services/HostCommandRunnerService';
 
 type AnyAsPartial = {
@@ -31,12 +31,12 @@ jest.mock('../../src/domain/surface/infrastructure/terminal/PtySessionApprovalSe
 jest.mock('../../src/domain/surface/infrastructure/terminal/PtyInputApprovalService');
 jest.mock('../../src/domain/surface/infrastructure/terminal/PtySessionService');
 jest.mock('../../src/domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService');
-jest.mock('../../src/services/WorkspaceSessionGrantCache');
+jest.mock('../../src/domain/sessions/application/WorkspaceSessionGrantCache.js');
 jest.mock('../../src/services/TrustedWorkspaceService');
 jest.mock('../../src/shared/infrastructure/storage/Database');
 jest.mock('../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService');
 jest.mock('../../src/services/HostPowerModeService');
-jest.mock('../../src/services/HostCommandPayloadCache');
+jest.mock('../../src/application/services/HostCommandPayloadCache.js');
 jest.mock('../../src/services/HostCommandRunnerService');
 
 describe('ZavorthControlCoreRouteService Schema Validation Tests', () => {

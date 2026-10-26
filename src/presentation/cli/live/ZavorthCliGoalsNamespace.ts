@@ -5,7 +5,7 @@ import { GoalLoopWorkerService } from '../../../../src/domain/execution/applicat
 import { GoalPlaneService } from '../../../../src/domain/execution/application/services/GoalPlaneService.js';
 import { TaskBoardPlaneService } from '../../../services/TaskBoardPlaneService.js';
 import { TaskPlaneService } from '../../../../src/domain/execution/application/services/TaskPlaneService.js';
-import { ZavorthHomePathService } from '../../../services/ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
 import { AgentRunService } from '../../../domain/execution/infrastructure/agent/AgentRunService.js';
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import {

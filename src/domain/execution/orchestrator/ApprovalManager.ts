@@ -1,7 +1,7 @@
 import { TaskManager } from './TaskManager.js';
 import { Task } from '../../../contracts/core/TaskContract.js';
 import { ExecutionLifecycleLinkService } from '../../../../src/domain/surface/infrastructure/session/context/ExecutionLifecycleLinkService.js';
-import { HighRiskConfirmationService } from '../../../services/HighRiskConfirmationService.js';
+import { HighRiskConfirmationService } from '../../security/application/HighRiskConfirmationService.js';
 import { readString } from '../../../utils/metadataAccess.js';
 
 export type ApprovalManagerProcessOptions = {

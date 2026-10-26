@@ -14,10 +14,10 @@ import {
   isInside,
 } from '../ZavorthCliSharedHelpers.js';
 import { idFromSpec, resolveNpmCommand } from '../ZavorthCliLiveNamespaces.js';
-import { PluginStateBridgeService } from '../../../services/PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../../../domain/ecosystem/application/PluginStateBridgeService.js';
 import { PluginUrlInstallService } from '../../../services/PluginUrlInstallService.js';
 import { PluginOsMarketplaceService } from '../../../services/PluginOsMarketplaceService.js';
-import { PluginDiscoveryService } from '../../../services/PluginDiscoveryService.js';
+import { PluginDiscoveryService } from '../../../domain/ecosystem/application/PluginDiscoveryService.js';
 import { PluginOsPermissionPreviewService } from '../../../services/PluginOsPermissionPreviewService.js';
 import {
   buildPluginRecord,

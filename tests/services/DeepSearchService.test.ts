@@ -5,7 +5,7 @@ jest.mock('duck-duck-scrape', () => ({
 }));
 
 
-import { DeepSearchService } from '../../src/services/DeepSearchService';
+import { DeepSearchService } from '../../src/domain/ecosystem/application/DeepSearchService.js';
 import { config } from '../../src/config/index';
 
 type AnyAsPartial = {

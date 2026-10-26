@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginOsBootstrapCatalogService } from '../../src/services/PluginOsBootstrapCatalogService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
+import { PluginOsBootstrapCatalogService } from '../../src/domain/ecosystem/application/PluginOsBootstrapCatalogService.js';
+import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsBootstrapCatalogService', () => {
   const tempRoots: string[] = [];

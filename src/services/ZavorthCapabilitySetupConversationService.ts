@@ -21,7 +21,7 @@ import {
   type ZavorthCapabilityActivationFlowRuntime,
 } from './ZavorthCapabilityActivationFlowService.js';
 import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
-import { redactSecrets } from './secret-redaction.js';
+import { redactSecrets } from '../domain/security/application/secret-redaction.js';
 
 export type ZavorthCapabilitySetupConversationRuntime =
   ZavorthCapabilityActivationFlowRuntime

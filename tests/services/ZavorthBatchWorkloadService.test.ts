@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ZavorthBatchWorkloadService } from '../../src/services/ZavorthBatchWorkloadService.js';
+import { ZavorthBatchWorkloadService } from '../../src/application/services/ZavorthBatchWorkloadService.js';
 
 describe('ZavorthBatchWorkloadService', () => {
   let root: string;

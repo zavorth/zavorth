@@ -69,12 +69,12 @@ import { ZavorthProviderReadinessMatrixService } from '../../domain/providers/ap
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import { ZavorthProductizationProtectedRuntimeService } from '../../services/ZavorthProductizationProtectedRuntimeService.js';
 import { ZavorthVisualReceiptUxService } from '../../services/ZavorthVisualReceiptUxService.js';
-import { ZavorthApprovalActionCardsUxService } from '../../services/ZavorthApprovalActionCardsUxService.js';
+import { ZavorthApprovalActionCardsUxService } from '../../domain/security/application/ZavorthApprovalActionCardsUxService.js';
 import { ZavorthApprovalReceiptTrustUxService } from '../../domain/governance/infrastructure/attestation/ZavorthApprovalReceiptTrustUxService.js';
 import { ZavorthSubagentSkillLiveCompletionService } from '../../services/ZavorthSubagentSkillLiveCompletionService.js';
 import { PublicRuntimeEventService } from '../../services/PublicRuntimeEventService.js';
 import type { PublicRuntimeEvent } from '../../contracts/public/events/sse.js';
-import { RuntimeMetricsRegistryService } from '../../services/RuntimeMetricsRegistryService.js';
+import { RuntimeMetricsRegistryService } from '../../domain/observability/application/RuntimeMetricsRegistryService.js';
 import { MnemosMemoryLifecycleService } from '../../services/MnemosMemoryLifecycleService.js';
 import { PersonalizationConfigSchemaService } from '../../services/PersonalizationConfigSchemaService.js';
 

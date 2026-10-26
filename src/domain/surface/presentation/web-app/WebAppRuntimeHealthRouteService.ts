@@ -5,7 +5,7 @@ import { ZavorthRuntimeReadinessService } from '../../../../domain/governance/in
 import { ZavorthRuntimeGuidedFixesService } from '../../../../services/ZavorthRuntimeGuidedFixesService.js';
 import { ZavorthRuntimeReadinessUxService } from '../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.js';
 import { ZavorthReadyToGoService } from '../../../../services/ZavorthReadyToGoService.js';
-import { ZavorthStayOnlineService } from '../../../../services/ZavorthStayOnlineService.js';
+import { ZavorthStayOnlineService } from '../../../../application/services/ZavorthStayOnlineService.js';
 import { LlmRoleRoutingService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import {
   normalizeRoleSurface,
@@ -15,7 +15,7 @@ import {
 } from '../../../../contracts/runtime/LlmRoleRoutingContract.js';
 import { LlmRoleSurfaceCommands } from '../../../../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js';
 import { getRuntimeCompositionRoot } from '../../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
-import { isLoopbackRemoteAddress, resolveLearningLoopApiUserId } from '../../../../services/ZavorthLearningWriteAuth.js';
+import { isLoopbackRemoteAddress, resolveLearningLoopApiUserId } from '../../../security/application/ZavorthLearningWriteAuth.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import type { WebAppRuntimeStateRouteService } from './WebAppRuntimeStateRouteService.js';

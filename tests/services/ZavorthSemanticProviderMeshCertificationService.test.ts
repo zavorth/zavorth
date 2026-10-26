@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
-import { ZavorthSemanticProviderMeshCertificationService } from '../../src/services/ZavorthSemanticProviderMeshCertificationService.js';
+import { ZavorthSemanticProviderMeshCertificationService } from '../../src/domain/providers/application/ZavorthSemanticProviderMeshCertificationService.js';
 
 describe('ZavorthSemanticProviderMeshCertificationService S3', () => {
   const now = () => new Date('2026-05-05T16:00:00.000Z');

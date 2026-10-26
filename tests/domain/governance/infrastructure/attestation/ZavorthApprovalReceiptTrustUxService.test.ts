@@ -1,4 +1,4 @@
-import { ZavorthApprovalActionCardsUxService } from '../../../../../src/services/ZavorthApprovalActionCardsUxService.js';
+import { ZavorthApprovalActionCardsUxService } from '../../../../../src/domain/security/application/ZavorthApprovalActionCardsUxService.js';
 import { ZavorthApprovalReceiptTrustUxService } from '../../../../../src/domain/governance/infrastructure/attestation/ZavorthApprovalReceiptTrustUxService';
 import { ZavorthVisualReceiptUxService } from '../../../../../src/services/ZavorthVisualReceiptUxService.js';
 

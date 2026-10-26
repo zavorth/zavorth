@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ZavorthHomePathService } from '../../src/services/ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../../src/application/services/ZavorthHomePathService.js';
 
 describe('ZavorthHomePathService', () => {
   let root: string;

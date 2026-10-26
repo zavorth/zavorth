@@ -10,7 +10,7 @@ import { ZavorthWorkspaceMemoryOsService, type ZavorthMemoryReviewAction } from 
 
 
 import { MemoryService } from '../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
-import { ZavorthNativePowerPackService } from '../../../../../services/ZavorthNativePowerPackService.js';
+import { ZavorthNativePowerPackService } from '../../../../platform-ecosystem/application/ZavorthNativePowerPackService.js';
 import { SystemScreenshotTool } from '../../../../../domain/ecosystem/tool-runtime/tools/os/SystemScreenshotTool.js';
 import { SystemVisionAnalysisTool } from '../../../../../domain/ecosystem/tool-runtime/tools/os/SystemVisionAnalysisTool.js';
 import { SystemMediaTool } from '../../../../../domain/ecosystem/tool-runtime/tools/os/SystemMediaTool.js';

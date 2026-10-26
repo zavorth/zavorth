@@ -19,7 +19,7 @@ import type { ZavorthChannelActionService } from '../../../../domain/channels/ap
 import type { ZavorthChannelMeshService } from '../../../../domain/channels/application/services/ZavorthChannelMeshService.js';
 import type { ZavorthGatewayLauncherService } from '../../../../services/ZavorthGatewayLauncherService.js';
 import type { ZavorthGatewayService } from '../../../../services/ZavorthGatewayService.js';
-import type { ZavorthHookPipelineService } from '../../../../services/ZavorthHookPipelineService.js';
+import type { ZavorthHookPipelineService } from '../../../workspace/application/ZavorthHookPipelineService.js';
 import type { ZavorthHookPlaneService } from '../../../../services/ZavorthHookPlaneService.js';
 import type { ZavorthLayeredMemoryService } from '../../../../services/ZavorthLayeredMemoryService.js';
 import type { ZavorthLearningPlaneService } from '../../../../services/ZavorthLearningPlaneService.js';
@@ -47,7 +47,7 @@ import type { GatewayCompatibilityDoctorService } from '../../../../services/Gat
 import type { GatewayUpstreamSyncService } from '../../../../services/GatewayUpstreamSyncService.js';
 import type { IntegrationHubService } from '../../../../services/IntegrationHubService.js';
 import type { McpCapabilityControlPlaneService } from '../../../../services/McpCapabilityControlPlaneService.js';
-import type { NodeHeartbeatService } from '../../../../services/NodeHeartbeatService.js';
+import type { NodeHeartbeatService } from '../../../../application/services/NodeHeartbeatService.js';
 import type { NodeInvokeService } from '../../../../services/NodeInvokeService.js';
 import type { NodePairingService } from '../../../../services/NodePairingService.js';
 import type { OperationsActionService } from '../../../../../src/domain/execution/infrastructure/action/OperationsActionService.js';

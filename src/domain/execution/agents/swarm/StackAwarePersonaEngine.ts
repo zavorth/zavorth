@@ -5,7 +5,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { getSubagentScientistName } from '../../../../services/ZavorthSubagentIdentityService.js';
+import { getSubagentScientistName } from '../../application/ZavorthSubagentIdentityService.js';
 
 export interface TechStackProfile {
   languages: string[];

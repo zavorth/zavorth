@@ -1,10 +1,10 @@
 import { Task } from '../../../../contracts/core/TaskContract.js';
 import { ApprovalManager } from '../../../../domain/execution/orchestrator/ApprovalManager.js';
 import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
-import { HighRiskConfirmationService } from '../../../../services/HighRiskConfirmationService.js';
+import { HighRiskConfirmationService } from '../../../security/application/HighRiskConfirmationService.js';
 import { TelemetryRuntimeService } from '../telemetry/TelemetryRuntimeService.js';
 import { AuditLogger } from '../../../observability/monitoring/AuditLogger.js';
-import { TaskSecurityPostureService } from '../../../../services/TaskSecurityPostureService.js';
+import { TaskSecurityPostureService } from '../../../execution/application/TaskSecurityPostureService.js';
 import type { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

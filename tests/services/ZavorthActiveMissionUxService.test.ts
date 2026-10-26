@@ -1,4 +1,4 @@
-import { ZavorthActiveMissionUxService } from '../../src/services/ZavorthActiveMissionUxService.js';
+import { ZavorthActiveMissionUxService } from '../../src/domain/execution/application/ZavorthActiveMissionUxService.js';
 
 describe('ZavorthActiveMissionUxService', () => {
   it('builds an idle mission projection without execution authority', () => {

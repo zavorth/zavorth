@@ -7,7 +7,7 @@ import { ProviderFactory } from '../../../domain/providers/infrastructure/adapte
 import {
   ExecutionIntentClassifierService,
   type ExecutionIntentClassification,
-} from '../../../services/ExecutionIntentClassifierService.js';
+} from '../application/ExecutionIntentClassifierService.js';
 import {
   ProviderStrategyService,
   type ProviderStrategyDecision,

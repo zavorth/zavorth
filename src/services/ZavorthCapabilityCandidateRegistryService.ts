@@ -1,4 +1,4 @@
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../application/services/ZavorthHomePathService.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';

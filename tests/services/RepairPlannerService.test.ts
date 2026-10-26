@@ -1,4 +1,4 @@
-import { RepairPlannerService } from '../../src/services/RepairPlannerService.js';
+import { RepairPlannerService } from '../../src/application/services/RepairPlannerService.js';
 
 describe('RepairPlannerService', () => {
   it('plans dependency installation when a module is missing', () => {

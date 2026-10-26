@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SourcePluginOsAbsorptionService } from '../../src/services/SourcePluginOsAbsorptionService.js';
-import { SourcePluginPackageAdapterService } from '../../src/services/SourcePluginPackageAdapterService.js';
-import { SourcePluginRuntimeDoctorService } from '../../src/services/SourcePluginRuntimeDoctorService.js';
-import { SourcePluginSdkCompatibilityMatrixService } from '../../src/services/SourcePluginSdkCompatibilityMatrixService.js';
+import { SourcePluginOsAbsorptionService } from '../../src/domain/ecosystem/application/SourcePluginOsAbsorptionService.js';
+import { SourcePluginPackageAdapterService } from '../../src/domain/ecosystem/application/SourcePluginPackageAdapterService.js';
+import { SourcePluginRuntimeDoctorService } from '../../src/domain/ecosystem/application/SourcePluginRuntimeDoctorService.js';
+import { SourcePluginSdkCompatibilityMatrixService } from '../../src/domain/ecosystem/application/SourcePluginSdkCompatibilityMatrixService.js';
 
 describe('SourcePluginOsAbsorptionService Intent model', () => {
   const now = () => new Date('2026-05-05T13:00:00.000Z');

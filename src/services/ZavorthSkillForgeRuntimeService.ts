@@ -4,7 +4,7 @@ import {
   type ZavorthSkillForgeInput,
   type ZavorthSkillForgeRuntimeSnapshot,
 } from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
-import { redactSensitiveText, stableId } from './ZavorthNativeAutonomyShared.js';
+import { redactSensitiveText, stableId } from '../domain/workspace/application/ZavorthNativeAutonomyShared.js';
 
 type SkillForgeDeps = {
   now?: () => Date;

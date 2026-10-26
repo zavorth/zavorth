@@ -5,7 +5,7 @@ import { ZavorthControlAuthService } from '../../../../services/ZavorthControlAu
 import { RuntimeAccessManifestService } from '../../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
 import { RuntimeAccessReadinessService } from '../../../channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import { RuntimeInstallJourneyService } from '../../../channels/infrastructure/runtime-access/RuntimeInstallJourneyService.js';
-import type { RuntimeBootstrapRepairService } from '../../../../services/RuntimeBootstrapRepairService.js';
+import type { RuntimeBootstrapRepairService } from '../../../infrastructure/application/RuntimeBootstrapRepairService.js';
 import type { RuntimeStartupService } from '../../../../services/RuntimeStartupService.js';
 import type { RuntimeOfficialRemoteAccessService } from '../../../channels/infrastructure/runtime-access/RuntimeOfficialRemoteAccessService.js';
 import type { RuntimeRemoteAccessService } from '../../../channels/infrastructure/runtime-access/RuntimeRemoteAccessService.js';

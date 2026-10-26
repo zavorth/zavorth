@@ -3,7 +3,7 @@ import type {
   ZavorthEffortLevel,
   ZavorthProviderReasoningEffort,
 } from '../contracts/runtime/ZavorthEffortControlContract.js';
-import { ZavorthEffortControlService } from './ZavorthEffortControlService.js';
+import { ZavorthEffortControlService } from '../application/services/ZavorthEffortControlService.js';
 
 /** Session-scoped effort ladder from light to widest fanout. */
 export const SESSION_EFFORT_ORDER: readonly ZavorthEffortLevel[] = ['low', 'standard', 'high', 'ultra-code'];

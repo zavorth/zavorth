@@ -7,7 +7,7 @@ import {
   ZavorthBridgeRemoteDoctorService,
   type ZavorthBridgeRemoteDoctorReport,
 } from './ZavorthBridgeRemoteDoctorService.js';
-import { RemoteModeManager } from './RemoteModeManager.js';
+import { RemoteModeManager } from '../application/services/RemoteModeManager.js';
 import {
   ZavorthBridgeTunnelBrokerService,
   type ZavorthBridgeTunnelBrokerResolution,
@@ -16,7 +16,7 @@ import { ZavorthBridgePublicTunnelService } from './ZavorthBridgePublicTunnelSer
 import {
   ZavorthBridgeMobileGuideService,
   type ZavorthBridgeMobileGuide,
-} from './ZavorthBridgeMobileGuideService.js';
+} from '../domain/platform-ecosystem/application/ZavorthBridgeMobileGuideService.js';
 
 
 import { TerminalSidecarService } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';

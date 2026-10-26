@@ -15,7 +15,7 @@ import { CREDENTIAL_HONESTY_INSTRUCTION } from '../../security/honesty/Credentia
 import { McpManifestLoader } from '../mcp/McpManifest.js';
 import { McpManifestWriterService } from '../mcp/McpManifestWriterService.js';
 import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
-import { EnvFileService } from '../../../services/EnvFileService.js';
+import { EnvFileService } from '../../workspace/application/EnvFileService.js';
 import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
 import { CompanionServiceTokens } from '../../../bootstrap/companionComposition.js';
 

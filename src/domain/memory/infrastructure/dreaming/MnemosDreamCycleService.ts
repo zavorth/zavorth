@@ -11,7 +11,7 @@ import {
   type MnemosDreamCycleScheduleDecision,
   type MnemosDreamCycleScheduleInput,
 } from '../../../../contracts/memory/MnemosDreamCycleContract.js';
-import { containsRawSecret, redactSensitiveText, stableId } from '../../../../services/ZavorthNativeAutonomyShared.js';
+import { containsRawSecret, redactSensitiveText, stableId } from '../../../workspace/application/ZavorthNativeAutonomyShared.js';
 
 import {
   type ITemporalDateAnchoringService,

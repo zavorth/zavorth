@@ -1,6 +1,6 @@
 import { BaseTool } from "./BaseTool.js";
 import type { ToolDefinition } from "../../../domain/providers/domain/ports/ILanguageModelProvider.ts";
-import { getUnifiedIntegrationById, getUnifiedIntegrations } from "../../../services/UnifiedIntegrationsRegistry.js";
+import { getUnifiedIntegrationById, getUnifiedIntegrations } from "../application/UnifiedIntegrationsRegistry.js";
 
 export class ZavorthIntegrationsTool extends BaseTool {
   public readonly name = "zavorth_integrations";

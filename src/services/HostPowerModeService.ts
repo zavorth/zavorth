@@ -2,7 +2,7 @@ import { logger } from '../logger.js';
 import { Database } from '../shared/infrastructure/storage/Database.js';
 import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
-import { HostCommandPayloadCache } from './HostCommandPayloadCache.js';
+import { HostCommandPayloadCache } from '../application/services/HostCommandPayloadCache.js';
 import { asErrorLike } from '../utils/errorLike';
 
 export interface HostPowerModeState {

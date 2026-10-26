@@ -2,7 +2,7 @@ import type {
   NodeMeshCapabilityId,
   NodeMeshRegistryEntry,
 } from '../../../../contracts/core/NodeMeshContract.js';
-import { NodeCapabilityService } from '../../../../services/NodeCapabilityService.js';
+import { NodeCapabilityService } from '../../../ecosystem/application/NodeCapabilityService.js';
 
 import { NodeRegistryService } from '../../../../services/NodeRegistryService.js';
 import type { LiveNodeCapabilityDelta } from '../../../../services/LiveNodeRegistryService.js';

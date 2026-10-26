@@ -24,7 +24,7 @@ import {
   AiFirstRoutePlanContractService,
   redactSensitiveText,
 } from '../../../../services/AiFirstRoutePlanContractService.js';
-import { AiFirstShadowRouterService } from '../../../../services/AiFirstShadowRouterService.js';
+import { AiFirstShadowRouterService } from '../../../gateway/application/AiFirstShadowRouterService.js';
 
 import type { AiFirstShadowRouterSnapshot } from '../../../../contracts/core/AiFirstShadowRouterContract.js';
 import type { ZavorthResponseDecision } from '../../../../contracts/runtime/ZavorthResponseDecisionContract.js';

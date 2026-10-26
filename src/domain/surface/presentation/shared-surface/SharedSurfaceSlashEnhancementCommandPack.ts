@@ -4,7 +4,7 @@
  */
 
 import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
-import { SessionModelRouteService } from '../../../../services/SessionModelRouteService.js';
+import { SessionModelRouteService } from '../../../sessions/application/SessionModelRouteService.js';
 import { ZavorthSessionTranscriptExportService } from '../../../../services/ZavorthSessionTranscriptExportService.js';
 import { ZavorthLearnSkillService } from '../../../../services/ZavorthLearnSkillService.js';
 import { invokeConsensusSurface, formatConsensusHelp } from '../../../../services/ConsensusSurface.js';

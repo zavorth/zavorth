@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SkillTrustScoreService } from '../../src/services/SkillTrustScoreService.js';
-import type { SkillTrustEvidence } from '../../src/services/SkillTrustScoreService.js';
+import { SkillTrustScoreService } from '../../src/domain/security/application/SkillTrustScoreService.js';
+import type { SkillTrustEvidence } from '../../src/domain/security/application/SkillTrustScoreService.js';
 
 function baseEvidence(over: Partial<SkillTrustEvidence> = {}): SkillTrustEvidence {
   return {

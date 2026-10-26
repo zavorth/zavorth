@@ -9,7 +9,7 @@ import {
   type ZavorthBrowserVisionReceipt,
   type ZavorthBrowserVisionStatus,
 } from '../contracts/external/ZavorthBrowserVisionBridgeContract.js';
-import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';
+import { ZavorthVisionControlPlaneService } from '../application/services/ZavorthVisionControlPlaneService.js';
 
 import crypto from 'node:crypto';
 import { assertPublicHttpTargetAllowed } from '../ai-gateway/lib/security/egressGuard.js';

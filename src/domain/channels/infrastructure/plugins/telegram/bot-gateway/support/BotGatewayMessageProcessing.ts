@@ -12,7 +12,7 @@ import { OutputStageService } from '../../../../../../../services/OutputStageSer
 import type { BotGatewaySupportRuntime } from '../BotGatewaySupportTypes.js';
 import { telegramLegacySurfacePolicyService } from '../../controllers/TelegramLegacySurfacePolicyService.js';
 import { TelegramDailyAssistantService } from '../../TelegramDailyAssistantService.js';
-import { hookMiddleware } from '../../../../../../../services/ZavorthMiddlewareHook.js';
+import { hookMiddleware } from '../../../../../../../application/services/ZavorthMiddlewareHook.js';
 import { logger } from '../../../../../../../logger.js';
 import { asErrorLike } from '../../../../../../../utils/errorLike.js';
 import { TelegramCanonicalAdapter } from '../../TelegramCanonicalAdapter.js';

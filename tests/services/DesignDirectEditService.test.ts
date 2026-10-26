@@ -6,7 +6,7 @@ import { CanvasSessionService } from '../../src/services/CanvasSessionService.js
 import { DesignSelectionBridge } from '../../src/domain/surface/design/DesignSelectionBridge.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
-import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
+import type { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

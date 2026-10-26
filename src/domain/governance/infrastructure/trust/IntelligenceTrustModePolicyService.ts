@@ -3,7 +3,7 @@ import type {
   IntelligenceTrustMode,
   IntelligenceTrustResolutionSource,
 } from '../../../../contracts/native/IntelligenceFabricContract.js';
-import { IntelligenceRiskGateService } from '../../../../services/IntelligenceRiskGateService.js';
+import { IntelligenceRiskGateService } from '../../../security/application/IntelligenceRiskGateService.js';
 import { resolveSurfaceProfileForChannel } from '../../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 export type IntelligenceTrustModePolicyInput = {

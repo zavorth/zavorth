@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { WorkboardService } from '../../src/services/WorkboardService';
+import { WorkboardService } from '../../src/application/services/WorkboardService.js';
 
 describe('WorkboardService', () => {
   let service: WorkboardService;

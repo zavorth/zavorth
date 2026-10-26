@@ -8,8 +8,8 @@ import { TaskManager } from '../../../../../../domain/execution/orchestrator/Tas
 import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { SecurityAuditLogger } from '../../../../../../domain/security/application/services/SecurityAuditLogger.js';
 import type { OperatorModeService } from '@zavorth/services/OperatorModeService.js';
-import { TaskResponseEnvelopeService } from '@zavorth/services/TaskResponseEnvelopeService.js';
-import { UserFacingResponseService } from '@zavorth/services/UserFacingResponseService.js';
+import { TaskResponseEnvelopeService } from '../../../../../execution/application/TaskResponseEnvelopeService.js';
+import { UserFacingResponseService } from '../../../../../../application/services/UserFacingResponseService.js';
 import { WorkspaceProfileService } from '@zavorth/services/WorkspaceProfileService.js';
 import { WorkspaceOperationalMemoryService } from '@zavorth/runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
 import type {
@@ -24,7 +24,7 @@ import {
   TelegramTaskPreparationService,
   type TelegramTaskPreparationInput,
 } from './TelegramTaskPreparationService.js';
-import { TaskSurfaceSecurityService } from '../../../../../../services/TaskSurfaceSecurityService.js';
+import { TaskSurfaceSecurityService } from '../../../../../execution/application/TaskSurfaceSecurityService.js';
 
 import { TelegramTaskWorkflowRoutingService } from './TelegramTaskWorkflowRoutingService.js';
 import { buildTaskEventSurfaceResponse } from '../../../../../../shared/infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';

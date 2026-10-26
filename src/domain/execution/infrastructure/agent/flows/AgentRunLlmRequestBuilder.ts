@@ -15,9 +15,9 @@ import {
   applyCostEffortRouteToLlmOptions,
   classifyAgentRunCostEffortRoute,
 } from '../AgentRunCostEffortRouting.js';
-import { SessionModelRouteService } from '../../../../../services/SessionModelRouteService.js';
+import { SessionModelRouteService } from '../../../../sessions/application/SessionModelRouteService.js';
 import { softInjectPluginOsPrompt } from '../../../../../services/PluginOsPromptInjectionService.js';
-import { formatCredentialReadinessBlock } from '../../../../../services/AgentHarnessCredentialHints.js';
+import { formatCredentialReadinessBlock } from '../../../application/AgentHarnessCredentialHints.js';
 import { formatAgentToolModelGuidance } from '../../../../../services/AgentToolModelGuidance.js';
 import { getProductSurfaceRuntime } from '../../../../../services/ZavorthProductSurfaceRuntimeService.js';
 import { ZavorthUniversalToolCallingAdapterService } from '../../../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';

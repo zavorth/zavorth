@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ZavorthA2UIService } from './ZavorthA2UIService.js';
+import { ZavorthA2UIService } from '../application/services/ZavorthA2UIService.js';
 
 import { config } from '../config/index.js';
 import {

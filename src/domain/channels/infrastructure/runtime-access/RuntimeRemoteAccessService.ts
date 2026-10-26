@@ -1,5 +1,5 @@
-import { LocalCloudflareRolloutService } from '../../../../services/LocalCloudflareRolloutService.js';
-import { OracleCloudflareRolloutService } from '../../../../services/OracleCloudflareRolloutService.js';
+import { LocalCloudflareRolloutService } from '../../../../application/services/LocalCloudflareRolloutService.js';
+import { OracleCloudflareRolloutService } from '../../../../application/services/OracleCloudflareRolloutService.js';
 import {
   RuntimeOfficialAccessService,
   type RuntimeOfficialAccessReport,

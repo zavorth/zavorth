@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { CAPABILITY_SETUP_QUEUE_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilitySetupQueueContract';
-import { ZavorthCapabilitySetupQueueApiService } from '../../src/services/ZavorthCapabilitySetupQueueApiService';
+import { ZavorthCapabilitySetupQueueApiService } from '../../src/domain/ecosystem/application/ZavorthCapabilitySetupQueueApiService.js';
 import { ZavorthCapabilitySetupQueueService } from '../../src/services/ZavorthCapabilitySetupQueueService';
 
 

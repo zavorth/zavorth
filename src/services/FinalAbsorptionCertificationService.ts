@@ -7,9 +7,9 @@ import type {
 } from '../contracts/release/FinalAbsorptionCertificationContract.js';
 import { ZAVORTH_FINAL_ABSORPTION_CERTIFICATION_CONTRACT_VERSION } from '../contracts/release/FinalAbsorptionCertificationContract.js';
 
-import { CapabilityNormalizationService } from './CapabilityNormalizationService.js';
+import { CapabilityNormalizationService } from '../domain/ecosystem/application/CapabilityNormalizationService.js';
 import { CodexRuntimePlaneService } from './CodexRuntimePlaneService.js';
-import { ModuleSdkExportClosureService } from './ModuleSdkExportClosureService.js';
+import { ModuleSdkExportClosureService } from '../application/services/ModuleSdkExportClosureService.js';
 import { OpenShellRemoteSandboxService } from './OpenShellRemoteSandboxService.js';
 import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 import { ProviderChannelSmokeProofService } from '../domain/providers/application/services/ProviderChannelSmokeProofService.js';

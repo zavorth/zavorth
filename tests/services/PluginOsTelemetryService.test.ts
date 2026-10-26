@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginOsTelemetryService } from '../../src/services/PluginOsTelemetryService.js';
+import { PluginOsTelemetryService } from '../../src/domain/ecosystem/application/PluginOsTelemetryService.js';
 
 describe('PluginOsTelemetryService', () => {
   const tempRoots: string[] = [];

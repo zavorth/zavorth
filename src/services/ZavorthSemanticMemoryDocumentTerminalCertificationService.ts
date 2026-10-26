@@ -19,7 +19,7 @@ import {
   countStatus,
   countPriority,
   slug,
-} from './ZavorthSemanticMemoryDocumentTerminalCertificationHelpers.js';
+} from '../domain/memory/application/ZavorthSemanticMemoryDocumentTerminalCertificationHelpers.js';
 
 import { ShellSafetyClassifier } from './ShellSafetyClassifier.js';
 import { SourceMemoryDocumentTerminalPackService } from './SourceMemoryDocumentTerminalPackService.js';

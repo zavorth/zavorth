@@ -11,7 +11,7 @@ import {
   buildZavorthProductModeContract,
   type ZavorthProductModeContract,
 } from '../contracts/release/ZavorthProductModeContract.js';
-import { ZavorthExperienceProfileService } from './ZavorthExperienceProfileService.js';
+import { ZavorthExperienceProfileService } from '../domain/workspace/application/ZavorthExperienceProfileService.js';
 
 import type {
   ZavorthMissionApproval,
@@ -559,7 +559,7 @@ export class ZavorthProductizationProtectedRuntimeService {
     verifiedAt?: string;
   }): ZavorthMissionContract {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { gateMissionCompletion } = require('./AgentMissionCompletionGate.js') as typeof import('./AgentMissionCompletionGate.js');
+    const { gateMissionCompletion } = require('../domain/execution/application/AgentMissionCompletionGate.js') as typeof import('../domain/execution/application/AgentMissionCompletionGate.js');
     const definition = input.mission.definition;
     if (!definition) {
       return {

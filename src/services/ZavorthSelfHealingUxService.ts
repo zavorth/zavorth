@@ -14,7 +14,7 @@ import type { ExperienceSnapshot } from '../domain/surface/experience/Experience
 import { ZavorthProviderReadinessMatrixService } from '../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { logger } from '../logger.js';
-import { redactSecrets } from './secret-redaction.js';
+import { redactSecrets } from '../domain/security/application/secret-redaction.js';
 
 type ProjectionBody = Omit<
   ZavorthSelfHealingProjection,

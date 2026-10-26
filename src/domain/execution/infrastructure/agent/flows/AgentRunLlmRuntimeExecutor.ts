@@ -29,7 +29,7 @@ import {
 } from '../../../../../services/CanvasRuntimeSyncService.js';
 import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
-import { ZavorthHallucinationMitigationService } from '../../../../../services/ZavorthHallucinationMitigationService.js';
+import { ZavorthHallucinationMitigationService } from '../../../../../application/services/ZavorthHallucinationMitigationService.js';
 import {
   buildSpeculativeAutonomyReceipt,
   type PrepareZavorthSpeculativeAutonomyInput,
@@ -46,7 +46,7 @@ import type { AgentRunSteeringStream, AgentRunSteeringStreamFrame } from './Agen
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { logger } from '../../../../../logger.js';
 import { ProgressiveWidgetPainter } from '../../../../surface/application/services/ProgressiveWidgetPainter.js';
-import { SessionModelRouteService } from '../../../../../services/SessionModelRouteService.js';
+import { SessionModelRouteService } from '../../../../sessions/application/SessionModelRouteService.js';
 import { resolveUserExecutionSandboxPreference } from '../../../../workspace/isolation/userIsolationPreference.js';
 import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
 import { config } from '../../../../../shared/config/index.js';

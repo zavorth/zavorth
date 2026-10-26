@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { AgentRunLlmRequestBuilder } from '../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder';;
 import type { UniversalAgentRequest, UniversalAgentRun } from '../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes';
-import { ProfileManifestService } from '../../src/services/ProfileManifestService';
+import { ProfileManifestService } from '../../src/domain/workspace/application/ProfileManifestService.js';
 
 
 function makeRun(profileBundle: unknown): UniversalAgentRun {

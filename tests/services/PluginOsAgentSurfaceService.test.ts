@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { PluginOsAgentSurfaceService } from '../../src/services/PluginOsAgentSurfaceService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsAgentSurfaceService', () => {
   const tempRoots: string[] = [];

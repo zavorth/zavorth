@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ZavorthDesktopCompanionBridgeService } from '../../src/services/ZavorthDesktopCompanionBridgeService.js';
-import { ZavorthMlxTtsRuntimeAdapter } from '../../src/services/ZavorthMlxTtsRuntimeAdapter.js';
+import { ZavorthMlxTtsRuntimeAdapter } from '../../src/domain/infrastructure/application/ZavorthMlxTtsRuntimeAdapter.js';
 import { ZavorthNativeCompanionDevicePackService } from '../../src/services/ZavorthNativeCompanionDevicePackService.js';
 import { ZavorthSatelliteCapabilityBridgeService } from '../../src/services/ZavorthWebRemoteCapabilityBridgeService.ts.js';
 

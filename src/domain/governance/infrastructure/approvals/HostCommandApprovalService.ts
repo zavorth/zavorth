@@ -4,7 +4,7 @@ import { logger } from '../../../../logger.js';
 import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
-import { HostCommandPayloadCache } from '../../../../services/HostCommandPayloadCache.js';
+import { HostCommandPayloadCache } from '../../../../application/services/HostCommandPayloadCache.js';
 import { assertSurfaceApproveGate } from '../../../../domain/../domain/surface/application/services/surface/SurfaceApprovalGate.js';
 
 /** Process-local non-prod fallback — never a well-known constant. */

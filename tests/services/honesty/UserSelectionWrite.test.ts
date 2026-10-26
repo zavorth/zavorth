@@ -13,7 +13,7 @@ import {
   listUserSelectionProviders,
   onboardingProviderToRuntimeId,
 } from '../../../src/domain/ecosystem/selection/UserSelectionCatalog.js';
-import { DailyReturnContinuityService } from '../../../src/services/DailyReturnContinuityService.js';
+import { DailyReturnContinuityService } from '../../../src/domain/sessions/application/DailyReturnContinuityService.js';
 import { KillerMissionExecuteService } from '../../../src/services/KillerMissionExecuteService.js';
 import { ZavorthCodeDailyLoopService } from '../../../src/services/ZavorthCodeDailyLoopService.js';
 

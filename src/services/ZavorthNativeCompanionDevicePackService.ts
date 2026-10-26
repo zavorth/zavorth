@@ -12,7 +12,7 @@ import type {
 import { ZAVORTH_NATIVE_COMPANION_DEVICE_CONTRACT_VERSION } from '../contracts/native/ZavorthNativeCompanionDeviceContract.js';
 
 import { ZavorthDesktopCompanionBridgeService } from './ZavorthDesktopCompanionBridgeService.js';
-import { ZavorthMlxTtsRuntimeAdapter } from './ZavorthMlxTtsRuntimeAdapter.js';
+import { ZavorthMlxTtsRuntimeAdapter } from '../domain/infrastructure/application/ZavorthMlxTtsRuntimeAdapter.js';
 import { ZavorthSatelliteCapabilityBridgeService } from '../domain/ecosystem/application/ZavorthWebRemoteCapabilityBridgeService.js';
 
 type Runtime = {

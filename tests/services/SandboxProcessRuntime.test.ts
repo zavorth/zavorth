@@ -3,7 +3,7 @@ import type { ChildProcess } from 'node:child_process';
 import { SandboxProcessRuntime } from '../../src/domain/governance/infrastructure/sandbox/SandboxProcessRuntime.js';
 import { SandboxPolicyService } from '../../src/domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
 import { CanvasEgressGuardService } from '../../src/services/CanvasEgressGuardService.js';
-import { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
+import { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';
 
 class MockChildProcess extends EventEmitter {
   public pid = 12345;

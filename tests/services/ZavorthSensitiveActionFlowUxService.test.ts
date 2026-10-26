@@ -1,4 +1,4 @@
-import { ZavorthSensitiveActionFlowUxService } from '../../src/services/ZavorthSensitiveActionFlowUxService.js';
+import { ZavorthSensitiveActionFlowUxService } from '../../src/application/services/ZavorthSensitiveActionFlowUxService.js';
 
 describe('ZavorthSensitiveActionFlowUxService', () => {
   it('turns a mutable request into a projection-only approval card', () => {

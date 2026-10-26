@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { EnvFileService } from '../../src/services/EnvFileService';
+import { EnvFileService } from '../../src/domain/workspace/application/EnvFileService.js';
 
 describe('EnvFileService', () => {
   let tempDir: string;

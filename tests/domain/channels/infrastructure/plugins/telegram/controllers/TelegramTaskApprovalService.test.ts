@@ -1,6 +1,6 @@
 import type { Context } from 'grammy';
 import { TaskApprovalService } from '../../../../../../../src/domain/governance/infrastructure/approvals/TaskApprovalService';
-import { TaskSecurityPostureService } from '../../../../../../../src/services/TaskSecurityPostureService';
+import { TaskSecurityPostureService } from '../../../../../../../src/domain/execution/application/TaskSecurityPostureService.js';
 import {
   AgentPermissionService,
 } from '../../../../../../../src/domain/governance/infrastructure/permissions/AgentPermissionService';

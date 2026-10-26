@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthSemanticNativeCompanionDeviceCapabilityCertificationService } from '../../src/services/ZavorthSemanticNativeCompanionDeviceCapabilityCertificationService.js';
+import { ZavorthSemanticNativeCompanionDeviceCapabilityCertificationService } from '../../src/domain/channels/application/ZavorthSemanticNativeCompanionDeviceCapabilityCertificationService.js';
 
 describe('ZavorthSemanticNativeCompanionDeviceCapabilityCertificationService S6', () => {
   const now = () => new Date('2026-05-05T19:00:00.000Z');

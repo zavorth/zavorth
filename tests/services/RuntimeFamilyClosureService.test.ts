@@ -6,7 +6,7 @@ import { RuntimeFamilyClosureService } from '../../src/services/RuntimeFamilyClo
 import { SpeechRuntimeService } from '../../src/services/SpeechRuntimeService.js';
 import { VoiceSessionService } from '../../src/domain/surface/infrastructure/adapters/voice/VoiceSessionService.js';
 import { WebExtractService } from '../../src/services/WebExtractService.js';
-import { CapabilityNormalizationService } from '../../src/services/CapabilityNormalizationService.js';
+import { CapabilityNormalizationService } from '../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
 
 describe('RuntimeFamilyClosureService Worker 6', () => {
   it('closes C6 through C9 with runtime family receipts and no live IO', () => {

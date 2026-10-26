@@ -1,5 +1,5 @@
 import { AgentMeshOrchestrationService } from '../../../../src/services/AgentMeshOrchestrationService';
-import { AgentMeshDriverRegistryService } from '../../../../src/services/AgentMeshDriverRegistryService';
+import { AgentMeshDriverRegistryService } from '../../../../src/domain/execution/application/AgentMeshDriverRegistryService.js';
 import * as os from 'os';
 import * as path from 'path';
 import { randomUUID } from 'crypto';

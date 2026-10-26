@@ -1,4 +1,4 @@
-import { buildInlineDataFromAttachments } from '../../src/services/WebAppConversationInlineData';
+import { buildInlineDataFromAttachments } from '../../src/domain/surface/application/WebAppConversationInlineData.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

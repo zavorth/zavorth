@@ -1,7 +1,7 @@
 import {
   ZAVORTH_EXTERNAL_SIDECAR_ADAPTER_CONTRACT_VERSION,
 } from '../../src/contracts/external/ZavorthExternalSidecarAdapterContract.js';
-import { ZavorthExternalSidecarAdapterService } from '../../src/services/ZavorthExternalSidecarAdapterService.js';
+import { ZavorthExternalSidecarAdapterService } from '../../src/application/services/ZavorthExternalSidecarAdapterService.js';
 
 describe('ZavorthExternalSidecarAdapterService Approval gate', () => {
   it('publishes the sidecar adapter snapshot after Preview engine readiness', () => {

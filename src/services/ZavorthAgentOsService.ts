@@ -6,11 +6,11 @@ import {
   type AgentOsZavorthControlProjection,
 } from '../contracts/runtime/AgentOsContract.js';
 import type { IntelligenceFabricInput, IntelligenceFabricSnapshot } from '../contracts/native/IntelligenceFabricContract.js';
-import { AgentImmuneSystemService } from './AgentImmuneSystemService.js';
+import { AgentImmuneSystemService } from '../domain/execution/application/AgentImmuneSystemService.js';
 import { ArchitectureDecisionRecorder } from './ArchitectureDecisionRecorder.js';
-import { FutureComparatorService } from './FutureComparatorService.js';
+import { FutureComparatorService } from '../application/services/FutureComparatorService.js';
 import { ImpactSimulatorService } from './ImpactSimulatorService.js';
-import { PermissionBrokerService } from './PermissionBrokerService.js';
+import { PermissionBrokerService } from '../domain/execution/application/PermissionBrokerService.js';
 import { ProjectDigitalTwinService } from './ProjectDigitalTwinService.js';
 import {
   ReputationScoreboardService,

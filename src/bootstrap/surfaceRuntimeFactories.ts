@@ -32,7 +32,7 @@ import { registerSurfaceRuntimeGovernanceFactories } from './surfaceRuntimeGover
 import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
 import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
-import { ZavorthA2UIService } from '../services/ZavorthA2UIService.js';
+import { ZavorthA2UIService } from '../application/services/ZavorthA2UIService.js';
 import { ChatWidgetStreamingService } from '../domain/surface/application/services/ChatWidgetStreamingService.js';
 import { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
 import { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';

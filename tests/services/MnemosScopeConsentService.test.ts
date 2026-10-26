@@ -1,4 +1,4 @@
-import { MnemosScopeConsentService } from '../../src/services/MnemosScopeConsentService';
+import { MnemosScopeConsentService } from '../../src/domain/memory/application/MnemosScopeConsentService.js';
 
 describe('MnemosScopeConsentService', () => {
   const service = new MnemosScopeConsentService();

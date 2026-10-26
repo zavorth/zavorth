@@ -2,7 +2,7 @@ import {
   normalizeZavorthUserId,
   resolveCliDefaultUserId,
   ZAVORTH_DEFAULT_USER_ID,
-} from '../../../src/services/ZavorthDefaultUserId.js';
+} from '../../../src/application/services/ZavorthDefaultUserId.js';
 
 describe('ZavorthDefaultUserId honesty', () => {
   it('uses local-user as the canonical default', () => {

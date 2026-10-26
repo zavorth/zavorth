@@ -21,7 +21,7 @@ import {
   ZavorthCapabilitySetupConversationService,
   type ZavorthCapabilitySetupConversationRuntime,
 } from './ZavorthCapabilitySetupConversationService.js';
-import { redactSecrets } from './secret-redaction.js';
+import { redactSecrets } from '../domain/security/application/secret-redaction.js';
 
 export type ZavorthCapabilitySetupQueueRuntime =
   ZavorthCapabilitySetupConversationRuntime

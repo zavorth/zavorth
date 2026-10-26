@@ -1,5 +1,5 @@
 import type { PlatformKey } from '../../../../contracts/core/PlatformContract.js';
-import type { EnvFileEntry } from '../../../../services/EnvFileService.js';
+import type { EnvFileEntry } from '../../../workspace/application/EnvFileService.js';
 
 export type ChannelInstallMode =
   | 'native'

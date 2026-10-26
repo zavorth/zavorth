@@ -1,6 +1,6 @@
 import { config } from '../../../shared/config/index.js';
 import { Task } from '../../../contracts/core/TaskContract.js';
-import { DeepSearchService } from '../../../services/DeepSearchService.js';
+import { DeepSearchService } from '../../ecosystem/application/DeepSearchService.js';
 import { SmartOutputService } from '../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { TaskManager } from './TaskManager.js';
 import { asErrorLike } from '../../../utils/errorLike.js';

@@ -1,4 +1,4 @@
-import { CapabilityNormalizationService } from '../../src/services/CapabilityNormalizationService.js';
+import { CapabilityNormalizationService } from '../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
 import { NativeCapabilityClosureService } from '../../src/services/NativeCapabilityClosureService.js';
 import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 

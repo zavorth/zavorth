@@ -5,7 +5,7 @@ import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepo
 import { TaskRepository } from '../../../../shared/infrastructure/storage/TaskRepository.js';
 import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
 import { RuntimeDiagnosticsService } from './RuntimeDiagnosticsService.js';
-import { ErrorNormalizationService } from '../../../../services/ErrorNormalizationService.js';
+import { ErrorNormalizationService } from '../../../../application/services/ErrorNormalizationService.js';
 import { logger } from '../../../../logger.js';
 
 export type DiagnosticsExportReport = {

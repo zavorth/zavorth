@@ -2,7 +2,7 @@ import {
   getPluginOsMcpRuntime,
   invokePluginOsMcp,
   setPluginOsMcpRuntime,
-} from '../../src/services/PluginOsMcpRuntimeAccess.js';
+} from '../../src/domain/ecosystem/application/PluginOsMcpRuntimeAccess.js';
 import { McpRuntimeService } from '../../src/domain/ecosystem/mcp/McpRuntimeService.js';
 import { ToolRegistry } from '../../src/domain/ecosystem/tools/ToolRegistry.js';
 import { BaseTool } from '../../src/domain/ecosystem/tools/BaseTool.js';

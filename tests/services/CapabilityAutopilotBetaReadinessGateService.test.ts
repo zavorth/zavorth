@@ -1,7 +1,7 @@
 import {
   CapabilityAutopilotBetaReadinessGateService,
   type CapabilityAutopilotBetaReadinessOptions,
-} from '../../src/services/CapabilityAutopilotBetaReadinessGateService';
+} from '../../src/domain/ecosystem/application/CapabilityAutopilotBetaReadinessGateService.js';
 import type {
   CapabilityPreflightPostRunRollbackLedgerEntry,
   CapabilityPreflightPostRunRollbackLedgerSnapshot,

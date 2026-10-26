@@ -21,7 +21,7 @@ import { ToolCatalogService } from '../domain/ecosystem/tools/tools/ToolCatalogS
 import { RuntimeCompositionService } from '../services/RuntimeCompositionService.js';
 import { ZavorthPackageManagementTool } from '../domain/ecosystem/tools/ZavorthPackageManagementTool.js';
 import { runPluginOsHook, setPluginOsHookPipeline } from '../services/PluginOsHookPipelineAccess.js';
-import { setPluginOsMcpRuntime as clearMcp } from '../services/PluginOsMcpRuntimeAccess.js';
+import { setPluginOsMcpRuntime as clearMcp } from '../domain/ecosystem/application/PluginOsMcpRuntimeAccess.js';
 import {
   registerCoreToolCategory,
   registerCoreCommandAndCapabilityTools,

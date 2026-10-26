@@ -1,4 +1,4 @@
-import { ZavorthCorrelationTraceService } from '../../src/services/ZavorthCorrelationTraceService.js';
+import { ZavorthCorrelationTraceService } from '../../src/domain/observability/application/ZavorthCorrelationTraceService.js';
 
 describe('ZavorthCorrelationTraceService', () => {
   it('decorates tasks with a stable trace id and links permissions, executors, replies and telemetry', () => {

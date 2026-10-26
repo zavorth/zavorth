@@ -6,8 +6,8 @@ import type {
 import {
   CapabilityAutopilotMemoryRecallService,
   type CapabilityMemoryRecallResult,
-} from './CapabilityAutopilotMemoryRecallService.js';
-import { CapabilityAutopilotReadinessService } from './CapabilityAutopilotReadinessService.js';
+} from '../domain/memory/application/CapabilityAutopilotMemoryRecallService.js';
+import { CapabilityAutopilotReadinessService } from '../domain/ecosystem/application/CapabilityAutopilotReadinessService.js';
 
 
 type ReadinessLike = Pick<CapabilityAutopilotReadinessService, 'buildReadinessSnapshot'>;

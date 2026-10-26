@@ -19,9 +19,9 @@ import type {
 import type { RemoteMeshPolicyEvaluation } from '../contracts/sandbox/RemoteMeshSandboxPolicyContract.js';
 import type { RemoteMeshSandboxReadinessSnapshot } from '../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
 import { RemoteMeshSandboxAdapterDryRunService } from './RemoteMeshSandboxAdapterDryRunService.js';
-import { RemoteMeshSandboxContractService } from './RemoteMeshSandboxContractService.js';
+import { RemoteMeshSandboxContractService } from '../domain/security/application/RemoteMeshSandboxContractService.js';
 import { RemoteMeshSandboxPolicyService } from './RemoteMeshSandboxPolicyService.js';
-import { RemoteMeshSandboxReadinessService } from './RemoteMeshSandboxReadinessService.js';
+import { RemoteMeshSandboxReadinessService } from '../domain/security/application/RemoteMeshSandboxReadinessService.js';
 
 type RemoteMeshSandboxLiveActivationRuntime = {
   now?: () => Date;

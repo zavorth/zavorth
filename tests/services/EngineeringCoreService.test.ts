@@ -4,7 +4,7 @@ import path from 'path';
 import { EngineeringCoreService } from '../../src/services/EngineeringCoreService.js';
 import { EngineeringContextService } from '../../src/services/EngineeringContextService.js';
 import { EngineeringRunLedgerService } from '../../src/services/EngineeringRunLedgerService.js';
-import { EngineeringSessionService } from '../../src/services/EngineeringSessionService.js';
+import { EngineeringSessionService } from '../../src/domain/sessions/application/EngineeringSessionService.js';
 import { RequirementGapService } from '../../src/services/RequirementGapService.js';
 
 type AnyAsPartial = {

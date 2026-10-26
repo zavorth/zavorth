@@ -6,7 +6,7 @@ import type {
   CapabilitySurfaceUxAction,
   CapabilitySurfaceUxPayload,
 } from '../contracts/capability/CapabilityAutopilotContract.js';
-import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptService.js';
+import { CapabilityAutopilotReceiptService } from '../domain/ecosystem/application/CapabilityAutopilotReceiptService.js';
 import {
   getAffordanceLimits,
   isAffordanceEnabled,

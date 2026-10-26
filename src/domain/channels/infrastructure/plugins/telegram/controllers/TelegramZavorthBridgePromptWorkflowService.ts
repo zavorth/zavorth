@@ -7,7 +7,7 @@ import {
   ZavorthBridgePromptCompletionResult,
   ZavorthBridgePromptService,
   type ZavorthBridgePromptStartResult,
-} from '@zavorth/services/ZavorthBridgePromptService.js';
+} from '../../../../../../application/services/ZavorthBridgePromptService.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';

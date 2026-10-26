@@ -1,4 +1,4 @@
-import { ZavorthHostLiveCertificationService } from '../../src/services/ZavorthHostLiveCertificationService';
+import { ZavorthHostLiveCertificationService } from '../../src/application/services/ZavorthHostLiveCertificationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

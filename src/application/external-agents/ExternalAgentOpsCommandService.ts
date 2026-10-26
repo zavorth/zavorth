@@ -8,7 +8,7 @@
  * the composition root, so all surfaces share one gateway state. The
  * gateway dependency is a structural port (Pick) for testability.
  */
-import { getSharedExternalAgentGateway } from '../../services/ExternalAgentGatewayCompositionRoot.js';
+import { getSharedExternalAgentGateway } from '../../domain/execution/application/ExternalAgentGatewayCompositionRoot.js';
 import type { ZavorthExternalAgentGatewayService } from '../../services/ZavorthExternalAgentGatewayService.js';
 
 export const EXTERNAL_AGENT_OPS_ACTIONS = ['list', 'health', 'invoke', 'inspect'] as const;

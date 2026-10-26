@@ -1,4 +1,4 @@
-import { ZavorthVisionControlPlaneService } from '../../../src/services/ZavorthVisionControlPlaneService';
+import { ZavorthVisionControlPlaneService } from '../../../src/application/services/ZavorthVisionControlPlaneService.js';
 
 describe('ZavorthVisionControlPlaneService', () => {
   it('builds a read-only snapshot without live mutation or external IO', () => {

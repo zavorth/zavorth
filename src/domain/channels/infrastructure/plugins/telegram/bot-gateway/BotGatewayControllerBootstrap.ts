@@ -2,7 +2,7 @@ import { TaskManager } from '../../../../../../domain/execution/orchestrator/Tas
 import { MultiAgentPipeline } from '../../../telegram/pipeline/MultiAgentPipeline.js';
 import { Monitor } from '../../../../../observability/monitoring/Monitor.js';
 import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
-import { DeepSearchService } from '../../../../../../services/DeepSearchService.js';
+import { DeepSearchService } from '../../../../../ecosystem/application/DeepSearchService.js';
 import { FileDeliveryService } from '../../../../../../services/FileDeliveryService.js';
 import { SnippetService } from '../../../../../../services/SnippetService.js';
 import { MemoryService } from '../../../../../../domain/memory/infrastructure/persistence/MemoryService.js';
@@ -53,7 +53,7 @@ import type { ExecutionGateway } from '../../../../../../domain/execution/infras
 import type { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import type { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import type { ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
-import type { ZavorthBridgePromptService } from '../../../../../../services/ZavorthBridgePromptService.js';
+import type { ZavorthBridgePromptService } from '../../../../../../application/services/ZavorthBridgePromptService.js';
 import type { WslControlService } from '../../../../../../services/WslControlService.js';
 import type { SystemCleanupService } from '../../../../../../services/SystemCleanupService.js';
 import type { ChatCleanupService } from '../../../cleanup/ChatCleanupService.js';
@@ -61,11 +61,11 @@ import type { PermissionService } from '../../../../../../domain/security/applic
 import type { SecurityLockService } from '../../../../../../domain/governance/application/services/SecurityLockService.js';
 import type { SchedulerService } from '../../../../../../domain/execution/application/services/SchedulerService.js';
 import type { FunGamesService } from '../../../../../../services/FunGamesService.js';
-import type { WelcomeService } from '../../../../../../services/WelcomeService.js';
-import type { AntiSpamService } from '../../../../../../services/AntiSpamService.js';
-import type { MessageFilterService } from '../../../../../../services/MessageFilterService.js';
-import type { WarnService } from '../../../../../../services/WarnService.js';
-import type { GroupStatsService } from '../../../../../../services/GroupStatsService.js';
+import type { WelcomeService } from '../../../../../../application/services/WelcomeService.js';
+import type { AntiSpamService } from '../../../../../governance/application/AntiSpamService.js';
+import type { MessageFilterService } from '../../../../../../application/services/MessageFilterService.js';
+import type { WarnService } from '../../../../../../application/services/WarnService.js';
+import type { GroupStatsService } from '../../../../../../application/services/GroupStatsService.js';
 import type { ZavorthControlService } from '../../../../../../services/ZavorthControlService.js';
 import type { DailyReportService } from '../../../../../../services/DailyReportService.js';
 import type { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';

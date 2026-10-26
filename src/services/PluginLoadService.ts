@@ -30,9 +30,9 @@ import {
   normalizeMemoryBinding,
   normalizeProviderBinding,
   normalizeToolBinding,
-} from './PluginModuleKindAdapters.js';
-import { createSpecializedRegistrars } from './PluginSpecializedRegistrars.js';
-import { PluginSandboxPolicyService } from './PluginSandboxPolicyService.js';
+} from '../domain/ecosystem/application/PluginModuleKindAdapters.js';
+import { createSpecializedRegistrars } from '../domain/ecosystem/application/PluginSpecializedRegistrars.js';
+import { PluginSandboxPolicyService } from '../domain/governance/application/PluginSandboxPolicyService.js';
 import { withHumanizedPluginLoadFindings } from './PluginLoadErrorMessages.js';
 import type { ZavorthPluginSpecializedBinding } from '../contracts/core/PluginRuntimeContract.js';
 import { validatePluginEntrypointPath } from '../domain/security/PluginEntrypointSecurity.js';

@@ -4,7 +4,7 @@ import {
   looksLikeZavorthBridgeHomeScreen,
   normalizeZavorthBridgeUiText,
   sanitizeZavorthBridgeUiResponse,
-} from '../../src/services/ZavorthBridgeUiResponseHeuristics.js';
+} from '../../src/application/services/ZavorthBridgeUiResponseHeuristics.js';
 
 describe('ZavorthBridgeUiResponseHeuristics', () => {
   it('removes obvious ZavorthBridge chrome and control lines from the captured response', () => {

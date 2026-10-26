@@ -10,7 +10,7 @@ import type {
 } from '../contracts/native/NativeCapabilityClosureContract.js';
 import { ZAVORTH_NATIVE_CAPABILITY_CLOSURE_CONTRACT_VERSION } from '../contracts/native/NativeCapabilityClosureContract.js';
 
-import { CapabilityNormalizationService } from './CapabilityNormalizationService.js';
+import { CapabilityNormalizationService } from '../domain/ecosystem/application/CapabilityNormalizationService.js';
 import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 
 type NativeCapabilityClosureRuntime = {

@@ -1,4 +1,4 @@
-import { RemoteMeshSandboxContractService } from '../../src/services/RemoteMeshSandboxContractService.js';
+import { RemoteMeshSandboxContractService } from '../../src/domain/security/application/RemoteMeshSandboxContractService.js';
 
 describe('RemoteMeshSandboxContractService R1', () => {
   it('builds the canonical R1 contract snapshot without remote execution authority', () => {

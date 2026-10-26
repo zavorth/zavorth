@@ -19,7 +19,7 @@ import { ZavorthAndroidAdbBridgeService } from './ZavorthAndroidAdbBridgeService
 import { ZavorthBrowserVisionBridgeService } from './ZavorthBrowserVisionBridgeService.js';
 import { ZavorthComputerControlPlaneService } from './ZavorthComputerControlPlaneService.js';
 import { ZavorthPerceptionInvocationRouter } from './ZavorthPerceptionInvocationRouter.js';
-import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';
+import { ZavorthVisionControlPlaneService } from '../application/services/ZavorthVisionControlPlaneService.js';
 
 type Runtime = {
   now?: () => Date;

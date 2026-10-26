@@ -22,7 +22,7 @@ import type {
 
 
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
-import { NodeCapabilityService } from './NodeCapabilityService.js';
+import { NodeCapabilityService } from '../domain/ecosystem/application/NodeCapabilityService.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 import { NodePairingService } from './NodePairingService.js';
 import { NodeRegistryService } from './NodeRegistryService.js';

@@ -2,7 +2,7 @@ import {
   validateZavorthMissionDefinition,
   validateZavorthMissionEvidence,
   verifyZavorthMission,
-} from '../../src/services/ZavorthMissionVerificationService.js';
+} from '../../src/domain/execution/application/ZavorthMissionVerificationService.js';
 import type { ZavorthMissionDefinition, ZavorthMissionEvidence } from '../../src/contracts/runtime/ZavorthMissionContract.js';
 
 const definition: ZavorthMissionDefinition = {

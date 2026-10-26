@@ -7,7 +7,7 @@ import {
   type ZavorthGuidedMissionsContract,
 } from '../contracts/ui/ZavorthGuidedMissionsContract.js';
 import type { ZavorthExperienceProfileId } from '../contracts/ui/ZavorthExperienceProfileContract.js';
-import { ZavorthExperienceProfileService } from './ZavorthExperienceProfileService.js';
+import { ZavorthExperienceProfileService } from '../domain/workspace/application/ZavorthExperienceProfileService.js';
 
 export type ZavorthGuidedMissionsInput = {
   profile?: unknown;

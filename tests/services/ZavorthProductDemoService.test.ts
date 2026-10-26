@@ -1,4 +1,4 @@
-import { ZavorthProductDemoService } from '../../src/services/ZavorthProductDemoService';
+import { ZavorthProductDemoService } from '../../src/application/services/ZavorthProductDemoService.js';
 
 describe('ZavorthProductDemoService', () => {
   it('builds the product demo around start, visual demo and connector doctor', () => {

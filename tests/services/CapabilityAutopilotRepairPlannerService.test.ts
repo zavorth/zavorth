@@ -1,4 +1,4 @@
-import { CapabilityAutopilotRepairPlannerService } from '../../src/services/CapabilityAutopilotRepairPlannerService';
+import { CapabilityAutopilotRepairPlannerService } from '../../src/domain/ecosystem/application/CapabilityAutopilotRepairPlannerService.js';
 import type {
   CapabilityDiagnosis,
   CapabilityOperationalDescriptor,

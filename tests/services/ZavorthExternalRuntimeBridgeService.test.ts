@@ -1,7 +1,7 @@
 import {
   ZAVORTH_EXTERNAL_RUNTIME_BRIDGE_CONTRACT_VERSION,
 } from '../../src/contracts/external/ZavorthExternalRuntimeBridgeContract.js';
-import { ZavorthExternalRuntimeBridgeService } from '../../src/services/ZavorthExternalRuntimeBridgeService.js';
+import { ZavorthExternalRuntimeBridgeService } from '../../src/domain/infrastructure/application/ZavorthExternalRuntimeBridgeService.js';
 
 describe('ZavorthExternalRuntimeBridgeService Intent model0', () => {
   it('publishes the Natural First bridge into the Zavorth External Runtime plan without execution', () => {

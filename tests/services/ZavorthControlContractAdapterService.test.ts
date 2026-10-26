@@ -1,4 +1,4 @@
-import { ZavorthControlContractAdapterService } from '../../src/services/ZavorthControlContractAdapterService';
+import { ZavorthControlContractAdapterService } from '../../src/application/services/ZavorthControlContractAdapterService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

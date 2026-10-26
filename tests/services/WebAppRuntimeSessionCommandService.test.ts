@@ -1,5 +1,5 @@
 import { WebAppRuntimeSessionCommandService } from '../../src/services/WebAppRuntimeSessionCommandService';
-import { renderSessionCommandMarkdown } from '../../src/services/WebAppRuntimeSessionCommandMarkdown';
+import { renderSessionCommandMarkdown } from '../../src/domain/sessions/application/WebAppRuntimeSessionCommandMarkdown.js';
 import type { WebAppRuntimeRouteDeps } from '../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService';
 import type { WebAppRuntimeSessionMutationHelpers } from '../../src/services/WebAppRuntimeSessionMutationService';
 

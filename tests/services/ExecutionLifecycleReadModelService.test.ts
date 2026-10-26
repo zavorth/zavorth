@@ -1,4 +1,4 @@
-import { ExecutionLifecycleReadModelService } from '../../src/services/ExecutionLifecycleReadModelService.js';
+import { ExecutionLifecycleReadModelService } from '../../src/domain/execution/application/ExecutionLifecycleReadModelService.js';
 
 describe('ExecutionLifecycleReadModelService', () => {
   it('collects lifecycle records from tasks, replay and workflow artifact manifests', () => {

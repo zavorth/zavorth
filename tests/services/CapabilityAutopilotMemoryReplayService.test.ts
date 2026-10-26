@@ -1,4 +1,4 @@
-import { CapabilityAutopilotMemoryReplayService } from '../../src/services/CapabilityAutopilotMemoryReplayService';
+import { CapabilityAutopilotMemoryReplayService } from '../../src/domain/memory/application/CapabilityAutopilotMemoryReplayService.js';
 import type {
   CapabilityDiagnosis,
   CapabilityReadinessSnapshot,

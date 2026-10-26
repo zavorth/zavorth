@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { PromptEvolutionLabService } from '../../src/services/PromptEvolutionLabService.js';
+import { PromptEvolutionLabService } from '../../src/application/services/PromptEvolutionLabService.js';
 import { RuntimeProfilePlaybookService } from '../../src/services/RuntimeProfilePlaybookService.js';
 import { McpEcosystemIntakeService } from '../../src/services/McpEcosystemIntakeService.js';
 

@@ -9,8 +9,8 @@ import type { ZavorthTransactionJustInTimeContractSnapshot } from '../../../../c
 import type { ZavorthMemoryPlaneSnapshot } from '../../../../services/ZavorthMemoryPlaneService.js';
 import { NaturalFirstRunClassifier } from '../../../execution/infrastructure/agent/NaturalFirstRunClassifier.js';
 import { ZavorthProviderReadinessMatrixService } from '../../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
-import { ZavorthControlExperienceHomeService } from '../../../../services/ZavorthControlExperienceHomeService.js';
-import { ZavorthApprovalActionCardsUxService } from '../../../../services/ZavorthApprovalActionCardsUxService.js';
+import { ZavorthControlExperienceHomeService } from '../../../../application/services/ZavorthControlExperienceHomeService.js';
+import { ZavorthApprovalActionCardsUxService } from '../../../security/application/ZavorthApprovalActionCardsUxService.js';
 import { ZavorthTransactionJustInTimeExecutionService } from '../transaction/ZavorthTransactionJustInTimeExecutionService.js';
 import { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
 import { SkillSourceRegistryService, type SkillSourceRegistryDocument } from '../../../ecosystem/infrastructure/skills/SkillSourceRegistryService.js';

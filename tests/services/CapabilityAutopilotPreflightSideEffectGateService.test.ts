@@ -1,8 +1,8 @@
 import type { CapabilityAutopilotPreflightSnapshot } from '../../src/services/CapabilityAutopilotPreflightEntrypointService';
 import { CapabilityAutopilotPreflightActionHandlerService } from '../../src/services/CapabilityAutopilotPreflightActionHandlerService';
 import { CapabilityAutopilotPreflightDispatchAdapterService } from '../../src/services/CapabilityAutopilotPreflightDispatchAdapterService';
-import { CapabilityAutopilotPreflightDispatchReceiptService } from '../../src/services/CapabilityAutopilotPreflightDispatchReceiptService';
-import { CapabilityAutopilotPreflightSideEffectGateService } from '../../src/services/CapabilityAutopilotPreflightSideEffectGateService';
+import { CapabilityAutopilotPreflightDispatchReceiptService } from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightDispatchReceiptService.js';
+import { CapabilityAutopilotPreflightSideEffectGateService } from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightSideEffectGateService.js';
 import { CapabilityAutopilotPreflightSurfaceService } from '../../src/services/CapabilityAutopilotPreflightSurfaceService';
 import type {
   CapabilityPreflightHintKind,

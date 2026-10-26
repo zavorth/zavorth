@@ -2,7 +2,7 @@ import {
   SESSION_EFFORT_ORDER,
   SessionEffortLadderService,
 } from '../../src/services/SessionEffortLadderService.js';
-import { ZavorthEffortControlService } from '../../src/services/ZavorthEffortControlService.js';
+import { ZavorthEffortControlService } from '../../src/application/services/ZavorthEffortControlService.js';
 import { buildOpenAiReasoningEffortBody } from '../../src/domain/providers/infrastructure/adapters/reasoningEffortPayload.js';
 
 describe('SessionEffortLadderService', () => {

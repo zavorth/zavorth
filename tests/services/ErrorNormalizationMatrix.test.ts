@@ -1,4 +1,4 @@
-import { ErrorNormalizationService } from '../../src/services/ErrorNormalizationService';
+import { ErrorNormalizationService } from '../../src/application/services/ErrorNormalizationService.js';
 
 describe('ErrorNormalizationService - Combinatorial Matrix Tests', () => {
   let service: ErrorNormalizationService;

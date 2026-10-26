@@ -5,7 +5,7 @@ import {
 PublishComparisonService,
   type PublishComparisonReport,
   type PublishSnapshotDescriptor,
-} from './PublishComparisonService.js';
+} from '../application/services/PublishComparisonService.js';
 
 export type PublishHistoryEntry = {
   publishedAt?: string;

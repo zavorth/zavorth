@@ -9,7 +9,7 @@ import {
   parseList,
 } from '../configHelpers';
 
-import { ZavorthHomePathService } from '../../../services/ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
 import { loadSkillsYaml } from '../skillsGate.js';
 import { loadBridgeYaml, loadGatewayYaml } from '../gatewayGate.js';
 import { loadDesktopYaml } from '../desktopGate.js';

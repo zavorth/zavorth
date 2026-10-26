@@ -28,7 +28,7 @@ import {
   mapLeaseRiskToProofRisk,
   normalizePresentationRisk,
 } from './approvalPresentationFormatters.js';
-import { HighRiskConfirmationService } from '../../../../services/HighRiskConfirmationService.js';
+import { HighRiskConfirmationService } from '../../../security/application/HighRiskConfirmationService.js';
 
 export type ApprovalLeaseLike = {
   leaseId?: string;

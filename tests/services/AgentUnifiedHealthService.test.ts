@@ -1,4 +1,4 @@
-import { AgentUnifiedHealthService } from '../../src/services/AgentUnifiedHealthService.js';
+import { AgentUnifiedHealthService } from '../../src/domain/execution/application/AgentUnifiedHealthService.js';
 
 describe('AgentUnifiedHealthService', () => {
   it('aggregates canonical diagnostic providers without hiding unavailable checks', async () => {

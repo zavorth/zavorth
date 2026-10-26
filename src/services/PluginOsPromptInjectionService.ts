@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { PluginOsAgentSurfaceService } from './PluginOsAgentSurfaceService.js';
 import { PluginOsOnboardingService } from './PluginOsOnboardingService.js';
-import { PluginOsTelemetryService } from './PluginOsTelemetryService.js';
+import { PluginOsTelemetryService } from '../domain/ecosystem/application/PluginOsTelemetryService.js';
 
 export type PluginOsInjectMode = 'off' | 'compact' | 'standard' | 'full' | 'ab';
 

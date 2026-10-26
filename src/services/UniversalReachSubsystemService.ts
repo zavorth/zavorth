@@ -31,7 +31,7 @@ import {
 
 import type { NodeMeshRegistryEntry, NodeInvocationResult } from '../contracts/core/NodeMeshContract.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
-import { NodeOnboardingService } from './NodeOnboardingService.js';
+import { NodeOnboardingService } from '../domain/workspace/application/NodeOnboardingService.js';
 import { NodePairingService } from './NodePairingService.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 import { LiveNodeRegistryService, globalLiveNodeRegistry } from './LiveNodeRegistryService.js';

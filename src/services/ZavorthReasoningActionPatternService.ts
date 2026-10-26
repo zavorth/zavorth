@@ -19,7 +19,7 @@ import type {
   ZavorthAgentCapabilityAssimilationPolicyRequirement,
   ZavorthAgentCapabilityAssimilationSnapshot,
 } from '../contracts/runtime/ZavorthAgentCapabilityAssimilationContract.js';
-import { ZavorthAgentCapabilityAssimilationService } from './ZavorthAgentCapabilityAssimilationService.js';
+import { ZavorthAgentCapabilityAssimilationService } from '../domain/execution/application/ZavorthAgentCapabilityAssimilationService.js';
 
 type Runtime = {
   now?: () => Date;

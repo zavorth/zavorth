@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
-import { PluginArchiveExtractService } from '../../src/services/PluginArchiveExtractService.js';
-import { PluginSignatureService } from '../../src/services/PluginSignatureService.js';
+import { PluginArchiveExtractService } from '../../src/domain/ecosystem/application/PluginArchiveExtractService.js';
+import { PluginSignatureService } from '../../src/domain/ecosystem/application/PluginSignatureService.js';
 import { PluginUrlInstallService } from '../../src/services/PluginUrlInstallService.js';
 
 function buildStoreZip(entries: Array<{ name: string; content: string }>): Buffer {

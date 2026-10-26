@@ -6,9 +6,9 @@ import {
   type ZavorthLiveCertificationMatrixItem,
   type ZavorthLiveCertificationMatrixSnapshot,
 } from '../contracts/release/ZavorthLiveCertificationMatrixContract.js';
-import { ZavorthCliFinalProductPolishService } from './ZavorthCliFinalProductPolishService.js';
+import { ZavorthCliFinalProductPolishService } from '../application/services/ZavorthCliFinalProductPolishService.js';
 
-import { ZavorthControlFinalProductPolishService } from './ZavorthControlFinalProductPolishService.js';
+import { ZavorthControlFinalProductPolishService } from '../application/services/ZavorthControlFinalProductPolishService.js';
 import { ZavorthEndToEndMissionFlowPublicRuntimeCertificationService } from './ZavorthEndToEndMissionFlowPublicRuntimeCertificationService.js';
 import { ZavorthLiveReadinessEvidenceProofPackService } from '../../src/domain/governance/infrastructure/attestation/ZavorthLiveReadinessEvidenceProofPackService.js';
 import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';

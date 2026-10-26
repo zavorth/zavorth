@@ -5,7 +5,7 @@ import { GoalPlaneService } from '../../../../../src/domain/execution/applicatio
 import { TaskPlaneService } from '../../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { VoiceWakeRuntimeService } from '../../../../services/VoiceWakeRuntimeService.js';
 import { ZavorthBackgroundTaskService } from '../../../../services/ZavorthBackgroundTaskService.js';
-import { ZavorthHomePathService } from '../../../../services/ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../../../../application/services/ZavorthHomePathService.js';
 import { ZavorthOperationalStateDbService } from '../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 import { SessionContinuumService, resolveSessionContinuumStorePath } from '../../../../services/SessionContinuumService.js';
 import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';

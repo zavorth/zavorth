@@ -1,5 +1,5 @@
-import { WebAppOperationsDepsBridgeService } from '../../src/services/WebAppOperationsDepsBridgeService.js';
-import type { WebAppOperationsDepsBridgeSource } from '../../src/services/WebAppOperationsDepsBridgeService.js';
+import { WebAppOperationsDepsBridgeService } from '../../src/domain/surface/application/WebAppOperationsDepsBridgeService.js';
+import type { WebAppOperationsDepsBridgeSource } from '../../src/domain/surface/application/WebAppOperationsDepsBridgeService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

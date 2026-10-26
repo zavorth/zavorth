@@ -1,4 +1,4 @@
-import { ZavorthCliExperienceCertificationService } from '../../src/services/ZavorthCliExperienceCertificationService';
+import { ZavorthCliExperienceCertificationService } from '../../src/application/services/ZavorthCliExperienceCertificationService.js';
 
 describe('ZavorthCliExperienceCertificationService', () => {
   it('builds a simple CLI entrypoint that mirrors daily dashboard concepts', () => {

@@ -4,7 +4,7 @@ import type { SkillToolRegistryLike } from './SkillToolRegistryBridge.js';
 import type {
   SkillTrustProfileId,
   SkillTrustScoreService,
-} from './SkillTrustScoreService.js';
+} from '../domain/security/application/SkillTrustScoreService.js';
 
 export type SkillInstallPipelineRuntime = {
   projectRoot?: string;

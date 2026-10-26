@@ -6,7 +6,7 @@ import {
   readJson,
   render,
 } from '../ZavorthCliSharedHelpers.js';
-import { PluginStateBridgeService } from '../../../services/PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../../../domain/ecosystem/application/PluginStateBridgeService.js';
 import { PLUGIN_HELP_LINES } from './ZavorthCliPluginsHelp.js';
 import {
   isPluginsControlPlaneAction,

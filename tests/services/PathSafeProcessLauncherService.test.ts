@@ -1,4 +1,4 @@
-import { PathSafeProcessLauncherService } from '../../src/services/PathSafeProcessLauncherService';
+import { PathSafeProcessLauncherService } from '../../src/application/services/PathSafeProcessLauncherService.js';
 
 describe('PathSafeProcessLauncherService', () => {
   it('quotes executables and args with spaces for display output', () => {

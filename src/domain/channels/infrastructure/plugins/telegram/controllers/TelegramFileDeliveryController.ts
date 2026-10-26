@@ -2,7 +2,7 @@ import fs from 'fs';
 import { Context, InputFile, InlineKeyboard } from 'grammy';
 import { config } from '../../../../../../shared/config/index.js';
 import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
-import { FinalResponseFormattingService } from '../../../../../../services/FinalResponseFormattingService.js';
+import { FinalResponseFormattingService } from '../../../../../surface/application/FinalResponseFormattingService.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { FileDeliveryPlan, FileDeliveryService } from '../../../../../../services/FileDeliveryService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';

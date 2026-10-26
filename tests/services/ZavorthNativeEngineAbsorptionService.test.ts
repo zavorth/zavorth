@@ -1,7 +1,7 @@
 import {
   ZAVORTH_NATIVE_ENGINE_ABSORPTION_CONTRACT_VERSION,
 } from '../../src/contracts/native/ZavorthNativeEngineAbsorptionContract.js';
-import { ZavorthNativeEngineAbsorptionService } from '../../src/services/ZavorthNativeEngineAbsorptionService.js';
+import { ZavorthNativeEngineAbsorptionService } from '../../src/domain/platform-ecosystem/application/ZavorthNativeEngineAbsorptionService.js';
 
 describe('ZavorthNativeEngineAbsorptionService Preview engine', () => {
   it('publishes the native engine absorption snapshot after Intent model readiness', () => {

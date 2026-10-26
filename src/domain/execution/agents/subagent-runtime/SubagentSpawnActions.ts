@@ -12,8 +12,8 @@ import {
   type ZavorthSubagentRuntimeSession,
   type ZavorthSubagentRuntimeRun,
 } from '../../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
-import { normalizeAutoInvocation } from '../../../../services/ZavorthSubagentRuntimeTelemetrySupport.js';
-import { buildSubagentIdentity } from '../../../../services/ZavorthSubagentIdentityService.js';
+import { normalizeAutoInvocation } from '../../application/ZavorthSubagentRuntimeTelemetrySupport.js';
+import { buildSubagentIdentity } from '../../application/ZavorthSubagentIdentityService.js';
 import {
   pickSubagentProfiles,
   maybeExecuteLiveWorkers as maybeExecuteLiveWorkersHelper,
@@ -22,7 +22,7 @@ import {
 import { SubagentDepthGate } from '../../../execution/infrastructure/agent/subagents/SubagentDepthGate.js';
 import {
   compareSubagentRunsByActivity,
-} from '../../../../services/ZavorthSubagentRuntimeStateSelectors.js';
+} from '../../application/ZavorthSubagentRuntimeStateSelectors.js';
 import {
   buildPolicyReasons,
   buildRuntimeOutput,

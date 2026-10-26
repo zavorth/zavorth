@@ -1,7 +1,7 @@
 import {
   ZAVORTH_DELEGATED_WORKER_BRIDGE_CONTRACT_VERSION,
 } from '../../src/contracts/external/ZavorthDelegatedWorkerBridgeContract.js';
-import { ZavorthDelegatedWorkerBridgeService } from '../../src/services/ZavorthDelegatedWorkerBridgeService.js';
+import { ZavorthDelegatedWorkerBridgeService } from '../../src/domain/governance/application/ZavorthDelegatedWorkerBridgeService.js';
 
 describe('ZavorthDelegatedWorkerBridgeService Surface controls', () => {
   it('publishes the delegated worker bridge snapshot after Runtime gateway readiness', () => {

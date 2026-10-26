@@ -6,8 +6,8 @@ import type {
 import { ZAVORTH_SKILL_ECOSYSTEM_PACK_CONTRACT_VERSION } from '../contracts/skill/ZavorthSkillEcosystemPackContract.js';
 
 import { ZavorthSkillEcosystemImporterService } from './ZavorthSkillEcosystemImporterService.js';
-import { ZavorthSkillPackReceiptEmitterService } from './ZavorthSkillPackReceiptEmitterService.js';
-import { ZavorthSkillPermissionProfileService } from './ZavorthSkillPermissionProfileService.js';
+import { ZavorthSkillPackReceiptEmitterService } from '../domain/ecosystem/application/ZavorthSkillPackReceiptEmitterService.js';
+import { ZavorthSkillPermissionProfileService } from '../domain/execution/application/ZavorthSkillPermissionProfileService.js';
 import { ZavorthSkillSmokeRunnerService } from '../../src/domain/governance/infrastructure/health/ZavorthSkillSmokeRunnerService.js';
 
 type Runtime = {

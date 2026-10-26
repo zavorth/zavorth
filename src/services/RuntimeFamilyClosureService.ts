@@ -14,7 +14,7 @@ import { ZAVORTH_RUNTIME_FAMILY_CLOSURE_CONTRACT_VERSION } from '../contracts/ru
 import {
   CapabilityNormalizationService,
   DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES,
-} from './CapabilityNormalizationService.js';
+} from '../domain/ecosystem/application/CapabilityNormalizationService.js';
 
 type RuntimeFamilyClosureRuntime = {
   now?: () => Date;

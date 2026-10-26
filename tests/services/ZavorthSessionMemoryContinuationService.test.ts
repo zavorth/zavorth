@@ -2,7 +2,7 @@ import {
   ZAVORTH_SESSION_MEMORY_CONTINUATION_CONTRACT_VERSION,
   type ZavorthSessionHistoryBridgeInput,
 } from '../../src/contracts/memory/ZavorthSessionMemoryContinuationContract.js';
-import { ZavorthSessionMemoryContinuationService } from '../../src/services/ZavorthSessionMemoryContinuationService.js';
+import { ZavorthSessionMemoryContinuationService } from '../../src/domain/memory/application/ZavorthSessionMemoryContinuationService.js';
 
 describe('ZavorthSessionMemoryContinuationService Runtime gateway', () => {
   it('publishes the session memory continuation snapshot after Credential vault readiness', () => {

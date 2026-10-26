@@ -1,9 +1,9 @@
 import path from 'node:path';
 
-import { PluginRouterService } from './PluginRouterService.js';
+import { PluginRouterService } from '../domain/ecosystem/application/PluginRouterService.js';
 import { PluginCuratedMarketplaceService } from './PluginCuratedMarketplaceService.js';
-import { PluginStateBridgeService } from './PluginStateBridgeService.js';
-import { PluginOsObservabilityService } from './PluginOsObservabilityService.js';
+import { PluginStateBridgeService } from '../domain/ecosystem/application/PluginStateBridgeService.js';
+import { PluginOsObservabilityService } from '../domain/ecosystem/application/PluginOsObservabilityService.js';
 import { PluginCatalogService } from '../domain/ecosystem/plugins/PluginCatalogService.js';
 
 export type PluginOsAgentSurface = {

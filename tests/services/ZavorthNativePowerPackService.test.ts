@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { ZavorthNativePowerPackService } from '../../src/services/ZavorthNativePowerPackService';
+import { ZavorthNativePowerPackService } from '../../src/domain/platform-ecosystem/application/ZavorthNativePowerPackService.js';
 
 function makeRoot(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-native-power-pack-'));

@@ -14,7 +14,7 @@ import type {
 } from '../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
 import { ZAVORTH_QA_SECURITY_RELEASE_CERTIFICATION_CONTRACT_VERSION } from '../contracts/release/ZavorthQaSecurityReleaseCertificationContract.js';
 
-import { ZavorthPatchRiskLedgerService } from './ZavorthPatchRiskLedgerService.js';
+import { ZavorthPatchRiskLedgerService } from '../domain/security/application/ZavorthPatchRiskLedgerService.js';
 import { ZavorthQaScenarioImporterService } from './ZavorthQaScenarioImporterService.js';
 import { ZavorthReleaseAcceptanceCheckService } from '../../src/domain/governance/infrastructure/release/ZavorthReleaseAcceptanceCheckService.js';
 import { ZavorthSecurityCertificationCheckService } from './ZavorthSecurityCertificationCheckService.js';

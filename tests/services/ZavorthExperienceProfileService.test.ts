@@ -1,4 +1,4 @@
-import { ZavorthExperienceProfileService } from '../../src/services/ZavorthExperienceProfileService';
+import { ZavorthExperienceProfileService } from '../../src/domain/workspace/application/ZavorthExperienceProfileService.js';
 
 describe('ZavorthExperienceProfileService', () => {
   const service = new ZavorthExperienceProfileService();

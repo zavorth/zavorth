@@ -1,4 +1,4 @@
-import { resolveComposerModelRouteOverride } from '../../src/services/WebAppComposerModelRoute';
+import { resolveComposerModelRouteOverride } from '../../src/domain/surface/application/WebAppComposerModelRoute.js';
 
 describe('resolveComposerModelRouteOverride', () => {
   it('routes provider/model composer overrides into provider and model names', () => {

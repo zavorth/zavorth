@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 
-import { PluginHotReloadService } from '../../src/services/PluginHotReloadService.js';
+import { PluginHotReloadService } from '../../src/domain/ecosystem/application/PluginHotReloadService.js';
 
 describe('PluginHotReloadService', () => {
   const tempRoots: string[] = [];

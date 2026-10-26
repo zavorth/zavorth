@@ -3,10 +3,10 @@ import { RuntimeAccessManifestService } from '../domain/channels/infrastructure/
 import type { RuntimeAccessReadinessReport } from '../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import { RuntimeAccessReadinessService } from '../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import type { GatewayHealthRenewalReport } from '../domain/channels/infrastructure/runtime-access/GatewayHealthRenewalService.js';
-import { PathSafeProcessLauncherService } from './PathSafeProcessLauncherService.js';
+import { PathSafeProcessLauncherService } from '../application/services/PathSafeProcessLauncherService.js';
 import { RuntimeRecoveryService } from './RuntimeRecoveryService.js';
-import type { SupervisorBootStateSnapshot } from './SupervisorBootStateMachine.js';
-import { SupervisorBootStateMachine } from './SupervisorBootStateMachine.js';
+import type { SupervisorBootStateSnapshot } from '../domain/execution/application/SupervisorBootStateMachine.js';
+import { SupervisorBootStateMachine } from '../domain/execution/application/SupervisorBootStateMachine.js';
 
 export type RuntimeStartupOptions = {
   timeoutMs?: number;

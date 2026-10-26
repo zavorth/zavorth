@@ -1,4 +1,4 @@
-import { ZavorthEffortControlService } from './ZavorthEffortControlService.js';
+import { ZavorthEffortControlService } from '../application/services/ZavorthEffortControlService.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -25,9 +25,9 @@ import {
 
 import { logger } from '../logger.js';
 import { DEFAULT_MODEL_SPECS, type PersistedStore } from '../infrastructure/runtime-state-bus-helpers/RuntimeStateBusDefaults.js';
-import * as runtimeStateCoreHelpers from './ZavorthRuntimeStateCoreHelpers.js';
+import * as runtimeStateCoreHelpers from '../domain/infrastructure/application/ZavorthRuntimeStateCoreHelpers.js';
 import * as runtimeStateNormalizationHelpers from './ZavorthRuntimeStateNormalizationHelpers.js';
-import * as runtimeWorkboardHelpers from './ZavorthRuntimeWorkboardHelpers.js';
+import * as runtimeWorkboardHelpers from '../domain/infrastructure/application/ZavorthRuntimeWorkboardHelpers.js';
 
 const runtimeStateHelpers = {
   ...runtimeStateCoreHelpers,

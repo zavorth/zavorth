@@ -38,7 +38,7 @@ import type {
 } from '../../../runtime/agent/index.js';
 import { UNIVERSAL_AGENT_CHANNELS } from '../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import { normalizeChannelId } from '../../../domain/channels/domain/normalizeChannelId.js';
-import { canActorWriteLearning } from '../../../services/ZavorthLearningWriteAuth.js';
+import { canActorWriteLearning } from '../../../domain/security/application/ZavorthLearningWriteAuth.js';
 import { resolveSurfaceProfileForChannel } from '../../../domain/surface/application/surface-affordance/SurfaceProfileRegistry.js';
 import { supportsUnifiedGatewayIngress } from '../../../domain/surface/application/surface-affordance/SurfaceCapabilityPredicates.js';
 

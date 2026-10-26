@@ -2,7 +2,7 @@ import {
   TerminalSidecarService,
   type TerminalSidecarSnapshot,
 } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
-import { RemoteModeManager, type RemoteModeResult } from './RemoteModeManager.js';
+import { RemoteModeManager, type RemoteModeResult } from '../application/services/RemoteModeManager.js';
 
 import fs from 'fs';
 import path from 'path';
@@ -23,7 +23,7 @@ import { logger } from '../logger.js';
 import {
 ZavorthBridgeRemotePlaybookService,
   type ZavorthBridgeRemotePlaybook,
-} from './ZavorthBridgeRemotePlaybookService.js';
+} from '../application/services/ZavorthBridgeRemotePlaybookService.js';
 import { errorMessage } from '../utils/errorLike.js';
 export type ZavorthBridgeRemoteDoctorActionKey =
   | 'launch-zavorth-bridge-app'

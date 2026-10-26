@@ -10,7 +10,7 @@ import {
 import type { CapabilityHubItem } from '../contracts/capability/CapabilityHubContract.js';
 import type { CapabilityConsoleView } from '../contracts/capability/CapabilityConsoleContract.js';
 import { ZavorthNaturalSetupAssistantService } from './ZavorthNaturalSetupAssistantService.js';
-import { redactSecrets } from './secret-redaction.js';
+import { redactSecrets } from '../domain/security/application/secret-redaction.js';
 import {
   ZavorthCapabilityConsoleService,
   type ZavorthCapabilityConsoleRuntime,

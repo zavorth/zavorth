@@ -1,4 +1,4 @@
-import { SpecDrivenDevelopmentService } from './SpecDrivenDevelopmentService.js';
+import { SpecDrivenDevelopmentService } from '../application/services/SpecDrivenDevelopmentService.js';
 import {
   SddFeatureWorkspaceService,
   type SddAgentRole,

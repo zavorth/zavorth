@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginTestHarnessService } from '../../src/services/PluginTestHarnessService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
+import { PluginTestHarnessService } from '../../src/domain/ecosystem/application/PluginTestHarnessService.js';
+import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 
 const REPO_ROOT = path.resolve(__dirname, '../..');

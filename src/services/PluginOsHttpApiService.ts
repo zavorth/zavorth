@@ -4,23 +4,23 @@ import { errorMessage } from '../utils/errorLike.js';
 import {
   PluginOsControlPlaneService,
   type PluginOsControlPlaneSnapshot,
-} from './PluginOsControlPlaneService.js';
+} from '../domain/ecosystem/application/PluginOsControlPlaneService.js';
 import {
   PluginStateBridgeService,
   type BridgedPluginState,
-} from './PluginStateBridgeService.js';
-import { PluginDiscoveryService } from './PluginDiscoveryService.js';
-import { PluginOsObservabilityService } from './PluginOsObservabilityService.js';
-import { PluginOsBootstrapCatalogService } from './PluginOsBootstrapCatalogService.js';
-import { PluginRouterService } from './PluginRouterService.js';
+} from '../domain/ecosystem/application/PluginStateBridgeService.js';
+import { PluginDiscoveryService } from '../domain/ecosystem/application/PluginDiscoveryService.js';
+import { PluginOsObservabilityService } from '../domain/ecosystem/application/PluginOsObservabilityService.js';
+import { PluginOsBootstrapCatalogService } from '../domain/ecosystem/application/PluginOsBootstrapCatalogService.js';
+import { PluginRouterService } from '../domain/ecosystem/application/PluginRouterService.js';
 import { PluginOsAgentSurfaceService } from './PluginOsAgentSurfaceService.js';
-import { PluginOsTelemetryService } from './PluginOsTelemetryService.js';
+import { PluginOsTelemetryService } from '../domain/ecosystem/application/PluginOsTelemetryService.js';
 import { PluginOsOnboardingService } from './PluginOsOnboardingService.js';
 import { PluginOsPromptInjectionService } from './PluginOsPromptInjectionService.js';
 import { PluginOsOnboardingWizardService } from './PluginOsOnboardingWizardService.js';
 import { PluginCuratedMarketplaceService } from './PluginCuratedMarketplaceService.js';
 import { PluginOsSuggestService } from './PluginOsSuggestService.js';
-import { PluginOsReceiptTimelineService } from './PluginOsReceiptTimelineService.js';
+import { PluginOsReceiptTimelineService } from '../domain/ecosystem/application/PluginOsReceiptTimelineService.js';
 import { PluginOsPermissionPreviewService } from './PluginOsPermissionPreviewService.js';
 
 export type PluginOsHttpAction =

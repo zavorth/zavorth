@@ -10,7 +10,7 @@ import {
   normalizeZavorthModuleId,
 } from '../../src/sdk/module/index.js';
 
-import { ModuleSdkExportClosureService } from '../../src/services/ModuleSdkExportClosureService.js';
+import { ModuleSdkExportClosureService } from '../../src/application/services/ModuleSdkExportClosureService.js';
 import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
 
 

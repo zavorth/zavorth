@@ -2,7 +2,7 @@ import * as http from 'http';
 import type { WebAppSurfaceRouteDeps as WebAppSurfaceRouteDepsType } from '../domain/surface/application/services/web-app-surface-route/WebAppSurfaceRouteTypes.js';
 import { handleWebAppSurfaceRouteRequest } from '../domain/surface/application/services/web-app-surface-route/WebAppSurfaceRouteDispatch.js';
 import { WebAppSurfaceChannelTransportRouteService } from './WebAppSurfaceChannelTransportRouteService.js';
-import { WebAppSurfaceToolingRouteService } from './WebAppSurfaceToolingRouteService.js';
+import { WebAppSurfaceToolingRouteService } from '../domain/surface/application/WebAppSurfaceToolingRouteService.js';
 
 export type { WebAppSurfaceRouteDeps } from '../domain/surface/application/services/web-app-surface-route/WebAppSurfaceRouteTypes.js';
 

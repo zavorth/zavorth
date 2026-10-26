@@ -5,7 +5,7 @@ import {
   MNEMOS_CANONICAL_CADENCE,
   MNEMOS_CONTEXT_REQUIRED_TOOLS,
   MNEMOS_INDEXING_APPROVAL_BOUNDARY,
-} from '../../src/services/MnemosCognitiveProtocol';
+} from '../../src/domain/memory/application/MnemosCognitiveProtocol.js';
 
 describe('MnemosCognitiveProtocol', () => {
   it('declara a cadencia canonica sem transformar index_file em requisito de contexto', () => {

@@ -1,4 +1,4 @@
-import { ZavorthHookPipelineService } from '../../src/services/ZavorthHookPipelineService.js';
+import { ZavorthHookPipelineService } from '../../src/domain/workspace/application/ZavorthHookPipelineService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

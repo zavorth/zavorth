@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { ProjectConstitutionImportService } from '../../src/services/ProjectConstitutionImportService.js';
-import { ProjectConstitutionLoader } from '../../src/services/ProjectConstitutionLoader.js';
+import { ProjectConstitutionLoader } from '../../src/application/services/ProjectConstitutionLoader.js';
 
 describe('ProjectConstitutionImportService', () => {
   let workspaceRoot: string;

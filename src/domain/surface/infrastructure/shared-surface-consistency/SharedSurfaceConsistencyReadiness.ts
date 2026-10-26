@@ -1,5 +1,5 @@
 import { config } from '../../../../shared/config/index.js';
-import { isWeakZavorthControlToken } from '../../../../services/ZavorthControlTokenService.js';
+import { isWeakZavorthControlToken } from '../../../../application/services/ZavorthControlTokenService.js';
 import type { SharedSurfaceConsistencyOptions, SurfaceConsistencyDiscordReadiness } from './SharedSurfaceConsistencyTypes.js';
 
 export function buildWebReadiness(

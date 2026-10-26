@@ -1,5 +1,5 @@
 import { ZAVORTH_HANDOFF_ENVELOPE_SECTION_ORDER } from '../../src/contracts/runtime/ZavorthHandoffEnvelopeContract';
-import { ZavorthHandoffEnvelopeService } from '../../src/services/ZavorthHandoffEnvelopeService';
+import { ZavorthHandoffEnvelopeService } from '../../src/application/services/ZavorthHandoffEnvelopeService.js';
 
 describe('ZavorthHandoffEnvelopeService', () => {
   it('builds a governed nine-section handoff envelope', () => {

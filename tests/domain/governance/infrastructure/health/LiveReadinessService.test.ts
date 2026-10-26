@@ -1,4 +1,4 @@
-﻿import { CapabilityNormalizationService } from '../../../../../src/services/CapabilityNormalizationService.js';
+﻿import { CapabilityNormalizationService } from '../../../../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
 import { LiveReadinessService } from '../../../../../src/domain/governance/infrastructure/health/LiveReadinessService';
 
 const byName = (snapshot: ReturnType<LiveReadinessService['buildSnapshot']>) =>

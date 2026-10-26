@@ -6,7 +6,7 @@ import type { ExecutionGateway } from '../../../../../../domain/execution/infras
 import type { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import type { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import type { ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
-import type { ZavorthBridgePromptService } from '../../../../../../services/ZavorthBridgePromptService.js';
+import type { ZavorthBridgePromptService } from '../../../../../../application/services/ZavorthBridgePromptService.js';
 import type { WslControlService } from '../../../../../../services/WslControlService.js';
 import type { SystemCleanupService } from '../../../../../../services/SystemCleanupService.js';
 import type { ChatCleanupService } from '../../../cleanup/ChatCleanupService.js';
@@ -15,12 +15,12 @@ import type { SecurityLockService } from '../../../../../../domain/governance/ap
 import type { HoneypotMonitor } from '../../../../../observability/monitoring/HoneypotMonitor.js';
 import type { SchedulerService } from '../../../../../../domain/execution/application/services/SchedulerService.js';
 import type { FunGamesService } from '../../../../../../services/FunGamesService.js';
-import type { WelcomeService } from '../../../../../../services/WelcomeService.js';
-import type { AntiSpamService } from '../../../../../../services/AntiSpamService.js';
-import type { MessageFilterService } from '../../../../../../services/MessageFilterService.js';
-import type { WarnService } from '../../../../../../services/WarnService.js';
+import type { WelcomeService } from '../../../../../../application/services/WelcomeService.js';
+import type { AntiSpamService } from '../../../../../governance/application/AntiSpamService.js';
+import type { MessageFilterService } from '../../../../../../application/services/MessageFilterService.js';
+import type { WarnService } from '../../../../../../application/services/WarnService.js';
 import type { GroupModerationService } from '../../../../../../domain/channels/infrastructure/telegram/moderation/GroupModerationService.js';
-import type { GroupStatsService } from '../../../../../../services/GroupStatsService.js';
+import type { GroupStatsService } from '../../../../../../application/services/GroupStatsService.js';
 import type { ZavorthControlService } from '../../../../../../services/ZavorthControlService.js';
 import type { DailyReportService } from '../../../../../../services/DailyReportService.js';
 import type { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
@@ -28,7 +28,7 @@ import type { RuntimeDiagnosticsService } from '../../../../../../domain/governa
 import type { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
 import type { TelemetryRuntimeService } from '../../../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import type { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
-import type { WorkspaceCommandService } from '../../../../../../services/WorkspaceCommandService.js';
+import type { WorkspaceCommandService } from '../../../../../workspace/application/WorkspaceCommandService.js';
 import type { JulesQueueWorker } from '../../../../../../domain/execution/orchestrator/JulesQueueWorker.js';
 import type { TelegramMenuController } from '../controllers/TelegramMenuController.js';
 import type { TelegramOpsController } from '../controllers/TelegramOpsController.js';

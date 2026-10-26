@@ -1,4 +1,4 @@
-import { WorkspaceSessionGrantCache } from '../../src/services/WorkspaceSessionGrantCache';
+import { WorkspaceSessionGrantCache } from '../../src/domain/sessions/application/WorkspaceSessionGrantCache.js';
 
 describe('WorkspaceSessionGrantCache', () => {
   const cache = WorkspaceSessionGrantCache.getInstance();

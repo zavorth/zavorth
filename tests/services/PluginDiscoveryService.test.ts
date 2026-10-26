@@ -7,7 +7,7 @@ import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/core/PluginMa
 import {
   ZAVORTH_PLUGIN_RUNTIME_CONTRACT_VERSION,
 } from '../../src/contracts/core/PluginRuntimeContract.js';
-import { PluginDiscoveryService } from '../../src/services/PluginDiscoveryService.js';
+import { PluginDiscoveryService } from '../../src/domain/ecosystem/application/PluginDiscoveryService.js';
 
 const FIXED_NOW = () => new Date('2026-07-12T15:00:00.000Z');
 

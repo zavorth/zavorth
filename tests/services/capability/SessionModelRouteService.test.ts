@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { SessionModelRouteService } from '../../../src/services/SessionModelRouteService.js';
+import { SessionModelRouteService } from '../../../src/domain/sessions/application/SessionModelRouteService.js';
 
 describe('SessionModelRouteService', () => {
   let root: string;

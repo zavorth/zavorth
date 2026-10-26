@@ -4,7 +4,7 @@ import path from 'node:path';
 import type * as http from 'http';
 
 import { PluginOsHttpApiService } from '../../src/services/PluginOsHttpApiService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsHttpApiService', () => {
   const tempRoots: string[] = [];

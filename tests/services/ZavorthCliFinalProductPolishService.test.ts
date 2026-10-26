@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { ZavorthCliFinalProductPolishService } from '../../src/services/ZavorthCliFinalProductPolishService.js';
+import { ZavorthCliFinalProductPolishService } from '../../src/application/services/ZavorthCliFinalProductPolishService.js';
 
 
 describe('ZavorthCliFinalProductPolishService', () => {

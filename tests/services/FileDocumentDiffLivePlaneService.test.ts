@@ -4,7 +4,7 @@ import path from 'path';
 
 import { ArtifactDiffService } from '../../src/services/ArtifactDiffService.js';
 import { DocumentExtractService } from '../../src/services/DocumentExtractService.js';
-import { DocumentWorkflowDecisionService } from '../../src/services/DocumentWorkflowDecisionService.js';
+import { DocumentWorkflowDecisionService } from '../../src/domain/execution/application/DocumentWorkflowDecisionService.js';
 import { FileDocumentDiffLivePlaneService } from '../../src/services/FileDocumentDiffLivePlaneService.js';
 import { FileTransferService } from '../../src/services/FileTransferService.js';
 

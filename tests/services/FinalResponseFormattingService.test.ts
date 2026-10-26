@@ -1,4 +1,4 @@
-import { FinalResponseFormattingService } from '../../src/services/FinalResponseFormattingService';
+import { FinalResponseFormattingService } from '../../src/domain/surface/application/FinalResponseFormattingService.js';
 
 describe('FinalResponseFormattingService', () => {
   it('formats file previews with a friendlier intro and section title', () => {

@@ -2,9 +2,9 @@ import { OpenShellCliAdapter } from '../../src/adapters/sandbox/OpenShellCliAdap
 import { OpenShellConfigAdapter } from '../../src/adapters/sandbox/OpenShellConfigAdapter.js';
 import { OpenShellSandboxLifecycleAdapter } from '../../src/adapters/sandbox/OpenShellSandboxLifecycleAdapter.js';
 import { OpenShellSshTransportAdapter } from '../../src/adapters/sandbox/OpenShellSshTransportAdapter.js';
-import { CapabilityNormalizationService } from '../../src/services/CapabilityNormalizationService.js';
+import { CapabilityNormalizationService } from '../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
 import { OpenShellRemoteSandboxService } from '../../src/services/OpenShellRemoteSandboxService.js';
-import { OpenShellWorkspaceBridgeService } from '../../src/services/OpenShellWorkspaceBridgeService.js';
+import { OpenShellWorkspaceBridgeService } from '../../src/domain/workspace/application/OpenShellWorkspaceBridgeService.js';
 
 describe('OpenShellRemoteSandboxService Worker 3', () => {
   it('closes OpenShell as a Zavorth-native remote sandbox runtime proof', () => {

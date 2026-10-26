@@ -5,9 +5,9 @@ import { createTwoFilesPatch } from 'diff';
 import { CanvasEgressGuardService } from '../../src/services/CanvasEgressGuardService.js';
 import { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
-import { ExecutionEngineRegistryService } from '../../src/services/ExecutionEngineRegistryService.js';
+import { ExecutionEngineRegistryService } from '../../src/domain/execution/application/ExecutionEngineRegistryService.js';
 import { ExecutionEngineRouterService } from '../../src/services/ExecutionEngineRouterService.js';
-import { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
+import { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';
 import { InteractiveDiffReviewService } from '../../src/services/InteractiveDiffReviewService.js';
 import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
 

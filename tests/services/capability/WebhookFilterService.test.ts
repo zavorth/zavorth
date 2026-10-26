@@ -1,4 +1,4 @@
-import { WebhookRouteMatcher } from '../../../src/services/WebhookFilterService.js';
+import { WebhookRouteMatcher } from '../../../src/application/services/WebhookFilterService.js';
 
 describe('WebhookRouteMatcher', () => {
   const matcher = new WebhookRouteMatcher();

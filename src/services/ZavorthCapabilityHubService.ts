@@ -26,7 +26,7 @@ import { IntegrationHubService } from './IntegrationHubService.js';
 import { SkillCatalogService } from '../domain/ecosystem/skills/SkillCatalogService.js';
 import type { SkillCatalogEntry } from '../domain/ecosystem/skills/SkillCatalogContract.js';
 import { SkillRecipeService, type SkillRecipeSnapshot } from './SkillRecipeService.js';
-import { ZavorthCapabilityImportService } from './ZavorthCapabilityImportService.js';
+import { ZavorthCapabilityImportService } from '../domain/ecosystem/application/ZavorthCapabilityImportService.js';
 import { logger } from '../logger.js';
 
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'getAll'>;

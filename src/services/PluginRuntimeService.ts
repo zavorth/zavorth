@@ -17,10 +17,10 @@ import {
   type PluginDiscoveryInput,
   type PluginDiscoveryRuntime,
   type PluginDiscoveryStateLookup,
-} from './PluginDiscoveryService.js';
+} from '../domain/ecosystem/application/PluginDiscoveryService.js';
 import { PluginLoadService, type PluginLoadRuntime } from './PluginLoadService.js';
 import type { PluginRegistryService } from './PluginRegistryService.js';
-import { PluginStateBridgeService } from './PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../domain/ecosystem/application/PluginStateBridgeService.js';
 import type { ToolHookPipelineService } from './ToolHookPipelineService.js';
 
 export type PluginRuntimeWireTargets = {

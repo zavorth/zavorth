@@ -9,7 +9,7 @@ import { MccPathfinderService } from './MccPathfinderService.js';
 import {
 isMnemosAvailable,
   buildMnemosCognitiveInstruction,
-} from './MnemosCognitiveProtocol.js';
+} from '../domain/memory/application/MnemosCognitiveProtocol.js';
 export type ContextResolverLayer = {
   id: string;
   label: string;

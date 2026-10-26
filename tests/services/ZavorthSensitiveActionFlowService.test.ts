@@ -1,4 +1,4 @@
-import { ZavorthSensitiveActionFlowService } from '../../src/services/ZavorthSensitiveActionFlowService.js';
+import { ZavorthSensitiveActionFlowService } from '../../src/application/services/ZavorthSensitiveActionFlowService.js';
 
 describe('ZavorthSensitiveActionFlowService', () => {
   it('requires preview, approval, receipt and rollback before mutation', () => {

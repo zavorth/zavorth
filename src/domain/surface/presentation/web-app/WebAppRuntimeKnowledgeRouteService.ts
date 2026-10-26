@@ -1,6 +1,6 @@
 import * as http from 'http';
 
-import { isLoopbackRemoteAddress, resolveLearningLoopApiUserId } from '../../../../services/ZavorthLearningWriteAuth.js';
+import { isLoopbackRemoteAddress, resolveLearningLoopApiUserId } from '../../../security/application/ZavorthLearningWriteAuth.js';
 import { buildLearnedKnowledgeHub } from '../../../../domain/memory/learned-knowledge/LearnedKnowledgeHub.js';
 import { buildLearnedKnowledgeStory } from '../../../../domain/memory/learned-knowledge/LearnedKnowledgeStoryService.js';
 import { buildLearnedKnowledgeAdvanced } from '../../../../domain/memory/learned-knowledge/LearnedKnowledgeAdvanced.js';

@@ -11,7 +11,7 @@ import type { PermissionRequest } from '../contracts/core/PermissionRequest.js';
 import {
   CapabilityAutopilotFallbackSelectionService,
   type CapabilityFallbackSelectionResult,
-} from './CapabilityAutopilotFallbackSelectionService.js';
+} from '../domain/ecosystem/application/CapabilityAutopilotFallbackSelectionService.js';
 import {
   CapabilityAutopilotPermissionService,
   type CapabilityAutopilotPermissionRequestResult,

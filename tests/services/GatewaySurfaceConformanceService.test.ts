@@ -1,7 +1,7 @@
 import {
   buildDefaultGatewaySurfaceDescriptors,
   GatewaySurfaceConformanceService,
-} from '../../src/services/GatewaySurfaceConformanceService.js';
+} from '../../src/domain/surface/application/GatewaySurfaceConformanceService.js';
 import { createGatewaySurfaceTemplate } from '../../src/infrastructure/gateway/src/gateways/GatewaySurfaceTemplate';
 
 describe('GatewaySurfaceConformanceService', () => {

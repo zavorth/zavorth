@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { GroupStatsService } from '../../src/services/GroupStatsService';
+import { GroupStatsService } from '../../src/application/services/GroupStatsService.js';
 import { Database } from '../../src/shared/infrastructure/storage/Database';
 import { config } from '../../src/config/index';
 

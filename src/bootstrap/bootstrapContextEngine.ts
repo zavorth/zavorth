@@ -23,7 +23,7 @@ import {
 } from '../domain/ecosystem/skills/CognitiveFirewallSkillProjection.js';
 import { setDynamicIntentToolMap } from '../domain/security/cognitive-firewall/ToolGatekeeper.js';
 import { EpisodicMemoryBridge } from '../domain/memory/application/context-engine/EpisodicMemoryBridge.js';
-import { canActorWriteLearning } from '../services/ZavorthLearningWriteAuth.js';
+import { canActorWriteLearning } from '../domain/security/application/ZavorthLearningWriteAuth.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ToolRuntimeService } from '../domain/ecosystem/tools/tools/ToolRuntimeService.js';
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';

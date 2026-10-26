@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { DomainSpecializationService } from '../../src/services/DomainSpecializationService';
+import { DomainSpecializationService } from '../../src/application/services/DomainSpecializationService.js';
 
 describe('DomainSpecializationService', () => {
   let tempDir = '';

@@ -2,7 +2,7 @@ import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/core/PluginMa
 import {
   CapabilityNormalizationService,
   DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES,
-} from '../../src/services/CapabilityNormalizationService.js';
+} from '../../src/domain/ecosystem/application/CapabilityNormalizationService.js';
 import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
 
 describe('CapabilityNormalizationService Approval gate', () => {

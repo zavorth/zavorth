@@ -1,4 +1,4 @@
-import { UserExperienceIntentRouter } from '../../../src/services/UserExperienceIntentRouter.js';
+import { UserExperienceIntentRouter } from '../../../src/domain/gateway/application/UserExperienceIntentRouter.js';
 
 describe('UserExperienceIntentRouter (no free-text feature keywords)', () => {
   const router = new UserExperienceIntentRouter();

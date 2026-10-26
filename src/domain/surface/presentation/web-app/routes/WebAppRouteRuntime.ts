@@ -6,9 +6,9 @@ import { ZavorthRuntimeReadinessService } from '../../../../../domain/governance
 import { ZavorthRuntimeGuidedFixesService } from '../../../../../services/ZavorthRuntimeGuidedFixesService.js';
 import { ZavorthRuntimeReadinessUxService } from '../../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.js';
 import { ZavorthReadyToGoService } from '../../../../../services/ZavorthReadyToGoService.js';
-import { ZavorthStayOnlineService } from '../../../../../services/ZavorthStayOnlineService.js';
+import { ZavorthStayOnlineService } from '../../../../../application/services/ZavorthStayOnlineService.js';
 import { ZavorthExternalAgentOnboardingService } from '../../../../../services/ZavorthExternalAgentOnboardingService.js';
-import { getSharedExternalAgentGateway } from '../../../../../services/ExternalAgentGatewayCompositionRoot.js';
+import { getSharedExternalAgentGateway } from '../../../../execution/application/ExternalAgentGatewayCompositionRoot.js';
 import { ZavorthCapabilityMeshService } from '../../../../../services/ZavorthCapabilityMeshService.js';
 import type { WebAppRuntimeStateRouteService, WebAppRuntimeStateRouteHelpers } from '../WebAppRuntimeStateRouteService.js';
 import {

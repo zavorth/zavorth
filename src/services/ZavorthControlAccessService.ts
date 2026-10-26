@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
 import { spawnNativeCommand } from '../shared/runtime/core/CommandSpawn.js';
-import { generateZavorthControlToken, isWeakZavorthControlToken } from './ZavorthControlTokenService.js';
+import { generateZavorthControlToken, isWeakZavorthControlToken } from '../application/services/ZavorthControlTokenService.js';
 import { logger } from '../logger.js';
 
 export type ZavorthControlAccessAction =

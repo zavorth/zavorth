@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { runPlugins } from '../../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
-import { PluginStateBridgeService } from '../../../src/services/PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 import { PluginUrlInstallService } from '../../../src/services/PluginUrlInstallService.js';
 
 function createTempRoot(): string {

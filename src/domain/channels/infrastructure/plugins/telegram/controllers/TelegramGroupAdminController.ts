@@ -1,10 +1,10 @@
 import { Context } from 'grammy';
-import { WarnService } from '../../../../../../services/WarnService.js';
+import { WarnService } from '../../../../../../application/services/WarnService.js';
 import { GroupModerationService } from '../../../../../../../src/domain/channels/infrastructure/telegram/moderation/GroupModerationService.js';
-import { GroupStatsService } from '../../../../../../services/GroupStatsService.js';
-import { WelcomeService } from '../../../../../../services/WelcomeService.js';
-import { AntiSpamService } from '../../../../../../services/AntiSpamService.js';
-import { MessageFilterService } from '../../../../../../services/MessageFilterService.js';
+import { GroupStatsService } from '../../../../../../application/services/GroupStatsService.js';
+import { WelcomeService } from '../../../../../../application/services/WelcomeService.js';
+import { AntiSpamService } from '../../../../../governance/application/AntiSpamService.js';
+import { MessageFilterService } from '../../../../../../application/services/MessageFilterService.js';
 import {
   TelegramGroupAdminWarnFlowService,
   type TelegramGroupAdminTargetSelection,

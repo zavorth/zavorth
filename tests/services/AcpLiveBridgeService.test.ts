@@ -1,4 +1,4 @@
-import { AcpLiveBridgeService } from '../../src/services/AcpLiveBridgeService.js';
+import { AcpLiveBridgeService } from '../../src/domain/execution/application/AcpLiveBridgeService.js';
 
 describe('AcpLiveBridgeService', () => {
   const now = () => new Date('2026-05-16T22:00:00.000Z');

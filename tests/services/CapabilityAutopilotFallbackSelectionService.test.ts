@@ -1,4 +1,4 @@
-import { CapabilityAutopilotFallbackSelectionService } from '../../src/services/CapabilityAutopilotFallbackSelectionService';
+import { CapabilityAutopilotFallbackSelectionService } from '../../src/domain/ecosystem/application/CapabilityAutopilotFallbackSelectionService.js';
 import type {
   CapabilityReceipt,
   CapabilityRepairPlan,

@@ -25,7 +25,7 @@ import {
 } from '../contracts/external/ZavorthAndroidAdbBridgeContract.js';
 
 import type { ZavorthVisionPolicyDecision } from '../contracts/external/ZavorthVisionControlPlaneContract.js';
-import { ZavorthVisionControlPlaneService } from '@zavorth/services/ZavorthVisionControlPlaneService.js';
+import { ZavorthVisionControlPlaneService } from '../application/services/ZavorthVisionControlPlaneService.js';
 import {
   decideAndroidRiskPolicy,
   matchAndroidRisks,

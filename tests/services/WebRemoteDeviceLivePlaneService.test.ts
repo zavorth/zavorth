@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 
 import { WebRemoteDeviceLivePlaneService as SatelliteDeviceLivePlaneService } from '../../src/services/WebRemoteDeviceLivePlaneService.js';
-import { SatelliteDeviceLiveService } from '../../src/services/SatelliteDeviceLiveService.js';
+import { SatelliteDeviceLiveService } from '../../src/application/services/SatelliteDeviceLiveService.js';
 
 describe('SatelliteDeviceLivePlaneService Intent model1', () => {
   let workspaceRoot: string;

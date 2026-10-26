@@ -111,7 +111,7 @@ export class AgentRunCorePipeline<TBaseline> {
     if (String(run.status || '').toLowerCase() === 'completed') {
       try {
         // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const { gateRunCompletionFromMetadata } = require('../../../../../services/AgentMissionCompletionGate.js') as typeof import('../../../../../services/AgentMissionCompletionGate.js');
+        const { gateRunCompletionFromMetadata } = require('../../../application/AgentMissionCompletionGate.js') as typeof import('../../../application/AgentMissionCompletionGate.js');
         const gate = gateRunCompletionFromMetadata({
           runId: run.id,
           proposedStatus: run.status,

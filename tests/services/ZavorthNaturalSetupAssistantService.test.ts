@@ -6,7 +6,7 @@ import type {
 } from '../../src/contracts/core/GovernanceRecipeContract';
 import { NATURAL_SETUP_ASSISTANT_CONTRACT_VERSION } from '../../src/contracts/runtime/NaturalSetupAssistantContract';
 
-import type { CapabilityHubApiListInput } from '../../src/services/ZavorthCapabilityHubApiService';
+import type { CapabilityHubApiListInput } from '../../src/domain/ecosystem/application/ZavorthCapabilityHubApiService.js';
 import type { GovernanceRecipePlanInput } from '../../src/services/ZavorthGovernanceRecipeService';
 import { ZavorthNaturalSetupAssistantApiService } from '../../src/services/ZavorthNaturalSetupAssistantApiService';
 import { ZavorthNaturalSetupAssistantService } from '../../src/services/ZavorthNaturalSetupAssistantService';

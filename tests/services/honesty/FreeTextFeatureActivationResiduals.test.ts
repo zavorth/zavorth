@@ -16,7 +16,7 @@ type TelegramZavorthBridgeControlService = TelegramZavorthBridgeControlServiceMo
 let TelegramZavorthBridgeControlServiceClass: TelegramZavorthBridgeControlService;
 import { SharedSurfacePresentationCommandPack } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfacePresentationCommandPack.js';
 import { SurfaceOperationalIntentService } from '../../../src/services/SurfaceOperationalIntentService.js';
-import { UserExperienceIntentRouter } from '../../../src/services/UserExperienceIntentRouter.js';
+import { UserExperienceIntentRouter } from '../../../src/domain/gateway/application/UserExperienceIntentRouter.js';
 import {
   equalPillarWeights,
   scoreLearnedKnowledgeIntent,

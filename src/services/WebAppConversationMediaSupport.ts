@@ -1,6 +1,6 @@
 import type { WebComposerAttachment } from '../contracts/ui/WebComposer.js';
 import type { MediaAnalysisType } from '../contracts/core/MediaUnderstandingContract.js';
-import { getReadyMediaAttachments, resolveReadyMediaAttachment } from './WebAppConversationInlineData.js';
+import { getReadyMediaAttachments, resolveReadyMediaAttachment } from '../domain/surface/application/WebAppConversationInlineData.js';
 import type { AttachmentIntelligenceService, AttachmentTextProfile } from './AttachmentIntelligenceService.js';
 import type { AudioTranscriptionService } from './AudioTranscriptionService.js';
 import type { MediaUnderstandingService } from './MediaUnderstandingService.js';

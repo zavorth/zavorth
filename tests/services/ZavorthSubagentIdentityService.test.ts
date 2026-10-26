@@ -4,7 +4,7 @@ import {
   decorateSubagentRole,
   proceduralName,
   getSubagentScientistName,
-} from '../../src/services/ZavorthSubagentIdentityService.js';
+} from '../../src/domain/execution/application/ZavorthSubagentIdentityService.js';
 
 describe('ZavorthSubagentIdentityService', () => {
   it('creates deterministic identities with stable display data and animated running frames', () => {

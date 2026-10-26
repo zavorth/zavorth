@@ -1,5 +1,5 @@
-import { ProductDayPathCatalogService } from '../../src/services/ProductDayPathCatalogService.js';
-import { DayPathDiscoveryService } from '../../src/services/DayPathDiscoveryService.js';
+import { ProductDayPathCatalogService } from '../../src/domain/ecosystem/application/ProductDayPathCatalogService.js';
+import { DayPathDiscoveryService } from '../../src/application/services/DayPathDiscoveryService.js';
 import type { ILlmProvider, LlmResponse } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 
 /** Catalog entry contract this suite's doubles exchange. */
@@ -22,7 +22,7 @@ type MockDiscoveryOptions = {
   provider?: { chat(): Promise<{ content?: string | null }> };
 };
 
-jest.mock('../../src/services/ProductDayPathCatalogService.js', () => {
+jest.mock('../../src/domain/ecosystem/application/ProductDayPathCatalogService.js', () => {
   const entries: MockCatalogEntry[] = [
     { id: 'import-home', command: 'zavorth import home', group: 'import-link', whenToUse: 'migrate agent home', tag: 'import', summary: 'Import home folder' },
     { id: 'import-pack', command: 'zavorth import pack', group: 'import-link', whenToUse: 'import packages', tag: 'import', summary: 'Import pack' },
@@ -44,7 +44,7 @@ jest.mock('../../src/services/ProductDayPathCatalogService.js', () => {
   };
 });
 
-jest.mock('../../src/services/DayPathDiscoveryService.js', () => {
+jest.mock('../../src/application/services/DayPathDiscoveryService.js', () => {
   return {
     DayPathDiscoveryService: class {
       constructor(private catalog: { list(): MockCatalogEntry[] }) {}

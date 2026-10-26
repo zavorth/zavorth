@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { PluginSuggestTool } from '../../../../src/domain/ecosystem/tools/PluginSuggestTool.js';
-import { PluginStateBridgeService } from '../../../../src/services/PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../../../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 import { PluginOsSuggestService } from '../../../../src/services/PluginOsSuggestService.js';
 
 describe('PluginSuggestTool', () => {

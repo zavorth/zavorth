@@ -1,4 +1,4 @@
-import { ZavorthA2UIService } from '../../src/services/ZavorthA2UIService.js';
+import { ZavorthA2UIService } from '../../src/application/services/ZavorthA2UIService.js';
 
 describe('ZavorthA2UIService', () => {
   it('builds canonical snapshots with allowlisted components, assets, and events', () => {

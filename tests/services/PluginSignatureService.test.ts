@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHmac } from 'node:crypto';
 
-import { PluginSignatureService } from '../../src/services/PluginSignatureService.js';
+import { PluginSignatureService } from '../../src/domain/ecosystem/application/PluginSignatureService.js';
 
 function writePackage(root: string, files: Record<string, string>): string {
   const dir = path.join(root, 'pkg');

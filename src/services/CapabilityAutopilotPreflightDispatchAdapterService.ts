@@ -3,7 +3,7 @@ import type { CapabilityAutopilotPreflightCheck } from './CapabilityAutopilotPre
 import type {
   CapabilityPreflightDispatchReceipt,
   CapabilityPreflightDispatchReceiptSnapshot,
-} from './CapabilityAutopilotPreflightDispatchReceiptService.js';
+} from '../domain/ecosystem/application/CapabilityAutopilotPreflightDispatchReceiptService.js';
 import {
   getAffordanceLimits,
   isAffordanceEnabled,

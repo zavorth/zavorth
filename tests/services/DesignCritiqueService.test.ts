@@ -8,7 +8,7 @@ import {
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
 import { CanvasScreenshotService } from '../../src/domain/surface/design/CanvasScreenshotService.js';
 import type { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
-import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
+import type { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

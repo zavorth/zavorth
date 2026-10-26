@@ -8,7 +8,7 @@ import type {
 } from '../../../../contracts/core/PlatformContract.js';
 import { PlatformCapabilityService } from '../../../../services/PlatformCapabilityService.js';
 
-import { EnvFileService, type EnvFileEntry, type EnvFileWriteReport } from '../../../../services/EnvFileService.js';
+import { EnvFileService, type EnvFileEntry, type EnvFileWriteReport } from '../../../workspace/application/EnvFileService.js';
 import { ChannelScaffoldStrategyRegistry } from './ChannelScaffoldStrategyRegistry.js';
 import type { ChannelInstallMode } from './ChannelScaffoldStrategy.js';
 

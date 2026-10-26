@@ -10,11 +10,11 @@ import { ZavorthCapabilityHubService, type ZavorthCapabilityHubRuntime } from '.
 import {
   ZavorthCapabilityPackCatalogService,
   type ZavorthCapabilityPackCatalogRuntime,
-} from './ZavorthCapabilityPackCatalogService.js';
+} from '../domain/ecosystem/application/ZavorthCapabilityPackCatalogService.js';
 import {
   ZavorthCapabilityPackReadinessDoctorService,
   type ZavorthCapabilityPackReadinessDoctorRuntime,
-} from './ZavorthCapabilityPackReadinessDoctorService.js';
+} from '../domain/ecosystem/application/ZavorthCapabilityPackReadinessDoctorService.js';
 import {
   ZavorthCapabilitySetupQueueService,
   type ZavorthCapabilitySetupQueueRuntime,

@@ -62,7 +62,7 @@ import { ZavorthProviderLiveProofStoreService } from '../../../domain/providers/
 import { resolveWorkspaceLlmStrategy } from '../../../services/WorkspaceLlmProfile.js';
 import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import { SecurityAuditLogger } from '../../../domain/security/application/services/SecurityAuditLogger.js';
-import { ErrorNormalizationService } from '../../../services/ErrorNormalizationService.js';
+import { ErrorNormalizationService } from '../../../application/services/ErrorNormalizationService.js';
 import { ResilientRoutePolicyService } from '../../../domain/governance/infrastructure/policy/ResilientRoutePolicyService.js';
 import { ProviderInvocationService } from '../../../domain/providers/application/services/ProviderInvocationService.js';
 import { ProviderRuntimeRouter } from '../../../domain/providers/application/services/ProviderRuntimeRouter.js';
@@ -78,7 +78,7 @@ import { CapabilityProbeEvidenceStore } from '../../../../src/domain/providers/i
 import {
   CapabilityNormalizationService,
   DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES,
-} from '../../../services/CapabilityNormalizationService.js';
+} from '../../../domain/ecosystem/application/CapabilityNormalizationService.js';
 import {
   ZavorthUniversalToolCallingAdapterService,
   hasLikelyToolIntent,

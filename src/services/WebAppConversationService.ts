@@ -3,7 +3,7 @@ import {
   renderUniversalApprovalIntentDecisionResult,
 } from '../domain/execution/infrastructure/agent/index.js';
 import { config } from '../config/index.js';
-import { ZavorthEffortControlService } from './ZavorthEffortControlService.js';
+import { ZavorthEffortControlService } from '../application/services/ZavorthEffortControlService.js';
 import { FirstRunPersonalizationService } from './FirstRunPersonalizationService.js';
 
 import { ComposerActionService } from '../domain/surface/application/services/compose/ComposerActionService.js';
@@ -39,11 +39,11 @@ import { AudioTranscriptionService } from './AudioTranscriptionService.js';
 import type { ExecutionEngineDecision } from '../contracts/runtime/ExecutionEngineContract.js';
 import type { ExecutionEngineRouteOperation, ExecutionEngineRouterService } from './ExecutionEngineRouterService.js';
 
-import { resolveComposerModelRouteOverride } from './WebAppComposerModelRoute.js';
+import { resolveComposerModelRouteOverride } from '../domain/surface/application/WebAppComposerModelRoute.js';
 import {
   buildInlineDataFromAttachments,
   extractInlineDataFromComposerPayload,
-} from './WebAppConversationInlineData.js';
+} from '../domain/surface/application/WebAppConversationInlineData.js';
 
 import { ZavorthFirstBootDetectionService } from './ZavorthFirstBootDetectionService.js';
 import {
@@ -53,7 +53,7 @@ import {
 import { resolveProofLedgerOnce } from '../../src/domain/execution/infrastructure/proof/ProofLedgerComposition.js';
 import type { ProofLedgerService } from '../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import { ZavorthConversationalSetupService } from './ZavorthConversationalSetupService.js';
-import { ZavorthContextualTipsService, CONTEXTUAL_TIP_FLAGS } from './ZavorthContextualTipsService.js';
+import { ZavorthContextualTipsService, CONTEXTUAL_TIP_FLAGS } from '../application/services/ZavorthContextualTipsService.js';
 import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../logger.js';

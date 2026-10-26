@@ -1,5 +1,5 @@
 import { assertSurfaceApproveGate, isSurfaceHighRiskLevel } from '../../../src/domain/surface/application/services/surface/SurfaceApprovalGate.js';
-import { HighRiskConfirmationService } from '../../../src/services/HighRiskConfirmationService.js';
+import { HighRiskConfirmationService } from '../../../src/domain/security/application/HighRiskConfirmationService.js';
 
 describe('SurfaceApprovalGate (no TOTP)', () => {
   it('maps danger as high-risk', () => {

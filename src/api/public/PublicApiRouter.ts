@@ -4,7 +4,7 @@ import * as http from 'http';
 import { config } from '../../config/index.js';
 import { ApiResponse, ForbiddenError, NotFoundError, UnauthorizedError } from '../../contracts/public/errors';
 import type { PublicErrorDetail } from '../../contracts/public/errors';
-import { isWeakZavorthControlToken } from '../../services/ZavorthControlTokenService.js';
+import { isWeakZavorthControlToken } from '../../application/services/ZavorthControlTokenService.js';
 import { logger } from '../../logger.js';
 
 export type RequestHandler = (req: http.IncomingMessage, res: http.ServerResponse) => Promise<void>;

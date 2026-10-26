@@ -1,4 +1,4 @@
-import { ZavorthControlExperienceHomeService } from '../../src/services/ZavorthControlExperienceHomeService';
+import { ZavorthControlExperienceHomeService } from '../../src/application/services/ZavorthControlExperienceHomeService.js';
 
 describe('ZavorthControlExperienceHomeService', () => {
   it('builds a simple zavorthControl home without execution authority', () => {

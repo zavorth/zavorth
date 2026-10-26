@@ -3,9 +3,9 @@ import type {
   NodeMeshSnapshot as NodeMeshSnapshotContract,
   NodeMeshPairingDraft as NodeMeshPairingDraftContract,
 } from '../contracts/core/NodeMeshContract.js';
-import { NodeMeshRecoveryService } from './NodeMeshRecoveryService.js';
+import { NodeMeshRecoveryService } from '../application/services/NodeMeshRecoveryService.js';
 import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.js';
-import { NodeOnboardingService } from './NodeOnboardingService.js';
+import { NodeOnboardingService } from '../domain/workspace/application/NodeOnboardingService.js';
 // Dynamic service bag: route handlers access operations services by key.
 type OperationsNodeDynamic = {
   [key: string]: unknown;
@@ -59,7 +59,7 @@ export type ZavorthControlOperationsNodeRouteDeps = {
   nodeMesh: NodeMeshLike;
   nodeInvoke: NodeInvokeLike;
   nodePairing: NodePairingLike;
-  nodeHeartbeat: Pick<import("./NodeHeartbeatService.js").NodeHeartbeatService, "claimPairing" | "receiveHeartbeat">;
+  nodeHeartbeat: Pick<import("../application/services/NodeHeartbeatService.js").NodeHeartbeatService, "claimPairing" | "receiveHeartbeat">;
   writeJson: WriteJson;
   readJsonBody: ReadJsonBody;
   ensureAuthorized: EnsureAuthorized;

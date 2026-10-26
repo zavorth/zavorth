@@ -1,11 +1,11 @@
 import { logger } from '../../../../../../logger.js';
 import { Context } from 'grammy';
-import { WelcomeService } from '../../../../../../services/WelcomeService.js';
-import { AntiSpamService } from '../../../../../../services/AntiSpamService.js';
-import { MessageFilterService, type FilterableMessageType } from '../../../../../../services/MessageFilterService.js';
+import { WelcomeService } from '../../../../../../application/services/WelcomeService.js';
+import { AntiSpamService } from '../../../../../governance/application/AntiSpamService.js';
+import { MessageFilterService, type FilterableMessageType } from '../../../../../../application/services/MessageFilterService.js';
 import { GroupModerationService } from '../../../../../../../src/domain/channels/infrastructure/telegram/moderation/GroupModerationService.js';
-import { GroupStatsService } from '../../../../../../services/GroupStatsService.js';
-import { WarnService } from '../../../../../../services/WarnService.js';
+import { GroupStatsService } from '../../../../../../application/services/GroupStatsService.js';
+import { WarnService } from '../../../../../../application/services/WarnService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike';
 
 interface GroupEventDeps {

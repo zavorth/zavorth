@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { AgentProvenanceMemoryService } from '../../src/services/AgentProvenanceMemoryService.js';
+import { AgentProvenanceMemoryService } from '../../src/domain/memory/application/AgentProvenanceMemoryService.js';
 
 describe('AgentProvenanceMemoryService', () => {
   let root: string;

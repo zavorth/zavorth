@@ -16,7 +16,7 @@ import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../logger.js';
-import { UserExperienceIntentRouter, type UserExperienceIntentDecision } from './UserExperienceIntentRouter.js';
+import { UserExperienceIntentRouter, type UserExperienceIntentDecision } from '../domain/gateway/application/UserExperienceIntentRouter.js';
 
 export type SurfaceOperationalIntent = {
   surface: 'web' | 'cli' | 'telegram' | 'discord' | string;

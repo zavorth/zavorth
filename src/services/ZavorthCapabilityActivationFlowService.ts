@@ -9,14 +9,14 @@ import {
 import type { CapabilityHubItem } from '../contracts/capability/CapabilityHubContract.js';
 import type { CapabilityPackReadinessSnapshot } from '../contracts/capability/CapabilityPackReadinessContract.js';
 import type { NaturalSetupAssistantSnapshot } from '../contracts/runtime/NaturalSetupAssistantContract.js';
-import { ZavorthCapabilityHubApiService } from './ZavorthCapabilityHubApiService.js';
-import { ZavorthCapabilityImportService } from './ZavorthCapabilityImportService.js';
-import type { ZavorthCapabilityImportRuntime } from './ZavorthCapabilityImportService.js';
+import { ZavorthCapabilityHubApiService } from '../domain/ecosystem/application/ZavorthCapabilityHubApiService.js';
+import { ZavorthCapabilityImportService } from '../domain/ecosystem/application/ZavorthCapabilityImportService.js';
+import type { ZavorthCapabilityImportRuntime } from '../domain/ecosystem/application/ZavorthCapabilityImportService.js';
 import type { ZavorthCapabilityHubRuntime } from './ZavorthCapabilityHubService.js';
-import { ZavorthCapabilityPackCatalogService } from './ZavorthCapabilityPackCatalogService.js';
+import { ZavorthCapabilityPackCatalogService } from '../domain/ecosystem/application/ZavorthCapabilityPackCatalogService.js';
 import type { CapabilityPackCatalogQuery } from '../contracts/capability/CapabilityPackCatalogContract.js';
-import { ZavorthCapabilityPackReadinessDoctorService } from './ZavorthCapabilityPackReadinessDoctorService.js';
-import { ZavorthGovernanceRecipeApiService } from './ZavorthGovernanceRecipeApiService.js';
+import { ZavorthCapabilityPackReadinessDoctorService } from '../domain/ecosystem/application/ZavorthCapabilityPackReadinessDoctorService.js';
+import { ZavorthGovernanceRecipeApiService } from '../domain/governance/application/ZavorthGovernanceRecipeApiService.js';
 import { ZavorthNaturalSetupAssistantService } from './ZavorthNaturalSetupAssistantService.js';
 import { tService } from '../i18n/services.js';
 

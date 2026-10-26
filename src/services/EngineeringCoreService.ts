@@ -16,12 +16,12 @@ import type {
 } from '../contracts/core/SystemSupervisorContract.js';
 import { EngineeringContextService } from './EngineeringContextService.js';
 
-import { EngineeringIntentService } from './EngineeringIntentService.js';
+import { EngineeringIntentService } from '../application/services/EngineeringIntentService.js';
 import { EngineeringRunLedgerService } from './EngineeringRunLedgerService.js';
-import { EngineeringSessionService } from './EngineeringSessionService.js';
+import { EngineeringSessionService } from '../domain/sessions/application/EngineeringSessionService.js';
 import { RequirementGapService } from './RequirementGapService.js';
-import { DependencyNegotiationService } from './DependencyNegotiationService.js';
-import { RepairPlannerService } from './RepairPlannerService.js';
+import { DependencyNegotiationService } from '../application/services/DependencyNegotiationService.js';
+import { RepairPlannerService } from '../application/services/RepairPlannerService.js';
 import { EngineeringRunLoopService } from './EngineeringRunLoopService.js';
 import { SupervisedExecutionGatewayService } from './SupervisedExecutionGatewayService.js';
 import type { SurfaceTaskDispatcherLike, SurfaceControllerContext } from '../domain/execution/orchestrator/SurfaceRuntime.js';

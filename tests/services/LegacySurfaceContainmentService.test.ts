@@ -1,5 +1,5 @@
 import { LEGACY_SURFACE_CONTAINMENT_VERSION } from '../../src/contracts/ui/LegacySurfaceContract.js';
-import { LegacySurfaceContainmentService } from '../../src/services/LegacySurfaceContainmentService.js';
+import { LegacySurfaceContainmentService } from '../../src/domain/surface/application/LegacySurfaceContainmentService.js';
 
 describe('LegacySurfaceContainmentService', () => {
   it('removes old web surfaces while keeping /zavorthControl canonical', () => {

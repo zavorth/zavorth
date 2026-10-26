@@ -1,4 +1,4 @@
-import { ZavorthHookPipelineService } from './ZavorthHookPipelineService.js';
+import { ZavorthHookPipelineService } from '../domain/workspace/application/ZavorthHookPipelineService.js';
 import { WorkspaceExtensionRegistryService } from './WorkspaceExtensionRegistryService.js';
 
 type ZavorthHookPlaneRuntime = {

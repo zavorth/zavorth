@@ -12,7 +12,7 @@ import { UniversalPreviewModeService } from './UniversalPreviewModeService.js';
 import { ZavorthAgentKernelSnapshotService } from '../../../../services/ZavorthAgentKernelSnapshotService.js';
 import {
   ProfileManifestService,
-} from '../../../../services/ProfileManifestService.js';
+} from '../../../workspace/application/ProfileManifestService.js';
 import type {
   ProfileRuntimeBundle,
 } from '../../../../contracts/core/ProfileManifestContract.js';

@@ -8,7 +8,7 @@ import {
 import { resolveLlmRoleScopeId } from '../../contracts/runtime/LlmRoleRoutingContract.js';
 import { AboutYouService, isUserModelEnabled, knowledgeWikiPresent, queryKnowledgeFacts, getConversationContinuum, isContinuumCaptureEnabled, continuumBackendLabel } from '../../domain/memory/learned-knowledge/index.js';
 import { ExperienceSkillLearningLoopService, isExperienceSkillLearningLoopEnabled } from '../../services/ExperienceSkillLearningLoopService.js';
-import { AgentUnifiedHealthService } from '../../services/AgentUnifiedHealthService.js';
+import { AgentUnifiedHealthService } from '../../domain/execution/application/AgentUnifiedHealthService.js';
 import {
   firstArg,
   readFlag,
@@ -33,7 +33,7 @@ import {
 import { runBackground, runTaskBoard } from './ZavorthCliLiveNamespaces.js';
 import { inferText, isProviderConfigured, redact, redactUrl } from './ZavorthCliCommunicationNamespace.js';
 import { redactCommand, findById } from './ZavorthCliMcpNamespace.js';
-import { ZavorthHomePathService } from '../../services/ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../../application/services/ZavorthHomePathService.js';
 import { TaskPlaneService } from '../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { getRuntimeCompositionRoot } from '../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { ChannelGatewayFactory } from '../../domain/channels/infrastructure/gateway/ChannelGatewayFactory';

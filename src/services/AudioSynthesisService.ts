@@ -19,7 +19,7 @@ import {
   CapabilityUnavailableError,
   isCapabilityUnavailableError,
   loadOptionalDependency,
-} from './OptionalCapabilityGuard.js';
+} from '../domain/ecosystem/application/OptionalCapabilityGuard.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { TtsBackendRegistry } from '../adapters/speech/tts/TtsBackendRegistry.js';
 import { builtinTtsProviderConfigs } from '../adapters/speech/tts/builtinTtsProviderConfigs.js';

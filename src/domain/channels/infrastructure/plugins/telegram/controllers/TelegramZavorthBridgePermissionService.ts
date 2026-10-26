@@ -2,8 +2,8 @@ import { Context } from 'grammy';
 import { Task } from '@zavorth/contracts/core/TaskContract.js';
 import { PermissionRequest, PermissionScope } from '@zavorth/contracts/core/PermissionRequest.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
-import { TaskSecurityPostureService } from '@zavorth/services/TaskSecurityPostureService.js';
-import type { ZavorthBridgePromptStartResult } from '@zavorth/services/ZavorthBridgePromptService.js';
+import { TaskSecurityPostureService } from '../../../../../execution/application/TaskSecurityPostureService.js';
+import type { ZavorthBridgePromptStartResult } from '../../../../../../application/services/ZavorthBridgePromptService.js';
 import { TelegramZavorthBridgeController } from './TelegramZavorthBridgeController.js';
 import {
   TelegramZavorthBridgePermissionAutomationService,

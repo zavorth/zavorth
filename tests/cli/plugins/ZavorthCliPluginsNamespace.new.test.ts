@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { runPlugins } from '../../../src/presentation/cli/plugins/ZavorthCliPluginsNamespace.js';
-import { PluginStateBridgeService } from '../../../src/services/PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 function createTempRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-cli-plugins-new-'));

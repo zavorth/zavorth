@@ -2,8 +2,8 @@ import path from 'node:path';
 
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { PluginRouterService } from '../../../services/PluginRouterService.js';
-import { CapabilityMissService } from '../../../services/CapabilityMissService.js';
+import { PluginRouterService } from '../application/PluginRouterService.js';
+import { CapabilityMissService } from '../application/CapabilityMissService.js';
 import { config as runtimeConfig } from '../../../shared/config/index.js';
 import { logger } from '../../../logger.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';

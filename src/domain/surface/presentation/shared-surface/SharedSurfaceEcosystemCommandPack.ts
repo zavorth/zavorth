@@ -23,7 +23,7 @@ import type { ZavorthSubagentRuntimeCommandInput } from '../../../../domain/exec
 import {
   ZavorthVisionControlPlaneService,
   type ZavorthVisionControlPlaneCommandInput,
-} from '../../../../services/ZavorthVisionControlPlaneService.js';
+} from '../../../../application/services/ZavorthVisionControlPlaneService.js';
 
 import type { ZavorthBrowserVisionInput } from '../../../../contracts/external/ZavorthBrowserVisionBridgeContract.js';
 import { ZavorthComputerControlPlaneService } from '../../../../services/ZavorthComputerControlPlaneService.js';

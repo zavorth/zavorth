@@ -1,4 +1,4 @@
-import { ZavorthCapabilityHubApiService } from '../../src/services/ZavorthCapabilityHubApiService';
+import { ZavorthCapabilityHubApiService } from '../../src/domain/ecosystem/application/ZavorthCapabilityHubApiService.js';
 import { ZavorthCapabilityHubService } from '../../src/services/ZavorthCapabilityHubService';
 import { CAPABILITY_HUB_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityHubContract';
 

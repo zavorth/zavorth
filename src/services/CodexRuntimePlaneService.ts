@@ -23,7 +23,7 @@ import { ZAVORTH_CODEX_RUNTIME_CONTRACT_VERSION } from '../contracts/runtime/Cod
 import { CodexModelCatalogAdapter } from '../adapters/codex/CodexModelCatalogAdapter.js';
 import { CodexStdioTransportAdapter } from '../adapters/codex/CodexStdioTransportAdapter.js';
 import { CodexWebSocketTransportAdapter } from '../adapters/codex/CodexWebSocketTransportAdapter.js';
-import { CapabilityNormalizationService } from './CapabilityNormalizationService.js';
+import { CapabilityNormalizationService } from '../domain/ecosystem/application/CapabilityNormalizationService.js';
 
 type CodexRuntimePlaneRuntime = {
   now?: () => Date;

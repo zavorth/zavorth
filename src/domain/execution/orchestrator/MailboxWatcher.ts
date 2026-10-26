@@ -17,7 +17,7 @@ import { SwarmExecutor } from '../infrastructure/executors/SwarmExecutor.js';
 import { getRuntimeCompositionRoot } from '../infrastructure/agent/RuntimeCompositionRoot.js';
 import type { Plan, PlanStep } from '../../../contracts/core/PlanContract.js';
 import type { Task } from '../../../contracts/core/TaskContract.js';
-import { isLearningWriteAllowed } from '../../../services/ZavorthLearningWriteAuth.js';
+import { isLearningWriteAllowed } from '../../security/application/ZavorthLearningWriteAuth.js';
 import { ProceduralSkillSynthesizer } from '../../ecosystem/skills/ProceduralSkillSynthesizer.js';
 import type { TrajectoryTurn } from '../../ecosystem/skills/ZavorthSkillLearningEngine.js';
 import type { ToolRuntimeService } from '../../../domain/ecosystem/tools/tools/ToolRuntimeService.js';

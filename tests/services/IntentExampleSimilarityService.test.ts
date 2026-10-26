@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { IntentExampleSimilarityService } from '../../src/services/IntentExampleSimilarityService';
+import { IntentExampleSimilarityService } from '../../src/application/services/IntentExampleSimilarityService.js';
 
 describe('IntentExampleSimilarityService', () => {
   it('matches trainable examples without changing classifier code', () => {

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { VisualArtifactTool } from '../../../../src/domain/ecosystem/tools/VisualArtifactTool.js';
 import { CanvasSessionService } from '../../../../src/services/CanvasSessionService.js';
 import { CanvasPreviewServer } from '../../../../src/domain/surface/application/CanvasPreviewServer.js';
-import { GlassBoxTraceService } from '../../../../src/services/GlassBoxTraceService.js';
+import { GlassBoxTraceService } from '../../../../src/domain/observability/application/GlassBoxTraceService.js';
 import { ToolEffectRegistry } from '../../../../src/domain/ecosystem/tools/governance/ToolEffectRegistry.js';
 
 const VALID_NODE = { id: 'intro', type: 'card', title: 'Port audit', body: '3 listeners.' };

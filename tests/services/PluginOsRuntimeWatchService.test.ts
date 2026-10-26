@@ -1,8 +1,8 @@
 import { EventEmitter } from 'node:events';
 import type fs from 'node:fs';
 
-import { PluginHotReloadService } from '../../src/services/PluginHotReloadService.js';
-import { PluginOsRuntimeWatchService } from '../../src/services/PluginOsRuntimeWatchService.js';
+import { PluginHotReloadService } from '../../src/domain/ecosystem/application/PluginHotReloadService.js';
+import { PluginOsRuntimeWatchService } from '../../src/domain/ecosystem/application/PluginOsRuntimeWatchService.js';
 
 
 describe('PluginOsRuntimeWatchService', () => {

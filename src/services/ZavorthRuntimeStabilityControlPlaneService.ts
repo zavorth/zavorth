@@ -5,7 +5,7 @@ import {
   type ZavorthRemoteTransportSnapshot,
 } from './ZavorthRemoteTransportService.js';
 import { KeepaliveStatusService, type KeepaliveStatusSnapshot } from './KeepaliveStatusService.js';
-import { NodeMeshRecoveryService } from './NodeMeshRecoveryService.js';
+import { NodeMeshRecoveryService } from '../application/services/NodeMeshRecoveryService.js';
 import type {
   NodeMeshSnapshot,
   NodeMeshDoctorReport,

@@ -1,4 +1,4 @@
-import { CapabilityAutopilotMemoryRecallService } from '../../src/services/CapabilityAutopilotMemoryRecallService';
+import { CapabilityAutopilotMemoryRecallService } from '../../src/domain/memory/application/CapabilityAutopilotMemoryRecallService.js';
 import type { CapabilityMemoryRecord } from '../../src/contracts/capability/CapabilityAutopilotContract';
 
 const FIXED_NOW = new Date('2026-04-26T03:00:00.000Z');

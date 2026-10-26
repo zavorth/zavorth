@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginForgeService } from '../../src/services/PluginForgeService.js';
+import { PluginForgeService } from '../../src/domain/ecosystem/application/PluginForgeService.js';
 import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
 
 type AnyAsPartial = {

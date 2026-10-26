@@ -1,8 +1,8 @@
 import { CAPABILITY_PACK_CATALOG_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityPackCatalogContract';
 import { ZavorthCapabilityActivationFlowService } from '../../src/services/ZavorthCapabilityActivationFlowService';
-import { ZavorthCapabilityImportService } from '../../src/services/ZavorthCapabilityImportService';
-import { ZavorthCapabilityPackCatalogApiService } from '../../src/services/ZavorthCapabilityPackCatalogApiService';
-import { ZavorthCapabilityPackCatalogService } from '../../src/services/ZavorthCapabilityPackCatalogService';
+import { ZavorthCapabilityImportService } from '../../src/domain/ecosystem/application/ZavorthCapabilityImportService.js';
+import { ZavorthCapabilityPackCatalogApiService } from '../../src/domain/ecosystem/application/ZavorthCapabilityPackCatalogApiService.js';
+import { ZavorthCapabilityPackCatalogService } from '../../src/domain/ecosystem/application/ZavorthCapabilityPackCatalogService.js';
 
 describe('ZavorthCapabilityPackCatalogService', () => {
   it('lists official local packs with safe default policy', () => {

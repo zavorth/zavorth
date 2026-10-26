@@ -1,4 +1,4 @@
-import { ZavorthPairedDeviceFoundationService } from '../../src/services/ZavorthPairedDeviceFoundationService.js';
+import { ZavorthPairedDeviceFoundationService } from '../../src/application/services/ZavorthPairedDeviceFoundationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

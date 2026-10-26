@@ -1,4 +1,4 @@
-import { ZavorthApprovalActionCardsUxService } from '../../src/services/ZavorthApprovalActionCardsUxService.js';
+import { ZavorthApprovalActionCardsUxService } from '../../src/domain/security/application/ZavorthApprovalActionCardsUxService.js';
 
 describe('ZavorthApprovalActionCardsUxService', () => {
   it('builds approval cards with allow, deny, preview and receipt actions', () => {

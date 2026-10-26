@@ -192,7 +192,7 @@ async function waitForRuntimeTuiDecision(input: {
         return;
       }
       if (name === 'v') {
-        const { ZavorthHomePathService } = await import('../../../services/ZavorthHomePathService.js');
+        const { ZavorthHomePathService } = await import('../../../application/services/ZavorthHomePathService.js');
         const { VoiceWakeRuntimeService } = await import('../../../services/VoiceWakeRuntimeService.js');
         const home = new ZavorthHomePathService({
           projectRoot: input.projectRoot,

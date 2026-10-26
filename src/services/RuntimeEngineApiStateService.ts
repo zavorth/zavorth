@@ -1,9 +1,9 @@
 import { CanvasEgressGuardService } from './CanvasEgressGuardService';
 import { CanvasPreviewServer } from '../domain/surface/application/CanvasPreviewServer.js';
 import { CanvasSessionService } from './CanvasSessionService';
-import { ExecutionEngineRegistryService } from './ExecutionEngineRegistryService';
+import { ExecutionEngineRegistryService } from '../domain/execution/application/ExecutionEngineRegistryService.js';
 import { ExecutionEngineRouterService } from './ExecutionEngineRouterService';
-import { GlassBoxTraceService } from './GlassBoxTraceService';
+import { GlassBoxTraceService } from '../domain/observability/application/GlassBoxTraceService.js';
 import { InteractiveDiffReviewService } from './InteractiveDiffReviewService';
 import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
 

@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { SpecDrivenDevelopmentService } from '../../src/services/SpecDrivenDevelopmentService';
+import { SpecDrivenDevelopmentService } from '../../src/application/services/SpecDrivenDevelopmentService.js';
 
 describe('SpecDrivenDevelopmentService compliance validation', () => {
   it('returns compliant=false when spec.md or plan.md is missing', async () => {

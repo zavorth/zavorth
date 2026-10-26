@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { PublishComparisonService } from '../../src/services/PublishComparisonService';
+import { PublishComparisonService } from '../../src/application/services/PublishComparisonService.js';
 
 function writeFile(root: string, relativePath: string, content: string) {
   const fullPath = path.join(root, relativePath);

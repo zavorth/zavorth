@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { PluginStateBridgeService } from './PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../domain/ecosystem/application/PluginStateBridgeService.js';
 import { PluginCuratedMarketplaceService } from './PluginCuratedMarketplaceService.js';
 
 export type PluginOsPermissionPreviewEntry = {

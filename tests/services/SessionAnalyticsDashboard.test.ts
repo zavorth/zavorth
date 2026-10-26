@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { SessionAnalyticsZavorthControl as SessionAnalyticsDashboard } from '../../src/services/SessionAnalyticsZavorthControl.js';
+import { SessionAnalyticsZavorthControl as SessionAnalyticsDashboard } from '../../src/domain/sessions/application/SessionAnalyticsZavorthControl.js';
 
 describe('SessionAnalyticsDashboard', () => {
   let dashboard: SessionAnalyticsDashboard;

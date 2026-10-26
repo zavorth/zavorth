@@ -7,7 +7,7 @@ import {
   type ZavorthMissionEffect,
   type ZavorthMissionPattern,
 } from '../contracts/runtime/ZavorthDepthModeContract.js';
-import { redactSensitiveText } from './ZavorthNativeAutonomyShared.js';
+import { redactSensitiveText } from '../domain/workspace/application/ZavorthNativeAutonomyShared.js';
 
 type ZavorthDepthModeDeps = {
   now?: () => Date;

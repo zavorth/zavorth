@@ -6,7 +6,7 @@ import {
   type ZavorthLiveProof,
 } from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
 import type { ZavorthTerminalBackendSnapshot } from '../contracts/runtime/ZavorthTerminalBackendsContract.js';
-import { redactSensitiveText } from './ZavorthNativeAutonomyShared.js';
+import { redactSensitiveText } from '../domain/workspace/application/ZavorthNativeAutonomyShared.js';
 
 type ExecutionBackendProviderDeps = {
   now?: () => Date;

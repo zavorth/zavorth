@@ -2,7 +2,7 @@ import {
   CapabilityAutopilotBetaFieldTrialLoopService,
   type CapabilityAutopilotBetaFieldTrialOptions,
 } from '../../src/services/CapabilityAutopilotBetaFieldTrialLoopService';
-import type { CapabilityAutopilotBetaReadinessSnapshot } from '../../src/services/CapabilityAutopilotBetaReadinessGateService';
+import type { CapabilityAutopilotBetaReadinessSnapshot } from '../../src/domain/ecosystem/application/CapabilityAutopilotBetaReadinessGateService.js';
 
 const FIXED_NOW = new Date('2026-04-26T09:00:00.000Z');
 

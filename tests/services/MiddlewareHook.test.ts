@@ -1,4 +1,4 @@
-import { hookMiddleware, isCommand, getGreeting } from '../../src/services/ZavorthMiddlewareHook';
+import { hookMiddleware, isCommand, getGreeting } from '../../src/application/services/ZavorthMiddlewareHook.js';
 
 describe('ZavorthMiddlewareHook', () => {
   describe('hookMiddleware', () => {

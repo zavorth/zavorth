@@ -7,7 +7,7 @@ import { ZavorthMutationPlaneService } from '../../../../src/domain/security/inf
 import { TaskPlaneService } from '../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { GoalLoopStatusProjectionService } from '../../../services/GoalLoopStatusProjectionService.js';
 import { VoiceWakeRuntimeService } from '../../../services/VoiceWakeRuntimeService.js';
-import { ZavorthHomePathService } from '../../../services/ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
 import { ZavorthAgentKernelSnapshotService } from '../../../services/ZavorthAgentKernelSnapshotService.js';
 import { ZavorthDailyProductQuietAutonomyService } from '../../../services/ZavorthDailyProductQuietAutonomyService.js';
 import { ZavorthSandboxControlPlaneService } from '../../../services/ZavorthSandboxControlPlaneService.js';

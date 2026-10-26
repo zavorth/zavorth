@@ -4,7 +4,7 @@ import {
   type ZavorthDoItWithMeMode,
   type ZavorthDoItWithMeStep,
 } from '../contracts/core/ZavorthDoItWithMeContract.js';
-import { ZavorthCapabilityStoreService } from './ZavorthCapabilityStoreService.js';
+import { ZavorthCapabilityStoreService } from '../domain/ecosystem/application/ZavorthCapabilityStoreService.js';
 
 import { ZavorthGuidedMissionsService } from './ZavorthGuidedMissionsService.js';
 import type { ZavorthCapabilityStoreCard } from '../contracts/capability/ZavorthCapabilityStoreContract.js';

@@ -1,6 +1,6 @@
 import type { CapabilityImportManifest } from '../../src/contracts/capability/CapabilityImportContract';
 import { CAPABILITY_ACTIVATION_FLOW_CONTRACT_VERSION } from '../../src/contracts/capability/CapabilityActivationFlowContract';
-import { ZavorthCapabilityActivationFlowApiService } from '../../src/services/ZavorthCapabilityActivationFlowApiService';
+import { ZavorthCapabilityActivationFlowApiService } from '../../src/domain/ecosystem/application/ZavorthCapabilityActivationFlowApiService.js';
 import { ZavorthCapabilityActivationFlowService } from '../../src/services/ZavorthCapabilityActivationFlowService';
 
 describe('ZavorthCapabilityActivationFlowService', () => {

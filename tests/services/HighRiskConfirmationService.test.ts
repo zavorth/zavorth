@@ -1,4 +1,4 @@
-import { HighRiskConfirmationService } from '../../src/services/HighRiskConfirmationService';
+import { HighRiskConfirmationService } from '../../src/domain/security/application/HighRiskConfirmationService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

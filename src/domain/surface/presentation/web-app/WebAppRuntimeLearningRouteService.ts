@@ -1,7 +1,7 @@
 import * as http from 'http';
 
 import { ExperienceSkillLearningLoopService } from '../../../../services/ExperienceSkillLearningLoopService.js';
-import { isLoopbackRemoteAddress, resolveLearningLoopApiUserId, isLearningWriteAllowed } from '../../../../services/ZavorthLearningWriteAuth.js';
+import { isLoopbackRemoteAddress, resolveLearningLoopApiUserId, isLearningWriteAllowed } from '../../../security/application/ZavorthLearningWriteAuth.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import type { WebAppRuntimeStateRouteService } from './WebAppRuntimeStateRouteService.js';

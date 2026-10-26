@@ -3,7 +3,7 @@ import type {
   ZavorthNativeCapabilityId,
   ZavorthNativeCapabilityReceipt,
 } from '../contracts/native/ZavorthNativeCompanionDeviceContract.js';
-import { NodeDeviceProfileService } from './NodeDeviceProfileService.js';
+import { NodeDeviceProfileService } from '../domain/workspace/application/NodeDeviceProfileService.js';
 
 type Runtime = {
   now?: () => Date;

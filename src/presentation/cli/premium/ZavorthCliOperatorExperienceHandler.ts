@@ -134,7 +134,7 @@ export async function runPremiumHome(rawArgs: string[]): Promise<number> {
 }
 
 export async function runZavorthHomeCommand(rawArgs: string[]): Promise<number> {
-  const { ZavorthHomePathService } = await import('../../../services/ZavorthHomePathService.js');
+  const { ZavorthHomePathService } = await import('../../../application/services/ZavorthHomePathService.js');
   const subcommand = String(rawArgs[0] || 'status').trim().toLowerCase();
   const explicitHome = readFlexibleStringFlag(rawArgs, 'home');
   const approvalId = readFlexibleStringFlag(rawArgs, 'approval-id');
@@ -241,7 +241,7 @@ export function writeZavorthHomeEnvSelection(root: string, homeRoot: string): { 
 export async function runZavorthEchoWakeCommand(rawArgs: string[]): Promise<number> {
   const { VoiceWakeRuntimeService } = await import('../../../services/VoiceWakeRuntimeService.js');
   const { VoiceWakeDetectorSetupService } = await import('../../../services/VoiceWakeDetectorSetupService.js');
-  const { ZavorthHomePathService } = await import('../../../services/ZavorthHomePathService.js');
+  const { ZavorthHomePathService } = await import('../../../application/services/ZavorthHomePathService.js');
   const subcommand = String(rawArgs[0] || 'status').trim().toLowerCase();
   if (subcommand === 'setup' || subcommand === 'configure') {
     const setup = new VoiceWakeDetectorSetupService({ projectRoot, env: process.env });
@@ -289,7 +289,7 @@ export async function runZavorthEchoWakeCommand(rawArgs: string[]): Promise<numb
 
 export async function runZavorthTasksCommand(rawArgs: string[]): Promise<number> {
   const { TaskPlaneService } = await import('../../../../src/domain/execution/application/services/TaskPlaneService.js');
-  const { ZavorthHomePathService } = await import('../../../services/ZavorthHomePathService.js');
+  const { ZavorthHomePathService } = await import('../../../application/services/ZavorthHomePathService.js');
   const subcommand = String(rawArgs[0] || 'list').trim().toLowerCase();
   const explicitHome = readFlexibleStringFlag(rawArgs, 'home');
   const home = new ZavorthHomePathService({ projectRoot, explicitHome, env: process.env }).resolveSnapshot();
@@ -676,7 +676,7 @@ export async function runAiFirstOwnerControlledDefault(rawArgs: string[]): Promi
   const { AiFirstOwnerControlledDefaultActivationService } = await import('../../../services/AiFirstOwnerControlledDefaultActivationService.js');
   const action = String(rawArgs[0] || 'status').trim().toLowerCase();
   if (action === 'prepare') {
-    const { AiFirstActivationPreparationService } = await import('../../../services/AiFirstActivationPreparationService.js');
+    const { AiFirstActivationPreparationService } = await import('../../../domain/governance/application/AiFirstActivationPreparationService.js');
     const service = new AiFirstActivationPreparationService({
       outputDir: readFlexibleStringFlag(rawArgs, 'output-dir') || undefined,
     });

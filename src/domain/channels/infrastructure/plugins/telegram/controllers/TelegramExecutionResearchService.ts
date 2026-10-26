@@ -1,8 +1,8 @@
 import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
-import { DeepSearchService } from '../../../../../../services/DeepSearchService.js';
-import { TaskResponseEnvelopeService } from '../../../../../../services/TaskResponseEnvelopeService.js';
-import { UserFacingResponseService } from '../../../../../../services/UserFacingResponseService.js';
+import { DeepSearchService } from '../../../../../ecosystem/application/DeepSearchService.js';
+import { TaskResponseEnvelopeService } from '../../../../../execution/application/TaskResponseEnvelopeService.js';
+import { UserFacingResponseService } from '../../../../../../application/services/UserFacingResponseService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 type PersistTaskFn = (task: Task) => void;

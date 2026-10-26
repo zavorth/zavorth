@@ -138,7 +138,7 @@ export async function dispatchEvent(event: WebhookEvent, data: Record<string, un
   // Lazy import to avoid circular deps
   const { getEnabledWebhooks, recordWebhookDelivery, disableWebhooksWithHighFailures } =
     await import("./db/webhooks");
-  const { WebhookRouteMatcher } = await import("../../services/WebhookFilterService.js");
+  const { WebhookRouteMatcher } = await import("../../application/services/WebhookFilterService.js");
 
   const webhooks = getEnabledWebhooks();
   const payload: WebhookPayload = {

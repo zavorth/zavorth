@@ -4,7 +4,7 @@ import type {
   ZavorthNativeCapabilityId,
   ZavorthSatelliteCapabilityBridgeProof,
 } from '../contracts/native/ZavorthNativeCompanionDeviceContract.js';
-import { SatelliteDeviceLiveService } from './SatelliteDeviceLiveService.js';
+import { SatelliteDeviceLiveService } from '../application/services/SatelliteDeviceLiveService.js';
 
 type Runtime = {
   now?: () => Date;

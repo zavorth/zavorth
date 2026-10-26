@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { PluginOsPermissionPreviewService } from '../../src/services/PluginOsPermissionPreviewService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsPermissionPreviewService', () => {
   const tempRoots: string[] = [];

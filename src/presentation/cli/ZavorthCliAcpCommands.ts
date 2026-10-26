@@ -92,7 +92,7 @@ export async function runAcp(rawArgs: string[] = []): Promise<number> {
     return receipt.status === 'failed' || receipt.status === 'blocked' || ((nextArgs.includes('--require-pass') || nextArgs.includes('--strict')) && receipt.status !== 'completed') ? 1 : 0;
   }
   const nextArgs = action === 'live' || action === 'status' || action === 'bridge' ? rawArgs.slice(1) : rawArgs;
-  const { AcpLiveBridgeService } = await import('../../services/AcpLiveBridgeService.js');
+  const { AcpLiveBridgeService } = await import('../../domain/execution/application/AcpLiveBridgeService.js');
   const service = new AcpLiveBridgeService();
   const snapshot = service.buildSnapshot();
   if (nextArgs.includes('--json')) {

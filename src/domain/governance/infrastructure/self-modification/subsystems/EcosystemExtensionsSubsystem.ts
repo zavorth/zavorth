@@ -12,7 +12,7 @@ import {
 import { logger } from '../../../../../logger.js';
 import { ToolHookPipelineService, type HookListenerResult } from '../../../../../services/ToolHookPipelineService.js';
 import { SystemLifecycleBus } from '../../lifecycle/SystemLifecycleBus.js';
-import { PluginForgeService, type PluginForgeApplyResult } from '../../../../../services/PluginForgeService.js';
+import { PluginForgeService, type PluginForgeApplyResult } from '../../../../ecosystem/application/PluginForgeService.js';
 
 export const HOOK_EVENT_ALIASES: Readonly<Record<string, ZavorthPluginRuntimeHookEvent>> = Object.freeze({
   // Channel hooks

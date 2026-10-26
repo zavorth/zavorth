@@ -1,5 +1,5 @@
 import type { EngineeringContextSnapshot, EngineeringIntent, RequirementGap } from '../../src/contracts/core/EngineeringCoreContract.js';
-import { DependencyNegotiationService } from '../../src/services/DependencyNegotiationService.js';
+import { DependencyNegotiationService } from '../../src/application/services/DependencyNegotiationService.js';
 
 describe('DependencyNegotiationService', () => {
   it('formats a natural reply explaining missing runtime requirements', () => {

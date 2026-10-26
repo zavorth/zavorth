@@ -3,7 +3,7 @@
  * concretes until their owning drains land.
  */
 import { ConfigVersioningService } from '../../../../services/ConfigVersioningService.js';
-import { HighRiskConfirmationService } from '../../../../services/HighRiskConfirmationService.js';
+import { HighRiskConfirmationService } from '../../application/HighRiskConfirmationService.js';
 import {
   getUnifiedApprovalHarness,
   PENDING_APPROVAL_TTL_MINUTES,

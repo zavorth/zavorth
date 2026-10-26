@@ -1,7 +1,7 @@
 import type { NodeMeshActivitySnapshot, NodeMeshNodeKind } from '../../contracts/core/NodeMeshContract.js';
 import type { ZavorthNodeMeshService } from '../../services/ZavorthNodeMeshService.js';
-import type { NodeCapabilityService } from '../../services/NodeCapabilityService.js';
-import type { NodeDeviceProfileService } from '../../services/NodeDeviceProfileService.js';
+import type { NodeCapabilityService } from '../../domain/ecosystem/application/NodeCapabilityService.js';
+import type { NodeDeviceProfileService } from '../../domain/workspace/application/NodeDeviceProfileService.js';
 import type { NodeInvokeService } from '../../services/NodeInvokeService.js';
 import type { NodePairingService } from '../../services/NodePairingService.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';

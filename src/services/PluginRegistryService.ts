@@ -12,7 +12,7 @@ import {
   ZAVORTH_PLUGIN_OS_API_VERSION,
   ZAVORTH_PLUGIN_OS_CONTRACT_VERSION,
 } from '../contracts/core/PluginManifestContract.js';
-import { PluginSandboxPolicyService } from './PluginSandboxPolicyService.js';
+import { PluginSandboxPolicyService } from '../domain/governance/application/PluginSandboxPolicyService.js';
 
 
 export type PluginInvocationRequest = {

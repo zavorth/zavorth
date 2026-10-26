@@ -24,7 +24,7 @@ import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/
 
 
 import { ZavorthNodeMeshService } from '@zavorth/services/ZavorthNodeMeshService.js';
-import { NodeCapabilityService } from '@zavorth/services/NodeCapabilityService.js';
+import { NodeCapabilityService } from '../../../ecosystem/application/NodeCapabilityService.js';
 import { NodeInvokeService } from '@zavorth/services/NodeInvokeService.js';
 import { NodePairingService } from '@zavorth/services/NodePairingService.js';
 import { NodeRegistryService } from '@zavorth/services/NodeRegistryService.js';

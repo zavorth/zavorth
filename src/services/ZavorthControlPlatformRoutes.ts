@@ -9,7 +9,7 @@ import type {
 } from '../contracts/core/SalesPackContract.js';
 import type { SalesPackChannelIoEnvelope } from '../contracts/core/SalesPackChannelIoContract.js';
 import { globalLiveNodeRegistry } from './LiveNodeRegistryService.js';
-import { TrustedDeviceAccessRouteService } from './TrustedDeviceAccessRouteService.js';
+import { TrustedDeviceAccessRouteService } from '../domain/security/application/TrustedDeviceAccessRouteService.js';
 import { OperationalMaturityService } from '../domain/ecosystem/application/OperationalMaturityService.js';
 import { SalesPackMvpService } from '../domain/ecosystem/domain/external-agents/index.js';
 import { SalesPackBusinessModeService } from './SalesPackBusinessModeService.js';
@@ -18,9 +18,9 @@ import { SalesPackChannelIoService } from './SalesPackChannelIoService.js';
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
 
 import { CostSavingsDashboardService } from './CostSavingsDashboardService.js';
-import { MemoryGraphSnapshotService } from './MemoryGraphSnapshotService.js';
+import { MemoryGraphSnapshotService } from '../domain/memory/application/MemoryGraphSnapshotService.js';
 import { ZavorthSessionTranscriptExportService } from './ZavorthSessionTranscriptExportService.js';
-import { ZavorthA2UIService } from './ZavorthA2UIService.js';
+import { ZavorthA2UIService } from '../application/services/ZavorthA2UIService.js';
 import { logger } from '../logger.js';
 
 export type ZavorthControlRouteInput = {

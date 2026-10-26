@@ -9,7 +9,7 @@ import { ZAVORTH_PLUGIN_OS_API_VERSION, type ZavorthPluginManifest } from '../co
 import type { ExecutionResult } from '../contracts/runtime/ExecutionContract.js';
 import { ArtifactPipelineService } from './ArtifactPipelineService.js';
 import { CodexRuntimePlaneService } from './CodexRuntimePlaneService.js';
-import { MemoryWikiService } from './MemoryWikiService.js';
+import { MemoryWikiService } from '../domain/memory/application/MemoryWikiService.js';
 import type { MemoryWikiPageRef } from '../contracts/memory/HybridMemoryContract.js';
 import { OpenShellRemoteSandboxService } from './OpenShellRemoteSandboxService.js';
 import { PluginRegistryService } from './PluginRegistryService.js';

@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { PluginRouterService } from './PluginRouterService.js';
-import { PluginStateBridgeService } from './PluginStateBridgeService.js';
+import { PluginRouterService } from '../domain/ecosystem/application/PluginRouterService.js';
+import { PluginStateBridgeService } from '../domain/ecosystem/application/PluginStateBridgeService.js';
 import { PluginOsPermissionPreviewService } from './PluginOsPermissionPreviewService.js';
-import { PluginOsTelemetryService } from './PluginOsTelemetryService.js';
+import { PluginOsTelemetryService } from '../domain/ecosystem/application/PluginOsTelemetryService.js';
 
 type SuggestionPackDef = {
   id: string;

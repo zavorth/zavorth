@@ -11,11 +11,11 @@ import {
 import {
   ZavorthCapabilityStoreService,
   type ZavorthCapabilityStoreInput,
-} from '../../../../services/ZavorthCapabilityStoreService.js';
+} from '../../../ecosystem/application/ZavorthCapabilityStoreService.js';
 import {
   ZavorthExperienceProfileService,
   type ZavorthExperienceProfileInput,
-} from '../../../../services/ZavorthExperienceProfileService.js';
+} from '../../../workspace/application/ZavorthExperienceProfileService.js';
 
 
 

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { PluginOsReceiptTimelineService } from '../../src/services/PluginOsReceiptTimelineService.js';
+import { PluginOsReceiptTimelineService } from '../../src/domain/ecosystem/application/PluginOsReceiptTimelineService.js';
 
 describe('PluginOsReceiptTimelineService', () => {
   const tempRoots: string[] = [];

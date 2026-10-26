@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthPatchRiskLedgerService } from '../../src/services/ZavorthPatchRiskLedgerService.js';
+import { ZavorthPatchRiskLedgerService } from '../../src/domain/security/application/ZavorthPatchRiskLedgerService.js';
 import { ZavorthQaScenarioImporterService } from '../../src/services/ZavorthQaScenarioImporterService.js';
 import { ZavorthQaSecurityReleaseCertificationPackService } from '../../src/services/ZavorthQaSecurityReleaseCertificationPackService.js';
 import { ZavorthReleaseAcceptanceCheckService } from '../../src/domain/governance/infrastructure/release/ZavorthReleaseAcceptanceCheckService';

@@ -1,4 +1,4 @@
-import { OracleCloudflareRolloutService } from '../../src/services/OracleCloudflareRolloutService';
+import { OracleCloudflareRolloutService } from '../../src/application/services/OracleCloudflareRolloutService.js';
 
 describe('OracleCloudflareRolloutService', () => {
   it('reports rollout ready when Oracle templates, Gemini and Cloudflare are configured', () => {

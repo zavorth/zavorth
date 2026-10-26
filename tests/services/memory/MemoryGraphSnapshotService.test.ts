@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { MemoryGraphSnapshotService } from '../../../src/services/MemoryGraphSnapshotService.js';
+import { MemoryGraphSnapshotService } from '../../../src/domain/memory/application/MemoryGraphSnapshotService.js';
 
 describe('MemoryGraphSnapshotService', () => {
   let root: string;

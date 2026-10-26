@@ -1,4 +1,4 @@
-import { CapabilityLabService } from './CapabilityLabService.js';
+import { CapabilityLabService } from '../domain/ecosystem/application/CapabilityLabService.js';
 import crypto, { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +22,7 @@ import type {
 } from '../contracts/capability/ZavorthCapabilityPrototypeSandboxContract.js';
 
 import { ZavorthCapabilityPrototypeSandboxService } from './ZavorthCapabilityPrototypeSandboxService.js';
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../application/services/ZavorthHomePathService.js';
 import { logger } from '../logger.js';
 import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 
@@ -476,9 +476,9 @@ function normalizeManifest(value: IntelligenceCapabilityManifest): IntelligenceC
 }
 
 function normalizeLab(value: CapabilityLabSnapshot): CapabilityLabSnapshot {
-  if (value?.source === 'CapabilityLabService' && Array.isArray(value.checks)) return value;
+  if (value?.source === '../domain/ecosystem/application/CapabilityLabService.js' && Array.isArray(value.checks)) return value;
   return {
-    source: 'CapabilityLabService',
+    source: '../domain/ecosystem/application/CapabilityLabService.js',
     status: 'blocked',
     dryRun: true,
     activationAllowed: false,

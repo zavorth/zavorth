@@ -1,4 +1,4 @@
-import { ZavorthCloudWorkspaceBackendsService } from '../../src/services/ZavorthCloudWorkspaceBackendsService.js';
+import { ZavorthCloudWorkspaceBackendsService } from '../../src/domain/workspace/application/ZavorthCloudWorkspaceBackendsService.js';
 
 describe('ZavorthCloudWorkspaceBackendsService', () => {
   it('does not claim cloud workspace readiness without config', () => {

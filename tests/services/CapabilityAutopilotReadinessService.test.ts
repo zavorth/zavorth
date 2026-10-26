@@ -1,4 +1,4 @@
-import { CapabilityAutopilotReadinessService } from '../../src/services/CapabilityAutopilotReadinessService';
+import { CapabilityAutopilotReadinessService } from '../../src/domain/ecosystem/application/CapabilityAutopilotReadinessService.js';
 import type { CapabilityDefinition } from '../../src/contracts/capability/CapabilityContract';
 import type {
   InstalledIntegrationState,

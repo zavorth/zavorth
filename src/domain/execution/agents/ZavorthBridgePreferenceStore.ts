@@ -5,7 +5,7 @@ import { logger } from '../../../logger.js';
 import {
   normalizeZavorthUserId,
   ZAVORTH_DEFAULT_USER_ID,
-} from '../../../services/ZavorthDefaultUserId.js';
+} from '../../../application/services/ZavorthDefaultUserId.js';
 
 type ZavorthBridgePreferences = {
   preferredModel: string | null;

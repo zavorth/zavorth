@@ -1,4 +1,4 @@
-import { ZavorthCapabilityPackCatalogService } from './ZavorthCapabilityPackCatalogService.js';
+import { ZavorthCapabilityPackCatalogService } from '../domain/ecosystem/application/ZavorthCapabilityPackCatalogService.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -12,7 +12,7 @@ import {
   type ZavorthInnovationRadarSourceReceipt,
 } from '../contracts/native/ZavorthInnovationRadarContract.js';
 
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../application/services/ZavorthHomePathService.js';
 import { logger } from '../logger.js';
 
 type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;

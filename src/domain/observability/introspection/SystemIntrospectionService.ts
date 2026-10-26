@@ -17,7 +17,7 @@ import { TrustLedgerService } from '../../governance/infrastructure/trust/TrustL
 import { SelfModificationPathPolicyService } from '../../governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
 import { EcosystemExtensionsSubsystem } from '../../governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
 import { ToolHookPipelineService } from '../../../services/ToolHookPipelineService.js';
-import { PluginDiscoveryService } from '../../../services/PluginDiscoveryService.js';
+import { PluginDiscoveryService } from '../../ecosystem/application/PluginDiscoveryService.js';
 import { UiExtensionRegistry } from '../../surface/ui-extensions/UiExtensionRegistry.js';
 import { config } from '../../../shared/config/index.js';
 import { logger } from '../../../logger.js';

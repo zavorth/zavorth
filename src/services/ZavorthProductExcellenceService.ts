@@ -5,9 +5,9 @@ import path from 'node:path';
 import { buildZavorthCliRuntimeTuiSnapshot } from '../presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
 import { VoiceWakeDetectorSetupService } from './VoiceWakeDetectorSetupService.js';
 import { VoiceWakeRuntimeService } from './VoiceWakeRuntimeService.js';
-import { ZavorthA2UIService } from './ZavorthA2UIService.js';
+import { ZavorthA2UIService } from '../application/services/ZavorthA2UIService.js';
 import { ZavorthAppsSatelliteNodesService } from '../application/services/ZavorthAppsWebRemoteNodesService.js';
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../application/services/ZavorthHomePathService.js';
 import { ZavorthProductHardeningService } from './ZavorthProductHardeningService.js';
 import { logger } from '../logger.js';
 

@@ -1,4 +1,4 @@
-import { RuntimeIsolationGuardService } from '../../src/services/RuntimeIsolationGuardService';
+import { RuntimeIsolationGuardService } from '../../src/domain/infrastructure/application/RuntimeIsolationGuardService.js';
 
 describe('RuntimeIsolationGuardService', () => {
   const originalRemoteShellIsolation = process.env.ZAVORTH_REMOTE_SHELL_ISOLATION;

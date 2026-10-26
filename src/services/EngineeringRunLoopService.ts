@@ -11,7 +11,7 @@ import type {
   SystemOverlordAutonomyLevel,
   SystemOverlordCapability,
 } from '../contracts/core/SystemSupervisorContract.js';
-import { RepairPlannerService } from './RepairPlannerService.js';
+import { RepairPlannerService } from '../application/services/RepairPlannerService.js';
 
 import type { SupervisedExecutionGatewayService } from './SupervisedExecutionGatewayService.js';
 

@@ -1,6 +1,6 @@
 import type { CapabilityAutopilotPreflightSnapshot } from '../../src/services/CapabilityAutopilotPreflightEntrypointService';
 import { CapabilityAutopilotPreflightActionHandlerService } from '../../src/services/CapabilityAutopilotPreflightActionHandlerService';
-import { CapabilityAutopilotPreflightApplyAdapterService } from '../../src/services/CapabilityAutopilotPreflightApplyAdapterService';
+import { CapabilityAutopilotPreflightApplyAdapterService } from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightApplyAdapterService.js';
 import { CapabilityAutopilotPreflightApplyDryRunExecutorService } from '../../src/services/CapabilityAutopilotPreflightApplyDryRunExecutorService';
 import {
   CapabilityAutopilotPreflightControlledRealApplyExecutorService,
@@ -8,9 +8,9 @@ import {
 } from '../../src/services/CapabilityAutopilotPreflightControlledRealApplyExecutorService';
 import { CapabilityAutopilotPreflightDispatchAdapterService } from '../../src/services/CapabilityAutopilotPreflightDispatchAdapterService';
 
-import { CapabilityAutopilotPreflightDispatchReceiptService } from '../../src/services/CapabilityAutopilotPreflightDispatchReceiptService';
+import { CapabilityAutopilotPreflightDispatchReceiptService } from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightDispatchReceiptService.js';
 import { CapabilityAutopilotPreflightRealApplyApprovalGateService } from '../../src/services/CapabilityAutopilotPreflightRealApplyApprovalGateService';
-import { CapabilityAutopilotPreflightSideEffectGateService } from '../../src/services/CapabilityAutopilotPreflightSideEffectGateService';
+import { CapabilityAutopilotPreflightSideEffectGateService } from '../../src/domain/ecosystem/application/CapabilityAutopilotPreflightSideEffectGateService.js';
 import { CapabilityAutopilotPreflightSurfaceService } from '../../src/services/CapabilityAutopilotPreflightSurfaceService';
 import type {
   CapabilityPreflightHintKind,

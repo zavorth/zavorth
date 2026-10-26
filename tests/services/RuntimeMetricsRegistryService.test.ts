@@ -1,4 +1,4 @@
-import { RuntimeMetricsRegistryService } from '../../src/services/RuntimeMetricsRegistryService';
+import { RuntimeMetricsRegistryService } from '../../src/domain/observability/application/RuntimeMetricsRegistryService.js';
 
 describe('RuntimeMetricsRegistryService', () => {
   it('renders Prometheus text with stable Zavorth metric names', () => {

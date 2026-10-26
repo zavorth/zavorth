@@ -4,8 +4,8 @@ import path from 'node:path';
 import {
   retryGovernedMemoryProvenanceRepairs,
   writeGovernedMemoryProvenance,
-} from '../../src/services/AgentProvenanceMemoryBridge';
-import { AgentProvenanceMemoryService } from '../../src/services/AgentProvenanceMemoryService';
+} from '../../src/domain/memory/application/AgentProvenanceMemoryBridge.js';
+import { AgentProvenanceMemoryService } from '../../src/domain/memory/application/AgentProvenanceMemoryService.js';
 
 describe('AgentProvenanceMemoryBridge', () => {
   let root: string;

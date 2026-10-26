@@ -5,8 +5,8 @@ import {
   isDesktopFirstRunAudienceId,
   listExperienceRuntimeProfileIds,
   resolveRuntimeProfileId,
-} from '../../../src/services/ExperienceRuntimeProfileMap';
-import { ProfileManifestService } from '../../../src/services/ProfileManifestService';
+} from '../../../src/domain/workspace/application/ExperienceRuntimeProfileMap.js';
+import { ProfileManifestService } from '../../../src/domain/workspace/application/ProfileManifestService.js';
 
 
 describe('ExperienceRuntimeProfileMap', () => {

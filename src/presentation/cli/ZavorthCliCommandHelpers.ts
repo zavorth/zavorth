@@ -10,8 +10,8 @@ import { ZavorthLearningPlaneService } from '../../services/ZavorthLearningPlane
 import { ZavorthNodeMeshService } from '../../services/ZavorthNodeMeshService.js';
 import { NodePairingService } from '../../services/NodePairingService.js';
 import { NodeInvokeService } from '../../services/NodeInvokeService.js';
-import { NodeDeviceProfileService } from '../../services/NodeDeviceProfileService.js';
-import { NodeCapabilityService } from '../../services/NodeCapabilityService.js';
+import { NodeDeviceProfileService } from '../../domain/workspace/application/NodeDeviceProfileService.js';
+import { NodeCapabilityService } from '../../domain/ecosystem/application/NodeCapabilityService.js';
 import { ZavorthPlatformRegistryService } from '../../services/ZavorthPlatformRegistryService.js';
 import { ZavorthPlatformCatalogSyncService } from '../../services/ZavorthPlatformCatalogSyncService.js';
 import { ZavorthPlatformActionService } from '../../services/ZavorthPlatformActionService.js';
@@ -543,7 +543,7 @@ export function parseZavorthCliFlags(argv: string[]): ZavorthCliFlags {
   const headless = normalizeZavorthHeadlessArgs(argv);
   const effectiveArgv = headless.argv;
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { resolveCliDefaultUserId } = require('../../services/ZavorthDefaultUserId.js') as typeof import('../../services/ZavorthDefaultUserId.js');
+  const { resolveCliDefaultUserId } = require('../../application/services/ZavorthDefaultUserId.js') as typeof import('../../application/services/ZavorthDefaultUserId.js');
   const defaultUserId = resolveCliDefaultUserId({
     allowedUserIds: config.allowedUserIds,
     envUser: process.env.USERNAME || process.env.USER || null,

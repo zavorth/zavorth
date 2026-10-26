@@ -17,7 +17,7 @@ import type {
 import {
   AgentMeshDriverRegistryService,
   type AgentMeshDriverContext,
-} from './AgentMeshDriverRegistryService.js';
+} from '../domain/execution/application/AgentMeshDriverRegistryService.js';
 
 export type RegisterAgentBridgeRequest = {
   agentName: string;

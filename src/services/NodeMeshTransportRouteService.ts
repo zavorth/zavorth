@@ -1,4 +1,4 @@
-import type { NodeHeartbeatService } from './NodeHeartbeatService.js';
+import type { NodeHeartbeatService } from '../application/services/NodeHeartbeatService.js';
 import type { NodeMeshStatus } from '../contracts/core/NodeMeshContract.js';
 
 type NodeMeshLike = {

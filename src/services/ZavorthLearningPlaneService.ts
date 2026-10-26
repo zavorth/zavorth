@@ -10,7 +10,7 @@ import type {
   ZavorthSkillForgeDraft,
 } from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
 
-import { redactSensitiveText } from './ZavorthNativeAutonomyShared.js';
+import { redactSensitiveText } from '../domain/workspace/application/ZavorthNativeAutonomyShared.js';
 import { logger } from '../logger.js';
 import {
 WorkflowRunService,

@@ -12,7 +12,7 @@ import {
   type WorkspaceRoutingAdvice,
 } from '../../../../../../domain/workspace/workspace-routing-advisor/engine.js';
 import type { TelegramWorkspaceLearnedRoute } from './TelegramTaskWorkflowRoutingService.js';
-import type { TaskSurfaceSecurityPosture } from '../../../../../../services/TaskSurfaceSecurityService.js';
+import type { TaskSurfaceSecurityPosture } from '../../../../../execution/application/TaskSurfaceSecurityService.js';
 
 export type TelegramTaskPreparationInput = {
   chatId: string;

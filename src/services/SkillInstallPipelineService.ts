@@ -27,7 +27,7 @@ import {
   SkillTrustScoreService,
   type SkillTrustEvidence,
   type SkillTrustPolicyDecision,
-} from './SkillTrustScoreService.js';
+} from '../domain/security/application/SkillTrustScoreService.js';
 import {
   bindSkillDeclaredTools,
   formatToolBindsTable,
@@ -46,7 +46,7 @@ import {
   quoteSkillSource as quoteIfNeeded,
   sanitizeSkillId,
   sanitizeSkillReceiptId as sanitizeFileId,
-} from './SkillInstallPipelineSupport.js';
+} from '../domain/ecosystem/application/SkillInstallPipelineSupport.js';
 
 export type {
   SkillInstallApplyInput,

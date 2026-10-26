@@ -1,4 +1,4 @@
-import { gateMissionCompletion, gateRunCompletionFromMetadata } from '../../src/services/AgentMissionCompletionGate';
+import { gateMissionCompletion, gateRunCompletionFromMetadata } from '../../src/domain/execution/application/AgentMissionCompletionGate.js';
 import type { ZavorthMissionDefinition, ZavorthMissionEvidence } from '../../src/contracts/runtime/ZavorthMissionContract';
 
 const definition: ZavorthMissionDefinition = {

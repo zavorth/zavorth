@@ -17,7 +17,7 @@ import {
   resolveUserProviderSelection,
   type UserProviderSelection,
 } from './UserSelectionResolver.js';
-import { SessionModelRouteService } from './SessionModelRouteService.js';
+import { SessionModelRouteService } from '../domain/sessions/application/SessionModelRouteService.js';
 
 export type ConsensusReviewerSpec = {
   provider: string;

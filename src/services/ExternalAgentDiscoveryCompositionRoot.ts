@@ -12,7 +12,7 @@
  * every consumer resolves the same instance so the arsenal, the cache and
  * the catalog stay coherent across surfaces.
  */
-import { getSharedExternalAgentGateway } from './ExternalAgentGatewayCompositionRoot.js';
+import { getSharedExternalAgentGateway } from '../domain/execution/application/ExternalAgentGatewayCompositionRoot.js';
 import type { ZavorthExternalAgentGatewayService } from './ZavorthExternalAgentGatewayService.js';
 import { ExternalAgentDiscoveryCacheStore } from '../infrastructure/discovery/ExternalAgentDiscoveryCacheStore.js';
 import { WorkspaceManifestDiscoverySource } from '../infrastructure/discovery/WorkspaceManifestDiscoverySource.js';

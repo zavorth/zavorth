@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { SpecDrivenDevelopmentService } from '../../src/services/SpecDrivenDevelopmentService';
+import { SpecDrivenDevelopmentService } from '../../src/application/services/SpecDrivenDevelopmentService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

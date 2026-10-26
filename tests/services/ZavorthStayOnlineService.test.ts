@@ -1,4 +1,4 @@
-import { ZavorthStayOnlineService } from '../../src/services/ZavorthStayOnlineService.js';
+import { ZavorthStayOnlineService } from '../../src/application/services/ZavorthStayOnlineService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

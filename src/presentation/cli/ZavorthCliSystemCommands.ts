@@ -136,7 +136,7 @@ export async function runPremiumHome(rawArgs: string[]): Promise<number> {
 }
 
 export async function runZavorthHomeCommand(rawArgs: string[]): Promise<number> {
-  const { ZavorthHomePathService } = await import('../../services/ZavorthHomePathService.js');
+  const { ZavorthHomePathService } = await import('../../application/services/ZavorthHomePathService.js');
   const subcommand = String(rawArgs[0] || 'status')
     .trim()
     .toLowerCase();
@@ -241,7 +241,7 @@ export function writeZavorthHomeEnvSelection(root: string, homeRoot: string): { 
 export async function runZavorthEchoWakeCommand(rawArgs: string[]): Promise<number> {
   const { VoiceWakeRuntimeService } = await import('../../services/VoiceWakeRuntimeService.js');
   const { VoiceWakeDetectorSetupService } = await import('../../services/VoiceWakeDetectorSetupService.js');
-  const { ZavorthHomePathService } = await import('../../services/ZavorthHomePathService.js');
+  const { ZavorthHomePathService } = await import('../../application/services/ZavorthHomePathService.js');
   const subcommand = String(rawArgs[0] || 'status')
     .trim()
     .toLowerCase();
@@ -287,7 +287,7 @@ export async function runZavorthEchoWakeCommand(rawArgs: string[]): Promise<numb
 
 export async function runZavorthTasksCommand(rawArgs: string[]): Promise<number> {
   const { TaskPlaneService } = await import('../../../src/domain/execution/application/services/TaskPlaneService.js');
-  const { ZavorthHomePathService } = await import('../../services/ZavorthHomePathService.js');
+  const { ZavorthHomePathService } = await import('../../application/services/ZavorthHomePathService.js');
   const subcommand = String(rawArgs[0] || 'list')
     .trim()
     .toLowerCase();
@@ -676,7 +676,7 @@ export async function runAiFirstOwnerControlledDefault(rawArgs: string[]): Promi
     .trim()
     .toLowerCase();
   if (action === 'prepare') {
-    const { AiFirstActivationPreparationService } = await import('../../services/AiFirstActivationPreparationService.js');
+    const { AiFirstActivationPreparationService } = await import('../../domain/governance/application/AiFirstActivationPreparationService.js');
     const service = new AiFirstActivationPreparationService({
       outputDir: readFlexibleStringFlag(rawArgs, 'output-dir') || undefined,
     });

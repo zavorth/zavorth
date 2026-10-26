@@ -5,7 +5,7 @@ import fs from 'fs';
 import { Database } from '../shared/infrastructure/storage/Database.js';
 import { WorkspaceWriteApprovalPayloadCache } from './WorkspaceWriteApprovalPayloadCache.js';
 import { WorkspaceWriteApprovalService } from '../domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService.js';
-import { WorkspaceSessionGrantCache } from './WorkspaceSessionGrantCache.js';
+import { WorkspaceSessionGrantCache } from '../domain/sessions/application/WorkspaceSessionGrantCache.js';
 import { WorkspaceCommandApprovalService } from '../domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService.js';
 import { WorkspaceTaskMandateService } from './WorkspaceTaskMandateService.js';
 import { TemporaryDirectoryTrustService } from '../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService.js';

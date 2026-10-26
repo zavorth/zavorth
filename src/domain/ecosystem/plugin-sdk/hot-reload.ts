@@ -6,7 +6,7 @@
 
 import { createHash } from 'node:crypto';
 import { logger } from '../../../logger.js';
-import { PluginHotReloadService, type PluginHotReloadWatchHandle } from '../../../services/PluginHotReloadService.js';
+import { PluginHotReloadService, type PluginHotReloadWatchHandle } from '../application/PluginHotReloadService.js';
 import { PluginSdkRegistry } from './registry.js';
 import type { ZavorthPlugin } from './types.js';
 

@@ -20,7 +20,7 @@ export type {
   HighRiskConfirmationService,
   HighRiskGateResult,
   HighRiskTask,
-} from '../../services/HighRiskConfirmationService.js';
+} from '../../domain/security/application/HighRiskConfirmationService.js';
 
 /** Raised when a lazily reached runtime module cannot be loaded. */
 export class ApprovalsRuntimePortUnavailableError extends Error {
@@ -53,12 +53,12 @@ export function createPermissionRegistryPort(
   return new module.PermissionRegistryPort(...args);
 }
 
-type HighRiskConfirmationModule = typeof import('../../services/HighRiskConfirmationService.js');
+type HighRiskConfirmationModule = typeof import('../../domain/security/application/HighRiskConfirmationService.js');
 
 /** Creates the high risk confirmation service used by the surface approval gates. */
 export function createHighRiskConfirmationService(): InstanceType<HighRiskConfirmationModule['HighRiskConfirmationService']> {
   const module = lazyRequire(
-    '../../services/HighRiskConfirmationService.js',
+    '../../domain/security/application/HighRiskConfirmationService.js',
     'HighRiskConfirmationService',
   ) as HighRiskConfirmationModule;
   return new module.HighRiskConfirmationService();

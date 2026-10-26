@@ -38,10 +38,10 @@ import { ComputerUseWatchModeService } from '../../../../services/ComputerUseWat
 import { ComputerUseWatchModeStateFileService } from '../../../../services/ComputerUseWatchModeStateFileService.js';
 import { DesktopResourcePlaneService } from '../../../../services/DesktopResourcePlaneService.js';
 import { EngineeringCoreService } from '../../../../services/EngineeringCoreService.js';
-import { EngineeringSessionService } from '../../../../services/EngineeringSessionService.js';
+import { EngineeringSessionService } from '../../../sessions/application/EngineeringSessionService.js';
 import { ModeEscalationService } from '../../../../services/ModeEscalationService.js';
 import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
-import { RuntimeBootstrapRepairService } from '../../../../services/RuntimeBootstrapRepairService.js';
+import { RuntimeBootstrapRepairService } from '../../../infrastructure/application/RuntimeBootstrapRepairService.js';
 import { RuntimeStartupService } from '../../../../services/RuntimeStartupService.js';
 import { WebRemotePwaRouteService as SatellitePwaRouteService } from '../../../../services/WebRemotePwaRouteService.js';
 import { WebRemoteTransportService as SatelliteTransportService } from '../../../../services/WebRemoteTransportService.js';

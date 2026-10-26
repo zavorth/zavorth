@@ -3,9 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/core/PluginManifestContract.js';
-import { PluginDiscoveryService } from '../../src/services/PluginDiscoveryService.js';
-import { PluginMarketplaceInstallService } from '../../src/services/PluginMarketplaceInstallService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
+import { PluginDiscoveryService } from '../../src/domain/ecosystem/application/PluginDiscoveryService.js';
+import { PluginMarketplaceInstallService } from '../../src/domain/ecosystem/application/PluginMarketplaceInstallService.js';
+import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 const FIXED_NOW = () => new Date('2026-07-12T20:00:00.000Z');
 

@@ -32,7 +32,7 @@ import {
   formatMemoryWithReceiptsSnapshot,
   resolveMemoryWithReceiptsCliText,
 } from './ZavorthCliMemoryWithReceiptsRenderer.js';
-import { ZavorthMnemosMemoryUxService } from '../../services/ZavorthMnemosMemoryUxService.js';
+import { ZavorthMnemosMemoryUxService } from '../../domain/memory/application/ZavorthMnemosMemoryUxService.js';
 
 
 

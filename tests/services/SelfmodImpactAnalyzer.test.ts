@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import { SelfmodImpactAnalyzer } from '../../src/services/SelfmodImpactAnalyzer';
-import { SelfmodOptimizationCatalog } from '../../src/services/SelfmodOptimizationCatalog';
+import { SelfmodOptimizationCatalog } from '../../src/domain/ecosystem/application/SelfmodOptimizationCatalog.js';
 import { SelfmodPatternMemory } from '../../src/services/SelfmodPatternMemory';
-import { SelfmodRuntimeGuard } from '../../src/services/SelfmodRuntimeGuard';
+import { SelfmodRuntimeGuard } from '../../src/domain/infrastructure/application/SelfmodRuntimeGuard.js';
 
 
 describe('SelfmodImpactAnalyzer', () => {

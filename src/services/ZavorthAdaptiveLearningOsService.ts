@@ -30,10 +30,10 @@ import { ZavorthAdaptiveMultilingualRecallService } from './ZavorthAdaptiveMulti
 import {
   ZavorthAdaptiveLearningI18nService,
   type ZavorthAdaptiveLearningRenderOptions,
-} from './ZavorthAdaptiveLearningI18nService.js';
+} from '../application/services/ZavorthAdaptiveLearningI18nService.js';
 
 import { ZavorthAdaptiveSemanticClassifierService } from './ZavorthAdaptiveSemanticClassifierService.js';
-import { ZavorthAdaptiveTechnicalSafetyScannerService } from './ZavorthAdaptiveTechnicalSafetyScannerService.js';
+import { ZavorthAdaptiveTechnicalSafetyScannerService } from '../application/services/ZavorthAdaptiveTechnicalSafetyScannerService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type AdaptiveLearningRuntime = {

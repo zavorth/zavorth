@@ -8,7 +8,7 @@ import type {
 } from '../../src/contracts/capability/CapabilityAutopilotContract';
 import type { ExecutionResult } from '../../src/contracts/runtime/ExecutionContract';
 import type { GatewayDecision } from '../../src/domain/execution/infrastructure/gateway/ExecutionGateway';
-import type { CapabilityFallbackSelectionResult } from '../../src/services/CapabilityAutopilotFallbackSelectionService';
+import type { CapabilityFallbackSelectionResult } from '../../src/domain/ecosystem/application/CapabilityAutopilotFallbackSelectionService.js';
 import type { CapabilityFallbackHandoffResult } from '../../src/services/CapabilityAutopilotFallbackHandoffService';
 import type { CapabilityAutopilotValidationResumeResult } from '../../src/services/CapabilityAutopilotValidationResumeService';
 

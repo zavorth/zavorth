@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { PluginSignatureService } from './PluginSignatureService.js';
+import { PluginSignatureService } from '../domain/ecosystem/application/PluginSignatureService.js';
 import {
   fetchPublicHttpsBuffer,
   validatePublicHttpsUrl,

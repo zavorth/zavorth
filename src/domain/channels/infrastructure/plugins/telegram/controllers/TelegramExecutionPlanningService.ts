@@ -5,8 +5,8 @@ import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
-import { TaskResponseEnvelopeService } from '../../../../../../services/TaskResponseEnvelopeService.js';
-import { UserFacingResponseService } from '../../../../../../services/UserFacingResponseService.js';
+import { TaskResponseEnvelopeService } from '../../../../../execution/application/TaskResponseEnvelopeService.js';
+import { UserFacingResponseService } from '../../../../../../application/services/UserFacingResponseService.js';
 import type { PolicyViolation } from '../../../../../../domain/security/PolicyEngine.js';
 import { logger } from '../../../../../../logger.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';

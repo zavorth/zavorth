@@ -1,4 +1,4 @@
-import { ZavorthControlFinalProductPolishService } from '../../src/services/ZavorthControlFinalProductPolishService.js';
+import { ZavorthControlFinalProductPolishService } from '../../src/application/services/ZavorthControlFinalProductPolishService.js';
 
 describe('ZavorthControlFinalProductPolishService Intent model1', () => {
   it('certifies the /control Zavorth Control as simple, traceable and display-only', () => {

@@ -41,10 +41,10 @@ import {
   withUntrustedInputMetadata,
 } from '../../../domain/security/UntrustedContent.js';
 
-import { ZavorthHallucinationMitigationService } from '../../../services/ZavorthHallucinationMitigationService.js';
+import { ZavorthHallucinationMitigationService } from '../../../application/services/ZavorthHallucinationMitigationService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { authorizeHotPathToolCall, noteHotPathToolFailure } from '../../governance/infrastructure/policy/AgentHotPathBudgetGate.js';
-import { isLearningWriteAllowed } from '../../../services/ZavorthLearningWriteAuth.js';
+import { isLearningWriteAllowed } from '../../security/application/ZavorthLearningWriteAuth.js';
 import { ExperienceSkillLearningLoopService } from '../../../services/ExperienceSkillLearningLoopService.js';
 import { ProceduralSkillSynthesizer } from '../../ecosystem/skills/ProceduralSkillSynthesizer.js';
 import { getProductSurfaceRuntime } from '../../../services/ZavorthProductSurfaceRuntimeService.js';

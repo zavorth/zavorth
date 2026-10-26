@@ -5,7 +5,7 @@ import { PluginLoadService } from '../../src/services/PluginLoadService.js';
 import {
   normalizeChannelBinding,
   normalizeToolBinding,
-} from '../../src/services/PluginModuleKindAdapters.js';
+} from '../../src/domain/ecosystem/application/PluginModuleKindAdapters.js';
 import { PluginRuntimeService } from '../../src/services/PluginRuntimeService.js';
 
 const FIXED_NOW = () => new Date('2026-07-12T19:00:00.000Z');

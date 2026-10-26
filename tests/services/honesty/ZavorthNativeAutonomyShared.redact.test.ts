@@ -1,4 +1,4 @@
-import { redactSensitiveText } from '../../../src/services/ZavorthNativeAutonomyShared.js';
+import { redactSensitiveText } from '../../../src/domain/workspace/application/ZavorthNativeAutonomyShared.js';
 
 describe('redactSensitiveText', () => {
   it('redacts common secret shapes', () => {

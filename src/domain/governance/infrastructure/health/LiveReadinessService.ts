@@ -18,7 +18,7 @@ import type { RuntimeFamilyClosureEntry } from '../../../../contracts/runtime/Ru
 import {
   CapabilityNormalizationService,
   DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES,
-} from '../../../../services/CapabilityNormalizationService.js';
+} from '../../../ecosystem/application/CapabilityNormalizationService.js';
 
 import { ProviderMeshReadinessService } from '../../../providers/application/services/ProviderMeshReadinessService.js';
 import { RuntimeFamilyClosureService } from '../../../../services/RuntimeFamilyClosureService.js';

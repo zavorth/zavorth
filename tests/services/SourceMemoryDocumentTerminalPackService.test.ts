@@ -4,7 +4,7 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { SqliteVecMemoryBackend } from '../../src/domain/memory/infrastructure/persistence/SqliteVecMemoryBackend.js';
 import { GovernedTerminalRuntime } from '../../src/domain/surface/infrastructure/terminal/GovernedTerminalRuntime.js';
-import { SourceDocumentExtractionService } from '../../src/services/SourceDocumentExtractionService.js';
+import { SourceDocumentExtractionService } from '../../src/domain/workspace/application/SourceDocumentExtractionService.js';
 import { SourceMemoryDocumentTerminalPackService } from '../../src/services/SourceMemoryDocumentTerminalPackService.js';
 import { ShellSafetyClassifier } from '../../src/services/ShellSafetyClassifier.js';
 

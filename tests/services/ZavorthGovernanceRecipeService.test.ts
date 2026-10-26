@@ -1,4 +1,4 @@
-import { ZavorthGovernanceRecipeApiService } from '../../src/services/ZavorthGovernanceRecipeApiService';
+import { ZavorthGovernanceRecipeApiService } from '../../src/domain/governance/application/ZavorthGovernanceRecipeApiService.js';
 import { ZavorthGovernanceRecipeService } from '../../src/services/ZavorthGovernanceRecipeService';
 import { GOVERNANCE_RECIPE_CONTRACT_VERSION } from '../../src/contracts/core/GovernanceRecipeContract';
 

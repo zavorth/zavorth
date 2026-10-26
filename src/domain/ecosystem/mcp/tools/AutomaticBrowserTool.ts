@@ -1,4 +1,4 @@
-import { RuntimeIsolationGuardService } from '../../../../services/RuntimeIsolationGuardService.js';
+import { RuntimeIsolationGuardService } from '../../../infrastructure/application/RuntimeIsolationGuardService.js';
 import {
   RuntimeBrowserSidecarService,
   type RuntimeBrowserSidecarAction,

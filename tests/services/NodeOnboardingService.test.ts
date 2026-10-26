@@ -1,4 +1,4 @@
-import { NodeOnboardingService } from '../../src/services/NodeOnboardingService.js';
+import { NodeOnboardingService } from '../../src/domain/workspace/application/NodeOnboardingService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

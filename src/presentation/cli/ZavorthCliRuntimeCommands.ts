@@ -30,7 +30,7 @@ export async function runCliExperienceConsistency(rawArgs: string[] = []): Promi
     return snapshot.status === 'blocked' || ((rawArgs.includes('--require-pass') || rawArgs.includes('--strict')) && snapshot.status !== 'ready') ? 1 : 0;
   }
 
-  const { ZavorthCliExperienceCertificationService } = await import('../../services/ZavorthCliExperienceCertificationService.js');
+  const { ZavorthCliExperienceCertificationService } = await import('../../application/services/ZavorthCliExperienceCertificationService.js');
   const service = new ZavorthCliExperienceCertificationService();
   const snapshot = service.buildSnapshot();
 
@@ -195,7 +195,7 @@ export async function runUnifiedOnboarding(rawArgs: string[] = []): Promise<numb
 }
 
 export async function runSensitiveActionFlow(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthSensitiveActionFlowService } = await import('../../services/ZavorthSensitiveActionFlowService.js');
+  const { ZavorthSensitiveActionFlowService } = await import('../../application/services/ZavorthSensitiveActionFlowService.js');
   const service = new ZavorthSensitiveActionFlowService();
   const request = readFlexibleStringFlag(rawArgs, 'request') || rawArgs.filter((arg) => !arg.startsWith('--')).join(' ') || 'Review this workspace in read-only mode.';
   const snapshot = service.buildSnapshot({
@@ -437,7 +437,7 @@ export async function runDynamicWorkflows(rawArgs: string[] = []): Promise<numbe
 }
 
 export async function runEffortControl(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthEffortControlService } = await import('../../services/ZavorthEffortControlService.js');
+  const { ZavorthEffortControlService } = await import('../../application/services/ZavorthEffortControlService.js');
   const service = new ZavorthEffortControlService();
   const positional = collectEffortControlPositionals(rawArgs);
   const knownLevel = /^(low|light|fast|standard|high|deep|heavy|ultra|ultra-code|ultra_code|ultracode|max|massive)$/i;

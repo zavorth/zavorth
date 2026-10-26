@@ -4,7 +4,7 @@ import {
 } from '../domain/ecosystem/skills/SkillCatalogService.js';
 import type { SkillCatalogEntry } from '../domain/ecosystem/skills/SkillCatalogContract.js';
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../shared/kernel/contracts/WorkspaceTaskKind.js';
-import type { ExecutionModeHint } from './ExecutionIntentClassifierService.js';
+import type { ExecutionModeHint } from '../domain/execution/application/ExecutionIntentClassifierService.js';
 
 export type SkillRoutingDecision = {
   primarySkill: SkillCatalogEntry | null;

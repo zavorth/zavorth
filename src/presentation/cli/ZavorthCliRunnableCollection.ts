@@ -2,7 +2,7 @@ import { existsSync } from 'fs';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { createHash } from 'crypto';
-import { ZavorthHomePathService } from '../../services/ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../../application/services/ZavorthHomePathService.js';
 import { TaskPlaneService } from '../../../src/domain/execution/application/services/TaskPlaneService.js';
 import {
   firstArg,

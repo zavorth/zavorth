@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { CapabilityMissService } from '../../src/services/CapabilityMissService.js';
+import { CapabilityMissService } from '../../src/domain/ecosystem/application/CapabilityMissService.js';
 import { SkillSearchIndexService } from '../../src/services/SkillSearchIndexService.js';
 import { PluginOsMarketplaceService } from '../../src/services/PluginOsMarketplaceService.js';
 import { PluginCuratedMarketplaceService } from '../../src/services/PluginCuratedMarketplaceService.js';

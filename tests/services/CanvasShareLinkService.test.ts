@@ -4,7 +4,7 @@ import path from 'node:path';
 import { CanvasShareLinkService } from '../../src/domain/surface/design/CanvasShareLinkService.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
 import type { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
-import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
+import type { GlassBoxTraceService } from '../../src/domain/observability/application/GlassBoxTraceService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

@@ -1,4 +1,4 @@
-import { LazyMemoryLoader, type MemoryEntry } from '../../src/services/LazyMemoryLoader';
+import { LazyMemoryLoader, type MemoryEntry } from '../../src/domain/memory/application/LazyMemoryLoader.js';
 
 function makeMemory(overrides: Partial<MemoryEntry> & { id: string }): MemoryEntry {
   return {

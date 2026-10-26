@@ -1,4 +1,4 @@
-import { LegacySurfaceContainmentService } from './LegacySurfaceContainmentService.js';
+import { LegacySurfaceContainmentService } from '../domain/surface/application/LegacySurfaceContainmentService.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -189,7 +189,7 @@ export class ZavorthProductHardeningService {
       }),
       this.gate('home-isolation', 'Home isolation', homeCommands ? 'ready' : 'blocked', homeCommands ? 'ZAVORTH_HOME has commands and path service.'
         : 'Home isolation is not connected.', {
-        evidence: ['ZavorthHomePathService', 'home migrate'],
+        evidence: ['../application/services/ZavorthHomePathService.js', 'home migrate'],
         nextActions: homeCommands ? [] : ['restore home status/doctor/migrate commands'],
       }),
       this.gate('wake-setup', 'Wake setup', wakeCommands ? 'ready' : 'blocked', wakeCommands ? 'Echo wake has runtime and explicit setup.'

@@ -12,7 +12,7 @@ import { OwnerActorAdminRenderer } from '../../presentation/actors/OwnerActorAdm
 import type { ActorAuditService } from './ActorAuditService.js';
 import type { ActorRegistryService } from './ActorRegistryService.js';
 import type { CouponService } from './CouponService.js';
-import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/execution/infrastructure/agent/context/index.js';
+import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/execution/infrastructure/commands/index.js';
 import { getI18nService } from '../../i18n/ZavorthI18nService.js';
 import type { TranslationOptions } from '../../i18n/types.js';
 

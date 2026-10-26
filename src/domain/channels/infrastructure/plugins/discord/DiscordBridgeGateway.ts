@@ -7,7 +7,7 @@ import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../
 import type { ZavorthAgentGateway } from '../../../../../runtime/agent/index.js';
 import { LogRepository } from '../../../../../shared/infrastructure/storage/LogRepository.js';
 import { logger } from '../../../../../logger.js';
-import { canActorWriteLearning } from '../../../../../services/ZavorthLearningWriteAuth.js';
+import { canActorWriteLearning } from '../../../../security/application/ZavorthLearningWriteAuth.js';
 import { errorMessage, asErrorLike } from '../../../../../utils/errorLike.js';
 import type { CentralChannelRuntimeContract } from '../../channel-core/CentralChannelRuntimeContract.js';
 import { DiscordCanonicalAdapter } from './DiscordCanonicalAdapter.js';

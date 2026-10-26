@@ -1,4 +1,4 @@
-import { ZavorthAgentCapabilityAssimilationService } from '../../../src/services/ZavorthAgentCapabilityAssimilationService.js';
+import { ZavorthAgentCapabilityAssimilationService } from '../../../src/domain/execution/application/ZavorthAgentCapabilityAssimilationService.js';
 
 describe('ZavorthAgentCapabilityAssimilationService', () => {
   it('builds a governed Zavorth-native assimilation matrix', () => {

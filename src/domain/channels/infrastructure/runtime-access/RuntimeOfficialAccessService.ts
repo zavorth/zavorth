@@ -12,7 +12,7 @@ import {
   RuntimeInstallJourneyService,
   type RuntimeInstallJourneyReport,
 } from './RuntimeInstallJourneyService.js';
-import { isWeakZavorthControlToken } from '../../../../services/ZavorthControlTokenService.js';
+import { isWeakZavorthControlToken } from '../../../../application/services/ZavorthControlTokenService.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type AccessProbe = {

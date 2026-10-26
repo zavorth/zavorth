@@ -1,5 +1,5 @@
 import { ZavorthBridgeCliAdapter } from '../../../../../../../src/domain/execution/agents/ZavorthBridgeCliAdapter';
-jest.mock('../../../../../../../src/services/DeepSearchService', () => ({
+jest.mock('../../../../../../../src/domain/ecosystem/application/DeepSearchService.js', () => ({
   DeepSearchService: jest.fn().mockImplementation(() => ({
     research: jest.fn().mockResolvedValue('Resposta web estruturada'),
   })),

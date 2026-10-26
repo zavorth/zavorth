@@ -3,9 +3,9 @@ import type {
   ExecutionEngineId,
   TrustedWorkspaceState,
 } from '../contracts/runtime/ExecutionEngineContract.js';
-import { ExecutionEngineRegistryService } from './ExecutionEngineRegistryService';
+import { ExecutionEngineRegistryService } from '../domain/execution/application/ExecutionEngineRegistryService.js';
 
-import { GlassBoxTraceService } from './GlassBoxTraceService';
+import { GlassBoxTraceService } from '../domain/observability/application/GlassBoxTraceService.js';
 import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService';
 
 export type ExecutionEngineRouteOperation =

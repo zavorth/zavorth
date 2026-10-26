@@ -5,7 +5,7 @@ import * as http from 'http';
 import { Database } from '../../../src/shared/infrastructure/storage/Database.js';
 import { HostPowerModeService } from '../../../src/services/HostPowerModeService.js';
 import { HostCommandApprovalService } from '../../../src/domain/governance/infrastructure/approvals/HostCommandApprovalService';;
-import { HostCommandPayloadCache } from '../../../src/services/HostCommandPayloadCache.js';
+import { HostCommandPayloadCache } from '../../../src/application/services/HostCommandPayloadCache.js';
 import { ZavorthControlCoreRouteService } from '../../../src/services/ZavorthControlCoreRouteService.js';
 import { config } from '../../../src/config/index.js';
 

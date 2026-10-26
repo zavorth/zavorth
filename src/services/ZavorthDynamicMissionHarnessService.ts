@@ -12,7 +12,7 @@ import {
 } from '../contracts/runtime/ZavorthDepthModeContract.js';
 
 import type { WorkflowRunService, WorkflowRunSnapshot, WorkflowStageDefinition } from './WorkflowRunService.js';
-import { redactSensitiveText, stableId } from './ZavorthNativeAutonomyShared.js';
+import { redactSensitiveText, stableId } from '../domain/workspace/application/ZavorthNativeAutonomyShared.js';
 import { ZavorthDepthModeService } from './ZavorthDepthModeService.js';
 import { AdaptiveMctsMissionHarness } from '../domain/execution/mission/AdaptiveMctsMissionHarness.js';
 

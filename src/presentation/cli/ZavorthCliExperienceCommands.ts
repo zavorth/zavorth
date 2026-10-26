@@ -120,7 +120,7 @@ export async function runProductizationProtectedRuntime(view: 'all' | 'journey' 
 }
 
 export async function runExperienceProfiles(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthExperienceProfileService } = await import('../../services/ZavorthExperienceProfileService.js');
+  const { ZavorthExperienceProfileService } = await import('../../domain/workspace/application/ZavorthExperienceProfileService.js');
   const service = new ZavorthExperienceProfileService();
   const positionalIntent = rawArgs
     .filter((arg) => !arg.startsWith('--'))
@@ -199,7 +199,7 @@ export async function runGuidedMissions(rawArgs: string[] = []): Promise<number>
 }
 
 export async function runCapabilityStore(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthCapabilityStoreService } = await import('../../services/ZavorthCapabilityStoreService.js');
+  const { ZavorthCapabilityStoreService } = await import('../../domain/ecosystem/application/ZavorthCapabilityStoreService.js');
   const service = new ZavorthCapabilityStoreService();
   const positionalQuery = rawArgs
     .filter((arg) => !arg.startsWith('--'))
@@ -317,7 +317,7 @@ export async function runModelCostGuard(rawArgs: string[] = []): Promise<number>
 }
 
 export async function runVisualReceiptsV2(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthVisualReceiptsV2Service } = await import('../../services/ZavorthVisualReceiptsV2Service.js');
+  const { ZavorthVisualReceiptsV2Service } = await import('../../application/services/ZavorthVisualReceiptsV2Service.js');
   const service = new ZavorthVisualReceiptsV2Service();
   const snapshot = service.buildSnapshot({
     includeAdvanced: rawArgs.includes('--advanced'),
@@ -373,7 +373,7 @@ export async function runNaturalRuntimeQuestions(rawArgs: string[] = []): Promis
 }
 
 export async function runZavorthControlExperienceHome(rawArgs: string[] = []): Promise<number> {
-  const { ZavorthControlExperienceHomeService } = await import('../../services/ZavorthControlExperienceHomeService.js');
+  const { ZavorthControlExperienceHomeService } = await import('../../application/services/ZavorthControlExperienceHomeService.js');
   const service = new ZavorthControlExperienceHomeService();
   const snapshot = service.buildSnapshot();
 

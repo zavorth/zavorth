@@ -1,4 +1,4 @@
-import { GlassBoxTraceService } from './GlassBoxTraceService';
+import { GlassBoxTraceService } from '../domain/observability/application/GlassBoxTraceService.js';
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';

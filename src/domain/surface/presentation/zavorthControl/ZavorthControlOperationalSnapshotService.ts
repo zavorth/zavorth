@@ -1,4 +1,4 @@
-import { ExecutionLifecycleReadModelService, type ExecutionLifecycleReadModelSnapshot } from '../../../../services/ExecutionLifecycleReadModelService.js';
+import { ExecutionLifecycleReadModelService, type ExecutionLifecycleReadModelSnapshot } from '../../../execution/application/ExecutionLifecycleReadModelService.js';
 import type { SessionContinuitySnapshot } from '../../application/services/session/SessionContinuityService.js';
 import type { ZavorthMemoryPlaneSnapshot } from '../../../../services/ZavorthMemoryPlaneService.js';
 import type { SessionReplaySnapshot } from '../../application/services/session/SessionReplayService.js';

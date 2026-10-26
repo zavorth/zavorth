@@ -16,7 +16,7 @@ import type {
   ZavorthCapabilityUsageActionSummary,
 } from '../contracts/capability/ZavorthCapabilityUsageSignalsContract.js';
 
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../application/services/ZavorthHomePathService.js';
 import { logger } from '../logger.js';
 import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 

@@ -11,7 +11,7 @@ import {
   type ZavorthQuietAutonomyLane,
   type ZavorthQuietAutonomyProfilePolicy,
 } from '../contracts/ui/ZavorthDailyProductQuietAutonomyContract.js';
-import { ProfileManifestService } from './ProfileManifestService.js';
+import { ProfileManifestService } from '../domain/workspace/application/ProfileManifestService.js';
 
 
 export type ZavorthDailyProductQuietAutonomyInput = {

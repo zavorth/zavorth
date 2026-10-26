@@ -15,7 +15,7 @@ import {
 import {
   ExecutionLifecycleReadModelService,
   type ExecutionLifecycleReadModelSnapshot,
-} from './ExecutionLifecycleReadModelService.js';
+} from '../domain/execution/application/ExecutionLifecycleReadModelService.js';
 import { buildReplayLearningActions } from '../domain/governance/replay-learning-control-plane/ReplayLearningControlPlaneActions.js';
 import {
   resolveReplayLearningRestoreReady,

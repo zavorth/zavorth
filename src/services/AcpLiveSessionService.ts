@@ -1,4 +1,4 @@
-import { AcpLiveBridgeService } from './AcpLiveBridgeService.js';
+import { AcpLiveBridgeService } from '../domain/execution/application/AcpLiveBridgeService.js';
 import { loadGatewayYaml } from '../shared/config/gatewayGate.js';
 import { warnDeprecatedEnvVar, yamlFirst } from '../shared/config/yamlPrecedence.js';
 

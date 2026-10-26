@@ -1,5 +1,5 @@
-import { ProfileOnboardingService } from '../../src/services/ProfileOnboardingService';
-import { SmartDefaultsService } from '../../src/services/SmartDefaultsService';
+import { ProfileOnboardingService } from '../../src/domain/workspace/application/ProfileOnboardingService.js';
+import { SmartDefaultsService } from '../../src/application/services/SmartDefaultsService.js';
 import { ProgressiveDisclosureService } from '../../src/services/ProgressiveDisclosureService';
 
 describe('ProfileOnboardingService', () => {

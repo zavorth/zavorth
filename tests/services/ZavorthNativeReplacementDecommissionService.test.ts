@@ -1,7 +1,7 @@
 import {
   ZAVORTH_NATIVE_REPLACEMENT_DECOMMISSION_CONTRACT_VERSION,
 } from '../../src/contracts/native/ZavorthNativeReplacementDecommissionContract.js';
-import { ZavorthNativeReplacementDecommissionService } from '../../src/services/ZavorthNativeReplacementDecommissionService.js';
+import { ZavorthNativeReplacementDecommissionService } from '../../src/domain/execution/application/ZavorthNativeReplacementDecommissionService.js';
 
 describe('ZavorthNativeReplacementDecommissionService ZavorthControl controls', () => {
   it('publishes the native replacement and decommission snapshot after Surface controls readiness', () => {

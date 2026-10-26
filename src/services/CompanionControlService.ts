@@ -13,7 +13,7 @@ import type {
 } from '../contracts/external/CompanionControlContract.js';
 import type { DesktopResourceSnapshot } from '../contracts/external/DesktopResourceContract.js';
 import { ZavorthBridgeControlService } from './ZavorthBridgeControlService.js';
-import { CompanionApprovalPlanner } from './CompanionApprovalPlanner.js';
+import { CompanionApprovalPlanner } from '../domain/channels/application/CompanionApprovalPlanner.js';
 import { CompanionLifecyclePolicy } from '../../src/domain/governance/infrastructure/policy/CompanionLifecyclePolicy.js';
 import { DesktopResourcePlaneService } from './DesktopResourcePlaneService.js';
 import { TaskResourcePlannerService } from '../domain/execution/application/services/TaskResourcePlannerService.js';

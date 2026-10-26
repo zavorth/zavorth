@@ -7,11 +7,11 @@ import {
 import {
   LocalCloudflareRolloutService,
   type LocalCloudflareRolloutSnapshot,
-} from '../../../../services/LocalCloudflareRolloutService.js';
+} from '../../../../application/services/LocalCloudflareRolloutService.js';
 import {
   OracleCloudflareRolloutService,
   type OracleCloudflareRolloutSnapshot,
-} from '../../../../services/OracleCloudflareRolloutService.js';
+} from '../../../../application/services/OracleCloudflareRolloutService.js';
 import { RuntimeOfficialRemoteAccessActionSupport } from './runtime-official-remote-access/RuntimeOfficialRemoteAccessActionSupport.js';
 
 

@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
-import { AntiSpamService } from '../../../../../../services/AntiSpamService.js';
-import { MessageFilterService, type FilterableMessageType } from '../../../../../../services/MessageFilterService.js';
+import { AntiSpamService } from '../../../../../governance/application/AntiSpamService.js';
+import { MessageFilterService, type FilterableMessageType } from '../../../../../../application/services/MessageFilterService.js';
 
 type TelegramGroupAdminProtectionServiceDeps = {
   antiSpamService: AntiSpamService;

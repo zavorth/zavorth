@@ -3,7 +3,7 @@ import { TransportSelectionPolicy } from '../../../src/application/external-agen
 import {
   getSharedExternalAgentGateway,
   resetSharedExternalAgentGatewayForTests,
-} from '../../../src/services/ExternalAgentGatewayCompositionRoot.js';
+} from '../../../src/domain/execution/application/ExternalAgentGatewayCompositionRoot.js';
 import { ZavorthExternalAgentGatewayService } from '../../../src/services/ZavorthExternalAgentGatewayService.js';
 
 describe('TransportSelectionPolicy (Phase P1.a)', () => {

@@ -8,7 +8,7 @@ import {
   resolveLiveCredentials,
 } from '../../../src/domain/governance/agent-smartness/LiveUserProviderHarness.js';
 import { AgentSmartnessLiveService } from '../../../src/domain/governance/agent-smartness/AgentSmartnessLiveService.js';
-import { resolveAutopilotCapabilityId } from '../../../src/services/CapabilityAutopilotSelection.js';
+import { resolveAutopilotCapabilityId } from '../../../src/domain/ecosystem/application/CapabilityAutopilotSelection.js';
 import { TimeToFirstUsefulWorkService, TTFU_BUDGET_MS } from '../../../src/domain/governance/agent-smartness/TimeToFirstUsefulWorkService.js';
 import { CORE_PROVIDER_INTEGRATION_MANIFESTS } from '../../../src/domain/providers/catalog/manifests/coreProviders.js';
 import { LOCAL_AND_CUSTOM_PROVIDER_INTEGRATION_MANIFESTS } from '../../../src/domain/providers/catalog/manifests/localAndCustomProviders.js';

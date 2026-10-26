@@ -12,7 +12,7 @@ import type { ZavorthBridgeCompanionBridge } from '../../../../../../domain/exec
 import { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
 import { TelemetryRuntimeService } from '../../../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
-import { TaskSecurityPostureService } from '../../../../../../services/TaskSecurityPostureService.js';
+import { TaskSecurityPostureService } from '../../../../../execution/application/TaskSecurityPostureService.js';
 import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
 import { TelegramZavorthBridgeController } from './TelegramZavorthBridgeController.js';
 import {

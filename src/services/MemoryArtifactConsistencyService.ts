@@ -32,7 +32,7 @@ SOURCE_FILE_NAMES,
   SPECS,
   type MemoryArtifactSourceFileKey,
   type MemoryArtifactSpec,
-} from './MemoryArtifactConsistencyCatalog.js';
+} from '../domain/memory/application/MemoryArtifactConsistencyCatalog.js';
 
 export class MemoryArtifactConsistencyService {
   private readonly now: () => Date;

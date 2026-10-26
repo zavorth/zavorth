@@ -13,7 +13,7 @@ import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthEx
 import { bindSkillDeclaredTools } from '../../src/services/SkillExecutorBindingService.js';
 import { isProfileAlwaysExpose, type ToolExposureSubject } from '../../src/shared/runtime/agent/tools/ToolExposureProfile.js';
 import { formatAgentToolModelGuidance } from '../../src/services/AgentToolModelGuidance.js';
-import { formatCredentialReadinessBlock } from '../../src/services/AgentHarnessCredentialHints.js';
+import { formatCredentialReadinessBlock } from '../../src/domain/execution/application/AgentHarnessCredentialHints.js';
 
 
 describe('SkillWorkerMeshDemo J1+J2', () => {

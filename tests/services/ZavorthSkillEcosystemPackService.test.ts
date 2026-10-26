@@ -1,8 +1,8 @@
 import type { SkillCatalogEntry } from '../../src/domain/ecosystem/skills/SkillCatalogContract.js';
 import { ZavorthSkillEcosystemImporterService } from '../../src/services/ZavorthSkillEcosystemImporterService.js';
 import { ZavorthSkillEcosystemPackService } from '../../src/services/ZavorthSkillEcosystemPackService.js';
-import { ZavorthSkillPackReceiptEmitterService } from '../../src/services/ZavorthSkillPackReceiptEmitterService.js';
-import { ZavorthSkillPermissionProfileService } from '../../src/services/ZavorthSkillPermissionProfileService.js';
+import { ZavorthSkillPackReceiptEmitterService } from '../../src/domain/ecosystem/application/ZavorthSkillPackReceiptEmitterService.js';
+import { ZavorthSkillPermissionProfileService } from '../../src/domain/execution/application/ZavorthSkillPermissionProfileService.js';
 import { ZavorthSkillSmokeRunnerService } from '../../src/domain/governance/infrastructure/health/ZavorthSkillSmokeRunnerService';
 
 describe('ZavorthSkillEcosystemPackService Dashboard controls', () => {

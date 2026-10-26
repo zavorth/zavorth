@@ -3,7 +3,7 @@ import {
   isLearningWriteAllowed,
   isLoopbackRemoteAddress,
   resolveLearningLoopApiUserId,
-} from '../../../src/services/ZavorthLearningWriteAuth.js';
+} from '../../../src/domain/security/application/ZavorthLearningWriteAuth.js';
 
 describe('ZavorthLearningWriteAuth', () => {
   describe('canActorWriteLearning (role-governed, fail-closed)', () => {

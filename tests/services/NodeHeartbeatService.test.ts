@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { NodeHeartbeatService } from '../../src/services/NodeHeartbeatService.js';
+import { NodeHeartbeatService } from '../../src/application/services/NodeHeartbeatService.js';
 import { NodeInvocationStoreService } from '../../src/services/NodeInvocationStoreService.js';
 import { NodeInvokeService } from '../../src/services/NodeInvokeService.js';
 import { NodePairingService } from '../../src/services/NodePairingService.js';

@@ -10,7 +10,7 @@ import type {
 import { DeviceCapabilityPolicy } from '../domain/nodes/policy/DeviceCapabilityPolicy.js';
 import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 
-import { NodeCapabilityService } from './NodeCapabilityService.js';
+import { NodeCapabilityService } from '../domain/ecosystem/application/NodeCapabilityService.js';
 import { NodeInvocationStoreService } from './NodeInvocationStoreService.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
 import { CanonicalExecutionPipelineService } from '../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';

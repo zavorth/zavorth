@@ -5,7 +5,7 @@ import path from 'path';
 import fs from 'fs';
 import { WorkspaceWriteApprovalPayloadCache } from './WorkspaceWriteApprovalPayloadCache.js';
 import { WorkspaceWriteApprovalService } from '../domain/governance/infrastructure/approvals/WorkspaceWriteApprovalService.js';
-import { WorkspaceSessionGrantCache } from './WorkspaceSessionGrantCache.js';
+import { WorkspaceSessionGrantCache } from '../domain/sessions/application/WorkspaceSessionGrantCache.js';
 import { WorkspacePathGuard } from '../domain/ecosystem/mcp/workspace/WorkspacePathGuard.js';
 import { Database } from '../shared/infrastructure/storage/Database.js';
 import { config } from '../config/index.js';

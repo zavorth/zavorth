@@ -9,7 +9,7 @@ import type {
   ZavorthSubagentRuntimeSession,
 } from '../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
 import type { ZavorthSubagentAutoInvocationTelemetry } from '../../../contracts/runtime/ZavorthSubagentAutoInvocationContract.js';
-import { compareSubagentRunsByActivity, compareSubagentSessionsByActivity, isLatestSubagentReference } from '../../../services/ZavorthSubagentRuntimeStateSelectors.js';
+import { compareSubagentRunsByActivity, compareSubagentSessionsByActivity, isLatestSubagentReference } from '../application/ZavorthSubagentRuntimeStateSelectors.js';
 import { logger } from '../../../logger.js';
 import type { ZavorthSubagentRuntimeCommandInput } from './ZavorthSubagentRuntimeService.js';
 import { DEFAULT_DYNAMIC_CONFIG, DEFAULT_LIMITS, coerceDynamicConfigProjection, emptyState, normalizeNullable, normalizeRoleMode, positiveInteger, type StoredState } from './ZavorthSubagentRuntimeHelpers.js';

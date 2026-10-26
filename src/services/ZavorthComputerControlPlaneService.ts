@@ -22,7 +22,7 @@ import {
 import type { ZavorthVisionPolicyDecision } from '../contracts/external/ZavorthVisionControlPlaneContract.js';
 import type { ComputerUseWatchModeService } from './ComputerUseWatchModeService.js';
 import type { WatchModeSnapshot } from '../domain/execution/computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
-import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';
+import { ZavorthVisionControlPlaneService } from '../application/services/ZavorthVisionControlPlaneService.js';
 import {
   decideDesktopRiskPolicy,
   matchDesktopRisks,

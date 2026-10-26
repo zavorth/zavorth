@@ -1,5 +1,5 @@
 import { ApprovalManager } from '../../src/domain/execution/orchestrator/ApprovalManager.js';
-import { HighRiskConfirmationService } from '../../src/services/HighRiskConfirmationService.js';
+import { HighRiskConfirmationService } from '../../src/domain/security/application/HighRiskConfirmationService.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import { ApprovalPresentationService } from '../../src/domain/governance/infrastructure/approvals/ApprovalPresentationService.js';
 import type { Task } from '../../src/contracts/core/TaskContract.js';

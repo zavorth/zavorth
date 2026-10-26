@@ -1,5 +1,5 @@
 import { config } from '../../../../shared/config/index.js';
-import { normalizeZavorthBridgeUiText } from '../../../../services/ZavorthBridgeUiResponseHeuristics.js';
+import { normalizeZavorthBridgeUiText } from '../../../../application/services/ZavorthBridgeUiResponseHeuristics.js';
 
 export interface UiStateSnapshot {
   ok?: boolean;

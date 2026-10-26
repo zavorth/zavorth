@@ -12,11 +12,11 @@ import {
 } from '../contracts/runtime/ZavorthAgentKernelSnapshotContract.js';
 import type { ProfileRuntimeBundle } from '../contracts/core/ProfileManifestContract.js';
 import type { ZavorthProviderActivationSnapshot } from '../domain/providers/application/services/ZavorthProviderActivationService.js';
-import { ProfileManifestService } from './ProfileManifestService.js';
+import { ProfileManifestService } from '../domain/workspace/application/ProfileManifestService.js';
 import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 import { ZavorthCapabilityAtlasService } from './ZavorthCapabilityAtlasService.js';
 import { ZavorthDailyProductQuietAutonomyService } from './ZavorthDailyProductQuietAutonomyService.js';
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
+import { ZavorthHomePathService } from '../application/services/ZavorthHomePathService.js';
 import { ZavorthIntentDecisionService } from './ZavorthIntentDecisionService.js';
 import {
   ZavorthPerformanceMemoryService,

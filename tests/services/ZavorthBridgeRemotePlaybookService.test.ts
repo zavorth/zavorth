@@ -1,4 +1,4 @@
-import { ZavorthBridgeRemotePlaybookService } from '../../src/services/ZavorthBridgeRemotePlaybookService';
+import { ZavorthBridgeRemotePlaybookService } from '../../src/application/services/ZavorthBridgeRemotePlaybookService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

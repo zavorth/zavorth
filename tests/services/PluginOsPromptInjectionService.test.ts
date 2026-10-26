@@ -6,7 +6,7 @@ import {
   PluginOsPromptInjectionService,
   softInjectPluginOsPrompt,
 } from '../../src/services/PluginOsPromptInjectionService.js';
-import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
+import { PluginStateBridgeService } from '../../src/domain/ecosystem/application/PluginStateBridgeService.js';
 
 describe('PluginOsPromptInjectionService', () => {
   const tempRoots: string[] = [];

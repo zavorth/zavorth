@@ -3,7 +3,7 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { InternalBetaDiagnosticsPanel } from '../../../apps/zavorth-desktop/src/panels/InternalBetaDiagnosticsPanel';
-import { ErrorNormalizationService } from '../../../src/services/ErrorNormalizationService';
+import { ErrorNormalizationService } from '../../../src/application/services/ErrorNormalizationService.js';
 
 describe('InternalBetaHardeningUx Tests', () => {
   beforeEach(() => {

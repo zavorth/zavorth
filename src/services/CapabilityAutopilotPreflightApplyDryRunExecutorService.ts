@@ -4,7 +4,7 @@ import type {
   CapabilityPreflightApplyAdapterKind,
   CapabilityPreflightApplyAdapterSnapshot,
   CapabilityPreflightApplyReceipt,
-} from './CapabilityAutopilotPreflightApplyAdapterService.js';
+} from '../domain/ecosystem/application/CapabilityAutopilotPreflightApplyAdapterService.js';
 
 export type CapabilityPreflightApplyDryRunStatus =
   | 'dry_run_passed'

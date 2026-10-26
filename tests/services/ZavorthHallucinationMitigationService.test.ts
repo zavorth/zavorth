@@ -1,4 +1,4 @@
-import { ZavorthHallucinationMitigationService } from '../../src/services/ZavorthHallucinationMitigationService';
+import { ZavorthHallucinationMitigationService } from '../../src/application/services/ZavorthHallucinationMitigationService.js';
 import { classifyHallucinationTurn } from '../../src/domain/security/HallucinationTurnClassifier';
 
 const NOW = new Date('2026-05-10T12:00:00.000Z');

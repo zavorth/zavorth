@@ -9,7 +9,7 @@ import type { ZavorthExperienceAutonomyLevel } from '../contracts/ui/ZavorthExpe
 import {
   ZavorthExperienceProfileService,
   type ZavorthExperienceProfileInput,
-} from './ZavorthExperienceProfileService.js';
+} from '../domain/workspace/application/ZavorthExperienceProfileService.js';
 import {
   ZavorthTrustPanelService,
   type ZavorthTrustPanelInput,

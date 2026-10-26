@@ -22,7 +22,7 @@ import type {
 } from '../contracts/sandbox/RemoteMeshSandboxPolicyContract.js';
 import { ZAVORTH_REMOTE_MESH_SANDBOX_R2_POLICY_VERSION } from '../contracts/sandbox/RemoteMeshSandboxPolicyContract.js';
 
-import { RemoteMeshSandboxContractService } from './RemoteMeshSandboxContractService.js';
+import { RemoteMeshSandboxContractService } from '../domain/security/application/RemoteMeshSandboxContractService.js';
 
 type RemoteMeshSandboxPolicyRuntime = {
   now?: () => Date;

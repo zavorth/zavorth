@@ -5,7 +5,7 @@ import type {
   ExecutionOutcome,
 } from '../../../contracts/core/InternalBoundaryContract.js';
 import { createBoundaryCorrelation } from '../../../contracts/core/InternalBoundaryContract.js';
-import { IntelligenceRiskGateService } from '../../../services/IntelligenceRiskGateService.js';
+import { IntelligenceRiskGateService } from '../../security/application/IntelligenceRiskGateService.js';
 
 import type { ToolCategory } from '../../../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import { InternalExecutionApiService } from '../../../api/internal/InternalExecutionApiService.js';

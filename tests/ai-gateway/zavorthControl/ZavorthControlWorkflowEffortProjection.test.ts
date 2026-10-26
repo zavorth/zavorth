@@ -6,7 +6,7 @@ import {
 import { AgentRunService, AgentTeamCompilerService } from '../../../src/runtime/agent/index.js';
 
 import { ZavorthDynamicWorkflowService } from '../../../src/services/ZavorthDynamicWorkflowService.js';
-import { ZavorthEffortControlService } from '../../../src/services/ZavorthEffortControlService.js';
+import { ZavorthEffortControlService } from '../../../src/application/services/ZavorthEffortControlService.js';
 
 function createIdFactory() {
   let index = 0;

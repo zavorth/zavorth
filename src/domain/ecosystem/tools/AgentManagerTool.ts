@@ -4,7 +4,7 @@ import { execFileSync } from 'child_process';
 import { BaseTool } from './BaseTool.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import type { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
-import { getSharedExternalAgentGateway } from '../../../services/ExternalAgentGatewayCompositionRoot.js';
+import { getSharedExternalAgentGateway } from '../../execution/application/ExternalAgentGatewayCompositionRoot.js';
 import type { ZavorthExternalAgentAdapterKind } from '../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { WorkerMeshService } from '../../../services/WorkerMeshService.js';
 import { WorkerDelegationRouterService } from '../../../services/WorkerDelegationRouterService.js';

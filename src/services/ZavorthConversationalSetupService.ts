@@ -13,7 +13,7 @@ import {
   type ZavorthConversationalSetupStatus,
 } from '../contracts/ui/ZavorthConversationalSetupContract.js';
 import type { ZavorthExperienceProfileId } from '../contracts/ui/ZavorthExperienceProfileContract.js';
-import { ZavorthExperienceProfileService } from './ZavorthExperienceProfileService.js';
+import { ZavorthExperienceProfileService } from '../domain/workspace/application/ZavorthExperienceProfileService.js';
 import { asErrorLike } from '../utils/errorLike';
 import { ZavorthI18nService } from '../i18n/ZavorthI18nService.js';
 import { resolveFromNavigator } from '../i18n/localeDetector.js';

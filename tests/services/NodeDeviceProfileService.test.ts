@@ -1,4 +1,4 @@
-import { NodeDeviceProfileService } from '../../src/services/NodeDeviceProfileService.js';
+import { NodeDeviceProfileService } from '../../src/domain/workspace/application/NodeDeviceProfileService.js';
 
 describe('NodeDeviceProfileService', () => {
   it('resolves profile ids and aliases consistently', () => {

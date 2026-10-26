@@ -5,7 +5,7 @@ import {
   type WebAppOperationsState,
   type WebAppRuntimeServiceState,
 } from '../domain/surface/presentation/web-app/WebAppServiceState.js';
-import { ExecutionEngineRegistryService } from './ExecutionEngineRegistryService.js';
+import { ExecutionEngineRegistryService } from '../domain/execution/application/ExecutionEngineRegistryService.js';
 import * as http from 'http';
 import { configureCanonicalPublicApi } from '../api/public/endpoints.js';
 import { ZavorthControlAuthService } from './ZavorthControlAuthService.js';
@@ -22,7 +22,7 @@ import {
 
 import { ExecutionEngineRouterService } from './ExecutionEngineRouterService.js';
 import { resolveProofLedgerOnce } from '../domain/execution/infrastructure/proof/ProofLedgerComposition.js';
-import { GlassBoxTraceService } from './GlassBoxTraceService.js';
+import { GlassBoxTraceService } from '../domain/observability/application/GlassBoxTraceService.js';
 import { TrustedWorkspacePolicyService } from '../domain/governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
 import { errorMessage } from '../utils/errorLike.js';
 import { loadComputerUseYaml, resolveComputerUseAllowed } from '../shared/config/computerUseGate.js';

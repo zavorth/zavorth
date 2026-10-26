@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { ZavorthWorkspaceKnowledgeService } from '../../src/services/ZavorthWorkspaceKnowledgeService.js';
+import { ZavorthWorkspaceKnowledgeService } from '../../src/domain/memory/application/ZavorthWorkspaceKnowledgeService.js';
 
 describe('ZavorthWorkspaceKnowledgeService', () => {
   const workspacePath = path.resolve('C:/workspaces/zavorth');

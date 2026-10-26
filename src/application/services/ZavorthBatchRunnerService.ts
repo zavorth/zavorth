@@ -10,7 +10,7 @@ import {
   type ZavorthTrajectoryExportFormat,
 } from '@zavorth/contracts/runtime/ZavorthTrajectoryExportContract.js';
 
-import { ZavorthTrajectoryCaptureService } from '@zavorth/services/ZavorthTrajectoryCaptureService.js';
+import { ZavorthTrajectoryCaptureService } from './ZavorthTrajectoryCaptureService.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 

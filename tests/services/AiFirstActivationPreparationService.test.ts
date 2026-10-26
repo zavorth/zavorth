@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AiFirstActivationPreparationService } from '../../src/services/AiFirstActivationPreparationService.js';
+import { AiFirstActivationPreparationService } from '../../src/domain/governance/application/AiFirstActivationPreparationService.js';
 
 function tempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ai-first-prepare-'));

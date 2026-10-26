@@ -12,7 +12,7 @@ import type { ZavorthControlSetupChecklistSnapshot } from '../contracts/runtime/
 import type { ZavorthDailyCapabilityFlowSnapshot } from '../contracts/ui/ZavorthDailyCapabilityFlowContract.js';
 import { ZavorthControlSetupChecklistService } from './ZavorthControlSetupChecklistService.js';
 import { ZavorthDailyCapabilityFlowService, type ZavorthDailyCapabilityFlowInput } from './ZavorthDailyCapabilityFlowService.js';
-import { ZavorthExperienceProfileService, type ZavorthExperienceProfileInput } from './ZavorthExperienceProfileService.js';
+import { ZavorthExperienceProfileService, type ZavorthExperienceProfileInput } from '../domain/workspace/application/ZavorthExperienceProfileService.js';
 
 type Runtime = {
   now?: () => Date;

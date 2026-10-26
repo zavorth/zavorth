@@ -1,6 +1,6 @@
 import {
   ProductDayPathCatalogService,
-} from '../../src/services/ProductDayPathCatalogService.js';
+} from '../../src/domain/ecosystem/application/ProductDayPathCatalogService.js';
 import {
   formatCommandsHelp,
   resolveCommandsIntent,
@@ -26,7 +26,7 @@ const MOCK_DAYPATH_ENTRIES = [
   { id: 'help', command: 'zavorth help', group: 'info', whenToUse: 'get help', tag: 'info', summary: 'Get help' },
 ];
 
-jest.mock('../../src/services/ProductDayPathCatalogService.js', () => ({
+jest.mock('../../src/domain/ecosystem/application/ProductDayPathCatalogService.js', () => ({
   ProductDayPathCatalogService: class {
     list() { return [...MOCK_DAYPATH_ENTRIES]; }
     search(query: string) {

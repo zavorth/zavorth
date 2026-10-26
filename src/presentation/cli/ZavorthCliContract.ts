@@ -26,8 +26,8 @@ import type { ZavorthNodeMeshService } from '../../services/ZavorthNodeMeshServi
 import type { NodePairingService } from '../../services/NodePairingService.js';
 import type { NodeInvokeService } from '../../services/NodeInvokeService.js';
 import type { ZavorthSessionPlaneService } from '../../services/ZavorthSessionPlaneService.js';
-import type { NodeDeviceProfileService } from '../../services/NodeDeviceProfileService.js';
-import type { NodeCapabilityService } from '../../services/NodeCapabilityService.js';
+import type { NodeDeviceProfileService } from '../../domain/workspace/application/NodeDeviceProfileService.js';
+import type { NodeCapabilityService } from '../../domain/ecosystem/application/NodeCapabilityService.js';
 import type { ZavorthToolSurfaceService } from '../../services/ZavorthToolSurfaceService.js';
 import type { ZavorthHookPlaneService } from '../../services/ZavorthHookPlaneService.js';
 import type { AIGatewayProxyService } from '../../services/AIGatewayProxyService.js';

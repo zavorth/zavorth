@@ -13,7 +13,7 @@ import {
   CapabilityUnavailableError,
   isCapabilityUnavailableError,
   loadOptionalDependency,
-} from '@zavorth/services/OptionalCapabilityGuard.js';
+} from '../../../../../ecosystem/application/OptionalCapabilityGuard.js';
 import { AudioHandler, type AudioTranscriptionResult } from '../AudioHandler.js';
 
 import { logEchoTrace } from '../ToolRuntimeTrace.js';

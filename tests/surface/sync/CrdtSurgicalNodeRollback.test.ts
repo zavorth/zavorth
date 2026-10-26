@@ -40,7 +40,7 @@ import { DesignCommentService } from '../../../src/domain/surface/design/DesignC
 import { DesignSelectionBridge } from '../../../src/domain/surface/design/DesignSelectionBridge.js';
 import { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
 import type { CanvasPreviewServer } from '../../../src/domain/surface/application/CanvasPreviewServer.js';
-import type { GlassBoxTraceService } from '../../../src/services/GlassBoxTraceService.js';
+import type { GlassBoxTraceService } from '../../../src/domain/observability/application/GlassBoxTraceService.js';
 import type { HocuspocusCollabServer } from '../../../src/domain/channels/collab/HocuspocusCollabServer.js';
 
 type AnyAsPartial = {

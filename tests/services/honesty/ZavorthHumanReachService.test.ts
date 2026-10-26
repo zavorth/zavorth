@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthHumanReachService } from '../../../src/services/ZavorthHumanReachService.js';
+import { ZavorthHumanReachService } from '../../../src/application/services/ZavorthHumanReachService.js';
 
 describe('ZavorthHumanReachService', () => {
   let tempDir: string;

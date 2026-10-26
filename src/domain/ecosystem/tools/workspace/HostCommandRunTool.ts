@@ -6,7 +6,7 @@ import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver
 import { HostPowerModeService } from '../../../../services/HostPowerModeService.js';
 import { HostCommandApprovalService } from '../../../../domain/governance/infrastructure/approvals/HostCommandApprovalService.js';
 import { HostCommandRunnerService } from '../../../../services/HostCommandRunnerService.js';
-import { HostCommandPayloadCache } from '../../../../services/HostCommandPayloadCache.js';
+import { HostCommandPayloadCache } from '../../../../application/services/HostCommandPayloadCache.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

@@ -7,7 +7,7 @@ import { StateMachine } from '../../../../../../domain/execution/orchestrator/St
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
-import { TaskResponseEnvelopeService } from '../../../../../../services/TaskResponseEnvelopeService.js';
+import { TaskResponseEnvelopeService } from '../../../../../execution/application/TaskResponseEnvelopeService.js';
 import { logger } from '../../../../../../logger.js';
 import { asErrorLike } from '../../../../../../utils/errorLike';
 

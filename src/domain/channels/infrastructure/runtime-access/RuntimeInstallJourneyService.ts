@@ -3,7 +3,7 @@ import path from 'path';
 import {
   RuntimeBootstrapRepairService,
   type RuntimeBootstrapRepairReport,
-} from '../../../../services/RuntimeBootstrapRepairService.js';
+} from '../../../infrastructure/application/RuntimeBootstrapRepairService.js';
 import {
   RuntimeAccessManifestService,
   type RuntimeAccessManifest,

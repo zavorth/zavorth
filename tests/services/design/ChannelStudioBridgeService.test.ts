@@ -2,7 +2,7 @@ import { ChannelStudioBridgeService } from '../../../src/domain/surface/design/C
 import type { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
 import type { CanvasShareLinkService } from '../../../src/domain/surface/design/CanvasShareLinkService.js';
 import type { CanvasScreenshotService, CapturedScreenshotResult } from '../../../src/domain/surface/design/CanvasScreenshotService.js';
-import type { GlassBoxTraceService } from '../../../src/services/GlassBoxTraceService.js';
+import type { GlassBoxTraceService } from '../../../src/domain/observability/application/GlassBoxTraceService.js';
 import type { CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
 import type { CanvasShareLink } from '../../../src/contracts/design/CanvasShareLinkContract.js';
 

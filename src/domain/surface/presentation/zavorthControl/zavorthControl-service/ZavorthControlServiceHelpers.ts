@@ -20,7 +20,7 @@ import type { ZavorthControlPresentationDepsBridgeSource } from '../ZavorthContr
 import { ZavorthControlPresentationDepsBridgeService } from '../ZavorthControlPresentationDepsBridgeService.js';
 import type { ZavorthControlOperationsDepsBridgeSource } from '../ZavorthControlOperationsDepsBridgeService.js';
 import { ZavorthControlOperationsDepsBridgeService } from '../ZavorthControlOperationsDepsBridgeService.js';
-import type { WebAppOperationsDepsBridgeSource } from '../../../../../services/WebAppOperationsDepsBridgeService.js';
+import type { WebAppOperationsDepsBridgeSource } from '../../../application/WebAppOperationsDepsBridgeService.js';
 import type { SharedSurfaceRuntime } from '../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { WebAppOperationsDepsBridgeService } from './ZavorthControlServiceDependencies.js';
 import { ZavorthControlCoreRouteService } from '../../../../gateway/application/ZavorthControlCoreRouteService.js';

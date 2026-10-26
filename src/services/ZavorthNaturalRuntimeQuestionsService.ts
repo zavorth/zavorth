@@ -6,13 +6,13 @@ import {
 } from '../contracts/runtime/ZavorthNaturalRuntimeQuestionsContract.js';
 import type { ZavorthTerminalBackendDescriptor } from '../contracts/runtime/ZavorthTerminalBackendsContract.js';
 import { GatewaySpineService } from '../domain/channels/infrastructure/gateway/GatewaySpineService.js';
-import { ZavorthCapabilityStoreService } from './ZavorthCapabilityStoreService.js';
+import { ZavorthCapabilityStoreService } from '../domain/ecosystem/application/ZavorthCapabilityStoreService.js';
 import { ZavorthProviderReadinessMatrixService } from '../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import { ZavorthSatelliteApprovalCompanionService } from './ZavorthWebRemoteApprovalCompanionService.js';
 import { ZavorthTerminalBackendsService } from '../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { asRecordLike } from '../utils/metadataAccess.js';
 import { ZavorthTrustPanelService } from '../../src/domain/governance/infrastructure/attestation/ZavorthTrustPanelService.js';
-import { ZavorthVisualReceiptsV2Service } from './ZavorthVisualReceiptsV2Service.js';
+import { ZavorthVisualReceiptsV2Service } from '../application/services/ZavorthVisualReceiptsV2Service.js';
 
 const MAX_EXECUTION_BACKEND_LABELS = 4;
 

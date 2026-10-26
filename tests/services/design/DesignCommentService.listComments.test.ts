@@ -6,7 +6,7 @@ import { DesignSelectionBridge } from '../../../src/domain/surface/design/Design
 import { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
 import type { CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
 import type { CanvasPreviewServer } from '../../../src/domain/surface/application/CanvasPreviewServer.js';
-import type { GlassBoxTraceService } from '../../../src/services/GlassBoxTraceService.js';
+import type { GlassBoxTraceService } from '../../../src/domain/observability/application/GlassBoxTraceService.js';
 import type { DesignSelection } from '../../../src/contracts/design/DesignSelectionContract.js';
 
 type AnyAsPartial = {

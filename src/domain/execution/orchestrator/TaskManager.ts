@@ -6,7 +6,7 @@ import { LogRepository } from '../../../shared/infrastructure/storage/LogReposit
 import { StateMachine } from './StateMachine.js';
 import { DurableProgressCardService } from '../../../domain/sessions/progress/DurableProgressCardService.js';
 import { ArtifactPipelineService } from '../../../services/ArtifactPipelineService.js';
-import { TaskSecurityPostureService } from '../../../services/TaskSecurityPostureService.js';
+import { TaskSecurityPostureService } from '../application/TaskSecurityPostureService.js';
 import { asRecordLike, readString } from '../../../utils/metadataAccess.js';
 import type { TaskLifecycleState } from '../../../contracts/runtime/SurfaceRuntimePort.js';
 import { readTaskLifecycleAffordanceOps } from '../../../contracts/runtime/SurfaceRuntimePort.js';

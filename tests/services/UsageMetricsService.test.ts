@@ -1,4 +1,4 @@
-import { UsageMetricsService } from '../../src/services/UsageMetricsService';
+import { UsageMetricsService } from '../../src/domain/observability/application/UsageMetricsService.js';
 
 describe('UsageMetricsService', () => {
   let service: UsageMetricsService;

@@ -1,5 +1,5 @@
 import { ZavorthConnectorExperienceService } from '../../src/services/ZavorthConnectorExperienceService';
-import { ZavorthProductDemoService } from '../../src/services/ZavorthProductDemoService';
+import { ZavorthProductDemoService } from '../../src/application/services/ZavorthProductDemoService.js';
 
 describe('ZavorthConnectorExperienceService', () => {
   it('renders connector doctor with GitHub, Telegram and Discord setup paths', async () => {

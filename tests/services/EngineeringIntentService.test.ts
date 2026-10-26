@@ -1,4 +1,4 @@
-import { EngineeringIntentService } from '../../src/services/EngineeringIntentService.js';
+import { EngineeringIntentService } from '../../src/application/services/EngineeringIntentService.js';
 
 describe('EngineeringIntentService', () => {
   it('detects project bootstrap requests from natural language', () => {

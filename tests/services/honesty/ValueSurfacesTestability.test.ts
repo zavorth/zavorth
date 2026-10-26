@@ -1,17 +1,17 @@
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
-import { MemoryDraftStoreService } from '../../../src/services/MemoryDraftStoreService.js';
+import { MemoryDraftStoreService } from '../../../src/domain/memory/application/MemoryDraftStoreService.js';
 import { MemoryService } from '../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
-import { KillerMissionCatalogService } from '../../../src/services/KillerMissionCatalogService.js';
-import { DailyReturnContinuityService } from '../../../src/services/DailyReturnContinuityService.js';
+import { KillerMissionCatalogService } from '../../../src/domain/execution/application/KillerMissionCatalogService.js';
+import { DailyReturnContinuityService } from '../../../src/domain/sessions/application/DailyReturnContinuityService.js';
 import { AgentSmartnessLiveService } from '../../../src/domain/governance/agent-smartness/AgentSmartnessLiveService.js';
 import {
   buildContinuityBannerModel,
   isDay1ReturnEligible,
   rememberDesktopSession,
   readRememberedDesktopSession,
-} from '../../../src/services/DesktopContinuityBinding.js';
+} from '../../../src/domain/sessions/application/DesktopContinuityBinding.js';
 import { Database } from '../../../src/shared/infrastructure/storage/Database.js';
 import { config } from '../../../src/config/index.js';
 
