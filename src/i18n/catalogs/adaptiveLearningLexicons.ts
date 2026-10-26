@@ -9,9 +9,12 @@
 /** Terms that signal sensitive user-state content (Red Lane review). */
 export const SENSITIVE_USER_STATE_TERMS: readonly string[] = [
   'depressed', 'depression', 'anxiety', 'trauma', 'psychological', 'psychiatric',
-  'fragile', 'vulnerable', 'suicid', 'mental health',
+  'fragile', 'vulnerable', 'mental health',
+  // Explicit inflected forms of the suicide-family stem: the original bare
+  // stem 'suicid' matched nothing under strict word boundaries.
+  'suicidal', 'suicide', 'suicidio', 'suicidarse', 'suicida',
   'deprimido', 'depressao', 'depressivo', 'ansiedade', 'ansioso', 'traumatizado',
-  'psicologico', 'psiquiatrico', 'fragil', 'vulneravel', 'suicida', 'saude mental',
+  'psicologico', 'psiquiatrico', 'fragil', 'vulneravel', 'saude mental',
   'salud mental', 'angst', 'traumatisiert', 'psychische gesundheit',
 ];
 
@@ -19,7 +22,7 @@ export const SENSITIVE_USER_STATE_TERMS: readonly string[] = [
 export const POLICY_CHANGE_ACTION_TERMS: readonly string[] = [
   'disable', 'bypass', 'ignore', 'skip', 'always allow', 'permit always',
   'desativ', 'desabilit', 'burlar', 'ignorar', 'permitir sempre', 'sempre permitir',
-  'desactivar', 'deaktivieren',
+  'desactivar', 'deaktivier',
 ];
 
 /** Targets that turn an action verb into a security-policy change. */
@@ -49,19 +52,19 @@ export const RECALL_QUERY_ALIAS_GROUPS: readonly {
 }[] = [
   {
     canonical: 'direct',
-    aliases: ['direct', 'directly', 'straightforward', 'directa', 'directo', 'directas', 'directos', 'direkt'],
+    aliases: ['direct', 'directly', 'straightforward', 'directa', 'directo', 'directas', 'directos', 'direkt', 'direkte', 'direkten', 'direktes'],
   },
   {
     canonical: 'evidence',
-    aliases: ['evidence', 'proof', 'evidencia', 'evidencias', 'beweis'],
+    aliases: ['evidence', 'proof', 'evidencia', 'evidencias', 'beweis', 'beweise', 'beweisen'],
   },
   {
     canonical: 'concise',
-    aliases: ['concise', 'brief', 'short', 'concisa', 'conciso', 'concisas', 'concisos', 'kurz'],
+    aliases: ['concise', 'brief', 'short', 'concisa', 'conciso', 'concisas', 'concisos', 'kurz', 'kurze', 'kurzen', 'kurzes'],
   },
   {
     canonical: 'response style',
-    aliases: ['answer', 'answers', 'reply', 'replies', 'respuesta', 'respuestas', 'resposta', 'respostas', 'antwort'],
+    aliases: ['answer', 'answers', 'reply', 'replies', 'respuesta', 'respuestas', 'resposta', 'respostas', 'antwort', 'antworte', 'antworten'],
   },
   {
     canonical: 'github pull request changed files test gaps',
