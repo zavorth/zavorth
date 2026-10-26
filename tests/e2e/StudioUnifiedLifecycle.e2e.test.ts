@@ -5,7 +5,7 @@ import { CanvasSessionService } from '../../src/services/CanvasSessionService.js
 import { DesignDirectEditService } from '../../src/domain/surface/design/DesignDirectEditService.js';
 import { DesignCritiqueService } from '../../src/domain/surface/design/DesignCritiqueService.js';
 import { ChannelStudioBridgeService } from '../../src/domain/surface/design/ChannelStudioBridgeService.js';
-import { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
+import { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
 import { getRuntimeEngineApiState } from '../../src/services/RuntimeEngineApiStateService.js';
 import { isSurfaceAffordanceEnabled } from '../../src/contracts/surface/SurfaceAffordanceContract.js';
 

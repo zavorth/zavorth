@@ -4,7 +4,7 @@ import path from 'node:path';
 import { DesignTweakTool } from '../../../../src/domain/ecosystem/tools/DesignTweakTool.js';
 import { DesignTweakService } from '../../../../src/domain/surface/design/DesignTweakService.js';
 import { CanvasSessionService } from '../../../../src/services/CanvasSessionService.js';
-import type { CanvasPreviewServer } from '../../../../src/services/CanvasPreviewServer.js';
+import type { CanvasPreviewServer } from '../../../../src/domain/surface/application/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../../../src/services/GlassBoxTraceService.js';
 
 type AnyAsPartial = {

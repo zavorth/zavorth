@@ -7,7 +7,7 @@
  * context to explain it — an unexplained divergence is a blocker, never
  * noise to ignore.
  */
-import type { SecurityTier } from '../SecurityTier.js';
+import type { SecurityTier } from '../../../../packages/code/shared/src/modes/SecurityTier.js';
 
 export interface ModeDivergenceRecord {
   readonly sessionId: string;

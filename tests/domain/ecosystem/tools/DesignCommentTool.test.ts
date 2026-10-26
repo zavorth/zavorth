@@ -5,7 +5,7 @@ import { DesignCommentTool } from '../../../../src/domain/ecosystem/tools/Design
 import { DesignCommentService } from '../../../../src/domain/surface/design/DesignCommentService.js';
 import { DesignSelectionBridge } from '../../../../src/domain/surface/design/DesignSelectionBridge.js';
 import { CanvasSessionService } from '../../../../src/services/CanvasSessionService.js';
-import type { CanvasPreviewServer } from '../../../../src/services/CanvasPreviewServer.js';
+import type { CanvasPreviewServer } from '../../../../src/domain/surface/application/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../../../src/services/GlassBoxTraceService.js';
 
 type AnyAsPartial = {

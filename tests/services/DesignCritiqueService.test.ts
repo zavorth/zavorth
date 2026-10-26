@@ -7,7 +7,7 @@ import {
 } from '../../src/domain/surface/design/DesignCritiqueService.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
 import { CanvasScreenshotService } from '../../src/domain/surface/design/CanvasScreenshotService.js';
-import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
+import type { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
 
 type AnyAsPartial = {

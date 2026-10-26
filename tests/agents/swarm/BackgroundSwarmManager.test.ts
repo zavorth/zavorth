@@ -1,10 +1,10 @@
 import { describe, it, expect } from '@jest/globals';
 import { BackgroundSwarmManager } from '../../../src/domain/execution/agents/swarm/BackgroundSwarmManager.js';
-import type { SwarmExecutionReport } from '../../../src/agents/DynamicSwarmCoordinator.js';
+import type { SwarmExecutionPlan } from '../../../src/domain/execution/agents/DynamicSwarmPlanner.js';
 
 describe('BackgroundSwarmManager (Async Swarm Delegation)', () => {
   it('should start a background swarm task and report status', async () => {
-    const mockExecutor = async (): Promise<SwarmExecutionReport> => {
+    const mockExecutor = async (): Promise<SwarmExecutionPlan> => {
       await new Promise((resolve) => setTimeout(resolve, 50));
       return {
         taskId: 'mock_task_1',
@@ -37,9 +37,9 @@ describe('BackgroundSwarmManager (Async Swarm Delegation)', () => {
   });
 
   it('should support task cancellation', () => {
-    const mockLongExecutor = async (): Promise<SwarmExecutionReport> => {
+    const mockLongExecutor = async (): Promise<SwarmExecutionPlan> => {
       await new Promise((resolve) => setTimeout(resolve, 2000));
-      return {} as SwarmExecutionReport;
+      return {} as SwarmExecutionPlan;
     };
 
     BackgroundSwarmManager.startTask('bg_test_cancel', 'Long running task', mockLongExecutor, {

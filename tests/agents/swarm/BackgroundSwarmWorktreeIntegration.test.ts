@@ -1,7 +1,7 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
 import { BackgroundSwarmManager } from '../../../src/domain/execution/agents/swarm/BackgroundSwarmManager.js';
 import { GitWorktreeManager } from '../../../src/domain/execution/agents/worktree/GitWorktreeManager.js';
-import type { SwarmExecutionReport } from '../../../src/agents/DynamicSwarmCoordinator.js';
+import type { SwarmExecutionPlan } from '../../../src/domain/execution/agents/DynamicSwarmPlanner.js';
 
 describe('BackgroundSwarmWorktreeIntegration', () => {
   beforeEach(() => {
@@ -26,7 +26,7 @@ describe('BackgroundSwarmWorktreeIntegration', () => {
     const cleanupSpy = jest.spyOn(GitWorktreeManager.prototype, 'cleanupWorktree').mockResolvedValue(true);
 
     let observedCwd = '';
-    const mockExecutor = async (cwd?: string): Promise<SwarmExecutionReport> => {
+    const mockExecutor = async (cwd?: string): Promise<SwarmExecutionPlan> => {
       observedCwd = cwd || '';
       return {
         taskId: 'wt_test_task',
@@ -59,7 +59,7 @@ describe('BackgroundSwarmWorktreeIntegration', () => {
     jest.spyOn(GitWorktreeManager.prototype, 'createWorktree').mockRejectedValue(new Error('Git worktree add error'));
 
     let observedCwd = '';
-    const mockExecutor = async (cwd?: string): Promise<SwarmExecutionReport> => {
+    const mockExecutor = async (cwd?: string): Promise<SwarmExecutionPlan> => {
       observedCwd = cwd || '';
       return {
         taskId: 'fallback_task',

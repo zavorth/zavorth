@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import { CanvasWorkspaceService } from '@zavorth/canvas/CanvasWorkspaceService.js';
-import type { CanvasAttachmentKind } from '@zavorth/canvas/CanvasWorkspaceService.js';
+import { CanvasWorkspaceService } from '../src/domain/workspace/application/CanvasWorkspaceService.js';
+import type { CanvasAttachmentKind } from '../src/domain/workspace/application/CanvasWorkspaceService.js';
 
 function readFlag(argv: string[], names: string[]): string | null {
   for (const name of names) {

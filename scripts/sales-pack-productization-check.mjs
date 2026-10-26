@@ -43,7 +43,7 @@ requireIncludes(businessModeServiceFile, businessModeService, [
   'setEnabled',
 ]);
 
-const contractFile = 'src/contracts/SalesPackContract.ts';
+const contractFile = 'src/contracts/core/SalesPackContract.ts';
 const contract = read(contractFile);
 requireIncludes(contractFile, contract, [
   'SalesPackInboundMessageInput',
@@ -52,11 +52,10 @@ requireIncludes(contractFile, contract, [
   'SalesPackControlPlaneAction',
 ]);
 
-const sdkFile = 'src/sdk/sales-pack.ts';
-const sdk = read(sdkFile);
-requireIncludes(sdkFile, sdk, [
-  "export * from '../src/contracts/core/SalesPackContract.ts.js'",
-  "export * from '../domain/platform-ecosystem/application/sales-pack/index.js'",
+const mvpServiceFile = 'src/domain/ecosystem/application/sales-pack/SalesPackMvpService.ts';
+const mvpService = read(mvpServiceFile);
+requireIncludes(mvpServiceFile, mvpService, [
+  'SalesPackMvpService',
 ]);
 
 const testFile = 'tests/domain/platform-ecosystem/SalesPackProductizationRoute.test.ts';

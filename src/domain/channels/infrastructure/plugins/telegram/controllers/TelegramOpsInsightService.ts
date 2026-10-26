@@ -8,7 +8,7 @@ import { CapabilityLifecycleService } from '@zavorth/services/CapabilityLifecycl
 import {
   ProductObservabilityService,
   type ProductObservabilitySnapshot,
-} from '@zavorth/services/ProductObservabilityService.js';
+} from '../../../../../observability/application/ProductObservabilityService.js';
 import {
   TelegramOpsInsightPresentationService,
   type TelegramOpsSystemStatusSnapshot,

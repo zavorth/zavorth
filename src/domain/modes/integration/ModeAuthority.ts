@@ -9,8 +9,8 @@
  * lowering authority applies immediately; raising it must ride the central
  * approval flow before it ever lands here.
  */
-import type { ModePolicyProvider, SessionPolicies } from '../ModeSwitchService.js';
-import { TIER_RANK, type SecurityTier } from '../SecurityTier.js';
+import type { ModePolicyProvider, SessionPolicies } from '../../../../packages/code/shared/src/modes/ModeSwitchService.js';
+import { TIER_RANK, type SecurityTier } from '../../../../packages/code/shared/src/modes/SecurityTier.js';
 import type { TierSink } from './ModeShadowSync.js';
 import { ModeDivergenceLog } from './ModeDivergenceLog.js';
 

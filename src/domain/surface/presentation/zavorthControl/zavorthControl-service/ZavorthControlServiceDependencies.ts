@@ -10,7 +10,7 @@ export { OperationsActionService } from '../../../../../../src/domain/execution/
 export { OperationsHealthService } from '../../../../../services/OperationsHealthService.js';
 export { OperatorBriefService } from '../../../../../services/OperatorBriefService.js';
 export { OperationsReportService } from '../../../../../services/OperationsReportService.js';
-export { ProductObservabilityService } from '../../../../../services/ProductObservabilityService.js';
+export { ProductObservabilityService } from '../../../../observability/application/ProductObservabilityService.js';
 export { ZavorthHookPipelineService } from '../../../../../services/ZavorthHookPipelineService.js';
 export { ZavorthSecurityMeshService } from '../../../../../services/ZavorthSecurityMeshService.js';
 export { ZavorthCapabilityCatalogService } from '../../../../../services/ZavorthCapabilityCatalogService.js';

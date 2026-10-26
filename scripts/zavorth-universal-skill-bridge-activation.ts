@@ -2,7 +2,7 @@ import path from 'path';
 import { UniversalSkillBridgeActivationService } from '../src/services/UniversalSkillBridgeActivationService.js';
 import { UniversalSkillBridgeRegistryService } from '../src/domain/ecosystem/application/services/UniversalSkillBridgeRegistryService.ts.js';
 import { SkillCatalogService } from '../src/domain/ecosystem/skills/SkillCatalogService.ts.js';
-import { SkillLoader } from '../src/domain/ecosystem/skills/SkillLoader.js';
+import { CanonicalSkillLoader as SkillLoader } from '../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { SkillSourceRegistryService } from '../src/domain/ecosystem/infrastructure/skills/SkillSourceRegistryService.ts.js';
 import { SkillTrustPolicyService } from '../src/domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.ts.js';
 import { UniversalSkillBridgeRuntimeService } from '../src/domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.ts.js';

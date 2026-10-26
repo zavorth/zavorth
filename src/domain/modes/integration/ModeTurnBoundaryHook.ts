@@ -7,8 +7,8 @@
  * execution path, and a failed commit leaves the session exactly where it
  * was (fail-closed), with the reason visible in the report.
  */
-import type { ModeSwitchService } from '../ModeSwitchService.js';
-import type { SecurityTier } from '../SecurityTier.js';
+import type { ModeSwitchService } from '../../../../packages/code/shared/src/modes/ModeSwitchService.js';
+import type { SecurityTier } from '../../../../packages/code/shared/src/modes/SecurityTier.js';
 import type { ModeDivergenceLog } from './ModeDivergenceLog.js';
 
 export interface TurnBoundaryOutcome {

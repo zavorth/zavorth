@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createTwoFilesPatch } from 'diff';
 import { CanvasEgressGuardService } from '../../src/services/CanvasEgressGuardService.js';
-import { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
+import { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
 import { ExecutionEngineRegistryService } from '../../src/services/ExecutionEngineRegistryService.js';
 import { ExecutionEngineRouterService } from '../../src/services/ExecutionEngineRouterService.js';

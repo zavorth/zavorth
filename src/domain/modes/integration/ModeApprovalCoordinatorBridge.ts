@@ -19,7 +19,7 @@ import type {
   CentralApprovalPort,
   CentralProposalSubmission,
   CentralProposalDecision,
-} from './ModeApprovalGateway.js';
+} from '../../../../packages/code/shared/src/modes/integration/ModeApprovalGateway.js';
 
 /** The ApprovalCoordinator contract this bridge needs. */
 export interface ApprovalCoordinatorBridgePort {

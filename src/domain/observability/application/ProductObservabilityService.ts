@@ -1,4 +1,4 @@
-﻿import { WorkflowRunService } from '../../execution/application/WorkflowRunService.js';
+import { WorkflowRunService } from '../../execution/application/WorkflowRunService.js';
 import {
   collectApprovedPolicyLearning,
   collectApprovalExecutorStats,
@@ -13,9 +13,9 @@ import {
   collectWorkspaceStats,
   collectWorkflowOverviews,
   collectWorkflowResumeStages,
-} from '../../ecosystem/infrastructure/integration-registry/builders.js';
+} from '../product-observability/builders.js';
 import { buildInsights } from '../product-observability/narrative.js';
-import { isSince, normalizeOptionalString } from '../../../ai-gateway/shared/components/analytics/charts/shared.js';
+import { isSince, normalizeOptionalString } from '../product-observability/shared.js';
 
 import {
   isHighRiskTask,

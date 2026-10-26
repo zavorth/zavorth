@@ -6,7 +6,7 @@
  * SecurityTier. Nothing here re-creates a second permission axis — it maps
  * historical names onto the one that exists.
  */
-import { SecurityTier } from '../SecurityTier.js';
+import { SecurityTier } from '../../../../packages/code/shared/src/modes/SecurityTier.js';
 
 const FROZEN_LEGACY_TIER_NAMES: Readonly<Record<string, SecurityTier>> = {
   READ_ONLY: SecurityTier.ReadOnly,

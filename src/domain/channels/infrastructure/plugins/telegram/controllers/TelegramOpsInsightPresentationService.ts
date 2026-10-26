@@ -1,6 +1,6 @@
 import { config } from '../../../../../../config/index.js';
 import type { SidecarStatusCard } from '../../../../../../services/SidecarStatusService.js';
-import { type ProductObservabilitySnapshot } from '../../../../../../services/ProductObservabilityService.js';
+import { type ProductObservabilitySnapshot } from '../../../../../observability/application/ProductObservabilityService.js';
 import { SharedSurfaceConsistencyService } from '../../../../../../services/SharedSurfaceConsistencyService.js';
 import { logger } from '../../../../../../logger';
 

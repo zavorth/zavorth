@@ -3,7 +3,7 @@ import path from 'node:path';
 import { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
 import { DesignCritiqueService } from '../../../src/domain/surface/design/DesignCritiqueService.js';
 import { DesignDirectEditService } from '../../../src/domain/surface/design/DesignDirectEditService.js';
-import { CanvasPreviewServer } from '../../../src/services/CanvasPreviewServer.js';
+import { CanvasPreviewServer } from '../../../src/domain/surface/application/CanvasPreviewServer.js';
 import { getRuntimeEngineApiState } from '../../../src/services/RuntimeEngineApiStateService.js';
 import { CanonicalSkillLoader } from '../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { inferUniversalAgentRequestedTools } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRequestHeuristics.js';

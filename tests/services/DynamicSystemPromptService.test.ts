@@ -1,4 +1,4 @@
-import { DynamicSystemPromptService } from '../../src/services/DynamicSystemPromptService';
+import { DynamicSystemPromptService } from '../../src/application/services/DynamicSystemPromptService.js';
 
 describe('DynamicSystemPromptService', () => {
   const FULL_PROMPT = 'A'.repeat(60000); // ~15K tokens

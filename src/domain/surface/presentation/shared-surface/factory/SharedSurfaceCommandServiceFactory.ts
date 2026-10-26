@@ -80,7 +80,7 @@ import { McpToolPolicy } from "../../../../../domain/ecosystem/mcp/McpToolPolicy
 import { SkillTrustPolicyService } from "../../../../ecosystem/infrastructure/skills/SkillTrustPolicyService.js";
 import { McpToolPolicyFileService } from "../../../../../services/McpToolPolicyFileService.js";
 import { ComputerUseWatchModePolicyFileService } from "../../../../../services/ComputerUseWatchModePolicyFileService.js";
-import { ProductObservabilityService } from "../../../../../services/ProductObservabilityService.js";
+import { ProductObservabilityService } from "../../../../observability/application/ProductObservabilityService.js";
 import type { TaskManagerLike as ProductObservabilityTaskManagerLike } from "../../../../../domain/observability/product-observability/types.js";
 import { CapabilityLifecycleService } from "../../../../../services/CapabilityLifecycleService.js";
 import type { DesktopResourcePlaneService } from "../../../../../services/DesktopResourcePlaneService.js";

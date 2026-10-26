@@ -12,16 +12,16 @@
  * A surface using this adapter owns no mode list, no permission, no audit and
  * no switch logic — it renders the structured outcome below.
  */
-import type { ModeRegistry } from '../ModeRegistry.js';
-import type { ModeSwitchService } from '../ModeSwitchService.js';
-import { ModeSpecError } from '../ModeSpec.js';
-import type { ModeState } from '../ModeState.js';
-import type { ModeAuthoringService } from '../ModeAuthoringService.js';
-import type { SecurityTier } from '../SecurityTier.js';
+import type { ModeRegistry } from '../../../../packages/code/shared/src/modes/ModeRegistry.js';
+import type { ModeSwitchService } from '../../../../packages/code/shared/src/modes/ModeSwitchService.js';
+import { ModeSpecError } from '../../../../packages/code/shared/src/modes/ModeSpec.js';
+import type { ModeState } from '../../../../packages/code/shared/src/modes/ModeState.js';
+import type { ModeAuthoringService } from '../../../../packages/code/shared/src/modes/ModeAuthoringService.js';
+import type { SecurityTier } from '../../../../packages/code/shared/src/modes/SecurityTier.js';
 import { legacyTierNameToTier } from './OperationalModeBridge.js';
 import type { ModeAuthority } from './ModeAuthority.js';
-import type { CentralApprovalPort, ModeApprovalGateway } from './ModeApprovalGateway.js';
-import { escalationRisk } from './ModeApprovalGateway.js';
+import type { CentralApprovalPort, ModeApprovalGateway } from '../../../../packages/code/shared/src/modes/integration/ModeApprovalGateway.js';
+import { escalationRisk } from '../../../../packages/code/shared/src/modes/integration/ModeApprovalGateway.js';
 
 export type ModeCommandOutcome =
   | {

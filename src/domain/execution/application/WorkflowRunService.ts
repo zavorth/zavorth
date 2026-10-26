@@ -4,7 +4,7 @@ import {
   type ZavorthExecutionLifecycleStatus,
   type ExecutionLifecycleRecord,
 } from "../../../contracts/runtime/ExecutionLifecycleContract.js";
-import { config } from "../../../adapters/codex/index.js";
+import { config } from '../../../shared/config/index.js';
 
 import { ArtifactPipelineService } from "../../workspace/application/ArtifactPipelineService.js";
 import { WorkflowExternalizedStateService } from "./WorkflowExternalizedStateService.js";

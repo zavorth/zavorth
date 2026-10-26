@@ -24,7 +24,7 @@ import {
 import {
   FirstRunWorkspaceBootstrapProfileService,
 } from '../src/services/FirstRunWorkspaceBootstrapProfileService.js';
-import { buildZavorthSetupStudioDryRunScreen } from '../src/cli/setup-studio/index.js';
+import { buildZavorthSetupStudioDryRunScreen } from '../src/presentation/cli/setup-studio/ZavorthSetupStudioFlow.js';
 import type {
   ZavorthFirstRunBootstrapAnswers,
   ZavorthFirstRunMemoryMode,

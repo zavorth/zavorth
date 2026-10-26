@@ -7,8 +7,8 @@
  * exactly what the composer computed. After each write the sync verifies the
  * sink — a mismatch is logged as a divergence, never swallowed.
  */
-import type { ModeEventBus } from '../ModeEventBus.js';
-import type { SecurityTier } from '../SecurityTier.js';
+import type { ModeEventBus } from '../../../../packages/code/shared/src/modes/ModeEventBus.js';
+import type { SecurityTier } from '../../../../packages/code/shared/src/modes/SecurityTier.js';
 import { ModeDivergenceLog } from './ModeDivergenceLog.js';
 
 export interface TierSink {

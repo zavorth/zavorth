@@ -39,7 +39,7 @@ import { ZavorthExternalAgentMigrationPackService } from '../../../../../../serv
 import { ExternalAgentOpsCommandService } from '../../../../../../application/external-agents/ExternalAgentOpsCommandService.js';
 import type { ZavorthExternalAgentMigrationPreset } from '../../../../../../contracts/external/ZavorthExternalAgentMigrationPackContract.js';
 import type { ModeCommandAdapter } from '../../../../../modes/integration/ModeCommandAdapter.js';
-import type { ModeAuthoringService } from '../../../../../modes/ModeAuthoringService.js';
+import type { ModeAuthoringService } from '../../../../../modes/index.js';
 
 interface TelegramInlineKeyboardButton {
   text: string;

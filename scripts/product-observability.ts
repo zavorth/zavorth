@@ -5,7 +5,7 @@ import { LogRepository } from '../src/shared/infrastructure/storage/LogRepositor
 import { PermissionRepository } from '../src/shared/infrastructure/storage/PermissionRepository.js';
 import { TaskRepository } from '../src/shared/infrastructure/storage/TaskRepository.js';
 import { PermissionService } from '../src/domain/security/application/services/PermissionService.js';
-import { ProductObservabilityService } from '../src/services/ProductObservabilityService.js';
+import { ProductObservabilityService } from '../src/domain/observability/application/ProductObservabilityService.js';
 import { WorkflowRunService } from '../src/services/WorkflowRunService.js';
 
 type CliScope = {

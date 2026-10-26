@@ -1,4 +1,4 @@
-import { DynamicSystemPromptService } from '../../../../../src/services/DynamicSystemPromptService';
+import { DynamicSystemPromptService } from '../../../../../src/application/services/DynamicSystemPromptService.js';
 import { ChannelCapabilityEvidenceStore } from '../../../../../src/domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import fs from 'node:fs';
 import path from 'node:path';

@@ -5,7 +5,7 @@ import { DesignCommentService } from '../../../src/domain/surface/design/DesignC
 import { DesignSelectionBridge } from '../../../src/domain/surface/design/DesignSelectionBridge.js';
 import { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
 import type { CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
-import type { CanvasPreviewServer } from '../../../src/services/CanvasPreviewServer.js';
+import type { CanvasPreviewServer } from '../../../src/domain/surface/application/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../../src/services/GlassBoxTraceService.js';
 import type { DesignSelection } from '../../../src/contracts/design/DesignSelectionContract.js';
 

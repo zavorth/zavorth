@@ -7,7 +7,7 @@ import type {
   ModeCommandAdapter,
   ModeCommandOutcome,
 } from '../../../../../modes/integration/ModeCommandAdapter.js';
-import type { ModeAuthoringService } from '../../../../../modes/ModeAuthoringService.js';
+import type { ModeAuthoringService } from '../../../../../modes/index.js';
 
 export type TelegramOpsAdministrationServiceDeps = {
   auditLogger: AuditLogger;

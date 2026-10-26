@@ -1,4 +1,4 @@
-import type { ZavorthControlProviderCockpitProjection } from '../../src/contracts/ZavorthControlProviderCockpitContract.js';
+import type { ZavorthControlProviderCockpitProjection } from '../../src/domain/ecosystem/application/contracts/ZavorthControlProviderDashboardContract.js';
 import { ZavorthControlVisualApprovalPackService } from '../../src/services/ZavorthControlVisualApprovalPackService.js';
 
 describe('ZavorthControlVisualApprovalPackService', () => {

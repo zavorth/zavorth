@@ -7,7 +7,7 @@ import {
   applyArtifactMutation,
   type ArtifactMutationInput,
 } from '../../../src/domain/surface/application/contracts/artifact/ArtifactMutationContract.js';
-import { CanvasPreviewServer } from '../../../src/services/CanvasPreviewServer.js';
+import { CanvasPreviewServer } from '../../../src/domain/surface/application/CanvasPreviewServer.js';
 import { CanvasEgressGuardService } from '../../../src/services/CanvasEgressGuardService.js';
 import type { CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
 

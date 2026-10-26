@@ -6,10 +6,10 @@
  * language; the adapter extracts and returns it fail-closed: a malformed
  * answer throws with the reason — the domain never guesses a spec.
  */
-import type { ModeAuthoringDraftResult, ModeAuthoringPort, ModeAuthoringRequest } from '../ModeAuthoringService.js';
-import type { ModeView } from '../ModeState.js';
-import type { SecurityTier } from '../SecurityTier.js';
-import { ModeSpecError } from '../ModeSpec.js';
+import type { ModeAuthoringDraftResult, ModeAuthoringPort, ModeAuthoringRequest } from '../../../../packages/code/shared/src/modes/ModeAuthoringService.js';
+import type { ModeView } from '../../../../packages/code/shared/src/modes/ModeState.js';
+import type { SecurityTier } from '../../../../packages/code/shared/src/modes/SecurityTier.js';
+import { ModeSpecError } from '../../../../packages/code/shared/src/modes/ModeSpec.js';
 
 /** The harness chat port (see src/domain/execution/agents/LlmChatPort.ts). */
 interface HarnessLlmChatPort {

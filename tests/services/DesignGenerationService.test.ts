@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DesignGenerationService } from '../../src/domain/surface/design/DesignGenerationService.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
-import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
+import type { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
 import type { ILlmProvider, ChatMessage, LlmResponse } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 

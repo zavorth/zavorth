@@ -5,7 +5,7 @@ import { DesignDirectEditService } from '../../src/domain/surface/design/DesignD
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
 import { DesignSelectionBridge } from '../../src/domain/surface/design/DesignSelectionBridge.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
+import type { CanvasPreviewServer } from '../../src/domain/surface/application/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
 
 type AnyAsPartial = {

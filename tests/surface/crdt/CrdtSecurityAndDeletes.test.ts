@@ -15,7 +15,7 @@ import {
 } from '../../../src/domain/surface/application/contracts/artifact/ArtifactTreeContract.js';
 import { DesignCommentService } from '../../../src/domain/surface/design/DesignCommentService.js';
 import { CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
-import { CanvasPreviewServer } from '../../../src/services/CanvasPreviewServer.js';
+import { CanvasPreviewServer } from '../../../src/domain/surface/application/CanvasPreviewServer.js';
 import { CanvasEgressGuardService } from '../../../src/services/CanvasEgressGuardService.js';
 import { DesignSelectionBridge } from '../../../src/domain/surface/design/DesignSelectionBridge.js';
 
