@@ -32,7 +32,7 @@ type ApplyInput = PreviewInput & {
   approvalId?: string | null;
 };
 
-import { redactSecrets as sanitizeSecretText } from '../domain/domain/security/domain/services/SecretSanitizer.js';
+import { redactSecrets as sanitizeSecretText } from '../../security/domain/services/SecretSanitizer.js';
 
 function stableId(input: string): string {
   let hash = 0;

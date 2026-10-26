@@ -1,13 +1,13 @@
 import { ParsedCommand } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { RouteIntent } from '../../../../../../domain/execution/orchestrator/IntentRouter.js';
-import type { WorkspaceRoutingAdvice } from '../../../../../../runtime/domain/domain/memory/context/WorkspaceRoutingAdvisor.js';
+import type { WorkspaceRoutingAdvice } from '../../../../../../runtime/context/WorkspaceRoutingAdvisor.js';
 import { readRecord, readString } from '../../../../../../utils/metadataAccess.js';
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
 } from '../../../../../../services/WorkflowRunService.js';
-import { TaskWorkflowRouteOutcomeService } from '../../../../../../runtime/domain/domain/memory/context/TaskWorkflowRouteOutcomeService.js';
+import { TaskWorkflowRouteOutcomeService } from '../../../../../execution/infrastructure/context/TaskWorkflowRouteOutcomeService.js';
 
 import { TelegramTaskWorkflowWorkspaceContextBuilder } from './TelegramTaskWorkflowWorkspaceContextBuilder.js';
 

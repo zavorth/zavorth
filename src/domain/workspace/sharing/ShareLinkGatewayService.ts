@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { logger } from '../../logger.js';
-import { VaultAuditReceiptService } from '../../domain/domain/security/vault/VaultAuditReceiptService.js';
+import { VaultAuditReceiptService } from '../../security/vault/VaultAuditReceiptService.js';
 
 export type ShareTargetKind = 'session' | 'transcript' | 'artifact';
 export type ShareLinkStatus = 'active' | 'expired' | 'revoked';

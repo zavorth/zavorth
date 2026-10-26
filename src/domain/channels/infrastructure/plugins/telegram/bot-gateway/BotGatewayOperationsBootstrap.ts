@@ -16,7 +16,7 @@ import { ServiceTokens } from "../../../../../../bootstrap/ServiceTokens.js";
 import { OperatorBriefService } from "../../../../../../observability/OperatorBriefService.js";
 import { OperationsReportService } from "../../../../../../observability/OperationsReportService.js";
 import { ProductObservabilityService } from "../../../../../../observability/ProductObservabilityService.js";
-import { SessionContinuityService } from "../../../../../../runtime/domain/domain/memory/context/SessionContinuityService.js";
+import { SessionContinuityService } from "../../../../../surface/application/services/session/SessionContinuityService.js";
 import { WorkflowRunService } from "../../../../../../services/WorkflowRunService.js";
 import type { LegacyUnifiedGatewayAdapter } from "../../../../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js";
 import type { ZavorthAgentGateway } from "../../../../../../runtime/agent/index.js";

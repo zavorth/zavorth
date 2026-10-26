@@ -27,7 +27,7 @@ import type { ProviderControlPlaneService } from '../../../../services/ProviderC
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { SurfaceTaskDispatchService } from '../../../../domain/execution/orchestrator/SurfaceTaskDispatchService.js';
 import { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
-import { WorkspaceOperationalMemoryService } from '../../../../runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
+import { WorkspaceOperationalMemoryService } from '../../../memory/application/services/WorkspaceOperationalMemoryService.js';
 import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
 import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import { WorkflowRunService } from '../../../../services/WorkflowRunService.js';

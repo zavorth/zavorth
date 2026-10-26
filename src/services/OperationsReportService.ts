@@ -7,7 +7,7 @@ import type { OperatorBriefService } from '../observability/OperatorBriefService
 import type { ProductObservabilityService } from '../observability/ProductObservabilityService.js';
 import type {
   SessionContinuityService,
-} from '../runtime/domain/domain/memory/context/SessionContinuityService.js';
+} from '../domain/surface/application/services/session/SessionContinuityService.js';
 import { OperationsReportNarrativeSupport } from '../domain/observability/infrastructure/operations-report/OperationsReportNarrativeSupport.js';
 
 import { OperationsReportOverviewSupport } from '../domain/observability/infrastructure/operations-report/OperationsReportOverviewSupport.js';

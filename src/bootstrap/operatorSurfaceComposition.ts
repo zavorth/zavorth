@@ -3,7 +3,7 @@ import { OperationsDashboardService } from '../services/OperationsDashboardServi
 import { OperatorBriefService } from '../observability/OperatorBriefService.js';
 import { OperationsReportService } from '../observability/OperationsReportService.js';
 import { ProductObservabilityService } from '../observability/ProductObservabilityService.js';
-import { SessionContinuityService } from '../runtime/domain/domain/memory/context/SessionContinuityService.js';
+import { SessionContinuityService } from '../domain/surface/application/services/session/SessionContinuityService.js';
 import { WorkflowRunService } from '../services/WorkflowRunService.js';
 import { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { ZavorthChannelActionService } from '../domain/channels/application/services/ZavorthChannelActionService.js';

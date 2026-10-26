@@ -1,4 +1,4 @@
-import { redactPrivacyText, redactPrivacyValue } from './privacy/PrivacyRedactor.js';
+import { redactPrivacyText, redactPrivacyValue } from './domain/security/privacy/PrivacyRedactor.js';
 
 type LogMethod = (message: string, ...metadata: unknown[]) => void;
 

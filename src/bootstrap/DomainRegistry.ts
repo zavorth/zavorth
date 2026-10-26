@@ -2,7 +2,7 @@ import { ArtifactsFacade, type ArtifactsDomainSnapshot } from '../domain/workspa
 import { ChannelsFacade, type ChannelsDomainSnapshot } from '../domain/../../../../domain/channels/infrastructure/plugins/email/EmailGateway.js';
 import { ExecutionFacade, type ExecutionDomainSnapshot } from '.././innerLoopGate.js';
 import { GatewayFacade, type GatewayDomainSnapshot } from '../domain/channels/GatewayFacade.js';
-import { MemoryFacade, type MemoryDomainSnapshot } from '../domain/../../../domain/domain/memory/context/outputCondenserTypes.js';
+import { MemoryFacade, type MemoryDomainSnapshot } from '../domain/memory/application/context/outputCondenserTypes.js';
 import { NodesFacade, type NodesDomainSnapshot } from '.././NodesFacade';
 import { OpsFacade, type OpsDomainSnapshot } from '../domain/execution/infrastructure/ops/index.js';
 import { PlatformFacade, type PlatformDomainSnapshot } from '../domain/ecosystem/PlatformFacade.js';

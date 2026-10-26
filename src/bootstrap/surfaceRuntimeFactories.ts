@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { config } from '../config/index.js';
 import { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
-import { WorkspaceOperationalMemoryService } from '../runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
+import { WorkspaceOperationalMemoryService } from '../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
 import { ZavorthSessionToolsService } from '../domain/surface/infrastructure/session/ZavorthSessionToolsService.js';
 import { GatewaySessionReadModelService } from '../domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
 import { GatewaySessionService } from '../domain/surface/infrastructure/session/GatewaySessionService.js';

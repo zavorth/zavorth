@@ -1,15 +1,15 @@
-import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthNaturalSetupControlPlaneService } from './ZavorthNaturalSetupControlPlaneService.js';
-import { TrustDecisionService } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
+import { TrustDecisionService } from '../../security/application/services/TrustDecisionService.js';
 import { ChannelSetupAssistantService } from '../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
-import { PermissionService } from '../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../security/application/services/PermissionService.js';
 import type {
   ZavorthMutationPlan,
   ZavorthReadinessGate,
   ZavorthResourceImpact,
 } from '../contracts/runtime/ZavorthMutationPlaneContract.js';
 import type { ZavorthNaturalSetupControlPlaneSnapshot } from './ZavorthNaturalSetupControlPlaneService.js';
-import type { TrustDecision } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
+import type { TrustDecision } from '../../security/application/services/TrustDecisionService.js';
 import type {
   ChannelSetupAssistantApplyResult,
   ChannelSetupAssistantDoctorResult,

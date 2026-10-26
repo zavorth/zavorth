@@ -83,7 +83,7 @@ type PermissionServiceModule = typeof import('../../../src/domain/security/appli
 export function formatPostApprovalEffectReplyViaPort(
   ...args: Parameters<PermissionServiceModule['formatPostApprovalEffectReply']>
 ): ReturnType<PermissionServiceModule['formatPostApprovalEffectReply']> {
-  const module = lazyRequire('../../src/domain/domain/security/application/services/PermissionService.js', 'formatPostApprovalEffectReply') as PermissionServiceModule;
+  const module = lazyRequire('../../domain/security/application/services/PermissionService.js', 'formatPostApprovalEffectReply') as PermissionServiceModule;
   return module.formatPostApprovalEffectReply(...args);
 }
 

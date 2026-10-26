@@ -8,7 +8,7 @@ import {
 import {
   SiteSignInService,
   SiteSignInOptions,
-} from '../../domain/security/domain/domain/security/vault/SiteSignInService.js';
+} from '../../security/vault/SiteSignInService.js';
 import { getGlobalUserCredentialVault } from '../../../domain/security/vault/UserCredentialVaultService.js';
 import { logger } from '../../../logger.js';
 

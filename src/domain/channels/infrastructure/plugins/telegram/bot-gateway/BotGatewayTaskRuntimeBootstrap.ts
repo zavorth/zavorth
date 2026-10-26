@@ -4,7 +4,7 @@ import { TaskManager } from '../../../../../../domain/execution/orchestrator/Tas
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import type { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { TrustedBoundary } from '../../../../../../domain/security/TrustedBoundary.js';
-import { WorkspaceOperationalMemoryService } from '../../../../../../runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
+import { WorkspaceOperationalMemoryService } from '../../../../../memory/application/services/WorkspaceOperationalMemoryService.js';
 import { SurfaceTaskDispatchService } from '../../../../../../domain/execution/orchestrator/SurfaceTaskDispatchService.js';
 import type { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
 import { TelegramTaskOrchestrationController } from '../controllers/TelegramTaskOrchestrationController.js';

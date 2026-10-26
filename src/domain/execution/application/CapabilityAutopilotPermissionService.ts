@@ -5,7 +5,7 @@ import type {
   OriginalIntentEnvelope,
 } from '../contracts/capability/CapabilityAutopilotContract.js';
 import type { PermissionRequest, PermissionScope } from '../contracts/core/PermissionRequest.js';
-import { PermissionService, type PermissionMetadataValue } from '../../src/domain/domain/security/application/services/PermissionService.js';
+import { PermissionService, type PermissionMetadataValue } from '../../security/application/services/PermissionService.js';
 
 type PermissionServiceLike = {
   createRequest(input: {

@@ -11,7 +11,7 @@ import {
   isPermissionDecisionEvent,
   parseSurfaceInteraction,
   toPermissionApprovalArgs,
-} from './interaction/index.js';
+} from './interaction/parseSurfaceInteraction.js';
 
 /**
  * Try to consume inbound text as numbered / slash approval for a pending surface.

@@ -6,11 +6,11 @@ import { RiskClassification } from '../../../../../../domain/execution/orchestra
 import type { TenantContext } from '../../../../../../../src/contracts/shared/runtime/core/TenantContext.js';
 import { resolveSurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
 import { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
-import { WorkspaceOperationalMemoryService } from '../../../../../../runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
+import { WorkspaceOperationalMemoryService } from '../../../../../memory/application/services/WorkspaceOperationalMemoryService.js';
 import {
   WorkspaceRoutingAdvisor,
   type WorkspaceRoutingAdvice,
-} from '../../../../../../runtime/domain/domain/memory/context/WorkspaceRoutingAdvisor.js';
+} from '../../../../../../runtime/context/WorkspaceRoutingAdvisor.js';
 import type { TelegramWorkspaceLearnedRoute } from './TelegramTaskWorkflowRoutingService.js';
 import type { TaskSurfaceSecurityPosture } from '../../../../../../services/TaskSurfaceSecurityService.js';
 
