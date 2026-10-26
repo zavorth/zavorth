@@ -1,4 +1,4 @@
-import { config, getModelForProvider } from '../../../adapters/codex/index.js';
+import { config, getModelForProvider } from '../../../shared/config/index.js';
 import { EchoExecutionBoundaryService } from '../infrastructure/ExecutionBoundaryService.js';
 import { EchoCapabilityCatalogService } from '../../ecosystem/infrastructure/EchoCapabilityCatalogService.js';
 import {

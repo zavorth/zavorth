@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { ToolCallRepairService } from '../../../src/domain/providers/infrastructure/llm/ToolCallRepairService.js';
+import { repairToolCalls } from '../../../src/domain/providers/infrastructure/llm/ToolCallExtractionMapper.js';
 
 /**
  * The RepairService is a deprecated facade over CanonicalToolExtractionPipeline.
@@ -7,10 +7,10 @@ import { ToolCallRepairService } from '../../../src/domain/providers/infrastruct
  * path: same dialects, same purge and same grounding-free acceptance as the
  * canonical channels — no parallel regex behavior may reappear here.
  */
-describe('ToolCallRepairService (deprecated facade over the canonical pipeline)', () => {
+describe('repairToolCalls (canonical pipeline mapper for the legacy adapter path)', () => {
   it('repairs GLM arg_key tool calls through the canonical engine', () => {
     const raw = 'Vou pesquisar agora.\n<tool_call>web_search<arg_key>query</arg_key><arg_value>stripe volume</arg_value></tool_call>';
-    const result = ToolCallRepairService.repair(raw);
+    const result = repairToolCalls(raw);
 
     expect(result.repaired).toBe(true);
     expect(result.toolCalls).toHaveLength(1);
@@ -22,7 +22,7 @@ describe('ToolCallRepairService (deprecated facade over the canonical pipeline)'
 
   it('repairs canonical XML name/parameters blocks and purges the raw snippet', () => {
     const raw = 'Let me inspect the code.\n<tool_call><name>read_file</name><parameters>{"path": "src/index.ts"}</parameters></tool_call>';
-    const result = ToolCallRepairService.repair(raw);
+    const result = repairToolCalls(raw);
 
     expect(result.repaired).toBe(true);
     expect(result.toolCalls).toHaveLength(1);
@@ -33,7 +33,7 @@ describe('ToolCallRepairService (deprecated facade over the canonical pipeline)'
 
   it('repairs trusted inline JSON invocations and removes the payload', () => {
     const raw = '{"tool": "search_web", "parameters": {"query": "zavorth"}}';
-    const result = ToolCallRepairService.repair(raw);
+    const result = repairToolCalls(raw);
 
     expect(result.repaired).toBe(true);
     expect(result.toolCalls[0].function.name).toBe('search_web');
@@ -43,7 +43,7 @@ describe('ToolCallRepairService (deprecated facade over the canonical pipeline)'
 
   it('extracts JSON-body <tool_call> blocks via the inline pass without leaking the payload', () => {
     const raw = 'Let me inspect the code.\n<tool_call>{"name": "read_file", "arguments": {"path": "src/index.ts"}}</tool_call>';
-    const result = ToolCallRepairService.repair(raw);
+    const result = repairToolCalls(raw);
 
     expect(result.repaired).toBe(true);
     expect(result.toolCalls[0].function.name).toBe('read_file');
@@ -53,7 +53,7 @@ describe('ToolCallRepairService (deprecated facade over the canonical pipeline)'
 
   it('returns repaired=false for plain text without tool calls', () => {
     const raw = 'Hello! How can I assist you with your project today?';
-    const result = ToolCallRepairService.repair(raw);
+    const result = repairToolCalls(raw);
 
     expect(result.repaired).toBe(false);
     expect(result.toolCalls).toHaveLength(0);

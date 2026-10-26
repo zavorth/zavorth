@@ -27,7 +27,7 @@ import { AnthropicAdapter } from '../../../../adapters/llm/providers/AnthropicAd
 import { GoogleGenAiAdapter } from '../../../../adapters/llm/providers/GoogleGenAiAdapter.js';
 import { ProviderHotPathCircuitBreaker } from '../../../providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import { DynamicCostEstimator } from '../../../../domain/governance/pricing/DynamicCostEstimator.js';
-import { ToolCallRepairService } from '../../../providers/infrastructure/llm/ToolCallRepairService.js';
+import { repairToolCalls } from '../../../providers/infrastructure/llm/ToolCallExtractionMapper.js';
 import { IntraTurnCompactor } from './flows/IntraTurnCompactor.js';
 import { InterjectionQueue } from './InterjectionQueue.js';
 import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';
@@ -88,7 +88,7 @@ export class AgentLLMRuntime {
   private buildDefaultRegistry(): AdapterRegistry {
     const reg = new AdapterRegistry();
     const costEstimator = (model: string, usage: any) => DynamicCostEstimator.estimateCost(model, usage); // eslint-disable-line @typescript-eslint/no-explicit-any
-    const toolCallRepair = (raw: string) => ToolCallRepairService.repair(raw);
+    const toolCallRepair = (raw: string) => repairToolCalls(raw);
 
     reg.register(new AnthropicAdapter({ costEstimator }));
     reg.register(new OpenAICompatibleAdapter({ id: 'openai', name: 'OpenAI Engine', costEstimator, toolCallRepair }));

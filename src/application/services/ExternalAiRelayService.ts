@@ -1,5 +1,5 @@
 
-import { config, getModelForProvider } from '../../adapters/codex/index.js';
+import { config, getModelForProvider } from '../../shared/config/index.js';
 import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { ChatMessage, ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { ProviderRegistry } from '../../domain/providers/infrastructure/adapters/ProviderRegistry.js';

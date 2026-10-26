@@ -6,7 +6,7 @@
 import { safeFetch } from '../../../domain/security/SafeFetchService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
-import { ToolCallRepairService } from '../../../../src/domain/providers/infrastructure/llm/ToolCallRepairService.js';
+import { repairToolCalls } from '../../../../src/domain/providers/infrastructure/llm/ToolCallExtractionMapper.js';
 import type {
   LLMAdapter,
   ChatMessage,
@@ -165,7 +165,7 @@ export class OpenAICompatibleAdapter implements LLMAdapter {
       if (toolCalls.length === 0 && content) {
         const repairResult = this.customToolCallRepair
           ? this.customToolCallRepair(content)
-          : ToolCallRepairService.repair(content);
+          : repairToolCalls(content);
         if (repairResult.repaired) {
           toolCalls = repairResult.toolCalls;
           content = repairResult.cleanedContent;
