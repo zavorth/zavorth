@@ -1,4 +1,4 @@
-/**
+﻿/**
  * E2E tests for the tile-unread bug — two scenarios:
  *
  * 1. TAB (stacked, not visible) — a session opened as a tab via ⌃-click is
@@ -27,7 +27,7 @@ import {
   createBackgroundReleaseHandle,
   restartMockServer,
   SIDEBAR_CROSS_TEXTS,
-} from '../../../tests-js/scripts/mock-server'
+} from './mock-server'
 
 /** Finished-unread dot aria-label. */
 const UNREAD_DOT_LABEL = 'Finished — unread'

@@ -148,7 +148,7 @@ export const dict: Partial<Record<keyof typeof en | string, string>> = {
   "tui.dialog.help.ok": "ok",
   "tui.dialog.help.triggers": "@ arquivos  ·  $ agents  ·  / comandos",
   "tui.dialog.help.palette": "{{keybind}}  paleta de comandos",
-  "tui.dialog.help.question": "...  esta ajuda (prompt vazio)",
+  "tui.dialog.help.question": "?  esta ajuda (prompt vazio)",
   "tui.command.help.show.title": "Ajuda",
 
   "tui.command.palette.title": "Comandos",

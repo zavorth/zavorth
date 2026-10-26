@@ -261,7 +261,7 @@ const live: Layer.Layer<
       // Skip for system-spawned actors (e.g. checkpoint-writer): they shouldn't
       // see the user-facing memory instructions.
       const isSystemActor = input.agentID
-        - yield* actorReg.isSystemSpawned(SessionID.make(input.sessionID), input.agentID)
+        ? yield* actorReg.isSystemSpawned(SessionID.make(input.sessionID), input.agentID)
         : false
       if (!isSystemActor) {
         const projectID =

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Regression coverage for returning to a working session as its task panel
  * expands. The transcript must reconcile to the composer's full measured
  * height without needing a manual scroll to repair the position.
@@ -7,7 +7,7 @@
 import { expect, test, type Page } from './test'
 
 import { type MockBackendFixture, setupMockBackend, waitForAppReady } from './fixtures'
-import { TASK_PANEL_RESUME_TRIGGER } from '../../../tests-js/scripts/mock-server'
+import { TASK_PANEL_RESUME_TRIGGER } from './mock-server'
 
 const SURFACE = '[data-composer-target]:visible'
 const PROMPT = `${TASK_PANEL_RESUME_TRIGGER}: keep the task panel expanded while this session is reopened.`

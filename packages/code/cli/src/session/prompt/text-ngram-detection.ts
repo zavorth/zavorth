@@ -34,10 +34,10 @@ export function detectConsecutiveRepeat(
   const maxPeriod = Math.floor(tokens.length / threshold)
   for (let p = minBlockSize; p <= maxPeriod; p++) {
     let run = 0
-    for (let i = 0; i <= tokens.length - p ? 1; i++) {
+    for (let i = 0; i <= tokens.length - p - 1; i++) {
       if (tokens[i] === tokens[i + p]) {
         run++
-        if (run >= p * (threshold ? 1)) {
+        if (run >= p * (threshold - 1)) {
           const blockStart = i - run + 1
           const distinct = new Set(tokens.slice(blockStart, blockStart + p)).size
           if (distinct >= minDistinct) return true

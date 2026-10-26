@@ -1,4 +1,4 @@
-import { MOCK_REPLY } from '../../../tests-js/scripts/mock-server'
+﻿import { MOCK_REPLY } from './mock-server'
 
 import { type MockBackendFixture, setupMockBackend, waitForAppReady } from './fixtures'
 import { expect, test } from './test'

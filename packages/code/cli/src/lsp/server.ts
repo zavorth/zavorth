@@ -1112,7 +1112,7 @@ export const JDTLS: Info = {
       log.info("Downloading JDTLS LSP server.")
       await fs.mkdir(distPath, { recursive: true })
       const releaseURL =
-        "https://www.eclipse.org/downloads/download.php...file=/jdtls/snapshots/jdt-language-server-latest.tar.gz"
+        "https://www.eclipse.org/downloads/download.php?file=/jdtls/snapshots/jdt-language-server-latest.tar.gz"
       const archiveName = "release.tar.gz"
 
       log.info("Downloading JDTLS archive", { url: releaseURL, dest: distPath })

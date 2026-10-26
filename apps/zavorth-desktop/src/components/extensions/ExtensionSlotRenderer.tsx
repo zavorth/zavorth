@@ -3,9 +3,9 @@ import type {
   UiExtensionDescriptor,
   UiExtensionSlot,
 } from '../../../../../src/contracts/ui/UiExtensionContract.js';
-import { UiExtensionRegistry } from '../../../../../src/services/ui-extensions/UiExtensionRegistry.js';
+import { UiExtensionRegistry } from '../../../../../src/domain/surface/ui-extensions/UiExtensionRegistry.js';
 import { getSystemLifecycleBus } from '../../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
-import { compileDynamicComponent } from '../../../../../src/services/ui-extensions/DynamicComponentCompiler.js';
+import { compileDynamicComponent } from '../../../../../src/domain/surface/ui-extensions/DynamicComponentCompiler.js';
 import { ExtensionErrorBoundary } from './ExtensionErrorBoundary.js';
 
 export interface ExtensionSlotProps {

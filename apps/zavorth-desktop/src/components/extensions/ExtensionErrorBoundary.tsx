@@ -1,5 +1,5 @@
 import React, { Component, type ErrorInfo, type ReactNode } from 'react';
-import { UiExtensionRegistry } from '../../../../../src/services/ui-extensions/UiExtensionRegistry.js';
+import { UiExtensionRegistry } from '../../../../../src/domain/surface/ui-extensions/UiExtensionRegistry.js';
 import type { UiExtensionSlot } from '../../../../../src/contracts/ui/UiExtensionContract.js';
 
 export interface ExtensionErrorBoundaryProps {

@@ -32,7 +32,7 @@ function getScannerState(
   if (direction === "bidirectional") {
     const forwardFrames = totalChars
     const holdEndFrames = holdFrames.end ?? 0
-    const backwardFrames = totalChars ? 1
+    const backwardFrames = totalChars - 1
 
     if (frameIndex < forwardFrames) {
       // Moving forward
@@ -60,7 +60,7 @@ function getScannerState(
       // Moving backward
       const backwardIndex = frameIndex - forwardFrames - holdEndFrames
       return {
-        activePosition: totalChars ? 2 - backwardIndex,
+        activePosition: totalChars - 2 - backwardIndex,
         isHolding: false,
         holdProgress: 0,
         holdTotal: 0,
@@ -82,7 +82,7 @@ function getScannerState(
     }
   } else if (direction === "backward") {
     return {
-      activePosition: totalChars ? 1 - (frameIndex % totalChars),
+      activePosition: totalChars - 1 - (frameIndex % totalChars),
       isHolding: false,
       holdProgress: 0,
       holdTotal: 0,

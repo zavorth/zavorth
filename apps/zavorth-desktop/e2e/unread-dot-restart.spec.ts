@@ -1,4 +1,4 @@
-/**
+﻿/**
  * E2E test for PERSISTED unread state — the green "Finished — unread" dot
  * must survive an app restart.
  *
@@ -35,7 +35,7 @@ import {
   setupMockBackend,
   waitForAppReady,
 } from './fixtures'
-import { restartMockServer } from '../../../tests-js/scripts/mock-server'
+import { restartMockServer } from './mock-server'
 
 /** Finished-unread dot aria-label (from i18n en.ts). */
 const UNREAD_DOT_LABEL = 'Finished — unread'

@@ -210,7 +210,7 @@ const perLine = await pipeline(
     // Returning null here drops this line's slot; perLine.flat().filter(Boolean)
     // at line 251 already prunes nulls when collecting `sources`.
     if (!found) return null
-    const byFit = [...found.hits].sort((a, b) => FIT_RANK[a.fit] ? FIT_RANK[b.fit])
+    const byFit = [...found.hits].sort((a, b) => FIT_RANK[a.fit] - FIT_RANK[b.fit])
     const fresh = byFit.filter(h => {
       const key = canonURL(h.url)
       if (taken.has(key)) {
@@ -337,7 +337,7 @@ if (upheld.length === 0) {
 phase("Report")
 const CERTAINTY_RANK = { high: 0, medium: 1, low: 2 }
 const digest = upheld.map((f, i) => {
-  const top = f.rulings.filter(v => !v.reject).sort((a, b) => CERTAINTY_RANK[a.certainty] ? CERTAINTY_RANK[b.certainty])[0]
+  const top = f.rulings.filter(v => !v.reject).sort((a, b) => CERTAINTY_RANK[a.certainty] - CERTAINTY_RANK[b.certainty])[0]
   const cites = (f.urls && f.urls.length ? f.urls : [f.sourceUrl]).join(", ")
   return "### [" + i + "] " + f.statement + "\n" +
     "Tally: " + (f.rulings.length - f.rejectCount) + "-" + f.rejectCount + " · Sources: " + cites + " (" + f.tier + ")\n" +

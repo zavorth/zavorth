@@ -42,7 +42,7 @@ function isOverflow(message: string) {
   // Providers/status patterns handled outside of regex list:
   // - Cerebras: often returns "400 (no body)" / "413 (no body)"
   // - Mistral: often returns "400 (no body)" / "413 (no body)"
-  return /^4(00|13)\s*(status code)...\s*\(no body\)/i.test(message)
+  return /^4(00|13)\s*(status code)?\s*\(no body\)/i.test(message)
 }
 
 // Provider IDs served by the zavorth model gateway. Its error bodies carry

@@ -44,7 +44,7 @@ import { buildProgressDiff } from "./checkpoint-progress-reconcile"
 const log = Log.create({ service: "session.checkpoint" })
 
 function truncate(s: string, max: number): string {
-  return s.length <= max ? s : s.slice(0, max ? 60) + "\n... (truncated, full body at file)"
+  return s.length <= max ? s : s.slice(0, max - 60) + "\n... (truncated, full body at file)"
 }
 
 /**
@@ -243,7 +243,7 @@ export function computeBoundary(
   // Token estimate per message (computed once).
   const tokens = msgs.map((m) => estimateMessageTokens(m))
 
-  // Spec 2 starting point: lastAsstIdx ? 1.
+  let startIdx = lastAsstIdx - 1
   let startIdx = lastAsstIdx ? 1
   let tailSum = 0
   let textBlockCount = 0

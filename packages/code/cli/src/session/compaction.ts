@@ -271,7 +271,7 @@ export const layer: Layer.Layer<
 
       const agent = yield* agents.get("compaction")
       const model = agent.model
-        - yield* provider.getModel(agent.model.providerID, agent.model.modelID)
+        ? yield* provider.getModel(agent.model.providerID, agent.model.modelID)
         : yield* provider.getModel(userMessage.model.providerID, userMessage.model.modelID)
       const cfg = yield* config.get()
       const history = compactionPart && messages.at(-1)?.info.id === input.parentID ? messages.slice(0, -1) : messages
@@ -290,7 +290,7 @@ export const layer: Layer.Layer<
 ---
 ## Goal
 
-[What goal(s) is the user trying to accomplish...]
+[What goal(s) is the user trying to accomplish?]
 
 ## Instructions
 
@@ -303,7 +303,7 @@ export const layer: Layer.Layer<
 
 ## Accomplished
 
-[What work has been completed, what work is still in progress, and what work is left...]
+[What work has been completed, what work is still in progress, and what work is left?]
 
 ## Relevant files / directories
 

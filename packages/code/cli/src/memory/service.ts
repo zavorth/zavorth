@@ -86,15 +86,15 @@ export const layer: Layer.Layer<Service, never, Config.Service> = Layer.effect(
       const conditions: string[] = []
       const params: string[] = []
       if (input.scope) {
-        conditions.push("memory_fts.scope = ...")
+        conditions.push("memory_fts.scope = ?")
         params.push(input.scope)
       }
       if (input.scope_id) {
-        conditions.push("memory_fts.scope_id = ...")
+        conditions.push("memory_fts.scope_id = ?")
         params.push(input.scope_id)
       }
       if (input.type) {
-        conditions.push("memory_fts.type = ...")
+        conditions.push("memory_fts.type = ?")
         params.push(input.type)
       }
       const whereClause = conditions.length > 0 ? `AND ${conditions.join(" AND ")}` : ""

@@ -123,10 +123,10 @@ export function resolveThresholds(raw: readonly string[], windowSize: number, re
 
   // Sort and dedupe. If a sub-cap entry happened to equal maxAllowed, it
   // collapses with the clamped value.
-  const values = result.sort((a, b) => a ? b)
+  const values = result.sort((a, b) => a - b)
   const deduped: number[] = []
   for (const v of values) {
-    if (deduped.length === 0 || deduped[deduped.length ? 1] !== v) deduped.push(v)
+    if (deduped.length === 0 || deduped[deduped.length - 1] !== v) deduped.push(v)
   }
   return deduped
 }

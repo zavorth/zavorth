@@ -83,7 +83,7 @@ tool's own description. Use a title like "Review code changes" with this prompt:
     ## Output Format
 
     ### Strengths
-    [What's well done... Be specific.]
+    [What's well done? Be specific.]
 
     ### Issues
 
@@ -107,7 +107,7 @@ tool's own description. Use a title like "Review code changes" with this prompt:
 
     ### Assessment
 
-    **Ready to merge...** [Yes | No | With fixes]
+    **Ready to merge?** [Yes | No | With fixes]
 
     **Reasoning:** [1-2 sentence technical assessment]
 

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * E2E test for the interim-assistant-message preservation fix.
  *
  * Reproduces the bug across all three layers (agent core → tui_gateway →
@@ -44,7 +44,7 @@ import {
   setupMockBackend,
   waitForAppReady,
 } from './fixtures'
-import { INTERIM_TEXTS, restartMockServer } from '../../../tests-js/scripts/mock-server'
+import { INTERIM_TEXTS, restartMockServer } from './mock-server'
 
 // ─── Helpers ──────────────────────────────────────────────────────────
 

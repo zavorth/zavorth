@@ -525,7 +525,7 @@ export const layer: Layer.Layer<
                 finish_reason: value.finishReason,
                 ttft_ms:
                   ctx.firstTokenAt && ctx.stepStartedAt ? ctx.firstTokenAt - ctx.stepStartedAt : undefined,
-                latency_ms: ctx.stepStartedAt - Date.now() - ctx.stepStartedAt : 0,
+                latency_ms: ctx.stepStartedAt ? Date.now() - ctx.stepStartedAt : 0,
                 cached_read_tokens: usage.tokens.cache.read,
                 model_id: ctx.model.id,
                 provider: ctx.model.providerID,
@@ -787,7 +787,7 @@ export const layer: Layer.Layer<
 
             if (reasoningText) {
               const rid = "reasoning-replay"
-              const backdatedStart = input.thinkingMs - Date.now() - input.thinkingMs : undefined
+              const backdatedStart = input.thinkingMs ? Date.now() - input.thinkingMs : undefined
               yield* handleEvent({
                 type: "reasoning-start",
                 id: rid,

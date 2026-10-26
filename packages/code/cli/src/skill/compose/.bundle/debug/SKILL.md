@@ -65,7 +65,7 @@ You MUST complete each phase before proceeding to the next.
    - If not reproducible → gather more data, don't guess
 
 3. **Check Recent Changes**
-   - What changed that could cause this...
+   - What changed that could cause this?
    - Git diff, recent commits
    - New dependencies, config changes
    - Environmental differences
@@ -126,7 +126,7 @@ You MUST complete each phase before proceeding to the next.
 
 1. **Find Working Examples**
    - Locate similar working code in same codebase
-   - What works that's similar to what's broken...
+   - What works that's similar to what's broken?
 
 2. **Compare Against References**
    - If implementing pattern, read reference implementation COMPLETELY
@@ -134,7 +134,7 @@ You MUST complete each phase before proceeding to the next.
    - Understand the pattern fully before applying
 
 3. **Identify Differences**
-   - What's different between working and broken...
+   - What's different between working and broken?
    - List every difference, however small
    - Don't assume "that can't matter"
 
@@ -192,7 +192,7 @@ You MUST complete each phase before proceeding to the next.
 
 4. **If Fix Doesn't Work**
    - STOP
-   - Count: How many fixes have you tried...
+   - Count: How many fixes have you tried?
    - If < 3: Return to Phase 1, re-analyze with new information
    - **If ≥ 3: STOP and question the architecture (step 5 below)**
    - DON'T attempt Fix #4 without architectural discussion
@@ -239,7 +239,7 @@ If you catch yourself thinking:
 - "Will it show us??" - You should have added evidence gathering
 - "Stop guessing" - You're proposing fixes without understanding
 - "Ultrathink this" - Question fundamentals, not just symptoms
-- "We're stuck..." (frustrated) - Your approach isn't working
+- "We're stuck?" (frustrated) - Your approach isn't working
 
 **When you see these:** STOP. Return to Phase 1.
 

@@ -380,9 +380,9 @@ export const layer = Layer.effect(
       const ag = yield* agents.get("title")
       if (!ag) return
       const mdl = ag.modelRef
-        - yield* provider.resolveModelRef(ag.modelRef, input.providerID)
+        ? yield* provider.resolveModelRef(ag.modelRef, input.providerID)
         : ag.model
-          - yield* provider.getModel(ag.model.providerID, ag.model.modelID)
+          ? yield* provider.getModel(ag.model.providerID, ag.model.modelID)
           : ((yield* provider.getSmallModel(input.providerID)) ??             (yield* provider.getModel(input.providerID, input.modelID)))
       const msgs = onlySubtasks
         ? [{ role: "user" as const, content: subtasks.map((p) => p.prompt).join("\n") }]
@@ -406,7 +406,7 @@ export const layer = Layer.effect(
           Effect.orDie,
         )
       const cleaned = text
-        .replace(/<think>[\s\S]*...<\/think>\s*/g, "")
+        .replace(/<think>[\s\S]*?<\/think>\s*/g, "")
         .split("\n")
         .map((line) => line.trim())
         .find((line) => line.length > 0)
@@ -449,9 +449,9 @@ export const layer = Layer.effect(
       const base = yield* agents.get("title")
       if (!base) return ""
       const mdl = base.modelRef
-        - yield* provider.resolveModelRef(base.modelRef, lastAssistant.info.providerID)
+        ? yield* provider.resolveModelRef(base.modelRef, lastAssistant.info.providerID)
         : base.model
-          - yield* provider.getModel(base.model.providerID, base.model.modelID)
+          ? yield* provider.getModel(base.model.providerID, base.model.modelID)
           : ((yield* provider.getSmallModel(lastAssistant.info.providerID)) ??             (yield* provider.getModel(lastAssistant.info.providerID, lastAssistant.info.modelID)))
 
       // Side-channel call: bypass llm.stream so prediction stays out of the
@@ -513,7 +513,7 @@ export const layer = Layer.effect(
         .pipe(Effect.ignore)
 
       const cleaned = result.text
-        .replace(/<think>[\s\S]*...<\/think>\s*/g, "")
+        .replace(/<think>[\s\S]*?<\/think>\s*/g, "")
         .split("\n")
         .map((line) => line.trim())
         .find((line) => line.length > 0)
@@ -662,7 +662,7 @@ Goal: Write your final plan to the plan file (the only file you can edit).
 At the very end of your turn, once you have asked the user questions and are happy with your final plan file - you should always call plan_exit to indicate to the user that you are done planning.
 This is critical - your turn should only end with either asking the user a question or calling plan_exit. Do not stop unless it's for these 2 reasons.
 
-**Important:** Use question tool to clarify requirements/approach, use plan_exit to request plan approval. Do NOT use question tool to ask "Is this plan okay..." - that's what plan_exit does.
+**Important:** Use question tool to clarify requirements/approach, use plan_exit to request plan approval. Do NOT use question tool to ask "Is this plan okay?" - that's what plan_exit does.
 
 NOTE: At any point in time through this workflow you should feel free to ask the user questions or clarifications. Don't make large assumptions about user intent. The goal is to present a well researched plan to the user, and tie any loose ends before implementation begins.
 </system-reminder>`,
@@ -708,7 +708,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
       // Fall back to the agent-name check if the actor row is missing (race /
       // unregistered) so a system actor can't slip through as interactive.
       const askActor = input.agentID
-        - yield* actorRegistry.get(input.session.id, input.agentID)
+        ? yield* actorRegistry.get(input.session.id, input.agentID)
         : undefined
       const askNonInteractive = askActor
         ? SYSTEM_SPAWNED_AGENT_TYPES.has(askActor.agent) || askActor.background
@@ -1213,12 +1213,12 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         throw error
       }
       const inputModel = input.modelRef
-        - yield* provider
+        ? yield* provider
             .resolveModelRef(input.modelRef)
             .pipe(Effect.map((m) => ({ providerID: m.providerID, modelID: m.id })))
         : input.model
       const agentModel = agent.modelRef
-        - yield* provider
+        ? yield* provider
             .resolveModelRef(agent.modelRef)
             .pipe(Effect.map((m) => ({ providerID: m.providerID, modelID: m.id })))
         : agent.model
@@ -1583,7 +1583,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                 let limit: number | undefined
                 const range = { start: url.searchParams.get("start"), end: url.searchParams.get("end") }
                 if (range.start != null) {
-                  const filePathURI = part.url.split("...")[0]
+                  const filePathURI = part.url.split("?")[0]
                   let start = parseInt(range.start)
                   let end = range.end ? parseInt(range.end) : undefined
                   if (start === end) {
@@ -1857,7 +1857,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
         const own = yield* sessions.messages({ sessionID, agentID })
         const lastAsst = own.findLast((m) => m.info.role === "assistant")
         if (lastAsst) return lastAsst
-        if (own.length > 0) return own[own.length ? 1]
+        if (own.length > 0) return own[own.length - 1]
         // fall through to session-wide if this agent has no messages yet
       }
       const match = yield* sessions.findMessage(sessionID, (m) => m.info.role !== "user", { agentID: "*" })
@@ -2848,7 +2848,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                 .pipe(Effect.catch(() => Effect.succeed(undefined)))
               const boundaryMsg = boundary ? msgs.find((m) => m.info.id === boundary) : undefined
               const inserted = boundary
-                - yield* checkpoint
+                ? yield* checkpoint
                     .insertRebuildBoundary({
                       sessionID,
                       boundary,
@@ -2977,7 +2977,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             // agent identity — which would diverge from the parent and break the
             // prefix cache.
             const actorRecord = lastUser.agentID
-              - yield* actorRegistry.get(sessionID, lastUser.agentID).pipe(
+              ? yield* actorRegistry.get(sessionID, lastUser.agentID).pipe(
                   Effect.orElseSucceed(() => undefined),
                 )
               : undefined
@@ -3070,9 +3070,9 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                   // while the fork's is merge(writer.permission, parentPermission) — so a
                   // session-level rule pins the parent but not the fork. Still a strict
                   // improvement over the old bespoke "*":"deny" block (which always
-                  // diverged). The `...... session.permission` is defense-in-depth only:
+                  // diverged). The `?? session.permission` is defense-in-depth only:
                   // parentPermission is a required field (empty `[]` on a missed capture,
-                  // which `......` does NOT override), so the fallback fires solely if a future
+                  // which `??` does NOT override), so the fallback fires solely if a future
                   // refactor makes the field optional.
                   permission: forkCtx.parentPermission ?? session.permission,
                   sessionID,
@@ -3417,7 +3417,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                   .pipe(Effect.catch(() => Effect.succeed(undefined)))
                 const boundary2Msg = boundary2 ? msgs.find((m) => m.info.id === boundary2) : undefined
                 const inserted2 = boundary2
-                  - yield* checkpoint
+                  ? yield* checkpoint
                       .insertRebuildBoundary({
                         sessionID,
                         boundary: boundary2,
@@ -3613,7 +3613,7 @@ NOTE: At any point in time through this workflow you should feel free to ask the
 
         const withArgs = templateCommand.replaceAll(placeholderRegex, (_, index) => {
           const position = Number(index)
-          const argIndex = position ? 1
+          const argIndex = position - 1
           if (argIndex >= args.length) return ""
           if (position === last) return args.slice(argIndex).join(" ")
           return args[argIndex]

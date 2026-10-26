@@ -1,4 +1,4 @@
-/**
+﻿/**
  * E2E regression: warm-route resume must not re-render the transcript more
  * than once.
  *
@@ -41,7 +41,7 @@ import {
   buildAppEnv,
   launchDesktop,
 } from './fixtures'
-import { startMockServer } from '../../../tests-js/scripts/mock-server'
+import { startMockServer } from './mock-server'
 import { RealSessionBuilder } from './real-session-builder'
 
 const SESSION_TITLE = 'E2E Warm Resume Jitter Test'

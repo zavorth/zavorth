@@ -71,7 +71,7 @@ async function file(path: string) {
 }
 
 function asset() {
-  cache ......= Promise.all([file(HUM), Promise.all(FILE.map(file))]).then(([hum, pulse]) => ({ hum, pulse }))
+  cache ??= Promise.all([file(HUM), Promise.all(FILE.map(file))]).then(([hum, pulse]) => ({ hum, pulse }))
   return cache
 }
 

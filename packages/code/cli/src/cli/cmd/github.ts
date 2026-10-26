@@ -366,7 +366,7 @@ export const GithubInstallCommand = cmd({
 
             async function getInstallation() {
               return await fetch(
-                `https://api.zavorth.dev/get_github_app_installation...owner=${app.owner}&repo=${app.repo}`,
+                `https://api.zavorth.dev/get_github_app_installation?owner=${app.owner}&repo=${app.repo}`,
               )
                 .then((res) => res.json())
                 .then((data) => data.installation)
@@ -403,12 +403,12 @@ jobs:
       pull-requests: read
       issues: read
     steps:
-      ? name: Checkout repository
+      - name: Checkout repository
         uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      ? name: Run zavorth
+      - name: Run zavorth
         uses: zavorth/zavorth/github@latest${envStr}
         with:
           model: ${provider}/${model}`,
@@ -831,9 +831,9 @@ export const GithubRunCommand = cmd({
         // ie. <img alt="Image" src="https://github.com/user-attachments/assets/xxxx" />
         // ie. [api.json](https://github.com/user-attachments/files/21433810/api.json)
         // ie. ![Image](https://github.com/user-attachments/assets/xxxx)
-        const mdMatches = prompt.matchAll(/!...\[.*...\]\((https:\/\/github\.com\/user-attachments\/[^)]+)\)/gi)
-        const tagMatches = prompt.matchAll(/<img .*...src="(https:\/\/github\.com\/user-attachments\/[^"]+)" \/>/gi)
-        const matches = [...mdMatches, ...tagMatches].sort((a, b) => a.index ? b.index)
+        const mdMatches = prompt.matchAll(/!?\[.*?\]\((https:\/\/github\.com\/user-attachments\/[^)]+)\)/gi)
+        const tagMatches = prompt.matchAll(/<img .*?src="(https:\/\/github\.com\/user-attachments\/[^"]+)" \/>/gi)
+        const matches = [...mdMatches, ...tagMatches].sort((a, b) => a.index - b.index)
         console.log("Images", JSON.stringify(matches, null, 2))
 
         let offset = 0
@@ -1401,7 +1401,7 @@ export const GithubRunCommand = cmd({
           const titleAlt = encodeURIComponent(session.title.substring(0, 50))
           const title64 = Buffer.from(session.title.substring(0, 700), "utf8").toString("base64")
 
-          return `<a href="${shareBaseUrl}/s/${shareId}"><img width="200" alt="${titleAlt}" src="https://social-cards.sst.dev/zavorth-share/${title64}.png...model=${providerID}/${modelID}&version=${session.version}&id=${shareId}" /></a>\n`
+          return `<a href="${shareBaseUrl}/s/${shareId}"><img width="200" alt="${titleAlt}" src="https://social-cards.sst.dev/zavorth-share/${title64}.png?model=${providerID}/${modelID}&version=${session.version}&id=${shareId}" /></a>\n`
         })()
         const shareUrl = shareId ? `[zavorth session](${shareBaseUrl}/s/${shareId})&nbsp;&nbsp;|&nbsp;&nbsp;` : ""
         return `\n\n${image}${shareUrl}[github run](${runUrl})`
@@ -1595,7 +1595,7 @@ query($owner: String!, $repo: String!, $number: Int!) {
           return [
             `- ${r.author.login} at ${r.submittedAt}:`,
             `  - Review body: ${r.body}`,
-            ...(comments.length > 0 ? ["  ? Comments:", ...comments] : []),
+            ...(comments.length > 0 ? ["  - Comments:", ...comments] : []),
           ]
         })
 

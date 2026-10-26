@@ -11,7 +11,7 @@ export function match(str: string, pattern: string) {
   // If pattern ends with " *" (space + wildcard), make the trailing part optional
   // This allows "ls *" to match both "ls" and "ls -la"
   if (escaped.endsWith(" .*")) {
-    escaped = escaped.slice(0, -3) + "( .*)..."
+    escaped = escaped.slice(0, -3) + "( .*)?"
   }
 
   const flags = process.platform === "win32" ? "si" : "s"

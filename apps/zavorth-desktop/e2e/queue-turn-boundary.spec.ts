@@ -1,4 +1,4 @@
-/**
+﻿/**
  * A queued prompt must remain local until the current inference turn settles.
  *
  * Hold the first streamed reply open after its first token. This gives the
@@ -10,7 +10,7 @@
 import { expect, test, type Page } from './test'
 
 import { type MockBackendFixture, setupMockBackend, waitForAppReady } from './fixtures'
-import { MOCK_REPLY } from '../../../tests-js/scripts/mock-server'
+import { MOCK_REPLY } from './mock-server'
 
 const ACTIVE_PROMPT = 'E2E_QUEUE_TURN_BOUNDARY_ACTIVE'
 const QUEUED_PROMPT = 'E2E_QUEUE_TURN_BOUNDARY_QUEUED'

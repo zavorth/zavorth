@@ -179,9 +179,9 @@ Extract the LESS-IMPORTANT topic cluster from the over-budget file into a new sp
 
 Selection criteria for "less important" (extract THESE first):
   - Already-stable decisions unlikely to be revisited
-  ? Dead ends before Discovered entries
+  - Dead ends before Discovered entries
   - Historical / completed steps before recent / in-progress
-  ? Topics not directly relevant to the current focus task
+  - Topics not directly relevant to the current focus task
 
 After extraction, edit the main file to:
   ? REMOVE the extracted lines

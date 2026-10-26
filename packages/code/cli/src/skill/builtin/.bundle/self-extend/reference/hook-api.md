@@ -107,7 +107,7 @@ Modify the system prompt sent to LLM.
 
 ```ts
 "experimental.chat.system.transform": async (input, output) => {
-  // input.sessionID...: string
+  // input.sessionID?: string
   // input.model: Model
 
   // output.system: string[]  — array of system prompt sections
@@ -152,7 +152,7 @@ Inject environment variables into shell execution.
 ```ts
 "shell.env": async (input, output) => {
   // input.cwd: string
-  // input.sessionID...: string
+  // input.sessionID?: string
   // output.env: Record<string, string>
 
   output.env.NODE_ENV = "development"
@@ -181,7 +181,7 @@ Customize the compaction prompt.
 "experimental.session.compacting": async (input, output) => {
   // input.sessionID: string
   // output.context: string[]  — additional context for compaction prompt
-  // output.prompt...: string    — if set, replaces default compaction prompt entirely
+  // output.prompt?: string    — if set, replaces default compaction prompt entirely
 }
 ```
 

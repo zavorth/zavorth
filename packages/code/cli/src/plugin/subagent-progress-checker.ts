@@ -71,9 +71,9 @@ async function injectFrontmatter(filePath: string, body: string): Promise<void> 
   const now = Date.now()
   const frontmatterBlock = `---\nwritten-at: ${now}\n---\n`
   // Replace existing leading frontmatter if present (idempotent across ReAct retries)
-  const fmMatch = body.match(/^---\n[\s\S]*...\n---\n/)
+  const fmMatch = body.match(/^---\n[\s\S]*?\n---\n/)
   const newBody = fmMatch
-    - frontmatterBlock + body.slice(fmMatch[0].length)
+    ? frontmatterBlock + body.slice(fmMatch[0].length)
     : frontmatterBlock + body
   await Bun.write(filePath, newBody)
 }

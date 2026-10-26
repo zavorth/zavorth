@@ -155,14 +155,14 @@ function formatFailedCommand(index: number, operation: string, body: string): st
 // command, tolerating both discriminator shapes:
 //   - flat:   { operation: "run" }                 → "run"
 //   - nested: { operation: { action: "create" } }  → "create"
-// Falls back to "..." so the attribute is never undefined / "[object Object]".
+// Falls back to "?" so the attribute is never undefined / "[object Object]".
 function operationLabel(parsed: unknown): string {
   const op = (parsed as { operation?: unknown } | null | undefined)?.operation
   if (typeof op === "string") return op
   if (op && typeof op === "object" && typeof (op as { action?: unknown }).action === "string") {
     return (op as { action: string }).action
   }
-  return "..."
+  return "?"
 }
 
 function escapeAttr(s: string): string {

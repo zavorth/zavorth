@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Regression coverage for an attached image in a durable session. The gateway
  * persists the turn, the builder exits, and desktop renders it from SessionDB
  * for the first time — the "quit and relaunch" case, where the transcript used
@@ -23,7 +23,7 @@ import {
   writeEnvFile,
   writeMockProviderConfig,
 } from './fixtures'
-import { type MockServer, startMockServer } from '../../../tests-js/scripts/mock-server'
+import { type MockServer, startMockServer } from './mock-server'
 import { RealSessionBuilder } from './real-session-builder'
 import { type ElectronApplication, expect, type Page, test } from './test'
 

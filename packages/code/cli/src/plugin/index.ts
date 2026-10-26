@@ -423,7 +423,7 @@ export const layer = Layer.effect(
           const matches = Glob.scanSync("{hook,hooks}/*.{js,ts}", { cwd: dir, absolute: true, dot: true, symlink: true })
           for (const match of matches) {
             const mod = yield* Effect.tryPromise({
-              try: () => import(`${pathToFileURL(match).href}...v=${Date.now()}`),
+              try: () => import(`${pathToFileURL(match).href}?v=${Date.now()}`),
               catch: (err) => err,
             }).pipe(Effect.catch((err) => {
               log.error("failed to load file hook", { path: match, error: errorMessage(err) })

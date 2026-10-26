@@ -74,7 +74,7 @@ Only use {"ok": false, "impossible": true} when the condition is genuinely unach
 
 // The closing question appended after the full conversation.
 const judgeUser = (condition: string) =>
-  `Based on the conversation transcript above, has the following stopping condition been satisfied... Answer based on transcript evidence only.
+  `Based on the conversation transcript above, has the following stopping condition been satisfied? Answer based on transcript evidence only.
 
 Condition: ${condition}`
 

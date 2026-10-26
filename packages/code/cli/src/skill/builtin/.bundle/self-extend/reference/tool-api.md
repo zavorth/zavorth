@@ -11,7 +11,7 @@ export default tool({
   args: {                    // Zod schema for parameters
     [key]: tool.schema.xxx()
   },
-  execute: async (args, ctx) => string | { output: string, metadata...: Record<string, any> }
+  execute: async (args, ctx) => string | { output: string, metadata?: Record<string, any> }
 })
 
 // Multiple tools (named exports)
