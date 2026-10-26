@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ConfigAuditLedger } from '../../src/config/configAuditLedger.js';
+import { ConfigAuditLedger } from '../../src/shared/config/configAuditLedger.js';
 import { configAuditHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigAudit.js';
 import { configIsolationSetHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigIsolation.js';
-import { ConfigApprovalTokenStore } from '../../src/config/configApprovalTokens.js';
-import { ConfigSensitivityGate } from '../../src/config/configSensitivity.js';
+import { ConfigApprovalTokenStore } from '../../src/shared/config/configApprovalTokens.js';
+import { ConfigSensitivityGate } from '../../src/shared/config/configSensitivity.js';
 import { runConfig } from '../../src/presentation/cli/ZavorthCliBackupConfigNamespace.js';
 import { sharedGovernanceMetrics, resetSharedGovernanceMetricsForTests } from '../../src/domain/observability/governanceMetrics.js';
 import type { ZavorthActionHandlerInput } from '../../src/domain/execution/infrastructure/actions/ZavorthActionContracts.js';

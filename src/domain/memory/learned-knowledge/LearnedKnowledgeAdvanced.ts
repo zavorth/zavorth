@@ -24,7 +24,7 @@ import {
 } from './LearnedKnowledgePathSafety.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
-import { loadZavorthYaml } from '../../../config/zavorthYaml.js';
+import { loadZavorthYaml } from '../../../shared/config/zavorthYaml.js';
 
 const MNEMOS_VAULT_ENV_KEYS = ['MNEMOS_VAULT_DIR', 'ZAVORTH_MNEMOS_VAULT', 'ZAVORTH_MNEMOS_VAULT_DIR'] as const;
 

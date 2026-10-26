@@ -16,7 +16,7 @@ import {
   extractOpenAiToolCall,
   multiStepTextPasses,
 } from './LiveProviderResponseParsers.js';
-import { collectProviderKeyPool } from '../../../../config/sections/providerConfig.js';
+import { collectProviderKeyPool } from '../../../../shared/config/sections/providerConfig.js';
 import { redactSecretText } from '../../../../domain/security/SecretRedactionService.js';
 
 export const LIVE_PROBE_TOKEN = 'ZAVORTH_LIVE_OK';

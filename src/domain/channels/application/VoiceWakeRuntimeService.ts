@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import { loadWakeYaml } from '../../../config/wakeGate.js';
-import { yamlFirst } from '../../../config/yamlPrecedence.js';
+import { loadWakeYaml } from '../../../shared/config/wakeGate.js';
+import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { resolveZavorthLocalStateFile } from '../../../config/localStatePaths.js';
+import { resolveZavorthLocalStateFile } from '../../../shared/config/localStatePaths.js';
 import type { NodeMeshCapabilityId } from '../../../contracts/core/NodeMeshContract.js';
 import { getUnifiedApprovalHarness } from '../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';export type CapabilityId = NodeMeshCapabilityId;
 export type DevicePolicyRiskLevel = 'low' | 'medium' | 'high';

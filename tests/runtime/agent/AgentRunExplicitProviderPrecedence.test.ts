@@ -1,6 +1,6 @@
 import { AgentRunLlmRequestBuilder } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder';;
 import { applyExplicitProviderProfile } from '../../../src/domain/surface/experience/ExperienceCoreService.js';
-import { readExplicitProviderSelection } from '../../../src/config/sections/providerConfig.js';
+import { readExplicitProviderSelection } from '../../../src/shared/config/sections/providerConfig.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,

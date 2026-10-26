@@ -5,8 +5,8 @@ import {
   CONFIG_SETTINGS_REGISTRY,
   configSettingsSchemaForLlm,
   writeConfigSetting,
-} from '../../src/config/configSettings.js';
-import { ConfigAuditLedger } from '../../src/config/configAuditLedger.js';
+} from '../../src/shared/config/configSettings.js';
+import { ConfigAuditLedger } from '../../src/shared/config/configAuditLedger.js';
 
 function makeRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-config-cert-'));

@@ -8,8 +8,8 @@ import { VoiceWakeRuntimeService } from '../../services/VoiceWakeRuntimeService.
 import path from 'node:path';
 import fs from 'node:fs';
 import { asErrorLike } from '../../utils/errorLike';
-import { loadVoiceYaml } from '../../config/voiceGate.js';
-import { yamlFirst } from '../../config/yamlPrecedence.js';
+import { loadVoiceYaml } from '../../shared/config/voiceGate.js';
+import { yamlFirst } from '../../shared/config/yamlPrecedence.js';
 
 type VoiceCommandParams = {
   runtime: ZavorthCliRuntime;

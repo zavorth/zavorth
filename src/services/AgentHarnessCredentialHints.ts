@@ -3,8 +3,8 @@
  * Values are never returned — only presence and setup tips.
  */
 
-import { loadSkillsYaml } from '../config/skillsGate.js';
-import { yamlFirst } from '../config/yamlPrecedence.js';
+import { loadSkillsYaml } from '../shared/config/skillsGate.js';
+import { yamlFirst } from '../shared/config/yamlPrecedence.js';
 
 export type CredentialHint = {
   id: string;

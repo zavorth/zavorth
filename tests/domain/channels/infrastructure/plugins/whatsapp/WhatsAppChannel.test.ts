@@ -29,8 +29,8 @@ import { WhatsAppGateway } from '../../../../../../src/domain/channels/infrastru
 
 jest.mock('../../../../../../src/config/index.js', () => {
   const actualConfigModule = jest.requireActual('../../../../../../src/config/index.js') as Record<string, unknown>;
-  const configFactory = jest.requireActual('../../../../../../src/config/sections/configFactory.js') as typeof import(
-    '../../../../../../src/config/sections/configFactory.js'
+  const configFactory = jest.requireActual('../../../../../../src/shared/config/sections/configFactory.js') as typeof import(
+    '../../../../../../src/shared/config/sections/configFactory.js'
   );
 
   // The real config singleton freezes env-derived values at module load.

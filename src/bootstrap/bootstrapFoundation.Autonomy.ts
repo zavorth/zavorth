@@ -12,8 +12,8 @@ import { LlmScheduleResolverService } from '../../src/domain/execution/applicati
 import { resolveSchedulerEngineOnce } from '../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
-import { loadAutomationsYaml } from '../config/automationsGate.js';
-import { yamlFirst } from '../config/yamlPrecedence.js';
+import { loadAutomationsYaml } from '../shared/config/automationsGate.js';
+import { yamlFirst } from '../shared/config/yamlPrecedence.js';
 import { config } from '../config/index.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 import { UserModelFactStore } from '../domain/memory/user-model/UserModelFactStore.js';

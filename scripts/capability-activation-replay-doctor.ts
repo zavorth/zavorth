@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import path from 'path';
-import { findProjectRoot } from '../src/config/configHelpers.js';
+import { findProjectRoot } from '../src/shared/config/configHelpers.js';
 import {
   MinimalCapabilityActivationReplayService,
   type MinimalCapabilityReplayAction,

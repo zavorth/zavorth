@@ -1,4 +1,4 @@
-import { loadComputerUseYaml, selectBrowserIsolation } from '../config/computerUseGate.js';
+import { loadComputerUseYaml, selectBrowserIsolation } from '../shared/config/computerUseGate.js';
 
 export type RuntimeIsolationMode = 'guarded' | 'host' | 'ephemeral' | 'sidecar';
 

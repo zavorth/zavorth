@@ -336,6 +336,8 @@
     "@google/stitch-sdk": "^0.0.3",
     "@heyputer/puter.js": "^2.2.14",
     "@hocuspocus/server": "^4.7.0",
+    "@iconify-icons/thesvg-color": "^2.0.18",
+    "@iconify/react": "^6.0.3",
     "@icons-pack/react-simple-icons": "^13.15.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@mozilla/readability": "^0.6.0",

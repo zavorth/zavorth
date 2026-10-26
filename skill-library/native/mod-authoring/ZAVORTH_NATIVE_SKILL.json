@@ -1,0 +1,16 @@
+{
+  "id": "mod-authoring",
+  "name": "Mod Authoring",
+  "native": true,
+  "description": "Turn operator requests into governed mods and extensions of any kind (runtime hooks and rules, Prism visual templates, MCP servers, plugins, tool and skill toggles) through the central self-config path.",
+  "category": "orchestration",
+  "permissionProfileId": "workspace-write-approval",
+  "riskLevel": "high",
+  "capabilityTags": ["automation", "workflow"],
+  "presets": ["developer", "ops", "power-user"],
+  "inputContract": ["operator request", "extension state", "subsystem change schema"],
+  "outputContract": ["governed change proposal", "approval receipt", "verified effect"],
+  "noExecutionByDefault": true,
+  "requiresPolicyBroker": true,
+  "receiptsRequired": true
+}

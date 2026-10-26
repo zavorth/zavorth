@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { loadObservabilityYaml, resolveDebugFlag } from '../../config/observabilityGate.js';
+import { loadObservabilityYaml, resolveDebugFlag } from '../../shared/config/observabilityGate.js';
 import type { CliExecutionResult, CliTerminalStreamEvent, ZavorthCliFlags } from './ZavorthCliContract.js';
 import {
   buildTerminalShellCommandRegistry,

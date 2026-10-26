@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthYamlSchema } from '../../src/config/zavorthYaml.js';
-import { loadContextYaml } from '../../src/config/contextGate.js';
-import { yamlFirst } from '../../src/config/yamlPrecedence.js';
+import { ZavorthYamlSchema } from '../../src/shared/config/zavorthYaml.js';
+import { loadContextYaml } from '../../src/shared/config/contextGate.js';
+import { yamlFirst } from '../../src/shared/config/yamlPrecedence.js';
 
 describe('zavorth.yml context section', () => {
   it('parses summary, cache, trajectory and limit fields', () => {

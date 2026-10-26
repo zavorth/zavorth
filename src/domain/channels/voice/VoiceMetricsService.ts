@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../../../config/index.js';
-import { loadVoiceYaml } from '../../../config/voiceGate.js';
-import { yamlFirst } from '../../../config/yamlPrecedence.js';
+import { loadVoiceYaml } from '../../../shared/config/voiceGate.js';
+import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 
 export const VOICE_METRICS_CONTRACT_VERSION = 'voice-metrics/v1' as const;
 

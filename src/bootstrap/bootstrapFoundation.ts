@@ -1,7 +1,7 @@
 import { config } from '../config/index.js';
 import { createBootstrapToolRuntime } from './bootstrapToolRuntime.js';
-import { loadAutomationsYaml } from '../config/automationsGate.js';
-import { yamlFirst } from '../config/yamlPrecedence.js';
+import { loadAutomationsYaml } from '../shared/config/automationsGate.js';
+import { yamlFirst } from '../shared/config/yamlPrecedence.js';
 import { logger } from '../logger.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';

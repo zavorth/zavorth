@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthYamlSchema } from '../../src/config/zavorthYaml.js';
-import { loadWakeYaml } from '../../src/config/wakeGate.js';
-import { loadUiYaml } from '../../src/config/uiGate.js';
+import { ZavorthYamlSchema } from '../../src/shared/config/zavorthYaml.js';
+import { loadWakeYaml } from '../../src/shared/config/wakeGate.js';
+import { loadUiYaml } from '../../src/shared/config/uiGate.js';
 
 describe('zavorth.yml wake and ui sections', () => {
   it('parses wake and ui fields', () => {

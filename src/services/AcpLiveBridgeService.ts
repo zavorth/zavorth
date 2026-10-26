@@ -4,8 +4,8 @@ import {
   type AcpLiveBridgeSnapshot,
   type AcpLiveBridgeStatus,
 } from '../contracts/core/AcpLiveBridgeContract.js';
-import { loadGatewayYaml } from '../config/gatewayGate.js';
-import { yamlFirst } from '../config/yamlPrecedence.js';
+import { loadGatewayYaml } from '../shared/config/gatewayGate.js';
+import { yamlFirst } from '../shared/config/yamlPrecedence.js';
 
 type Runtime = {
   now?: () => Date;

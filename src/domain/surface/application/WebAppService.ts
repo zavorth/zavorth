@@ -25,7 +25,7 @@ import { resolveProofLedgerOnce } from '../../execution/infrastructure/proof/Pro
 import { GlassBoxTraceService } from '../../observability/application/GlassBoxTraceService.js';
 import { TrustedWorkspacePolicyService } from '../../governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
 import { errorMessage } from '../../../utils/errorLike.js';
-import { loadComputerUseYaml, resolveComputerUseAllowed } from '../../../config/computerUseGate.js';
+import { loadComputerUseYaml, resolveComputerUseAllowed } from '../../../shared/config/computerUseGate.js';
 export type WebAppRuntime = SharedSurfaceRuntime;
 export type { WebAppOperationsDeps } from '../presentation/web-app/WebAppServiceState.js';
 export type WebAppServiceOptions = {

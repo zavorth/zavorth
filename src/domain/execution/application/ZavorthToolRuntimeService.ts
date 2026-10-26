@@ -14,7 +14,7 @@ import {
   type ZavorthBoundaryCorrelation,
 } from '../../../contracts/core/InternalBoundaryContract.js';
 
-import { DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../../../config/sections/providerConfig.js';
+import { DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../../../shared/config/sections/providerConfig.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
 import { InternalControlPlaneApiService } from '../../../api/internal/InternalControlPlaneApiService.js';
 import { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/domain/execution/orchestrator/ZavorthEchoOrchestrator.js';

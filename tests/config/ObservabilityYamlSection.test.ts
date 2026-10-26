@@ -4,8 +4,8 @@ import {
   resolveDebugFlag,
   selectRawNumber,
   selectRawString,
-} from '../../src/config/observabilityGate.js';
-import { ZavorthYamlSchema } from '../../src/config/zavorthYaml.js';
+} from '../../src/shared/config/observabilityGate.js';
+import { ZavorthYamlSchema } from '../../src/shared/config/zavorthYaml.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

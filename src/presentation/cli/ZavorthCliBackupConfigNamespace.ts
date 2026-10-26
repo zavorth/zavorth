@@ -31,12 +31,12 @@ import {
 } from './ZavorthCliCommunicationNamespace.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { logger } from '../../logger.js';
-import { ConfigSensitivityGate } from '../../config/configSensitivity.js';
-import { ConfigAutonomyStore } from '../../config/configApplyAutonomy.js';
-import { ConfigApprovalTokenStore } from '../../config/configApprovalTokens.js';
-import { ConfigAuditLedger } from '../../config/configAuditLedger.js';
-import { ConfigWatchService } from '../../config/configWatch.js';
-import { findConfigSetting, writeConfigSetting } from '../../config/configSettings.js';
+import { ConfigSensitivityGate } from '../../shared/config/configSensitivity.js';
+import { ConfigAutonomyStore } from '../../shared/config/configApplyAutonomy.js';
+import { ConfigApprovalTokenStore } from '../../shared/config/configApprovalTokens.js';
+import { ConfigAuditLedger } from '../../shared/config/configAuditLedger.js';
+import { ConfigWatchService } from '../../shared/config/configWatch.js';
+import { findConfigSetting, writeConfigSetting } from '../../shared/config/configSettings.js';
 
 const CONFIG_UNLOCK_TTL_MS: Record<string, number> = {
   '5m': 5 * 60_000,

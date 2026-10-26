@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { config } from '../../../config/index.js';
-import { getProviderSettings } from '../../../config/sections/providerConfig.js';
+import { getProviderSettings } from '../../../shared/config/sections/providerConfig.js';
 import { Plan } from '../../../contracts/core/PlanContract.js';
 import { Task } from '../../../contracts/core/TaskContract.js';
 import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';

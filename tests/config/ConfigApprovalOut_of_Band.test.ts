@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ConfigApprovalTokenStore } from '../../src/config/configApprovalTokens.js';
-import { ConfigAutonomyStore } from '../../src/config/configApplyAutonomy.js';
-import { ConfigSensitivityGate } from '../../src/config/configSensitivity.js';
+import { ConfigApprovalTokenStore } from '../../src/shared/config/configApprovalTokens.js';
+import { ConfigAutonomyStore } from '../../src/shared/config/configApplyAutonomy.js';
+import { ConfigSensitivityGate } from '../../src/shared/config/configSensitivity.js';
 import { configIsolationSetHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigIsolation.js';
 import { runConfig } from '../../src/presentation/cli/ZavorthCliBackupConfigNamespace.js';
 import type { ZavorthActionHandlerInput } from '../../src/domain/execution/infrastructure/actions/ZavorthActionContracts.js';

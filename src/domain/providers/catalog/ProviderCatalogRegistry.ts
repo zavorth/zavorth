@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { UNIVERSAL_PROVIDER_CATALOG, type ProviderCatalogEntry } from './UniversalProviderCatalog.js';
-import { resolveZavorthLocalStateFile } from '../../../config/localStatePaths.js';
+import { resolveZavorthLocalStateFile } from '../../../shared/config/localStatePaths.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

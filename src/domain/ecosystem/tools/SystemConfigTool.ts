@@ -7,7 +7,7 @@ import type {
 import type { SubsystemRegistry } from '../../../domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
 import type { OrderedApprovalQueueService } from '../../../application/governance/OrderedApprovalQueueService.js';
 import type { ApprovalPostureRiskLevel } from '../../governance/posture/ApprovalPostureContract.js';
-import { ConfigSensitivityGate } from '../../../config/configSensitivity.js';
+import { ConfigSensitivityGate } from '../../../shared/config/configSensitivity.js';
 import type {
   BatchConfigStep,
   ConfigSemanticDiff,

@@ -6,9 +6,9 @@ import {
   findConfigSetting,
   writeConfigSetting,
   configSettingsSchemaForLlm,
-} from '../../src/config/configSettings.js';
-import { ConfigWatchService } from '../../src/config/configWatch.js';
-import { ConfigAuditLedger } from '../../src/config/configAuditLedger.js';
+} from '../../src/shared/config/configSettings.js';
+import { ConfigWatchService } from '../../src/shared/config/configWatch.js';
+import { ConfigAuditLedger } from '../../src/shared/config/configAuditLedger.js';
 import { configSettingsListHandler, configSettingsSetHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigSettings.js';
 import { configIsolationStatusHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigIsolation.js';
 import type { ZavorthActionHandlerInput } from '../../src/domain/execution/infrastructure/actions/ZavorthActionContracts.js';
@@ -167,13 +167,13 @@ describe('config.settings actions', () => {
     expect(ticket.status).toBe('approval_required');
     expect(ticket.data?.ticketId).toBeTruthy();
 
-    const tokens = new (await import('../../src/config/configApprovalTokens.js')).ConfigApprovalTokenStore({ projectRoot: root });
+    const tokens = new (await import('../../src/shared/config/configApprovalTokens.js')).ConfigApprovalTokenStore({ projectRoot: root });
     const pending = tokens.listPending();
     expect(pending).toHaveLength(1);
   });
 
   it('set applies a sensitive setting with a valid out-of-band token', async () => {
-    const tokens = new (await import('../../src/config/configApprovalTokens.js')).ConfigApprovalTokenStore({ projectRoot: root });
+    const tokens = new (await import('../../src/shared/config/configApprovalTokens.js')).ConfigApprovalTokenStore({ projectRoot: root });
     const issued = tokens.issue({ actionId: 'config.settings.set', scope: 'trust.approvalMode', mode: 'smart', field: 'trust.approvalMode' });
     const outcome = await configSettingsSetHandler(makeInput(root, 'action.apply', { setting: 'trust.approvalMode', value: 'smart', confirmationToken: issued.token }));
     expect(outcome.status).toBe('applied');

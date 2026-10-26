@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { findProjectRoot } from '../../../config/configHelpers.js';
+import { findProjectRoot } from '../../../shared/config/configHelpers.js';
 import { ProcessLockService } from '../../../domain/governance/application/services/ProcessLockService.js';
 import {
   RuntimeResourceBudgetService,

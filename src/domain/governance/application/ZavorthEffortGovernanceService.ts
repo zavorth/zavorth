@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import yaml from 'js-yaml';
 
-import { findProjectRoot } from '../../../config/configHelpers.js';
+import { findProjectRoot } from '../../../shared/config/configHelpers.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { resolveProofLedgerOnce } from '../../execution/infrastructure/proof/ProofLedgerComposition.js';
 import type { ProofEventAppendInput, ProofLedgerService } from '../../execution/infrastructure/proof/ProofLedgerService.js';

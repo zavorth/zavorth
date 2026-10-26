@@ -4,8 +4,8 @@
  */
 
 import { config } from '../../../config/index.js';
-import { loadVoiceYaml } from '../../../config/voiceGate.js';
-import { yamlFirst } from '../../../config/yamlPrecedence.js';
+import { loadVoiceYaml } from '../../../shared/config/voiceGate.js';
+import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { getVoicePreferenceService, type VoicePreferenceService } from '../voice/VoicePreferenceService.js';
 import { recordVoiceMetric } from '../voice/VoiceMetricsService.js';

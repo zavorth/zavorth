@@ -5,8 +5,8 @@ import { InstagramGateway } from '../../../../../../src/domain/channels/infrastr
 
 jest.mock('../../../../../../src/config/index.js', () => {
   const actualConfigModule = jest.requireActual('../../../../../../src/config/index.js') as Record<string, unknown>;
-  const configFactory = jest.requireActual('../../../../../../src/config/sections/configFactory') as typeof import(
-    '../../../../../../src/config/sections/configFactory'
+  const configFactory = jest.requireActual('../../../../../../src/shared/config/sections/configFactory') as typeof import(
+    '../../../../../../src/shared/config/sections/configFactory'
   );
 
   // The real config singleton freezes env-derived values at module load,

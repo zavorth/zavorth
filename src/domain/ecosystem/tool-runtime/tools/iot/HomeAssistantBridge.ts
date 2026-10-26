@@ -5,8 +5,8 @@ import { IZavorthTool, ToolExecutionResult } from '../../types/IZavorthTool.js';
 import { isLocalNetworkHostname } from '../../security/WhitelistConfig.js';
 import { MemoryService } from '../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { config } from '../../../../../config/index.js';
-import { loadVoiceYaml } from '../../../../../config/voiceGate.js';
-import { yamlFirst } from '../../../../../config/yamlPrecedence.js';
+import { loadVoiceYaml } from '../../../../../shared/config/voiceGate.js';
+import { yamlFirst } from '../../../../../shared/config/yamlPrecedence.js';
 import {
     DEFAULT_ECHO_GEMINI_TTS_MODEL,
     EchoSpeechSynthesisService,

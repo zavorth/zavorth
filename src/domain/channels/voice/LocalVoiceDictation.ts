@@ -3,8 +3,8 @@ import os from 'os';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import { spawn, spawnSync, type ChildProcess } from 'child_process';
-import { loadVoiceYaml } from '../../../config/voiceGate.js';
-import { warnDeprecatedEnvVar } from '../../../config/yamlPrecedence.js';export interface WhisperConfig {
+import { loadVoiceYaml } from '../../../shared/config/voiceGate.js';
+import { warnDeprecatedEnvVar } from '../../../shared/config/yamlPrecedence.js';export interface WhisperConfig {
   modelPath: string;
   language: string;
   binaryPath: string | null;

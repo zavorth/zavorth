@@ -2,7 +2,7 @@ import {
   buildProviderConfig,
   collectProviderKeyPool,
   DEFAULT_ECHO_LLM_FALLBACK_ORDER,
-} from '../../src/config/sections/providerConfig';
+} from '../../src/shared/config/sections/providerConfig';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { loadSkillsYaml } from '../../config/skillsGate.js';
+import { loadSkillsYaml } from '../../shared/config/skillsGate.js';
 import type { ZavorthCliFlags, ZavorthCliRuntime, CliExecutionResult, CliWriter } from './ZavorthCliContract.js';
 import { SkillLocalRegistry } from '../../domain/ecosystem/skills/marketplace/SkillLocalRegistry.js';
 import { SkillGitRegistry, getTrustedSkillGitDomains } from '../../domain/ecosystem/skills/marketplace/SkillGitRegistry.js';

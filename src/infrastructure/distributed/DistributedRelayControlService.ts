@@ -1,6 +1,6 @@
 import { logger } from '../../logger.js';
 import type { ZavorthMiddlewareChainService } from '../../application/middleware/ZavorthMiddlewareChainService.js';
-import { RemoteMiddlewareRelay } from '../../infrastructure/middleware/RemoteMiddlewareRelay.js';
+import { RemoteMiddlewareRelay } from '../../shared/infrastructure/middleware/RemoteMiddlewareRelay.js';
 import {
   isRelayEndpointAllowed,
   type RemoteRelayDecisionReceiptSink,

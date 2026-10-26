@@ -7,7 +7,7 @@ import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { findProjectRoot } from '../config/configHelpers.js';
+import { findProjectRoot } from '../shared/config/configHelpers.js';
 import {
   AI_FIRST_OWNER_CONTROLLED_DEFAULT_ACTIVATION_CONTRACT_VERSION,
   type AiFirstOwnerControlledDefaultFinding,

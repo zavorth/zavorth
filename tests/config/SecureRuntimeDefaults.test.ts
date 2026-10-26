@@ -1,6 +1,6 @@
 import path from 'path';
-import { buildRuntimePathConfig } from '../../src/config/sections/runtimePathConfig.js';
-import { buildWebRuntimeConfig } from '../../src/config/sections/webRuntimeConfig.js';
+import { buildRuntimePathConfig } from '../../src/shared/config/sections/runtimePathConfig.js';
+import { buildWebRuntimeConfig } from '../../src/shared/config/sections/webRuntimeConfig.js';
 
 describe('secure runtime defaults', () => {
   const originalPort = process.env.PORT;

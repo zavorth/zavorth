@@ -22,7 +22,7 @@ import { PROVIDER_INTERVIEW_QUESTIONS, getInterviewQuestionForObservation } from
 import { ProviderProbeLadderService, type ProviderProbeInput } from './ProviderProbeLadderService.js';
 import { ProviderInterviewStateStore } from './ProviderInterviewStateStore.js';
 import { DeclarativeWireSchemaCompiler } from './DeclarativeWireSchemaCompiler.js';
-import { updateProviderInZavorthYaml } from '../../../../config/zavorthYaml.js';
+import { updateProviderInZavorthYaml } from '../../../../shared/config/zavorthYaml.js';
 import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
 import { ProviderFactory } from '../../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import {

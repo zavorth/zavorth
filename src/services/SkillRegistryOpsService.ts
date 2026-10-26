@@ -4,8 +4,8 @@
  */
 
 import fs from 'node:fs';
-import { loadSkillsYaml } from '../config/skillsGate.js';
-import { yamlFirst } from '../config/yamlPrecedence.js';
+import { loadSkillsYaml } from '../shared/config/skillsGate.js';
+import { yamlFirst } from '../shared/config/yamlPrecedence.js';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {

@@ -1,7 +1,7 @@
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { config } from '../../../config/index.js';
-import { loadVoiceYaml } from '../../../config/voiceGate.js';
-import { yamlFirst } from '../../../config/yamlPrecedence.js';
+import { loadVoiceYaml } from '../../../shared/config/voiceGate.js';
+import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 import type { AudioSynthesisOptions } from '../../channels/application/AudioSynthesisService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { getVoicePreferenceService } from '../../channels/voice/VoicePreferenceService.js';

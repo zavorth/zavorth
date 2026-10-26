@@ -4,7 +4,7 @@ import {
   type RuntimeBrowserSidecarAction,
 } from '../../../../services/RuntimeBrowserSidecarService.js';
 import { asErrorLike } from '../../../../utils/errorLike';
-import { loadComputerUseYaml, selectBrowserIsolation } from '../../../../config/computerUseGate.js';
+import { loadComputerUseYaml, selectBrowserIsolation } from '../../../../shared/config/computerUseGate.js';
 import { assertPublicHttpTargetAllowed } from '../../../../ai-gateway/lib/security/egressGuard.js';
 import {
   extractToolSecurityApprovalEnvelope,

@@ -4,7 +4,7 @@ import path from 'node:path';
 import {
   ConfigSensitivityGate,
   resolveConfigSensitivity,
-} from '../../src/config/configSensitivity.js';
+} from '../../src/shared/config/configSensitivity.js';
 import {
   configIsolationSetHandler,
   configIsolationStatusHandler,

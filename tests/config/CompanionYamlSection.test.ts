@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthYamlSchema } from '../../src/config/zavorthYaml.js';
-import { buildRuntimePathConfig } from '../../src/config/sections/runtimePathConfig.js';
+import { ZavorthYamlSchema } from '../../src/shared/config/zavorthYaml.js';
+import { buildRuntimePathConfig } from '../../src/shared/config/sections/runtimePathConfig.js';
 
 describe('zavorth.yml companion section', () => {
   it('parses mobileLeaseTtlMs', () => {

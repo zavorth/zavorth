@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ConfigWatchService } from '../../src/config/configWatch.js';
-import { ConfigAuditLedger } from '../../src/config/configAuditLedger.js';
+import { ConfigWatchService } from '../../src/shared/config/configWatch.js';
+import { ConfigAuditLedger } from '../../src/shared/config/configAuditLedger.js';
 import { configIsolationStatusHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigIsolation.js';
 import { configAuditHandler } from '../../src/domain/execution/infrastructure/actions/ZavorthActionHandlersConfigAudit.js';
-import { writeConfigSetting } from '../../src/config/configSettings.js';
+import { writeConfigSetting } from '../../src/shared/config/configSettings.js';
 
 function makeTempRoot(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

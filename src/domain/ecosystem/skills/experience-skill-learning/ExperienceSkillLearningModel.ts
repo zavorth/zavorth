@@ -16,8 +16,8 @@
 import crypto from 'node:crypto';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import type { ILlmProvider } from '../../../providers/domain/ports/ILanguageModelProvider.js';
-import { loadSkillsYaml } from '../../../../config/skillsGate.js';
-import { warnDeprecatedEnvVar, yamlFirst } from '../../../../config/yamlPrecedence.js';
+import { loadSkillsYaml } from '../../../../shared/config/skillsGate.js';
+import { warnDeprecatedEnvVar, yamlFirst } from '../../../../shared/config/yamlPrecedence.js';
 
 export type ExperienceSkillLearningTurnInput = {
   userId?: string | null;

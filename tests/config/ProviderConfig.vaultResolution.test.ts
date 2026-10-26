@@ -36,7 +36,7 @@ import {
   buildProviderConfig,
   getProviderSettings,
   resolveProviderSecretRefSync,
-} from '../../src/config/sections/providerConfig';
+} from '../../src/shared/config/sections/providerConfig';
 import { __setProjectRoot } from '../../src/shared/config/configHelpers';
 
 const REF_PRIMARY = '6f1c2a58-0000-4000-8000-000000000000';

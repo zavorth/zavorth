@@ -1,5 +1,5 @@
 import { LoopEngineeringService } from '../../services/LoopEngineeringService.js';
-import { loadObservabilityYaml, resolveDebugEnabled } from '../../config/observabilityGate.js';
+import { loadObservabilityYaml, resolveDebugEnabled } from '../../shared/config/observabilityGate.js';
 import { globalSpinner } from './presentation/TerminalSpinner.js';
 import type { IMessageContext } from '../../contracts/core/IMessageBroker.js';
 import type {

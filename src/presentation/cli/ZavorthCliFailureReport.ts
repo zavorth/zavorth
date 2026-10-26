@@ -19,7 +19,7 @@ import {
 } from '../../domain/surface/application/failure-presentation/FailurePresentationService.js';
 import type { FailurePresentation } from '../../contracts/surface/FailurePresentationContract.js';
 import type { RuntimeFailureClass } from '../../contracts/runtime/model/RuntimeFailureTaxonomy.js';
-import { loadObservabilityYaml, resolveDebugFlag } from '../../config/observabilityGate.js';
+import { loadObservabilityYaml, resolveDebugFlag } from '../../shared/config/observabilityGate.js';
 
 export type ZavorthCliFailureReportInput = {
   /** Caller-provided message; classification fallback, never printed raw. */

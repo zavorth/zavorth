@@ -5,11 +5,11 @@ import {
   resolveUserExecutionSandboxPreference,
   resolveUserIsolationPreference,
 } from '../../../workspace/isolation/userIsolationPreference.js';
-import { ConfigSensitivityGate, type ConfigWriteDecision } from '../../../../config/configSensitivity.js';
-import { ConfigApprovalTokenStore } from '../../../../config/configApprovalTokens.js';
-import { ConfigAutonomyStore } from '../../../../config/configApplyAutonomy.js';
-import { ConfigAuditLedger } from '../../../../config/configAuditLedger.js';
-import { ConfigWatchService } from '../../../../config/configWatch.js';
+import { ConfigSensitivityGate, type ConfigWriteDecision } from '../../../../shared/config/configSensitivity.js';
+import { ConfigApprovalTokenStore } from '../../../../shared/config/configApprovalTokens.js';
+import { ConfigAutonomyStore } from '../../../../shared/config/configApplyAutonomy.js';
+import { ConfigAuditLedger } from '../../../../shared/config/configAuditLedger.js';
+import { ConfigWatchService } from '../../../../shared/config/configWatch.js';
 import { sharedGovernanceMetrics } from '../../../../domain/observability/governanceMetrics.js';
 import type { ZavorthActionHandlerInput, ZavorthActionResult } from './ZavorthActionContracts.js';
 export const WORKSPACE_MODES = ['copy', 'worktree', 'auto'] as const;

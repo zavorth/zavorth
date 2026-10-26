@@ -8,7 +8,7 @@ import type {
 import type http from 'http';
 import type { WebAppRuntimeRouteDeps } from '../WebAppRuntimeRouteService.js';
 import type { WebAppSupervisionRouteContext } from './types.js';
-import { loadComputerUseYaml, resolveComputerUseAllowed } from '../../../../../config/computerUseGate.js';
+import { loadComputerUseYaml, resolveComputerUseAllowed } from '../../../../../shared/config/computerUseGate.js';
 
 interface EngineeringWebBody {
   sessionId?: string;

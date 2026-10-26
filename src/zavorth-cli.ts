@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'fs';
-import { loadObservabilityYaml, resolveDebugEnabled } from './config/observabilityGate.js';
+import { loadObservabilityYaml, resolveDebugEnabled } from './shared/config/observabilityGate.js';
 import {
   args,
   logCliError,

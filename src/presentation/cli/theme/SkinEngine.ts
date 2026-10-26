@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import { loadUiYaml } from '../../../config/uiGate.js';
-import { yamlFirst } from '../../../config/yamlPrecedence.js';
+import { loadUiYaml } from '../../../shared/config/uiGate.js';
+import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 import path from 'node:path';
 import os from 'node:os';
 

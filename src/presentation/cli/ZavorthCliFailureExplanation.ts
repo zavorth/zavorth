@@ -5,7 +5,7 @@ import {
 import { collapseWhitespaceUnicode } from '../../i18n/caseInsensitiveReplace.js';
 import { paintCliTone } from './ZavorthCliVisualTheme.js';
 import { redactSecretValue } from '../../domain/security/SecretRedactionService.js';
-import { loadObservabilityYaml, resolveDebugFlag } from '../../config/observabilityGate.js';
+import { loadObservabilityYaml, resolveDebugFlag } from '../../shared/config/observabilityGate.js';
 import {
   classifyFailurePresentation,
   operationalKindFromMessage,

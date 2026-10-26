@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "notes": [
+    "Product default reviewer registry for the review council.",
+    "A workspace registry at .agents/review-council.json overrides by id and extends with new reviewers.",
+    "model is a free-text preference the assistant resolves at runtime ('auto', a model name, or null); the engine never matches ids itself.",
+    "enabled: false retires a reviewer without deleting its entry."
+  ],
+  "reviewers": [
+    {
+      "id": "correctness",
+      "name": "Correctness Reviewer",
+      "objective": "Hunt logic errors, broken conditions, nullability gaps, and unhandled paths in the change.",
+      "kind": "bug-review",
+      "tags": ["code", "logic"]
+    },
+    {
+      "id": "security",
+      "name": "Security Reviewer",
+      "objective": "Hunt authorization bypass, injection, data exposure, and unsafe operations in the change.",
+      "kind": "security-review",
+      "tags": ["code", "security"]
+    },
+    {
+      "id": "regression",
+      "name": "Regression Reviewer",
+      "objective": "Trace callers of changed functions, contract breaks, and missing migration or test paths.",
+      "kind": "regression-review",
+      "tags": ["code", "regression"]
+    },
+    {
+      "id": "policy",
+      "name": "Policy Reviewer",
+      "objective": "Compare the change against repository rules, approval boundaries, and declared contracts.",
+      "kind": "policy-review",
+      "tags": ["policy"]
+    },
+    {
+      "id": "robustness",
+      "name": "Blind Robustness Reviewer",
+      "objective": "Hunt edge cases, silent drops, unbounded growth, and failure modes from the diff alone. Intent briefings suppress scrutiny of paths the author declared intentional; this reviewer receives none.",
+      "blind": true,
+      "tags": ["robustness", "blind"]
+    }
+  ]
+}

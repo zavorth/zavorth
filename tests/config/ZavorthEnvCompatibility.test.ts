@@ -1,4 +1,4 @@
-import { buildExecutionHostConfig } from '../../src/config/sections/executionHostConfig';
+import { buildExecutionHostConfig } from '../../src/shared/config/sections/executionHostConfig';
 
 
 describe('Zavorth env compatibility', () => {

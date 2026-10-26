@@ -3,8 +3,8 @@ import {
   findConfigSetting,
   writeConfigSetting,
   CONFIG_SETTINGS_REGISTRY,
-} from '../../../../config/configSettings.js';
-import { ConfigApprovalTokenStore } from '../../../../config/configApprovalTokens.js';
+} from '../../../../shared/config/configSettings.js';
+import { ConfigApprovalTokenStore } from '../../../../shared/config/configApprovalTokens.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 
 function result(input: Omit<ZavorthActionResult, 'actionId' | 'operation'> & { actionId: string; operation: ZavorthActionResult['operation'] }): ZavorthActionResult {

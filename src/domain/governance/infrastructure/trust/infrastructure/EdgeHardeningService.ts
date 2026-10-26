@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import * as http from 'http';
 import { config } from '../../../../../config/index.js';
-import { normalizeBearerToken } from '../../../../../config/configHelpers.js';
+import { normalizeBearerToken } from '../../../../../shared/config/configHelpers.js';
 import { logger } from '../../../../../logger.js';
 type EchoRouteBucket = 'read' | 'execute' | 'resolve';
 

@@ -1,5 +1,5 @@
 import { ActionCardService } from './ActionCardService.js';
-import { readExplicitProviderSelection } from '../../../config/sections/providerConfig.js';
+import { readExplicitProviderSelection } from '../../../shared/config/sections/providerConfig.js';
 
 /**
  * Explicit operator env (LLM_PROVIDER / ZAVORTH_MODEL_ID and aliases) outranks

@@ -25,7 +25,7 @@ import { ModelToolCallingCapabilityTracker } from '../../../../../../src/domain/
 import { resolveSurfaceCapabilityContext } from '../../../../channels/application/capabilities/SurfaceCapabilityGate';
 import { buildSurfaceCapabilitiesBlock } from '../../../../../services/DynamicSystemPromptService.js';
 import { filterToolsByCapabilityContext } from '../../../../../shared/runtime/agent/tools/ToolExposureProfile.js';
-import { readExplicitProviderSelection } from '../../../../../config/sections/providerConfig.js';
+import { readExplicitProviderSelection } from '../../../../../shared/config/sections/providerConfig.js';
 import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 

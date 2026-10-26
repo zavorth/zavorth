@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import path from 'path';
-import { findProjectRoot } from '../src/config/configHelpers.js';
+import { findProjectRoot } from '../src/shared/config/configHelpers.js';
 import { MinimalCapabilityRegistry } from '../src/core/MinimalCapabilityRegistry.js';
 import { MinimalRuntimeProfileRegistry } from '../src/core/MinimalRuntimeProfileRegistry.js';
 

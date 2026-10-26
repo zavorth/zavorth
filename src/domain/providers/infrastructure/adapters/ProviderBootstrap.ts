@@ -30,7 +30,7 @@ import { ApiKeyAuth } from '../auth/ApiKeyAuth.js';
 import { OAuthAuth } from '../auth/OAuthAuth.js';
 import { AwsSdkAuth } from '../auth/AwsSdkAuth.js';
 import { VertexAuth } from '../auth/VertexAuth.js';
-import { getModelForProvider } from '../../../../config/sections/modelsConfig.js';
+import { getModelForProvider } from '../../../../shared/config/sections/modelsConfig.js';
 
 export interface ResolvedProvider {
   name: string;

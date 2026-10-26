@@ -2,9 +2,9 @@ import {
   resolveSetupStudioProvider,
   ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS,
 } from '../ZavorthSetupStudioService.js';
-import { loadWakeYaml } from '../../../config/wakeGate.js';
-import { loadSkillsYaml } from '../../../config/skillsGate.js';
-import { yamlFirst } from '../../../config/yamlPrecedence.js';
+import { loadWakeYaml } from '../../../shared/config/wakeGate.js';
+import { loadSkillsYaml } from '../../../shared/config/skillsGate.js';
+import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 import { DEFAULT_SETUP_STUDIO_PROVIDER_ID } from './ZavorthSetupStudioPanels.js';
 import type { ZavorthSetupStudioSection } from './ZavorthSetupStudioSchema.js';
 import type { ZavorthSetupStudioProgressStore } from './ZavorthSetupStudioProgressStore.js';

@@ -4,8 +4,8 @@ import path from 'path';
 import { CompanionBootstrapper } from './domain/nodes/companion/CompanionBootstrapper.js';
 import { NodePairingManager } from './domain/nodes/pairing/NodePairingManager.js';
 import { errorMessage } from './utils/errorLike.js';
-import { loadCompanionYaml } from './config/companionGate.js';
-import { yamlFirst } from './config/yamlPrecedence.js';
+import { loadCompanionYaml } from './shared/config/companionGate.js';
+import { yamlFirst } from './shared/config/yamlPrecedence.js';
 export type CompanionCliOptions = {
 
   passcode: string | null;

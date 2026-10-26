@@ -28,7 +28,7 @@ import {
   resolveMemoryScoringRuntime,
   type RecallScoringMode,
   type RecallScoringSource,
-} from '../../../config/recallScoringMode.js';
+} from '../../../shared/config/recallScoringMode.js';
 
 type GatewaySessionReadModelLike = Pick<GatewaySessionReadModelService, 'buildSnapshot' | 'buildSnapshotFast'>;
 type MemoryServiceLike =

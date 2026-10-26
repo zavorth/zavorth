@@ -8,7 +8,7 @@ import {
   getChannelMessageLimitDirectory,
   resolveOutboundCharLimitOverride,
 } from '../../../../../src/domain/channels/application/formatting/ChannelMessageLimitDirectory.js';
-import { parseChannelMessageCharLimitOverrides } from '../../../../../src/config/sections/channelConfig.js';
+import { parseChannelMessageCharLimitOverrides } from '../../../../../src/shared/config/sections/channelConfig.js';
 import { GatewayEventBus } from '../../../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ZavorthAgentGateway } from '../../../../../src/runtime/agent/index.js';
 

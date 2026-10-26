@@ -1,5 +1,5 @@
-import { loadAutomationsYaml } from '../config/automationsGate.js';
-import { yamlFirst } from '../config/yamlPrecedence.js';
+import { loadAutomationsYaml } from '../shared/config/automationsGate.js';
+import { yamlFirst } from '../shared/config/yamlPrecedence.js';
 import { Database } from '../storage/Database.js';
 import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../domain/channels/infrastructure/gateway/managedShutdown.js';
 import type {

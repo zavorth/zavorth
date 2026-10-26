@@ -1,7 +1,7 @@
 import { ZavorthProviderModelCatalogService } from '../../../../providers/application/services/ZavorthProviderModelCatalogService.js';
 import type { ZavorthProviderModelCatalogSnapshot } from '../../../../../contracts/provider/ZavorthProviderModelCatalogContract.js';
 import { ZAVORTH_PROVIDER_MODEL_CATALOGS } from '../../../../../domain/providers/catalog/zavorthProviderCapabilityInventory.js';
-import { updateProviderInZavorthYaml } from '../../../../../config/zavorthYaml.js';
+import { updateProviderInZavorthYaml } from '../../../../../shared/config/zavorthYaml.js';
 import { logger } from '../../../../../logger.js';
 
 export interface DesktopModelInfo {

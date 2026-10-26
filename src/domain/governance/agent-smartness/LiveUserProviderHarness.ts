@@ -15,7 +15,7 @@ import {
 } from './LiveProviderCredentials.js';
 import { getLiveProviderDefaults } from '../../../adapters/codex/index.js';
 import { selectModel } from '../../providers/infrastructure/selection/index.js';
-import { collectProviderKeyPool } from '../../../config/sections/providerConfig.js';
+import { collectProviderKeyPool } from '../../../shared/config/sections/providerConfig.js';
 import { assertProviderRequestTargetAllowed } from '../../../ai-gateway/lib/security/egressGuard.js';
 import { computeRetryDelayMs } from '../../providers/infrastructure/protocols/RetryPolicyEngine.js';
 import { multiStepTextPasses } from '../../providers/infrastructure/adapters/LiveProviderResponseParsers.js';

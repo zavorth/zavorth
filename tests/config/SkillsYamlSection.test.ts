@@ -1,15 +1,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthYamlSchema } from '../../src/config/zavorthYaml.js';
-import { loadSkillsYaml } from '../../src/config/skillsGate.js';
-import { loadCompanionYaml } from '../../src/config/companionGate.js';
-import { loadDesktopYaml } from '../../src/config/desktopGate.js';
-import { loadGatewayYaml, loadBridgeYaml } from '../../src/config/gatewayGate.js';
-import { loadComputerUseYaml } from '../../src/config/computerUseGate.js';
-import { loadObservabilityYaml } from '../../src/config/observabilityGate.js';
-import { loadAutomationsYaml } from '../../src/config/automationsGate.js';
-import { yamlFirst } from '../../src/config/yamlPrecedence.js';
+import { ZavorthYamlSchema } from '../../src/shared/config/zavorthYaml.js';
+import { loadSkillsYaml } from '../../src/shared/config/skillsGate.js';
+import { loadCompanionYaml } from '../../src/shared/config/companionGate.js';
+import { loadDesktopYaml } from '../../src/shared/config/desktopGate.js';
+import { loadGatewayYaml, loadBridgeYaml } from '../../src/shared/config/gatewayGate.js';
+import { loadComputerUseYaml } from '../../src/shared/config/computerUseGate.js';
+import { loadObservabilityYaml } from '../../src/shared/config/observabilityGate.js';
+import { loadAutomationsYaml } from '../../src/shared/config/automationsGate.js';
+import { yamlFirst } from '../../src/shared/config/yamlPrecedence.js';
 
 describe('zavorth.yml skills section', () => {
   it('parses governance, publish, learn and curator fields', () => {

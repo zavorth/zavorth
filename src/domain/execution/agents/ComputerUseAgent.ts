@@ -12,7 +12,7 @@ import {
   type OperatorContinuityEnvelope,
 } from '../../../runtime/operator/OperatorContinuityEnvelope.js';
 import { asErrorLike } from '../../../utils/errorLike';
-import { loadComputerUseYaml, resolveComputerUseAllowed } from '../../../config/computerUseGate.js';
+import { loadComputerUseYaml, resolveComputerUseAllowed } from '../../../shared/config/computerUseGate.js';
 
 export type ComputerUseAction = {
   action: 'click-element' | 'type-text' | 'press-key' | 'focus-window' | 'screenshot' | 'list-elements' | 'done';

@@ -1,5 +1,5 @@
 import readline from 'readline/promises';
-import { loadObservabilityYaml, selectRawString } from '../../config/observabilityGate.js';
+import { loadObservabilityYaml, selectRawString } from '../../shared/config/observabilityGate.js';
 import { stdin as input, stdout as output } from 'process';
 import { executeZavorthCliCommand } from './ZavorthCliRegistry.js';
 import { runZavorthCliRepl } from './ZavorthCliReplLifecycle.js';

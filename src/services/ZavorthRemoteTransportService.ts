@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { config } from '../config/index.js';
 import { buildCapabilityManifests } from '../domain/ecosystem/capability-lifecycle/CapabilityLifecycleManifests.js';
-import type { ZavorthProfile } from '../config/configHelpers.js';
+import type { ZavorthProfile } from '../shared/config/configHelpers.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import { SidecarStatusService, type SidecarStatusCard } from './SidecarStatusService.js';
 import { logger } from '../logger.js';

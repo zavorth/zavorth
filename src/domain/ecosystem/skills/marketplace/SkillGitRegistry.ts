@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { loadSkillsYaml } from '../../../../config/skillsGate.js';
-import { warnDeprecatedEnvVar } from '../../../../config/yamlPrecedence.js';
+import { loadSkillsYaml } from '../../../../shared/config/skillsGate.js';
+import { warnDeprecatedEnvVar } from '../../../../shared/config/yamlPrecedence.js';
 import { asErrorLike } from '../../../../utils/errorLike';
 import {
   MARKETPLACE_ALLOWED_BINARIES,

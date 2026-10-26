@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { readZavorthEnv } from '../../config/configHelpers.js';
+import { readZavorthEnv } from '../../shared/config/configHelpers.js';
 import { config } from '../../config/index.js';
 import { normalizeZavorthProfile } from '../../domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';

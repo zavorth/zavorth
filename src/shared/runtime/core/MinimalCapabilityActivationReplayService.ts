@@ -1,5 +1,5 @@
 import path from 'path';
-import { findProjectRoot } from '../../../config/configHelpers.js';
+import { findProjectRoot } from '../../../shared/config/configHelpers.js';
 import {
   MinimalCapabilityActivationLedger,
   type MinimalCapabilityActivationOperation,

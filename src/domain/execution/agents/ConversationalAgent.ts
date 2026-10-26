@@ -1,6 +1,6 @@
 import { logger } from '../../../logger.js';
-import { loadContextYaml } from '../../../config/contextGate.js';
-import { yamlFirst } from '../../../config/yamlPrecedence.js';
+import { loadContextYaml } from '../../../shared/config/contextGate.js';
+import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 import path from 'node:path';
 import * as os from 'os';
 import { config } from '../../../config/index.js';

@@ -1,6 +1,6 @@
 import { AcpLiveBridgeService } from './AcpLiveBridgeService.js';
-import { loadGatewayYaml } from '../config/gatewayGate.js';
-import { warnDeprecatedEnvVar, yamlFirst } from '../config/yamlPrecedence.js';
+import { loadGatewayYaml } from '../shared/config/gatewayGate.js';
+import { warnDeprecatedEnvVar, yamlFirst } from '../shared/config/yamlPrecedence.js';
 
 import { createHash, randomUUID } from 'node:crypto';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';

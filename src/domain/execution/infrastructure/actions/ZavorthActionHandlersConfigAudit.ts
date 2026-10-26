@@ -1,5 +1,5 @@
-import { ConfigAuditLedger } from '../../../../config/configAuditLedger.js';
-import { ConfigWatchService } from '../../../../config/configWatch.js';
+import { ConfigAuditLedger } from '../../../../shared/config/configAuditLedger.js';
+import { ConfigWatchService } from '../../../../shared/config/configWatch.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 
 function result(input: Omit<ZavorthActionResult, 'actionId' | 'operation'> & { actionId: string; operation: ZavorthActionResult['operation'] }): ZavorthActionResult {

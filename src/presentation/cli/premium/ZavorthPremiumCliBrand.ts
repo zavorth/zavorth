@@ -3,8 +3,8 @@ import {
   paintPremiumAccent,
   type ZavorthPremiumCliTheme,
 } from './ZavorthPremiumCliTheme.js';
-import { loadUiYaml } from '../../../config/uiGate.js';
-import { yamlFirst } from '../../../config/yamlPrecedence.js';
+import { loadUiYaml } from '../../../shared/config/uiGate.js';
+import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 
 const ANSI_RESET = '\u001b[0m';
 

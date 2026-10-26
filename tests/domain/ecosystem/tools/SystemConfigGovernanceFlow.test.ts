@@ -6,7 +6,7 @@ import { SubsystemRegistry } from '../../../../src/domain/governance/infrastruct
 import { RuntimeGovernanceSubsystem } from '../../../../src/domain/governance/infrastructure/self-modification/subsystems/RuntimeGovernanceSubsystem.js';
 import { EcosystemExtensionsSubsystem } from '../../../../src/domain/governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
 import { OrderedApprovalQueueService } from '../../../../src/application/governance/OrderedApprovalQueueService.js';
-import { ConfigSensitivityGate } from '../../../../src/config/configSensitivity.js';
+import { ConfigSensitivityGate } from '../../../../src/shared/config/configSensitivity.js';
 import { SystemLifecycleBus } from '../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import { UnifiedApprovalHarnessService } from '../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 

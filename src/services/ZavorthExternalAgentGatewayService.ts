@@ -1,6 +1,6 @@
 import { AcpLiveSessionService } from './AcpLiveSessionService.js';
-import { loadGatewayYaml } from '../config/gatewayGate.js';
-import { yamlFirst } from '../config/yamlPrecedence.js';
+import { loadGatewayYaml } from '../shared/config/gatewayGate.js';
+import { yamlFirst } from '../shared/config/yamlPrecedence.js';
 
 import fs from 'node:fs';
 import path from 'node:path';

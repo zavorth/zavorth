@@ -17,8 +17,8 @@
  */
 
 import type { SurfaceAffordanceId } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
-import { loadSkillsYaml } from '../../../../config/skillsGate.js';
-import { yamlFirst } from '../../../../config/yamlPrecedence.js';
+import { loadSkillsYaml } from '../../../../shared/config/skillsGate.js';
+import { yamlFirst } from '../../../../shared/config/yamlPrecedence.js';
 import type { SurfaceCapabilityContext } from '../../../../domain/channels/application/capabilities/SurfaceCapabilityGate';
 import { PromptCachePreservationPolicy } from '../../../../domain/governance/domain/actors/policies/PromptCachePreservationPolicy.js';
 import type { ToolDeclarativeMetadata } from '../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';

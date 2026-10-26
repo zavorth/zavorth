@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthYamlSchema } from '../../src/config/zavorthYaml.js';
-import { loadVoiceYaml } from '../../src/config/voiceGate.js';
+import { ZavorthYamlSchema } from '../../src/shared/config/zavorthYaml.js';
+import { loadVoiceYaml } from '../../src/shared/config/voiceGate.js';
 
 describe('zavorth.yml voice section', () => {
   it('parses dictation, duplex, metrics and tts fields', () => {

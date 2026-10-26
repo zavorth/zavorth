@@ -4,8 +4,8 @@ import {
   resolveComputerUseExplicit,
   resolveComputerUseProfile,
   selectBrowserIsolation,
-} from '../../src/config/computerUseGate.js';
-import { ZavorthYamlSchema } from '../../src/config/zavorthYaml.js';
+} from '../../src/shared/config/computerUseGate.js';
+import { ZavorthYamlSchema } from '../../src/shared/config/zavorthYaml.js';
 
 describe('zavorth.yml computerUse section', () => {
   it('parses enabled, profile and browserIsolation', () => {

@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { setupStudioCopy } from './ZavorthSetupStudioCopy.js';
-import { loadUiYaml } from '../../../config/uiGate.js';
-import { yamlFirst } from '../../../config/yamlPrecedence.js';
+import { loadUiYaml } from '../../../shared/config/uiGate.js';
+import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 
 import { ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS } from '../ZavorthSetupStudioService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';

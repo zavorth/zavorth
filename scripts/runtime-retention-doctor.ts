@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import path from 'path';
-import { findProjectRoot } from '../src/config/configHelpers.js';
+import { findProjectRoot } from '../src/shared/config/configHelpers.js';
 import { MinimalRuntimeRetentionService } from '../src/core/MinimalRuntimeRetentionService.js';
 
 function readNumberFlag(argv: string[], name: string): number | null {

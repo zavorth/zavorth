@@ -1,8 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import yaml from 'js-yaml';
-import { loadZavorthYaml, ZavorthYamlSchema } from '../../../../../config/zavorthYaml.js';
-import { findProjectRoot } from '../../../../../config/configHelpers.js';
+import { loadZavorthYaml, ZavorthYamlSchema } from '../../../../../shared/config/zavorthYaml.js';
+import { findProjectRoot } from '../../../../../shared/config/configHelpers.js';
 import { logger } from '../../../../../logger.js';
 
 export interface DesktopEnvVarInfo {
