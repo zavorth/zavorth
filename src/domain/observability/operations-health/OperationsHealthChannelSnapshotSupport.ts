@@ -1,6 +1,6 @@
-import { config } from '../../config/index.js';
-import { ZavorthBridgeAccessLeaseService } from '../../domain/governance/infrastructure/lease/ZavorthBridgeAccessLeaseService.js';
-import { logger } from '../../logger.js';
+import { config } from '../../../config/index.js';
+import { ZavorthBridgeAccessLeaseService } from '../../governance/infrastructure/lease/ZavorthBridgeAccessLeaseService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ChannelsSnapshot,
   DiscordBridgeSnapshot,

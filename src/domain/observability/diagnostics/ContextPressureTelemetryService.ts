@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 export type ContextPressureTier = 'nominal' | 'moderate' | 'high' | 'critical';
 

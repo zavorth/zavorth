@@ -1,7 +1,7 @@
 import type { SystemOverlordActionRecord, SystemOverlordCapability } from '../../contracts/core/SystemOverlordContract.js';
-import { AutomaticBrowserTool } from '../../domain/ecosystem/mcp/tools/AutomaticBrowserTool.js';
-import { ZavorthPublicTunnelService } from '../ZavorthPublicTunnelService.js';
-import { SupervisedExecutionGatewayService } from '../SupervisedExecutionGatewayService.js';
+import { AutomaticBrowserTool } from '../../ecosystem/mcp/tools/AutomaticBrowserTool.js';
+import { ZavorthPublicTunnelService } from '../../../application/services/ZavorthPublicTunnelService.js';
+import { SupervisedExecutionGatewayService } from '../../execution/application/SupervisedExecutionGatewayService.js';
 
 export type SystemOverlordSmokeItemStatus = 'passed' | 'failed' | 'skipped';
 export type SystemOverlordSmokeStatus = 'running' | 'passed' | 'failed' | 'skipped';

@@ -5,7 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { AudioSynthesisService } from '../AudioSynthesisService.js';
+import { AudioSynthesisService } from '../application/AudioSynthesisService.js';
 import {
   getVoicePreferenceService,
   type VoicePreferenceService,

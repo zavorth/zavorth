@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import {
 FEEDBACK_TELEMETRY_FORBIDDEN_CLAIMS,
   FEEDBACK_TELEMETRY_REQUIRED_COMMANDS,
@@ -11,7 +11,7 @@ FEEDBACK_TELEMETRY_FORBIDDEN_CLAIMS,
   type FeedbackTelemetryCheck,
   type FeedbackTelemetryCheckStatus,
   type FeedbackTelemetryContractSnapshot,
-} from '../contracts/ui/FeedbackTelemetryContract.js';
+} from '../../../contracts/ui/FeedbackTelemetryContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

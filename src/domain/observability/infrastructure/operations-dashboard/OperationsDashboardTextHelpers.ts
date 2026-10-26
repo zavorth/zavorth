@@ -1,4 +1,4 @@
-import type { OperationsHealthSnapshot } from '../../../../observability/OperationsHealthService.js';
+import type { OperationsHealthSnapshot } from '../../application/OperationsHealthService.js';
 
 export type OperationsCockpitNow = () => Date;
 

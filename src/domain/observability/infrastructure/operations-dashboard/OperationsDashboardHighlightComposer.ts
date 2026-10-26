@@ -1,4 +1,4 @@
-import type { OperationsHealthSnapshot } from '../../../../observability/OperationsHealthService.js';
+import type { OperationsHealthSnapshot } from '../../application/OperationsHealthService.js';
 import type { OperationsCockpitSnapshot } from './OperationsDashboardTypes.js';
 import { formatAge, formatShortHash, getTenantSummary } from './OperationsDashboardTextHelpers.js';
 

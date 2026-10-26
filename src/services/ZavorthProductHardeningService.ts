@@ -175,7 +175,7 @@ export class ZavorthProductHardeningService {
       && this.hasMarker('src/services/ZavorthHomePathService.ts', 'migratePreviewCommand');
     const wakeCommands = this.exists('src/services/VoiceWakeRuntimeService.ts')
       && this.exists('src/services/VoiceWakeDetectorSetupService.ts')
-      && this.hasMarker('src/cli/launcher/ZavorthCliLauncherOpsCommands.ts', 'runZavorthEchoWakeCommand');
+      && this.hasMarker('src/presentation/cli/launcher/ZavorthCliLauncherOpsCommands.ts', 'runZavorthEchoWakeCommand');
     const gates = [
       this.gate('setup-entrypoint', 'Setup entrypoint', setupScript ? 'ready' : 'blocked', setupScript ? 'Main setup is exposed through the setup studio.'
         : 'Main setup is not exposed.', {
@@ -278,7 +278,7 @@ export class ZavorthProductHardeningService {
 
   private repoHygiene(): ZavorthProductHardeningArea {
     const newHardeningFiles = [
-      'src/contracts/ZavorthProductHardeningContract.ts',
+      'src/contracts/release/ZavorthProductHardeningContract.ts',
       'src/services/ZavorthProductHardeningService.ts',
       'scripts/zavorth-product-hardening.ts',
       'scripts/zavorth-product-hardening-check.mjs',

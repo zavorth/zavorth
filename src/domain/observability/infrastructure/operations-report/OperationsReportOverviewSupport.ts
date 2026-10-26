@@ -1,4 +1,4 @@
-import type { ProductObservabilitySnapshot } from '../../../../observability/ProductObservabilityService.js';
+import type { ProductObservabilitySnapshot } from '../../application/ProductObservabilityService.js';
 import type {
   OperationsReportOverviewReaders,
   OperationsReportOverviewSection,

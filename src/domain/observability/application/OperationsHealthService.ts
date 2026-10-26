@@ -1,16 +1,16 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { LogRepository } from '../storage/LogRepository.js';
-import { OperationalSecurityService, type OperationalSecuritySnapshot } from './OperationalSecurityService.js';
-import { SidecarStatusService, type SidecarStatusSummary } from './SidecarStatusService.js';
-import { SandboxExecutionService } from './SandboxExecutionService.js';
-import type { DockerSandboxStatus } from '../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
-import type { FirecrackerSandboxStatus } from '../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
-import { TenantRegistryService, type TenantRegistrySummary } from './TenantRegistryService.js';
-import { WasmSandboxCapabilityService, type WasmSandboxStatus } from './WasmSandboxCapabilityService.js';
-import { OperationsHealthSnapshotService } from './operations-health/OperationsHealthSnapshotService.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
+import { OperationalSecurityService, type OperationalSecuritySnapshot } from '../../security/application/OperationalSecurityService.js';
+import { SidecarStatusService, type SidecarStatusSummary } from '../../../application/services/SidecarStatusService.js';
+import { SandboxExecutionService } from '../../execution/application/SandboxExecutionService.js';
+import type { DockerSandboxStatus } from '../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+import type { FirecrackerSandboxStatus } from '../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
+import { TenantRegistryService, type TenantRegistrySummary } from '../../../application/services/TenantRegistryService.js';
+import { WasmSandboxCapabilityService, type WasmSandboxStatus } from '../../ecosystem/application/WasmSandboxCapabilityService.js';
+import { OperationsHealthSnapshotService } from '../operations-health/OperationsHealthSnapshotService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ChannelsSnapshot,
   NodeMeshSmokeSnapshot,
@@ -18,7 +18,7 @@ ChannelsSnapshot,
   RemoteTransportDoctorSnapshot,
   ZavorthBridgeMobileAccessSnapshot,
   SecuritySnapshot,
-} from './operations-health/OperationsHealthSnapshotTypes.js';
+} from '../operations-health/OperationsHealthSnapshotTypes.js';
 
 type StorageHotspot = {
   id: string;

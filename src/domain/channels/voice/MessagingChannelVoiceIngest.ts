@@ -5,11 +5,11 @@
  */
 
 import type { MessageAttachment } from '../../../contracts/core/IMessageBroker.js';
-import { AudioTranscriptionService } from '../AudioTranscriptionService.js';
+import { AudioTranscriptionService } from '../application/AudioTranscriptionService.js';
 import { getVoiceDictationIngress } from './VoiceDictationIngress.js';
 import { getVoicePreferenceService } from './VoicePreferenceService.js';
 import { recordVoiceMetric } from './VoiceMetricsService.js';
-import { safeFetch } from '../../domain/security/SafeFetchService.js';
+import { safeFetch } from '../../security/SafeFetchService.js';
 import { config } from '../../../config/index.js';
 
 const AUDIO_MIME = /^(audio\/|video\/webm|application\/ogg)/i;

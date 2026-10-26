@@ -3,8 +3,8 @@ import {
   createCapabilityPorts,
   createMemoryPorts,
   createSkillPorts,
-} from '../../src/composition/container.js';
-import { loadPolicies } from '../../src/composition/policies.js';
+} from '../../src/bootstrap/composition/container.js';
+import { loadPolicies } from '../../src/bootstrap/composition/policies.js';
 
 const RULE = {
   relation: 'uses' as const,

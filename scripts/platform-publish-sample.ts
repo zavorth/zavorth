@@ -5,7 +5,7 @@ import { config } from '../src/config/index.js';
 import {
   ZavorthPackagePublisher,
   type PublishResult,
-} from '../src/platform/publish/ZavorthPackagePublisher.js';
+} from '../src/domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
 
 type PublishSampleOptions = {
   packagePath?: string | null;

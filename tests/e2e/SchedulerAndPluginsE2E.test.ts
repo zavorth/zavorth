@@ -1,6 +1,6 @@
-import { ZavorthE2EHarness } from '../../src/testing/e2e/ZavorthE2EHarness.js';
-import { definePlugin } from '../../src/plugin-sdk/index.js';
-import { BaseTool } from '../../src/tools/BaseTool.js';
+import { ZavorthE2EHarness } from './harness/ZavorthE2EHarness.js';
+import { definePlugin } from '../../src/domain/ecosystem/plugin-sdk/index.js';
+import { BaseTool } from '../../src/domain/ecosystem/tools/BaseTool.js';
 
 describe('SchedulerAndPluginsE2E', () => {
   let harness: ZavorthE2EHarness;

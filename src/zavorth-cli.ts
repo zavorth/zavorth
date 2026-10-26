@@ -8,12 +8,12 @@ import {
   printCliPanel,
   simpleCommandPlan,
   runSimpleCommandPlan,
-} from './cli/ZavorthCliCommandRuntime.js';
-import { runPromotedScript } from './cli/ZavorthCliSystemCommands.js';
-import { runZavorthCliLauncherCoreCommands } from './cli/launcher/ZavorthCliLauncherCoreCommands.js';
-import { runZavorthCliLauncherProductCommands } from './cli/launcher/ZavorthCliLauncherProductCommands.js';
-import { runZavorthCliLauncherCapabilityCommands } from './cli/launcher/ZavorthCliLauncherCapabilityCommands.js';
-import { runZavorthCliLauncherOpsCommands } from './cli/launcher/ZavorthCliLauncherOpsCommands.js';
+} from './presentation/cli/ZavorthCliCommandRuntime.js';
+import { runPromotedScript } from './presentation/cli/ZavorthCliSystemCommands.js';
+import { runZavorthCliLauncherCoreCommands } from './presentation/cli/launcher/ZavorthCliLauncherCoreCommands.js';
+import { runZavorthCliLauncherProductCommands } from './presentation/cli/launcher/ZavorthCliLauncherProductCommands.js';
+import { runZavorthCliLauncherCapabilityCommands } from './presentation/cli/launcher/ZavorthCliLauncherCapabilityCommands.js';
+import { runZavorthCliLauncherOpsCommands } from './presentation/cli/launcher/ZavorthCliLauncherOpsCommands.js';
 import { initCliLocale } from './i18n/cli.js';
 
 /**

@@ -1,6 +1,6 @@
-import type { OperatorBriefSnapshot } from '../../../../observability/OperatorBriefService.js';
-import type { ProductObservabilitySnapshot } from '../../../../observability/ProductObservabilityService.js';
-import type { SessionContinuitySnapshot } from '../../../../runtime/context/SessionContinuityService.js';
+import type { OperatorBriefSnapshot } from '../../../../application/services/OperatorBriefService.js';
+import type { ProductObservabilitySnapshot } from '../../application/ProductObservabilityService.js';
+import type { SessionContinuitySnapshot } from '../../../surface/application/services/session/SessionContinuityService.js';
 
 export type OperationsReportRuntime = {
   now?: () => Date;

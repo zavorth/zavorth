@@ -1,11 +1,11 @@
 import path from 'path';
-import { logger } from '../../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
   SystemOverlordSmokeItem,
   SystemOverlordSmokeReport,
   SystemOverlordSmokeStatus,
 } from './smokeTypes.js';
-import { asErrorLike } from '../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export function buildSmokeCommand(platform: NodeJS.Platform = process.platform): string {
   return platform === 'win32'

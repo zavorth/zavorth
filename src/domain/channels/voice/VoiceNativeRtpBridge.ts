@@ -20,7 +20,7 @@ import {
   type VoiceDuplexSessionSnapshot,
   type VoiceRealtimeDuplexSessionService,
 } from './VoiceRealtimeDuplexSession.js';
-import { AudioTranscriptionService } from '../AudioTranscriptionService.js';
+import { AudioTranscriptionService } from '../application/AudioTranscriptionService.js';
 import { getVoicePreferenceService } from './VoicePreferenceService.js';
 import { normalizeVoiceLanguage } from './VoiceLanguage.js';
 import { pcmInt16ToWav } from './VoicePcmWav.js';

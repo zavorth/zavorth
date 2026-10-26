@@ -1,6 +1,6 @@
-import type { PermissionRequest } from '../../contracts/core/PermissionRequest.js';
-import type { Task } from '../../contracts/core/TaskContract.js';
-import type { WorkflowRunSnapshot, WorkflowRunStageSnapshot } from '../WorkflowRunService.js';
+import type { PermissionRequest } from '../../../contracts/core/PermissionRequest.js';
+import type { Task } from '../../../contracts/core/TaskContract.js';
+import type { WorkflowRunSnapshot, WorkflowRunStageSnapshot } from '../../execution/application/WorkflowRunService.js';
 import type {
   ApprovalExecutorStat,
   ApprovedPolicyStat,
@@ -29,7 +29,7 @@ import {
   isHighRiskTask,
   isRecoveredWorkflow,
 } from './readers.js';
-import { readString } from '../../utils/metadataAccess.js';
+import { readString } from '../../../utils/metadataAccess.js';
 
 
 export function collectWorkspaceStats(tasks: Task[], workflowRuns: WorkflowRunSnapshot[]): WeightedCount[] {

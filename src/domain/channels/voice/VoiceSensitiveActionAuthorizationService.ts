@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { decideRiskPolicy, type RiskPolicyCategoryId, type RiskPolicyPostureSource } from '../../domain/security/RiskPolicyEngine.js';
-import { getRiskPolicyPostureService } from '../../domain/security/RiskPolicyPostureService.js';
-import { RiskPolicyAuditLedger } from '../../domain/security/RiskPolicyAuditLedger.js';
+import { decideRiskPolicy, type RiskPolicyCategoryId, type RiskPolicyPostureSource } from '../../security/RiskPolicyEngine.js';
+import { getRiskPolicyPostureService } from '../../security/RiskPolicyPostureService.js';
+import { RiskPolicyAuditLedger } from '../../security/RiskPolicyAuditLedger.js';
 
 export const VOICE_SENSITIVE_AUTHORIZATION_VERSION = 'voice-sensitive-authorization/v1' as const;
 

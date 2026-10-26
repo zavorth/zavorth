@@ -1,4 +1,4 @@
-import { createProviderCapabilityMatrix } from '../../../src/composition/container.js';
+import { createProviderCapabilityMatrix } from '../../../src/bootstrap/composition/container.js';
 
 describe('ProviderNativeCapabilityMatrixService', () => {
   it('marks Gemini search as native with governed Zavorth fallback and citation evidence', () => {

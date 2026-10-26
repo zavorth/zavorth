@@ -1,6 +1,6 @@
-import type { PermissionRequest } from '../../contracts/core/PermissionRequest.js';
-import type { Task } from '../../contracts/core/TaskContract.js';
-import type { WorkflowRunService } from '../WorkflowRunService.js';
+import type { PermissionRequest } from '../../../contracts/core/PermissionRequest.js';
+import type { Task } from '../../../contracts/core/TaskContract.js';
+import type { WorkflowRunService } from '../../execution/application/WorkflowRunService.js';
 
 export type TaskManagerLike = {
   getRecentTasks(limit?: number, userId?: string): Task[];

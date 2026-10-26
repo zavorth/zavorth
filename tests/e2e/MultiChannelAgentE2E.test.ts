@@ -1,4 +1,4 @@
-import { ZavorthE2EHarness } from '../../src/testing/e2e/ZavorthE2EHarness.js';
+import { ZavorthE2EHarness } from './harness/ZavorthE2EHarness.js';
 
 describe('MultiChannelAgentE2E', () => {
   let harness: ZavorthE2EHarness;

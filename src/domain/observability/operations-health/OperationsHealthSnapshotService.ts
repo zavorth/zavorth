@@ -1,5 +1,5 @@
 import fs from 'fs';
-import type { SystemLog } from '../../storage/LogRepository.js';
+import type { SystemLog } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { OperationsHealthChannelSnapshotSupport } from './OperationsHealthChannelSnapshotSupport.js';
 import { OperationsHealthDoctorSnapshotSupport } from './OperationsHealthDoctorSnapshotSupport.js';
 import { OperationsHealthOpsSnapshotSupport } from './OperationsHealthOpsSnapshotSupport.js';

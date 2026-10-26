@@ -4,7 +4,7 @@ import { ZavorthProductHardeningService } from '../../src/services/ZavorthProduc
 
 import {
   ZAVORTH_PRODUCT_HARDENING_CONTRACT_VERSION,
-} from '../../src/contracts/ZavorthProductHardeningContract';
+} from '../../src/contracts/release/ZavorthProductHardeningContract';
 
 describe('ZavorthProductHardeningService', () => {
   it('builds a consolidated maturity snapshot for product stabilization', async () => {
@@ -15,7 +15,7 @@ describe('ZavorthProductHardeningService', () => {
       env: {},
     }).buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe(ZAVORTH_PRODUCT_HARDENING_CONTRACT_VERSION);
+        expect(snapshot.contractVersion).toBe(ZAVORTH_PRODUCT_HARDENING_CONTRACT_VERSION);
     expect(snapshot.generatedAt).toBe('2026-06-01T12:00:00.000Z');
     expect(snapshot.status).toBe('ready');
     expect(snapshot.areas.map((area) => area.id)).toEqual([

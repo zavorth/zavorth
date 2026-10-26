@@ -6,7 +6,7 @@ import type {
   SystemIntrospectionDigest,
   SystemIntrospectionFilter,
   SystemIntrospectionView,
-} from '../../contracts/introspection/SystemIntrospectionContract.js';
+} from '../../../contracts/introspection/SystemIntrospectionContract.js';
 import { SubsystemRegistry } from '../../governance/infrastructure/self-modification/SubsystemRegistry.js';
 import { ChannelGatewayRegistry, type SurfaceReadinessResult } from '../../channels/infrastructure/gateway/ChannelGatewayRegistry.js';
 import { providerCatalogRegistry } from '../../providers/catalog/ProviderCatalogRegistry.js';

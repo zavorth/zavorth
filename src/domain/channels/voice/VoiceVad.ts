@@ -4,7 +4,7 @@
  * plus transcript-level utterance assembly.
  */
 
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export const VOICE_VAD_VERSION = 'voice-vad/v1' as const;
 
