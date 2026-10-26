@@ -9,7 +9,7 @@ import {
   recordI18nLatencyObservation,
   resolveI18nTimeoutMs,
   DEFAULT_I18N_LLM_TIMEOUT_MS,
-} from '../../../src/services/localization/ZavorthLlmTranslationBridge.js';
+} from '../../../src/i18n/localization/ZavorthLlmTranslationBridge.js';
 
 describe('i18n adaptive LLM timeout budget', () => {
   it('uses the default budget when a bucket has no observations', () => {

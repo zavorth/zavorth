@@ -3,16 +3,16 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-import { ZavorthLocalizationService } from '../../../src/services/localization/ZavorthLocalizationService.js';
+import { ZavorthLocalizationService } from '../../../src/i18n/localization/ZavorthLocalizationService.js';
 import { legacy_en as legacyEn } from '../../../src/i18n/catalogs/en.js';
 import {
   applyPersistedSectionOverlay,
   localeSectionStorageDir,
-} from '../../../src/services/localization/persistedSectionOverlay.js';
+} from '../../../src/i18n/localization/persistedSectionOverlay.js';
 import {
   encodePersistedSection,
   flattenSectionLeaves,
-} from '../../../src/services/localization/TranslationSectionStore.js';
+} from '../../../src/i18n/localization/TranslationSectionStore.js';
 
 /**
  * The translation pipeline persists a translated section per locale; the

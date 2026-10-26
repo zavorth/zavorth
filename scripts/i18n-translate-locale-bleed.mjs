@@ -56,16 +56,16 @@ import fs from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const { ZavorthOnDemandTranslationService } = await import(pathToFileURL(${JSON.stringify(
-  path.join(ROOT, 'src/services/localization/ZavorthOnDemandTranslationService.ts'),
+  path.join(ROOT, 'src/i18n/localization/ZavorthOnDemandTranslationService.ts'),
 )}).href);
 const { ZavorthLlmRuntimeService } = await import(pathToFileURL(${JSON.stringify(
   path.join(ROOT, 'src/services/ZavorthLlmRuntimeService.ts'),
 )}).href);
 const { diffPlaceholders, extractPlaceholders } = await import(pathToFileURL(${JSON.stringify(
-  path.join(ROOT, 'src/services/localization/placeholder-validator.ts'),
+  path.join(ROOT, 'src/i18n/localization/placeholder-validator.ts'),
 )}).href);
 const { diffGlossaryTerms, formatGlossaryInvariant, getNeverTranslateTerms } = await import(pathToFileURL(${JSON.stringify(
-  path.join(ROOT, 'src/services/localization/glossary.ts'),
+  path.join(ROOT, 'src/i18n/localization/glossary.ts'),
 )}).href);
 
 const runtime = new ZavorthLlmRuntimeService(process.env.I18N_BULK_PROVIDER);

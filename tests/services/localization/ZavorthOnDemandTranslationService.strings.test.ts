@@ -1,8 +1,8 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { ZavorthOnDemandTranslationService } from '../../../src/services/localization/ZavorthOnDemandTranslationService';
-import type { TranslationProviderBridge } from '../../../src/services/localization/ZavorthOnDemandTranslationService';
+import { ZavorthOnDemandTranslationService } from '../../../src/i18n/localization/ZavorthOnDemandTranslationService.js';
+import type { TranslationProviderBridge } from '../../../src/i18n/localization/ZavorthOnDemandTranslationService.js';
 
 class FakeTranslationBridge implements TranslationProviderBridge {
   public calls = 0;

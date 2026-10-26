@@ -14,7 +14,7 @@ import {
   detectShellLocaleTag,
   setShellSessionLocale,
   clearShellSessionLocale,
-} from '../../../src/services/localization/session-locale.js';
+} from '../../../src/i18n/localization/session-locale.js';
 import { resolveLocale } from '../../../src/i18n/localeDetector.js';
 
 const controlShellLocales = {
@@ -22,7 +22,7 @@ const controlShellLocales = {
   setShellSessionLocale,
   clearShellSessionLocale,
 };
-import { ZavorthUserLocalePreferenceService } from '../../../src/services/localization/ZavorthUserLocalePreferenceService.js';
+import { ZavorthUserLocalePreferenceService } from '../../../src/i18n/localization/ZavorthUserLocalePreferenceService.js';
 
 function makeTempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

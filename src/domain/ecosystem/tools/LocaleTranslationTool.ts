@@ -7,16 +7,16 @@
 
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { ZavorthLocalizationService } from '../../../services/localization/ZavorthLocalizationService.js';
-import { ZavorthOnDemandTranslationService } from '../../../services/localization/ZavorthOnDemandTranslationService.js';
-import { TranslationMemory } from '../../../services/localization/translation-memory.js';
-import { TranslationCoverageCollector } from '../../../services/localization/coverage-metrics.js';
+import { ZavorthLocalizationService } from '../../../i18n/localization/ZavorthLocalizationService.js';
+import { ZavorthOnDemandTranslationService } from '../../../i18n/localization/ZavorthOnDemandTranslationService.js';
+import { TranslationMemory } from '../../../i18n/localization/translation-memory.js';
+import { TranslationCoverageCollector } from '../../../i18n/localization/coverage-metrics.js';
 import {
   SUPPORTED_LOCALES,
   LOCALE_ENDONYMS,
   RTL_LOCALES,
   type SupportedLocale,
-} from '../../../services/localization/localeContracts.js';
+} from '../../../i18n/localization/localeContracts.js';
 
 export class LocaleTranslationTool extends BaseTool {
   readonly name = 'locale_manage';

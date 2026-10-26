@@ -11,8 +11,8 @@ import {
   parsePipelineChainWithPrompts,
 } from '../../application/surface-projection/interaction/OmniMentionRouter.js';
 import { PersonaPipelineExecutor } from '../../../execution/infrastructure/agent/roster/PersonaPipelineExecutor.js';
-import { createLegacyAwareLocalizationService } from '../../../../services/localization/legacySupport.js';
-import type { ZavorthLocalizationService } from '../../../../services/localization/ZavorthLocalizationService.js';
+import { createLegacyAwareLocalizationService } from '../../../../i18n/localization/legacySupport.js';
+import type { ZavorthLocalizationService } from '../../../../i18n/localization/ZavorthLocalizationService.js';
 
 export interface SharedSurfaceBotCommandPackDeps {
   personaRegistryService: PersonaRegistryService;

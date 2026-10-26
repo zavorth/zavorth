@@ -6,7 +6,7 @@
 import { ZavorthPresentationAdapterService, type UniversalResponse } from '../../../../services/ZavorthPresentationAdapterService.js';
 import { ZavorthChannelCapabilitiesService } from '../../application/capabilities/ZavorthChannelCapabilitiesService.js';
 import { getChannelPairingService } from '../security/ZavorthChannelPairingService.js';
-import { ZavorthUserLocalePreferenceService } from '../../../../services/localization/ZavorthUserLocalePreferenceService.js';
+import { ZavorthUserLocalePreferenceService } from '../../../../i18n/localization/ZavorthUserLocalePreferenceService.js';
 import { SecretHandshakeCoordinator } from '../../../security/application/services/SecretHandshakeCoordinator.js';
 import type { GatewayChannelAdapter } from './GatewayChannelAdapter';
 

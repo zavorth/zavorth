@@ -371,10 +371,10 @@ import fs from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const { diffPlaceholders } = await import(pathToFileURL(${JSON.stringify(
-  path.join(ROOT, 'src/services/localization/placeholder-validator.ts'),
+  path.join(ROOT, 'src/i18n/localization/placeholder-validator.ts'),
 )}).href);
 const { diffGlossaryTerms, GLOSSARY } = await import(pathToFileURL(${JSON.stringify(
-  path.join(ROOT, 'src/services/localization/glossary.ts'),
+  path.join(ROOT, 'src/i18n/localization/glossary.ts'),
 )}).href);
 
 const placeholderAudit = JSON.parse(fs.readFileSync(process.env.I18N_FIX_PLACEHOLDER_AUDIT, 'utf8'));

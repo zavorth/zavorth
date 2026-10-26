@@ -72,7 +72,7 @@ function assertCanonicalSeedTag(tag) {
 
 function serializeSeedModule(tag, identifier, catalog) {
   return `${HEADER}
-import type { GatewayCatalogSection } from '../src/services/localization/localeContracts.ts.js';
+import type { GatewayCatalogSection } from '../src/i18n/localization/localeContracts.ts.js';
 
 export const ${identifier}: GatewayCatalogSection = ${JSON.stringify(catalog, null, 2)};
 `;
@@ -88,7 +88,7 @@ function serializeIndexModule(modules) {
     .join('\n');
 
   return `${HEADER}
-import type { GatewayCatalogSection, SupportedLocale } from '../src/services/localization/localeContracts.ts.js';
+import type { GatewayCatalogSection, SupportedLocale } from '../src/i18n/localization/localeContracts.ts.js';
 ${imports}
 
 export interface GatewayCatalogExtension {

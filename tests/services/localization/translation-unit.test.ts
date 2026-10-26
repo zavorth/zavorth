@@ -3,7 +3,7 @@ import {
   hasTranslatableProse,
   isAmbiguousLabel,
   isInvariantUnit,
-} from '../../../src/services/localization/translation-unit.js';
+} from '../../../src/i18n/localization/translation-unit.js';
 
 describe('translation unit classification', () => {
   it('classifies a product string with a placeholder as mixed prose', () => {

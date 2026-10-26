@@ -27,8 +27,8 @@ import {
 import {
   LocalEncryptedProviderSecretStore,
 } from '../../../providers/application/services/ProviderSecretStore.js';
-import type { ZavorthLocalizationService } from '../../../../services/localization/ZavorthLocalizationService.js';
-import { createConnectionsAwareLocalizationService } from '../../../../services/localization/connectionsSupport.js';
+import type { ZavorthLocalizationService } from '../../../../i18n/localization/ZavorthLocalizationService.js';
+import { createConnectionsAwareLocalizationService } from '../../../../i18n/localization/connectionsSupport.js';
 import { logger } from '../../../../logger.js';
 
 export interface SharedSurfaceConnectCommandPackDeps {

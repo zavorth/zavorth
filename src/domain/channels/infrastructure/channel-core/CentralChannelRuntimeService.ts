@@ -32,7 +32,7 @@ import {
 } from './InterruptSteeringController.js';
 import { getSentinelHarness, type SentinelHarnessComposition } from '../../../../domain/security/sentinel/SentinelHarnessComposition.js';
 import { PersonaRoutineScheduler } from '../../../../../src/domain/execution/application/services/automation/PersonaRoutineScheduler.js';
-import { resolveSurfaceLocale } from '../../../../services/localization/surfaceLocaleRuntime.js';
+import { resolveSurfaceLocale } from '../../../../i18n/localization/surfaceLocaleRuntime.js';
 import { CentralChannelDeliveryService } from './CentralChannelDeliveryService.js';
 import { CentralChannelApprovalResolver, type CentralDecisionSpinePort } from './CentralChannelApprovalResolver.js';
 import {

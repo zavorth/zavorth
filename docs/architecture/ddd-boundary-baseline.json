@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-26T17:13:51.789Z",
+  "generatedAt": "2026-10-26T17:49:55.860Z",
   "intent": "Legacy DDD boundary exceptions. New domain/application/facade imports into concrete runtime/services/config/api roots must not be added.",
   "bannedRoots": [
     "src/services",
@@ -14,12 +14,6 @@
     "src/observability"
   ],
   "exceptions": [
-    {
-      "file": "src/domain/ecosystem/application/PluginLoadErrorMessages.ts",
-      "line": 1,
-      "specifier": "../../../services/localization/pluginTips.js",
-      "target": "src/services/localization/pluginTips.ts"
-    },
     {
       "file": "src/domain/execution/application/ZavorthEndToEndMissionFlowPublicRuntimeCertificationService.ts",
       "line": 1,
@@ -49,12 +43,6 @@
       "line": 9,
       "specifier": "../../../api/public/endpoints.js",
       "target": "src/api/public/endpoints.ts"
-    },
-    {
-      "file": "src/domain/workspace/application/SharedSurfaceCommandService.ts",
-      "line": 19,
-      "specifier": "../../../services/localization/ZavorthUserLocalePreferenceService.js",
-      "target": "src/services/localization/ZavorthUserLocalePreferenceService.ts"
     }
   ]
 }

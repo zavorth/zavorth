@@ -15,7 +15,7 @@ import {
   ActorCommandDispatcher,
   CouponService,
 } from '../../../src/adapters/codex/index.js';
-import { clearSessionLocale } from '../../../src/services/localization/session-locale.js';
+import { clearSessionLocale } from '../../../src/i18n/localization/session-locale.js';
 
 describe('CentralChannelRuntimeService', () => {
   function buildCanonicalEvent(text: string, chatId: string = 'chat-101'): CanonicalChannelEvent {

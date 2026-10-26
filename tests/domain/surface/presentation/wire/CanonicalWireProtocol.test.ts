@@ -19,7 +19,7 @@ import {
   LocalizationLoadSliceRequestSchema,
   LocalizationLoadSliceResponseSchema,
 } from '../../../../../src/domain/surface/presentation/wire/CanonicalWireContracts.js';
-import { ModularDomainLocaleLoader } from '../../../../../src/services/localization/ModularDomainLocaleLoader.js';
+import { ModularDomainLocaleLoader } from '../../../../../src/i18n/localization/ModularDomainLocaleLoader.js';
 
 describe('Onda 10: Canonical Zod Wire Protocol & Modular Locales', () => {
   describe('CanonicalWireProtocol (Zod Schema IPC Boundary)', () => {

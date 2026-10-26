@@ -12,8 +12,8 @@
  */
 
 import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
-import type { LocalizationCatalog } from '../../../../services/localization/localeContracts.js';
-import { CURATED_LOCALES } from '../../../../services/localization/localeContracts.js';
+import type { LocalizationCatalog } from '../../../../i18n/localization/localeContracts.js';
+import { CURATED_LOCALES } from '../../../../i18n/localization/localeContracts.js';
 
 /** Flatten a nested section into `dotted.key -> string` for the translator. */
 function flattenSection(value: unknown, prefix = '', out: Record<string, string> = {}): Record<string, string> {

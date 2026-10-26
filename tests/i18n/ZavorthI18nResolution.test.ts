@@ -13,8 +13,8 @@
  */
 import { ZavorthI18nService, getI18nService } from '../../src/i18n/ZavorthI18nService.js';
 import { tService } from '../../src/i18n/services.js';
-import type { ZavorthLocalizationService } from '../../src/services/localization/ZavorthLocalizationService.js';
-import type { LocalizationCatalog } from '../../src/services/localization/localeContracts.js';
+import type { ZavorthLocalizationService } from '../../src/i18n/localization/ZavorthLocalizationService.js';
+import type { LocalizationCatalog } from '../../src/i18n/localization/localeContracts.js';
 import { en } from '../../src/i18n/catalogs/en.js';
 
 const LEGACY_EN_CARDS_TITLE = 'Approval needed: {subject}';

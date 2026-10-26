@@ -1,7 +1,7 @@
 import { DEFAULT_LOCALE } from './types.js';
 import type { LocaleSource } from './types.js';
-import { resolveLocaleTag } from '../services/localization/localeContracts.js';
-import { getSessionLocale } from '../services/localization/session-locale.js';
+import { resolveLocaleTag } from './localization/localeContracts.js';
+import { getSessionLocale } from './localization/session-locale.js';
 
 const ENV_PRIORITY = [
   'ZAVORTH_LANG',

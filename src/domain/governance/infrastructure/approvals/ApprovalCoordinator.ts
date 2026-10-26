@@ -10,7 +10,7 @@ import {
 } from '../../../channels/application/capabilities/SurfaceCapabilityGate.js';
 import {
   formatChannelApprovalString,
-} from '../../../../services/localization/channelApprovalStrings.js';
+} from '../../../../i18n/localization/channelApprovalStrings.js';
 import {
   type ClassifierPolicy,
   type GovernedApprovalIntent,

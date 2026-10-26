@@ -9,7 +9,7 @@ import {
   resolveSurfaceCapabilityPresentation,
   supportsSurfacePromptCardEdits,
 } from '../../../channels/application/capabilities/SurfaceCapabilityGate';
-import { formatChannelApprovalString } from '../../../../services/localization/channelApprovalStrings.js';
+import { formatChannelApprovalString } from '../../../../i18n/localization/channelApprovalStrings.js';
 import {
   buildOutboundReplyEditEvent,
   buildOutboundReplyEvent,

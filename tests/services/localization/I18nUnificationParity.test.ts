@@ -11,7 +11,7 @@ import { t as tTelegramGateway } from '../../../src/domain/channels/infrastructu
 import {
   formatPluginLoadTip,
   resolvePluginLoadLocale,
-} from '../../../src/services/localization/pluginTips.js';
+} from '../../../src/i18n/localization/pluginTips.js';
 
 /**
  * Contract suite for the i18n unification: every assertion pins a string that

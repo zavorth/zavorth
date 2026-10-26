@@ -9,17 +9,17 @@ import {
   NATURAL_LOCALE_ALIASES,
   SUPPORTED_LOCALES,
   resolveLocaleTag,
-} from '../../../src/services/localization/localeContracts.js';
+} from '../../../src/i18n/localization/localeContracts.js';
 import { normalizeLocale } from '../../../src/i18n/localeDetector.js';
-import { SafetyTierManager } from '../../../src/services/localization/safety-tier-manager.js';
-import { ZavorthUserLocalePreferenceService } from '../../../src/services/localization/ZavorthUserLocalePreferenceService.js';
+import { SafetyTierManager } from '../../../src/i18n/localization/safety-tier-manager.js';
+import { ZavorthUserLocalePreferenceService } from '../../../src/i18n/localization/ZavorthUserLocalePreferenceService.js';
 import {
   InMemorySessionLocaleStore,
   configureSessionLocaleStore,
   detectShellLocaleTag,
   setShellSessionLocale,
   clearShellSessionLocale,
-} from '../../../src/services/localization/session-locale.js';
+} from '../../../src/i18n/localization/session-locale.js';
 
 const controlShellLocales = {
   detectShellLocaleTag,

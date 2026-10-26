@@ -4,7 +4,7 @@ import {
   classifyCatalogGenerationOutcome,
   countCatalogLeafComparison,
 } from '../../src/presentation/cli/LocaleCli.js';
-import { ZavorthLlmTranslationBridge } from '../../src/services/localization/ZavorthLlmTranslationBridge.js';
+import { ZavorthLlmTranslationBridge } from '../../src/i18n/localization/ZavorthLlmTranslationBridge.js';
 import {
   ZavorthLlmRuntimeService,
   type ZavorthLlmSynthesisResult,

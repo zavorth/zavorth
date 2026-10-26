@@ -3,11 +3,11 @@ import { describe, it, expect } from '@jest/globals';
 import {
   ZavorthOnDemandTranslationService,
   type TranslationProviderBridge,
-} from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
+} from '../../../src/i18n/localization/ZavorthOnDemandTranslationService.js';
 import {
   detectMessageLocale,
-} from '../../../src/services/localization/messageLocaleDetector.js';
-import { resolveLocaleTag } from '../../../src/services/localization/localeContracts.js';
+} from '../../../src/i18n/localization/messageLocaleDetector.js';
+import { resolveLocaleTag } from '../../../src/i18n/localization/localeContracts.js';
 
 function scriptedBridge(answer: string): TranslationProviderBridge {
   return {

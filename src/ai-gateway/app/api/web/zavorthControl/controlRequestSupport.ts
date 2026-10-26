@@ -8,7 +8,7 @@
  * @module web/zavorthControl/controlRequestSupport
  */
 
-import { resolveLocaleTag } from "../../../../../services/localization/localeContracts";
+import { resolveLocaleTag } from "../../../../../i18n/localization/localeContracts.js";
 
 const FALLBACK_LANGUAGE = "en";
 

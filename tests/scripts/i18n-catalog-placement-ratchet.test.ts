@@ -15,7 +15,7 @@ const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 describe('DDD: i18n catalogs live in the i18n shared kernel', () => {
   it('never places catalog data files inside src/services/', () => {
     const tracked = execSync(
-      'git ls-files -- "src/services/localization/catalogs/"',
+      'git ls-files -- "src/i18n/localization/catalogs/"',
       { cwd: PROJECT_ROOT, encoding: 'utf8' },
     ).trim();
     expect(tracked).toBe('');
@@ -23,7 +23,7 @@ describe('DDD: i18n catalogs live in the i18n shared kernel', () => {
 
   it('never places locale contract files inside src/services/', () => {
     const tracked = execSync(
-      'git ls-files -- "src/services/localization/contracts/"',
+      'git ls-files -- "src/i18n/localization/contracts/"',
       { cwd: PROJECT_ROOT, encoding: 'utf8' },
     ).trim();
     expect(tracked).toBe('');

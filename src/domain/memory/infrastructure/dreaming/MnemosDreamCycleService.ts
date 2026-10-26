@@ -16,7 +16,7 @@ import { containsRawSecret, redactSensitiveText, stableId } from '../../../works
 import {
   type ITemporalDateAnchoringService,
   TemporalDateAnchoringService,
-} from '../../../../services/localization/TemporalDateAnchoringService.js';
+} from '../../../../i18n/localization/TemporalDateAnchoringService.js';
 
 import type { IMemoryBacktestHarness } from '../../../../contracts/memory/MemoryBacktestContract.js';
 import { MemoryBacktestHarness } from '../../application/services/MemoryBacktestHarness.js';

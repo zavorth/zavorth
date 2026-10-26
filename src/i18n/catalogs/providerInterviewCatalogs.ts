@@ -1,4 +1,4 @@
-import type { ProviderInterviewSection } from '../../services/localization/localeContracts.js';
+import type { ProviderInterviewSection } from '../localization/localeContracts.js';
 
 export const ENGLISH_PROVIDER_INTERVIEW: ProviderInterviewSection = {
   choices: {

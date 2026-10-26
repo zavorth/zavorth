@@ -1,4 +1,4 @@
-import { TemporalDateAnchoringService } from '../../src/services/localization/TemporalDateAnchoringService.js';
+import { TemporalDateAnchoringService } from '../../src/i18n/localization/TemporalDateAnchoringService.js';
 
 describe('TemporalDateAnchoringService (Phase 19 - F19.5)', () => {
   const refDate = new Date('2026-09-18T12:00:00.000Z');

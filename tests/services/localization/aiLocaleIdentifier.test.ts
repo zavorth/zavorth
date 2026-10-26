@@ -7,8 +7,8 @@ import {
   identifyLocaleTag,
   looksLikeRawLocaleTag,
   type LocaleIdentification,
-} from '../../../src/services/localization/aiLocaleIdentifier.js';
-import type { TranslationProviderBridge } from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
+} from '../../../src/i18n/localization/aiLocaleIdentifier.js';
+import type { TranslationProviderBridge } from '../../../src/i18n/localization/ZavorthOnDemandTranslationService.js';
 
 function scriptedBridge(answers: string[], calls: { count: number }): TranslationProviderBridge {
   let index = 0;

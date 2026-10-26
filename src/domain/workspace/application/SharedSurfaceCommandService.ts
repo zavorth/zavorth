@@ -17,7 +17,7 @@ import {
 } from '../../surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
 import { ZavorthSmartCommandSurfaceService } from '../../surface/application/ZavorthSmartCommandSurfaceService.js';
 import { SharedSurfaceSlashEnhancementCommandPack } from '../../surface/presentation/shared-surface/SharedSurfaceSlashEnhancementCommandPack.js';
-import { ZavorthUserLocalePreferenceService } from '../../../services/localization/ZavorthUserLocalePreferenceService.js';
+import { ZavorthUserLocalePreferenceService } from '../../../i18n/localization/ZavorthUserLocalePreferenceService.js';
 
 export class SharedSurfaceCommandService {
   private readonly parser!: SharedSurfaceCommandServiceComposition['parser'];

@@ -5,8 +5,8 @@ import path from 'node:path';
 
 import {
   TranslationMemory,
-} from '../../../src/services/localization/translation-memory.js';
-import { ZavorthOnDemandTranslationService } from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
+} from '../../../src/i18n/localization/translation-memory.js';
+import { ZavorthOnDemandTranslationService } from '../../../src/i18n/localization/ZavorthOnDemandTranslationService.js';
 import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
 
 function makeTempDir(prefix: string): string {

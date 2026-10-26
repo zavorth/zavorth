@@ -9,17 +9,17 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-import { ZavorthLocalizationService } from '../../services/localization/ZavorthLocalizationService.js';
-import { ZavorthOnDemandTranslationService } from '../../services/localization/ZavorthOnDemandTranslationService.js';
-import type { TranslationProviderBridge } from '../../services/localization/ZavorthOnDemandTranslationService.js';
-import { TranslationMemory } from '../../services/localization/translation-memory.js';
-import { TranslationCoverageCollector } from '../../services/localization/coverage-metrics.js';
-import { ZavorthLlmTranslationBridge } from '../../services/localization/ZavorthLlmTranslationBridge.js';
+import { ZavorthLocalizationService } from '../../i18n/localization/ZavorthLocalizationService.js';
+import { ZavorthOnDemandTranslationService } from '../../i18n/localization/ZavorthOnDemandTranslationService.js';
+import type { TranslationProviderBridge } from '../../i18n/localization/ZavorthOnDemandTranslationService.js';
+import { TranslationMemory } from '../../i18n/localization/translation-memory.js';
+import { TranslationCoverageCollector } from '../../i18n/localization/coverage-metrics.js';
+import { ZavorthLlmTranslationBridge } from '../../i18n/localization/ZavorthLlmTranslationBridge.js';
 import { BUILTIN_CATALOGS, ENGLISH_CATALOG } from '../../i18n/catalogs/index.js';
 import {
   identifyLocaleTag,
   looksLikeRawLocaleTag,
-} from '../../services/localization/aiLocaleIdentifier.js';
+} from '../../i18n/localization/aiLocaleIdentifier.js';
 import {
   SUPPORTED_LOCALES,
   LOCALE_ENDONYMS,
@@ -27,7 +27,7 @@ import {
   CURATED_LOCALES,
   resolveLocaleTag,
   type SupportedLocale,
-} from '../../services/localization/localeContracts.js';
+} from '../../i18n/localization/localeContracts.js';
 
 /**
  * Every LLM call this namespace makes (locale identification, catalog

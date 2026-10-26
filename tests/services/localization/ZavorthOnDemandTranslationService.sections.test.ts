@@ -6,7 +6,7 @@ import path from 'node:path';
 import {
   ZavorthOnDemandTranslationService,
   type TranslationProviderBridge,
-} from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
+} from '../../../src/i18n/localization/ZavorthOnDemandTranslationService.js';
 import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
 
 const SOURCE_MARKER = 'SOURCE JSON:\n';

@@ -26,7 +26,7 @@ import { TerminalMermaidRendererService } from '../../../domain/surface/applicat
 import { CrossSurfaceSatelliteBridgeService } from '../../../domain/surface/infrastructure/CrossSurfaceSatelliteBridgeService.js';
 import { getDefaultInterruptSteeringController } from '../../../domain/channels/infrastructure/channel-core/InterruptSteeringController.js';
 import { bindSatelliteSteering } from '../../../domain/channels/infrastructure/channel-core/SatelliteInterruptBridge.js';
-import { globalCommandRegistry, initializeBuiltinCommands } from '../../../domain/execution/infrastructure/agent/context/index.js';
+import { globalCommandRegistry, initializeBuiltinCommands } from '../../../domain/execution/infrastructure/commands/index.js';
 import type { ZavorthCliRuntime, ZavorthCliFlags, CliExecutionResult, CliWriter } from '../ZavorthCliContract.js';
 
 const globalSatelliteBridge = new CrossSurfaceSatelliteBridgeService();

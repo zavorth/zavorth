@@ -19,14 +19,14 @@ import * as path from 'node:path';
 import {
   ZavorthOnDemandTranslationService,
   type TranslationProviderBridge,
-} from '../src/services/localization/ZavorthOnDemandTranslationService.js';
-import { ZavorthLlmTranslationBridge } from '../src/services/localization/ZavorthLlmTranslationBridge.js';
+} from '../src/i18n/localization/ZavorthOnDemandTranslationService.js';
+import { ZavorthLlmTranslationBridge } from '../src/i18n/localization/ZavorthLlmTranslationBridge.js';
 import {
   collectOverlayLeaves,
 } from '../src/i18n/catalogs/catalogOverlay.ts.js';
-import type { LocalizationCatalog } from '../src/services/localization/localeContracts.js';
-import { CURATED_LOCALES, SUPPORTED_LOCALES } from '../src/services/localization/localeContracts.js';
-import { TranslationMemory } from '../src/services/localization/translation-memory.js';
+import type { LocalizationCatalog } from '../src/i18n/localization/localeContracts.js';
+import { CURATED_LOCALES, SUPPORTED_LOCALES } from '../src/i18n/localization/localeContracts.js';
+import { TranslationMemory } from '../src/i18n/localization/translation-memory.js';
 
 interface RunOptions {
   locales: readonly string[];
@@ -60,7 +60,7 @@ function formatOverlayModule(locale: string, overlay: Record<string, unknown>): 
     ` * Generated builtin catalog for "${locale}" (on-demand engine, English overlay).`,
     ' * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts',
     ' */',
-    "import type { LocalizationCatalog } from '../src/services/localization/localeContracts.ts.js';",
+    "import type { LocalizationCatalog } from '../src/i18n/localization/localeContracts.ts.js';",
     "import { overlayOnEnglish } from '../src/i18n/catalogs/catalogOverlay.ts.js';",
     '',
     `export const ${localeToIdentifier(locale)}: LocalizationCatalog = overlayOnEnglish(${body});`,

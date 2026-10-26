@@ -41,7 +41,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const jsonOnly = process.argv.includes('--json');
 
-const CANONICAL_REGISTRY = 'src/services/localization/localeContracts.ts';
+const CANONICAL_REGISTRY = 'src/i18n/localization/localeContracts.ts';
 const CANONICAL_CATALOG_DIR = 'src/i18n/catalogs';
 const LEGACY_CATALOG_DIR = 'src/i18n/catalogs/legacy';
 

@@ -6,12 +6,12 @@ import path from 'node:path';
 import {
   TranslationCoverageCollector,
   type CoverageThresholds,
-} from '../../../src/services/localization/coverage-metrics.js';
+} from '../../../src/i18n/localization/coverage-metrics.js';
 import {
   ZavorthOnDemandTranslationService,
-} from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
+} from '../../../src/i18n/localization/ZavorthOnDemandTranslationService.js';
 import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
-import { TranslationMemory } from '../../../src/services/localization/translation-memory.js';
+import { TranslationMemory } from '../../../src/i18n/localization/translation-memory.js';
 
 const THRESHOLDS: CoverageThresholds = {
   minEventsPerLocale: 50,

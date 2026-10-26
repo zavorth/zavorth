@@ -8,7 +8,7 @@ import {
   flattenSectionLeaves,
   leafFingerprint,
   restoreSectionFromLeaves,
-} from '../../../src/services/localization/TranslationSectionStore.js';
+} from '../../../src/i18n/localization/TranslationSectionStore.js';
 
 const SOURCE_SECTION = {
   welcome: 'Welcome',

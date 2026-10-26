@@ -7,11 +7,11 @@ import {
   extractPlaceholders,
   diffPlaceholders,
   collectPlaceholderViolations,
-} from '../../../src/services/localization/placeholder-validator.js';
+} from '../../../src/i18n/localization/placeholder-validator.js';
 import {
   ZavorthOnDemandTranslationService,
   type TranslationProviderBridge,
-} from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
+} from '../../../src/i18n/localization/ZavorthOnDemandTranslationService.js';
 import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
 import { en } from '../../../src/i18n/catalogs/en.js';
 

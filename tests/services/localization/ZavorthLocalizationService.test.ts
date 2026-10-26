@@ -1,9 +1,9 @@
-import { ZavorthLocalizationService } from '../../../src/services/localization/ZavorthLocalizationService.js';
+import { ZavorthLocalizationService } from '../../../src/i18n/localization/ZavorthLocalizationService.js';
 import {
   CURATED_LOCALES,
   SUPPORTED_LOCALES,
   type LocalizationCatalog,
-} from '../../../src/services/localization/localeContracts.js';
+} from '../../../src/i18n/localization/localeContracts.js';
 import { BUILTIN_CATALOGS } from '../../../src/adapters/codex/index.js';
 
 describe('ZavorthLocalizationService', () => {

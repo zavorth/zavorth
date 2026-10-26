@@ -37,7 +37,7 @@ export type LocaleSource = {
   header?: string | null;
 };
 
-import { SUPPORTED_LOCALES } from '../services/localization/localeContracts.js';
+import { SUPPORTED_LOCALES } from './localization/localeContracts.js';
 
 export const DEFAULT_LOCALE = 'en';
 

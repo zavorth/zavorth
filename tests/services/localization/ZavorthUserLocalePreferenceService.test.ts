@@ -1,8 +1,8 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { ZavorthUserLocalePreferenceService } from '../../../src/services/localization/ZavorthUserLocalePreferenceService.js';
-import { ZavorthLocalizationService } from '../../../src/services/localization/ZavorthLocalizationService.js';
+import { ZavorthUserLocalePreferenceService } from '../../../src/i18n/localization/ZavorthUserLocalePreferenceService.js';
+import { ZavorthLocalizationService } from '../../../src/i18n/localization/ZavorthLocalizationService.js';
 
 describe('ZavorthUserLocalePreferenceService', () => {
   let tempDir: string;

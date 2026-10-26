@@ -31,7 +31,7 @@ import {
 import {
   formatChannelApprovalString,
   type ChannelApprovalMessageKey,
-} from '../../../../services/localization/channelApprovalStrings.js';
+} from '../../../../i18n/localization/channelApprovalStrings.js';
 
 export type AgentPermissionApprovalPromptInput = {
   approvalId: string;

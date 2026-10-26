@@ -11,7 +11,7 @@
 export type { FirstRunPersonalizationService } from '../../services/FirstRunPersonalizationService.js';
 export type { ZavorthFirstRunHumanOnboardingService } from '../../services/ZavorthFirstRunHumanOnboardingService.js';
 export type { GatewayChannelAdapterRegistryService } from '../../domain/channels/infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
-export type { ChannelApprovalMessageKey } from '../../services/localization/channelApprovalStrings.js';
+export type { ChannelApprovalMessageKey } from '../../i18n/localization/channelApprovalStrings.js';
 export type { NormalizedInboundMessage } from '../../domain/execution/infrastructure/agent/contracts/index.js';
 export type { VoiceTelemetryService } from '../../domain/observability/infrastructure/VoiceTelemetryService.js';
 

@@ -2,7 +2,7 @@
  * Generated builtin catalog for "ja" (on-demand engine, English overlay).
  * Regenerate with: npx tsx scripts/i18n-generate-builtin-catalogs.ts
  */
-import type { LocalizationCatalog } from '../../services/localization/localeContracts.js';
+import type { LocalizationCatalog } from '../localization/localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ja: LocalizationCatalog = overlayOnEnglish({

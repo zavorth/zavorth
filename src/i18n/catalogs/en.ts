@@ -1,4 +1,4 @@
-import type { LocalizationCatalog } from '../../services/localization/localeContracts.js';
+import type { LocalizationCatalog } from '../localization/localeContracts.js';
 import { getProviderInterviewCatalog } from './providerInterviewCatalogs.js';
 
 export const en: LocalizationCatalog = {

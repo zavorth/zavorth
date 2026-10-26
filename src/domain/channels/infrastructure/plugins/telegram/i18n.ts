@@ -17,7 +17,7 @@
  */
 
 import { getI18nService } from '../../../../../i18n/ZavorthI18nService.js';
-import type { LegacyTelegramTranslations } from '../../../../../services/localization/localeContracts.js';
+import type { LegacyTelegramTranslations } from '../../../../../i18n/localization/localeContracts.js';
 
 /** Dotted message keys of the migrated telegram catalog section. */
 export type TelegramMessageKey = {

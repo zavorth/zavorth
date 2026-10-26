@@ -4,7 +4,7 @@ import {
   collectIcuViolations,
   diffIcuSkeleton,
   hasIcuMessage,
-} from '../../../src/services/localization/placeholder-validator.js';
+} from '../../../src/i18n/localization/placeholder-validator.js';
 
 const EN_MODEL_COUNT = '{count, plural, one {# model} other {# models}}';
 const EN_SENTENCE = 'Successfully imported {count, plural, one {# model} other {# models}}!';

@@ -6,11 +6,11 @@ import path from 'node:path';
 import {
   SafetyTierManager,
   type SafetyPolicyConfig,
-} from '../../../src/services/localization/safety-tier-manager.js';
+} from '../../../src/i18n/localization/safety-tier-manager.js';
 import {
   ZavorthOnDemandTranslationService,
   type TranslationProviderBridge,
-} from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
+} from '../../../src/i18n/localization/ZavorthOnDemandTranslationService.js';
 import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
 import { en } from '../../../src/i18n/catalogs/en.js';
 import { pt } from '../../../src/i18n/catalogs/pt.js';

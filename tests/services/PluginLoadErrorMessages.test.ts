@@ -5,7 +5,7 @@ import {
 import {
   formatPluginLoadTip,
   resolvePluginLoadLocale,
-} from '../../src/services/localization/pluginTips.js';
+} from '../../src/i18n/localization/pluginTips.js';
 
 describe('PluginLoadErrorMessages', () => {
   it('maps technical findings to actionable tips', () => {

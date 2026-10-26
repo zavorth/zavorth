@@ -1,7 +1,7 @@
 import {
   formatChannelApprovalString,
   resolveChannelApprovalLocale,
-} from '../../../../../src/services/localization/channelApprovalStrings.js';
+} from '../../../../../src/i18n/localization/channelApprovalStrings.js';
 import {
   renderApprovalDecisionReceiptForSurface,
   renderApprovalPromptForSurface,

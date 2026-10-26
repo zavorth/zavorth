@@ -9,13 +9,13 @@ import { DEFAULT_LOCALE, NAMESPACE_LIST } from './types.js';
 
 import { resolveLocale, normalizeLocale } from './localeDetector.js';
 import { interpolate } from './interpolation.js';
-import type { ZavorthLocalizationService } from '../services/localization/ZavorthLocalizationService.js';
-import { CURATED_LOCALES } from '../services/localization/localeContracts.js';
+import type { ZavorthLocalizationService } from './localization/ZavorthLocalizationService.js';
+import { CURATED_LOCALES } from './localization/localeContracts.js';
 import {
   createLegacyAwareLocalizationService,
   getLegacyEnglishNamespaces,
-} from '../services/localization/legacySupport.js';
-import { applyPersistedSectionOverlay } from '../services/localization/persistedSectionOverlay.js';
+} from './localization/legacySupport.js';
+import { applyPersistedSectionOverlay } from './localization/persistedSectionOverlay.js';
 
 const BASE: SupportedLocale = DEFAULT_LOCALE;
 

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
-import { resolveSurfaceLocale } from '../../../src/services/localization/surfaceLocaleRuntime.js';
+import { resolveSurfaceLocale } from '../../../src/i18n/localization/surfaceLocaleRuntime.js';
 import {
   clearSessionLocale,
   getSessionLocale,
-} from '../../../src/services/localization/session-locale.js';
+} from '../../../src/i18n/localization/session-locale.js';
 
 const USER_PRIMARY = 'surface-locale-user-1';
 const USER_SECONDARY = 'surface-locale-user-2';
