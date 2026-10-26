@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { config as defaultConfig } from '../../../adapters/codex/index.js';
+import { config as defaultConfig } from '../../../shared/config/index.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { errorMessage } from '../../../utils/errorLike.js';
