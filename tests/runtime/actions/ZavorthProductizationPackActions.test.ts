@@ -1,4 +1,4 @@
-import { ZavorthEchoOrchestrator } from '../../../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.ts';
+import { ZavorthToolRuntimeOrchestrator } from '../../../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthToolRuntimeOrchestrator';
 import { ZavorthActionCatalog } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionCatalog';
 import { ZavorthActionGateway } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway';
 import fs from 'node:fs';
@@ -57,7 +57,7 @@ describe('Zavorth productization pack actions', () => {
   });
 
   it('exposes productization actions to the Echo LLM tool surface', () => {
-    const orchestrator = new ZavorthEchoOrchestrator({
+    const orchestrator = new ZavorthToolRuntimeOrchestrator({
       startBackgroundBridges: false,
       actionGateway: new ZavorthActionGateway(),
     });

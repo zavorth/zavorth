@@ -70,7 +70,7 @@ const UNAVAILABLE_VOICE_PROVIDER: EchoSpeechSynthesisProvider = {
  * Centralizing it here keeps zavorthControl, agent and IoT surfaces on the same
  * model, telemetry and failure semantics.
  */
-export class EchoSpeechSynthesisService {
+export class SpeechSynthesisService {
   private readonly voiceTelemetry: EchoVoiceTelemetryRecorder;
   private readonly geminiVoiceService: EchoSpeechSynthesisProvider;
   private readonly costEstimator: EchoSpeechCostEstimator;
@@ -226,4 +226,4 @@ export class EchoSpeechSynthesisService {
   }
 }
 
-export { EchoSpeechSynthesisService as SpeechSynthesisService };
+export { SpeechSynthesisService as SpeechSynthesisService };

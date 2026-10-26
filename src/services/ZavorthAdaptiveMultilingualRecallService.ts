@@ -4,34 +4,20 @@ import type {
 } from '../contracts/native/ZavorthAdaptiveLearningOsContract.js';
 import type { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { RECALL_QUERY_ALIAS_GROUPS, buildTermPattern } from '../i18n/catalogs/adaptiveLearningLexicons.js';
 
 type AdaptiveRecallRuntime = {
   now?: () => Date;
   memoryLearningLoop: Pick<ZavorthMemoryLearningLoopService, 'search'>;
 };
 
-const QUERY_ALIASES: Array<{ canonical: string; aliases: RegExp[] }> = [
-  {
-    canonical: 'direct',
-    aliases: [/\bdirect(?:ly)?\b/i, /\bstraightforward\b/i, /\bdirect[ao]s?\b/i, /\bdirekt\w*\b/i],
-  },
-  {
-    canonical: 'evidence',
-    aliases: [/\bevidence\b/i, /\bproof\b/i, /\bevidencias?\b/i, /\bbeweis\w*\b/i],
-  },
-  {
-    canonical: 'concise',
-    aliases: [/\bconcise\b/i, /\bbrief\b/i, /\bshort\b/i, /\bconcis[ao]s?\b/i, /\bkurz\w*\b/i],
-  },
-  {
-    canonical: 'response style',
-    aliases: [/\banswers?\b/i, /\breplies?\b/i, /\brespuestas?\b/i, /\brespostas?\b/i, /\bantwort\w*\b/i],
-  },
-  {
-    canonical: 'github pull request changed files test gaps',
-    aliases: [/\bgithub\b/i, /\bpull\s+request\b/i, /\bpr\b/i, /\bchanged\s+files?\b/i],
-  },
-];
+// Alias groups compiled from locale lexicon data — no language words in code.
+const QUERY_ALIASES: Array<{ canonical: string; aliases: RegExp[] }> = RECALL_QUERY_ALIAS_GROUPS.map(
+  (group) => ({
+    canonical: group.canonical,
+    aliases: group.aliases.map((term) => buildTermPattern([term])),
+  }),
+);
 
 export class ZavorthAdaptiveMultilingualRecallService {
   private readonly now: () => Date;

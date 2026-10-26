@@ -18,7 +18,7 @@ import { AudioHandler, type AudioTranscriptionResult } from '../AudioHandler.js'
 
 import { logEchoTrace } from '../ToolRuntimeTrace.js';
 import { VideoHandler } from '../../../../../../../src/domain/channels/infrastructure/telegram/media/VideoHandler.js';
-import { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
+import { OutputStageService } from '../../../../../../services/OutputStageService.js';
 import { safeFetch } from '@zavorth/domain/security/SafeFetchService.js';
 import { TelegramOpsInsightPresentationService } from './TelegramOpsInsightPresentationService.js';
 import { wrapUntrustedContent } from '@zavorth/domain/security/UntrustedContent.js';
@@ -64,7 +64,7 @@ export class TelegramMediaController {
     private dispatchConversational: ConversationalDispatch,
     private capabilityLifecycleService?: CapabilityLifecycleService,
     private echoPreferenceStore?: EchoPreferenceStoreLike | null,
-    private echoOutputStage?: EchoOutputStageService | null,
+    private outputStage?: OutputStageService | null,
   ) {}
 
   public setVoicePermissionHandler(handler: ((ctx: Context, transcript: string) => Promise<boolean>) | null): void {
@@ -826,8 +826,8 @@ export class TelegramMediaController {
   ): Promise<boolean> {
     try {
       const outputStage =
-        this.echoOutputStage ||
-        new EchoOutputStageService({
+        this.outputStage ||
+        new OutputStageService({
           audioHandler: this.audioHandler,
           preferenceStore: this.echoPreferenceStore || null,
         });

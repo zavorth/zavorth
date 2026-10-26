@@ -1,68 +1,15 @@
 import type { ZavorthAdaptiveLearningSnapshot } from '../contracts/native/ZavorthAdaptiveLearningOsContract.js';
+import {
+  ADAPTIVE_LEARNING_EN,
+  ADAPTIVE_LEARNING_PT_BR,
+  type AdaptiveLearningCatalog,
+} from '../i18n/catalogs/adaptiveLearningCatalogs.js';
 
 export type ZavorthAdaptiveLearningRenderOptions = {
   locale?: string | null;
 };
 
-type Catalog = {
-  title: string;
-  status: string;
-  green: string;
-  yellow: string;
-  red: string;
-  userModel: string;
-  shadowSkills: string;
-  policy: string;
-  greenPolicy: string;
-  yellowPolicy: string;
-  redPolicy: string;
-  qa: string;
-  autoApplied: string;
-  digestItems: string;
-  approvalItems: string;
-  evidenceRecords: string;
-  drafts: string;
-};
-
-const EN: Catalog = {
-  title: 'Zavorth Adaptive Learning OS',
-  status: 'status',
-  green: 'Green Lane',
-  yellow: 'Yellow Lane',
-  red: 'Red Lane',
-  userModel: 'userModel',
-  shadowSkills: 'shadowSkills',
-  policy: 'Policy: local-only, reversible and inspectable learning.',
-  greenPolicy: 'Green Lane can adapt low-risk preferences with receipts.',
-  yellowPolicy: 'Yellow Lane stages procedures, drafts and skill improvements for digest review.',
-  redPolicy: 'Red Lane requires explicit approval and blocks raw psychological diagnosis.',
-  qa: 'QA',
-  autoApplied: 'auto-applied',
-  digestItems: 'digest item(s)',
-  approvalItems: 'approval item(s)',
-  evidenceRecords: 'evidence-bound record(s)',
-  drafts: 'draft(s)',
-};
-
-const PT: Catalog = {
-  title: 'Sistema de Aprendizado Adaptativo Zavorth',
-  status: 'status',
-  green: 'Faixa Verde',
-  yellow: 'Faixa Amarela',
-  red: 'Faixa Vermelha',
-  userModel: 'modeloUser',
-  shadowSkills: 'skillsSombra',
-  policy: 'Politica: aprendizado local, reversivel e inspecionavel.',
-  greenPolicy: 'A Faixa Verde adapta preferencias de baixo risco com recibos.',
-  yellowPolicy: 'A Faixa Amarela prepara procedimentos, rascunhos e melhorias de skill para review.',
-  redPolicy: 'A Faixa Vermelha exige aprovacao explicita e bloqueia diagnostico psicologico bruto.',
-  qa: 'QA',
-  autoApplied: 'autoaplicado(s)',
-  digestItems: 'item(s) no digest',
-  approvalItems: 'item(s) exigindo aprovacao',
-  evidenceRecords: 'registro(s) com evidence',
-  drafts: 'rascunho(s)',
-};
+type Catalog = AdaptiveLearningCatalog;
 
 export class ZavorthAdaptiveLearningI18nService {
   public render(snapshot: ZavorthAdaptiveLearningSnapshot, options: ZavorthAdaptiveLearningRenderOptions = {}): string {
@@ -89,10 +36,10 @@ export class ZavorthAdaptiveLearningI18nService {
   private catalogFor(locale: string | null | undefined): Catalog {
     const normalized = String(locale || 'en').trim().toLowerCase().replaceAll('_', '-');
     try {
-      if (new Intl.Locale(normalized).language === 'pt') return PT;
+      if (new Intl.Locale(normalized).language === 'pt') return ADAPTIVE_LEARNING_PT_BR;
     } catch {
-      if (normalized === 'pt') return PT;
+      if (normalized === 'pt') return ADAPTIVE_LEARNING_PT_BR;
     }
-    return EN;
+    return ADAPTIVE_LEARNING_EN;
   }
 }

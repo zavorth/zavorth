@@ -1,12 +1,41 @@
-import { runCapabilityPreflight, initializeBootstrapFoundation } from '../../src/bootstrap/bootstrapFoundation.js';
-import { RuntimeArtifactMaintenanceService } from '../../src/services/RuntimeArtifactMaintenanceService.js';
-import { RuntimeLogMaintenanceService } from '../../src/services/RuntimeLogMaintenanceService.js';
+import path from 'path';
+import os from 'os';
+
+type FoundationModule = typeof import('../../src/bootstrap/bootstrapFoundation.js');
 
 describe('bootstrapFoundation', () => {
+  let foundation: FoundationModule;
+  let artifactService: unknown;
+  let logService: unknown;
+
+  beforeAll(() => {
+    // Hermetic storage: point the process lock at a private temp file so the
+    // test never collides with a live Zavorth instance in this workspace.
+    // EVERY module that transitively reads config must load lazily here —
+    // config paths resolve eagerly at first import, so any static import
+    // above would freeze the real workspace lock path in place.
+    process.env.ZAVORTH_PROCESS_LOCK_FILE = path.join(
+      os.tmpdir(),
+      `zavorth-foundation-test-${process.pid}.lock.json`,
+    );
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    foundation = require('../../src/bootstrap/bootstrapFoundation.js') as FoundationModule;
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const artifacts = require('../../src/services/RuntimeArtifactMaintenanceService.js') as {
+      RuntimeArtifactMaintenanceService: new () => unknown;
+    };
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const logs = require('../../src/services/RuntimeLogMaintenanceService.js') as {
+      RuntimeLogMaintenanceService: new () => unknown;
+    };
+    artifactService = new artifacts.RuntimeArtifactMaintenanceService();
+    logService = new logs.RuntimeLogMaintenanceService();
+  });
+
   it('runCapabilityPreflight returns preflight capabilities array', () => {
-    let preflight: ReturnType<typeof runCapabilityPreflight> | undefined;
+    let preflight: ReturnType<typeof foundation.runCapabilityPreflight> | undefined;
     try {
-      preflight = runCapabilityPreflight();
+      preflight = foundation.runCapabilityPreflight();
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
       expect(msg).toContain('channel');
@@ -17,23 +46,20 @@ describe('bootstrapFoundation', () => {
   });
 
   it('initializeBootstrapFoundation runs and resolves foundation composition', async () => {
-    let preflight: ReturnType<typeof runCapabilityPreflight> | undefined;
+    let preflight: ReturnType<typeof foundation.runCapabilityPreflight> | undefined;
     try {
-      preflight = runCapabilityPreflight();
+      preflight = foundation.runCapabilityPreflight();
     } catch {
       return;
     }
 
-    const artifactService = new RuntimeArtifactMaintenanceService();
-    const logService = new RuntimeLogMaintenanceService();
-
     try {
-      const foundation = await initializeBootstrapFoundation(
+      const composed = await foundation.initializeBootstrapFoundation(
         preflight,
-        artifactService,
-        logService,
+        artifactService as never,
+        logService as never,
       );
-      expect(foundation).toBeDefined();
+      expect(composed).toBeDefined();
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
       expect(

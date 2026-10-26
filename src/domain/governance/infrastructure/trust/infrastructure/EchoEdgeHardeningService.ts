@@ -1,4 +1,4 @@
 export * from './EdgeHardeningService.js';
 export {
-  EdgeHardeningService as EchoEdgeHardeningService,
+  EdgeHardeningService as EdgeHardeningService,
 } from './EdgeHardeningService.js';

@@ -9,12 +9,12 @@ import { loadVoiceYaml } from '../../../../../shared/config/voiceGate.js';
 import { yamlFirst } from '../../../../../shared/config/yamlPrecedence.js';
 import {
     DEFAULT_ECHO_GEMINI_TTS_MODEL,
-    EchoSpeechSynthesisService,
-} from '../../../../surface/application/EchoSpeechSynthesisService.js';
+    SpeechSynthesisService,
+} from '../../../../surface/application/SpeechSynthesisService.js';
 import {
-    EchoVoiceAssetStoreService,
+    VoiceAssetStoreService,
     getDefaultEchoVoiceAssetStore,
-} from '../../../../surface/infrastructure/EchoVoiceAssetStoreService.js';
+} from '../../../../surface/infrastructure/VoiceAssetStoreService.js';
 import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../utils/errorLike';
 import { computeRetryDelayMs } from '../../../../providers/infrastructure/protocols/RetryPolicyEngine.js';
@@ -75,8 +75,8 @@ export class HomeAssistantBridge implements IZavorthTool {
     private readonly memoryService = new MemoryService();
     private readonly recentPhysicalEvents: HomeAssistantPhysicalEvent[] = [];
     private readonly fetchImpl: typeof fetch;
-    private readonly speechService: Pick<EchoSpeechSynthesisService, 'synthesize'>;
-    private readonly voiceAssetStore: EchoVoiceAssetStoreService;
+    private readonly speechService: Pick<SpeechSynthesisService, 'synthesize'>;
+    private readonly voiceAssetStore: VoiceAssetStoreService;
     private readonly publicBaseUrl: string | null;
     private state: HomeAssistantBridgeState = {
         status: 'idle',
@@ -98,7 +98,7 @@ export class HomeAssistantBridge implements IZavorthTool {
 
     constructor(runtime: HomeAssistantBridgeRuntime = {}) {
         this.fetchImpl = runtime.fetchImpl || fetch;
-        this.speechService = runtime.speechService || new EchoSpeechSynthesisService();
+        this.speechService = runtime.speechService || new SpeechSynthesisService();
         this.voiceAssetStore = runtime.voiceAssetStore || getDefaultEchoVoiceAssetStore();
         this.publicBaseUrl = this.normalizeBaseUrl(
             runtime.publicBaseUrl

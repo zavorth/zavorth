@@ -1,6 +1,6 @@
 import { ChannelCommandParser } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import { TelegramChannelContractService } from '../TelegramChannelContractService.js';
-import { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
+import { OutputStageService } from '../../../../../../services/OutputStageService.js';
 import { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
 import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { BotGatewaySupport } from './BotGatewaySupport.js';
@@ -166,7 +166,7 @@ export function getOrCreateBotGatewaySupport(gateway: BotGatewaySupportHost): Bo
     // Certification matrix: Echo Mode — voice response
     echoAudioHandler: gateway.audioHandler || undefined,
     echoPreferenceStore: gateway.zavorthBridgePreferenceStore || undefined,
-    echoOutputStage: gateway.echoOutputStage || new EchoOutputStageService({
+    outputStage: gateway.outputStage || new OutputStageService({
       audioHandler: gateway.audioHandler || null,
       preferenceStore: gateway.zavorthBridgePreferenceStore || null,
     }),

@@ -1,4 +1,4 @@
 export * from './CapabilityCatalogService.js';
 export {
-  CapabilityCatalogService as EchoCapabilityCatalogService,
+  CapabilityCatalogService as CapabilityCatalogService,
 } from './CapabilityCatalogService.js';

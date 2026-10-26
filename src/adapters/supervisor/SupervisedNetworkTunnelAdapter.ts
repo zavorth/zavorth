@@ -6,7 +6,7 @@ import type {
   SystemOverlordActionRecord,
   SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,
-} from '../../contracts/core/SystemOverlordContract.js';
+} from '../../contracts/core/SystemSupervisorContract.js';
 import {
   readStructuredInput,
   stringField,

@@ -8,11 +8,11 @@ import {
 } from '../domain/execution/application/ZavorthControlToolRuntimeRouteSchemas.js';
 
 import * as http from 'http';
-import { EchoEdgeHardeningService } from '../domain/governance/infrastructure/trust/infrastructure/EchoEdgeHardeningService.js';
+import { EdgeHardeningService } from '../domain/governance/infrastructure/trust/infrastructure/EdgeHardeningService.js';
 import {
-  EchoVoiceAssetStoreService,
+  VoiceAssetStoreService,
   getDefaultEchoVoiceAssetStore,
-} from '../domain/surface/infrastructure/EchoVoiceAssetStoreService.js';
+} from '../domain/surface/infrastructure/VoiceAssetStoreService.js';
 import type { ZavorthEchoService } from '../domain/execution/application/ZavorthToolRuntimeService.js';
 import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
 import { NexusFacadeService } from './ZavorthOperatorFacadeService.js';
@@ -44,16 +44,16 @@ type RequestBodyTooLargeError = Error & {
  * REST routes for /api/v2/echo/* and the converged /api/v2/nexus/* alias.
  */
 export class ZavorthControlEchoRouteService {
-  private readonly edgeHardening: EchoEdgeHardeningService;
-  private readonly voiceAssetStore: EchoVoiceAssetStoreService;
+  private readonly edgeHardening: EdgeHardeningService;
+  private readonly voiceAssetStore: VoiceAssetStoreService;
   private readonly nexusFacade: NexusFacadeService;
 
   constructor(options: {
-    edgeHardening?: EchoEdgeHardeningService;
-    voiceAssetStore?: EchoVoiceAssetStoreService;
+    edgeHardening?: EdgeHardeningService;
+    voiceAssetStore?: VoiceAssetStoreService;
     nexusFacade?: NexusFacadeService;
   } = {}) {
-    this.edgeHardening = options.edgeHardening || new EchoEdgeHardeningService();
+    this.edgeHardening = options.edgeHardening || new EdgeHardeningService();
     this.voiceAssetStore = options.voiceAssetStore || getDefaultEchoVoiceAssetStore();
     this.nexusFacade = options.nexusFacade || new NexusFacadeService();
   }

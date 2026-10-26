@@ -14,7 +14,7 @@ import {
   type SkillTrustPolicyDocument,
 } from '../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 import type { SystemOverlordControlService } from './SystemSupervisorControlService.js';
-import type { SystemOverlordRiskLevel, SystemOverlordControlSnapshot, SystemOverlordProfileDescriptor, SystemOverlordCapabilityDescriptor } from '../contracts/core/SystemOverlordContract.js';
+import type { SystemOverlordRiskLevel, SystemOverlordControlSnapshot, SystemOverlordProfileDescriptor, SystemOverlordCapabilityDescriptor } from '../contracts/core/SystemSupervisorContract.js';
 import type { WorkspaceExtensionRegistryService } from './WorkspaceExtensionRegistryService.js';
 import {
   TrustPlanePolicyLedgerService,

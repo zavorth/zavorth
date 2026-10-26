@@ -258,7 +258,7 @@ const CANDIDATES: CandidateTemplate[] = [
     summary: 'Add native image, video, audio and document extraction actions as governed media tools.',
     sourceFiles: [
       'src/services/ZavorthNativePowerPackService.ts',
-      'src/domain/surface/application/EchoSpeechSynthesisService.ts',
+      'src/domain/surface/application/SpeechSynthesisService.ts',
     ],
     desiredActionIds: [
       'media.status',

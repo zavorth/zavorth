@@ -1,8 +1,8 @@
-import type { SystemOverlordActionRecord } from './SystemOverlordContract.js';
+import type { SystemOverlordActionRecord } from './SystemSupervisorContract.js';
 import type {
   SystemOverlordAutonomyLevel,
   SystemOverlordCapability,
-} from './SystemOverlordContract.js';
+} from './SystemSupervisorContract.js';
 
 export type EngineeringExecutionProfile = 'safe' | 'trusted' | 'dangerous' | 'owner';
 

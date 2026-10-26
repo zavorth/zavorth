@@ -21,7 +21,7 @@ import type { TelegramTaskOrchestrationController } from './controllers/Telegram
 import type { HostIdentityService } from '../../../../../services/HostIdentityService.js';
 import type { SurfaceCommandBoundary } from '../../../../../api/internal/InternalSurfaceApiCompat.js';
 import type { BotGatewaySupport } from './bot-gateway/BotGatewaySupport.js';
-import type { EchoOutputStageService } from '../../../../../services/OutputStageService.js';
+import type { OutputStageService } from '../../../../../services/OutputStageService.js';
 import { BotGatewayState } from './bot-gateway/BotGatewayState.js';
 import { initializeBotGateway, type BotGatewayRuntimeOptions } from './bot-gateway/BotGatewayBootstrap.js';
 import type { NaturalConversationIngressMetadata } from './bot-gateway/support/BotGatewayMessageProcessing.js';
@@ -233,8 +233,8 @@ export class BotGateway extends BotGatewayState implements LiveChannelBroadcastG
     return this.hostIdentityService;
   }
 
-  public getEchoOutputStage(): EchoOutputStageService {
-    return this.echoOutputStage;
+  public getEchoOutputStage(): OutputStageService {
+    return this.outputStage;
   }
 
   public getWorkflowController(): TelegramPipelineController {

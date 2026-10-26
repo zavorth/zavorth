@@ -1,13 +1,13 @@
 import { logger } from '../logger.js';
 import { z } from 'zod';
-import type { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
+import type { ZavorthToolRuntimeOrchestrator } from '../domain/ecosystem/tool-runtime/orchestrator/ZavorthToolRuntimeOrchestrator.js';
 import type { ToolCategory } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import { ZavorthProactivePermissionService } from './ZavorthProactivePermissionService.js';
 import { HybridMemoryService } from './HybridMemoryService.js';
 import { LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { EchoExecutionBoundaryService } from '../domain/execution/infrastructure/ExecutionBoundaryService.js';
-import { EchoPendingExecutionStoreService } from '../domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
+import { PendingExecutionStoreService } from '../domain/execution/infrastructure/PendingExecutionStoreService.js';
 
 import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { EchoExecutionEntry } from '../domain/ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
@@ -23,7 +23,7 @@ type ProactiveInferenceRuntime = {
   memory?: Pick<HybridMemoryService, 'previewRecall'> | null;
   llm?: Pick<LlmRuntimeService, 'chat'> | null;
   executionBoundary?: EchoExecutionBoundaryService | null;
-  pendingExecutionStore?: EchoPendingExecutionStoreService | null;
+  pendingExecutionStore?: PendingExecutionStoreService | null;
   now?: () => Date;
 };
 
@@ -57,12 +57,12 @@ export class ProactiveInferencePlaneService {
   private readonly memory: Pick<HybridMemoryService, 'previewRecall'>;
   private readonly llm: Pick<LlmRuntimeService, 'chat'>;
   private readonly executionBoundary: EchoExecutionBoundaryService;
-  private readonly pendingExecutions: EchoPendingExecutionStoreService;
-  private readonly orchestrator: Pick<ZavorthEchoOrchestrator, 'getExecutionLog' | 'getToolByName'> | null;
+  private readonly pendingExecutions: PendingExecutionStoreService;
+  private readonly orchestrator: Pick<ZavorthToolRuntimeOrchestrator, 'getExecutionLog' | 'getToolByName'> | null;
   private readonly now: () => Date;
 
   constructor(
-    orchestrator: Pick<ZavorthEchoOrchestrator, 'getExecutionLog' | 'getToolByName'> | null,
+    orchestrator: Pick<ZavorthToolRuntimeOrchestrator, 'getExecutionLog' | 'getToolByName'> | null,
     permissionService: ZavorthProactivePermissionService,
     runtime: ProactiveInferenceRuntime = {},
   ) {
@@ -72,7 +72,7 @@ export class ProactiveInferencePlaneService {
     this.memory = runtime.memory || new HybridMemoryService();
     this.llm = runtime.llm || getRuntimeCompositionRoot('service').getLlmRuntimeService();
     this.executionBoundary = runtime.executionBoundary || new EchoExecutionBoundaryService();
-    this.pendingExecutions = runtime.pendingExecutionStore || new EchoPendingExecutionStoreService();
+    this.pendingExecutions = runtime.pendingExecutionStore || new PendingExecutionStoreService();
     this.now = runtime.now || (() => new Date());
   }
 

@@ -1,7 +1,7 @@
 import * as http from 'http';
 import { PassThrough } from 'stream';
-import { EchoEdgeHardeningService } from '../../src/domain/governance/infrastructure/trust/infrastructure/EchoEdgeHardeningService.ts.js';
-import { getDefaultEchoVoiceAssetStore } from '../../src/domain/surface/infrastructure/EchoVoiceAssetStoreService.js';
+import { EdgeHardeningService } from '../../src/domain/governance/infrastructure/trust/infrastructure/EdgeHardeningService.ts.js';
+import { getDefaultEchoVoiceAssetStore } from '../../src/domain/surface/infrastructure/VoiceAssetStoreService.js';
 import { ZavorthControlEchoRouteService } from '../../src/services/ZavorthControlToolRuntimeRouteService.js';
 
 type WriteCall = {
@@ -160,7 +160,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('serves the canonical tools route with real metadata', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -194,7 +194,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('returns pending permissions and resolves approvals through Echo', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -232,7 +232,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('passes resolver surface context when a Echo surface provides it', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -266,7 +266,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('resolves pending confirmations through the Nexus facade alias', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -304,7 +304,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('rejects malformed permission resolution payloads', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -328,7 +328,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('rejects malformed Nexus execute payloads before reaching the runtime', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -359,7 +359,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('rejects malformed Echo categories through the route schema', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -386,7 +386,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('routes execute and history requests to Echo', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -433,7 +433,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('normalizes Nexus execute requests and sends them through the agent gateway when available', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -512,7 +512,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('keeps Nexus execute honest when the agent gateway is unavailable', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -558,7 +558,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('serves Nexus status, capabilities and workbench as a facade over canonical surfaces', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -661,7 +661,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('serves Echo continuity as a read-only product snapshot', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -699,7 +699,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('resolves permissions through the canonical Nexus route without changing the resolver contract', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -736,7 +736,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('serves snapshot and connection health routes', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -789,7 +789,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('serves voice metrics and Gemini audio through the Echo edge', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -845,7 +845,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('rejects malformed speech payloads before synthesis', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -869,7 +869,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('serves short-lived signed voice assets for external Echo consumers', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
       }),
     });
@@ -901,7 +901,7 @@ describe('ZavorthControlEchoRouteService', () => {
   it('rate limits repeated execute requests on the Echo edge', async () => {
     let now = 1_000;
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         authToken: 'echo-secret',
         allowLoopbackAuthBypass: false,
         rateLimitWindowMs: 60_000,
@@ -948,7 +948,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('requires an Echo edge token for non-loopback requests even before a token is configured', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         authToken: '',
         authTokenFile: '',
         allowLoopbackAuthBypass: true,
@@ -974,7 +974,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('does not trust spoofed forwarded loopback headers from direct remote Echo clients', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         authToken: '',
         authTokenFile: '',
         allowLoopbackAuthBypass: true,
@@ -1004,7 +1004,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('requires auth token for non-loopback Echo edge requests when configured', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         authToken: 'echo-secret',
         allowLoopbackAuthBypass: false,
       }),
@@ -1029,7 +1029,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('applies Echo edge auth to Nexus facade and Echo product read routes', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         authToken: 'echo-secret',
         allowLoopbackAuthBypass: false,
       }),
@@ -1063,7 +1063,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('applies Echo edge auth to voice metrics and speech synthesis routes', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         authToken: 'echo-secret',
         allowLoopbackAuthBypass: false,
       }),
@@ -1102,7 +1102,7 @@ describe('ZavorthControlEchoRouteService', () => {
 
   it('rejects oversized Echo payloads before execution', async () => {
     const route = new ZavorthControlEchoRouteService({
-      edgeHardening: new EchoEdgeHardeningService({
+      edgeHardening: new EdgeHardeningService({
         allowLoopbackAuthBypass: true,
         maxBodyBytes: 16,
       }),

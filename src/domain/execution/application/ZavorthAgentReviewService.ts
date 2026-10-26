@@ -2,31 +2,29 @@ import { execFile, spawn } from 'node:child_process';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
-import {
-buildGovernedReviewZavorthControlSnapshot,
-  GovernedReviewGitHubService,
-  GovernedReviewService,
-  type GovernedReviewContextFile,
-  type GovernedReviewFinding,
-  type GovernedReviewGitHubCommandRunner,
-  type GovernedReviewLiveAgentMode,
-  type GovernedReviewMode,
-  type GovernedReviewPatchRequest,
-  type GovernedReviewResult,
-} from '../../../adapters/codex/index.js';
-import {
-  ReviewCouncilService,
-  buildReviewCouncilZavorthControlSnapshot,
-  parseReviewCouncilDirective,
-  loadReviewerRegistry,
-  planReviewCouncil,
-  reconcileCouncilFindings,
-  type GovernedReviewAgentRole,
-  type ReviewCouncilConfig,
-  type ReviewCouncilModelCatalog,
-  type ReviewCouncilResult,
-  type ReviewCouncilSwarmPlanePort,
-} from '../../../adapters/codex/index.js';
+import { buildGovernedReviewZavorthControlSnapshot } from '../infrastructure/review/index.js';
+import { GovernedReviewGitHubService } from '../infrastructure/review/index.js';
+import { GovernedReviewService } from '../infrastructure/review/index.js';
+import type { GovernedReviewContextFile } from '../infrastructure/review/index.js';
+import type { GovernedReviewFinding } from '../infrastructure/review/index.js';
+import type { GovernedReviewGitHubCommandRunner } from '../infrastructure/review/index.js';
+import type { GovernedReviewLiveAgentMode } from '../infrastructure/review/index.js';
+import type { GovernedReviewMode } from '../infrastructure/review/index.js';
+import type { GovernedReviewPatchRequest } from '../infrastructure/review/index.js';
+import type { GovernedReviewResult } from '../infrastructure/review/index.js';
+;
+import { ReviewCouncilService } from '../infrastructure/review/index.js';
+import { buildReviewCouncilZavorthControlSnapshot } from '../infrastructure/review/index.js';
+import { parseReviewCouncilDirective } from '../infrastructure/review/index.js';
+import { loadReviewerRegistry } from '../infrastructure/review/index.js';
+import { planReviewCouncil } from '../infrastructure/review/index.js';
+import { reconcileCouncilFindings } from '../infrastructure/review/index.js';
+import type { GovernedReviewAgentRole } from '../infrastructure/review/index.js';
+import type { ReviewCouncilConfig } from '../infrastructure/review/index.js';
+import type { ReviewCouncilModelCatalog } from '../infrastructure/review/index.js';
+import type { ReviewCouncilResult } from '../infrastructure/review/index.js';
+import type { ReviewCouncilSwarmPlanePort } from '../infrastructure/review/index.js';
+;
 import { DynamicModelCatalogService } from '../../providers/catalog/DynamicModelCatalogService.js';
 
 const execFileAsync = promisify(execFile);

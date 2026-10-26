@@ -88,8 +88,8 @@ export function composeSurfaceRuntime(
         ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceTaskDispatchService)
         : botGateway.getSurfaceTaskDispatcher()) as never,
       legacyUnifiedGateway: foundation.legacyUnifiedGateway || null,
-      echoOutputStage: (ServiceRegistry.has(ServiceTokens.OperatorSurfaceEchoOutputStageService)
-        ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceEchoOutputStageService)
+      outputStage: (ServiceRegistry.has(ServiceTokens.OperatorSurfaceOutputStageService)
+        ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceOutputStageService)
         : botGateway.getEchoOutputStage()) as never,
       hostIdentityService: (ServiceRegistry.has(ServiceTokens.OperatorSurfaceHostIdentityService)
         ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceHostIdentityService)

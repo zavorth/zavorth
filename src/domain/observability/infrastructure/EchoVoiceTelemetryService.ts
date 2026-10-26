@@ -1,6 +1,6 @@
 export * from './VoiceTelemetryService.js';
 export {
-  VoiceTelemetryService as EchoVoiceTelemetryService,
+  VoiceTelemetryService as VoiceTelemetryService,
 } from './VoiceTelemetryService.js';
 export type {
   EchoVoiceMetricsSnapshot,

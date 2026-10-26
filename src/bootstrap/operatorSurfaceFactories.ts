@@ -1,7 +1,7 @@
 import { PermissionService } from '../domain/security/application/services/PermissionService.js';
 import { OperatorModeService } from '../services/OperatorModeService.js';
 import { HostIdentityService } from '../services/HostIdentityService.js';
-import { EchoOutputStageService } from '../services/EchoOutputStageService.js';
+import { OutputStageService } from '../domain/surface/application/OutputStageService.js';
 import { AuditLogger } from '../domain/observability/monitoring/AuditLogger.js';
 import { SecurityLockService } from '../domain/governance/application/services/SecurityLockService.js';
 import { WslControlService } from '../services/WslControlService.js';
@@ -17,7 +17,7 @@ export function registerOperatorSurfaceFactories(): void {
   ));
   registerOnce(ServiceTokens.OperatorSurfaceModeService, () => new OperatorModeService());
   registerOnce(ServiceTokens.OperatorSurfaceHostIdentityService, () => new HostIdentityService());
-  registerOnce(ServiceTokens.OperatorSurfaceEchoOutputStageService, () => new EchoOutputStageService());
+  registerOnce(ServiceTokens.OperatorSurfaceOutputStageService, () => new OutputStageService());
   registerOnce(ServiceTokens.OperatorAuditLogger, () => new AuditLogger());
   registerOnce(ServiceTokens.OperatorSecurityLockService, () => new SecurityLockService());
   registerOnce(ServiceTokens.OperatorWslControlService, () => new WslControlService());

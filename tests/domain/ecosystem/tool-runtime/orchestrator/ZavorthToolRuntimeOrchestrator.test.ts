@@ -1,7 +1,7 @@
-import { ZavorthEchoOrchestrator } from '../../../../../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
+import { ZavorthToolRuntimeOrchestrator } from '../../../../../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthToolRuntimeOrchestrator.js';
 import { HomeAssistantBridge } from '../../../../../src/domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge.js';
 
-describe('ZavorthEchoOrchestrator', () => {
+describe('ZavorthToolRuntimeOrchestrator', () => {
   afterEach(() => {
     jest.restoreAllMocks();
   });
@@ -10,7 +10,7 @@ describe('ZavorthEchoOrchestrator', () => {
     jest.spyOn(HomeAssistantBridge.prototype, 'startListeningEvents').mockImplementation(() => undefined);
     const append = jest.fn();
     const list = jest.fn(() => [{ id: 'exec-1' }]);
-    const orchestrator = new ZavorthEchoOrchestrator({
+    const orchestrator = new ZavorthToolRuntimeOrchestrator({
       compatibilityLog: { append, list },
     });
 

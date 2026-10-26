@@ -8,7 +8,7 @@ import type { IMessageContext, SurfacePolicyContext } from '../../../../../../co
 import type { AudioSynthesisOptions } from '../../../../../../services/AudioSynthesisService.js';
 import type { LegacyUnifiedGatewayAdapter } from '../../../../../memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../../../../../../runtime/agent/index.js';
-import type { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
+import type { OutputStageService } from '../../../../../../services/OutputStageService.js';
 import type { SurfaceOperationalIntentService } from '../../../../../../services/SurfaceOperationalIntentService.js';
 import type { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
 import type { WorkspaceProfile as RuntimeWorkspaceProfile } from '../../../../../../services/WorkspaceProfileService.js';
@@ -218,7 +218,7 @@ export type BotGatewaySupportRuntime = {
   echoPreferenceStore?: {
     isEchoModeActive: () => Promise<boolean>;
   };
-  echoOutputStage?: EchoOutputStageService;
+  outputStage?: OutputStageService;
   surfaceOperationalIntentService?: Pick<SurfaceOperationalIntentService, 'decideResponse'> | null;
   /**
    * Telegram authority context for governed command planes (selfmod core

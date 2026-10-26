@@ -1,10 +1,10 @@
 import { CapabilityRegistry } from '../../src/capabilities/CapabilityRegistry';
-import { EchoCapabilityCatalogService } from '../../src/domain/ecosystem/infrastructure/EchoCapabilityCatalogService.ts';
+import { CapabilityCatalogService } from '../../src/domain/ecosystem/infrastructure/CapabilityCatalogService';
 
-describe('EchoCapabilityCatalogService', () => {
+describe('CapabilityCatalogService', () => {
   it('registers Echo tools with explicit executor, policy, lifecycle, artifacts, and network scope', () => {
     const registry = new CapabilityRegistry({ builtins: [], pluginDir: '' });
-    const service = new EchoCapabilityCatalogService();
+    const service = new CapabilityCatalogService();
 
     const registered = service.registerTools([
       {

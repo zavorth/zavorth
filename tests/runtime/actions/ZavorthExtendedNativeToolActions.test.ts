@@ -1,6 +1,6 @@
 import { ZavorthActionCatalog } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionCatalog';
 import { ZavorthActionGateway } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway';
-import { ZavorthEchoOrchestrator } from '../../../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.ts';
+import { ZavorthToolRuntimeOrchestrator } from '../../../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthToolRuntimeOrchestrator';
 
 const EXTENDED_ACTION_IDS = [
   'video.generate',
@@ -51,7 +51,7 @@ describe('Zavorth extended native tool actions', () => {
   });
 
   it('exposes all extended actions to the Echo LLM tool surface', () => {
-    const orchestrator = new ZavorthEchoOrchestrator({
+    const orchestrator = new ZavorthToolRuntimeOrchestrator({
       startBackgroundBridges: false,
       actionGateway: new ZavorthActionGateway(),
     });

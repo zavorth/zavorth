@@ -24,7 +24,7 @@ import type { McpRuntimeService } from "../../../../../../domain/ecosystem/mcp/M
 import type { McpCapabilityControlPlaneService } from "../../../../../../services/McpCapabilityControlPlaneService.js";
 import type { PermissionService } from "../../../../../../domain/security/application/services/PermissionService.js";
 import type { RuntimeDiagnosticsService } from "../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js";
-import type { EchoOutputStageService } from "../../../../../../services/OutputStageService.js";
+import type { OutputStageService } from "../../../../../../services/OutputStageService.js";
 import type { SecurityLockService } from "../../../../../../domain/governance/application/services/SecurityLockService.js";
 import type { AuditLogger } from "../../../../../observability/monitoring/AuditLogger.js";
 import type { WslControlService } from "../../../../../../services/WslControlService.js";
@@ -40,7 +40,7 @@ type TelegramOperationsRuntimeOptions = {
 type BotGatewayOperationsTarget = {
   permissionService: PermissionService;
   runtimeDiagnostics: RuntimeDiagnosticsService;
-  echoOutputStage: EchoOutputStageService | null;
+  outputStage: OutputStageService | null;
   securityLock: SecurityLockService;
   auditLogger: AuditLogger;
   wslControl: WslControlService;
@@ -123,7 +123,7 @@ export function initializeTelegramOperationsServices(
     mcpRuntimeService: runtimeOptions?.mcpRuntimeService,
     legacyUnifiedGateway: runtimeOptions?.legacyUnifiedGateway || null,
     agentGateway: runtimeOptions?.agentGateway || null,
-    echoOutputStage: gateway.echoOutputStage || null,
+    outputStage: gateway.outputStage || null,
     mcpCapabilityControlPlaneService:
       runtimeOptions?.mcpCapabilityControlPlaneService,
     permissionService: gateway.permissionService,

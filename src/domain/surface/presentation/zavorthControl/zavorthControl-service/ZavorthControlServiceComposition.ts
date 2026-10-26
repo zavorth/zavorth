@@ -188,7 +188,7 @@ interface ZavorthControlServiceDeps {
   taskOrchestrationController?: unknown;
   surfaceTaskDispatcher?: unknown;
   legacyUnifiedGateway?: unknown;
-  echoOutputStage?: unknown;
+  outputStage?: unknown;
   permissionController?: unknown;
   hostIdentityService?: unknown;
 }
@@ -492,7 +492,7 @@ function initializeRuntimeComposition(service: ZavorthControlFacadeCompat, deps:
       taskOrchestrationController: deps.taskOrchestrationController,
       surfaceTaskDispatcher: deps.surfaceTaskDispatcher,
       legacyUnifiedGateway: deps.legacyUnifiedGateway || null,
-      echoOutputStage: deps.echoOutputStage || null,
+      outputStage: deps.outputStage || null,
       permissionController: deps.permissionController,
       hostIdentityService: deps.hostIdentityService,
       webUserId: continuityUserId,

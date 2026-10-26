@@ -94,14 +94,15 @@ export type MediaArtifactResolver = (artifactId: string) => Promise<MediaArtifac
  * Resolves whichever provider is configured for the 'image' operation —
  * never hardcodes a vendor.
  */
-function createDefaultVisionAdapter(): IMediaUnderstandingAdapter {
+function createDefaultVisionAdapter(): IMediaUnderstandingAdapter | null {
   try {
     const selection = resolveOperationSelection('image');
     const provider = ProviderFactory.create(selection.providerId);
     return new ProviderVisionAnalysisAdapter({ provider });
   } catch {
-    const provider = ProviderFactory.create();
-    return new ProviderVisionAnalysisAdapter({ provider });
+    // No provider configured yet: media understanding stays unavailable until
+    // one is connected. Never a constructor failure, never a vendor default.
+    return null;
   }
 }
 
@@ -119,7 +120,8 @@ export class MediaUnderstandingService {
     this.artifactResolver = options?.artifactResolver || ((artifactId) =>
       this.resolveArtifactFromMediaDir(artifactDir, artifactId));
 
-    const adapterList = options?.adapters || [createDefaultVisionAdapter()];
+    const adapterList = options?.adapters
+      ?? [createDefaultVisionAdapter()].filter((adapter): adapter is IMediaUnderstandingAdapter => adapter !== null);
     for (const adapter of adapterList) {
       this.adapters.set(adapter.adapterId, adapter);
     }

@@ -24,7 +24,7 @@ import {
   CognitiveFirewall,
   type FirewallDecision,
   type ToolGatekeeperHintProfile,
-} from '../../governance/evaluation/index.js';
+} from '../../security/cognitive-firewall/index.js';
 
 import { ToolResultCache } from '../../security/cognitive-firewall/ToolResultCache.js';
 import { ContextAwareInjector } from '../../security/cognitive-firewall/ContextAwareInjector.js';

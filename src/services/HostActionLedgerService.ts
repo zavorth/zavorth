@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { SystemOverlordActionRecord } from '../contracts/core/SystemOverlordContract.js';
+import type { SystemOverlordActionRecord } from '../contracts/core/SystemSupervisorContract.js';
 import { logger } from '../logger.js';
 
 export class HostActionLedgerService {

@@ -13,7 +13,7 @@ import type {
   SystemOverlordActionRecord,
   SystemOverlordAutonomyLevel,
   SystemOverlordCapability,
-} from '../contracts/core/SystemOverlordContract.js';
+} from '../contracts/core/SystemSupervisorContract.js';
 import { EngineeringContextService } from './EngineeringContextService.js';
 
 import { EngineeringIntentService } from './EngineeringIntentService.js';

@@ -1,5 +1,5 @@
 import { ZavorthProactivePermissionService } from '../../src/services/ZavorthProactivePermissionService.js';
-import { EchoPendingExecutionStoreService } from '../../src/domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
+import { PendingExecutionStoreService } from '../../src/domain/execution/infrastructure/PendingExecutionStoreService.js';
 import { HybridMemoryService } from '../../src/services/HybridMemoryService.js';
 import { ProactiveInferencePlaneService } from '../../src/services/ProactiveInferencePlaneService.js';
 
@@ -34,7 +34,7 @@ describe('ProactiveInferencePlaneService', () => {
 
   it('creates a pending proactive intent backed by the canonical execution boundary', async () => {
     const permissionService = new ZavorthProactivePermissionService();
-    const pendingExecutionStore = new EchoPendingExecutionStoreService();
+    const pendingExecutionStore = new PendingExecutionStoreService();
     const executionBoundary = asPartial({
       buildToolIntent: jest.fn(() => ({
         objective: 'Echo tool light_turn_on',
@@ -159,7 +159,7 @@ describe('ProactiveInferencePlaneService', () => {
 
   it('uses semantic hybrid recall inside the proactive loop when embeddings are available', async () => {
     const permissionService = new ZavorthProactivePermissionService();
-    const pendingExecutionStore = new EchoPendingExecutionStoreService();
+    const pendingExecutionStore = new PendingExecutionStoreService();
     const vectorStore = {
       count: jest.fn(() => 1),
       searchSemantic: jest.fn(() => [

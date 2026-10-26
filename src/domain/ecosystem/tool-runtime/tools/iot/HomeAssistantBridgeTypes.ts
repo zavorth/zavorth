@@ -1,5 +1,5 @@
-import type { EchoSpeechSynthesisService } from '../../../../surface/application/EchoSpeechSynthesisService.js';
-import type { EchoVoiceAssetStoreService } from '../../../../surface/infrastructure/EchoVoiceAssetStoreService.js';
+import type { SpeechSynthesisService } from '../../../../surface/application/SpeechSynthesisService.js';
+import type { VoiceAssetStoreService } from '../../../../surface/infrastructure/VoiceAssetStoreService.js';
 
 export type HomeAssistantLifecycleStatus =
     | 'idle'
@@ -47,7 +47,7 @@ export type HomeAssistantPhysicalEvent = {
 
 export type HomeAssistantBridgeRuntime = {
     fetchImpl?: typeof fetch;
-    speechService?: Pick<EchoSpeechSynthesisService, 'synthesize'>;
-    voiceAssetStore?: EchoVoiceAssetStoreService;
+    speechService?: Pick<SpeechSynthesisService, 'synthesize'>;
+    voiceAssetStore?: VoiceAssetStoreService;
     publicBaseUrl?: string;
 };

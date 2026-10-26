@@ -39,7 +39,7 @@ type EchoEdgeHardeningOptions = {
   now?: () => number;
 };
 
-export class EchoEdgeHardeningService {
+export class EdgeHardeningService {
   private readonly authToken: string;
   private readonly allowLoopbackAuthBypass: boolean;
   private readonly trustProxyHeaders: boolean;
@@ -328,4 +328,4 @@ function normalizeIp(value: string): string {
   return normalized;
 }
 
-export { EchoEdgeHardeningService as EdgeHardeningService };
+export { EdgeHardeningService as EdgeHardeningService };

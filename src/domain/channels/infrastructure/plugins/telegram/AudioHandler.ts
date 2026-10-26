@@ -4,8 +4,8 @@ import * as path from 'path';
 import { config } from '../../../../../shared/config/index.js';
 import { GeminiVoiceService } from '../../../../../domain/providers/infrastructure/adapters/GeminiVoiceService.ts';
 
-import type { EchoVoiceTelemetryService } from '../../../../../contracts/runtime/ChannelsRuntimePort.js';
-import { createEchoVoiceTelemetryService } from '../../../../../contracts/runtime/ChannelsRuntimePort.js';
+import type { VoiceTelemetryService } from '../../../../../contracts/runtime/ChannelsRuntimePort.js';
+import { createVoiceTelemetryService } from '../../../../../contracts/runtime/ChannelsRuntimePort.js';
 import type {
   AudioSynthesisOptions,
   MsEdgeTTSModule,
@@ -41,7 +41,7 @@ export interface AudioTranscriptionResult {
 export interface AudioHandlerDeps {
   geminiVoiceService?: Pick<GeminiVoiceService, 'isConfigured' | 'synthesize' | 'cleanup'> & Partial<Pick<GeminiVoiceService, 'synthesizeDetailed'>>;
   loadEdgeTts?: () => Promise<{ MsEdgeTTS: MsEdgeTTSModule }>;
-  voiceTelemetryService?: Pick<EchoVoiceTelemetryService, 'recordSuccess' | 'recordFailure'>;
+  voiceTelemetryService?: Pick<VoiceTelemetryService, 'recordSuccess' | 'recordFailure'>;
   audioTranscriptionService?: Pick<AudioTranscriptionService, 'transcribe'>;
 }
 
@@ -65,7 +65,7 @@ export class AudioHandler {
     }
 
     this.geminiVoiceService = deps.geminiVoiceService || new GeminiVoiceService();
-    const voiceTelemetryService = deps.voiceTelemetryService || createEchoVoiceTelemetryService();
+    const voiceTelemetryService = deps.voiceTelemetryService || createVoiceTelemetryService();
     this.audioSynthesisService = new AudioSynthesisService({
       geminiVoiceService: this.geminiVoiceService,
       loadEdgeTts: deps.loadEdgeTts,

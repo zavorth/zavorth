@@ -1,7 +1,7 @@
 import { ZavorthEchoService } from '../../src/services/ZavorthToolRuntimeService.ts';
 import { ProviderFactory } from '../../src/domain/providers/infrastructure/adapters/ProviderFactory';
 import { HomeAssistantBridge } from '../../src/domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge.js';
-import { EchoVoiceTelemetryService } from '../../src/domain/observability/infrastructure/EchoVoiceTelemetryService.js';
+import { VoiceTelemetryService } from '../../src/domain/observability/infrastructure/VoiceTelemetryService.js';
 import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 describe('ZavorthEchoService', () => {
@@ -318,7 +318,7 @@ describe('ZavorthEchoService', () => {
   });
 
   it('synthesizes dashboard audio through Gemini and exposes voice metrics in the snapshot', async () => {
-    const voiceTelemetry = new EchoVoiceTelemetryService({
+    const voiceTelemetry = new VoiceTelemetryService({
       filePath: `C:\\TESTES DEV\\zavorth-core\\Zavorth\\tmp\\voice-metrics-${Date.now()}.jsonl`,
     });
     const service = new ZavorthEchoService({

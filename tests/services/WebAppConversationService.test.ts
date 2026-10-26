@@ -298,7 +298,7 @@ describe('WebAppConversationService natural-first routing', () => {
   it('passes web natural replies through the shared Echo output stage', async () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'task-web-legacy' }));
-    const echoOutputStage = {
+    const outputStage = {
       deliver: jest.fn(async (request: unknown) => {
         await request.sink.sendText(`stage:${request.text}`);
         return { delivered: 'text' };
@@ -319,7 +319,7 @@ describe('WebAppConversationService natural-first routing', () => {
     const runtime = {
       ...createRuntime(),
       legacyUnifiedGateway,
-      echoOutputStage,
+      outputStage,
     };
     const service = new WebAppConversationService({
       runtime: asPartial(runtime),
@@ -333,7 +333,7 @@ describe('WebAppConversationService natural-first routing', () => {
       message: 'me responda naturalmente',
     });
 
-    expect(echoOutputStage.deliver).toHaveBeenCalledWith(
+    expect(outputStage.deliver).toHaveBeenCalledWith(
       expect.objectContaining({
         surface: 'web',
         text: 'Gateway web: me responda naturalmente',

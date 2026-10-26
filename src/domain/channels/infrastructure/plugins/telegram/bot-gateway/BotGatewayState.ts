@@ -67,7 +67,7 @@ import type { CapabilityLifecycleService } from '../../../../../../services/Capa
 import type { RuntimeProfileService } from '../../../../../../domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import type { TelegramChannelContractService } from '../TelegramChannelContractService.js';
 import type { BotGatewaySupport } from './BotGatewaySupport.js';
-import type { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
+import type { OutputStageService } from '../../../../../../services/OutputStageService.js';
 
 export abstract class BotGatewayState {
   public readonly platform = 'telegram';
@@ -75,7 +75,7 @@ export abstract class BotGatewayState {
   protected bot!: Bot;
   protected parser!: ChannelCommandParser;
   protected audioHandler!: AudioHandler;
-  protected echoOutputStage!: EchoOutputStageService;
+  protected outputStage!: OutputStageService;
   protected videoHandler!: VideoHandler;
   protected zavorthBridgePreferenceStore!: ZavorthBridgePreferenceStore;
   protected zavorthBridgeControlService!: ZavorthBridgeControlService;

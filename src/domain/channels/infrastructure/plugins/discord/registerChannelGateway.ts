@@ -7,7 +7,8 @@
 import { config } from '../../../../../shared/config/index.js';
 import { DiscordGateway } from './DiscordGateway.js';
 import { DiscordChannelGateway } from './wiring/discordChannelWiring.js';
-import { DiscordBridgeGateway } from '../../../../../adapters/codex/index.js';
+import { DiscordBridgeGateway } from './DiscordBridgeGateway.js';
+;
 import { discordDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';

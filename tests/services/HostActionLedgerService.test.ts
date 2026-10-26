@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { HostActionLedgerService } from '../../src/services/HostActionLedgerService.js';
-import type { SystemOverlordActionRecord } from '../../src/contracts/SystemOverlordContract.js';
+import type { SystemOverlordActionRecord } from '../../src/contracts/core/SystemSupervisorContract.js';
 
 describe('HostActionLedgerService', () => {
   const tempDirs: string[] = [];

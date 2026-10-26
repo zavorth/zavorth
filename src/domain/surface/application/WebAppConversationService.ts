@@ -1310,7 +1310,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
   }
 
   private async deliverWebOutput(sessionId: string, text: string, kind: string, rawInput: string): Promise<void> {
-    const outputStage = this.deps.runtime.echoOutputStage || null;
+    const outputStage = this.deps.runtime.outputStage || null;
     if (!outputStage) {
       this.deps.realtime.recordAssistantMessage(sessionId, String(text || '').trim() || '(empty message)', null, kind);
       return;

@@ -1,4 +1,4 @@
 export * from './ExecutionLedgerService.js';
 export {
-  ExecutionLedgerService as EchoExecutionLedgerService,
+  ExecutionLedgerService as ExecutionLedgerService,
 } from './ExecutionLedgerService.js';

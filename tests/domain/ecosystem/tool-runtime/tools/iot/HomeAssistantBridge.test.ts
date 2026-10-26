@@ -1,9 +1,9 @@
 import { HomeAssistantBridge } from '../../../../../../src/domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge.js';
 import { MemoryService } from '../../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import {
-  EchoVoiceAssetStoreService,
+  VoiceAssetStoreService,
   getDefaultEchoVoiceAssetStore,
-} from '../../../../../../src/domain/surface/infrastructure/EchoVoiceAssetStoreService.js';
+} from '../../../../../../src/domain/surface/infrastructure/VoiceAssetStoreService.js';
 
 describe('HomeAssistantBridge', () => {
   const oldUrl = process.env.HOME_ASSISTANT_URL;
@@ -137,7 +137,7 @@ describe('HomeAssistantBridge', () => {
       ok: true,
       text: async () => '',
     } as unknown as Response);
-    const assetStore = new EchoVoiceAssetStoreService({
+    const assetStore = new VoiceAssetStoreService({
       now: () => 1_700_000_000_000,
       defaultTtlMs: 60_000,
     });

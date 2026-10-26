@@ -15,7 +15,7 @@ import type {
   SystemOverlordKillSwitchToggleResult,
   SystemOverlordProfileDescriptor,
   SystemOverlordRiskLevel,
-} from '../contracts/core/SystemOverlordContract.js';
+} from '../contracts/core/SystemSupervisorContract.js';
 import { CapabilityPolicyService } from './CapabilityPolicyService.js';
 
 import { SupervisedExecutionGatewayService } from './SupervisedExecutionGatewayService.js';

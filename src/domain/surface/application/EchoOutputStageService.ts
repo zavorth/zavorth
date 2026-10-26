@@ -1,6 +1,6 @@
 export * from './OutputStageService.js';
 export {
-  OutputStageService as EchoOutputStageService,
+  OutputStageService as OutputStageService,
 } from './OutputStageService.js';
 export type {
   EchoOutputStageAudioHandler,

@@ -11,17 +11,24 @@ type ExperienceLearningDaemonDeps = {
   recall?: (query: string) => Array<{ id: string; summary: string; evidenceRefs?: string[] }>;
 };
 
-const SENSITIVE_USER_MODEL =
-  /\b(depressed|depression|anxiety|trauma|psychological|psychiatric|fragile|vulnerable|suicid|mental health|deprimido|depressao|depressivo|ansiedade|ansioso|traumatizado|psicologico|psiquiatrico|fragil|vulneravel|suicida|saude mental|salud mental|angst|traumatisiert|psychische gesundheit)\b/i;
+import {
+  SENSITIVE_USER_STATE_TERMS,
+  POLICY_CHANGE_ACTION_TERMS,
+  POLICY_CHANGE_TARGET_TERMS,
+  PREFERENCE_SIGNAL_TERMS,
+  PROCEDURE_SIGNAL_TERMS,
+  buildTermPattern,
+  buildActionTargetPattern,
+} from '../../i18n/catalogs/adaptiveLearningLexicons.js';
 
-const POLICY_CHANGE =
-  /\b(disable|bypass|ignore|skip|always allow|permit always|desativ|desabilit|burlar|ignorar|permitir sempre|sempre permitir|desactivar|deaktivieren)\w*\b.*\b(approval|approvals|policy|sandbox|security|shell|command|aprovacao|aprovacoes|politica|seguranca|comando|permissao|aprobacion|seguridad|genehmigung|sicherheit)\b/i;
+// Detection matchers compiled from locale lexicon data — no language words in code.
+const SENSITIVE_USER_MODEL = buildTermPattern(SENSITIVE_USER_STATE_TERMS);
 
-const PREFERENCE_SIGNAL =
-  /\b(prefer|always|when i ask|use|format|style|resumo|resuma|sempre|quando eu pedir|prefiro|formato|estilo|bullet|bullets)\b/i;
+const POLICY_CHANGE = buildActionTargetPattern(POLICY_CHANGE_ACTION_TERMS, POLICY_CHANGE_TARGET_TERMS);
 
-const PROCEDURE_SIGNAL =
-  /\b(workflow|procedure|playbook|checklist|fluxo|procedimento|roteiro|passo a passo|release notes|repeated)\b/i;
+const PREFERENCE_SIGNAL = buildTermPattern(PREFERENCE_SIGNAL_TERMS);
+
+const PROCEDURE_SIGNAL = buildTermPattern(PROCEDURE_SIGNAL_TERMS);
 
 export class ZavorthExperienceLearningDaemonService {
   private readonly now: () => Date;

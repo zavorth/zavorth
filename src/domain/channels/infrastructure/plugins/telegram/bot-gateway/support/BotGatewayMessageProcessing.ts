@@ -8,7 +8,7 @@ import { WorkspaceResolver } from '../../../../../../../domain/security/Workspac
 import { parseTelegramCommand } from '../../BotGatewayHelpers.js';
 import { TelegramChannelContractService } from '../../TelegramChannelContractService.js';
 import type { ParsedCommand } from '../../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
-import { EchoOutputStageService } from '../../../../../../../services/OutputStageService.js';
+import { OutputStageService } from '../../../../../../../services/OutputStageService.js';
 import type { BotGatewaySupportRuntime } from '../BotGatewaySupportTypes.js';
 import { telegramLegacySurfacePolicyService } from '../../controllers/TelegramLegacySurfacePolicyService.js';
 import { TelegramDailyAssistantService } from '../../TelegramDailyAssistantService.js';
@@ -620,8 +620,8 @@ export function buildSharedSurfaceTelegramContext(
     reply: async (text: string, options?: Record<string, unknown>) => {
       // Certification matrix: Echo Mode — voice response
       const outputStage =
-        runtime.echoOutputStage ||
-        new EchoOutputStageService({
+        runtime.outputStage ||
+        new OutputStageService({
           audioHandler: runtime.echoAudioHandler || null,
           preferenceStore: runtime.echoPreferenceStore || null,
         });

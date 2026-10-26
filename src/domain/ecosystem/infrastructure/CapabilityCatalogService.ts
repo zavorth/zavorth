@@ -4,7 +4,7 @@ import type { CapabilityRegistry } from '../../../capabilities/CapabilityRegistr
 
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'registerCapabilities'>;
 
-export class EchoCapabilityCatalogService {
+export class CapabilityCatalogService {
   public buildDefinitions(tools: ToolDefinition[]): CapabilityDefinition[] {
     return (Array.isArray(tools) ? tools : []).map((tool) => this.toCapability(tool));
   }
@@ -180,4 +180,4 @@ export class EchoCapabilityCatalogService {
   }
 }
 
-export { EchoCapabilityCatalogService as CapabilityCatalogService };
+export { CapabilityCatalogService as CapabilityCatalogService };

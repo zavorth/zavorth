@@ -101,7 +101,7 @@ function defaultOperatorWebBuilder(deps: OperatorSurfaceFoundationDeps): Operato
     mcpRuntimeService: deps.mcpRuntimeService,
     legacyUnifiedGateway: deps.legacyUnifiedGateway,
     agentGateway: deps.agentGateway,
-    echoOutputStage: ServiceRegistry.get(ServiceTokens.OperatorSurfaceEchoOutputStageService),
+    outputStage: ServiceRegistry.get(ServiceTokens.OperatorSurfaceOutputStageService),
     mcpCapabilityControlPlaneService: deps.mcpCapabilityControlPlaneService,
     permissionService: stack.permissionService,
   });

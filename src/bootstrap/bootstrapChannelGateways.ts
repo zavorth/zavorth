@@ -10,6 +10,7 @@ import {
   type ChannelGatewayProbeSource,
   type ChannelGatewayWiring,
 } from '../domain/channels/infrastructure/gateway/channelGatewayBoot.js';
+import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
 import { getSystemLifecycleBus } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 export async function startChannelGateways(
@@ -110,7 +111,16 @@ function composeChannelBootWiring(surfaceRuntime: BootstrapSurfaceRuntime): Chan
   const wiring = buildChannelGatewayBootWiring(
     surfaceRuntime.gateways as unknown as Record<string, ChannelGatewayProbeSource | undefined>,
   );
-  wiring.telegram = {
+  // The primary control-surface plugin owns its boot wiring under its own id —
+  // resolved from the declarative catalog, never named here (P8/S0: no
+  // privileged channel in the generic boot layer).
+  const primaryPluginId = getChannelPluginRegistry().getPrimarySurfaceId();
+  if (!primaryPluginId) {
+    throw new Error(
+      'No primary channel plugin resolved: the declarative catalog must enable exactly one plugin with primary: true.',
+    );
+  }
+  wiring[primaryPluginId] = {
     start: () => surfaceRuntime.botGateway.startZavorthControlSurface(),
     probeRuntime: () => ({
       running: surfaceRuntime.botGateway.isStarted(),

@@ -1,5 +1,5 @@
 export * from './VoiceAssetStoreService.js';
 export {
-  VoiceAssetStoreService as EchoVoiceAssetStoreService,
+  VoiceAssetStoreService as VoiceAssetStoreService,
   getDefaultVoiceAssetStore as getDefaultEchoVoiceAssetStore,
 } from './VoiceAssetStoreService.js';

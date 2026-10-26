@@ -1,4 +1,4 @@
 export * from './SpeechSynthesisService.js';
 export {
-  SpeechSynthesisService as EchoSpeechSynthesisService,
+  SpeechSynthesisService as SpeechSynthesisService,
 } from './SpeechSynthesisService.js';

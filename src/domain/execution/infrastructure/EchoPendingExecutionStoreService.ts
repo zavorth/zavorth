@@ -1,4 +1,4 @@
 export * from './PendingExecutionStoreService.js';
 export {
-  PendingExecutionStoreService as EchoPendingExecutionStoreService,
+  PendingExecutionStoreService as PendingExecutionStoreService,
 } from './PendingExecutionStoreService.js';

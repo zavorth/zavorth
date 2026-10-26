@@ -4,7 +4,7 @@ import type {
   SystemOverlordAutonomyLevel,
   SystemOverlordCapability,
   SystemOverlordExecutionProfile,
-} from '../../../../../contracts/core/SystemOverlordContract.js';
+} from '../../../../../contracts/core/SystemSupervisorContract.js';
 import type http from 'http';
 import type { WebAppRuntimeRouteDeps } from '../WebAppRuntimeRouteService.js';
 import type { WebAppSupervisionRouteContext } from './types.js';

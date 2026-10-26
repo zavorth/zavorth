@@ -1,11 +1,10 @@
-import {
-  EXTERNAL_AGENT_ADAPTER_BOUNDARY_POLICY,
-  EXTERNAL_AGENT_NAMING_QUARANTINE,
-  normalizeExternalAgentApprovalToZavorthRequest,
-  normalizeExternalAgentArtifactToZavorthSummary,
-  normalizeExternalAgentCapabilitiesToZavorthProviderContract,
-  normalizeExternalAgentCapabilityToZavorthContract,
-} from '../../../../../adapters/codex/index.js';
+import { EXTERNAL_AGENT_ADAPTER_BOUNDARY_POLICY } from '../contracts.js';
+import { EXTERNAL_AGENT_NAMING_QUARANTINE } from '../contracts.js';
+import { normalizeExternalAgentApprovalToZavorthRequest } from '../ExternalAgentSidecarAdapter.js';
+import { normalizeExternalAgentArtifactToZavorthSummary } from '../ExternalAgentSidecarAdapter.js';
+import { normalizeExternalAgentCapabilitiesToZavorthProviderContract } from '../ExternalAgentSidecarAdapter.js';
+import { normalizeExternalAgentCapabilityToZavorthContract } from '../ExternalAgentSidecarAdapter.js';
+;
 import { ExternalAgentSidecarActionGate } from '../ExternalAgentSidecarActionGate.js';
 import { ExternalAgentSidecarAdapter } from '../ExternalAgentSidecarAdapter.js';
 

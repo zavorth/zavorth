@@ -12,7 +12,7 @@ import { pipeline } from 'stream/promises';
 import { config } from '../config/index.js';
 import {
   estimateGeminiTtsCostUsd,
-  EchoVoiceTelemetryService,
+  VoiceTelemetryService,
 } from '../domain/observability/infrastructure/VoiceTelemetryService.js';
 import { GeminiVoiceService } from '../domain/providers/infrastructure/adapters/GeminiVoiceService.ts';
 import {
@@ -58,7 +58,7 @@ export interface AudioSynthesisOptions {
 export interface AudioSynthesisServiceDeps {
   geminiVoiceService?: Pick<GeminiVoiceService, 'isConfigured' | 'synthesize' | 'cleanup'> & Partial<Pick<GeminiVoiceService, 'synthesizeDetailed'>>;
   loadEdgeTts?: () => Promise<{ MsEdgeTTS: MsEdgeTTSModule }>;
-  voiceTelemetryService?: Pick<EchoVoiceTelemetryService, 'recordSuccess' | 'recordFailure'>;
+  voiceTelemetryService?: Pick<VoiceTelemetryService, 'recordSuccess' | 'recordFailure'>;
   ttsRegistry?: TtsBackendRegistry;
   ttsProvidersDir?: string;
   tmpDir?: string;
@@ -73,7 +73,7 @@ export class AudioSynthesisService {
   private readonly onTrace: ((traceId: string, event: string, payload: Record<string, unknown>) => void) | null;
   private readonly geminiVoiceService: Pick<GeminiVoiceService, 'isConfigured' | 'synthesize' | 'cleanup'> & Partial<Pick<GeminiVoiceService, 'synthesizeDetailed'>>;
   private readonly loadEdgeTts: () => Promise<{ MsEdgeTTS: MsEdgeTTSModule }>;
-  private readonly voiceTelemetryService: Pick<EchoVoiceTelemetryService, 'recordSuccess' | 'recordFailure'>;
+  private readonly voiceTelemetryService: Pick<VoiceTelemetryService, 'recordSuccess' | 'recordFailure'>;
   private readonly ttsRegistry: TtsBackendRegistry;
 
   constructor(deps: AudioSynthesisServiceDeps = {}) {
@@ -84,7 +84,7 @@ export class AudioSynthesisService {
     this.onTrace = deps.onTrace || null;
     this.geminiVoiceService = deps.geminiVoiceService || new GeminiVoiceService();
     this.loadEdgeTts = deps.loadEdgeTts || defaultEdgeTtsLoader;
-    this.voiceTelemetryService = deps.voiceTelemetryService || new EchoVoiceTelemetryService();
+    this.voiceTelemetryService = deps.voiceTelemetryService || new VoiceTelemetryService();
     this.ttsRegistry = deps.ttsRegistry || this.buildDefaultTtsRegistry(deps.ttsProvidersDir);
   }
 
@@ -669,7 +669,7 @@ export class AudioSynthesisService {
       .trim();
   }
 
-  private async recordVoiceSuccess(input: Parameters<Pick<EchoVoiceTelemetryService, 'recordSuccess'>['recordSuccess']>[0]): Promise<void> {
+  private async recordVoiceSuccess(input: Parameters<Pick<VoiceTelemetryService, 'recordSuccess'>['recordSuccess']>[0]): Promise<void> {
     try {
       await this.voiceTelemetryService.recordSuccess(input);
     } catch (error: unknown) {// observability should not break telegram audio delivery
@@ -677,7 +677,7 @@ export class AudioSynthesisService {
     }
   }
 
-  private async recordVoiceFailure(input: Parameters<Pick<EchoVoiceTelemetryService, 'recordFailure'>['recordFailure']>[0]): Promise<void> {
+  private async recordVoiceFailure(input: Parameters<Pick<VoiceTelemetryService, 'recordFailure'>['recordFailure']>[0]): Promise<void> {
     try {
       await this.voiceTelemetryService.recordFailure(input);
     } catch (error: unknown) {// observability should not break telegram audio delivery

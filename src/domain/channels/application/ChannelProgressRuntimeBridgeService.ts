@@ -1,10 +1,9 @@
 import type { CanonicalChannelPlatform } from '../domain/contracts/ChannelMessageContract.js';
 import type { ChannelProgressEvent, ChannelProgressStage } from '../../../contracts/channel/ChannelProgressContract.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
-import type {
-  AgentRunRuntimeEventBus,
-  AgentRunRuntimeEventType,
-} from '../../../adapters/codex/index.js';
+import type { AgentRunRuntimeEventBus } from '../../execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
+import type { AgentRunRuntimeEventType } from '../../execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
+;
 import { ChannelProgressSurfaceService } from './surface-ports/ChannelProgressSurfaceService.js';
 
 type ChannelProgressRuntimeBridgeRuntime = {

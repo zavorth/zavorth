@@ -63,7 +63,7 @@ type EchoOutputStageDeps = {
  * Surfaces provide delivery primitives (text, optional voice, optional action)
  * and this output stage decides whether a reply should become voice or remain text.
  */
-export class EchoOutputStageService {
+export class OutputStageService {
   private readonly logTrace: (traceId: string, phase: string, details: Record<string, unknown>) => void;
 
   constructor(private readonly deps: EchoOutputStageDeps = {}) {
@@ -330,7 +330,7 @@ export class EchoOutputStageService {
   }
 }
 
-export { EchoOutputStageService as OutputStageService };
+export { OutputStageService as OutputStageService };
 
 function defaultLogTrace(traceId: string, phase: string, details: Record<string, unknown>): void {
   const suffix = Object.entries(details)

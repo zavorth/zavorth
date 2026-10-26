@@ -5,7 +5,7 @@ import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import { OperatorModeService } from '../../src/services/OperatorModeService.js';
 import { HostIdentityService } from '../../src/services/HostIdentityService.js';
-import { EchoOutputStageService } from '../../src/services/EchoOutputStageService.js';
+import { OutputStageService } from '../../src/domain/surface/application/OutputStageService.js';
 import { AuditLogger } from '../../src/domain/observability/monitoring/AuditLogger.js';
 import { SecurityLockService } from '../../src/domain/governance/application/services/SecurityLockService';;
 import { WslControlService } from '../../src/services/WslControlService.js';
@@ -31,7 +31,7 @@ describe('operatorSurfaceFactories', () => {
     expect(ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)).toBe(true);
     expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceModeService)).toBe(true);
     expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceHostIdentityService)).toBe(true);
-    expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceEchoOutputStageService)).toBe(true);
+    expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceOutputStageService)).toBe(true);
     expect(ServiceRegistry.has(ServiceTokens.OperatorAuditLogger)).toBe(true);
     expect(ServiceRegistry.has(ServiceTokens.OperatorSecurityLockService)).toBe(true);
     expect(ServiceRegistry.has(ServiceTokens.OperatorWslControlService)).toBe(true);
@@ -43,7 +43,7 @@ describe('operatorSurfaceFactories', () => {
     const permission = ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService);
     const mode = ServiceRegistry.get(ServiceTokens.OperatorSurfaceModeService);
     const hostIdentity = ServiceRegistry.get(ServiceTokens.OperatorSurfaceHostIdentityService);
-    const echoStage = ServiceRegistry.get(ServiceTokens.OperatorSurfaceEchoOutputStageService);
+    const echoStage = ServiceRegistry.get(ServiceTokens.OperatorSurfaceOutputStageService);
     const auditLogger = ServiceRegistry.get(ServiceTokens.OperatorAuditLogger);
     const securityLock = ServiceRegistry.get(ServiceTokens.OperatorSecurityLockService);
     const wslControl = ServiceRegistry.get(ServiceTokens.OperatorWslControlService);
@@ -51,7 +51,7 @@ describe('operatorSurfaceFactories', () => {
     expect(permission).toBeInstanceOf(PermissionService);
     expect(mode).toBeInstanceOf(OperatorModeService);
     expect(hostIdentity).toBeInstanceOf(HostIdentityService);
-    expect(echoStage).toBeInstanceOf(EchoOutputStageService);
+    expect(echoStage).toBeInstanceOf(OutputStageService);
     expect(auditLogger).toBeInstanceOf(AuditLogger);
     expect(securityLock).toBeInstanceOf(SecurityLockService);
     expect(wslControl).toBeInstanceOf(WslControlService);
@@ -90,7 +90,7 @@ describe('operatorSurfaceFactories', () => {
     ServiceCompositionRoot.bootstrap();
 
     expect(ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)).toBe(true);
-    expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceEchoOutputStageService)).toBe(true);
+    expect(ServiceRegistry.has(ServiceTokens.OperatorSurfaceOutputStageService)).toBe(true);
     expect(ServiceRegistry.get(ServiceTokens.OperatorSurfaceHostIdentityService)).toBeInstanceOf(HostIdentityService);
   });
 });

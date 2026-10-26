@@ -1,6 +1,6 @@
-import { EchoOutputStageService } from '../../../../../../src/services/EchoOutputStageService';
+import { OutputStageService } from '../../../../../../src/domain/surface/application/OutputStageService';
 
-describe('EchoOutputStageService', () => {
+describe('OutputStageService', () => {
   function createDeps(active = true) {
     return {
       audioHandler: {
@@ -21,7 +21,7 @@ describe('EchoOutputStageService', () => {
       sendChatAction: jest.fn().mockResolvedValue(undefined),
     };
 
-    const result = await new EchoOutputStageService(deps).deliver({
+    const result = await new OutputStageService(deps).deliver({
       surface: 'telegram',
       text: 'Ola, consigo responder por voz.',
       rawInput: '[Automatically transcribed audio]\nDetected language: en-US\noi',
@@ -53,7 +53,7 @@ describe('EchoOutputStageService', () => {
       sendText: jest.fn().mockResolvedValue(undefined),
     };
 
-    const result = await new EchoOutputStageService(deps).deliver({
+    const result = await new OutputStageService(deps).deliver({
       surface: 'web',
       text: 'Resposta textual no dashboard.',
       rawInput: 'mensagem web',
@@ -72,7 +72,7 @@ describe('EchoOutputStageService', () => {
       sendVoice: jest.fn().mockResolvedValue(undefined),
     };
 
-    const result = await new EchoOutputStageService(deps).deliver({
+    const result = await new OutputStageService(deps).deliver({
       surface: 'telegram',
       text: 'Recebi seu audio, mas a transcricao veio inconsistente.',
       preferredLanguageCode: 'en-US',
@@ -95,7 +95,7 @@ describe('EchoOutputStageService', () => {
       sendChatAction: jest.fn().mockResolvedValue(undefined),
     };
 
-    const result = await new EchoOutputStageService(deps).deliver({
+    const result = await new OutputStageService(deps).deliver({
       surface: 'telegram',
       text: 'Sim, posso responder por audio quando voce pedir.',
       rawInput: 'voce pode me responder em audio?',
@@ -124,7 +124,7 @@ describe('EchoOutputStageService', () => {
       sendChatAction: jest.fn().mockResolvedValue(undefined),
     };
 
-    const result = await new EchoOutputStageService(deps).deliver({
+    const result = await new OutputStageService(deps).deliver({
       surface: 'telegram',
       text: 'Sim, posso responder por audio quando voce pedir.',
       rawInput: 'voce pode me responder em audio?',
@@ -145,7 +145,7 @@ describe('EchoOutputStageService', () => {
       sendVoice: jest.fn().mockResolvedValue(undefined),
     };
 
-    await new EchoOutputStageService(deps).deliver({
+    await new OutputStageService(deps).deliver({
       surface: 'telegram',
       text: 'Escolha uma opcao.',
       options: { reply_markup: { inline_keyboard: [] } },
@@ -168,7 +168,7 @@ describe('EchoOutputStageService', () => {
     };
     const longReply = 'Resumo objetivo. '.repeat(50);
 
-    await new EchoOutputStageService(deps).deliver({
+    await new OutputStageService(deps).deliver({
       surface: 'telegram',
       text: longReply,
       rawInput: '[Automatically transcribed audio]\nDetected language: en-US\nresuma isso',

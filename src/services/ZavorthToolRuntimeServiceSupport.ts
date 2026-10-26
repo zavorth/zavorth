@@ -8,7 +8,7 @@ import type {
 import type {
   EchoSpeechSynthesisFailure,
   EchoSpeechSynthesisSuccess,
-} from '../domain/surface/application/EchoSpeechSynthesisService.js';
+} from '../domain/surface/application/SpeechSynthesisService.js';
 import type {
   EchoSurfaceOptions,
   NormalizedEchoSurfaceOptions,

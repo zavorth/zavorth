@@ -20,7 +20,7 @@ export class ZavorthProcessLockConflictError extends Error {
 
   constructor(public readonly existingPid: number) {
     super(
-      `Outra instance do Zavorth already is rodando in this workspace (PID ${existingPid}). Finalize a instance anterior before iniciar outra.`,
+      `Another Zavorth instance is already running in this workspace (PID ${existingPid}). Stop the previous instance before starting a new one.`,
     );
     this.name = 'ZavorthProcessLockConflictError';
   }

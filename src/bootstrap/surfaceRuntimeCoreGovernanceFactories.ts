@@ -13,7 +13,8 @@ import { config } from '../config/index.js';
 import { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
 import { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
 import { ZavorthPersistentApprovalPolicyService } from '../domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';
-import type { ActorRegistryService } from '../adapters/codex/index.js';
+import type { ActorRegistryService } from '../application/actors/ActorRegistryService.js';
+;
 
 export function registerSurfaceRuntimeCoreGovernanceFactories(): void {
   registerOnce(ServiceTokens.DiscordSurfacePolicyService, () =>

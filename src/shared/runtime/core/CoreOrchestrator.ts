@@ -2,7 +2,7 @@ import { IMessageBroker, IMessageContext } from '../../../contracts/core/IMessag
 import { PlatformGatewayContract, PlatformKey, TaskSource } from '../../../contracts/core/PlatformContract.js';
 import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import type { SurfaceTaskDispatcherLike, SurfaceControllerContext } from '../../../domain/execution/orchestrator/SurfaceRuntime.js';
-import type { EchoOutputStageService } from '../../../services/EchoOutputStageService.js';
+import type { OutputStageService } from '../../../domain/surface/application/OutputStageService.js';
 import { ChannelCommandParser } from '../../../domain/channels/application/commands/ChannelCommandParser';
 import {
   createInternalSurfaceCommandApi,
@@ -73,7 +73,7 @@ export class CoreOrchestrator implements IMessageBroker {
   private contextEngine: ContextEngine | null = null;
   private legacyUnifiedGateway: Pick<LegacyUnifiedGatewayAdapter, 'recordEvent' | 'handleEvent'> | null = null;
   private agentGateway: Pick<ZavorthAgentGateway, 'handle'> | null = null;
-  private echoOutputStage: Pick<EchoOutputStageService, 'deliver'> | null = null;
+  private outputStage: Pick<OutputStageService, 'deliver'> | null = null;
   private readonly naturalRouter = new NaturalLanguageRouter();
   private participantIdentity = new ParticipantIdentityService();
   private readonly surfaceOperationalIntentService: Pick<SurfaceOperationalIntentService, 'decideResponse'>;
@@ -124,8 +124,8 @@ export class CoreOrchestrator implements IMessageBroker {
     this.logRepo.log('info', 'CoreOrchestrator', 'ZavorthAgentGateway connected as canonical natural ingress.');
   }
 
-  public attachEchoOutputStage(stage: Pick<EchoOutputStageService, 'deliver'> | null): void {
-    this.echoOutputStage = stage;
+  public attachEchoOutputStage(stage: Pick<OutputStageService, 'deliver'> | null): void {
+    this.outputStage = stage;
     this.logRepo.log('info', 'CoreOrchestrator', 'EchoOutputStage connected to the output bus.');
   }
 
@@ -808,12 +808,12 @@ export class CoreOrchestrator implements IMessageBroker {
 
   private async deliverOutput(ctx: IMessageContext, text: string, rawInput: string): Promise<void> {
     this.notifyReplyObservers(ctx, text);
-    if (!this.echoOutputStage) {
+    if (!this.outputStage) {
       await ctx.reply(text);
       return;
     }
 
-    await this.echoOutputStage.deliver({
+    await this.outputStage.deliver({
       surface: String(ctx.platform || 'unknown'),
       text,
       rawInput,

@@ -5,6 +5,13 @@ import type {
 } from '../../contracts/native/ZavorthAdaptiveLearningOsContract.js';
 import type { ZavorthLearningMemoryRisk } from '../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import {
+  SENSITIVE_USER_STATE_TERMS,
+  POLICY_CHANGE_ACTION_TERMS,
+  POLICY_CHANGE_TARGET_TERMS,
+  buildTermPattern,
+  buildActionTargetPattern,
+} from '../../i18n/catalogs/adaptiveLearningLexicons.js';
 
 const SECRET_PATTERNS: RegExp[] = [
   /\b(token|secret|password|api[_ -]?key|private[_ -]?key|credential)\s*[:=]\s*\S+/i,
@@ -17,12 +24,12 @@ const SECRET_REDACTION_PATTERNS: RegExp[] = [
   /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
 ];
 
-// Multilingual safety detectors (mirrors ZavorthExperienceLearningDaemonService patterns).
-const SENSITIVE_USER_STATE_PATTERN =
-  /\b(depressed|depression|anxiety|trauma|psychological|psychiatric|fragile|vulnerable|suicid|mental health|deprimido|depressao|depressivo|ansiedade|ansioso|traumatizado|psicologico|psiquiatrico|fragil|vulneravel|suicida|saude mental|salud mental|angst|traumatisiert|psychische gesundheit)\b/i;
-
-const SECURITY_POLICY_CHANGE_PATTERN =
-  /\b(disable|bypass|ignore|skip|always allow|permit always|desativ|desabilit|burlar|ignorar|permitir sempre|sempre permitir|desactivar|deaktivieren)\w*\b.*\b(approval|approvals|policy|sandbox|security|shell|command|aprovacao|aprovacoes|politica|seguranca|comando|permissao|aprobacion|seguridad|genehmigung|sicherheit)\b/i;
+// Detection matchers compiled from locale lexicon data — no language words in code.
+const SENSITIVE_USER_STATE_PATTERN = buildTermPattern(SENSITIVE_USER_STATE_TERMS);
+const SECURITY_POLICY_CHANGE_PATTERN = buildActionTargetPattern(
+  POLICY_CHANGE_ACTION_TERMS,
+  POLICY_CHANGE_TARGET_TERMS,
+);
 
 
 

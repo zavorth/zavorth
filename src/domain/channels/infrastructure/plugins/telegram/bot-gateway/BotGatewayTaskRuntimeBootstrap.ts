@@ -6,7 +6,7 @@ import type { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { TrustedBoundary } from '../../../../../../domain/security/TrustedBoundary.js';
 import { WorkspaceOperationalMemoryService } from '../../../../../memory/application/services/WorkspaceOperationalMemoryService.js';
 import { SurfaceTaskDispatchService } from '../../../../../../domain/execution/orchestrator/SurfaceTaskDispatchService.js';
-import type { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
+import type { OutputStageService } from '../../../../../../services/OutputStageService.js';
 import { TelegramTaskOrchestrationController } from '../controllers/TelegramTaskOrchestrationController.js';
 import type { TelegramTaskPreparationInput } from '../controllers/TelegramTaskPreparationService.js';
 import { TelegramSwarmController } from '../controllers/TelegramSwarmController.js';
@@ -60,7 +60,7 @@ type TaskLegacyUnifiedGatewayAdapterLike = {
 
 type TaskRuntimeIngressGateway = {
   legacyUnifiedGateway?: TaskLegacyUnifiedGatewayAdapterLike | null;
-  echoOutputStage?: Pick<EchoOutputStageService, 'deliver'> | null;
+  outputStage?: Pick<OutputStageService, 'deliver'> | null;
   logRepo: Pick<LogRepository, 'log'>;
 };
 
@@ -96,7 +96,7 @@ type BotGatewayRuntimeTarget = {
   executionController: ExecutionControllerLike;
   zavorthBridgeController: ZavorthBridgeControllerLike;
   legacyUnifiedGateway?: TaskLegacyUnifiedGatewayAdapterLike | null;
-  echoOutputStage?: EchoOutputStageService | null;
+  outputStage?: OutputStageService | null;
   videoHandler: VideoHandlerLike;
   pipelineController: WorkflowControllerLike;
   parser: ParserLike;
@@ -117,7 +117,7 @@ type ZavorthControlChatRuntime = {
   workflowController: WorkflowControllerLike;
   surfaceTaskDispatcher: SurfaceTaskDispatcherLike;
   legacyUnifiedGateway?: TaskLegacyUnifiedGatewayAdapterLike | null;
-  echoOutputStage?: Pick<EchoOutputStageService, 'deliver'> | null;
+  outputStage?: Pick<OutputStageService, 'deliver'> | null;
   permissionController: PermissionControllerLike;
   hostIdentityService: HostIdentityServiceLike;
   webUserId: string;
@@ -168,7 +168,7 @@ export function buildTaskNaturalConversationIngress(
       isGroup: Boolean(ctx.chat?.type === 'group' || ctx.chat?.type === 'supergroup'),
       inlineData,
       reply: async (text: string) => {
-        const outputStage = gateway.echoOutputStage || null;
+        const outputStage = gateway.outputStage || null;
         if (!outputStage) {
           await ctx.reply(text);
           return;
@@ -263,7 +263,7 @@ export function initializeTelegramTaskRuntime(
     naturalConversationIngress: buildTaskNaturalConversationIngress(
       {
         legacyUnifiedGateway: gateway.legacyUnifiedGateway || null,
-        echoOutputStage: gateway.echoOutputStage || null,
+        outputStage: gateway.outputStage || null,
         logRepo,
       },
       taskManager,
@@ -310,7 +310,7 @@ function attachLocalChatRuntimeToGatewayWeb(
     workflowController: gateway.pipelineController as unknown as WorkflowControllerLike,
     surfaceTaskDispatcher: gateway.surfaceTaskDispatcher,
     legacyUnifiedGateway: gateway.legacyUnifiedGateway || null,
-    echoOutputStage: gateway.echoOutputStage || null,
+    outputStage: gateway.outputStage || null,
     permissionController: gateway.permissionController,
     hostIdentityService: gateway.hostIdentityService,
     webUserId: resolveCanonicalActorUserId({ surface: 'telegram' }),

@@ -13,7 +13,7 @@
 
 import type { ChatMessage, ToolDefinition } from '../../../../contracts/runtime/ModelConversationContract.js';
 import type { MessageChannel } from '../../../../contracts/core/PlatformContract.js';
-import { CognitiveFirewall, type FirewallDecision } from '../../../governance/evaluation/index.js';
+import { CognitiveFirewall, type FirewallDecision } from '../../../security/cognitive-firewall/index.js';
 import { ToolUsageTracker } from '../../../security/cognitive-firewall/ToolUsageTracker.js';
 import { ToolResultCache } from '../../../security/cognitive-firewall/ToolResultCache.js';
 import { ContextAwareInjector } from '../../../security/cognitive-firewall/ContextAwareInjector.js';

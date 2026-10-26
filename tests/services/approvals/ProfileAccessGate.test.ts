@@ -1,6 +1,6 @@
 import { ZavorthEchoService } from '../../../src/services/ZavorthToolRuntimeService.ts.js';
 import { ZavorthProactivePermissionService } from '../../../src/services/ZavorthProactivePermissionService.js';
-import type { EchoPendingExecutionStoreService } from '../../../src/domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
+import type { PendingExecutionStoreService } from '../../../src/domain/execution/infrastructure/PendingExecutionStoreService.js';
 import type {
   SmartDecisionAdvisor,
   SmartDecisionAdvice,
@@ -25,7 +25,7 @@ function stubAdvisor(
 function buildGateFixture(advisor: Pick<SmartDecisionAdvisor, 'advise'>): {
   gate: ProfileAccessGate;
   permissions: ZavorthProactivePermissionService;
-  pendingExecutions: EchoPendingExecutionStoreService;
+  pendingExecutions: PendingExecutionStoreService;
 } {
   const permissions = new ZavorthProactivePermissionService({ filePath: null });
   const service = new ZavorthEchoService({ permissionService: permissions });
@@ -33,7 +33,7 @@ function buildGateFixture(advisor: Pick<SmartDecisionAdvisor, 'advise'>): {
   return {
     gate,
     permissions,
-    pendingExecutions: (service as unknown as { pendingExecutions: EchoPendingExecutionStoreService }).pendingExecutions,
+    pendingExecutions: (service as unknown as { pendingExecutions: PendingExecutionStoreService }).pendingExecutions,
   };
 }
 

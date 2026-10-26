@@ -1,13 +1,13 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { EchoVoiceTelemetryService } from '../../src/domain/observability/infrastructure/EchoVoiceTelemetryService.js';
+import { VoiceTelemetryService } from '../../src/domain/observability/infrastructure/VoiceTelemetryService.js';
 
-describe('EchoVoiceTelemetryService', () => {
+describe('VoiceTelemetryService', () => {
   it('aggregates requests, latency, and known cost by surface', async () => {
     const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'zavorth-voice-telemetry-'));
     const ledgerFile = path.join(tempDir, 'telemetry-events.jsonl');
-    const service = new EchoVoiceTelemetryService({ filePath: ledgerFile });
+    const service = new VoiceTelemetryService({ filePath: ledgerFile });
 
     await service.recordSuccess({
       traceId: 'voice-1',

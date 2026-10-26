@@ -189,15 +189,10 @@ describe('BootstrapComplete â€” Bootstrap configuration validation', () => 
 
   describe('Source files exist and are importable', () => {
     const srcDir = path.resolve(__dirname, '../../src');
-    const toolsDir = path.join(srcDir, 'tools');
-    const pluginsDir = path.join(srcDir, 'services/plugins');
+    const toolsDir = path.join(srcDir, 'domain', 'ecosystem', 'tools');
 
-    it('src/tools directory should exist', () => {
+    it('canonical tools directory should exist', () => {
       expect(fs.existsSync(toolsDir)).toBe(true);
-    });
-
-    it('src/services/plugins directory should exist', () => {
-      expect(fs.existsSync(pluginsDir)).toBe(true);
     });
 
     it('BaseTool.ts should exist', () => {
@@ -210,29 +205,6 @@ describe('BootstrapComplete â€” Bootstrap configuration validation', () => 
 
     it.each(ALL_TOOL_FACTORIES)('$Factory name source file should exist', ({ name }) => {
       const filePath = path.join(toolsDir, `${name}.ts`);
-      expect(fs.existsSync(filePath)).toBe(true);
-    });
-
-    const PLUGIN_FILES = [
-      'ActiveMemoryService',
-      'DiagnosticsPrometheusService',
-      'KanbanSQLiteDispatcherService',
-      'MemoryLanceDBService',
-      'MemoryHonchoService',
-      'DiagnosticsOtelService',
-      'AchievementsService',
-      'SkinEngineService',
-      'TrajectoryResearchService',
-      'DiskCleanupService',
-      'CodexSupervisorService',
-      'LLMRouterService',
-      'ContextCompressorService',
-      'ReasoningEffortService',
-      'PromptCacheService',
-    ];
-
-    it.each(PLUGIN_FILES)('%s.ts plugin source file should exist', (name) => {
-      const filePath = path.join(pluginsDir, `${name}.ts`);
       expect(fs.existsSync(filePath)).toBe(true);
     });
   });

@@ -1,4 +1,4 @@
-import { ZavorthEchoOrchestrator } from '../../../../../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator';
+import { ZavorthToolRuntimeOrchestrator } from '../../../../../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthToolRuntimeOrchestrator';
 import type { IZavorthTool } from '../../../../../src/domain/ecosystem/tool-runtime/types/IZavorthTool';
 import { z } from 'zod';
 import {
@@ -30,7 +30,7 @@ jest.mock('../../../../../src/domain/ecosystem/tool-runtime/tools/iot/MQTTPublis
   },
 }));
 
-describe('ZavorthEchoOrchestrator operator continuity', () => {
+describe('ZavorthToolRuntimeOrchestrator operator continuity', () => {
   it('seals successful tool.execute through OperatorContinuityKernel', async () => {
     const execute = jest.fn(async () => ({
       success: true,
@@ -47,7 +47,7 @@ describe('ZavorthEchoOrchestrator operator continuity', () => {
       execute,
     };
 
-    const orchestrator = new ZavorthEchoOrchestrator({
+    const orchestrator = new ZavorthToolRuntimeOrchestrator({
       startBackgroundBridges: false,
       capturePipelineHistory: false,
     });
@@ -88,7 +88,7 @@ describe('ZavorthEchoOrchestrator operator continuity', () => {
       execute,
     };
 
-    const orchestrator = new ZavorthEchoOrchestrator({
+    const orchestrator = new ZavorthToolRuntimeOrchestrator({
       startBackgroundBridges: false,
       capturePipelineHistory: false,
     });

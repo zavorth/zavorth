@@ -5,7 +5,7 @@ import type {
 import type {
   SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,
-} from '../../contracts/core/SystemOverlordContract.js';
+} from '../../contracts/core/SystemSupervisorContract.js';
 import type { NodeInvocationRequest, NodeInvocationResult } from '../../contracts/core/NodeMeshContract.js';
 import { NodeInvokeService } from '../../services/NodeInvokeService.js';
 import {

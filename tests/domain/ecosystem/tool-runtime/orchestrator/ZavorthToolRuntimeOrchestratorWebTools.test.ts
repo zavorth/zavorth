@@ -1,4 +1,4 @@
-import { ZavorthEchoOrchestrator } from '../../../../../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator';
+import { ZavorthToolRuntimeOrchestrator } from '../../../../../src/domain/ecosystem/tool-runtime/orchestrator/ZavorthToolRuntimeOrchestrator';
 import type { ZavorthActionGateway } from '../../../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway';
 
 jest.mock('../../../../../src/domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge', () => ({
@@ -26,12 +26,12 @@ jest.mock('../../../../../src/domain/ecosystem/tool-runtime/tools/iot/MQTTPublis
   },
 }));
 
-describe('ZavorthEchoOrchestrator web Action Harness tools', () => {
+describe('ZavorthToolRuntimeOrchestrator web Action Harness tools', () => {
   it('registers the complete verified Action Harness surface for the LLM', () => {
     const gateway = {
       apply: jest.fn(),
     } as unknown as ZavorthActionGateway;
-    const orchestrator = new ZavorthEchoOrchestrator({
+    const orchestrator = new ZavorthToolRuntimeOrchestrator({
       actionGateway: gateway,
       startBackgroundBridges: false,
     });
@@ -62,7 +62,7 @@ describe('ZavorthEchoOrchestrator web Action Harness tools', () => {
       }),
     } as unknown as ZavorthActionGateway;
 
-    const orchestrator = new ZavorthEchoOrchestrator({
+    const orchestrator = new ZavorthToolRuntimeOrchestrator({
       actionGateway: gateway,
       startBackgroundBridges: false,
     });
@@ -99,7 +99,7 @@ describe('ZavorthEchoOrchestrator web Action Harness tools', () => {
       }),
     } as unknown as ZavorthActionGateway;
 
-    const orchestrator = new ZavorthEchoOrchestrator({
+    const orchestrator = new ZavorthToolRuntimeOrchestrator({
       actionGateway: gateway,
       startBackgroundBridges: false,
     });

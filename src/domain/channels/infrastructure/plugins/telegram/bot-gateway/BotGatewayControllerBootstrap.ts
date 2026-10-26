@@ -74,7 +74,7 @@ import type { RuntimeCompositionService } from '../../../../../../services/Runti
 import type { TelemetryRuntimeService } from '../../../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import type { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
 import type { BotGatewaySupport } from './BotGatewaySupport.js';
-import type { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
+import type { OutputStageService } from '../../../../../../services/OutputStageService.js';
 import type { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import type { NaturalConversationIngressMetadata } from './support/BotGatewayMessageProcessing.js';
 import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
@@ -116,7 +116,7 @@ type BotGatewayControllerTarget = {
   permissionService: PermissionService;
   audioHandler: AudioHandler;
   videoHandler: VideoHandler;
-  echoOutputStage: EchoOutputStageService;
+  outputStage: OutputStageService;
   welcomeService: WelcomeService;
   antiSpamService: AntiSpamService;
   messageFilterService: MessageFilterService;
@@ -343,7 +343,7 @@ export function initializeBotGatewayControllers(
     },
     gateway.capabilityLifecycleService,
     gateway.zavorthBridgePreferenceStore,
-    gateway.echoOutputStage,
+    gateway.outputStage,
   );
   gateway.permissionController = new TelegramPermissionController({
     permissionService: gateway.permissionService,

@@ -1,4 +1,4 @@
 export * from './CapabilitySurfaceStateService.js';
 export {
-  CapabilitySurfaceStateService as EchoCapabilitySurfaceStateService,
+  CapabilitySurfaceStateService as CapabilitySurfaceStateService,
 } from './CapabilitySurfaceStateService.js';

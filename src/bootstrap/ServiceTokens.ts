@@ -47,14 +47,13 @@ import type { SelfModificationCommandService } from '../domain/governance/infras
 import type { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import type { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
 import type { ActorSqliteStore } from '../infrastructure/actors/ActorSqliteStore.js';
-import type {
-  ActorRegistryService,
-  ActorAccessService,
-  TriggerPolicyService,
-  CouponService,
-  ActorAuditService,
-  ActorCommandDispatcher,
-} from '../adapters/codex/index.js';
+import type { ActorRegistryService } from '../application/actors/ActorRegistryService.js';
+import type { ActorAccessService } from '../application/actors/ActorAccessService.js';
+import type { TriggerPolicyService } from '../application/actors/TriggerPolicyService.js';
+import type { CouponService } from '../application/actors/CouponService.js';
+import type { ActorAuditService } from '../application/actors/ActorAuditService.js';
+import type { ActorCommandDispatcher } from '../application/actors/ActorCommandDispatcher.js';
+;
 import type { CentralChannelRuntimeContract } from '../domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import type { ProofLedgerService } from '../domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { SchedulerService } from '../domain/execution/application/services/SchedulerService.js';

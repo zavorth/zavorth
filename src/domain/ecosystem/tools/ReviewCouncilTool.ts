@@ -8,7 +8,7 @@ import {
   type ReviewCouncilModelCatalog,
   type ReviewCouncilResult,
   type ReviewCouncilSwarmPlanePort,
-} from '../../../runtime/review/index.js';
+} from '../../execution/infrastructure/review/index.js';
 import { DynamicModelCatalogService } from '../../providers/catalog/DynamicModelCatalogService.js';
 
 type ModelReference = { providerId: string; modelId: string };

@@ -10,14 +10,13 @@ import { GatewaySessionToolsService } from '../domain/surface/infrastructure/ses
 import { ZavorthGatewayService } from '../services/ZavorthGatewayService.js';
 import { CentralChannelRuntimeService } from '../domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import { ActorSqliteStore } from '../infrastructure/actors/ActorSqliteStore.js';
-import {
-  ActorRegistryService,
-  ActorAccessService,
-  TriggerPolicyService,
-  CouponService,
-  ActorAuditService,
-  ActorCommandDispatcher,
-} from '../adapters/codex/index.js';
+import { ActorRegistryService } from '../application/actors/ActorRegistryService.js';
+import { ActorAccessService } from '../application/actors/ActorAccessService.js';
+import { TriggerPolicyService } from '../application/actors/TriggerPolicyService.js';
+import { CouponService } from '../application/actors/CouponService.js';
+import { ActorAuditService } from '../application/actors/ActorAuditService.js';
+import { ActorCommandDispatcher } from '../application/actors/ActorCommandDispatcher.js';
+;
 import { GoalLoopStatusProjectionService } from '../services/GoalLoopStatusProjectionService.js';
 import { ZavorthMemoryPlaneService } from '../services/ZavorthMemoryPlaneService.js';
 import { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneService.js';

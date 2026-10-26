@@ -779,21 +779,23 @@ export class SearchQueryService {
  * system. Resolves whichever provider is configured for the 'search'
  * operation — never hardcodes a vendor.
  */
-function createDefaultGroundingSearchAdapter(): ISearchAdapter {
+function createDefaultGroundingSearchAdapter(): ISearchAdapter | null {
   try {
     const selection = resolveOperationSelection('search');
     const provider = ProviderFactory.create(selection.providerId);
     return new ProviderGroundingSearchAdapter({ provider });
   } catch {
-    const provider = ProviderFactory.create();
-    return new ProviderGroundingSearchAdapter({ provider });
+    // No provider configured yet: grounding search stays unavailable until
+    // one is connected. Never a constructor failure, never a vendor default.
+    return null;
   }
 }
 
 function createDefaultSearchAdapters(): Array<ISearchQueryAdapter | ISearchAdapter> {
+  const groundingAdapter = createDefaultGroundingSearchAdapter();
   const adapters: Array<ISearchQueryAdapter | ISearchAdapter> = [
     new DuckDuckGoSearchAdapter(),
-    createDefaultGroundingSearchAdapter(),
+    ...(groundingAdapter ? [groundingAdapter] : []),
     new NewsRssAdapter(),
   ];
 

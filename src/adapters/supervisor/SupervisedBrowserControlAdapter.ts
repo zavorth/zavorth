@@ -6,7 +6,7 @@ import type {
 import type {
   SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,
-} from '../../contracts/core/SystemOverlordContract.js';
+} from '../../contracts/core/SystemSupervisorContract.js';
 import { readStructuredInput, stringField } from './SupervisedAdapterInput.js';
 type BrowserToolLike = Pick<AutomaticBrowserTool, 'handleToolCall'>;
 

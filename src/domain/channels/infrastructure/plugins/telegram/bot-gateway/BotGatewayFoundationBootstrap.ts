@@ -3,7 +3,7 @@ import { Bot } from 'grammy';
 import { ChannelCommandParser } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import { AudioHandler } from '../AudioHandler.js';
 import { VideoHandler } from '../../../../../../domain/channels/infrastructure/telegram/media/VideoHandler.js';
-import { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
+import { OutputStageService } from '../../../../../../services/OutputStageService.js';
 import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { LocalExecutor } from '../../../../../../domain/execution/infrastructure/executors/LocalExecutor.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
@@ -67,7 +67,7 @@ type BotGatewayFoundationTarget = {
   audioHandler: AudioHandler;
   videoHandler: VideoHandler;
   zavorthBridgePreferenceStore: ZavorthBridgePreferenceStore;
-  echoOutputStage: EchoOutputStageService;
+  outputStage: OutputStageService;
   hostIdentityService: HostIdentityService;
   zavorthBridgeControlService: ZavorthBridgeControlService;
   zavorthBridgePromptService: ZavorthBridgePromptService;
@@ -126,7 +126,7 @@ export function initializeBotGatewayFoundation(
   gateway.audioHandler = new AudioHandler();
   gateway.videoHandler = new VideoHandler(gateway.audioHandler);
   gateway.zavorthBridgePreferenceStore = new ZavorthBridgePreferenceStore();
-  gateway.echoOutputStage = new EchoOutputStageService({
+  gateway.outputStage = new OutputStageService({
     audioHandler: gateway.audioHandler,
     preferenceStore: gateway.zavorthBridgePreferenceStore,
   });

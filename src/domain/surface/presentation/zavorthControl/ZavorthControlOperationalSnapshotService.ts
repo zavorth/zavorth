@@ -5,7 +5,7 @@ import type { SessionReplaySnapshot } from '../../application/services/session/S
 import type { SessionHandoffSnapshot } from '../../application/services/session/SessionHandoffService.js';
 import type { WorkflowRunSnapshot } from '../../../../services/WorkflowRunService.js';
 import type { Task } from '../../../../contracts/core/TaskContract.js';
-import type { SystemOverlordActionRecord } from '../../../../contracts/core/SystemOverlordContract.js';
+import type { SystemOverlordActionRecord } from '../../../../contracts/core/SystemSupervisorContract.js';
 import { logger } from '../../../../logger';
 type SessionContinuityLike = {
   buildSnapshot: (sessionId: string, chatId: string, userId: string) => SessionContinuitySnapshot;

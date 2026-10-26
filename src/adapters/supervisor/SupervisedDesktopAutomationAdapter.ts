@@ -6,7 +6,7 @@ import type {
 import type {
   SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,
-} from '../../contracts/core/SystemOverlordContract.js';
+} from '../../contracts/core/SystemSupervisorContract.js';
 import { decideSecurityPolicy } from '../../domain/security/SecurityPolicyBroker.js';
 import {
   OperatorContinuityKernel,

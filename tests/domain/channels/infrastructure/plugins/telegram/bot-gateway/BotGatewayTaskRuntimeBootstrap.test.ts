@@ -94,14 +94,14 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
     const taskManager = asPartial({
       saveTask: jest.fn(),
     });
-    const echoOutputStage = {
+    const outputStage = {
       deliver: jest.fn().mockResolvedValue({ delivered: 'voice' }),
     };
     const gateway = {
       logRepo: {
         log: jest.fn(),
       },
-      echoOutputStage,
+      outputStage,
       legacyUnifiedGateway: {
         handleEvent: jest.fn(async (event: unknown) => {
           await event.reply('Resposta por voz pelo ingresso unificado.');
@@ -124,7 +124,7 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
 
     await ingress(ctx, task, 'voce pode responder em audio?');
 
-    expect(echoOutputStage.deliver).toHaveBeenCalledWith(expect.objectContaining({
+    expect(outputStage.deliver).toHaveBeenCalledWith(expect.objectContaining({
       surface: 'telegram',
       text: 'Resposta por voz pelo ingresso unificado.',
       rawInput: 'voce pode responder em audio?',
