@@ -38,6 +38,54 @@ export interface CompanionVigilanceCycleSummary {
 const DEFAULT_MIN_CYCLE_INTERVAL_MS = 15 * 60 * 1000;
 const DEFAULT_MAX_INSIGHTS = 5;
 
+const RAW_LOG_SAMPLE_CHARS = 240;
+const FIRST_FAILURE_RAW_LOG_SAMPLE_CHARS = 2000;
+let firstInvalidPayloadLogged = false;
+
+interface DecisionPayloadIssue {
+  readonly message: string;
+  readonly path: readonly PropertyKey[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Single-line, control-char-free, length-bounded sample of a raw LLM response for log messages. */
+function toLogSample(content: string | null, maxChars: number): string {
+  if (!content) {
+    return '';
+  }
+  const cleaned = content.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+  return cleaned.length > maxChars ? `${cleaned.slice(0, maxChars)}…` : cleaned;
+}
+
+// The only two envelope drifts accepted before validation: a bare top-level
+// array of insights, and the same object nested under a "result" wrapper.
+// Everything else is validated as-is and fails loudly. "decision" is only
+// case-normalized (the prompt asks for lowercase; models drift), never repaired.
+function normalizeDecisionEnvelope(parsed: unknown): unknown {
+  let candidate = parsed;
+  if (isRecord(candidate) && isRecord(candidate.result) && !('insights' in candidate)) {
+    candidate = candidate.result;
+  }
+  if (Array.isArray(candidate)) {
+    candidate = { insights: candidate };
+  }
+  if (isRecord(candidate) && Array.isArray(candidate.insights)) {
+    const insights: readonly unknown[] = candidate.insights;
+    candidate = {
+      ...candidate,
+      insights: insights.map((insight) =>
+        isRecord(insight) && typeof insight.decision === 'string'
+          ? { ...insight, decision: insight.decision.trim().toLowerCase() }
+          : insight,
+      ),
+    };
+  }
+  return candidate;
+}
+
 /**
  * Companion vigilance plane (F0).
  *
@@ -160,10 +208,7 @@ export class CompanionVigilanceService {
 
     const payload = this.parseDecisionPayload(rawContent);
     if (!payload.success) {
-      logger.warn('[CompanionVigilance] LLM returned an invalid decision payload', {
-        cycleId,
-        issues: payload.error.issues.map((issue) => issue.message).slice(0, 5),
-      });
+      this.warnInvalidPayload(cycleId, payload.error.issues, rawContent);
       return this.skippedResult(cycleId, startedAt, 'invalid_payload', warnings, this.sources.size, signals.length);
     }
 
@@ -191,6 +236,22 @@ export class CompanionVigilanceService {
     await this.publishCycle(result);
 
     return result;
+  }
+
+  /** The gateway log keeps the message but drops the context object, so every failure detail must live in the message string. */
+  private warnInvalidPayload(cycleId: string, issues: readonly DecisionPayloadIssue[], rawContent: string | null): void {
+    const details = issues
+      .slice(0, 3)
+      .map((issue) => (issue.path.length > 0 ? `${issue.path.join('.')}: ${issue.message}` : issue.message))
+      .join('; ');
+    const message = `[CompanionVigilance] LLM returned an invalid decision payload (cycleId=${cycleId}): ${details} | raw="${toLogSample(rawContent, RAW_LOG_SAMPLE_CHARS)}"`;
+    if (firstInvalidPayloadLogged) {
+      logger.warn(message);
+      return;
+    }
+    // One-time per process: the first failure also carries a longer raw sample for diagnosis.
+    firstInvalidPayloadLogged = true;
+    logger.warn(`${message} | firstFailureRaw="${toLogSample(rawContent, FIRST_FAILURE_RAW_LOG_SAMPLE_CHARS)}"`);
   }
 
   private async collectSignals(): Promise<{ signals: VigilanceSignal[]; warnings: string[] }> {
@@ -227,20 +288,23 @@ export class CompanionVigilanceService {
     return { signals, warnings };
   }
 
-  private parseDecisionPayload(content: string | null): { success: true; data: { insights: Array<{ decision: 'ask' | 'tell'; title: string; reason: string; suggestedTool?: string; suggestedArgs?: Record<string, unknown>; sourceId?: string }> } } | { success: false; error: { issues: Array<{ message: string }> } } {
+  private parseDecisionPayload(content: string | null): { success: true; data: { insights: Array<{ decision: 'ask' | 'tell'; title: string; reason: string; suggestedTool?: string; suggestedArgs?: Record<string, unknown>; sourceId?: string }> } } | { success: false; error: { issues: DecisionPayloadIssue[] } } {
     if (!content || !content.trim()) {
-      return { success: false, error: { issues: [{ message: 'empty LLM response' }] } };
+      return { success: false, error: { issues: [{ message: 'empty LLM response', path: [] }] } };
     }
-    const jsonStart = content.indexOf('{');
-    const jsonEnd = content.lastIndexOf('}');
+    const objectStart = content.indexOf('{');
+    const arrayStart = content.indexOf('[');
+    const startsArray = arrayStart !== -1 && (objectStart === -1 || arrayStart < objectStart);
+    const jsonStart = startsArray ? arrayStart : objectStart;
+    const jsonEnd = content.lastIndexOf(startsArray ? ']' : '}');
     if (jsonStart === -1 || jsonEnd <= jsonStart) {
-      return { success: false, error: { issues: [{ message: 'no JSON object found in LLM response' }] } };
+      return { success: false, error: { issues: [{ message: 'no JSON object found in LLM response', path: [] }] } };
     }
     try {
       const parsedUnknown: unknown = JSON.parse(content.slice(jsonStart, jsonEnd + 1));
-      return COMPANION_DECISION_SCHEMA.safeParse(parsedUnknown);
+      return COMPANION_DECISION_SCHEMA.safeParse(normalizeDecisionEnvelope(parsedUnknown));
     } catch (err: unknown) {
-      return { success: false, error: { issues: [{ message: err instanceof Error ? err.message : String(err) }] } };
+      return { success: false, error: { issues: [{ message: err instanceof Error ? err.message : String(err), path: [] }] } };
     }
   }
 
