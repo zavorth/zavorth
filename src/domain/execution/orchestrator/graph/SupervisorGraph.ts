@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { TokenCounter } from '../../../../monitoring/TokenCounter.js';
+import { TokenCounter } from '../../../observability/monitoring/TokenCounter.js';
 import type {
   ChatMessage,
   LlmResponse,

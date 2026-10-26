@@ -1,5 +1,5 @@
 import { config } from '../../../../config/index.js';
-import { TokenCounter } from '../../../../monitoring/TokenCounter.js';
+import { TokenCounter } from '../../../observability/monitoring/TokenCounter.js';
 
 type BudgetEvaluation = {
   used: number;

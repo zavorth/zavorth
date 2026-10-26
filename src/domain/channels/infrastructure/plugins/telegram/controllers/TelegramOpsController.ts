@@ -1,15 +1,15 @@
 import { Context } from 'grammy';
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
-import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
+import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { ZavorthControlService } from '../../../../../../services/ZavorthControlService.js';
 import { DailyReportService } from '../../../../../../services/DailyReportService.js';
 import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
 import { RuntimeDiagnosticsService } from '../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
-import { RuntimeAccessManifestService } from '../../../../../../runtime/access/RuntimeAccessManifestService.js';
-import { RuntimeBootstrapService } from '../../../../../../runtime/access/RuntimeBootstrapService.js';
-import { RuntimeOfficialRemoteAccessService } from '../../../../../../runtime/access/RuntimeOfficialRemoteAccessService.js';
+import { RuntimeAccessManifestService } from '../../../runtime-access/RuntimeAccessManifestService.js';
+import { RuntimeBootstrapService } from '../../../../../infrastructure/application/RuntimeBootstrapService.js';
+import { RuntimeOfficialRemoteAccessService } from '../../../runtime-access/RuntimeOfficialRemoteAccessService.js';
 import type { SidecarStatusCard } from '../../../../../../services/SidecarStatusService.js';
 import { AutoRepairService } from '../../../../../../services/AutoRepairService.js';
 import { SupervisedRuntimeService } from '../../../../../../services/SupervisedRuntimeService.js';
@@ -19,7 +19,7 @@ import { CapabilityLifecycleService } from '../../../../../../services/Capabilit
 import {
   ProductObservabilityService,
   type ProductObservabilitySnapshot,
-} from '../../../../../../observability/ProductObservabilityService.js';
+} from '../../../../../observability/application/ProductObservabilityService.js';
 import { TelegramOpsAdministrationService } from './TelegramOpsAdministrationService.js';
 import { ZavorthRuntimeReadinessService } from '../../../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 

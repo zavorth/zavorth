@@ -1,6 +1,6 @@
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { MultiAgentPipeline } from '../../../telegram/pipeline/MultiAgentPipeline.js';
-import { Monitor } from '../../../../../../monitoring/Monitor.js';
+import { Monitor } from '../../../../../observability/monitoring/Monitor.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { DeepSearchService } from '../../../../../../services/DeepSearchService.js';
 import { FileDeliveryService } from '../../../../../../services/FileDeliveryService.js';
@@ -50,7 +50,7 @@ import type { ChannelCommandParser } from '../../../../../../domain/channels/app
 import type { AudioHandler } from '../AudioHandler.js';
 import type { VideoHandler } from '../../../../../../domain/channels/infrastructure/telegram/media/VideoHandler.js';
 import type { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
-import type { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
+import type { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import type { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import type { ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
 import type { ZavorthBridgePromptService } from '../../../../../../services/ZavorthBridgePromptService.js';

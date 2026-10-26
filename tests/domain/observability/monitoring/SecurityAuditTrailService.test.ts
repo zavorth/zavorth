@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SecurityAuditTrailService } from '../../src/monitoring/SecurityAuditTrailService.js';
+import { SecurityAuditTrailService } from '../../../../src/domain/observability/monitoring/SecurityAuditTrailService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

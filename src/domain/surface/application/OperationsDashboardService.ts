@@ -1,16 +1,16 @@
-import { Monitor } from '../monitoring/Monitor.js';
-import { LogRepository } from '../storage/LogRepository.js';
+import { Monitor } from '../../observability/monitoring/Monitor.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import {
   OperationsHealthService,
   type OperationsHealthSnapshot,
-} from '../observability/OperationsHealthService.js';
-import { OperationsCockpitSnapshotComposer } from '../domain/observability/infrastructure/operations-cockpit/OperationsCockpitSnapshotComposer.js';
+} from '../../observability/application/OperationsHealthService.js';
+import { OperationsCockpitSnapshotComposer } from '../../observability/infrastructure/operations-cockpit/OperationsCockpitSnapshotComposer.js';
 
 import type {
   OperationsCockpitRuntime,
   OperationsCockpitSnapshot,
   RuntimeStats,
-} from '../domain/observability/infrastructure/operations-cockpit/OperationsCockpitTypes.js';
+} from '../../observability/infrastructure/operations-cockpit/OperationsCockpitTypes.js';
 
 export type {
   CockpitAction,
@@ -19,7 +19,7 @@ export type {
   OperationsCockpitRuntime,
   OperationsCockpitSnapshot,
   RuntimeStats,
-} from '../domain/observability/infrastructure/operations-cockpit/OperationsCockpitTypes.js';
+} from '../../observability/infrastructure/operations-cockpit/OperationsCockpitTypes.js';
 
 export type OperationsDashboardSnapshot = OperationsCockpitSnapshot;
 export type OperationsDashboardRuntime = OperationsCockpitRuntime;

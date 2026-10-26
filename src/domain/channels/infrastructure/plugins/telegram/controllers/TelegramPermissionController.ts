@@ -10,8 +10,8 @@ import { TelegramPermissionCommandService } from './TelegramPermissionCommandSer
 
 import type { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
 import { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
-import { TelemetryRuntimeService } from '../../../../../../observability/telemetry/TelemetryRuntimeService.js';
-import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
+import { TelemetryRuntimeService } from '../../../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
+import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import { TaskSecurityPostureService } from '../../../../../../services/TaskSecurityPostureService.js';
 import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
 import { TelegramZavorthBridgeController } from './TelegramZavorthBridgeController.js';

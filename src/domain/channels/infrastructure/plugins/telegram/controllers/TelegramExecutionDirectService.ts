@@ -8,7 +8,7 @@ import { ZavorthBridgeCliAdapter } from '../../../../../../domain/execution/agen
 import { CodexCliAdapter } from '../../../../../../domain/execution/agents/CodexCliAdapter.js';
 import { ExternalAgentGatewayExecutorAdapter } from '../../../../../../domain/execution/infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';
 import { resolveExternalAgentGateway } from '../../../../../../domain/execution/infrastructure/executors/resolveExternalAgentGateway.js';
-import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
+import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import { logger } from '../../../../../../logger.js';
 import {
   EXTERNAL_EXECUTOR_ID,

@@ -1,10 +1,10 @@
 import { Context } from 'grammy';
 import { config } from '../../../../../../config/index.js';
-import { ProviderControlPlaneService } from '../../../../../../services/ProviderControlPlaneService.js';
+import { ProviderControlPlaneService } from '../../../../../providers/application/services/ProviderControlPlaneService.js';
 import { LlmRoleRoutingService } from '../../../../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { LlmRoleSurfaceCommands } from '../../../../../../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js';
 import { LlmRuntimeService } from '../../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { getRuntimeCompositionRoot } from '../../../../../../runtime/agent/RuntimeCompositionRoot.js';
+import { getRuntimeCompositionRoot } from '../../../../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { ProviderFactory } from '../../../../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import { t } from '../../../../../../i18n/telegram.js';
 import { normalizeRoleSurface, resolveLlmRoleScopeId } from '../../../../../../contracts/runtime/LlmRoleRoutingContract.js';

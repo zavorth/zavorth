@@ -1,6 +1,6 @@
 import type { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import type { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
-import type { TelemetryRuntimeService } from '../observability/telemetry/TelemetryRuntimeService.js';
+import type { TelemetryRuntimeService } from '../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import type { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
 import type { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import type { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
@@ -12,10 +12,10 @@ import type { HostIdentityService } from '../services/HostIdentityService.js';
 import type { EchoOutputStageService } from '../services/EchoOutputStageService.js';
 import type { ZavorthControlService } from '../services/ZavorthControlService.js';
 import type { ZavorthChannelActionService } from '../domain/channels/application/services/ZavorthChannelActionService.js';
-import type { OperationsReportService } from '../observability/OperationsReportService.js';
+import type { OperationsReportService } from '../domain/surface/application/OperationsReportService.js';
 import type { WorkflowRunService } from '../services/WorkflowRunService.js';
-import type { ProductObservabilityService } from '../observability/ProductObservabilityService.js';
-import type { AuditLogger } from '../monitoring/AuditLogger.js';
+import type { ProductObservabilityService } from '../domain/observability/application/ProductObservabilityService.js';
+import type { AuditLogger } from '../domain/observability/monitoring/AuditLogger.js';
 import type { SecurityLockService } from '../domain/governance/application/services/SecurityLockService.js';
 import type { WslControlService } from '../services/WslControlService.js';
 import type { SurfaceDecisionSpine } from '../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
@@ -25,7 +25,7 @@ import type { LogRepository } from '../storage/LogRepository.js';
 import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
 import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
-import type { LegacyUnifiedGatewayAdapter } from '../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { LegacyUnifiedGatewayAdapter } from '../domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
@@ -54,18 +54,19 @@ import type {
   CouponService,
   ActorAuditService,
   ActorCommandDispatcher,
-} from '../application/actors/index.js';
+} from '../adapters/codex/index.js';
 import type { CentralChannelRuntimeContract } from '../domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import type { ProofLedgerService } from '../domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { SchedulerService } from '../domain/execution/application/services/SchedulerService.js';
 import type { ZavorthA2UIService } from '../services/ZavorthA2UIService.js';
 import type { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import type { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
-import type { ZavorthPersistentApprovalPolicyService } from '../domain/governance/infrastructure/domain/governance/policy/ZavorthPersistentApprovalPolicyService.js';
+import type { ZavorthPersistentApprovalPolicyService } from '../domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';
 import type { DistributedRelayControlService } from '../infrastructure/distributed/DistributedRelayControlService.js';
 import type { ChatWidgetStreamingService } from '../domain/surface/application/services/ChatWidgetStreamingService.js';
 import type { IPrismTemplateRepository } from '../domain/surface/application/contracts/IPrismTemplateRepository.js';
 import type { IPrismStateService, IWidgetStateBridgeService } from '../domain/surface/application/contracts/IPrismStateBridge.js';
+import type { WidgetStreamRenderService } from '../domain/surface/application/services/WidgetStreamRenderService.js';
 import type { GenerativeUIReliabilityService } from '../domain/surface/application/services/GenerativeUIReliabilityService.js';
 import type { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
 import type { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
@@ -361,6 +362,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.WidgetStateBridgeService'),
     description: 'WidgetStateBridgeService',
   } as ServiceToken<IWidgetStateBridgeService>,
+  WidgetRenderService: {
+    id: Symbol.for('zavorth.WidgetRenderService'),
+    description: 'WidgetStreamRenderService',
+  } as ServiceToken<WidgetStreamRenderService>,
   GenerativeUIReliabilityService: {
     id: Symbol.for('zavorth.GenerativeUIReliabilityService'),
     description: 'GenerativeUIReliabilityService',

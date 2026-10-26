@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
+import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import { logger } from '../../../../../../logger.js';
 import { safeParseInt } from '../../../../../../ai-gateway/shared/utils/safeParseInt.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';

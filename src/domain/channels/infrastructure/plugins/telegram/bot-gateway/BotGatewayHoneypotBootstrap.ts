@@ -1,6 +1,6 @@
 import type { Bot } from 'grammy';
 import { logger } from '../../../../../../logger.js';
-import { HoneypotMonitor } from "../../../../../../monitoring/HoneypotMonitor.js";
+import { HoneypotMonitor } from "../../../../../observability/monitoring/HoneypotMonitor.js";
 import type { SecurityLockService } from '../../../../../../domain/governance/application/services/SecurityLockService.js';
 
 type TelegramHoneypotGateway = {

@@ -1,9 +1,9 @@
-import { Monitor } from '../monitoring/Monitor.js';
+import { Monitor } from '../domain/observability/monitoring/Monitor.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import {
   OperationsHealthService,
   type OperationsHealthSnapshot,
-} from '../observability/OperationsHealthService.js';
+} from '../domain/observability/application/OperationsHealthService.js';
 import { OperationsCockpitSnapshotComposer } from '../domain/observability/infrastructure/operations-cockpit/OperationsCockpitSnapshotComposer.js';
 
 import type {

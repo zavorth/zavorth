@@ -1,6 +1,6 @@
 
 import { Api } from 'grammy';
-import { AuditLogger } from '../../../../../../src/monitoring/AuditLogger.js';
+import { AuditLogger } from '../../../../observability/monitoring/AuditLogger.js';
 import { logger } from '../../../../../../src/logger.js';
 import { asErrorLike } from '../../../../../../src/utils/errorLike.js';
 

@@ -3,7 +3,7 @@ import type { ChannelCommandParser } from '../../../../../../domain/channels/app
 import type { AudioHandler } from '../AudioHandler.js';
 import type { VideoHandler } from '../../../../../../domain/channels/infrastructure/telegram/media/VideoHandler.js';
 import type { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
-import type { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
+import type { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import type { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import type { ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
 import type { ZavorthBridgePromptService } from '../../../../../../services/ZavorthBridgePromptService.js';
@@ -12,7 +12,7 @@ import type { SystemCleanupService } from '../../../../../../services/SystemClea
 import type { ChatCleanupService } from '../../../cleanup/ChatCleanupService.js';
 import type { PermissionService } from '../../../../../../domain/security/application/services/PermissionService.js';
 import type { SecurityLockService } from '../../../../../../domain/governance/application/services/SecurityLockService.js';
-import type { HoneypotMonitor } from '../../../../../../monitoring/HoneypotMonitor.js';
+import type { HoneypotMonitor } from '../../../../../observability/monitoring/HoneypotMonitor.js';
 import type { SchedulerService } from '../../../../../../domain/execution/application/services/SchedulerService.js';
 import type { FunGamesService } from '../../../../../../services/FunGamesService.js';
 import type { WelcomeService } from '../../../../../../services/WelcomeService.js';

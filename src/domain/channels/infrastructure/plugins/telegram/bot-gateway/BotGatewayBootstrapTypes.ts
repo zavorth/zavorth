@@ -3,8 +3,8 @@ import type { McpCapabilityControlPlaneService } from '../../../../../../service
 import type { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
 import type { RuntimeProfileService } from '../../../../../../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import type { TelegramChannelContractService } from '../TelegramChannelContractService.js';
-import type { ContextEngine } from '../../../../../../domain/execution/context-engine/ContextEngine.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../../../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { ContextEngine } from '../../../../../memory/application/context-engine/ContextEngine.js';
+import type { LegacyUnifiedGatewayAdapter } from '../../../../../memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../../../../../../runtime/agent/index.js';
 
 export type BotGatewayRuntimeOptions = {

@@ -2,7 +2,7 @@ import { PermissionService } from '../domain/security/application/services/Permi
 import { OperatorModeService } from '../services/OperatorModeService.js';
 import { HostIdentityService } from '../services/HostIdentityService.js';
 import { EchoOutputStageService } from '../services/EchoOutputStageService.js';
-import { AuditLogger } from '../monitoring/AuditLogger.js';
+import { AuditLogger } from '../domain/observability/monitoring/AuditLogger.js';
 import { SecurityLockService } from '../domain/governance/application/services/SecurityLockService.js';
 import { WslControlService } from '../services/WslControlService.js';
 import { ServiceRegistry, type ServiceFactory } from './ServiceRegistry.js';

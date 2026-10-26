@@ -5,15 +5,15 @@ import type {
   CanvasAttemptSnapshot,
   CanvasAttemptUsage,
   CanvasSessionSnapshot,
-} from '../../contracts/runtime/ExecutionEngineContract.js';
+} from '../../../contracts/runtime/ExecutionEngineContract.js';
 import type {
   DesignComment,
   DesignSelection,
-} from '../../contracts/design/DesignSelectionContract.js';
-import type { ILlmProvider, ChatMessage, LlmResponse } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { CanvasSessionService } from '../CanvasSessionService.js';
-import { CanvasPreviewServer } from '../CanvasPreviewServer.js';
-import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
+} from '../../../contracts/design/DesignSelectionContract.js';
+import type { ILlmProvider, ChatMessage, LlmResponse } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
+import { CanvasPreviewServer } from '../application/CanvasPreviewServer.js';
+import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
 import {
   DesignSelectionBridge,
   getDefaultDesignSelectionBridge,
@@ -22,18 +22,18 @@ import {
   ArtifactTreeSchema,
   type ArtifactTree,
   type ArtifactNode,
-} from '../../domain/surface/application/contracts/artifact/ArtifactTreeContract.js';
+} from '../application/contracts/artifact/ArtifactTreeContract.js';
 import {
   applyArtifactMutation,
   type ArtifactMutationInput,
-} from '../../domain/surface/application/contracts/artifact/ArtifactMutationContract.js';
-import { renderArtifactTree } from '../../domain/surface/application/renderers/index.js';
-import { logger } from '../../logger.js';
-import { TokenCounter } from '../../monitoring/TokenCounter.js';
-import type { HocuspocusCollabServer } from '../collab/HocuspocusCollabServer.js';
+} from '../application/contracts/artifact/ArtifactMutationContract.js';
+import { renderArtifactTree } from '../application/renderers/index.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { TokenCounter } from '../../observability/monitoring/TokenCounter.js';
+import type { HocuspocusCollabServer } from '../../channels/collab/HocuspocusCollabServer.js';
 import * as Y from 'yjs';
-import type { CompensatoryNodeSnapshot } from '../../domain/surface/application/contracts/sync/WorkspaceCodeSyncContract.js';
-import type { WorkspaceCodeSyncService } from '../../domain/surface/application/sync/WorkspaceCodeSyncService.js';
+import type { CompensatoryNodeSnapshot } from '../application/contracts/sync/WorkspaceCodeSyncContract.js';
+import type { WorkspaceCodeSyncService } from '../application/sync/WorkspaceCodeSyncService.js';
 
 export interface CreateDesignCommentInput {
   readonly sessionId: string;

@@ -31,7 +31,7 @@ import {
   createDefaultAgentRunStore,
   createDefaultAgentWorkflowQueueStore,
 } from '../domain/execution/infrastructure/agent/index.js';
-import { Monitor } from '../monitoring/Monitor.js';
+import { Monitor } from '../domain/observability/monitoring/Monitor.js';
 import { RecoveryManager } from '../domain/execution/orchestrator/RecoveryManager.js';
 import { runCapabilityPreflightWiring } from './bootstrapFoundation.Preflight.js';
 import { initializeFoundationStorage } from './bootstrapFoundation.Storage.js';

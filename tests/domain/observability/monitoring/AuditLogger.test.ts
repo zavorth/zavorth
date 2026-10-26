@@ -1,4 +1,4 @@
-import { AuditLogger } from '../../src/monitoring/AuditLogger.js';
+import { AuditLogger } from '../../../../src/domain/observability/monitoring/AuditLogger.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

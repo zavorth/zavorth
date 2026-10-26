@@ -3,19 +3,19 @@ import type {
   CanvasAttemptUsage,
   CanvasFileSnapshot,
   CanvasSessionSnapshot,
-} from '../../contracts/runtime/ExecutionEngineContract.js';
+} from '../../../contracts/runtime/ExecutionEngineContract.js';
 import type {
   DesignTokenSet,
   DesignVariant,
   DesignViewport,
   DesignReference,
-} from '../../contracts/design/DesignArtifactContract.js';
-import type { ILlmProvider, ChatMessage, LlmResponse } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { createCanvasLiveBridgeScript } from '../../domain/surface/canvas/infrastructure/live/CanvasLiveDataBridge.js';
-import { CanvasSessionService } from '../CanvasSessionService.js';
-import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
-import { logger } from '../../logger.js';
-import { TokenCounter } from '../../monitoring/TokenCounter.js';
+} from '../../../contracts/design/DesignArtifactContract.js';
+import type { ILlmProvider, ChatMessage, LlmResponse } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { createCanvasLiveBridgeScript } from '../canvas/infrastructure/live/CanvasLiveDataBridge.js';
+import { CanvasSessionService } from '../../sessions/application/CanvasSessionService.js';
+import { getRuntimeEngineApiState } from '../../gateway/application/RuntimeEngineApiStateService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { TokenCounter } from '../../observability/monitoring/TokenCounter.js';
 
 export interface DesignGenerateInput {
   prompt: string;

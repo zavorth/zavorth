@@ -2,7 +2,7 @@ import { Context, InlineKeyboard } from 'grammy';
 import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
-import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
+import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import { StateMachine } from '../../../../../../domain/execution/orchestrator/StateMachine.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';

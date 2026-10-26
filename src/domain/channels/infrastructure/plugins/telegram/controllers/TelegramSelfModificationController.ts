@@ -4,7 +4,7 @@ import { t } from '../i18n.js';
 import { Task } from '@zavorth/contracts/core/TaskContract.js';
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
-import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
+import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import {
   SelfModificationCommandService,
 } from '@zavorth/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';

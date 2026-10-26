@@ -1,8 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { SecurityLockService } from '../domain/governance/application/services/SecurityLockService.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { logger } from '../logger.js';
+import { SecurityLockService } from '../../governance/application/services/SecurityLockService.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { logger } from '../../../logger.js';
 
 /**
  * HoneypotMonitor - creates and watches canary decoy files.

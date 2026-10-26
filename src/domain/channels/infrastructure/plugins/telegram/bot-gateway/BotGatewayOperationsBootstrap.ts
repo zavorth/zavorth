@@ -26,7 +26,7 @@ import type { PermissionService } from "../../../../../../domain/security/applic
 import type { RuntimeDiagnosticsService } from "../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js";
 import type { EchoOutputStageService } from "../../../../../../services/OutputStageService.js";
 import type { SecurityLockService } from "../../../../../../domain/governance/application/services/SecurityLockService.js";
-import type { AuditLogger } from "../../../../../../monitoring/AuditLogger.js";
+import type { AuditLogger } from "../../../../../observability/monitoring/AuditLogger.js";
 import type { WslControlService } from "../../../../../../services/WslControlService.js";
 import type { ExecutionGateway } from "../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js";
 

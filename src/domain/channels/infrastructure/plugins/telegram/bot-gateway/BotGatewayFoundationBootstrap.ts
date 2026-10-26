@@ -12,7 +12,7 @@ import type { ZavorthExternalAgentGatewayService } from '../../../../../../servi
 import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
 import { SwarmExecutor } from '../../../../../../domain/execution/infrastructure/executors/SwarmExecutor.js';
-import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
+import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 
 function resolveExternalAgentGateway(): ZavorthExternalAgentGatewayService | null {
   try {
@@ -58,7 +58,7 @@ import type { ContextEngine } from '../../../../../memory/application/context-en
 import type { LegacyUnifiedGatewayAdapter } from '../../../../../memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../../../../../../runtime/agent/index.js';
 import type { TelemetryRuntimeService } from '../../../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
-import type { HoneypotMonitor } from '../../../../../../monitoring/HoneypotMonitor.js';
+import type { HoneypotMonitor } from '../../../../../observability/monitoring/HoneypotMonitor.js';
 
 type BotGatewayFoundationTarget = {
   telegramLiveEnabled: boolean;

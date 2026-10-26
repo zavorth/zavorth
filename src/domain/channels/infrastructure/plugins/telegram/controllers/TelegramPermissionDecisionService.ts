@@ -5,7 +5,7 @@ import { TaskManager } from '../../../../../../domain/execution/orchestrator/Tas
 import { PermissionService, type PermissionMetadataValue, type PostApprovalEffectResult, formatPostApprovalEffectReply } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
 import type { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
-import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
+import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 import { TaskSecurityPostureService } from '../../../../../../services/TaskSecurityPostureService.js';
 import { TelegramZavorthBridgePermissionService } from './TelegramZavorthBridgePermissionService.js';
 import { TelegramPermissionExecutorApprovalService } from './TelegramPermissionExecutorApprovalService.js';
