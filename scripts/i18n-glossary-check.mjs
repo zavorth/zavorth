@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * Glossary gate for every locale shipped on each surface.
  *
@@ -8,9 +8,9 @@
  * before it ships, not just in the curated pair.
  *
  * Surfaces:
- * - canonical catalogs: src/services/localization/catalogs (en.ts as source)
- * - legacy namespace catalogs: src/services/localization/catalogs/legacy
- * - gateway surface: src/services/localization/catalogs/gateway/messages
+ * - canonical catalogs: src/i18n/catalogs (en.ts as source)
+ * - legacy namespace catalogs: src/i18n/catalogs/legacy
+ * - gateway surface: src/i18n/catalogs/gateway/messages
  *
  * The script also prints candidate terms (frequent ALL-CAPS tokens in the
  * English source that are not in the glossary yet) as informational
@@ -35,22 +35,22 @@ const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-glossary-check');
 const SURFACES = [
   {
     name: 'canonical catalogs',
-    source: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'en.ts'),
-    localesDir: path.join(ROOT, 'src', 'services', 'localization', 'catalogs'),
+    source: path.join(ROOT, 'src', 'i18n', 'catalogs', 'en.ts'),
+    localesDir: path.join(ROOT, 'src', 'i18n', 'catalogs'),
     extension: '.ts',
     exclude: new Set(['index', 'providerInterviewCatalogs']),
   },
   {
     name: 'legacy namespaces',
-    source: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy', 'en.ts'),
-    localesDir: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy'),
+    source: path.join(ROOT, 'src', 'i18n', 'catalogs', 'legacy', 'en.ts'),
+    localesDir: path.join(ROOT, 'src', 'i18n', 'catalogs', 'legacy'),
     extension: '.ts',
     exclude: new Set(['index']),
   },
   {
     name: 'gateway surface',
-    source: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages', 'en.json'),
-    localesDir: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages'),
+    source: path.join(ROOT, 'src', 'i18n', 'catalogs', 'gateway', 'messages', 'en.json'),
+    localesDir: path.join(ROOT, 'src', 'i18n', 'catalogs', 'gateway', 'messages'),
     extension: '.json',
     exclude: new Set([]),
   },

@@ -1,7 +1,7 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * Sync AI-gateway HTTP message catalogs into the unified localization catalog
- * storage (src/services/localization/catalogs/gateway).
+ * storage (src/i18n/catalogs/gateway).
  *
  * Reads every src/ai-gateway/i18n/messages/<locale>.json and emits one
  * auto-generated TypeScript seed module per locale plus a wiring index, so the
@@ -26,8 +26,8 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const MESSAGES_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages');
-const OUTPUT_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway');
+const MESSAGES_DIR = path.join(ROOT, 'src', 'i18n', 'catalogs', 'gateway', 'messages');
+const OUTPUT_DIR = path.join(ROOT, 'src', 'i18n', 'catalogs', 'gateway');
 
 const HEADER = [
   '/* eslint-disable */',

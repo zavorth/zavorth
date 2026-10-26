@@ -1,14 +1,14 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * Phase 6 migration: move surface-authorial locale strings into the canonical
  * catalog directory as generated seed modules, so no authorial text lives
- * outside src/services/localization/catalogs.
+ * outside src/i18n/catalogs.
  *
  * Sources migrated (one-shot; originals are removed after verification):
  * - agent/locales/{en,pt}.json
- *     -> src/services/localization/catalogs/surface/agentShellStrings.ts
+ *     -> src/i18n/catalogs/surface/agentShellStrings.ts
  * - apps/zavorth-control-vite-shell/src/shell/locales/{en,pt}.ts
- *     -> src/services/localization/catalogs/surface/controlShellStrings.ts
+ *     -> src/i18n/catalogs/surface/controlShellStrings.ts
  *
  * The CLI locale folder is NOT migrated: src/cli/locales/en.ts holds
  * English-only command aliases (not catalog text) and is renamed in place
@@ -36,7 +36,7 @@ const SOURCES = {
   shellPt: path.join(ROOT, 'apps', 'zavorth-control-vite-shell', 'src', 'shell', 'locales', 'pt.ts'),
 };
 
-const OUTPUT_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'surface');
+const OUTPUT_DIR = path.join(ROOT, 'src', 'i18n', 'catalogs', 'surface');
 
 function readJsonCatalog(filePath) {
   const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));

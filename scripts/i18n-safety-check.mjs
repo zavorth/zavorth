@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * Safety-tier system gate for on-demand translation.
  *
@@ -31,8 +31,8 @@ const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-safety-check');
 
 const MANAGER_PATH = path.join(ROOT, 'src', 'services', 'localization', 'safety-tier-manager.ts');
 const CONTRACTS_PATH = path.join(ROOT, 'src', 'services', 'localization', 'localeContracts.ts');
-const EN_CATALOG_PATH = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'en.ts');
-const PT_CATALOG_PATH = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'pt.ts');
+const EN_CATALOG_PATH = path.join(ROOT, 'src', 'i18n', 'catalogs', 'en.ts');
+const PT_CATALOG_PATH = path.join(ROOT, 'src', 'i18n', 'catalogs', 'pt.ts');
 
 const VALID_SOURCES = ['curated', 'translation-memory', 'ai-validated'];
 // 'pt' joined the curated pair in phase U1, so its aliases now classify as

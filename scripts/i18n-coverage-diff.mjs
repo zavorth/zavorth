@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * i18n coverage-diff gate: keeps declared locales real and catalog drift dead.
  *
@@ -26,7 +26,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
 const CONTRACTS_PATH = path.join(ROOT, 'src', 'services', 'localization', 'localeContracts.ts');
-const CATALOGS_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs');
+const CATALOGS_DIR = path.join(ROOT, 'src', 'i18n', 'catalogs');
 const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-coverage-check');
 const ALLOWLIST_PATH = path.join(ROOT, 'scripts', 'i18n-coverage-allowlist.json');
 

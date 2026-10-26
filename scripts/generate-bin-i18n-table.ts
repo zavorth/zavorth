@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Generates bin/lib/i18n-strings.json from the native product-chrome section
  * of every builtin locale catalog, so the offline bin layer (.cjs) can serve
  * localized chrome without importing TypeScript catalogs.
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const CATALOGS_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs');
+const CATALOGS_DIR = path.join(ROOT, 'src', 'i18n', 'catalogs');
 const TARGET = path.join(ROOT, 'bin', 'lib', 'i18n-strings.json');
 
 const LOCALES = [

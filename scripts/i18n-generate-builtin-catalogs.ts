@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Generates builtin catalog files for registry locales that do not ship one.
  *
  * Runs the real on-demand pipeline (sectioned per-key engine with translation
@@ -166,7 +166,7 @@ async function run(options: RunOptions): Promise<void> {
 async function selftest(): Promise<void> {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-catalog-gen-'));
   const original = fs.readFileSync(
-    path.join(process.cwd(), 'src', 'services', 'localization', 'catalogs', 'index.ts'),
+    path.join(process.cwd(), 'src', 'i18n', 'catalogs', 'index.ts'),
     'utf8',
   );
   try {
@@ -188,7 +188,7 @@ async function selftest(): Promise<void> {
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
     fs.writeFileSync(
-      path.join(process.cwd(), 'src', 'services', 'localization', 'catalogs', 'index.ts'),
+      path.join(process.cwd(), 'src', 'i18n', 'catalogs', 'index.ts'),
       original,
       'utf8',
     );
@@ -202,7 +202,7 @@ async function main(): Promise<void> {
   }
 
   const root = process.cwd();
-  const catalogsDir = path.join(root, 'src', 'services', 'localization', 'catalogs');
+  const catalogsDir = path.join(root, 'src', 'i18n', 'catalogs');
   const allowlistPath = path.join(root, 'scripts', 'i18n-coverage-allowlist.json');
   const allowlist = JSON.parse(fs.readFileSync(allowlistPath, 'utf8')) as { missingLocales: string[] };
 

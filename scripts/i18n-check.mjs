@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * i18n completeness check with explicit locale tiers.
  *
@@ -19,10 +19,10 @@
  *   catalog source file by the duplicate-key guard below.
  *
  * Sources:
- * - Legacy TS catalogs: src/services/localization/catalogs/legacy/ (the YAML
+ * - Legacy TS catalogs: src/i18n/catalogs/legacy/ (the YAML
  *   namespace files under src/i18n/locales were retired and now resolve
  *   through these catalogs).
- * - Gateway surface: src/services/localization/catalogs/gateway/messages/
+ * - Gateway surface: src/i18n/catalogs/gateway/messages/
  *   (curated source, moved under the canonical catalog in Phase 6; read by
  *   scripts/sync-gateway-i18n-catalogs.mjs to regenerate the gateway TS
  *   seeds in the sibling directory).
@@ -60,9 +60,9 @@ const OPERATOR_FINGERPRINT_BASELINE = path.join(ROOT, 'config', 'i18n-operator-f
 function leafFingerprint(value) {
   return createHash('sha256').update(String(value), 'utf8').digest('hex');
 }
-const LEGACY_CATALOGS_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy');
-const GATEWAY_MESSAGES_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages');
-const CATALOGS_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs');
+const LEGACY_CATALOGS_DIR = path.join(ROOT, 'src', 'i18n', 'catalogs', 'legacy');
+const GATEWAY_MESSAGES_DIR = path.join(ROOT, 'src', 'i18n', 'catalogs', 'gateway', 'messages');
+const CATALOGS_DIR = path.join(ROOT, 'src', 'i18n', 'catalogs');
 
 /** Required keys that must exist under en trust-loop (flattened). */
 const REQUIRED_TRUST_LOOP_KEYS = [
@@ -148,7 +148,7 @@ function ensureLoader() {
 }
 
 function loadLegacyCatalog(locale) {
-  const catalogPath = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy', `${locale}.ts`);
+  const catalogPath = path.join(ROOT, 'src', 'i18n', 'catalogs', 'legacy', `${locale}.ts`);
   if (!fs.existsSync(catalogPath)) {
     return { exists: false, data: null, error: `catalog file missing: ${catalogPath}` };
   }
@@ -569,7 +569,7 @@ function main() {
   const summary = {
     ok: !failed,
     locales: REQUIRED_LOCALES,
-    source: 'src/services/localization/catalogs/legacy/en.ts',
+    source: 'src/i18n/catalogs/legacy/en.ts',
     namespaces: REQUIRED_NAMESPACES,
     enKeyCount,
     ptKeyCount,

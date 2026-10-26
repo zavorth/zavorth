@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -42,8 +42,8 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const jsonOnly = process.argv.includes('--json');
 
 const CANONICAL_REGISTRY = 'src/services/localization/localeContracts.ts';
-const CANONICAL_CATALOG_DIR = 'src/services/localization/catalogs';
-const LEGACY_CATALOG_DIR = 'src/services/localization/catalogs/legacy';
+const CANONICAL_CATALOG_DIR = 'src/i18n/catalogs';
+const LEGACY_CATALOG_DIR = 'src/i18n/catalogs/legacy';
 
 const LOCALE_FILE_PATTERN = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/i;
 const RTL_BASE_CODES = ['ar', 'he', 'fa', 'ur', 'yi', 'dv', 'ps', 'sd', 'ug'];
@@ -194,7 +194,7 @@ function buildSourceSpecs() {
       id: 'gateway-materialized',
       label: 'AI gateway materialized messages',
       kind: 'catalog-json',
-      path: 'src/services/localization/catalogs/gateway/messages',
+      path: 'src/i18n/catalogs/gateway/messages',
       classification: 'canonical-owned',
     },
     { id: 'agent-shell', label: 'Agent shell locale JSON', kind: 'catalog-json', path: 'agent/locales', classification: 'declarer' },
@@ -334,7 +334,22 @@ export function analyzeInventory(inventory) {
     'desktop-legacy',
     'code-ui',
   ];
-  const parallelSources = sourceReports.filter((source) => source.present && PARALLEL_SOURCE_IDS.includes(source.id));
+  // A surface bundle that has converged with the registry - every declared
+  // language present, none rogue - is a completed surface artifact, not
+  // growing debt: the parallel counter polices growth TOWARD completeness,
+  // so a converged bundle drops out of the count and returns the moment it
+  // regresses (a locale goes missing, a rogue one appears). Vendored and
+  // declarer sources stay counted regardless of completeness.
+  const parallelSources = sourceReports.filter(
+    (source) =>
+      source.present &&
+      PARALLEL_SOURCE_IDS.includes(source.id) &&
+      !(
+        source.classification === 'surface-bundle' &&
+        source.missingBases.length === 0 &&
+        source.undeclaredBases.length === 0
+      ),
+  );
   // Zavorth-owned bases exclude vendored products and documented surface
   // bundles: their internal language options are not Zavorth declarations.
   const zavorthOwnedReports = sourceReports.filter(

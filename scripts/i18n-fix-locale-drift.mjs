@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * Phase audit fixer (user-directed full-locale audit): repairs glossary and
  * placeholder drift found by the extended i18n gates across EVERY locale.
@@ -229,18 +229,18 @@ const SUBSTITUTIONS = {
 
 const SURFACE_DIRS = {
   canonical: {
-    en: path.join(ROOT, 'src/services/localization/catalogs/en.ts'),
-    dir: path.join(ROOT, 'src/services/localization/catalogs'),
+    en: path.join(ROOT, 'src/i18n/catalogs/en.ts'),
+    dir: path.join(ROOT, 'src/i18n/catalogs'),
     extension: '.ts',
   },
   legacy: {
-    en: path.join(ROOT, 'src/services/localization/catalogs/legacy/en.ts'),
-    dir: path.join(ROOT, 'src/services/localization/catalogs/legacy'),
+    en: path.join(ROOT, 'src/i18n/catalogs/legacy/en.ts'),
+    dir: path.join(ROOT, 'src/i18n/catalogs/legacy'),
     extension: '.ts',
   },
   gateway: {
-    en: path.join(ROOT, 'src/services/localization/catalogs/gateway/messages/en.json'),
-    dir: path.join(ROOT, 'src/services/localization/catalogs/gateway/messages'),
+    en: path.join(ROOT, 'src/i18n/catalogs/gateway/messages/en.json'),
+    dir: path.join(ROOT, 'src/i18n/catalogs/gateway/messages'),
     extension: '.json',
   },
 };

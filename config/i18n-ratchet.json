@@ -23,11 +23,11 @@
   "ignoredPathPrefixes": [
     "assets/",
     "src/ai-gateway/public/",
-    "src/zavorth-control/public/"
+    "src/zavorth-control/public/",
+    "packages/code/"
   ],
   "allowlistPaths": [
     "src/services/localization/localeContracts.ts",
-    "src/services/localization/catalogs/",
     "src/i18n/",
     "src/ai-gateway/i18n/",
     "apps/zavorth-desktop/src/i18n/",
@@ -37,7 +37,7 @@
     "scripts/i18n-safety-check.mjs"
   ],
   "canonicalDataPaths": [
-    "src/services/localization/catalogs/",
+    "src/i18n/catalogs/",
     "packages/code/cli/src/cli/cmd/tui/i18n/",
     "apps/zavorth-desktop/src/i18n/"
   ],

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,9 +75,9 @@ const CORRECTION_HINTS = {
   localeInventories:
     'A new source re-declares the language list. Import SUPPORTED_LOCALES from src/services/localization/localeContracts.ts instead.',
   parallelCatalogFiles:
-    'A known parallel catalog grew. Author catalog text in src/services/localization/catalogs and regenerate surface artifacts from it.',
+    'A known parallel catalog grew. Author catalog text in src/i18n/catalogs and regenerate surface artifacts from it.',
   localeDataFiles:
-    'New locale data files appeared outside the canonical catalog. Move the text into src/services/localization/catalogs (or declare the surface artifact path in canonicalDataPaths through a reviewed change).',
+    'New locale data files appeared outside the canonical catalog. Move the text into src/i18n/catalogs (or declare the surface artifact path in canonicalDataPaths through a reviewed change).',
   hardcodedLocaleTags:
     "Code hardcodes a locale tag the registry does not declare. Import tags from src/services/localization/localeContracts.ts, or declare the tag in the registry first (or map it through the service's normalizeLocaleTag).",
   undeclaredBaseLanguages:

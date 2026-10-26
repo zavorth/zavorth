@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -49,8 +49,8 @@ function ruleMarkers() {
     ['src/services/ZavorthComputerControlPlaneService.ts', ['decideDesktopRiskPolicy', 'RiskPolicyEngine']],
     ['src/domain/surface/presentation/shared-surface/SharedSurfaceEcosystemCommandPack.ts', ['ZavorthComputerControlPlaneService', 'handleComputer', 'parseComputerCommand', 'ZavorthPerceptionInvocationRouter', '/computer']],
     ['src/services/SharedSurfaceCommandContract.ts', ["discordSlashName: 'computer'", "tService('contract.computer_description')"]],
-    ['src/services/localization/catalogs/legacy/en.ts', ['computer_description']],
-    ['src/services/localization/catalogs/legacy/pt.ts', ['computer_description']],
+    ['src/i18n/catalogs/legacy/en.ts', ['computer_description']],
+    ['src/i18n/catalogs/legacy/pt.ts', ['computer_description']],
     ['package.json', ['node scripts/zavorth-computer-control-plane-check.mjs']],
   ];
   const missing = [];

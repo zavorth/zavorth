@@ -3,8 +3,8 @@
   "tool": "scripts/i18n-inventory.mjs",
   "canonical": {
     "registryPath": "src/services/localization/localeContracts.ts",
-    "catalogDir": "src/services/localization/catalogs",
-    "legacyCatalogDir": "src/services/localization/catalogs/legacy",
+    "catalogDir": "src/i18n/catalogs",
+    "legacyCatalogDir": "src/i18n/catalogs/legacy",
     "defaultLocale": "en",
     "namespaceList": [
       "cli",
@@ -68,7 +68,7 @@
     "registryLocales": 37,
     "registryDuplicateBaseGroups": 1,
     "localeInventories": 1,
-    "parallelCatalogFiles": 31,
+    "parallelCatalogFiles": 25,
     "undeclaredBaseLanguages": 0,
     "rtlGaps": 0
   },
@@ -89,7 +89,7 @@
       "id": "INV-05",
       "severity": "medium",
       "message": "Catalog text lives outside the canonical catalog directory.",
-      "detail": "31 files in: cli-locales, code-cli-tui, desktop-bundled, control-shell, code-ui"
+      "detail": "25 files in: cli-locales, code-cli-tui, code-ui"
     }
   ],
   "sources": [
@@ -244,7 +244,7 @@
     {
       "id": "catalog-canonical",
       "label": "Canonical catalogs",
-      "path": "src/services/localization/catalogs",
+      "path": "src/i18n/catalogs",
       "present": true,
       "locales": [
         "af",
@@ -341,30 +341,39 @@
     {
       "id": "catalog-legacy",
       "label": "Legacy catalogs",
-      "path": "src/services/localization/catalogs/legacy",
+      "path": "src/i18n/catalogs/legacy",
       "present": true,
       "locales": [
+        "af",
         "ar",
+        "bg",
         "bn",
         "cs",
+        "da",
         "de",
         "el",
         "en",
         "es",
         "fa",
+        "fi",
         "fr",
+        "ga",
         "he",
         "hi",
+        "hu",
         "id",
         "it",
         "ja",
         "ko",
         "ms",
         "nl",
+        "no",
+        "phi",
         "pl",
         "pt",
         "ro",
         "ru",
+        "sk",
         "sv",
         "th",
         "tr",
@@ -373,31 +382,40 @@
         "zh",
         "zh-hant"
       ],
-      "localeCount": 28,
+      "localeCount": 37,
       "keyCounts": null,
       "classification": "canonical",
       "bases": [
+        "af",
         "ar",
+        "bg",
         "bn",
         "cs",
+        "da",
         "de",
         "el",
         "en",
         "es",
         "fa",
+        "fi",
         "fr",
+        "ga",
         "he",
         "hi",
+        "hu",
         "id",
         "it",
         "ja",
         "ko",
         "ms",
         "nl",
+        "no",
+        "phi",
         "pl",
         "pt",
         "ro",
         "ru",
+        "sk",
         "sv",
         "th",
         "tr",
@@ -415,22 +433,12 @@
         }
       ],
       "undeclaredBases": [],
-      "missingBases": [
-        "af",
-        "bg",
-        "da",
-        "fi",
-        "ga",
-        "hu",
-        "no",
-        "phi",
-        "sk"
-      ]
+      "missingBases": []
     },
     {
       "id": "gateway-materialized",
       "label": "AI gateway materialized messages",
-      "path": "src/services/localization/catalogs/gateway/messages",
+      "path": "src/i18n/catalogs/gateway/messages",
       "present": true,
       "locales": [
         "ar",
@@ -717,41 +725,15 @@
       "path": "apps/zavorth-desktop/src/i18n",
       "present": true,
       "locales": [
-        "ar",
-        "en",
-        "ja",
-        "ru",
-        "zh",
-        "zh-hant"
-      ],
-      "localeCount": 6,
-      "keyCounts": null,
-      "classification": "surface-bundle",
-      "bases": [
-        "ar",
-        "en",
-        "ja",
-        "ru",
-        "zh"
-      ],
-      "duplicateBaseGroups": [
-        {
-          "base": "zh",
-          "tags": [
-            "zh",
-            "zh-hant"
-          ]
-        }
-      ],
-      "undeclaredBases": [],
-      "missingBases": [
         "af",
+        "ar",
         "bg",
         "bn",
         "cs",
         "da",
         "de",
         "el",
+        "en",
         "es",
         "fa",
         "fi",
@@ -762,6 +744,7 @@
         "hu",
         "id",
         "it",
+        "ja",
         "ko",
         "ms",
         "nl",
@@ -770,27 +753,20 @@
         "pl",
         "pt",
         "ro",
+        "ru",
         "sk",
         "sv",
         "th",
         "tr",
         "uk",
-        "vi"
-      ]
-    },
-    {
-      "id": "control-shell",
-      "label": "Control shell locales",
-      "path": "apps/zavorth-control-vite-shell/src/shell/locales",
-      "present": true,
-      "locales": [],
-      "localeCount": 0,
+        "vi",
+        "zh",
+        "zh-hant"
+      ],
+      "localeCount": 37,
       "keyCounts": null,
-      "classification": "declarer",
-      "bases": [],
-      "duplicateBaseGroups": [],
-      "undeclaredBases": [],
-      "missingBases": [
+      "classification": "surface-bundle",
+      "bases": [
         "af",
         "ar",
         "bg",
@@ -827,7 +803,18 @@
         "uk",
         "vi",
         "zh"
-      ]
+      ],
+      "duplicateBaseGroups": [
+        {
+          "base": "zh",
+          "tags": [
+            "zh",
+            "zh-hant"
+          ]
+        }
+      ],
+      "undeclaredBases": [],
+      "missingBases": []
     },
     {
       "id": "code-ui",
@@ -836,7 +823,6 @@
       "present": true,
       "locales": [
         "ar",
-        "br",
         "bs",
         "da",
         "de",
@@ -847,6 +833,7 @@
         "ko",
         "no",
         "pl",
+        "pt",
         "ru",
         "th",
         "tr",
@@ -858,7 +845,6 @@
       "classification": "vendored-bundle",
       "bases": [
         "ar",
-        "br",
         "bs",
         "da",
         "de",
@@ -869,6 +855,7 @@
         "ko",
         "no",
         "pl",
+        "pt",
         "ru",
         "th",
         "tr",
@@ -877,7 +864,6 @@
       ],
       "duplicateBaseGroups": [],
       "undeclaredBases": [
-        "br",
         "bs",
         "zht"
       ],
@@ -898,7 +884,6 @@
         "ms",
         "nl",
         "phi",
-        "pt",
         "ro",
         "sk",
         "sv",

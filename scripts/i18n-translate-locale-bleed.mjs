@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * Full-locale translation recovery (user-directed): translates every
  * English-identical translatable string in the locale files so that English
@@ -48,7 +48,7 @@ const MODEL = modelArg ? modelArg.slice('--model='.length) : 'z-ai/glm-5.3';
 const ENGINE = engineArg ? engineArg.slice('--engine='.length) : 'llm';
 const BATCH_SIZE = ENGINE === 'google' ? 12 : 6;
 
-const GATEWAY_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages');
+const GATEWAY_DIR = path.join(ROOT, 'src', 'i18n', 'catalogs', 'gateway', 'messages');
 
 /** One tsx-run worker process does the whole translation job in-process. */
 const WORKER_SOURCE = String.raw`
@@ -495,7 +495,7 @@ function main() {
       // Checkpoint only fully-translated locales; partial runs retry on re-run.
       progress.gateway[task.locale] = Object.keys(translated).length === task.entries.length;
     } else {
-      const filePath = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', task.locale + '.ts');
+      const filePath = path.join(ROOT, 'src', 'i18n', 'catalogs', task.locale + '.ts');
       let text = fs.readFileSync(filePath, 'utf8');
       let written = 0;
       for (const [dotted, value] of Object.entries(translated)) {

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * English-bleed gate: detect translatable prose that is still identical to the
  * English source. Structural invariants (placeholders, code, URLs, commands,
@@ -24,22 +24,22 @@ const wantJson = process.argv.includes('--json');
 const SURFACES = [
   {
     name: 'canonical catalogs',
-    source: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'en.ts'),
-    localesDir: path.join(ROOT, 'src', 'services', 'localization', 'catalogs'),
+    source: path.join(ROOT, 'src', 'i18n', 'catalogs', 'en.ts'),
+    localesDir: path.join(ROOT, 'src', 'i18n', 'catalogs'),
     extension: '.ts',
     exclude: new Set(['index', 'providerInterviewCatalogs']),
   },
   {
     name: 'legacy namespaces',
-    source: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy', 'en.ts'),
-    localesDir: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy'),
+    source: path.join(ROOT, 'src', 'i18n', 'catalogs', 'legacy', 'en.ts'),
+    localesDir: path.join(ROOT, 'src', 'i18n', 'catalogs', 'legacy'),
     extension: '.ts',
     exclude: new Set(['index']),
   },
   {
     name: 'gateway surface',
-    source: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages', 'en.json'),
-    localesDir: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages'),
+    source: path.join(ROOT, 'src', 'i18n', 'catalogs', 'gateway', 'messages', 'en.json'),
+    localesDir: path.join(ROOT, 'src', 'i18n', 'catalogs', 'gateway', 'messages'),
     extension: '.json',
     exclude: new Set(),
   },

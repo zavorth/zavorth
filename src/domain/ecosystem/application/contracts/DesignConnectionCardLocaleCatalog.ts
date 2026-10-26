@@ -323,7 +323,7 @@ const CATALOG: Readonly<Record<string, DesignConnectionCardStrings>> = {
 /** Every locale the static catalog carries — the house's 37, no privileges. */
 export const DESIGN_CONNECTION_CARD_LOCALES: readonly string[] = Object.keys(CATALOG).sort();
 
-/** Canonicalizes a BCP-47-ish tag: 'pt-BR' / 'PT-BR' -> 'pt-BR', 'TR' -> 'tr'. */
+/** Canonicalizes a BCP-47-ish tag (pt-br / PT-BR into pt-BR, TR into tr). */
 export function normalizeDesignConnectionCardLocaleTag(tag: string): string {
   const trimmed = tag.trim();
   if (trimmed.length === 0) {
