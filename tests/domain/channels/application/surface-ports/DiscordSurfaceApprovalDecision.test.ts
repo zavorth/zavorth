@@ -1,5 +1,5 @@
-import { CoreOrchestrator } from '../../../../../src/core/CoreOrchestrator.js';
-import type { IMessageBroker, IMessageContext } from '../../../../../src/contracts/IMessageBroker.js';
+import { CoreOrchestrator } from '../../../../../src/shared/runtime/core/CoreOrchestrator.js';
+import type { IMessageBroker, IMessageContext } from '../../../../../src/contracts/core/IMessageBroker.js';
 import type {
   SurfaceApprovalDecisionOutcome,
   SurfaceApprovalDecisionRequest,
@@ -10,12 +10,12 @@ import {
   DiscordChannel,
   type DiscordChannelDeps,
 } from '../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordChannel.js';
-import { MatrixGateway } from '../../../../../src/gateways/channels/simple/MatrixGateway.js';
+import { MatrixGateway } from '../../../../../src/domain/channels/infrastructure/plugins/simple/MatrixGateway.js';
 import type { LogRepository } from '../../../../../src/storage/LogRepository.js';
 import {
   registerPendingSurfaceApproval,
   resetPendingSurfaceApprovalIndexForTests,
-} from '../../../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../../../src/domain/surface/application/approval-card/index.js';
 
 /**
  * Discord surface approval decision ingress (Phase C4.4 retarget).

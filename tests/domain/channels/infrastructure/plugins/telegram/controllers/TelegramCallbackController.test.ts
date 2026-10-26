@@ -1,4 +1,4 @@
-import { TelegramCallbackController } from '../../../../../../../src/telegram/controllers/TelegramCallbackController';
+import { TelegramCallbackController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramCallbackController';
 
 describe('TelegramCallbackController', () => {
   function createCtx(overrides: Record<string, unknown> = {}) {

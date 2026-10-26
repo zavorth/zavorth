@@ -1,6 +1,6 @@
 import { ChannelCommandParser } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import { TelegramChannelContractService } from '../TelegramChannelContractService.js';
-import { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
+import { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
 import { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { BotGatewaySupport } from './BotGatewaySupport.js';

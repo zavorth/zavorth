@@ -1,9 +1,9 @@
-import { CentralChannelRuntimeService } from '../../src/runtime/channel-core/CentralChannelRuntimeService.js';
-import type { CanonicalApprovalIntent } from '../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
+import { CentralChannelRuntimeService } from '../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
+import type { CanonicalApprovalIntent } from '../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import { ActorRegistryService } from '../../src/application/actors/ActorRegistryService.js';
 import { ActorSqliteStore } from '../../src/infrastructure/actors/ActorSqliteStore.js';
-import { defaultChannelDeliveryLedgerService } from '../../src/channels/ledger/ChannelDeliveryLedgerService.js';
-import { defaultChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry.js';
+import { defaultChannelDeliveryLedgerService } from '../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
+import { defaultChannelGatewayRegistry } from '../../src/domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 
 describe('Cross-Surface Approval Continuity & Transport Truth', () => {
   let actorStore: ActorSqliteStore;

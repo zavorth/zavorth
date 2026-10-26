@@ -1,15 +1,15 @@
-import { WorkflowExternalizedStateService } from '../WorkflowExternalizedStateService.js';
-import { SmartOutputService } from '../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
+import { WorkflowExternalizedStateService } from '../application/WorkflowExternalizedStateService.js';
+import { SmartOutputService } from '../../channels/infrastructure/telegram/presentation/SmartOutputService.js';
 
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../config/index.js';
-import type { ArtifactPipelineService } from '../ArtifactPipelineService.js';
+import { config } from '../../../config/index.js';
+import type { ArtifactPipelineService } from '../../workspace/application/ArtifactPipelineService.js';
 import {
   type ZavorthExecutionCorrelation,
   type ZavorthExecutionLifecycleStatus,
   type ExecutionLifecycleRecord,
-} from '../../contracts/runtime/ExecutionLifecycleContract.js';
+} from '../../../contracts/runtime/ExecutionLifecycleContract.js';
 
 import type {
   WorkflowKind,
@@ -21,12 +21,12 @@ import type {
   WorkflowStageDefinition,
   WorkflowStageStatus,
   WorkflowWorkspaceContext,
-} from '../WorkflowRunService.js';
+} from '../application/WorkflowRunService.js';
 
 import { WorkflowRunLifecycleSupport } from './WorkflowRunLifecycleSupport.js';
 import { WorkflowRunStageStateSupport } from './WorkflowRunStageStateSupport.js';
-import { logger } from '../../logger.js';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type BotApiLike = {
   sendMessage(chatId: string | number, text: string, options?: Record<string, unknown>): Promise<unknown>;

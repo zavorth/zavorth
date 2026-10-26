@@ -3,16 +3,16 @@ import {
   type ZavorthNaturalRuntimeAnswerCard,
   type ZavorthNaturalRuntimeQuestionIntent,
   type ZavorthNaturalRuntimeQuestionsSnapshot,
-} from '../contracts/runtime/ZavorthNaturalRuntimeQuestionsContract.js';
-import type { ZavorthTerminalBackendDescriptor } from '../contracts/runtime/ZavorthTerminalBackendsContract.js';
-import { GatewaySpineService } from '../domain/channels/infrastructure/gateway/GatewaySpineService.js';
-import { ZavorthCapabilityStoreService } from './ZavorthCapabilityStoreService.js';
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
-import { ZavorthSatelliteApprovalCompanionService } from './ZavorthWebRemoteApprovalCompanionService.js';
-import { ZavorthTerminalBackendsService } from '../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
-import { asRecordLike } from '../utils/metadataAccess.js';
-import { ZavorthTrustPanelService } from '../../src/domain/governance/infrastructure/attestation/ZavorthTrustPanelService.js';
-import { ZavorthVisualReceiptsV2Service } from './ZavorthVisualReceiptsV2Service.js';
+} from '../../../contracts/runtime/ZavorthNaturalRuntimeQuestionsContract.js';
+import type { ZavorthTerminalBackendDescriptor } from '../../../contracts/runtime/ZavorthTerminalBackendsContract.js';
+import { GatewaySpineService } from '../../channels/infrastructure/gateway/GatewaySpineService.js';
+import { ZavorthCapabilityStoreService } from '../../ecosystem/application/ZavorthCapabilityStoreService.js';
+import { ZavorthProviderReadinessMatrixService } from '../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
+import { ZavorthSatelliteApprovalCompanionService } from '../../channels/application/ZavorthWebRemoteApprovalCompanionService.js';
+import { ZavorthTerminalBackendsService } from '../../surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
+import { asRecordLike } from '../../../utils/metadataAccess.js';
+import { ZavorthTrustPanelService } from '../../governance/infrastructure/attestation/ZavorthTrustPanelService.js';
+import { ZavorthVisualReceiptsV2Service } from '../../../application/services/ZavorthVisualReceiptsV2Service.js';
 
 const MAX_EXECUTION_BACKEND_LABELS = 4;
 

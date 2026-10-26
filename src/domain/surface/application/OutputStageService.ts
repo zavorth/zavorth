@@ -1,13 +1,13 @@
-import { logger } from '../logger.js';
-import { config } from '../config/index.js';
-import { loadVoiceYaml } from '../config/voiceGate.js';
-import { yamlFirst } from '../config/yamlPrecedence.js';
-import type { AudioSynthesisOptions } from './AudioSynthesisService.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { getVoicePreferenceService } from '../domain/channels/voice/VoicePreferenceService.js';
-import { resolveVoiceTts, shouldAttemptPreferenceTts } from '../domain/channels/voice/VoiceTtsPolicy.js';
-import { recordVoiceMetric } from '../domain/channels/voice/VoiceMetricsService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { config } from '../../../config/index.js';
+import { loadVoiceYaml } from '../../../config/voiceGate.js';
+import { yamlFirst } from '../../../config/yamlPrecedence.js';
+import type { AudioSynthesisOptions } from '../../channels/application/AudioSynthesisService.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { getVoicePreferenceService } from '../../channels/voice/VoicePreferenceService.js';
+import { resolveVoiceTts, shouldAttemptPreferenceTts } from '../../channels/voice/VoiceTtsPolicy.js';
+import { recordVoiceMetric } from '../../channels/voice/VoiceMetricsService.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export type EchoOutputStageAudioHandler = {
   synthesize: (text: string, voiceIdOrOptions?: string | AudioSynthesisOptions) => Promise<string | null>;

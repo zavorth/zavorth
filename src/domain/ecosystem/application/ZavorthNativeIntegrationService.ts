@@ -1,15 +1,15 @@
-import { INTEGRATION_CHANNEL_MANIFESTS } from '../domain/platform-ecosystem/infrastructure/integration-registry/IntegrationRegistryCatalogChannels.js';
+import { INTEGRATION_CHANNEL_MANIFESTS } from '../infrastructure/integration-registry/IntegrationRegistryCatalogChannels.js';
 import type {
   ZavorthNativeIntegrationEntry,
   ZavorthNativeIntegrationKind,
   ZavorthNativeIntegrationSnapshot,
   ZavorthNativeIntegrationStatus,
-} from '../contracts/native/ZavorthNativeIntegrationContract.js';
-import { ZAVORTH_NATIVE_INTEGRATION_CONTRACT_VERSION } from '../contracts/native/ZavorthNativeIntegrationContract.js';
+} from '../../../contracts/native/ZavorthNativeIntegrationContract.js';
+import { ZAVORTH_NATIVE_INTEGRATION_CONTRACT_VERSION } from '../../../contracts/native/ZavorthNativeIntegrationContract.js';
 
 import { GROUPS, PRIMITIVES } from './CapabilityNormalizationCatalog.js';
-import { ChannelLongTailActivationService } from '../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
-import { ProviderIntegrationRegistry } from './providers/catalog/ProviderIntegrationRegistry.js';
+import { ChannelLongTailActivationService } from '../../channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
+import { ProviderIntegrationRegistry } from '../../providers/catalog/ProviderIntegrationRegistry.js';
 
 export type ZavorthNativeIntegrationRuntime = {
   now?: () => Date;

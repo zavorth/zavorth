@@ -1,4 +1,4 @@
-import { TelegramCodexRemotePermissionApprovalService } from '../../../../../../../src/telegram/controllers/TelegramCodexRemotePermissionApprovalService';
+import { TelegramCodexRemotePermissionApprovalService } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramCodexRemotePermissionApprovalService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,4 +1,4 @@
-import { TelegramSecurityController } from '../../../../../../../src/telegram/controllers/TelegramSecurityController';
+import { TelegramSecurityController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramSecurityController';
 
 interface MockBot {
   api: {

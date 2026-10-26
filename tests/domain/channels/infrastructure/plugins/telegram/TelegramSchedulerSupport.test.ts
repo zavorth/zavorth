@@ -1,4 +1,4 @@
-import { TelegramSchedulerBootstrap } from '../../../../../../src/telegram/TelegramSchedulerSupport';
+import { TelegramSchedulerBootstrap } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramSchedulerSupport';
 import { SmartOutputService } from '../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService';
 
 type AnyAsPartial = {

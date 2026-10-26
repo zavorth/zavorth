@@ -499,8 +499,8 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         required: ['action'],
       },
       execute: async (args: Record<string, unknown>) => {
-        const { PersonaRegistryService } = await import('../../../../runtime/agent/roster/PersonaRegistryService.js');
-        const { DynamicPersonaCompilerService } = await import('../../../../runtime/agent/roster/DynamicPersonaCompilerService.js');
+        const { PersonaRegistryService } = await import('../agent/roster/PersonaRegistryService.js');
+        const { DynamicPersonaCompilerService } = await import('../agent/roster/DynamicPersonaCompilerService.js');
         const registry = new PersonaRegistryService();
         await registry.initialize();
         const action = String(args.action || 'list').toLowerCase();
@@ -553,8 +553,8 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         }
 
         if (action === 'chat') {
-          const { EnsemblePersonaTaskRunner } = await import('../../../../runtime/agent/roster/EnsemblePersonaTaskRunner.js');
-          const { getRuntimeCompositionRoot } = await import('../../../../runtime/agent/RuntimeCompositionRoot.js');
+          const { EnsemblePersonaTaskRunner } = await import('../agent/roster/EnsemblePersonaTaskRunner.js');
+          const { getRuntimeCompositionRoot } = await import('../agent/RuntimeCompositionRoot.js');
           const persona = registry.getPersona(target);
           if (!persona) {
             return { success: false, message: `Persona @${target} not found.`, error: `Persona @${target} not found.` };
@@ -575,8 +575,8 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         }
 
         if (action === 'posture') {
-          const { LivingPersonaEntity } = await import('../../../../runtime/agent/roster/LivingPersonaEntity.js');
-          const { PersonaDiskMemoryProvider } = await import('../../../../runtime/agent/roster/PersonaMemoryProvider.js');
+          const { LivingPersonaEntity } = await import('../agent/roster/LivingPersonaEntity.js');
+          const { PersonaDiskMemoryProvider } = await import('../agent/roster/PersonaMemoryProvider.js');
           const persona = registry.getPersona(target);
           if (!persona) {
             return { success: false, message: `Persona @${target} not found.`, error: `Persona @${target} not found.` };
@@ -607,8 +607,8 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         }
 
         if (action === 'memory') {
-          const { LivingPersonaEntity } = await import('../../../../runtime/agent/roster/LivingPersonaEntity.js');
-          const { PersonaDiskMemoryProvider } = await import('../../../../runtime/agent/roster/PersonaMemoryProvider.js');
+          const { LivingPersonaEntity } = await import('../agent/roster/LivingPersonaEntity.js');
+          const { PersonaDiskMemoryProvider } = await import('../agent/roster/PersonaMemoryProvider.js');
           const persona = registry.getPersona(target);
           if (!persona) {
             return { success: false, message: `Persona @${target} not found.`, error: `Persona @${target} not found.` };
@@ -647,9 +647,9 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
         }
 
         if (action === 'pipeline') {
-          const { PersonaPipelineExecutor } = await import('../../../../runtime/agent/roster/PersonaPipelineExecutor.js');
-          const { EnsemblePersonaTaskRunner } = await import('../../../../runtime/agent/roster/EnsemblePersonaTaskRunner.js');
-          const { getRuntimeCompositionRoot } = await import('../../../../runtime/agent/RuntimeCompositionRoot.js');
+          const { PersonaPipelineExecutor } = await import('../agent/roster/PersonaPipelineExecutor.js');
+          const { EnsemblePersonaTaskRunner } = await import('../agent/roster/EnsemblePersonaTaskRunner.js');
+          const { getRuntimeCompositionRoot } = await import('../agent/RuntimeCompositionRoot.js');
           const runner = new EnsemblePersonaTaskRunner(null, getRuntimeCompositionRoot('cli').getLlmRuntimeService());
           const pipelineExecutor = new PersonaPipelineExecutor(registry, runner);
           const chainParts = target.split(/\s*->\s*/).map((s) => s.replace(/^@+/, '').trim()).filter(Boolean);

@@ -1,25 +1,25 @@
-import type { ChannelMeshSnapshot } from '../contracts/channel/ChannelMeshContract.js';
-import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
+import type { ChannelMeshSnapshot } from '../../../contracts/channel/ChannelMeshContract.js';
+import { ZavorthChannelMeshService } from '../../channels/application/services/ZavorthChannelMeshService.js';
 import {
   ZavorthMemoryPlaneService,
   type ZavorthMemoryPlaneSnapshot,
-} from './ZavorthMemoryPlaneService.js';
+} from '../../memory/application/ZavorthMemoryPlaneService.js';
 import {
   ZavorthRuntimeModesService,
   type ZavorthRuntimeModesSnapshot,
-} from './ZavorthRuntimeModesService.js';
+} from '../../infrastructure/application/ZavorthRuntimeModesService.js';
 import {
   ZavorthSecurityMeshService,
   type ZavorthSecurityMeshSnapshot,
-} from './ZavorthSecurityMeshService.js';
+} from '../../security/application/ZavorthSecurityMeshService.js';
 import {
   ZavorthSessionPlaneService,
   type ZavorthSessionPlaneSnapshot,
-} from './ZavorthSessionPlaneService.js';
+} from '../../sessions/application/ZavorthSessionPlaneService.js';
 import {
   ZavorthTeamCatalogService,
   type ZavorthTeamCatalogSnapshot,
-} from './ZavorthTeamCatalogService.js';
+} from '../../ecosystem/application/ZavorthTeamCatalogService.js';
 import {
   ZavorthTenantGovernanceService,
   type ZavorthTenantGovernanceAction,

@@ -4,27 +4,27 @@
  * serialized through a module-level queue with a process-wide synthesis cache.
  */
 
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createHash } from 'crypto';
 import { pipeline } from 'stream/promises';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import {
   estimateGeminiTtsCostUsd,
   EchoVoiceTelemetryService,
 } from '../domain/observability/infrastructure/EchoVoiceTelemetryService.js';
-import { GeminiVoiceService } from '../domain/providers/infrastructure/adapters/GeminiVoiceService.ts';
+import { GeminiVoiceService } from '../../providers/infrastructure/adapters/GeminiVoiceService.js';
 import {
   CapabilityUnavailableError,
   isCapabilityUnavailableError,
   loadOptionalDependency,
-} from './OptionalCapabilityGuard.js';
-import { asErrorLike } from '../utils/errorLike.js';
-import { TtsBackendRegistry } from '../adapters/speech/tts/TtsBackendRegistry.js';
-import { builtinTtsProviderConfigs } from '../adapters/speech/tts/builtinTtsProviderConfigs.js';
-import { TtsProviderPackLoader } from '../adapters/speech/tts/TtsProviderPackLoader.js';
-import { surfaceSupportsVoice } from '../domain/channels/voice/VoiceSurfaceCapabilityRegistry.js';
+} from '../../ecosystem/application/OptionalCapabilityGuard.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import { TtsBackendRegistry } from '../../../adapters/speech/tts/TtsBackendRegistry.js';
+import { builtinTtsProviderConfigs } from '../../../adapters/speech/tts/builtinTtsProviderConfigs.js';
+import { TtsProviderPackLoader } from '../../../adapters/speech/tts/TtsProviderPackLoader.js';
+import { surfaceSupportsVoice } from '../voice/VoiceSurfaceCapabilityRegistry.js';
 
 /**
  * Dynamic, open-ended identifier for an audio synthesis provider.

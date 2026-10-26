@@ -1,4 +1,4 @@
-import { TelegramEchoApprovalController } from '../../../../../../src/telegram/controllers/TelegramToolRuntimeApprovalController';
+import { TelegramEchoApprovalController } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramToolRuntimeApprovalController';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

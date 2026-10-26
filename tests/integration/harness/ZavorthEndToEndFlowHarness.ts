@@ -1,14 +1,14 @@
-import { ChannelCommandParser, type ParsedCommand } from '../../../src/channels/commands/ChannelCommandParser';
-import { GatewayPermissionBroker } from '../../../src/telegram/bot-gateway/GatewayPermissionBroker';
+import { ChannelCommandParser, type ParsedCommand } from '../../../src/domain/channels/application/commands/ChannelCommandParser.js';
+import { GatewayPermissionBroker } from '../../../src/domain/channels/infrastructure/plugins/telegram/bot-gateway/GatewayPermissionBroker';
 import {
   processTextMessage,
-} from '../../../src/telegram/bot-gateway/support/BotGatewayMessageProcessing';
-import { TelegramChannelContractService } from '../../../src/telegram/TelegramChannelContractService';
+} from '../../../src/domain/channels/infrastructure/plugins/telegram/bot-gateway/support/BotGatewayMessageProcessing';
+import { TelegramChannelContractService } from '../../../src/domain/channels/infrastructure/plugins/telegram/TelegramChannelContractService';
 
-import { SurfaceTaskDispatchService } from '../../../src/orchestrator/SurfaceTaskDispatchService';
+import { SurfaceTaskDispatchService } from '../../../src/domain/execution/orchestrator/SurfaceTaskDispatchService';
 import type { SurfaceIdentityService } from '../../../src/domain/surface/infrastructure/session/context/SurfaceIdentityService';
-import type { PermissionRequest } from '../../../src/contracts/PermissionRequest';
-import type { Task } from '../../../src/contracts/TaskContract';
+import type { PermissionRequest } from '../../../src/contracts/core/PermissionRequest';
+import type { Task } from '../../../src/contracts/core/TaskContract';
 
 export const STAGE33_FLOW_FIXTURES = {
   telegramCommand: '/task gerar resumo operacional',

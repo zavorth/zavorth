@@ -5,13 +5,13 @@ import {
   buildInboundChannelEvent,
   extractChannelMeshReplyEditEvent,
   extractChannelMeshReplyEvent,
-} from '../../../../../src/channels/contracts/ChannelMessageContract.js';
-import { ChannelPolicyManager } from '../../../../../src/channels/policies/ChannelPolicyManager.js';
+} from '../../../../../src/domain/channels/domain/contracts/ChannelMessageContract.js';
+import { ChannelPolicyManager } from '../../../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
 import {
   registerSurfaceProfile,
   resetSurfaceProfileRegistryForTests,
 } from '../../../../../src/domain/surface/application/surface-affordance/index.js';
-import { GatewayEventBus } from '../../../../../src/gateways/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ZavorthAgentGateway } from '../../../../../src/runtime/agent/index.js';
 import type { UniversalAgentExecutor } from '../../../../../src/runtime/agent/index.js';
 

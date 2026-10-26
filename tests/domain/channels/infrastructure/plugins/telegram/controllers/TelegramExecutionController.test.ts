@@ -1,16 +1,16 @@
-import { ZavorthBridgeCliAdapter } from '../../../../../../../src/agents/ZavorthBridgeCliAdapter';
+import { ZavorthBridgeCliAdapter } from '../../../../../../../src/domain/execution/agents/ZavorthBridgeCliAdapter';
 jest.mock('../../../../../../../src/services/DeepSearchService', () => ({
   DeepSearchService: jest.fn().mockImplementation(() => ({
     research: jest.fn().mockResolvedValue('Resposta web estruturada'),
   })),
 }));
 
-import { LocalExecutor } from '../../../../../../../src/execution/LocalExecutor';
+import { LocalExecutor } from '../../../../../../../src/domain/execution/infrastructure/executors/LocalExecutor';
 import { SecurityTierGuard } from '../../../../../../../src/domain/security/SecurityTierGuard';
 import { SecurityTier } from '../../../../../../../src/domain/modes/SecurityTier';
-import { TelegramExecutionController } from '../../../../../../../src/telegram/controllers/TelegramExecutionController';
-import type { TelegramExecutionControllerDeps } from '../../../../../../../src/telegram/controllers/TelegramExecutionController';
-import type { Task } from '../../../../../../../src/contracts/TaskContract';
+import { TelegramExecutionController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramExecutionController';
+import type { TelegramExecutionControllerDeps } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramExecutionController';
+import type { Task } from '../../../../../../../src/contracts/core/TaskContract';
 import type { ExecutionResult } from '../../../../../../../src/contracts/runtime/ExecutionContract';
 import type { Context } from 'grammy';
 import fs from 'fs';

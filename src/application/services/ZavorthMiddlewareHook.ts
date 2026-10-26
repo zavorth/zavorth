@@ -3,7 +3,7 @@
  * Free text is not claimed here; gateways continue to the agent when handled=false.
  */
 
-import { ZavorthChannelMessageMiddleware, type MiddlewareResult } from '../domain/channels/infrastructure/gateway/ZavorthChannelMessageMiddleware.js';
+import { ZavorthChannelMessageMiddleware, type MiddlewareResult } from '../../domain/channels/infrastructure/gateway/ZavorthChannelMessageMiddleware.js';
 
 let middlewareInstance: ZavorthChannelMessageMiddleware | null = null;
 

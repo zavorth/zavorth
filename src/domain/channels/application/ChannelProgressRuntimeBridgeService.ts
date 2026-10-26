@@ -1,11 +1,11 @@
-import type { CanonicalChannelPlatform } from '../channels/contracts/ChannelMessageContract.js';
-import type { ChannelProgressEvent, ChannelProgressStage } from '../contracts/channel/ChannelProgressContract.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import type { CanonicalChannelPlatform } from '../domain/contracts/ChannelMessageContract.js';
+import type { ChannelProgressEvent, ChannelProgressStage } from '../../../contracts/channel/ChannelProgressContract.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import type {
   AgentRunRuntimeEventBus,
   AgentRunRuntimeEventType,
-} from '../runtime/agent/index.js';
-import { ChannelProgressSurfaceService } from '../domain/channels/application/surface-ports/ChannelProgressSurfaceService.js';
+} from '../../../adapters/codex/index.js';
+import { ChannelProgressSurfaceService } from './surface-ports/ChannelProgressSurfaceService.js';
 
 type ChannelProgressRuntimeBridgeRuntime = {
   progressSurface?: Pick<ChannelProgressSurfaceService, 'publish' | 'snapshot'> | null;

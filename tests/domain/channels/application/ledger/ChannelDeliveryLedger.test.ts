@@ -1,7 +1,7 @@
-import { ChannelDeliveryLedgerService } from '../../../../../src/channels/ledger/ChannelDeliveryLedgerService.js';
-import { CentralChannelRuntimeService } from '../../../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
-import type { IChannelGatewayAdapter } from '../../../../../src/runtime/channel-core/ChannelGatewayAdapterContract.js';
-import { handleZavorthChannelsCliCommand, type ChannelStatusRow } from '../../../../../src/cli/commands/ZavorthChannelsCliCommand.js';
+import { ChannelDeliveryLedgerService } from '../../../../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
+import { CentralChannelRuntimeService } from '../../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
+import type { IChannelGatewayAdapter } from '../../../../../src/domain/channels/infrastructure/channel-core/ChannelGatewayAdapterContract.js';
+import { handleZavorthChannelsCliCommand, type ChannelStatusRow } from '../../../../../src/presentation/cli/commands/ZavorthChannelsCliCommand.js';
 
 describe('Phase 5: Transport Honesty & Canonical Delivery Ledger', () => {
   describe('ChannelDeliveryLedgerService', () => {

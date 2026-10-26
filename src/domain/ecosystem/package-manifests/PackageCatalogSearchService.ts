@@ -1,16 +1,16 @@
 import {
   GatewayChannelRegistryService,
   type GatewayChannelRegistryEntry,
-} from '../../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+} from '../../channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import {
   PluginCuratedMarketplaceService,
   type CuratedMarketplaceEntry,
-} from '../PluginCuratedMarketplaceService.js';
-import { SkillRemoteCatalogService, type SkillCatalogEntry } from '../SkillRemoteCatalogService.js';
+} from '../application/PluginCuratedMarketplaceService.js';
+import { SkillRemoteCatalogService, type SkillCatalogEntry } from '../application/SkillRemoteCatalogService.js';
 import {
   ProviderCatalogRegistry,
   type RegisteredProvider,
-} from '../providers/catalog/ProviderCatalogRegistry.js';
+} from '../../providers/catalog/ProviderCatalogRegistry.js';
 
 export type PackageSearchKind = 'capability' | 'skill' | 'provider' | 'channel';
 

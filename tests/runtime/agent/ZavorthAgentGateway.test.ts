@@ -1,9 +1,9 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { buildInboundChannelEvent } from '../../../src/channels/contracts/ChannelMessageContract.js';
-import { ChannelMeshOnboardingGate } from '../../../src/channels/onboarding/ChannelMeshOnboardingGate.js';
-import { GatewayEventBus } from '../../../src/gateways/events/GatewayEventBus.js';
+import { buildInboundChannelEvent } from '../../../src/domain/channels/domain/contracts/ChannelMessageContract.js';
+import { ChannelMeshOnboardingGate } from '../../../src/domain/channels/application/onboarding/ChannelMeshOnboardingGate.js';
+import { GatewayEventBus } from '../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import {
   ZavorthAgentGateway,
   JsonAgentRunStore,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { getChannelFeatureProfile, getSupportedFeatureChannels, listChannelFeatureProfiles } from '../../../../src/channels/ChannelFeatureProfile.js';
+import { getChannelFeatureProfile, getSupportedFeatureChannels, listChannelFeatureProfiles } from '../../../../src/domain/channels/domain/ChannelFeatureProfile.ts.js';
 import { PLATFORM_KEYS } from '../../../../src/contracts/core/PlatformContract.js';
 
 describe('ChannelFeatureProfile', () => {

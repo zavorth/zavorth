@@ -1,4 +1,4 @@
-import { TelegramOpsController } from '../../../../../../../src/telegram/controllers/TelegramOpsController';
+import { TelegramOpsController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramOpsController';
 
 import {
   InMemoryCentralApprovalPort,

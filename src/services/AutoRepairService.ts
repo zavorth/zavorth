@@ -1,4 +1,4 @@
-import { RuntimeBootstrapService } from '../domain/channels/infrastructure/runtime-access/RuntimeBootstrapService.js';
+import { RuntimeBootstrapService } from '../domain/infrastructure/application/RuntimeBootstrapService.js';
 import { AutoRepairIncidentMemoryService } from './AutoRepairIncidentMemoryService.js';
 import {
   buildAutoRepairRunSummary,
@@ -21,7 +21,7 @@ import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageMod
 import {
   RuntimeBootstrapRepairService,
   type RuntimeBootstrapRepairReport,
-} from '../domain/channels/infrastructure/runtime-access/RuntimeBootstrapRepairService.js';
+} from '../domain/infrastructure/application/RuntimeBootstrapRepairService.js';
 
 import { SafeModificationService } from './SafeModificationService.js';
 import { SelfModificationService } from './SelfModificationService.js';

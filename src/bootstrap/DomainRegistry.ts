@@ -1,14 +1,14 @@
-import { ArtifactsFacade, type ArtifactsDomainSnapshot } from '../domain/workspace/artifacts/index.js';
-import { ChannelsFacade, type ChannelsDomainSnapshot } from '../domain/../../../../domain/channels/infrastructure/plugins/email/EmailGateway.js';
-import { ExecutionFacade, type ExecutionDomainSnapshot } from '.././innerLoopGate.js';
+import { ArtifactsFacade, type ArtifactsDomainSnapshot } from '../domain/execution/ArtifactsFacade.js';
+import { ChannelsFacade, type ChannelsDomainSnapshot } from '../domain/channels/ChannelsFacade.js';
+import { ExecutionFacade, type ExecutionDomainSnapshot } from '../domain/execution/ExecutionFacade.js';
 import { GatewayFacade, type GatewayDomainSnapshot } from '../domain/channels/GatewayFacade.js';
-import { MemoryFacade, type MemoryDomainSnapshot } from '../domain/memory/application/context/outputCondenserTypes.js';
-import { NodesFacade, type NodesDomainSnapshot } from '.././NodesFacade';
-import { OpsFacade, type OpsDomainSnapshot } from '../domain/execution/infrastructure/ops/index.js';
+import { MemoryFacade, type MemoryDomainSnapshot } from '../domain/memory/MemoryFacade.js';
+import { NodesFacade, type NodesDomainSnapshot } from '../domain/nodes/NodesFacade.js';
+import { OpsFacade, type OpsDomainSnapshot } from '../domain/execution/infrastructure/ops/OpsFacade.js';
 import { PlatformFacade, type PlatformDomainSnapshot } from '../domain/ecosystem/PlatformFacade.js';
-import { ProvidersFacade, type ProvidersDomainSnapshot } from '.././ProvidersFacade.js';
-import { SecurityFacade, type SecurityDomainSnapshot } from '.././SecurityFacade';
-import { SessionsFacade, type SessionsDomainSnapshot } from '.././SessionsFacade';
+import { ProvidersFacade, type ProvidersDomainSnapshot } from '../domain/providers/ProvidersFacade.js';
+import { SecurityFacade, type SecurityDomainSnapshot } from '../domain/security/SecurityFacade.js';
+import { SessionsFacade, type SessionsDomainSnapshot } from '../domain/execution/SessionsFacade.js';
 import { TransportsFacade, type TransportsDomainSnapshot } from '../domain/channels/TransportsFacade.js';
 
 type DomainRegistryRuntime = {

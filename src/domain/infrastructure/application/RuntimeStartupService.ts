@@ -1,12 +1,12 @@
-import type { RuntimeAccessManifest } from '../runtime/access/RuntimeAccessManifestService.js';
-import { RuntimeAccessManifestService } from '../runtime/access/RuntimeAccessManifestService.js';
-import type { RuntimeAccessReadinessReport } from '../runtime/access/RuntimeAccessReadinessService.js';
-import { RuntimeAccessReadinessService } from '../runtime/access/RuntimeAccessReadinessService.js';
-import type { GatewayHealthRenewalReport } from '../domain/channels/infrastructure/runtime-access/GatewayHealthRenewalService.js';
-import { PathSafeProcessLauncherService } from './PathSafeProcessLauncherService.js';
+import type { RuntimeAccessManifest } from '../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
+import { RuntimeAccessManifestService } from '../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
+import type { RuntimeAccessReadinessReport } from '../../channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
+import { RuntimeAccessReadinessService } from '../../channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
+import type { GatewayHealthRenewalReport } from '../../channels/infrastructure/runtime-access/GatewayHealthRenewalService.js';
+import { PathSafeProcessLauncherService } from '../../../application/services/PathSafeProcessLauncherService.js';
 import { RuntimeRecoveryService } from './RuntimeRecoveryService.js';
-import type { SupervisorBootStateSnapshot } from './SupervisorBootStateMachine.js';
-import { SupervisorBootStateMachine } from './SupervisorBootStateMachine.js';
+import type { SupervisorBootStateSnapshot } from '../../execution/application/SupervisorBootStateMachine.js';
+import { SupervisorBootStateMachine } from '../../execution/application/SupervisorBootStateMachine.js';
 
 export type RuntimeStartupOptions = {
   timeoutMs?: number;

@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events';
-import { TelegramSwarmController } from '../../../../../../../src/telegram/controllers/TelegramSwarmController.js';
+import { TelegramSwarmController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramSwarmController.js';
 
 interface MockBotApi {
   sendMessage: jest.Mock;

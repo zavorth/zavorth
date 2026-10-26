@@ -1,7 +1,7 @@
 import type {
   EchoExecutionEntry,
   EchoPermissionResolutionResult,
-} from '../../../../../domain/ecosystem/tool-runtime/types/EchoTypes.js';
+} from '../../../../../domain/ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 import { safeFetch } from '../../../../../domain/security/SafeFetchService.js';
 
 export type TelegramEchoSurfaceContext = {

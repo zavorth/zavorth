@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { defaultChannelDeliveryLedgerService } from '../../../src/channels/ledger/ChannelDeliveryLedgerService.js';
-import { handleZavorthAttachCommand } from '../../../src/cli/chat/ZavorthAttachCommand.js';
-import { handleZavorthChatChannelCommand } from '../../../src/cli/chat/ZavorthChatChannelCommand.js';
-import type { CliWriter } from '../../../src/cli/ZavorthCliContract.js';
+import { defaultChannelDeliveryLedgerService } from '../../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
+import { handleZavorthAttachCommand } from '../../../src/presentation/cli/chat/ZavorthAttachCommand.js';
+import { handleZavorthChatChannelCommand } from '../../../src/presentation/cli/chat/ZavorthChatChannelCommand.js';
+import type { CliWriter } from '../../../src/presentation/cli/ZavorthCliContract.js';
 
 describe('Omnichannel Continuity (zavorth attach <session>)', () => {
   const testSessionId = 'omnichannel_test_session_100';

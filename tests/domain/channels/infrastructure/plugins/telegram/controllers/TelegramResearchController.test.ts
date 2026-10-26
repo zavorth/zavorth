@@ -1,4 +1,4 @@
-import { TelegramResearchController } from '../../../../../../../src/telegram/controllers/TelegramResearchController';
+import { TelegramResearchController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramResearchController';
 
 interface MockTask {
   task_id: string;

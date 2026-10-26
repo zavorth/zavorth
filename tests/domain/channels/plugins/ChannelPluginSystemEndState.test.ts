@@ -75,7 +75,9 @@ describe('P8/S2 end state — transports extinguished, channels are plugins', ()
     // channel-local commands — the plugin → center direction), and the
     // surface-runtime factories compose the primary gateway through the
     // IBotGateway contract. No documented residuals remain in this gate.
-    const CONFORMANCE_TEST_FILE = /(LiveDensification|Conformance|Uniformity|Parity|completeness|BridgeMessageLimits|SurfaceReactionAffordanceLoop|WebhookGateway\.test|ChannelConnectionRegistry|DiscordSurfaceApprovalDecision)/;
+    // The E2E composition harness is conformance: it wires the real telegram
+    // plugin internals to exercise the actual runtime composition.
+    const CONFORMANCE_TEST_FILE = /(LiveDensification|Conformance|Uniformity|Parity|completeness|BridgeMessageLimits|SurfaceReactionAffordanceLoop|WebhookGateway\.test|ChannelConnectionRegistry|DiscordSurfaceApprovalDecision|ZavorthEndToEndFlowHarness)/;
     const DECLARATION_OK = /(SetupGuidance|CapabilityDescriptor|CapabilityDescriptors|ChannelContract|ChannelAdapter|MacBridgeAdapter|VoiceAttachmentIngest|SurfaceResponses|DiscordBootPolicyService|DiscordGatewayRepairFlowService|WhatsAppBridgeSupervisorService|WhatsAppBridgeInboundPollerService|whatsappBridgeAutostart|i18n|surfaceDeclaration)\.js$/;
     const scopedFiles = [...walk(path.join(REPO_ROOT, 'src')), ...walk(path.join(REPO_ROOT, 'tests'))];
     for (const file of scopedFiles) {

@@ -2,13 +2,13 @@ import type {
   RemainingRuntimeDecisionEntry,
   RemainingRuntimeDecisionsSnapshot,
   RemainingRuntimeDecisionStatus,
-} from '../contracts/core/RemainingRuntimeDecisionsContract.js';
-import { ZAVORTH_REMAINING_RUNTIME_DECISIONS_CONTRACT_VERSION } from '../contracts/core/RemainingRuntimeDecisionsContract.js';
+} from '../../../contracts/core/RemainingRuntimeDecisionsContract.js';
+import { ZAVORTH_REMAINING_RUNTIME_DECISIONS_CONTRACT_VERSION } from '../../../contracts/core/RemainingRuntimeDecisionsContract.js';
 
-import { ChannelMeshConsistencyService } from '../domain/channels/application/mesh/ChannelMeshConsistencyService.js';
-import { MemoryArtifactConsistencyService } from './MemoryArtifactConsistencyService.js';
-import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
-import { SatelliteAppConsistencyService } from './WebRemoteAppConsistencyService.js';
+import { ChannelMeshConsistencyService } from '../../channels/application/mesh/ChannelMeshConsistencyService.js';
+import { MemoryArtifactConsistencyService } from '../../memory/application/MemoryArtifactConsistencyService.js';
+import { ReleaseCertificationService } from '../infrastructure/release/ReleaseCertificationService.js';
+import { SatelliteAppConsistencyService } from '../../surface/application/WebRemoteAppConsistencyService.js';
 
 type RemainingRuntimeDecisionsRuntime = {
   now?: () => Date;

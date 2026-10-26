@@ -1,13 +1,13 @@
-import type { ParsedCommand } from '../../channels/commands/ChannelCommandParser.js';
-import type { RouteIntent } from '../../domain/execution/orchestrator/IntentRouter.js';
-import type { WorkspaceProfile } from '../WorkspaceProfileService.js';
+import type { ParsedCommand } from '../../channels/application/commands/ChannelCommandParser.js';
+import type { RouteIntent } from '../../execution/orchestrator/IntentRouter.js';
+import type { WorkspaceProfile } from '../application/WorkspaceProfileService.js';
 import type { WorkspaceOperationalMemory } from '../../memory/application/services/WorkspaceOperationalMemoryService.js';
 import type {
   WorkspaceResponseStyle,
   WorkspaceTaskKind,
   WorkspaceTaskSubtype,
-} from '../WorkspaceTaskKind.js';
-import type { WorkflowKind } from '../WorkflowRunService.js';
+} from '../../../shared/kernel/contracts/WorkspaceTaskKind.js';
+import type { WorkflowKind } from '../../execution/application/WorkflowRunService.js';
 
 import type {
   ApprovedPolicyAggregate,

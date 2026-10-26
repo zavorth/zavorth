@@ -4,19 +4,19 @@ import os from 'os';
 import {
   defaultChannelGatewayRegistry,
   type ServedProfileDescriptor,
-} from '../../../../../src/gateways/ChannelGatewayRegistry.js';
+} from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 import {
   CentralChannelRuntimeService,
   type CentralAgentOrchestratorPort,
-} from '../../../../../src/runtime/channel-core/CentralChannelRuntimeService.js';
+} from '../../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
 import type {
   CanonicalChannelEvent,
   CanonicalApprovalIntent,
-} from '../../../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
-import { defaultChannelDeliveryLedgerService } from '../../../../../src/channels/ledger/ChannelDeliveryLedgerService.js';
-import { SessionPersistenceStore } from '../../../../../src/runtime/sessions/SessionPersistenceStore.js';
-import { buildZavorthDoctorPremiumSnapshot } from '../../../../../src/cli/doctor/ZavorthDoctorCheckRegistry.js';
-import { handleZavorthChannelsCliCommand } from '../../../../../src/cli/commands/ZavorthChannelsCliCommand.js';
+} from '../../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
+import { defaultChannelDeliveryLedgerService } from '../../../../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
+import { SessionPersistenceStore } from '../../../../../src/domain/execution/infrastructure/sessions/SessionPersistenceStore.js';
+import { buildZavorthDoctorPremiumSnapshot } from '../../../../../src/presentation/cli/doctor/ZavorthDoctorCheckRegistry.js';
+import { handleZavorthChannelsCliCommand } from '../../../../../src/presentation/cli/commands/ZavorthChannelsCliCommand.js';
 
 describe('ChannelGatewayProfileMultiplex (F17.1)', () => {
   const partnerProfile: ServedProfileDescriptor = {

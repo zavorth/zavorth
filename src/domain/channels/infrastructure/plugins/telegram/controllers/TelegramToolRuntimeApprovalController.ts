@@ -9,7 +9,7 @@ import {
   TelegramEchoSurfaceClient,
   type TelegramEchoPermission,
   type TelegramEchoSurfaceContext,
-} from '../TelegramEchoSurfaceClient.js';
+} from '../TelegramToolRuntimeSurfaceClient.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 
 export type TelegramEchoApprovalClient = Pick<

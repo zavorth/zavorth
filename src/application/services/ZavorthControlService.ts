@@ -2,20 +2,20 @@ import * as http from 'http';
 import type { Socket } from 'net';
 import {
   type OperationsReportOverviewReaders,
-} from '../observability/OperationsReportService.js';
-import { initializeZavorthControlService } from '../domain/surface/presentation/zavorthControl/zavorthControl-service/ZavorthControlServiceComposition.js';
+} from '../../domain/surface/application/OperationsReportService.js';
+import { initializeZavorthControlService } from '../../domain/surface/presentation/zavorthControl/zavorthControl-service/ZavorthControlServiceComposition.js';
 
-import { config } from '../config/index.js';
-import { LogRepository } from '../storage/LogRepository.js';
-import type { BroadcastCapableGateway } from '../domain/channels/application/services/ZavorthChannelActionService.js';
+import { config } from '../../config/index.js';
+import { LogRepository } from '../../shared/infrastructure/storage/LogRepository.js';
+import type { BroadcastCapableGateway } from '../../domain/channels/application/services/ZavorthChannelActionService.js';
 import type {
   SlackWebhookGatewayLike,
   InstagramWebhookGatewayLike,
   TeamsWebhookGatewayLike,
   WhatsAppWebhookGatewayLike,
-} from './ZavorthControlCoreRouteService.js';
+} from '../../domain/gateway/application/ZavorthControlCoreRouteService.js';
 
-import type { WebAppRuntime } from './WebAppService.js';
+import type { WebAppRuntime } from '../../domain/surface/application/WebAppService.js';
 import {
   attachChatRuntime as attachChatRuntimeHelper,
   attachChannelBroadcastGateways as attachChannelBroadcastGatewaysHelper,
@@ -26,14 +26,14 @@ import {
   type ZavorthControlFacadeCompat,
   type ZavorthControlGatewayMapCompat,
   type ZavorthControlRuntimeCompat,
-} from '../domain/surface/presentation/zavorthControl/zavorthControl-service/ZavorthControlServiceHelpers.js';
+} from '../../domain/surface/presentation/zavorthControl/zavorthControl-service/ZavorthControlServiceHelpers.js';
 
 import {
   startZavorthControlService,
   stopZavorthControlService,
   type ZavorthControlServerService,
-} from '../domain/surface/presentation/zavorthControl/zavorthControl-service/ZavorthControlServiceServerLifecycle.js';
-import type { ZavorthControlOperationsOverviewReaderBridgeService } from '../domain/surface/presentation/zavorthControl/ZavorthControlOperationsOverviewReaderBridgeService.js';
+} from '../../domain/surface/presentation/zavorthControl/zavorthControl-service/ZavorthControlServiceServerLifecycle.js';
+import type { ZavorthControlOperationsOverviewReaderBridgeService } from '../../domain/surface/presentation/zavorthControl/ZavorthControlOperationsOverviewReaderBridgeService.js';
 
 type ZavorthControlServiceFacade = ZavorthControlFacadeCompat & {
   operationsOverviewBridge: ZavorthControlOperationsOverviewReaderBridgeService;

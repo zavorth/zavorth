@@ -7,7 +7,7 @@ import type {
   McpSnapshotEntry,
   SkillSnapshot,
   SkillSnapshotEntry,
-} from '../domain/domain/memory/context/index.js';
+} from '../../../../../adapters/codex/index.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentChannel,

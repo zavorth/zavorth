@@ -4,12 +4,12 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import os from 'node:os';
-import { ProviderResolutionLadderService } from '../../src/services/ProviderResolutionLadderService.js';
-import { CentralChannelRuntimeService } from '../../src/runtime/channel-core/CentralChannelRuntimeService.js';
-import type { IChannelGatewayAdapter } from '../../src/runtime/channel-core/ChannelGatewayAdapterContract.js';
-import { defaultChannelDeliveryLedgerService } from '../../src/channels/ledger/ChannelDeliveryLedgerService.js';
-import { loadDiskProviderPlugins } from '../../src/providers/plugins/PluginLoader.js';
-import { ProviderPluginSeam } from '../../src/providers/plugin/ProviderPluginSeam.js';
+import { ProviderResolutionLadderService } from '../../src/domain/providers/application/services/ProviderResolutionLadderService.js';
+import { CentralChannelRuntimeService } from '../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeService.js';
+import type { IChannelGatewayAdapter } from '../../src/domain/channels/infrastructure/channel-core/ChannelGatewayAdapterContract.js';
+import { defaultChannelDeliveryLedgerService } from '../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
+import { loadDiskProviderPlugins } from '../../src/domain/providers/infrastructure/plugins/PluginLoader.js';
+import { ProviderPluginSeam } from '../../src/domain/providers/infrastructure/plugin/ProviderPluginSeam.js';
 
 interface FixtureServer {
   baseUrl: string;

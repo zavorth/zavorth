@@ -58,22 +58,22 @@ module.exports = {
     '^.*src/services/vault/SiteSignInService(\\.js)?$': '<rootDir>/src/domain/security/vault/SiteSignInService',
     // Control Trust Loop pure model drained into the surface domain application layer.
     '^.*src/services/control/ControlTrustLoopModel(\\.js)?$': '<rootDir>/src/domain/surface/application/services/control/ControlTrustLoopModel',
-    // Telegram moved to the canonical domain transport; keep legacy test/src import paths working.
-    '^.*src/telegram/(.*)\\.js$': '<rootDir>/src/domain/channels/infrastructure/transports/telegram/$1',
-    '^.*src/telegram/(.*)$': '<rootDir>/src/domain/channels/infrastructure/transports/telegram/$1',
-    // Channel adapters moved under gateways/channels/<channel>/
+    // Telegram moved to the canonical channel plugin package; keep legacy test/src import paths working.
+    '^.*src/telegram/(.*)\\.js$': '<rootDir>/src/domain/channels/infrastructure/plugins/telegram/$1',
+    '^.*src/telegram/(.*)$': '<rootDir>/src/domain/channels/infrastructure/plugins/telegram/$1',
+    // Channel adapters live in their canonical plugin packages.
     '^.*src/channels/adapters/SlackChannelAdapter(\\.js)?$':
-      '<rootDir>/src/domain/channels/infrastructure/transports/slack/SlackChannelAdapter',
+      '<rootDir>/src/domain/channels/infrastructure/plugins/slack/SlackChannelAdapter',
     '^.*src/channels/adapters/WhatsAppChannelAdapter(\\.js)?$':
-      '<rootDir>/src/domain/channels/infrastructure/transports/whatsapp/WhatsAppChannelAdapter',
+      '<rootDir>/src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppChannelAdapter',
     '^.*src/channels/adapters/SignalChannelAdapter(\\.js)?$':
-      '<rootDir>/src/gateways/channels/signal/SignalChannelAdapter',
+      '<rootDir>/src/domain/channels/infrastructure/plugins/signal/SignalChannelAdapter',
     '^.*src/channels/adapters/IMessageMacBridgeAdapter(\\.js)?$':
-      '<rootDir>/src/gateways/channels/imessage/IMessageMacBridgeAdapter',
+      '<rootDir>/src/domain/channels/infrastructure/plugins/imessage/IMessageMacBridgeAdapter',
     '^.*src/channels/adapters/TeamsChannelAdapter(\\.js)?$':
-      '<rootDir>/src/gateways/channels/teams/TeamsChannelAdapter',
+      '<rootDir>/src/domain/channels/infrastructure/plugins/teams/TeamsChannelAdapter',
     '^.*src/channels/adapters/EmailChannelAdapter(\\.js)?$':
-      '<rootDir>/src/gateways/channels/email/EmailChannelAdapter',
+      '<rootDir>/src/domain/channels/infrastructure/plugins/email/EmailChannelAdapter',
     '^.*src/zavorth-control/app/\\(dashboard\\)/dashboard/dashboard/.*\\.js$':
       '<rootDir>/tests/zavorth-control/dashboard/commandCenterLegacyFacade.ts',
     '^.*src/zavorth-control/app/\\(dashboard\\)/dashboard/dashboardPageClient\\.utils$':

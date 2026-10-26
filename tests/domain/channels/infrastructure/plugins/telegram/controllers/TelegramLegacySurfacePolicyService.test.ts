@@ -1,6 +1,6 @@
 import {
   telegramLegacySurfacePolicyService,
-} from '../../../../../../../src/telegram/controllers/TelegramLegacySurfacePolicyService';
+} from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramLegacySurfacePolicyService';
 
 describe('TelegramLegacySurfacePolicyService', () => {
   it('preserves the operator slash boundary without treating product commands as critical', () => {

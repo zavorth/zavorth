@@ -11,23 +11,23 @@ import {
   type CapabilityHubRiskLevel,
   type CapabilityHubSnapshot,
   type CapabilityHubSourceKind,
-} from '../contracts/capability/CapabilityHubContract.js';
-import type { CapabilityDefinition } from '../contracts/capability/CapabilityContract.js';
+} from '../../../contracts/capability/CapabilityHubContract.js';
+import type { CapabilityDefinition } from '../../../contracts/capability/CapabilityContract.js';
 import type {
   IntegrationCatalogEntry,
   IntegrationCatalogSnapshot,
   IntegrationHubMcpServerEntry,
   IntegrationHubProviderEntry,
-} from '../contracts/core/IntegrationHubContract.js';
-import type { GatewayChannelRegistryEntry } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
-import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
-import { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+} from '../../../contracts/core/IntegrationHubContract.js';
+import type { GatewayChannelRegistryEntry } from '../../channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
+import { GatewayChannelRegistryService } from '../../channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { SkillCatalogService } from '../skills/SkillCatalogService.js';
 import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';
 import { SkillRecipeService, type SkillRecipeSnapshot } from './SkillRecipeService.js';
 import { ZavorthCapabilityImportService } from './ZavorthCapabilityImportService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'getAll'>;
 type ChannelRegistryLike = Pick<GatewayChannelRegistryService, 'buildSnapshot'>;

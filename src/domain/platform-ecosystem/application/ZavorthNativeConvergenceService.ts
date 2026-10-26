@@ -1,4 +1,4 @@
-import { ZavorthActionCatalog } from '../runtime/actions/ZavorthActionCatalog.js';
+import { ZavorthActionCatalog } from '../../execution/infrastructure/actions/ZavorthActionCatalog.js';
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,20 +10,20 @@ import {
   type ConvergenceReadinessSnapshot,
   type ConvergenceReadinessStatus,
   ZAVORTH_NATIVE_CONVERGENCE_CONTRACT_VERSION,
-} from '../contracts/release/ConvergenceReadinessContract.js';
+} from '../../../contracts/release/ConvergenceReadinessContract.js';
 
-import { buildZavorthCliRuntimeTuiSnapshot } from '../presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
-import { ChannelLongTailActivationService } from '../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
-import { ProviderLongTailActivationService } from './ProviderLongTailActivationService.js';
+import { buildZavorthCliRuntimeTuiSnapshot } from '../../../presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
+import { ChannelLongTailActivationService } from '../../channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
+import { ProviderLongTailActivationService } from '../../providers/application/services/ProviderLongTailActivationService.js';
 import { ZavorthAppsSatelliteNodesService } from './ZavorthAppsSatelliteNodesService.js';
-import { ZavorthMnemosFtsIndexService } from './ZavorthMnemosFtsIndexService.js';
-import { ZavorthNativeLearningLoopService } from './ZavorthNativeLearningLoopService.js';
-import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
-import { VoiceWakeRuntimeService } from './VoiceWakeRuntimeService.js';
-import { SkillCuratorPlaneService } from '../skills/SkillCuratorPlaneService.js';
-import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { ZavorthMnemosFtsIndexService } from '../../memory/application/ZavorthMnemosFtsIndexService.js';
+import { ZavorthNativeLearningLoopService } from '../../execution/application/ZavorthNativeLearningLoopService.js';
+import { ZavorthSandboxControlPlaneService } from '../../security/application/ZavorthSandboxControlPlaneService.js';
+import { VoiceWakeRuntimeService } from '../../channels/application/VoiceWakeRuntimeService.js';
+import { SkillCuratorPlaneService } from '../../ecosystem/skills/SkillCuratorPlaneService.js';
+import { SwarmScalePlaneService } from '../../execution/infrastructure/SwarmScalePlaneService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 type Runtime = {
   projectRoot?: string;

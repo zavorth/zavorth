@@ -1,4 +1,4 @@
-import { TelegramSkillCatalogController } from '../../../../../../../src/telegram/controllers/TelegramSkillCatalogController.js';
+import { TelegramSkillCatalogController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramSkillCatalogController.js';
 
 interface MockSkillLibraryPresentationService {
   renderReport: jest.Mock;

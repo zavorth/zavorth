@@ -86,7 +86,7 @@ export type {
   TenantBoundary,
   TenantContext,
   TenantType,
-} from '../../../domain/contracts/domain/domain/memory/context/TenantContext.js';
+} from '../../../../../contracts/core/TenantContext.js';
 
 export class TenantContextService {
   private readonly runtime: TenantContextRuntime;

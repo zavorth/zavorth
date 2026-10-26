@@ -1,4 +1,4 @@
-import { BotGateway } from '../../../../../../src/telegram/BotGateway';
+import { BotGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/BotGateway';
 import { config } from '../../../../../../src/config/index';
 
 type AnyAsPartial = {

@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { AcpGenericChannelAdapterService } from '../../src/services/AcpGenericChannelAdapterService.js';
-import { AcpGenericChannelAdapter } from '../../src/gateways/channels/acp/AcpGenericChannelAdapter.js';
-import { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';
+import { AcpGenericChannelAdapter } from '../../src/domain/channels/infrastructure/adapters/AcpGenericChannelAdapter.js';
+import { GatewayEventBus } from '../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
 
 const fixedNow = () => new Date('2026-05-31T12:00:00.000Z');
 

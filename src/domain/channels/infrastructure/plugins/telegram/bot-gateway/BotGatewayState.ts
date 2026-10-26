@@ -26,7 +26,7 @@ import type { DailyReportService } from '../../../../../../services/DailyReportS
 import type { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
 import type { RuntimeDiagnosticsService } from '../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import type { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
-import type { TelemetryRuntimeService } from '../../../../../../observability/telemetry/TelemetryRuntimeService.js';
+import type { TelemetryRuntimeService } from '../../../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import type { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
 import type { WorkspaceCommandService } from '../../../../../../services/WorkspaceCommandService.js';
 import type { JulesQueueWorker } from '../../../../../../domain/execution/orchestrator/JulesQueueWorker.js';
@@ -67,7 +67,7 @@ import type { CapabilityLifecycleService } from '../../../../../../services/Capa
 import type { RuntimeProfileService } from '../../../../../../domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import type { TelegramChannelContractService } from '../TelegramChannelContractService.js';
 import type { BotGatewaySupport } from './BotGatewaySupport.js';
-import type { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
+import type { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
 
 export abstract class BotGatewayState {
   public readonly platform = 'telegram';

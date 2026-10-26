@@ -1,5 +1,5 @@
-import { TelegramZavorthBridgeController } from '../../../../../../../src/telegram/controllers/TelegramZavorthBridgeController';
-import { ZavorthBridgeCliAdapter } from '../../../../../../../src/agents/ZavorthBridgeCliAdapter';
+import { TelegramZavorthBridgeController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramZavorthBridgeController';
+import { ZavorthBridgeCliAdapter } from '../../../../../../../src/domain/execution/agents/ZavorthBridgeCliAdapter';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

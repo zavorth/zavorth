@@ -8,7 +8,7 @@ import { WorkspaceResolver } from '../../../../../../../domain/security/Workspac
 import { parseTelegramCommand } from '../../BotGatewayHelpers.js';
 import { TelegramChannelContractService } from '../../TelegramChannelContractService.js';
 import type { ParsedCommand } from '../../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
-import { EchoOutputStageService } from '../../../../../../../services/EchoOutputStageService.js';
+import { EchoOutputStageService } from '../../../../../../../services/OutputStageService.js';
 import type { BotGatewaySupportRuntime } from '../BotGatewaySupportTypes.js';
 import { telegramLegacySurfacePolicyService } from '../../controllers/TelegramLegacySurfacePolicyService.js';
 import { TelegramDailyAssistantService } from '../../TelegramDailyAssistantService.js';

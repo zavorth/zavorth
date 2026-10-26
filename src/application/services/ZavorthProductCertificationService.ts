@@ -1,4 +1,4 @@
-import { buildZavorthCliRuntimeTuiSnapshot } from '../presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
+import { buildZavorthCliRuntimeTuiSnapshot } from '../../presentation/cli/hud/ZavorthCliRuntimeTuiProjection.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -7,14 +7,14 @@ import {
   type ZavorthProductCertificationGate,
   type ZavorthProductCertificationSnapshot,
   type ZavorthProductCertificationStatus,
-} from '../contracts/release/ZavorthProductCertificationContract.js';
+} from '../../contracts/release/ZavorthProductCertificationContract.js';
 
-import { ZavorthAgentKernelSnapshotService } from './ZavorthAgentKernelSnapshotService.js';
+import { ZavorthAgentKernelSnapshotService } from '../../domain/execution/application/ZavorthAgentKernelSnapshotService.js';
 import { ZavorthProductExcellenceService } from './ZavorthProductExcellenceService.js';
-import { ZavorthChannelLiveCanaryService } from '../domain/channels/infrastructure/runtime-access/ZavorthChannelLiveCanaryService.js';
-import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
-import { ZavorthProviderActivationService } from './ZavorthProviderActivationService.js';
-import { logger } from '../logger.js';
+import { ZavorthChannelLiveCanaryService } from '../../domain/channels/infrastructure/runtime-access/ZavorthChannelLiveCanaryService.js';
+import { ZavorthChannelMeshService } from '../../domain/channels/application/services/ZavorthChannelMeshService.js';
+import { ZavorthProviderActivationService } from '../../domain/providers/application/services/ZavorthProviderActivationService.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 type ProductCertificationRuntime = {
   projectRoot?: string;

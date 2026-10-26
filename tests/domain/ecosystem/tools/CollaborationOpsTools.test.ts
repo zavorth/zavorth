@@ -9,13 +9,13 @@ import {
   SystemUpgradeTool,
   EnvironmentDiscoverTool,
   ContextDiagnosticsTool,
-} from '../../../../src/tools/CollaborationOpsTools.js';
-import { ParticipantIdentityService } from '../../../../src/channels/identity/ParticipantIdentityService.js';
-import { ShareLinkGatewayService } from '../../../../src/services/sharing/ShareLinkGatewayService.js';
-import { TranscriptLibraryService } from '../../../../src/services/transcripts/TranscriptLibraryService.js';
-import { SafeUpgradeService } from '../../../../src/services/maintenance/SafeUpgradeService.js';
-import { EnvironmentDiscoveryService } from '../../../../src/services/onboarding/EnvironmentDiscoveryService.js';
-import { ContextPressureTelemetryService } from '../../../../src/services/diagnostics/ContextPressureTelemetryService.js';
+} from '../../../../src/domain/ecosystem/tools/CollaborationOpsTools.js';
+import { ParticipantIdentityService } from '../../../../src/domain/channels/application/identity/ParticipantIdentityService.js';
+import { ShareLinkGatewayService } from '../../../../src/domain/workspace/sharing/ShareLinkGatewayService.js';
+import { TranscriptLibraryService } from '../../../../src/domain/sessions/transcripts/TranscriptLibraryService.js';
+import { SafeUpgradeService } from '../../../../src/domain/workspace/maintenance/SafeUpgradeService.js';
+import { EnvironmentDiscoveryService } from '../../../../src/domain/workspace/onboarding/EnvironmentDiscoveryService.js';
+import { ContextPressureTelemetryService } from '../../../../src/domain/observability/diagnostics/ContextPressureTelemetryService.js';
 
 describe('Collaboration & Operations Native Tools', () => {
   let tempDir: string;

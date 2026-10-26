@@ -1,6 +1,4 @@
 import type { Context } from 'grammy';
-import { TelegramEchoApprovalController } from '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramToolRuntimeApprovalController.js';
-import type { TelegramEchoPermission } from '../../../src/domain/channels/infrastructure/plugins/telegram/TelegramEchoSurfaceClient.js';
 import { ToolRuntimeDecisionPort } from '../../../src/domain/channels/infrastructure/telegram/ports/ToolRuntimeDecisionPort.js';
 import { createCaptureReplyIO } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionPort.js';
 import type { SurfaceDecisionPortDecideInput } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionPort.js';
@@ -11,8 +9,30 @@ import {
   registerPendingSurfaceApproval,
   resetPendingSurfaceApprovalIndexForTests,
   resolvePendingSurfaceApproval,
-} from '../../../src/domain/surface/application/surface-projection/index.js';
+} from '../../../src/domain/surface/application/approval-card/index.js';
 import * as pendingSurfaceApprovalIndex from '../../../src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.js';
+
+/**
+ * Plugin seam (P8/S2): the echo-engine suite consumes the telegram plugin's
+ * approval controller through a dynamic import — zero compile-time coupling
+ * to the plugin package. Types come from the modules' own shapes.
+ */
+type TelegramToolRuntimeApprovalControllerModule = typeof import(
+  '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramToolRuntimeApprovalController.js'
+);
+type TelegramEchoApprovalController =
+  TelegramToolRuntimeApprovalControllerModule['TelegramEchoApprovalController'];
+type TelegramEchoSurfaceClientModule = typeof import(
+  '../../../src/domain/channels/infrastructure/plugins/telegram/TelegramToolRuntimeSurfaceClient.js'
+);
+type TelegramEchoPermission = TelegramEchoSurfaceClientModule['TelegramEchoPermission'];
+let TelegramEchoApprovalControllerClass: TelegramEchoApprovalController;
+
+beforeAll(async () => {
+  ({ TelegramEchoApprovalController: TelegramEchoApprovalControllerClass } = await import(
+    '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramToolRuntimeApprovalController.js'
+  ));
+});
 
 const FULL_ID = 'approval-echo-1234567890';
 const SHORT_REF = FULL_ID.slice(0, 16);
@@ -89,7 +109,7 @@ function createEngineHarness(
   }));
 
   return {
-    engine: new TelegramEchoApprovalController({ clientFactory: factory }),
+    engine: new TelegramEchoApprovalControllerClass({ clientFactory: factory }),
     factory,
     readPendingPermissions,
     resolvePermission,

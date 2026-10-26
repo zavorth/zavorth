@@ -1,69 +1,69 @@
-import { ModelPickerContractService } from '.././ProvidersFacade.js';
+import { ModelPickerContractService } from '../../providers/ProvidersFacade.js';
 import {
   AIGatewayNativeConvergenceService,
   type AIGatewayNativeConvergenceSnapshot,
 } from './AIGatewayNativeConvergenceService.js';
-import type { ChannelAdapterContract } from '../contracts/channel/ChannelMeshContract.js';
-import type { ZavorthCapabilityCatalogService } from './ZavorthCapabilityCatalogService.js';
-import type { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
+import type { ChannelAdapterContract } from '../../../contracts/channel/ChannelMeshContract.js';
+import type { ZavorthCapabilityCatalogService } from '../../ecosystem/application/ZavorthCapabilityCatalogService.js';
+import type { ZavorthChannelMeshService } from '../../channels/application/services/ZavorthChannelMeshService.js';
 import type { ZavorthGatewayService } from './ZavorthGatewayService.js';
-import type { ZavorthHookPlaneService } from './ZavorthHookPlaneService.js';
-import type { ZavorthMemoryPlaneService } from './ZavorthMemoryPlaneService.js';
-import type { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
-import type { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
-import type { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
-import type { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';
-import type { ZavorthRuntimeModesService } from './ZavorthRuntimeModesService.js';
-import type { ZavorthSecurityMeshService } from './ZavorthSecurityMeshService.js';
-import type { ZavorthSessionPlaneService } from './ZavorthSessionPlaneService.js';
-import type { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
-import type { ZavorthToolSurfaceService } from './ZavorthToolSurfaceService.js';
-import { ZavorthControlAuthService } from './ZavorthControlAuthService.js';
-import type { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
-import type { GatewayChannelRouterService } from '../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
-import type { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';
-import type { GatewaySessionService } from '../runtime/sessions/GatewaySessionService.js';
-import type { GatewaySessionStoreService } from '../runtime/sessions/GatewaySessionStoreService.js';
-import type { IntegrationHubService } from './IntegrationHubService.js';
-import type { OperationsHealthService } from '../observability/OperationsHealthService.js';
+import type { ZavorthHookPlaneService } from '../../../application/services/ZavorthHookPlaneService.js';
+import type { ZavorthMemoryPlaneService } from '../../memory/application/ZavorthMemoryPlaneService.js';
+import type { ZavorthNodeMeshService } from '../../../application/services/ZavorthNodeMeshService.js';
+import type { ZavorthPlatformRegistryService } from '../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
+import type { ZavorthPluginRegistryService } from '../../ecosystem/application/ZavorthPluginRegistryService.js';
+import type { ZavorthRemoteTransportService } from '../../../application/services/ZavorthRemoteTransportService.js';
+import type { ZavorthRuntimeModesService } from '../../infrastructure/application/ZavorthRuntimeModesService.js';
+import type { ZavorthSecurityMeshService } from '../../security/application/ZavorthSecurityMeshService.js';
+import type { ZavorthSessionPlaneService } from '../../sessions/application/ZavorthSessionPlaneService.js';
+import type { ZavorthTeamCatalogService } from '../../ecosystem/application/ZavorthTeamCatalogService.js';
+import type { ZavorthToolSurfaceService } from '../../surface/application/ZavorthToolSurfaceService.js';
+import { ZavorthControlAuthService } from '../../security/application/ZavorthControlAuthService.js';
+import type { GatewayChannelRegistryService } from '../../channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+import type { GatewayChannelRouterService } from '../../channels/infrastructure/gateway/GatewayChannelRouterService.js';
+import type { GatewaySessionReadModelService } from '../../surface/infrastructure/session/GatewaySessionReadModelService.js';
+import type { GatewaySessionService } from '../../surface/infrastructure/session/GatewaySessionService.js';
+import type { GatewaySessionStoreService } from '../../surface/infrastructure/session/GatewaySessionStoreService.js';
+import type { IntegrationHubService } from '../../ecosystem/application/IntegrationHubService.js';
+import type { OperationsHealthService } from '../../observability/application/OperationsHealthService.js';
 import type {
   ProviderCatalogEntry,
   ProviderControlPlaneService,
   ProviderProfile,
-} from './ProviderControlPlaneService.js';
-import type { FirstRunOnboardingContractSnapshot } from '../contracts/core/FirstRunOnboardingContract.js';
-import type { ModelPickerContract } from '../contracts/provider/ModelPickerContract.js';
-import type { WebsitePublicContractSnapshot } from '../contracts/core/WebsitePublicContract.js';
+} from '../../providers/application/services/ProviderControlPlaneService.js';
+import type { FirstRunOnboardingContractSnapshot } from '../../../contracts/core/FirstRunOnboardingContract.js';
+import type { ModelPickerContract } from '../../../contracts/provider/ModelPickerContract.js';
+import type { WebsitePublicContractSnapshot } from '../../../contracts/core/WebsitePublicContract.js';
 import type {
   ZavorthAgentGatewayHandoffContext,
   ZavorthAgentGatewayHandoffSnapshot,
-} from '../contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
+} from '../../../contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
 import type {
   ZavorthAgentGatewaySnapshot,
   ZavorthAgentGatewaySnapshotOptions,
-} from '../runtime/agent/index.js';
+} from '../../../adapters/codex/index.js';
 
 import type {
   AIGatewayProxyService,
   AIGatewayProxyStatus,
 } from './AIGatewayProxyService.js';
 
-import type { ZavorthProductModeSnapshot } from './ProductModeService.js';
+import type { ZavorthProductModeSnapshot } from '../../../application/services/ProductModeService.js';
 import {
   ZavorthProductizationContractService,
   type ZavorthProductizationContractSnapshot,
-} from './ZavorthProductizationContractService.js';
-import type { ZavorthSandboxControlPlaneSnapshot } from './ZavorthSandboxControlPlaneService.js';
-import type { SharedSurfaceRuntime } from '../domain/execution/orchestrator/SurfaceRuntime.js';
+} from '../../../application/services/ZavorthProductizationContractService.js';
+import type { ZavorthSandboxControlPlaneSnapshot } from '../../security/application/ZavorthSandboxControlPlaneService.js';
+import type { SharedSurfaceRuntime } from '../../execution/orchestrator/SurfaceRuntime.js';
 import {
   WebAppRuntimeInfrastructureService,
   type WebAppRealtimeInfrastructure,
   type WebAppRuntimeGatewayInfrastructure,
-} from '../domain/surface/presentation/web-app/WebAppRuntimeInfrastructureService.js';
-import type { WebRealtimeBusSnapshot } from '../domain/surface/infrastructure/session/WebRealtimeService.js';
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
-import { logger } from '../logger.js';
-import { errorMessage } from '../utils/errorLike.js';
+} from '../../surface/presentation/web-app/WebAppRuntimeInfrastructureService.js';
+import type { WebRealtimeBusSnapshot } from '../../surface/infrastructure/session/WebRealtimeService.js';
+import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { errorMessage } from '../../../utils/errorLike.js';
 export type ZavorthGatewayRuntimeHealthSnapshot = {
   status: 'ready' | 'partial' | 'degraded';
   runtimeAttached: boolean;

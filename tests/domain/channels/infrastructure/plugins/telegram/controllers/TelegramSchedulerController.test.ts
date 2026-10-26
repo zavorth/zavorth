@@ -1,4 +1,4 @@
-import { TelegramSchedulerController } from '../../../../../../../src/telegram/controllers/TelegramSchedulerController';
+import { TelegramSchedulerController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramSchedulerController';
 import { ZavorthScheduledTaskSurfaceService } from '../../../../../../../src/domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService';
 
 interface MockSchedulerService {

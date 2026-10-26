@@ -1,15 +1,15 @@
 import crypto from 'node:crypto';
 import { AgentRunLlmRequestBuilder } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder';;
-import { ChannelCapabilityEvidenceStore } from '../../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import { ChannelCapabilityEvidenceStore } from '../../../src/domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import {
   filterToolsByCapabilityContext,
-} from '../../../src/runtime/agent/tools/ToolExposureProfile.js';
+} from '../../../src/shared/runtime/agent/tools/ToolExposureProfile.js';
 import type {
   UniversalAgentEvent,
   UniversalAgentRequest,
   UniversalAgentRun,
   UniversalToolExposure,
-} from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 describe('C1: Capability-Scoped Toolset & Prompt Cache Stability', () => {
   let evidenceStore: ChannelCapabilityEvidenceStore;

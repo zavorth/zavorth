@@ -1,6 +1,6 @@
-import { GatewayMemoryCommandRouter } from '../../../../../../../src/telegram/bot-gateway/GatewayMemoryCommandRouter';
-import { GatewayPermissionBroker } from '../../../../../../../src/telegram/bot-gateway/GatewayPermissionBroker';
-import { GatewaySchedulerCommandRouter } from '../../../../../../../src/telegram/bot-gateway/GatewaySchedulerCommandRouter';
+import { GatewayMemoryCommandRouter } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/bot-gateway/GatewayMemoryCommandRouter';
+import { GatewayPermissionBroker } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/bot-gateway/GatewayPermissionBroker';
+import { GatewaySchedulerCommandRouter } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/bot-gateway/GatewaySchedulerCommandRouter';
 import type { ParsedCommand } from '../../../../../../../src/domain/channels/application/commands/ChannelCommandParser';
 
 type AnyAsPartial = {

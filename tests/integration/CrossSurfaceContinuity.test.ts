@@ -1,6 +1,14 @@
 import { WebAppConversationService } from '../../src/services/WebAppConversationService';
-import { ChannelCommandParser } from '../../src/channels/commands/ChannelCommandParser';
-import { BotGateway } from '../../src/telegram/BotGateway';
+import { ChannelCommandParser } from '../../src/domain/channels/application/commands/ChannelCommandParser.js';
+
+/**
+ * Plugin seam (P8/S2): this cross-surface suite touches the telegram
+ * plugin's gateway shape through a dynamic import — zero compile-time
+ * coupling to the plugin package.
+ */
+type BotGatewayModule = typeof import('../../src/domain/channels/infrastructure/plugins/telegram/BotGateway.js');
+type BotGateway = BotGatewayModule['BotGateway'];
+let BotGatewayClass: BotGateway;
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -66,7 +74,7 @@ function createRuntime() {
 }
 
 function createTelegramGateway(sharedSurfaceCommandService: unknown) {
-  const gateway = asPartial(Object.create(BotGateway.prototype));
+  const gateway = asPartial(Object.create(BotGatewayClass.prototype));
   gateway.parser = new ChannelCommandParser();
   gateway.surfaceIdentityService = {
     linkIdentity: jest.fn(),
@@ -128,6 +136,9 @@ function createTelegramContext() {
 }
 
 describe('Cross-surface continuity', () => {
+  beforeAll(async () => {
+    ({ BotGateway: BotGatewayClass } = await import('../../src/domain/channels/infrastructure/plugins/telegram/BotGateway.js'));
+  });
   it('projects web and Telegram shared commands into the same canonical boundary contract', async () => {
     const boundaryRequests: Array<{
       surface: string;

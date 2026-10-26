@@ -1,29 +1,29 @@
-import { ZavorthProviderActivationService } from './ZavorthProviderActivationService.js';
+import { ZavorthProviderActivationService } from '../../providers/application/services/ZavorthProviderActivationService.js';
 import path from 'node:path';
-import { ServiceRegistry } from '../bootstrap/ServiceRegistry.js';
-import { ServiceTokens } from '../bootstrap/ServiceTokens.js';
-import type { UniversalAgentModelProfile } from '../runtime/agent/UniversalAgentRuntimeTypes.js';
+import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+import type { UniversalAgentModelProfile } from '../infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import {
   ZAVORTH_AGENT_KERNEL_SNAPSHOT_VERSION,
   type ZavorthAgentKernelSnapshot,
   type ZavorthAgentKernelStatus,
   type ZavorthCapabilityPassport,
   type ZavorthIntentDecision,
-} from '../contracts/runtime/ZavorthAgentKernelSnapshotContract.js';
-import type { ProfileRuntimeBundle } from '../contracts/core/ProfileManifestContract.js';
-import type { ZavorthProviderActivationSnapshot } from './ZavorthProviderActivationService.js';
-import { ProfileManifestService } from './ProfileManifestService.js';
-import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
-import { ZavorthCapabilityAtlasService } from './ZavorthCapabilityAtlasService.js';
-import { ZavorthDailyProductQuietAutonomyService } from './ZavorthDailyProductQuietAutonomyService.js';
-import { ZavorthHomePathService } from './ZavorthHomePathService.js';
-import { ZavorthIntentDecisionService } from './ZavorthIntentDecisionService.js';
+} from '../../../contracts/runtime/ZavorthAgentKernelSnapshotContract.js';
+import type { ProfileRuntimeBundle } from '../../../contracts/core/ProfileManifestContract.js';
+import type { ZavorthProviderActivationSnapshot } from '../../providers/application/services/ZavorthProviderActivationService.js';
+import { ProfileManifestService } from '../../workspace/application/ProfileManifestService.js';
+import { ZavorthChannelMeshService } from '../../channels/application/services/ZavorthChannelMeshService.js';
+import { ZavorthCapabilityAtlasService } from '../../ecosystem/application/ZavorthCapabilityAtlasService.js';
+import { ZavorthDailyProductQuietAutonomyService } from '../../governance/application/ZavorthDailyProductQuietAutonomyService.js';
+import { ZavorthHomePathService } from '../../../application/services/ZavorthHomePathService.js';
+import { ZavorthIntentDecisionService } from '../../governance/application/ZavorthIntentDecisionService.js';
 import {
   ZavorthPerformanceMemoryService,
   type ZavorthPerformanceMemoryRuntime,
-} from './ZavorthPerformanceMemoryService.js';
+} from '../../memory/application/ZavorthPerformanceMemoryService.js';
 
-import { logger } from '../logger.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type StateDbLike = ZavorthPerformanceMemoryRuntime['stateDb'];
 

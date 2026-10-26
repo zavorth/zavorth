@@ -1,5 +1,5 @@
 import { ZavorthAgentGateway } from '../../../../../../../src/runtime/agent/';
-import { processTextMessage } from '../../../../../../../src/telegram/bot-gateway/support/BotGatewayMessageProcessing';
+import { processTextMessage } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/bot-gateway/support/BotGatewayMessageProcessing';
 import { ChannelCommandParser } from '../../../../../../../src/domain/channels/application/commands/ChannelCommandParser';
 
 type AnyAsPartial = {

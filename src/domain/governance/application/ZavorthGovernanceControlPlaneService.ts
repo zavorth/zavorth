@@ -1,16 +1,16 @@
-import { config } from '../config/index.js';
-import { McpToolPolicy } from '../domain/ecosystem/mcp/McpToolPolicy.js';
-import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
-import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
-import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
-import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
-import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';
-import { ZavorthSecurityMeshService } from './ZavorthSecurityMeshService.js';
-import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
+import { config } from '../../../config/index.js';
+import { McpToolPolicy } from '../../ecosystem/mcp/McpToolPolicy.js';
+import { ZavorthChannelMeshService } from '../../channels/application/services/ZavorthChannelMeshService.js';
+import { ZavorthNodeMeshService } from '../../../application/services/ZavorthNodeMeshService.js';
+import { ZavorthPlatformRegistryService } from '../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
+import { ZavorthPluginRegistryService } from '../../ecosystem/application/ZavorthPluginRegistryService.js';
+import { ZavorthRemoteTransportService } from '../../../application/services/ZavorthRemoteTransportService.js';
+import { ZavorthSecurityMeshService } from '../../security/application/ZavorthSecurityMeshService.js';
+import { ZavorthTeamCatalogService } from '../../ecosystem/application/ZavorthTeamCatalogService.js';
 import { ZavorthTenantGovernanceService } from './ZavorthTenantGovernanceService.js';
-import { ZavorthTrustPlaneService } from './ZavorthTrustPlaneService.js';
-import { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
-import { SkillTrustPolicyService } from './SkillTrustPolicyService.js';
+import { ZavorthTrustPlaneService } from '../../security/application/ZavorthTrustPlaneService.js';
+import { McpCapabilityControlPlaneService } from '../../ecosystem/application/McpCapabilityControlPlaneService.js';
+import { SkillTrustPolicyService } from '../../ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 
 export type ZavorthGovernancePosture = 'healthy' | 'attention' | 'critical';
 export type ZavorthGovernanceDecisionSeverity = 'info' | 'warn' | 'critical';

@@ -4,16 +4,16 @@ import type { SurfaceCommandBoundary } from '../../../../../../api/internal/Inte
 import type { TelegramGatewayHandlerRegistrar } from '../TelegramGatewayHandlerRegistrar.js';
 import type { TelegramChannelContractService } from '../TelegramChannelContractService.js';
 import type { ParsedCommand } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
-import type { IMessageContext, SurfacePolicyContext } from '../../../../../../contracts/shared/runtime/core/IMessageBroker.js';
+import type { IMessageContext, SurfacePolicyContext } from '../../../../../../contracts/core/IMessageBroker.js';
 import type { AudioSynthesisOptions } from '../../../../../../services/AudioSynthesisService.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../../../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { LegacyUnifiedGatewayAdapter } from '../../../../../memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../../../../../../runtime/agent/index.js';
-import type { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
+import type { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
 import type { SurfaceOperationalIntentService } from '../../../../../../services/SurfaceOperationalIntentService.js';
 import type { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
 import type { WorkspaceProfile as RuntimeWorkspaceProfile } from '../../../../../../services/WorkspaceProfileService.js';
 import type { NaturalConversationIngressMetadata } from './support/BotGatewayMessageProcessing.js';
-import type { CentralChannelRuntimeContract } from '../../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
+import type { CentralChannelRuntimeContract } from '../../../channel-core/CentralChannelRuntimeContract.js';
 
 export type BotGatewaySupportState = {
   sharedSurfaceCommandService?: SurfaceCommandBoundary | null;

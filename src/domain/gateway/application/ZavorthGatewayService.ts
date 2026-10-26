@@ -1,49 +1,49 @@
-import { ZavorthHookPlaneService } from './ZavorthHookPlaneService.js';
-import { DomainRegistry, type DomainRegistrySnapshot, type DomainRegistrySummarySnapshot } from '../domain/DomainRegistry.js';
-import { ArtifactsFacade } from '../domain/workspace/artifacts/ArtifactsFacade.js';
-import { ChannelsFacade } from '../domain/channels/ChannelsFacade.js';
-import { ExecutionFacade } from '../domain/execution/ExecutionFacade.js';
-import { GatewayFacade } from '../domain/channels/GatewayFacade.js';
-import { MemoryFacade } from '../domain/memory/MemoryFacade.js';
-import { NodesFacade } from '../domain/nodes/NodesFacade.js';
-import { OpsFacade } from '../domain/execution/infrastructure/ops/OpsFacade.js';
+import { ZavorthHookPlaneService } from '../../../application/services/ZavorthHookPlaneService.js';
+import { DomainRegistry, type DomainRegistrySnapshot, type DomainRegistrySummarySnapshot } from '../../../bootstrap/DomainRegistry.js';
+import { ArtifactsFacade } from '../../execution/ArtifactsFacade.js';
+import { ChannelsFacade } from '../../channels/ChannelsFacade.js';
+import { ExecutionFacade } from '../../execution/ExecutionFacade.js';
+import { GatewayFacade } from '../../channels/GatewayFacade.js';
+import { MemoryFacade } from '../../memory/MemoryFacade.js';
+import { NodesFacade } from '../../nodes/NodesFacade.js';
+import { OpsFacade } from '../../execution/infrastructure/ops/OpsFacade.js';
 import type {
   OperationsHealthPort,
   OperationsHealthSnapshotPort,
-} from '../domain/ops/domain/OpsDomainTypes.js';
-import { PlatformFacade } from '../domain/platform-ecosystem/platform/PlatformFacade.js';
-import { ProvidersFacade } from '../domain/providers/ProvidersFacade.js';
+} from '../../execution/infrastructure/ops/OpsDomainTypes.js';
+import { PlatformFacade } from '../../ecosystem/PlatformFacade.js';
+import { ProvidersFacade } from '../../providers/ProvidersFacade.js';
 import { SecurityFacade } from '../../security/SecurityFacade.js';
-import { SessionsFacade } from '../domain/execution/SessionsFacade.js';
-import { TransportsFacade } from '../domain/channels/TransportsFacade.js';
-import { ArtifactPipelineService } from './ArtifactPipelineService.js';
-import { PlatformCapabilityService } from './PlatformCapabilityService.js';
-import { ZavorthCapabilityCatalogService } from './ZavorthCapabilityCatalogService.js';
-import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
+import { SessionsFacade } from '../../execution/SessionsFacade.js';
+import { TransportsFacade } from '../../channels/TransportsFacade.js';
+import { ArtifactPipelineService } from '../../workspace/application/ArtifactPipelineService.js';
+import { PlatformCapabilityService } from '../../ecosystem/application/PlatformCapabilityService.js';
+import { ZavorthCapabilityCatalogService } from '../../ecosystem/application/ZavorthCapabilityCatalogService.js';
+import { ZavorthChannelMeshService } from '../../channels/application/services/ZavorthChannelMeshService.js';
 import {
   GatewayChannelRegistryService,
   type GatewayChannelRegistryEntry,
-} from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+} from '../../channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 
-import { ZavorthMemoryPlaneService } from './ZavorthMemoryPlaneService.js';
-import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
-import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
-import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
-import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';
-import { ZavorthSecurityMeshService } from './ZavorthSecurityMeshService.js';
-import { ZavorthRuntimeModesService } from './ZavorthRuntimeModesService.js';
-import { ZavorthSessionPlaneService } from './ZavorthSessionPlaneService.js';
-import { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
-import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
-import { ZavorthToolSurfaceService } from './ZavorthToolSurfaceService.js';
-import { ProviderControlPlaneService } from './ProviderControlPlaneService.js';
+import { ZavorthMemoryPlaneService } from '../../memory/application/ZavorthMemoryPlaneService.js';
+import { ZavorthNodeMeshService } from '../../../application/services/ZavorthNodeMeshService.js';
+import { ZavorthPluginRegistryService } from '../../ecosystem/application/ZavorthPluginRegistryService.js';
+import { ZavorthPlatformRegistryService } from '../../platform-ecosystem/application/ZavorthPlatformRegistryService.js';
+import { ZavorthRemoteTransportService } from '../../../application/services/ZavorthRemoteTransportService.js';
+import { ZavorthSecurityMeshService } from '../../security/application/ZavorthSecurityMeshService.js';
+import { ZavorthRuntimeModesService } from '../../infrastructure/application/ZavorthRuntimeModesService.js';
+import { ZavorthSessionPlaneService } from '../../sessions/application/ZavorthSessionPlaneService.js';
+import { ZavorthSessionToolsService } from '../../surface/infrastructure/session/ZavorthSessionToolsService.js';
+import { ZavorthTeamCatalogService } from '../../ecosystem/application/ZavorthTeamCatalogService.js';
+import { ZavorthToolSurfaceService } from '../../surface/application/ZavorthToolSurfaceService.js';
+import { ProviderControlPlaneService } from '../../providers/application/services/ProviderControlPlaneService.js';
 import {
   OperationsHealthService,
   type OperationsHealthSnapshot,
-} from '../observability/OperationsHealthService.js';
-import { ZavorthProactivePermissionService } from './ZavorthProactivePermissionService.js';
-import { GoalLoopStatusProjectionService, type GoalLoopStatusProjection } from './GoalLoopStatusProjectionService.js';
-import { logger } from '../logger.js';
+} from '../../observability/application/OperationsHealthService.js';
+import { ZavorthProactivePermissionService } from '../../execution/application/ZavorthProactivePermissionService.js';
+import { GoalLoopStatusProjectionService, type GoalLoopStatusProjection } from '../../execution/application/GoalLoopStatusProjectionService.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type ZavorthGatewayRuntime = {
   now?: () => Date;

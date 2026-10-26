@@ -3,7 +3,7 @@ import { Bot } from 'grammy';
 import { ChannelCommandParser } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import { AudioHandler } from '../AudioHandler.js';
 import { VideoHandler } from '../../../../../../domain/channels/infrastructure/telegram/media/VideoHandler.js';
-import { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
+import { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { LocalExecutor } from '../../../../../../domain/execution/infrastructure/executors/LocalExecutor.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
@@ -54,10 +54,10 @@ import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js'
 import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
 import type { BotGatewayRuntimeOptions } from './BotGatewayBootstrapTypes.js';
 import type { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
-import type { ContextEngine } from '../../../../../../domain/execution/context-engine/ContextEngine.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../../../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { ContextEngine } from '../../../../../memory/application/context-engine/ContextEngine.js';
+import type { LegacyUnifiedGatewayAdapter } from '../../../../../memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../../../../../../runtime/agent/index.js';
-import type { TelemetryRuntimeService } from '../../../../../../observability/telemetry/TelemetryRuntimeService.js';
+import type { TelemetryRuntimeService } from '../../../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import type { HoneypotMonitor } from '../../../../../../monitoring/HoneypotMonitor.js';
 
 type BotGatewayFoundationTarget = {

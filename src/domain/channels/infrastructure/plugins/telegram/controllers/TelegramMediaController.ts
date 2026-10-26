@@ -16,7 +16,7 @@ import {
 } from '@zavorth/services/OptionalCapabilityGuard.js';
 import { AudioHandler, type AudioTranscriptionResult } from '../AudioHandler.js';
 
-import { logEchoTrace } from '../EchoTrace.js';
+import { logEchoTrace } from '../ToolRuntimeTrace.js';
 import { VideoHandler } from '../../../../../../../src/domain/channels/infrastructure/telegram/media/VideoHandler.js';
 import { EchoOutputStageService } from '@zavorth/services/EchoOutputStageService.js';
 import { safeFetch } from '@zavorth/domain/security/SafeFetchService.js';

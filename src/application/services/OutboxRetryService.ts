@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import type { ChannelGatewayRegistry } from '../gateways/ChannelGatewayRegistry.js';
-import type { CanonicalChannelOutboundEnvelope } from '../channels/contracts/ChannelMessageContract.js';
-import { logger } from '../logger.js';
+import type { ChannelGatewayRegistry } from '../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry.js';
+import type { CanonicalChannelOutboundEnvelope } from '../../domain/channels/domain/contracts/ChannelMessageContract.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export class OutboxRetryService {
   private static instance: OutboxRetryService | null = null;

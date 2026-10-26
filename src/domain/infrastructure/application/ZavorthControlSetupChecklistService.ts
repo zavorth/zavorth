@@ -3,11 +3,11 @@ import {
   type ZavorthControlSetupChecklistItem,
   type ZavorthControlSetupChecklistItemStatus,
   type ZavorthControlSetupChecklistSnapshot,
-} from '../contracts/runtime/ZavorthControlSetupChecklistContract.js';
-import { ChannelConnectionPlaybookService } from '../domain/channels/application/setup-guidance/ChannelConnectionPlaybookService.js';
+} from '../../../contracts/runtime/ZavorthControlSetupChecklistContract.js';
+import { ChannelConnectionPlaybookService } from '../../channels/application/setup-guidance/ChannelConnectionPlaybookService.js';
 
-import { ExecutionBackendPlaybookService } from './ExecutionBackendPlaybookService.js';
-import { ProviderConnectionPlaybookService } from './ProviderConnectionPlaybookService.js';
+import { ExecutionBackendPlaybookService } from '../../execution/application/ExecutionBackendPlaybookService.js';
+import { ProviderConnectionPlaybookService } from '../../providers/application/services/ProviderConnectionPlaybookService.js';
 
 type ZavorthControlSetupChecklistDeps = {
   now?: () => Date;

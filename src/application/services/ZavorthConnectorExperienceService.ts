@@ -1,14 +1,14 @@
-import { ChannelProviderDoctorService, type ChannelProviderDoctorReport } from '../domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';
+import { ChannelProviderDoctorService, type ChannelProviderDoctorReport } from '../../domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';
 import {
   ChannelSetupAssistantService,
   type ChannelSetupAssistantApplyResult,
   type ChannelSetupAssistantSession,
-} from '../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
-import type { ChannelInstallMode } from '../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
+} from '../../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
+import type { ChannelInstallMode } from '../../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
 import { ZavorthProductDemoService } from './ZavorthProductDemoService.js';
-import type { ZavorthProductDemoConnectorCheck } from '../contracts/release/ZavorthProductDemoContract.js';
-import { normalizePlatformKey, type PlatformKey } from '../contracts/core/PlatformContract.js';
-import { logger } from '../logger.js';
+import type { ZavorthProductDemoConnectorCheck } from '../../contracts/release/ZavorthProductDemoContract.js';
+import { normalizePlatformKey, type PlatformKey } from '../../contracts/core/PlatformContract.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export type ZavorthConnectorExperienceChannelId = 'github' | 'telegram' | 'discord' | string;
 

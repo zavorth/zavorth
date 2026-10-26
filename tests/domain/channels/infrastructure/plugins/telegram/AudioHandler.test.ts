@@ -4,7 +4,7 @@ import path from 'path';
 import { Readable } from 'stream';
 
 import { config } from '../../../../../../src/config/index';
-import { AudioHandler } from '../../../../../../src/telegram/AudioHandler';
+import { AudioHandler } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/AudioHandler';
 import { CapabilityUnavailableError } from '../../../../../../src/services/OptionalCapabilityGuard';
 
 type AnyAsPartial = {

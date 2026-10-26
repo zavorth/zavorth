@@ -1,4 +1,4 @@
-import { TelegramCapabilityController } from '../../../../../../../src/telegram/controllers/TelegramCapabilityController';
+import { TelegramCapabilityController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramCapabilityController';
 import type { Context } from 'grammy';
 
 describe('TelegramCapabilityController', () => {

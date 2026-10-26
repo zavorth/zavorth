@@ -2,10 +2,10 @@ import {
   BUILTIN_SURFACE_DESCRIPTORS,
   telegramDescriptor,
   instagramDescriptor,
-} from '../../../../../src/gateways/channels/registerBuiltinChannels.js';
-import { listBootableChannelDescriptors } from '../../../../../src/gateways/channels/channelGatewayBoot.js';
-import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../../../../../src/gateways/channels/managedShutdown.js';
-import { buildCapabilityManifests } from '../../../../../src/services/capability-lifecycle/CapabilityLifecycleManifests.js';
+} from '../../../../../src/domain/channels/infrastructure/gateway/channelDescriptorCatalog.js';
+import { listBootableChannelDescriptors } from '../../../../../src/domain/channels/infrastructure/gateway/channelGatewayBoot.js';
+import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../../../../../src/domain/channels/infrastructure/gateway/managedShutdown.js';
+import { buildCapabilityManifests } from '../../../../../src/domain/ecosystem/capability-lifecycle/CapabilityLifecycleManifests.js';
 import { ZavorthChannelCapabilityAwarenessService } from '../../../../../src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.js';
 import { ServiceTokens } from '../../../../../src/bootstrap/ServiceTokens.js';
 import { existsSync, readFileSync } from 'node:fs';
@@ -155,8 +155,8 @@ describe('runtime capability consistency gate', () => {
   it('keeps neutral task services outside the channel directories', () => {
     expect(existsSync(join(process.cwd(), 'src/services/TaskSurfaceSecurityService.ts'))).toBe(true);
     expect(existsSync(join(process.cwd(), 'src/runtime/context/TaskWorkflowRouteOutcomeService.ts'))).toBe(true);
-    expect(existsSync(join(process.cwd(), 'src/gateways/channels/telegram/controllers/TelegramTaskSurfaceSecurityService.ts'))).toBe(false);
-    expect(existsSync(join(process.cwd(), 'src/gateways/channels/telegram/controllers/TelegramTaskWorkflowRouteOutcomeService.ts'))).toBe(false);
+    expect(existsSync(join(process.cwd(), 'src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramTaskSurfaceSecurityService.ts'))).toBe(false);
+    expect(existsSync(join(process.cwd(), 'src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramTaskWorkflowRouteOutcomeService.ts'))).toBe(false);
   });
 
   it('declares the full operator surface token set in the container', () => {

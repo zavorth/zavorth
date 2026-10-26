@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { TelegramOutputHandler } from '../../../../../../src/telegram/TelegramOutputHandler';
+import { TelegramOutputHandler } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramOutputHandler';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

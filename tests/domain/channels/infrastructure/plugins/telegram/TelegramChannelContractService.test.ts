@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ChannelPolicyManager } from '../../../../../../src/domain/channels/application/policies/ChannelPolicyManager';
-import { TelegramChannelContractService } from '../../../../../../src/telegram/TelegramChannelContractService';
+import { TelegramChannelContractService } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramChannelContractService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

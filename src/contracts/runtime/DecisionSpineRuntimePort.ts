@@ -48,12 +48,12 @@ export function createSmartDecisionAdvisor(
   return new module.SmartDecisionAdvisor(input);
 }
 
-type PeerReviewAdvisoryModule = typeof import('../../runtime/agent/advisory/PeerReviewAdvisoryService.js');
+type PeerReviewAdvisoryModule = typeof import('../../domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js');
 
 /** Creates the peer review advisory service used by the smart decision advisor. */
 export function createPeerReviewAdvisoryService(): InstanceType<PeerReviewAdvisoryModule['PeerReviewAdvisoryService']> {
   const module = lazyRequire(
-    '../../runtime/agent/advisory/PeerReviewAdvisoryService.js',
+    '../../domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js',
     'PeerReviewAdvisoryService',
   ) as PeerReviewAdvisoryModule;
   return new module.PeerReviewAdvisoryService();

@@ -1,4 +1,4 @@
-import { TelegramMediaController } from '../../../../../../../src/telegram/controllers/TelegramMediaController';
+import { TelegramMediaController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramMediaController';
 import JSZip from 'jszip';
 
 type AnyAsPartial = {

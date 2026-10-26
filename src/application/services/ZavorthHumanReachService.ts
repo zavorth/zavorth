@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { resolveChannelProductTier } from '../domain/channels/domain/contracts/ZavorthChannelProductTier.js';
+import { resolveChannelProductTier } from '../../domain/channels/domain/contracts/ZavorthChannelProductTier.js';
 
 export type ReachPathId =
   | 'desktop'

@@ -1,8 +1,8 @@
-import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory';
-import { ChannelLiveTransportRegistry } from '../../../../../src/gateways/ChannelLiveTransportRegistry';
-import { GatewayEventBus } from '../../../../../src/gateways/events/GatewayEventBus.js';
-import { ChannelPolicyManager } from '../../../../../src/channels/policies/ChannelPolicyManager';
-import type { WebhookGateway } from '../../../../../src/gateways/WebhookGateway';
+import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
+import { ChannelLiveTransportRegistry } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelLiveTransportRegistry';
+import { GatewayEventBus } from '../../../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
+import { ChannelPolicyManager } from '../../../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
+import type { WebhookGateway } from '../../../../../src/infrastructure/gateway/src/gateways/WebhookGateway';
 import { config } from '../../../../../src/config/index';
 import path from 'node:path';
 import os from 'node:os';

@@ -8,11 +8,11 @@
  * Undeclared platforms fall back to the planned posture (fail-soft).
  */
 
-import { getChannelCapabilityDescriptor } from '../../domain/channels/infrastructure/capability-descriptor/ChannelCapabilityDescriptorCatalog.js';
+import { getChannelCapabilityDescriptor } from '../../channels/infrastructure/capability-descriptor/ChannelCapabilityDescriptorCatalog.js';
 import {
   PlatformCapability,
   PlatformKey,
-} from '../../contracts/core/PlatformContract.js';
+} from '../../../contracts/core/PlatformContract.js';
 import type {
   PlatformCapabilityRuntime,
 } from './PlatformCapabilityTypes.js';

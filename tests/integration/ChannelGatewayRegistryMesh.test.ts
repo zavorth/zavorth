@@ -1,10 +1,10 @@
-import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory.js';
+import { ChannelGatewayFactory } from '../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
 import { ChannelMeshConsistencyService } from '../../src/domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import {
   ChannelGatewayRegistry,
   type SurfacePlatformDescriptor,
-} from '../../src/gateways/ChannelGatewayRegistry.js';
-import { ChannelDeliveryLedgerService } from '../../src/channels/ledger/ChannelDeliveryLedgerService.js';
+} from '../../src/domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
+import { ChannelDeliveryLedgerService } from '../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
 
 describe('ChannelGatewayRegistryMesh Integration', () => {
   it('correctly integrates ChannelGatewayRegistry with ChannelMeshConsistencyService to build consistency snapshot', () => {

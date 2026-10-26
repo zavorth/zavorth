@@ -1,22 +1,22 @@
 import {
   ZavorthSessionToolsService,
   type ZavorthSessionToolsSnapshot,
-} from '../runtime/sessions/ZavorthSessionToolsService.js';
+} from '../../surface/infrastructure/session/ZavorthSessionToolsService.js';
 import {
   GatewayChannelRegistryService,
   type GatewayChannelRegistryEntry,
-} from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+} from '../../channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import {
   GatewaySessionStoreService,
   type GatewayCanonicalSessionTarget,
   type GatewaySessionSpawnSnapshot,
-} from '../runtime/sessions/GatewaySessionStoreService.js';
+} from '../../surface/infrastructure/session/GatewaySessionStoreService.js';
 import {
   GatewaySessionToolsService,
   type GatewaySessionSendResult,
   type GatewaySessionToolDescriptor,
-} from '../runtime/sessions/GatewaySessionToolsService.js';
-import { tService } from '../i18n/services.js';
+} from '../../surface/infrastructure/session/GatewaySessionToolsService.js';
+import { tService } from '../../../i18n/services.js';
 
 
 
@@ -24,7 +24,7 @@ import type {
   GatewaySessionListEntry,
   GatewaySessionListSnapshot,
   GatewaySessionSnapshot,
-} from '../runtime/sessions/GatewaySessionService.js';
+} from '../../surface/infrastructure/session/GatewaySessionService.js';
 
 type ZavorthSessionPlaneRuntime = {
   now?: () => Date;

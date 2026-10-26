@@ -3,17 +3,17 @@ import path from 'node:path';
 import fs from 'node:fs';
 import Database from 'better-sqlite3';
 
-import { DomainScopedBrowserProfileService } from '../../src/tool-runtime/tools/browser/DomainScopedBrowserProfileService.js';
-import { PersonaRegistryService } from '../../src/runtime/agent/roster/PersonaRegistryService.js';
-import { DynamicPersonaCompilerService } from '../../src/runtime/agent/roster/DynamicPersonaCompilerService.js';
+import { DomainScopedBrowserProfileService } from '../../src/domain/ecosystem/tool-runtime/tools/browser/DomainScopedBrowserProfileService.js';
+import { PersonaRegistryService } from '../../src/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import { DynamicPersonaCompilerService } from '../../src/domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
 import { SharedSurfaceBotCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceBotCommandPack.js';
-import { PeerReviewAdvisoryService } from '../../src/runtime/agent/advisory/PeerReviewAdvisoryService.js';
+import { PeerReviewAdvisoryService } from '../../src/domain/execution/infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
 import { SmartDecisionAdvisor } from '../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import { SlackChannelAdapter } from '../../src/domain/channels/infrastructure/plugins/slack/SlackChannelAdapter.js';
-import type { IMessageContext } from '../../src/contracts/IMessageBroker.js';
-import type { AgentPermissionService } from '../../src/services/permission/AgentPermissionService.js';
-import type { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';
-import type { ChannelPolicyManager } from '../../src/channels/policies/ChannelPolicyManager.js';
+import type { IMessageContext } from '../../src/contracts/core/IMessageBroker.js';
+import type { AgentPermissionService } from '../../src/domain/governance/infrastructure/permissions/AgentPermissionService.js';
+import type { GatewayEventBus } from '../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
+import type { ChannelPolicyManager } from '../../src/domain/channels/application/policies/ChannelPolicyManager.js';
 
 describe('Autonomous User Experience End-to-End Simulation', () => {
   const testDir = path.join(os.tmpdir(), `zavorth-e2e-user-${Date.now()}`);

@@ -1,17 +1,17 @@
 import type {
   ChannelMeshSnapshot,
   ChannelMeshSnapshotEntry,
-} from '../contracts/channel/ChannelMeshContract.js';
+} from '../../contracts/channel/ChannelMeshContract.js';
 import type {
   ZavorthHostLiveCertificationSnapshot,
   ZavorthHostLiveChannelEntry,
   ZavorthHostLiveChannelStatus,
   ZavorthHostLiveRequirement,
-} from '../contracts/external/ZavorthHostLiveCertificationContract.js';
-import { ZAVORTH_HOST_LIVE_CERTIFICATION_VERSION } from '../contracts/external/ZavorthHostLiveCertificationContract.js';
+} from '../../contracts/external/ZavorthHostLiveCertificationContract.js';
+import { ZAVORTH_HOST_LIVE_CERTIFICATION_VERSION } from '../../contracts/external/ZavorthHostLiveCertificationContract.js';
 
-import { ChannelExperienceCertificationService } from '../domain/channels/application/services/ChannelExperienceCertificationService.js';
-import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
+import { ChannelExperienceCertificationService } from '../../domain/channels/application/services/ChannelExperienceCertificationService.js';
+import { ZavorthChannelMeshService } from '../../domain/channels/application/services/ZavorthChannelMeshService.js';
 
 type ChannelMeshReader = Pick<ZavorthChannelMeshService, 'buildSnapshot'>;
 type ChannelExperienceReader = Pick<ChannelExperienceCertificationService, 'buildSnapshot'>;

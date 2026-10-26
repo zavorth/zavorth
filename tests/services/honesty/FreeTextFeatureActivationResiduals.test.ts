@@ -3,8 +3,17 @@
  * Explicit slash tokens, structured decision fields, and callback_data remain deterministic.
  * Matrix: docs/product/free-text-purity-matrix.md (Package C).
  */
-import { UniversalApprovalIntentResolver } from '../../../src/runtime/agent/UniversalApprovalIntentResolver.js';
-import { TelegramZavorthBridgeControlService } from '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramZavorthBridgeControlService.js';
+import { UniversalApprovalIntentResolver } from '../../../src/domain/execution/infrastructure/agent/UniversalApprovalIntentResolver.js';
+/**
+ * Plugin seam (P8/S2): this honesty suite consumes the telegram plugin's
+ * bridge-control service through a dynamic import — zero compile-time
+ * coupling to the plugin package.
+ */
+type TelegramZavorthBridgeControlServiceModule = typeof import(
+  '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramZavorthBridgeControlService.js'
+);
+type TelegramZavorthBridgeControlService = TelegramZavorthBridgeControlServiceModule['TelegramZavorthBridgeControlService'];
+let TelegramZavorthBridgeControlServiceClass: TelegramZavorthBridgeControlService;
 import { SharedSurfacePresentationCommandPack } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfacePresentationCommandPack.js';
 import { SurfaceOperationalIntentService } from '../../../src/services/SurfaceOperationalIntentService.js';
 import { UserExperienceIntentRouter } from '../../../src/services/UserExperienceIntentRouter.js';
@@ -12,7 +21,7 @@ import {
   equalPillarWeights,
   scoreLearnedKnowledgeIntent,
   LearnedKnowledgePlaneService,
-} from '../../../src/services/learned-knowledge/index.js';
+} from '../../../src/domain/memory/learned-knowledge/index.js';
 import {
   AGENT_TEAM_COMPILER_CONTRACT_VERSION,
   AgentRunService,
@@ -26,6 +35,11 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
+beforeAll(async () => {
+  ({ TelegramZavorthBridgeControlService: TelegramZavorthBridgeControlServiceClass } = await import(
+    '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramZavorthBridgeControlService.js'
+  ));
+});
 describe('Free-text → product feature residuals (agent-first honesty)', () => {
   it('does not approve from free-text phrases', () => {
     const resolver = new UniversalApprovalIntentResolver();
@@ -90,7 +104,7 @@ describe('Free-text → product feature residuals (agent-first honesty)', () => 
   });
 
   it('does not map free-text bridge phrases to control actions', () => {
-    const service = new TelegramZavorthBridgeControlService({
+    const service = new TelegramZavorthBridgeControlServiceClass({
       zavorthBridgeControlService: {
         open: jest.fn(),
         restart: jest.fn(),

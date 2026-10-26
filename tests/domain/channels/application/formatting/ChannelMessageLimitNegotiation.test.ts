@@ -1,15 +1,15 @@
-import { GatewayRuntime } from '../../../../../src/gateways/core/GatewayRuntime.js';
-import type { GatewayChannelAdapter } from '../../../../../src/gateways/GatewayChannelAdapter.js';
+import { GatewayRuntime } from '../../../../../src/infrastructure/gateway/src/gateways/core/GatewayRuntime';
+import type { GatewayChannelAdapter } from '../../../../../src/domain/channels/infrastructure/gateway/GatewayChannelAdapter';
 import {
   buildInboundChannelEvent,
   extractChannelMeshReplyEvent,
-} from '../../../../../src/channels/contracts/ChannelMessageContract.js';
+} from '../../../../../src/domain/channels/domain/contracts/ChannelMessageContract.js';
 import {
   getChannelMessageLimitDirectory,
   resolveOutboundCharLimitOverride,
-} from '../../../../../src/channels/formatting/ChannelMessageLimitDirectory.js';
+} from '../../../../../src/domain/channels/application/formatting/ChannelMessageLimitDirectory.js';
 import { parseChannelMessageCharLimitOverrides } from '../../../../../src/config/sections/channelConfig.js';
-import { GatewayEventBus } from '../../../../../src/gateways/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ZavorthAgentGateway } from '../../../../../src/runtime/agent/index.js';
 
 function createAdapter(

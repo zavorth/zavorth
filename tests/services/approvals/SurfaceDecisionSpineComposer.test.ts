@@ -1,9 +1,19 @@
-import { composeSurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpineComposer.js';
+import { composeSurfaceDecisionSpine } from '../../../src/domain/governance/application/services/SurfaceDecisionSpineComposer.js';
 import { SurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import { ServiceRegistry } from '../../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../src/bootstrap/ServiceTokens.js';
-import { TelegramPermissionController } from '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController.js';
-import type { AgentPermissionService } from '../../../src/services/permission/AgentPermissionService.js';
+import type { AgentPermissionService } from '../../../src/domain/governance/infrastructure/permissions/AgentPermissionService.js';
+
+/**
+ * Plugin seam (P8/S2): the composer suite consumes the telegram plugin's
+ * controller through a dynamic import — zero compile-time coupling to the
+ * plugin package. Types come from the module's own shape.
+ */
+type TelegramPermissionControllerModule = typeof import(
+  '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController.js'
+);
+type TelegramPermissionController = TelegramPermissionControllerModule['TelegramPermissionController'];
+let TelegramPermissionControllerClass: TelegramPermissionController;
 
 type AnyAsService = {
   <T>(input: unknown): T;
@@ -37,6 +47,12 @@ function buildControllerDeps(): ControllerDepsInput[0] {
 }
 
 describe('SurfaceDecisionSpineComposer', () => {
+  beforeAll(async () => {
+    ({ TelegramPermissionController: TelegramPermissionControllerClass } = await import(
+      '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController.js'
+    ));
+  });
+
   beforeEach(() => {
     ServiceRegistry.resetForTests();
   });
@@ -72,8 +88,8 @@ describe('SurfaceDecisionSpineComposer', () => {
   });
 
   it('lets the first controller register its spine for the neutral composition', () => {
-    const first = new TelegramPermissionController(buildControllerDeps());
-    const second = new TelegramPermissionController(buildControllerDeps());
+    const first = new TelegramPermissionControllerClass(buildControllerDeps());
+    const second = new TelegramPermissionControllerClass(buildControllerDeps());
 
     const registered = ServiceRegistry.get(ServiceTokens.OperatorSurfaceDecisionSpine);
 
@@ -86,7 +102,7 @@ describe('SurfaceDecisionSpineComposer', () => {
     const injected = composeSurfaceDecisionSpine({
       accessGate: async () => ({ allowed: true }),
     });
-    const controller = new TelegramPermissionController({
+    const controller = new TelegramPermissionControllerClass({
       ...buildControllerDeps(),
       decisionSpine: injected,
     });

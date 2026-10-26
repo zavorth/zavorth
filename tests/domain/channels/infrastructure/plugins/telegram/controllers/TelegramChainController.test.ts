@@ -6,7 +6,7 @@ import { Database } from '../../../../../../../src/storage/Database';
 import { MemoryService } from '../../../../../../../src/domain/memory/infrastructure/persistence/MemoryService';
 import { SnippetService } from '../../../../../../../src/services/SnippetService';
 import { ChannelCommandParser } from '../../../../../../../src/domain/channels/application/commands/ChannelCommandParser';
-import { TelegramChainController } from '../../../../../../../src/telegram/controllers/TelegramChainController';
+import { TelegramChainController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramChainController';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

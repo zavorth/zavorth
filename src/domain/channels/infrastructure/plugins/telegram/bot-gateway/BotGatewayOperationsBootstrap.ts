@@ -1,4 +1,4 @@
-import { resolveCanonicalActorUserId } from "../../../../../../identity/CanonicalActorResolver.js";
+import { resolveCanonicalActorUserId } from "../../../../../actors/CanonicalActorResolver.js";
 import type { LiveChannelBroadcastGatewayContract } from "../../../../../../contracts/core/PlatformContract.js";
 import { TaskManager } from "../../../../../../domain/execution/orchestrator/TaskManager.js";
 import { LogRepository } from "../../../../../../storage/LogRepository.js";
@@ -10,21 +10,21 @@ import { ZavorthControlService } from "../../../../../../services/ZavorthControl
 
 import { DailyReportService } from "../../../../../../services/DailyReportService.js";
 import { OperationsDashboardService as OperationsCockpitService } from "../../../../../../services/OperationsDashboardService.js";
-import { OperationsHealthService } from "../../../../../../observability/OperationsHealthService.js";
+import { OperationsHealthService } from "../../../../../observability/application/OperationsHealthService.js";
 import { ServiceRegistry } from "../../../../../../bootstrap/ServiceRegistry.js";
 import { ServiceTokens } from "../../../../../../bootstrap/ServiceTokens.js";
-import { OperatorBriefService } from "../../../../../../observability/OperatorBriefService.js";
-import { OperationsReportService } from "../../../../../../observability/OperationsReportService.js";
-import { ProductObservabilityService } from "../../../../../../observability/ProductObservabilityService.js";
+import { OperatorBriefService } from "../../../../../../application/services/OperatorBriefService.js";
+import { OperationsReportService } from "../../../../../surface/application/OperationsReportService.js";
+import { ProductObservabilityService } from "../../../../../observability/application/ProductObservabilityService.js";
 import { SessionContinuityService } from "../../../../../surface/application/services/session/SessionContinuityService.js";
 import { WorkflowRunService } from "../../../../../../services/WorkflowRunService.js";
-import type { LegacyUnifiedGatewayAdapter } from "../../../../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js";
+import type { LegacyUnifiedGatewayAdapter } from "../../../../../memory/application/context-engine/LegacyUnifiedGatewayAdapter.js";
 import type { ZavorthAgentGateway } from "../../../../../../runtime/agent/index.js";
 import type { McpRuntimeService } from "../../../../../../domain/ecosystem/mcp/McpRuntimeService.js";
 import type { McpCapabilityControlPlaneService } from "../../../../../../services/McpCapabilityControlPlaneService.js";
 import type { PermissionService } from "../../../../../../domain/security/application/services/PermissionService.js";
 import type { RuntimeDiagnosticsService } from "../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js";
-import type { EchoOutputStageService } from "../../../../../../services/EchoOutputStageService.js";
+import type { EchoOutputStageService } from "../../../../../../services/OutputStageService.js";
 import type { SecurityLockService } from "../../../../../../domain/governance/application/services/SecurityLockService.js";
 import type { AuditLogger } from "../../../../../../monitoring/AuditLogger.js";
 import type { WslControlService } from "../../../../../../services/WslControlService.js";

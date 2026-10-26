@@ -1,6 +1,6 @@
-import { splitIntoSemanticChunks } from '../../../../../src/channels/format/ChannelSemanticChunker';
-import { adaptMarkdownTables } from '../../../../../src/channels/format/ChannelTableFormatAdapter';
-import { ChannelPiiRedactionService } from '../../../../../src/channels/security/ChannelPiiRedactionService';
+import { splitIntoSemanticChunks } from '../../../../../src/domain/channels/application/format/ChannelSemanticChunker.js';
+import { adaptMarkdownTables } from '../../../../../src/domain/channels/application/format/ChannelTableFormatAdapter.js';
+import { ChannelPiiRedactionService } from '../../../../../src/domain/channels/infrastructure/security/ChannelPiiRedactionService.js';
 
 describe('Channel Formatting & Redaction', () => {
   describe('ChannelSemanticChunker', () => {

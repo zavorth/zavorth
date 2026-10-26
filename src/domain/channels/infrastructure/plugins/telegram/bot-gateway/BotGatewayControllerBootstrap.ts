@@ -71,14 +71,14 @@ import type { DailyReportService } from '../../../../../../services/DailyReportS
 import type { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
 import type { RuntimeDiagnosticsService } from '../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import type { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
-import type { TelemetryRuntimeService } from '../../../../../../observability/telemetry/TelemetryRuntimeService.js';
+import type { TelemetryRuntimeService } from '../../../../../governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import type { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
 import type { BotGatewaySupport } from './BotGatewaySupport.js';
-import type { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
+import type { EchoOutputStageService } from '../../../../../../services/OutputStageService.js';
 import type { PermissionRequest } from '../../../../../../contracts/core/PermissionRequest.js';
 import type { NaturalConversationIngressMetadata } from './support/BotGatewayMessageProcessing.js';
 import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
-import type { ProductObservabilityService } from '../../../../../../observability/ProductObservabilityService.js';
+import type { ProductObservabilityService } from '../../../../../observability/application/ProductObservabilityService.js';
 import {
   InMemoryCentralApprovalPort,
   LlmChatModeAuthoringPort,
@@ -95,7 +95,7 @@ import {
   type ApprovalCoordinatorBridgePort,
   type TierSink,
 } from '../../../../../modes/index.js';
-import { createLlmRuntimeChatPort } from '../../../../../../domain/execution/domain/execution/agents/LlmChatPort.js';
+import { createLlmRuntimeChatPort } from '../../../../../execution/agents/LlmChatPort.js';
 import { getUnifiedApprovalHarness } from '../../../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { LlmRuntimeService } from '../../../../../../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { config } from '../../../../../../config/index.js';

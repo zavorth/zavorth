@@ -1,4 +1,4 @@
-import { TelegramPriorityCommandService } from '../../../../../../src/telegram/TelegramPriorityCommandService';
+import { TelegramPriorityCommandService } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramPriorityCommandService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

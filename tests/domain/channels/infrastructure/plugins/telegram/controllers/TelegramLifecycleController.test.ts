@@ -1,4 +1,4 @@
-import { TelegramLifecycleController } from '../../../../../../../src/telegram/controllers/TelegramLifecycleController';
+import { TelegramLifecycleController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramLifecycleController';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

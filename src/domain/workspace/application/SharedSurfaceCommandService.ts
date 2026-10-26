@@ -1,23 +1,23 @@
-import type { IMessageContext } from '../contracts/core/IMessageBroker.js';
+import type { IMessageContext } from '../../../contracts/core/IMessageBroker.js';
 import {
   ZavorthChannelActionService,
   type BroadcastCapableGateway,
-} from '../domain/channels/application/services/ZavorthChannelActionService.js';
-import type { ParsedCommand } from '../channels/commands/ChannelCommandParser.js';
-import { isSharedSurfaceServiceCommandType } from './SharedSurfaceCommandContract.js';
+} from '../../channels/application/services/ZavorthChannelActionService.js';
+import type { ParsedCommand } from '../../channels/application/commands/ChannelCommandParser.js';
+import { isSharedSurfaceServiceCommandType } from '../../channels/domain/contracts/SharedSurfaceCommandContract.js';
 import {
   dispatchSharedSurfaceBuiltinCommand,
   dispatchSharedSurfaceCommandPacks,
   preDispatchSharedSurfaceCommand,
-} from '../domain/surface/presentation/shared-surface/SharedSurfaceCommandDispatch.js';
+} from '../../surface/presentation/shared-surface/SharedSurfaceCommandDispatch.js';
 import {
   buildSharedSurfaceCommandServiceComposition,
   type SharedSurfaceCommandServiceComposition,
   type SharedSurfaceCommandServiceDeps,
-} from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
-import { ZavorthSmartCommandSurfaceService } from './ZavorthSmartCommandSurfaceService.js';
-import { SharedSurfaceSlashEnhancementCommandPack } from '../domain/surface/presentation/shared-surface/SharedSurfaceSlashEnhancementCommandPack.js';
-import { ZavorthUserLocalePreferenceService } from './localization/ZavorthUserLocalePreferenceService.js';
+} from '../../surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
+import { ZavorthSmartCommandSurfaceService } from '../../surface/application/ZavorthSmartCommandSurfaceService.js';
+import { SharedSurfaceSlashEnhancementCommandPack } from '../../surface/presentation/shared-surface/SharedSurfaceSlashEnhancementCommandPack.js';
+import { ZavorthUserLocalePreferenceService } from '../../../services/localization/ZavorthUserLocalePreferenceService.js';
 
 export class SharedSurfaceCommandService {
   private readonly parser!: SharedSurfaceCommandServiceComposition['parser'];

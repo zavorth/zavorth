@@ -5,9 +5,9 @@ import {
   renderZavorthPremiumCliScreen,
   type ZavorthPremiumCliPanel,
   type ZavorthPremiumCliStatus,
-} from '../premium/index.js';
+} from '../../../adapters/codex/index.js';
 import { buildZavorthDoctorPremiumSnapshot } from './ZavorthDoctorCheckRegistry.js';
-import { RuntimeBootstrapRepairService } from '../../../domain/channels/infrastructure/runtime-access/RuntimeBootstrapRepairService.js';
+import { RuntimeBootstrapRepairService } from '../../../domain/infrastructure/application/RuntimeBootstrapRepairService.js';
 
 import type {
   ZavorthDoctorPremiumCheck,

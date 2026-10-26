@@ -1,28 +1,28 @@
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   ChannelMeshSnapshot,
-} from '../contracts/channel/ChannelMeshContract.js';
+} from '../../../contracts/channel/ChannelMeshContract.js';
 import type {
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
   ZavorthResourceImpact,
-} from '../contracts/runtime/ZavorthMutationPlaneContract.js';
+} from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import {
   CapabilityLifecycleService,
   type CapabilityStateSnapshot,
-} from './CapabilityLifecycleService.js';
-import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
+} from '../../ecosystem/application/CapabilityLifecycleService.js';
+import { ZavorthChannelMeshService } from '../../channels/application/services/ZavorthChannelMeshService.js';
 import {
   NaturalChannelSetupTurnService,
   type NaturalChannelSetupTurnResult,
-} from '../domain/channels/application/setup-guidance/NaturalChannelSetupTurnService.js';
+} from '../../channels/application/setup-guidance/NaturalChannelSetupTurnService.js';
 
 
 import {
   ChannelSetupAssistantService,
   type ChannelSetupAssistantOption,
   type ChannelSetupAssistantSession,
-} from '../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
+} from '../../channels/application/setup-guidance/ChannelSetupAssistantService.js';
 
 type NaturalSetupPosture = 'healthy' | 'attention' | 'critical';
 type NaturalSetupSeverity = 'info' | 'warn' | 'critical';

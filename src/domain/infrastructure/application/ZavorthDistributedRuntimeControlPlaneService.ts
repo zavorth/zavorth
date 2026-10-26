@@ -1,15 +1,15 @@
-import { config } from '../config/index.js';
-import { RuntimeAccessManifestService } from '../runtime/access/RuntimeAccessManifestService.js';
-import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
-import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
-import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';
-import { ZavorthDistributedRuntimeSnapshotBuilder } from './distributed-runtime/ZavorthDistributedRuntimeSnapshotBuilder.js';
-import { logger } from '../logger.js';
+import { config } from '../../../config/index.js';
+import { RuntimeAccessManifestService } from '../../channels/infrastructure/runtime-access/RuntimeAccessManifestService.js';
+import { ZavorthChannelMeshService } from '../../channels/application/services/ZavorthChannelMeshService.js';
+import { ZavorthNodeMeshService } from '../../../application/services/ZavorthNodeMeshService.js';
+import { ZavorthRemoteTransportService } from '../../../application/services/ZavorthRemoteTransportService.js';
+import { ZavorthDistributedRuntimeSnapshotBuilder } from '../../../infrastructure/distributed-runtime/ZavorthDistributedRuntimeSnapshotBuilder.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ZavorthDistributedRuntimeSnapshot,
   DistributedRuntimeDeps,
   RuntimeAccessManifestLike,
-} from './distributed-runtime/ZavorthDistributedRuntimeTypes.js';
+} from '../../../infrastructure/distributed-runtime/ZavorthDistributedRuntimeTypes.js';
 
 export type {
   AsyncSnapshotLike,
@@ -22,7 +22,7 @@ export type {
   ZavorthDistributedRuntimeSurfaceEntry,
   DistributedRuntimeDeps,
   RuntimeAccessManifestLike,
-} from './distributed-runtime/ZavorthDistributedRuntimeTypes.js';
+} from '../../../infrastructure/distributed-runtime/ZavorthDistributedRuntimeTypes.js';
 
 export class ZavorthDistributedRuntimeControlPlaneService {
   private readonly now: () => Date;

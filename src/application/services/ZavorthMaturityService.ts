@@ -1,18 +1,18 @@
-import { OperationalMaturityService } from '../domain/platform-ecosystem/application/OperationalMaturityService.js';
+import { OperationalMaturityService } from '../../domain/ecosystem/application/OperationalMaturityService.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
   ZavorthMaturityGate,
   ZavorthMaturitySnapshot,
   ZavorthMaturityStatus,
-} from '../contracts/release/ZavorthMaturityContract.js';
+} from '../../contracts/release/ZavorthMaturityContract.js';
 
-import { ChannelExperienceCertificationService } from '../domain/channels/application/services/ChannelExperienceCertificationService.js';
-import { LiveReadinessCertificationService } from '../../src/domain/governance/infrastructure/health/LiveReadinessCertificationService.js';
+import { ChannelExperienceCertificationService } from '../../domain/channels/application/services/ChannelExperienceCertificationService.js';
+import { LiveReadinessCertificationService } from '../../domain/governance/infrastructure/health/LiveReadinessCertificationService.js';
 import { ZavorthControlVisualQaService } from './ZavorthControlVisualQaService.js';
-import { ZavorthDataLifecyclePolicyService } from '../../src/domain/governance/infrastructure/policy/ZavorthDataLifecyclePolicyService.js';
+import { ZavorthDataLifecyclePolicyService } from '../../domain/governance/infrastructure/policy/ZavorthDataLifecyclePolicyService.js';
 import { ZavorthHostLiveCertificationService } from './ZavorthHostLiveCertificationService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 type ChannelExperienceCertificationReader = Pick<ChannelExperienceCertificationService, 'buildSnapshot'>;
 type LiveReadinessCertificationReader = Pick<LiveReadinessCertificationService, 'buildSnapshot'>;

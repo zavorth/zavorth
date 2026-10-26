@@ -28,17 +28,17 @@ import type {
   CanvasFileSnapshot,
   CanvasPreviewDiagnostics,
   CanvasSessionSnapshot,
-} from '../contracts/ExecutionEngineContract';
+} from '../../../contracts/runtime/ExecutionEngineContract.js';
 import { CanvasEgressGuardService } from './CanvasEgressGuardService';
-import { DesignSelectionBridge } from './design/DesignSelectionBridge';
-import { getDefaultCanvasShareLinkService } from './design/CanvasShareLinkService';
-import { renderArtifactTree } from '../domain/surface/application/renderers/index.js';
+import { DesignSelectionBridge } from '../design/DesignSelectionBridge.js';
+import { getDefaultCanvasShareLinkService } from '../design/CanvasShareLinkService.js';
+import { renderArtifactTree } from './renderers/index.js';
 import {
   ArtifactTreeSchema,
   type ArtifactTree,
-} from '../domain/surface/application/contracts/artifact/ArtifactTreeContract.js';
-import { createCanvasRuntimeBridgeScript } from '../domain/surface/canvas/index.js';
-import { logger } from '../logger.js';
+} from './contracts/artifact/ArtifactTreeContract.js';
+import { createCanvasRuntimeBridgeScript } from '../canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type PreviewRecord = {
   session: CanvasSessionSnapshot;

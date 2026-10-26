@@ -1,7 +1,7 @@
-import { GatewayEventBus } from '../../../../../src/gateways/events/GatewayEventBus.js';
-import { ChannelPolicyManager } from '../../../../../src/channels/policies/ChannelPolicyManager';
-import { MatrixGateway } from '../../../../../src/gateways/channels/simple/MatrixGateway';
-import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory';
+import { GatewayEventBus } from '../../../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
+import { ChannelPolicyManager } from '../../../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
+import { MatrixGateway } from '../../../../../src/domain/channels/infrastructure/plugins/simple/MatrixGateway';
+import { ChannelGatewayFactory } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayFactory';
 import path from 'node:path';
 import os from 'node:os';
 

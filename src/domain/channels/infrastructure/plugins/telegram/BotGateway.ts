@@ -4,7 +4,7 @@ import type { LogRepository } from '../../../../../storage/LogRepository.js';
 import type { ExecutionGateway } from '../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import type { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService.js';
 import type { PermissionRequest } from '../../../../../contracts/core/PermissionRequest.js';
-import type { IMessageContext, SurfacePolicyContext } from '../../../../../contracts/shared/runtime/core/IMessageBroker.js';
+import type { IMessageContext, SurfacePolicyContext } from '../../../../../contracts/core/IMessageBroker.js';
 import type { LiveChannelBroadcastGatewayContract } from '../../../../../contracts/core/PlatformContract.js';
 import type { ChannelIngressGateways } from '../../../../../services/ZavorthControlService.js';
 import type { RuntimeCompositionService } from '../../../../../services/RuntimeCompositionService.js';
@@ -21,11 +21,11 @@ import type { TelegramTaskOrchestrationController } from './controllers/Telegram
 import type { HostIdentityService } from '../../../../../services/HostIdentityService.js';
 import type { SurfaceCommandBoundary } from '../../../../../api/internal/InternalSurfaceApiCompat.js';
 import type { BotGatewaySupport } from './bot-gateway/BotGatewaySupport.js';
-import type { EchoOutputStageService } from '../../../../../services/EchoOutputStageService.js';
+import type { EchoOutputStageService } from '../../../../../services/OutputStageService.js';
 import { BotGatewayState } from './bot-gateway/BotGatewayState.js';
 import { initializeBotGateway, type BotGatewayRuntimeOptions } from './bot-gateway/BotGatewayBootstrap.js';
 import type { NaturalConversationIngressMetadata } from './bot-gateway/support/BotGatewayMessageProcessing.js';
-import type { CentralChannelRuntimeContract } from '../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
+import type { CentralChannelRuntimeContract } from '../../channel-core/CentralChannelRuntimeContract.js';
 import {
   getOrCreateBotGatewaySupport,
   type BotGatewaySupportHost,

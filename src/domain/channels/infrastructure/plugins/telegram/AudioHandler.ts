@@ -11,7 +11,7 @@ import type {
   MsEdgeTTSModule,
 } from '../../../../../services/AudioSynthesisService.js';
 import { AudioSynthesisService } from '../../../../../services/AudioSynthesisService.js';
-import { logEchoTrace } from './EchoTrace.js';
+import { logEchoTrace } from './ToolRuntimeTrace.js';
 
 import { AudioTranscriptionService } from '../../../../../services/AudioTranscriptionService.js';
 import type { AudioTranscriptionResult as SharedAudioTranscriptionResult } from '../../../../../services/AudioTranscriptionService.js';

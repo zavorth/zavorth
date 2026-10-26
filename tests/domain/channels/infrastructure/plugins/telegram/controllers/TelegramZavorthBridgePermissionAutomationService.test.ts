@@ -1,4 +1,4 @@
-import { TelegramZavorthBridgePermissionAutomationService } from '../../../../../../../src/telegram/controllers/TelegramZavorthBridgePermissionAutomationService';
+import { TelegramZavorthBridgePermissionAutomationService } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramZavorthBridgePermissionAutomationService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

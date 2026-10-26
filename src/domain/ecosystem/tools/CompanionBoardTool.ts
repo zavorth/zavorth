@@ -1,14 +1,14 @@
 import { z } from 'zod';
-import { BaseTool } from '../domain/ecosystem/tools/BaseTool.js';
-import type { ToolDefinition } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { ServiceRegistry } from '../bootstrap/ServiceRegistry.js';
-import { CompanionServiceTokens } from '../bootstrap/companionComposition.js';
+import { BaseTool } from './BaseTool.js';
+import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
+import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { CompanionServiceTokens } from '../../../bootstrap/companionComposition.js';
 import {
   CompanionBoardError,
   type CompanionBoardRunView,
   type CompanionTaskReview,
-} from '../domain/channels/companion/contracts/CompanionBoardContracts.js';
-import { CompanionBoardService } from '../domain/channels/companion/application/services/CompanionBoardService.js';
+} from '../../channels/companion/contracts/CompanionBoardContracts.js';
+import { CompanionBoardService } from '../../channels/companion/application/services/CompanionBoardService.js';
 
 export const companionBoardSchema = z
   .object({

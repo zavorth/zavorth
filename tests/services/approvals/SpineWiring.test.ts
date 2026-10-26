@@ -1,16 +1,24 @@
 import type { Context } from 'grammy';
-import { TelegramPermissionController } from '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController';
-import type {
-  TelegramPermissionControllerDeps,
-} from '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController';
 import { config } from '../../../src/config/index';
 import { PermissionService } from '../../../src/domain/security/application/services/PermissionService';
 import { HostIdentityService } from '../../../src/services/HostIdentityService';
-import type { Task, TaskStatus } from '../../../src/contracts/TaskContract';
-import type { TaskManager } from '../../../src/orchestrator/TaskManager';
+import type { Task, TaskStatus } from '../../../src/contracts/core/TaskContract';
+import type { TaskManager } from '../../../src/domain/execution/orchestrator/TaskManager';
 import { ApprovalCoordinator } from '../../../src/domain/governance/infrastructure/approvals/ApprovalCoordinator';
 import { SurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine';
 import { TaskDecisionPort } from '../../../src/domain/governance/infrastructure/approvals/ports/TaskDecisionPort';
+
+/**
+ * Plugin seam (P8/S2): cross-cutting suites consume channel plugin internals
+ * through dynamic imports — zero compile-time coupling to the plugin
+ * package. Types come from the module's own shape via `typeof import()`.
+ */
+type TelegramPermissionControllerModule = typeof import(
+  '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController.js'
+);
+type TelegramPermissionController = TelegramPermissionControllerModule['TelegramPermissionController'];
+type TelegramPermissionControllerDeps = ConstructorParameters<TelegramPermissionController>[0];
+let TelegramPermissionControllerClass: TelegramPermissionController;
 
 const USER_ID = 42;
 const CHAT_ID = 9001;
@@ -104,7 +112,7 @@ function createController(overrides: ControllerOverrides = {}) {
     resolveUserRoles: overrides.resolveUserRoles,
   };
   return {
-    controller: new TelegramPermissionController(deps),
+    controller: new TelegramPermissionControllerClass(deps),
     resumeTaskExecution,
     persistTask: deps.persistTask,
   };
@@ -120,6 +128,12 @@ function buildContext(): Context & { reply: jest.Mock } {
 
 describe('Telegram permission controller spine wiring', () => {
   const originalTelegramUserRoles = { ...(config.telegramUserRoles || {}) };
+
+  beforeAll(async () => {
+    ({ TelegramPermissionController: TelegramPermissionControllerClass } = await import(
+      '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController.js'
+    ));
+  });
 
   beforeEach(() => {
     (config as Record<string, unknown>).telegramUserRoles = {

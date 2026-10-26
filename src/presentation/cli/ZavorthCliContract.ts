@@ -3,17 +3,17 @@ import type { SurfaceCommandBoundary } from '../../api/internal/InternalSurfaceA
 import type { ZavorthGatewayService } from '../../services/ZavorthGatewayService.js';
 import type { SurfaceTaskDispatcherLike } from '../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { SurfaceOperationalIntentService } from '../../services/SurfaceOperationalIntentService.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { LegacyUnifiedGatewayAdapter } from '../../domain/memory/application/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { SupervisedRuntimeService } from '../../services/SupervisedRuntimeService.js';
 import type {
   RuntimeAccessReadinessService,
 } from '../../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import type {
   RuntimeBootstrapService,
-} from '../../domain/channels/infrastructure/runtime-access/RuntimeBootstrapService.js';
+} from '../../domain/infrastructure/application/RuntimeBootstrapService.js';
 import type {
   RuntimeBootstrapRepairService,
-} from '../../domain/channels/infrastructure/runtime-access/RuntimeBootstrapRepairService.js';
+} from '../../domain/infrastructure/application/RuntimeBootstrapRepairService.js';
 import type { AutoRepairService } from '../../services/AutoRepairService.js';
 import type { ZavorthMemoryPlaneService } from '../../services/ZavorthMemoryPlaneService.js';
 import type { ZavorthLayeredMemoryService } from '../../services/ZavorthLayeredMemoryService.js';
@@ -35,10 +35,10 @@ import type { ZavorthGatewayRuntimeService } from '../../services/ZavorthGateway
 import type { ZavorthGatewayLauncherService } from '../../services/ZavorthGatewayLauncherService.js';
 import type { GatewayCompatibilityDoctorService } from '../../services/GatewayCompatibilityDoctorService.js';
 import type { GatewayUpstreamSyncService } from '../../services/GatewayUpstreamSyncService.js';
-import type { OperationsHealthService } from '../../observability/OperationsHealthService.js';
+import type { OperationsHealthService } from '../../domain/observability/application/OperationsHealthService.js';
 import type { OperationsActionService } from '../../../src/domain/execution/infrastructure/action/OperationsActionService.js';
 import type { OperationsCockpitService } from '../../services/OperationsDashboardService.js';
-import type { OperatorBriefService } from '../../observability/OperatorBriefService.js';
+import type { OperatorBriefService } from '../../application/services/OperatorBriefService.js';
 import type { ZavorthCapabilityOsService } from '../../services/ZavorthCapabilityOsService.js';
 import type { ZavorthTaskOperatingSystemService } from '../../services/ZavorthTaskOperatingSystemService.js';
 import type { ZavorthSupervisorGraphService } from '../../services/ZavorthSupervisorGraphService.js';

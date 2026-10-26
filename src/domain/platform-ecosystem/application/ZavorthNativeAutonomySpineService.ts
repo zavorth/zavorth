@@ -5,20 +5,20 @@ import {
   type ZavorthNativeAutonomySpineInput,
   type ZavorthNativeAutonomySpineSnapshot,
   type ZavorthSkillForgeInput,
-} from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
-import { MnemosDreamCycleService } from '../../src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.js';
+} from '../../../contracts/native/ZavorthNativeAutonomySpineContract.js';
+import { MnemosDreamCycleService } from '../../memory/infrastructure/dreaming/MnemosDreamCycleService.js';
 import type {
   MnemosDreamCycleInput,
   MnemosDreamCycleSnapshot,
-} from '../contracts/memory/MnemosDreamCycleContract.js';
+} from '../../../contracts/memory/MnemosDreamCycleContract.js';
 
-import { ZavorthChannelLiveCertificationService } from '../domain/channels/application/services/ZavorthChannelLiveCertificationService.js';
-import { ZavorthDynamicMissionHarnessService } from './ZavorthDynamicMissionHarnessService.js';
-import { ZavorthExecutionBackendProviderService } from './ZavorthExecutionBackendProviderService.js';
-import { ZavorthExperienceLearningDaemonService } from './ZavorthExperienceLearningDaemonService.js';
-import { ZavorthSkillForgeRuntimeService } from './ZavorthSkillForgeRuntimeService.js';
-import { ZavorthAutonomousLearningWriteService } from './ZavorthAutonomousLearningWriteService.js';
-import { resolveLearningRuntimePolicy } from './ZavorthLearningRuntimePolicy.js';
+import { ZavorthChannelLiveCertificationService } from '../../channels/application/services/ZavorthChannelLiveCertificationService.js';
+import { ZavorthDynamicMissionHarnessService } from '../../execution/application/ZavorthDynamicMissionHarnessService.js';
+import { ZavorthExecutionBackendProviderService } from '../../execution/application/ZavorthExecutionBackendProviderService.js';
+import { ZavorthExperienceLearningDaemonService } from '../../../application/services/ZavorthExperienceLearningDaemonService.js';
+import { ZavorthSkillForgeRuntimeService } from '../../ecosystem/application/ZavorthSkillForgeRuntimeService.js';
+import { ZavorthAutonomousLearningWriteService } from '../../governance/application/ZavorthAutonomousLearningWriteService.js';
+import { resolveLearningRuntimePolicy } from '../../governance/application/ZavorthLearningRuntimePolicy.js';
 
 type NativeAutonomySpineDeps = {
   now?: () => Date;

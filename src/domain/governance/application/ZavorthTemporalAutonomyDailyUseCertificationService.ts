@@ -1,4 +1,4 @@
-import { buildModelsSurfaceResponseExample } from '../domain/surface/application/surface-response/index.js';
+import { buildModelsSurfaceResponseExample } from '../../surface/application/approval-card/index.js';
 import {
   ZAVORTH_TEMPORAL_AUTONOMY_DAILY_USE_CERTIFICATION_CONTRACT_VERSION,
   type ZavorthTemporalAutonomyDailyUseAbuseScenario,
@@ -7,12 +7,12 @@ import {
   type ZavorthTemporalAutonomyDailyUseCertificationStatus,
   type ZavorthTemporalAutonomyDailyUseMatrixEntry,
   type ZavorthTemporalAutonomyDailyUseReceipt,
-} from '../contracts/scheduler/ZavorthTemporalAutonomyDailyUseCertificationContract.js';
-import { ZavorthChannelCapabilityAwarenessService } from '../domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.js';
+} from '../../../contracts/scheduler/ZavorthTemporalAutonomyDailyUseCertificationContract.js';
+import { ZavorthChannelCapabilityAwarenessService } from '../../channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.js';
 
-import { ZavorthContextRecoveryAssimilationService } from './ZavorthContextRecoveryAssimilationService.js';
-import { ZavorthGovernedScheduledTaskRegistryService } from '../domain/execution/infrastructure/scheduler/tasks/ZavorthGovernedScheduledTaskRegistryService.js';
-import { ZavorthScheduledTaskDailyOpsReadinessService } from '../../src/domain/governance/infrastructure/health/ZavorthScheduledTaskDailyOpsReadinessService.js';
+import { ZavorthContextRecoveryAssimilationService } from '../../../application/services/ZavorthContextRecoveryAssimilationService.js';
+import { ZavorthGovernedScheduledTaskRegistryService } from '../../execution/infrastructure/scheduler/tasks/ZavorthGovernedScheduledTaskRegistryService.js';
+import { ZavorthScheduledTaskDailyOpsReadinessService } from '../infrastructure/health/ZavorthScheduledTaskDailyOpsReadinessService.js';
 
 type Runtime = {
   now?: () => Date;

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../config/index.js';
 import type {
   InstalledIntegrationState,
   IntegrationDoctorFinding,
@@ -8,13 +8,13 @@ import type {
   IntegrationDoctorSnapshot,
   IntegrationManifest,
   IntegrationProbeSnapshot,
-} from '../contracts/core/IntegrationHubContract.js';
+} from '../../../contracts/core/IntegrationHubContract.js';
 import { IntegrationInstallerService } from './IntegrationInstallerService.js';
 
 import { IntegrationProbeService } from './IntegrationProbeService.js';
-import { getChannelSetupGuidanceRegistry } from '../domain/channels/application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { getChannelSetupGuidanceRegistry } from '../../channels/application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
-import { SidecarStatusService } from './SidecarStatusService.js';
+import { SidecarStatusService } from '../../../application/services/SidecarStatusService.js';
 
 const EXTERNAL_EXECUTOR_ID = 'external_executor';
 

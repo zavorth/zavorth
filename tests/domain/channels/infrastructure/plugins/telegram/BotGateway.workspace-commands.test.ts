@@ -1,4 +1,4 @@
-import { BotGateway } from '../../../../../../src/telegram/BotGateway';
+import { BotGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/BotGateway';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
