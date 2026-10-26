@@ -1,7 +1,7 @@
 import type { ToolDefinition } from '../../../providers/domain/ports/ILanguageModelProvider.js';
 import type { ToolExecutor } from '../../../execution/infrastructure/executors/ToolExecutor.js';
 import type { ToolRegistry } from '../../tools/ToolRegistry.js';
-import type { OperatorContinuityEnvelope } from '../../../../runtime/operator/OperatorContinuityEnvelope.js';
+import type { OperatorContinuityEnvelope } from '../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { ToolResultCache } from '../../../security/cognitive-firewall/ToolResultCache.js';
 import {
   ToolCatalogService,

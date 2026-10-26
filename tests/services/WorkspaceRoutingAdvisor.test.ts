@@ -1,4 +1,4 @@
-import { WorkspaceRoutingAdvisor } from '../../src/runtime/context/WorkspaceRoutingAdvisor.js';
+import { WorkspaceRoutingAdvisor } from '../../src/domain/workspace/workspace-routing-advisor/engine.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -20,7 +20,7 @@ import {
   DurableProgressCardSqliteStore,
   createProgressCardId,
 } from '../../../shared/infrastructure/storage/DurableProgressCardSqliteStore.js';
-import { ProgressCardEventBus } from '../../../runtime/progress/ProgressCardEventBus.js';
+import { ProgressCardEventBus } from '../../../shared/runtime/progress/ProgressCardEventBus.js';
 import type { TaskStatus } from '../../../contracts/core/TaskContract.js';
 
 export interface DurableProgressCardServiceOptions {

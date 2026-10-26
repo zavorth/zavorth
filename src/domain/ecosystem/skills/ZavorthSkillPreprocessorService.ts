@@ -9,7 +9,7 @@ import {
   decisionFromBroker,
   digestOperatorPayload,
   resultFromToolOutcome,
-} from '../../../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { Database } from '../../../shared/infrastructure/storage/Database.js';
 import type { SkillMetadata } from './SkillCatalogContract.js';
 import { ZavorthPathCompactor } from './ZavorthPathCompactor.js';

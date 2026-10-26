@@ -12,15 +12,18 @@
  * travels through a model conversation.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Loader2 } from 'lucide-react';
-// No Canva glyph: simple-icons dropped the mark on a trademark request (the
-// same road it walked with Slack) - Canva falls to the monogram fallback
-// below, exactly like every brand without a shippable mark.
-import { SiGoogleslides } from '@icons-pack/react-simple-icons';
-import type { ComponentType, SVGProps } from 'react';
+import { Icon } from '@iconify/react';
+// The brands' modern product marks, from the theSVG Color set (MIT) - full
+// color, the icons the products actually wear: Google Slides' 2026 mark and
+// Canva's gradient app logo. Rendered offline through Iconify's official
+// React component; no network, no invented glyphs.
+import googleSlidesLogo from '@iconify-icons/thesvg-color/google-slides-2026';
+import canvaLogo from '@iconify-icons/thesvg-color/canva';
 import type { DesignConnectionCardStrings } from '../../../../domain/ecosystem/application/contracts/DesignConnectionCardLocaleCatalog.js';
+import type { IconifyIcon } from '@iconify/react';
 
 /** The card's copy contract — the domain locale catalog owns the shape. */
 export type ConnectionCardStrings = DesignConnectionCardStrings;

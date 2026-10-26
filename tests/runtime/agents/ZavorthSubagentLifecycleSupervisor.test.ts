@@ -3,7 +3,7 @@ import {
   type SubagentLifecyclePolicy,
   type SubagentHeartbeatPayload,
   type SubagentExecutionStatus,
-} from '../../../src/runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
+} from '../../../src/shared/runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
 
 describe('ZavorthSubagentLifecycleSupervisor', () => {
   let supervisor: ZavorthSubagentLifecycleSupervisor;

@@ -1,7 +1,7 @@
 import { ParsedCommand } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import { Task } from '../../../../../../contracts/core/TaskContract.js';
 import { RouteIntent } from '../../../../../../domain/execution/orchestrator/IntentRouter.js';
-import type { WorkspaceRoutingAdvice } from '../../../../../../runtime/context/WorkspaceRoutingAdvisor.js';
+import type { WorkspaceRoutingAdvice } from '../../../../../../domain/workspace/workspace-routing-advisor/engine.js';
 import { readRecord, readString } from '../../../../../../utils/metadataAccess.js';
 import type {
   WorkflowRunCreateOptions,

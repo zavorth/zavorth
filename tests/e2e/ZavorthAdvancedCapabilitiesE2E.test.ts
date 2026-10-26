@@ -11,18 +11,18 @@ import {
   ZavorthSubagentLifecycleSupervisor,
   type SubagentLifecyclePolicy,
   type SubagentHeartbeatPayload,
-} from '../../src/runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
+} from '../../src/shared/runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
 
 import {
   ZavorthToolLoopGuard,
   type ToolCallRecord,
   type LoopEvaluationResult,
-} from '../../src/runtime/governance/ZavorthToolLoopGuard.js';
+} from '../../src/shared/runtime/governance/ZavorthToolLoopGuard.js';
 
 import {
   ZavorthPromptCacheOptimizer,
   type CacheTierPartition,
-} from '../../src/runtime/llm/ZavorthPromptCacheOptimizer.js';
+} from '../../src/shared/runtime/llm/ZavorthPromptCacheOptimizer.js';
 
 import {
   ZavorthSkillLearningEngine,

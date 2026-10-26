@@ -23,7 +23,7 @@ import {
   OperatorContinuityKernel,
   resultFromToolOutcome,
   type OperatorContinuityEnvelope,
-} from '../../../../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 
 type SelfHealableTool = {
   execute: (args: Record<string, unknown>) => Promise<string>;

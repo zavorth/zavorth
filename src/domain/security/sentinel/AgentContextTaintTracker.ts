@@ -1,4 +1,4 @@
-import { taintValue, type TaintedValue } from '../../../runtime/taint/TaintedValue.js';
+import { taintValue, type TaintedValue } from '../../../shared/runtime/taint/TaintedValue.js';
 import type { ApprovalPostureAgentLineage } from '../../governance/posture/ApprovalPostureContract.js';
 import { logger } from '../../../logger.js';
 

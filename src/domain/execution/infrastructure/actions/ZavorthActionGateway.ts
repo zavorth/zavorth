@@ -20,7 +20,7 @@ import {
   requestFromActionGatewayInput,
   resultFromActionResult,
   type OperatorContinuityEnvelope,
-} from '../../../../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { decideSecurityPolicy } from '../../../../domain/security/SecurityPolicyBroker.js';
 
 import type { GoalLoopLlmRuntime } from '../../../../../src/domain/execution/application/services/GoalLoopService.js';

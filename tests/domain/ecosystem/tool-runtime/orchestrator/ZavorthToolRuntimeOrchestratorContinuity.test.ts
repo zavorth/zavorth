@@ -3,7 +3,7 @@ import type { IZavorthTool } from '../../../../../src/domain/ecosystem/tool-runt
 import { z } from 'zod';
 import {
   isOperatorContinuityEnvelope,
-} from '../../../../../src/runtime/operator/OperatorContinuityEnvelope';
+} from '../../../../../src/shared/runtime/operator/OperatorContinuityEnvelope';
 
 jest.mock('../../../../../src/domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge', () => ({
   HomeAssistantBridge: class MockHomeAssistantBridge {

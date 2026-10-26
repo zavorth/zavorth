@@ -10,7 +10,7 @@ import { WorkspaceOperationalMemoryService } from '../../../../../memory/applica
 import {
   WorkspaceRoutingAdvisor,
   type WorkspaceRoutingAdvice,
-} from '../../../../../../runtime/context/WorkspaceRoutingAdvisor.js';
+} from '../../../../../../domain/workspace/workspace-routing-advisor/engine.js';
 import type { TelegramWorkspaceLearnedRoute } from './TelegramTaskWorkflowRoutingService.js';
 import type { TaskSurfaceSecurityPosture } from '../../../../../../services/TaskSurfaceSecurityService.js';
 

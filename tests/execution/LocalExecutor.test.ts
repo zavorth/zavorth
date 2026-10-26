@@ -1,6 +1,6 @@
 import { LocalExecutor } from '../../src/domain/execution/infrastructure/executors/LocalExecutor';
 import type { ExecutionRequest } from '../../src/contracts/runtime/ExecutionContract';
-import { isOperatorContinuityEnvelope } from '../../src/runtime/operator/OperatorContinuityEnvelope';
+import { isOperatorContinuityEnvelope } from '../../src/shared/runtime/operator/OperatorContinuityEnvelope';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

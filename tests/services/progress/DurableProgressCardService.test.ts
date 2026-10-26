@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DurableProgressCardSqliteStore } from '../../../src/shared/infrastructure/storage/DurableProgressCardSqliteStore.js';
-import { ProgressCardEventBus } from '../../../src/runtime/progress/ProgressCardEventBus.js';
+import { ProgressCardEventBus } from '../../../src/shared/runtime/progress/ProgressCardEventBus.js';
 import { DurableProgressCardService } from '../../../src/domain/sessions/progress/DurableProgressCardService.js';
 import {
   DurableProgressCardZod,

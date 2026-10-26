@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { DiskMutationGateService } from '../../../../../src/domain/governance/infrastructure/control-planes/DiskMutationGateService';
 import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { isOperatorContinuityEnvelope } from '../../../../../src/runtime/operator/OperatorContinuityEnvelope.js';
+import { isOperatorContinuityEnvelope } from '../../../../../src/shared/runtime/operator/OperatorContinuityEnvelope.js';
 
 describe('DiskMutationGateService', () => {
   let workspaceRoot: string;

@@ -44,7 +44,7 @@ import {
   OperatorContinuityKernel,
   decisionFromBroker,
   resultFromToolOutcome,
-} from '../../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { readGatewayDomains, readGatewayStatus, readOpsHealth } from './canonical-public-api/gateway-ops.js';
 import { readPlatformCatalog, readPlatformStatus, readNodes, readTransports, readArtifacts } from './canonical-public-api/platform-topology.js';
 import { readOpsQuality } from './canonical-public-api/quality.js';

@@ -10,7 +10,7 @@ import {
   OperatorContinuityKernel,
   decisionFromBroker,
   resultFromToolOutcome,
-} from '../../../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 
 type ComputerUseWatchModeMutationSupportDeps = {
   mutationPlane: Pick<ZavorthMutationPlaneService, 'createPlan' | 'readPlan' | 'attachApproval' | 'approvePlan' | 'markApplied' | 'markBlocked'>;

@@ -1,7 +1,7 @@
 import {
   ZavorthPromptCacheOptimizer,
   type CacheTierPartition,
-} from '../../../src/runtime/llm/ZavorthPromptCacheOptimizer.js';
+} from '../../../src/shared/runtime/llm/ZavorthPromptCacheOptimizer.js';
 
 describe('ZavorthPromptCacheOptimizer', () => {
   let optimizer: ZavorthPromptCacheOptimizer;

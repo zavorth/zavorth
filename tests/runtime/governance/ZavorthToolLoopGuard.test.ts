@@ -1,7 +1,7 @@
 import {
   ZavorthToolLoopGuard,
   type ToolCallRecord,
-} from '../../../src/runtime/governance/ZavorthToolLoopGuard.js';
+} from '../../../src/shared/runtime/governance/ZavorthToolLoopGuard.js';
 
 describe('ZavorthToolLoopGuard', () => {
   let guard: ZavorthToolLoopGuard;

@@ -3,7 +3,7 @@ import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   OperatorContinuityKernel,
   type OperatorContinuityEnvelope,
-} from '../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
   ZavorthSkillEvolutionRegistryService,

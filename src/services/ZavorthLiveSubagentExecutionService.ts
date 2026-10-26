@@ -28,7 +28,7 @@ import {
   OperatorContinuityKernel,
   resultFromToolOutcome,
   type OperatorContinuityEnvelope,
-} from '../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { sharedSubagentStepLedger, subagentStepFromArgs, type SubagentStepLedger } from '../domain/governance/policy/subagentStepLedger.js';
 import { evaluateDelegationLineage } from '../domain/governance/posture/DelegationLineagePolicy.js';

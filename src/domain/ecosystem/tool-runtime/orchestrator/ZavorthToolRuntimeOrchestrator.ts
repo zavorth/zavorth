@@ -27,7 +27,7 @@ import {
     digestOperatorPayload,
     resultFromToolOutcome,
     type OperatorContinuityEnvelope,
-} from '../../../../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type ZavorthEchoOrchestratorOptions = {

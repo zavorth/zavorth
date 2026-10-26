@@ -19,7 +19,7 @@ import {
   digestOperatorPayload,
   resultFromToolOutcome,
   type OperatorContinuityEnvelope,
-} from '../../../../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import type { GovernanceMetricsLedger } from '../../../../domain/observability/governanceMetrics.js';
 
 import { logger } from '../../../../logger.js';

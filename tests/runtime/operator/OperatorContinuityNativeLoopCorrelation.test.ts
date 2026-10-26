@@ -1,8 +1,8 @@
 import {
   OperatorContinuityKernel,
   isOperatorContinuityEnvelope,
-} from '../../../src/runtime/operator/OperatorContinuityEnvelope';
-import type { OperatorContinuityEnvelope } from '../../../src/runtime/operator/OperatorContinuityEnvelope';
+} from '../../../src/shared/runtime/operator/OperatorContinuityEnvelope';
+import type { OperatorContinuityEnvelope } from '../../../src/shared/runtime/operator/OperatorContinuityEnvelope';
 import { ToolRuntimeService } from '../../../src/domain/ecosystem/tools/tools/ToolRuntimeService';
 
 type AnyAsPartial = {

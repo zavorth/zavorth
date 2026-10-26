@@ -7,7 +7,7 @@ import {
   requestFromActionGatewayInput,
   resultFromActionResult,
   resultFromToolOutcome,
-} from '../../../src/runtime/operator/OperatorContinuityEnvelope';
+} from '../../../src/shared/runtime/operator/OperatorContinuityEnvelope';
 import { decideSecurityPolicy } from '../../../src/domain/security/SecurityPolicyBroker';
 
 describe('OperatorContinuityEnvelope', () => {

@@ -13,7 +13,7 @@ import { getSentinelHarness } from '../../../../../domain/security/sentinel/Sent
 import { evaluateDelegationLineage } from '../../../../governance/posture/DelegationLineagePolicy.js';
 import type { ApprovalPostureAgentLineage } from '../../../../governance/posture/ApprovalPostureContract.js';
 import { getUnifiedApprovalHarness } from '../../../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
-import type { ZavorthSubagentLifecycleSupervisor } from '../../../../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
+import type { ZavorthSubagentLifecycleSupervisor } from '../../../../../shared/runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
 import { logger } from '../../../../../logger.js';
 
 const ISOLATED_MODES = new Set<PersonaIsolationMode>([

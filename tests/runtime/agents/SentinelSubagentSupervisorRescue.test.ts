@@ -3,7 +3,7 @@
   type SubagentLifecyclePolicy,
   type SubagentHeartbeatPayload,
   type RescuedPartialProgress,
-} from '../../../src/runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
+} from '../../../src/shared/runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
 import type { ZavorthProcessKillswitch } from '../../../src/domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 
 /**

@@ -14,7 +14,7 @@ import {
   digestOperatorPayload,
   resultFromToolOutcome,
   type OperatorContinuityEnvelope,
-} from '../../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { numberField, readStructuredInput, stringField } from './SupervisedAdapterInput.js';
 
 type DesktopToolLike = Pick<DesktopAutomationTool, 'execute'>;

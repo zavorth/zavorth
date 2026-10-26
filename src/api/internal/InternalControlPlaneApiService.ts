@@ -9,7 +9,7 @@ import {
 import {
   OperatorContinuityKernel,
   resultFromToolOutcome,
-} from '../../runtime/operator/OperatorContinuityEnvelope.js';
+} from '../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
 export type InternalControlPlaneDescriptor = {
