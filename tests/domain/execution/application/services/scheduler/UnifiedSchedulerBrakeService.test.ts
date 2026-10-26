@@ -13,34 +13,34 @@ function makeDeps(failing: FailingSystem = null): { deps: UnifiedBrakeDeps; call
   const deps: UnifiedBrakeDeps = {
     engine: {
       activateKillSwitch: () => {
-        if (failing === 'scheduler_engine') throw new Error('engine store down');
         calls.push('engine:engage');
+        if (failing === 'scheduler_engine') throw new Error('engine store down');
       },
       clearKillSwitch: () => {
-        if (failing === 'scheduler_engine') throw new Error('engine store down');
         calls.push('engine:release');
+        if (failing === 'scheduler_engine') throw new Error('engine store down');
       },
       isKillSwitchActive: () => true,
     },
     autonomyPlane: {
       activateKillSwitch: () => {
-        if (failing === 'autonomy_plane') throw new Error('control file locked');
         calls.push('plane:engage');
+        if (failing === 'autonomy_plane') throw new Error('control file locked');
       },
       clearKillSwitch: () => {
-        if (failing === 'autonomy_plane') throw new Error('control file locked');
         calls.push('plane:release');
+        if (failing === 'autonomy_plane') throw new Error('control file locked');
       },
       isKillSwitchActive: () => true,
     },
     maintenance: {
       disable: () => {
-        if (failing === 'maintenance_cycle') throw new Error('state file read-only');
         calls.push('maintenance:engage');
+        if (failing === 'maintenance_cycle') throw new Error('state file read-only');
       },
       enable: () => {
-        if (failing === 'maintenance_cycle') throw new Error('state file read-only');
         calls.push('maintenance:release');
+        if (failing === 'maintenance_cycle') throw new Error('state file read-only');
       },
       // Test fake: only the `enabled` flag is consumed by the brake.
       getStatus: () => ({ enabled: false }) as unknown as MaintenanceAutomationStatus,
