@@ -1,5 +1,5 @@
 import { LocalLlamaProvider } from '../../providers/infrastructure/adapters/LocalLlamaProvider.js';
-import { ZavorthEchoOrchestrator } from './orchestrator/ZavorthEchoOrchestrator';
+import { ZavorthToolRuntimeOrchestrator } from './orchestrator/ZavorthToolRuntimeOrchestrator';
 import { ChatMessage } from '../../../adapters/llm/LLMAdapterContract.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
@@ -11,7 +11,7 @@ async function runTest() {
         modelName: 'gemma2:2b',
     });
 
-    const orchestrator = new ZavorthEchoOrchestrator();
+    const orchestrator = new ZavorthToolRuntimeOrchestrator();
 
     const osTools = orchestrator.getSchemasForCategory('OS');
     console.log(`[SYSTEM]: ${osTools.length} OS tool(s) registered.`);

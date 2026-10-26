@@ -3,7 +3,7 @@ import type {
   ZavorthBoundaryCorrelation,
   RunContext,
 } from '../../../../contracts/core/InternalBoundaryContract.js';
-import type { EchoVoiceMetricsSnapshot } from '../../../observability/infrastructure/EchoVoiceTelemetryService.js';
+import type { EchoVoiceMetricsSnapshot } from '../../../observability/infrastructure/VoiceTelemetryService.js';
 
 /**
  * EchoExecutionEntry records a complete Echo pipeline execution.

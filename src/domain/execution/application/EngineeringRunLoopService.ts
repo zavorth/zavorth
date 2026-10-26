@@ -10,7 +10,7 @@ import type {
   SystemOverlordActionRecord,
   SystemOverlordAutonomyLevel,
   SystemOverlordCapability,
-} from '../../../contracts/core/SystemOverlordContract.js';
+} from '../../../contracts/core/SystemSupervisorContract.js';
 import { RepairPlannerService } from '../../../application/services/RepairPlannerService.js';
 
 import type { SupervisedExecutionGatewayService } from './SupervisedExecutionGatewayService.js';

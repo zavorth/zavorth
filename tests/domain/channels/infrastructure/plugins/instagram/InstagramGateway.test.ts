@@ -3,8 +3,8 @@ import os from 'os';
 import path from 'path';
 import { InstagramGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/instagram/InstagramGateway';
 
-jest.mock('../../../../../../src/config/index.js', () => {
-  const actualConfigModule = jest.requireActual('../../../../../../src/config/index.js') as Record<string, unknown>;
+jest.mock('../../../../../../src/shared/config/index.js', () => {
+  const actualConfigModule = jest.requireActual('../../../../../../src/shared/config/index.js') as Record<string, unknown>;
   const configFactory = jest.requireActual('../../../../../../src/shared/config/sections/configFactory') as typeof import(
     '../../../../../../src/shared/config/sections/configFactory'
   );

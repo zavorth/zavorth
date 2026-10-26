@@ -4,8 +4,8 @@ import os from 'os';
 import path from 'path';
 import { SlackGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/slack/SlackGateway';
 
-jest.mock('../../../../../../src/config/index.js', () => {
-  const actualConfigModule = jest.requireActual('../../../../../../src/config/index.js') as Record<string, unknown>;
+jest.mock('../../../../../../src/shared/config/index.js', () => {
+  const actualConfigModule = jest.requireActual('../../../../../../src/shared/config/index.js') as Record<string, unknown>;
   const configFactory = jest.requireActual('../../../../../../src/shared/config/sections/configFactory') as typeof import(
     '../../../../../../src/shared/config/sections/configFactory'
   );

@@ -6,7 +6,7 @@ import { logger } from '../../../../logger.js';
  * ToolSchemaHelper converts IZavorthTool Zod schemas into OpenAI/Ollama-compatible
  * function-calling ToolDefinition JSON Schema objects.
  *
- * This removes tool-name hardcoding from ZavorthEchoOrchestrator and lets new
+ * This removes tool-name hardcoding from ZavorthToolRuntimeOrchestrator and lets new
  * tools be serialized automatically.
  */
 export class ToolSchemaHelper {

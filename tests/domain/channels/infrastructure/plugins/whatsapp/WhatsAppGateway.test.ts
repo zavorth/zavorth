@@ -3,8 +3,8 @@ import os from 'os';
 import path from 'path';
 import { WhatsAppGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppGateway';
 
-jest.mock('../../../../../../src/config/index.js', () => {
-  const actualConfigModule = jest.requireActual('../../../../../../src/config/index.js') as Record<string, unknown>;
+jest.mock('../../../../../../src/shared/config/index.js', () => {
+  const actualConfigModule = jest.requireActual('../../../../../../src/shared/config/index.js') as Record<string, unknown>;
   const configFactory = jest.requireActual('../../../../../../src/shared/config/sections/configFactory') as typeof import(
     '../../../../../../src/shared/config/sections/configFactory'
   );

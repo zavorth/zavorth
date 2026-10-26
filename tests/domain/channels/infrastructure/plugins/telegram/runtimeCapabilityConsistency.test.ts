@@ -164,7 +164,7 @@ describe('runtime capability consistency gate', () => {
       ServiceTokens.OperatorSurfacePermissionService,
       ServiceTokens.OperatorSurfaceModeService,
       ServiceTokens.OperatorSurfaceHostIdentityService,
-      ServiceTokens.OperatorSurfaceEchoOutputStageService,
+      ServiceTokens.OperatorSurfaceOutputStageService,
       ServiceTokens.OperatorWebControlService,
       ServiceTokens.OperatorChannelActionService,
       ServiceTokens.OperatorOperationsReportService,

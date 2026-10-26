@@ -4,7 +4,7 @@ import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
   ZavorthBoundaryCorrelation,
 } from '../../../contracts/core/InternalBoundaryContract.js';
-import type { ZavorthEchoOrchestrator } from '../../ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
+import type { ZavorthToolRuntimeOrchestrator } from '../../ecosystem/tool-runtime/orchestrator/ZavorthToolRuntimeOrchestrator.js';
 import type { ToolCategory } from '../../ecosystem/tool-runtime/types/IZavorthTool.js';
 import type {
   EchoExecutionEntry,
@@ -15,7 +15,7 @@ import type {
   ToolDefinition,
 } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import type { EchoExecutionBoundaryService } from '../infrastructure/ExecutionBoundaryService.js';
-import type { EchoPendingExecutionStoreService } from '../infrastructure/EchoPendingExecutionStoreService.js';
+import type { PendingExecutionStoreService } from '../infrastructure/PendingExecutionStoreService.js';
 import type { LlmRunOptions, LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntimeService.js';
 import type {
   NormalizedEchoSurfaceOptions,
@@ -42,12 +42,12 @@ export type EchoExecutionLoopResult = {
 
 type EchoExecutionLoopRuntime = {
   orchestrator: Pick<
-    ZavorthEchoOrchestrator,
+    ZavorthToolRuntimeOrchestrator,
     'getSchemasForCategory' | 'listAllTools' | 'getToolByName' | 'executePipeline'
   >;
   llmRuntime: Pick<LlmRuntimeService, 'chat'>;
   permissions: Pick<ZavorthProactivePermissionService, 'request'>;
-  pendingExecutions: Pick<EchoPendingExecutionStoreService, 'put'>;
+  pendingExecutions: Pick<PendingExecutionStoreService, 'put'>;
   executionBoundary: Pick<EchoExecutionBoundaryService, 'buildToolIntent' | 'decide' | 'execute'>;
   decorateToolCall: (toolCall: EchoToolCall) => EchoToolCall;
   buildLlmRunOptions: () => LlmRunOptions;

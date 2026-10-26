@@ -1,6 +1,6 @@
 import { config, getModelForProvider } from '../../../shared/config/index.js';
 import { EchoExecutionBoundaryService } from '../infrastructure/ExecutionBoundaryService.js';
-import { EchoCapabilityCatalogService } from '../../ecosystem/infrastructure/EchoCapabilityCatalogService.js';
+import { CapabilityCatalogService } from '../../ecosystem/infrastructure/CapabilityCatalogService.js';
 import {
   ZavorthWatchModeControlPlaneService,
   type ZavorthWatchModeControlPlaneSnapshot,
@@ -17,7 +17,7 @@ import {
 import { DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../../../shared/config/sections/providerConfig.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
 import { InternalControlPlaneApiService } from '../../../api/internal/InternalControlPlaneApiService.js';
-import { ZavorthEchoOrchestrator } from '../../ecosystem/tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
+import { ZavorthToolRuntimeOrchestrator } from '../../ecosystem/tool-runtime/orchestrator/ZavorthToolRuntimeOrchestrator.js';
 import { SmartDecisionAdvisor } from '../../governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import { PeerReviewAdvisoryService } from '../infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
 import { getAgentPermissionService } from '../../governance/infrastructure/permissions/AgentPermissionService.js';
@@ -32,18 +32,18 @@ import {
   type PermissionRequest,
 } from './ZavorthProactivePermissionService.js';
 
-import { EchoExecutionLedgerService } from '../infrastructure/EchoExecutionLedgerService.js';
-import { EchoPendingExecutionStoreService } from '../infrastructure/EchoPendingExecutionStoreService.js';
+import { ExecutionLedgerService } from '../infrastructure/ExecutionLedgerService.js';
+import { PendingExecutionStoreService } from '../infrastructure/PendingExecutionStoreService.js';
 import {
   estimateGeminiTtsCostUsd,
-  EchoVoiceTelemetryService,
+  VoiceTelemetryService,
   type EchoVoiceMetricsSnapshot,
-} from '../../observability/infrastructure/EchoVoiceTelemetryService.js';
+} from '../../observability/infrastructure/VoiceTelemetryService.js';
 
-import { EchoCapabilitySurfaceStateService } from '../../ecosystem/application/EchoCapabilitySurfaceStateService.js';
+import { CapabilitySurfaceStateService } from '../../ecosystem/application/CapabilitySurfaceStateService.js';
 import {
-  EchoSpeechSynthesisService,
-} from '../../surface/application/EchoSpeechSynthesisService.js';
+  SpeechSynthesisService,
+} from '../../surface/application/SpeechSynthesisService.js';
 
 import { EchoExecutionLoop } from './EchoExecutionLoop.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
@@ -82,17 +82,17 @@ import { asErrorLike } from '../../../utils/errorLike.js';
  * are re-anchored in the canonical internal boundaries.
  */
 export class ZavorthEchoService {
-  private readonly orchestrator: ZavorthEchoOrchestrator;
+  private readonly orchestrator: ZavorthToolRuntimeOrchestrator;
   private readonly llmRuntime: LlmRuntimeService;
   private readonly permissions: ZavorthProactivePermissionService;
-  private readonly pendingExecutions: EchoPendingExecutionStoreService;
+  private readonly pendingExecutions: PendingExecutionStoreService;
   private readonly executionBoundary: EchoExecutionBoundaryService;
-  private readonly executionLedger: EchoExecutionLedgerService;
-  private readonly voiceTelemetry: EchoVoiceTelemetryService;
-  private readonly speechSynthesisService: Pick<EchoSpeechSynthesisService, 'synthesize'>;
+  private readonly executionLedger: ExecutionLedgerService;
+  private readonly voiceTelemetry: VoiceTelemetryService;
+  private readonly speechSynthesisService: Pick<SpeechSynthesisService, 'synthesize'>;
   private readonly capabilityRegistry: CapabilityRegistry;
-  private readonly capabilityCatalog: EchoCapabilityCatalogService;
-  private readonly capabilitySurfaceState: EchoCapabilitySurfaceStateService;
+  private readonly capabilityCatalog: CapabilityCatalogService;
+  private readonly capabilitySurfaceState: CapabilitySurfaceStateService;
   private readonly controlPlanes: InternalControlPlaneApiService;
   private readonly watchModeControlPlane: Pick<ZavorthWatchModeControlPlaneService, 'buildSnapshot'> | null;
   private readonly llmFallbackOrder: string[];
@@ -104,7 +104,7 @@ export class ZavorthEchoService {
     this.permissions = runtime.permissionService || new ZavorthProactivePermissionService({
       filePath: this.resolveDefaultRuntimeFile('echo-permissions.json'),
     });
-    this.pendingExecutions = runtime.pendingExecutionStore || new EchoPendingExecutionStoreService({
+    this.pendingExecutions = runtime.pendingExecutionStore || new PendingExecutionStoreService({
       filePath: this.resolveDefaultRuntimeFile('echo-pending-executions.json'),
     });
     const scopeMemory = getAgentPermissionService({ projectRoot: process.cwd() });
@@ -113,24 +113,24 @@ export class ZavorthEchoService {
       peerReviewService: new PeerReviewAdvisoryService(),
       enabled: true,
     });
-    this.orchestrator = new ZavorthEchoOrchestrator({
+    this.orchestrator = new ZavorthToolRuntimeOrchestrator({
       capturePipelineHistory: false,
       startBackgroundBridges: false,
       profileAccessGate: this.buildProfileAccessGate(profileAccessAdvisor),
     });
     this.executionBoundary = runtime.executionBoundary || new EchoExecutionBoundaryService();
-    this.executionLedger = runtime.executionLedger || new EchoExecutionLedgerService({
+    this.executionLedger = runtime.executionLedger || new ExecutionLedgerService({
       filePath: this.resolveDefaultRuntimeFile('echo-execution-ledger.json'),
     });
-    this.voiceTelemetry = runtime.voiceTelemetry || new EchoVoiceTelemetryService();
-    this.speechSynthesisService = runtime.speechSynthesisService || new EchoSpeechSynthesisService({
+    this.voiceTelemetry = runtime.voiceTelemetry || new VoiceTelemetryService();
+    this.speechSynthesisService = runtime.speechSynthesisService || new SpeechSynthesisService({
       voiceTelemetry: this.voiceTelemetry,
       geminiVoiceService: runtime.geminiVoiceService || runtime.voiceProvider,
       costEstimator: estimateGeminiTtsCostUsd,
     });
     this.capabilityRegistry = runtime.capabilityRegistry || getDefaultCapabilityRegistry();
-    this.capabilityCatalog = new EchoCapabilityCatalogService();
-    this.capabilitySurfaceState = runtime.capabilitySurfaceState || new EchoCapabilitySurfaceStateService();
+    this.capabilityCatalog = new CapabilityCatalogService();
+    this.capabilitySurfaceState = runtime.capabilitySurfaceState || new CapabilitySurfaceStateService();
     this.capabilityCatalog.registerTools(this.orchestrator.listAllTools(), this.capabilityRegistry);
     this.watchModeControlPlane = runtime.watchModeControlPlane || new ZavorthWatchModeControlPlaneService();
     this.executionLoop = new EchoExecutionLoop({

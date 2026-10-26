@@ -6,7 +6,7 @@ import type { ExecutionRequest, ExecutionResult } from '../../../contracts/runti
 import type {
   SystemOverlordAdapterResult,
   SystemOverlordRuntimeAdapter,
-} from '../../../contracts/SystemOverlordAdapterContract.js';
+} from '../../../contracts/core/SystemSupervisorAdapterContract.js';
 import type {
   SystemOverlordActionRecord,
   SystemOverlordActionMutationRequest,
@@ -15,7 +15,7 @@ import type {
   SystemOverlordApprovalDecision,
   SystemOverlordKillSwitchState,
   SystemOverlordKillSwitchToggleRequest,
-} from '../../../contracts/core/SystemOverlordContract.js';
+} from '../../../contracts/core/SystemSupervisorContract.js';
 
 import { HostActionLedgerService } from '../../../application/services/HostActionLedgerService.js';
 import { SupervisedRuntimeAdapterRegistryService } from './SupervisedRuntimeAdapterRegistryService.js';

@@ -40,7 +40,7 @@ type ZavorthEchoOrchestratorOptions = {
     sandbox?: ToolExecutionSandboxPort;
 };
 
-export class ZavorthEchoOrchestrator {
+export class ZavorthToolRuntimeOrchestrator {
     private tools: Record<string, IZavorthTool> = {};
     private readonly capturePipelineHistory: boolean;
     private readonly compatibilityLog: Pick<EchoCompatibilityExecutionLogService, 'append' | 'list'>;
@@ -363,4 +363,4 @@ export class ZavorthEchoOrchestrator {
     }
 }
 
-export { ZavorthEchoOrchestrator as ZavorthToolRuntimeOrchestrator };
+export { ZavorthToolRuntimeOrchestrator as ZavorthToolRuntimeOrchestrator };
