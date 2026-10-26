@@ -71,6 +71,7 @@ describe('the design connection card wire', () => {
       label: 'Google Slides',
       brandIcon: 'googleslides',
       description: 'Delivers the branded deck straight into your Google account, converted to Slides.',
+      homepage: 'https://slides.google.com',
       connected: false,
       tokenHint: 'In the Google Cloud console: create a project, enable the Google Drive API, create an OAuth client, then get your access token.'
     })

@@ -43,6 +43,7 @@ describe('the connection catalog', () => {
     for (const entry of DESIGN_CONNECTIONS) {
       expect(entry.label.length).toBeGreaterThan(0);
       expect(entry.brandIcon.length).toBeGreaterThan(0);
+      expect(entry.homepage.length).toBeGreaterThan(0);
       expect(entry.tokenHint.length).toBeGreaterThan(0);
     }
   });
@@ -67,6 +68,7 @@ describe('the card protocol', () => {
     '  "label": "Google Slides",',
     '  "brandIcon": "googleslides",',
     '  "description": "Delivers the branded deck straight into your Google account, converted to Slides.",',
+    '  "homepage": "https://slides.google.com",',
     '  "connected": false,',
     '  "tokenHint": "In the Google Cloud console: create a project, enable the Google Drive API, create an OAuth client, then get your access token."',
     '}',

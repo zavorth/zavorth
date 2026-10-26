@@ -22,6 +22,9 @@ export interface DesignConnectionDefinition {
   readonly brandIcon: string;
   /** One honest sentence about what connecting enables. */
   readonly description: string;
+  /** The product's own site - the identity ladder's favicon rung for any
+   *  brand whose glyph is not shippable (the Canva trademark case). */
+  readonly homepage: string;
   /** Where the operator obtains a token, in plain language. */
   readonly tokenHint: string;
 }
@@ -32,6 +35,7 @@ export const DESIGN_CONNECTIONS: readonly DesignConnectionDefinition[] = [
     label: 'Google Slides',
     brandIcon: 'googleslides',
     description: 'Delivers the branded deck straight into your Google account, converted to Slides.',
+    homepage: 'https://slides.google.com',
     tokenHint: 'In the Google Cloud console: create a project, enable the Google Drive API, create an OAuth client, then get your access token.',
   },
   {
@@ -39,6 +43,7 @@ export const DESIGN_CONNECTIONS: readonly DesignConnectionDefinition[] = [
     label: 'Canva',
     brandIcon: 'canva',
     description: 'Submits the deck for import into your Canva designs from its share link.',
+    homepage: 'https://www.canva.com',
     tokenHint: 'In the Canva developer portal (canva.dev): create an app and copy its access token.',
   },
 ];
@@ -54,6 +59,7 @@ export interface DesignConnectionCardPayload {
   readonly label: string;
   readonly brandIcon: string;
   readonly description: string;
+  readonly homepage: string;
   readonly connected: boolean;
   readonly tokenHint: string;
 }
@@ -68,6 +74,7 @@ export function buildConnectionCardPayload(
     label: definition.label,
     brandIcon: definition.brandIcon,
     description: definition.description,
+    homepage: definition.homepage,
     connected,
     tokenHint: definition.tokenHint,
   };
@@ -100,6 +107,7 @@ export function parseConnectionCardBlock(
       label: typeof parsed.label === 'string' ? parsed.label : parsed.service,
       brandIcon: typeof parsed.brandIcon === 'string' ? parsed.brandIcon : 'questioncircle',
       description: typeof parsed.description === 'string' ? parsed.description : '',
+      homepage: typeof parsed.homepage === 'string' ? parsed.homepage : '',
       connected: parsed.connected === true,
       tokenHint: typeof parsed.tokenHint === 'string' ? parsed.tokenHint : '',
     };

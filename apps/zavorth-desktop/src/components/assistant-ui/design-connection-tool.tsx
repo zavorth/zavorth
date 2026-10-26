@@ -154,7 +154,9 @@ export function DesignConnectionTool({ card }: { card: DesignConnectionCardPaylo
     }
   }
 
-  const connector = { name: card.service, title: card.label }
+  // The homepage rides along so the identity ladder can wear the product's
+  // own favicon when no shippable glyph exists (the Canva trademark case).
+  const connector = { homepage: card.homepage, name: card.service, title: card.label }
 
   // Without a resolved owner the card degrades to the settled summary: the
   // state stays display-only and no control can misroute.

@@ -51,7 +51,14 @@ export interface ConnectionCardProps {
 const BRAND_GLYPHS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   googleslides: SiGoogleslides,
   // canva deliberately has no entry: its mark is not shippable (see the
-  // import note) and the fallback glyph below owns it.
+  // import note) and the monogram fallback below owns it.
+};
+
+/** Brand colors for the monogram rung - the letter wears the brand's paint
+ *  when no shippable glyph exists. No network: identity without a fetch. */
+const BRAND_COLORS: Record<string, string> = {
+  canva: '#00C4CC',
+  googleslides: '#F4B400',
 };
 
 const DEFAULT_STRINGS: ConnectionCardStrings = {
@@ -142,7 +149,13 @@ export function ConnectionCard({
         aria-hidden
       >
         {isFallbackGlyph ? (
-          <BrandMark className="size-5 text-slate-400" />
+          <span
+            className="text-sm font-semibold leading-none"
+            data-testid="zv-connection-card-monogram"
+            style={{ color: BRAND_COLORS[brandIcon] ?? 'currentColor' }}
+          >
+            {label.trim().charAt(0).toUpperCase()}
+          </span>
         ) : (
           <BrandMark className="size-5" style={{ color: 'currentColor' }} />
         )}
