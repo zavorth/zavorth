@@ -14,7 +14,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Loader2, Link2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 // No Canva glyph: simple-icons dropped the mark on a trademark request (the
 // same road it walked with Slack) - Canva falls to the monogram fallback
 // below, exactly like every brand without a shippable mark.
@@ -43,17 +43,23 @@ export interface ConnectionCardProps {
   resolveConnected?: (service: string) => Promise<boolean>;
 }
 
-const BRAND_GLYPHS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
-  googleslides: SiGoogleslides,
-  // canva deliberately has no entry: its mark is not shippable (see the
-  // import note) and the monogram fallback below owns it.
+/** A brand's official glyph wearing its official simple-icons paint. */
+interface BrandGlyph {
+  Icon: ComponentType<SVGProps<SVGSVGElement>>;
+  hex: string;
+}
+
+const BRAND_GLYPHS: Record<string, BrandGlyph> = {
+  googleslides: { Icon: SiGoogleslides, hex: '#F4B400' },
+  // canva deliberately has no glyph entry: its mark is not shippable (see
+  // the import note); the lettermark chip below owns it.
 };
 
-/** Brand colors for the monogram rung - the letter wears the brand's paint
- *  when no shippable glyph exists. No network: identity without a fetch. */
+/** Brand colors for the lettermark rung - a brand without a shippable glyph
+ *  still arrives wearing its own paint, the way its app icon does. No
+ *  network: identity without a fetch. */
 const BRAND_COLORS: Record<string, string> = {
   canva: '#00C4CC',
-  googleslides: '#F4B400',
 };
 
 const DEFAULT_STRINGS: ConnectionCardStrings = {
@@ -65,11 +71,13 @@ const DEFAULT_STRINGS: ConnectionCardStrings = {
   tokenHelp: 'The token goes straight to the runtime - it never enters the conversation.',
 };
 
-export function resolveBrandGlyph(
-  brandIcon: string,
-): { Icon: ComponentType<SVGProps<SVGSVGElement>>; fallback: boolean } {
-  const Icon = BRAND_GLYPHS[brandIcon];
-  return Icon ? { Icon, fallback: false } : { Icon: Link2, fallback: true };
+/** Resolves the brand's mark: the official glyph when one is shippable,
+ *  else the lettermark's paint. Never a network call. */
+export function resolveBrandGlyph(brandIcon: string): { glyph: BrandGlyph | null; color: string } {
+  return {
+    glyph: BRAND_GLYPHS[brandIcon] ?? null,
+    color: BRAND_COLORS[brandIcon] ?? BRAND_GLYPHS[brandIcon]?.hex ?? '#64748b',
+  };
 }
 
 export function ConnectionCard({
@@ -90,7 +98,7 @@ export function ConnectionCard({
   const [isFormOpen, setFormOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [liveConnected, setLiveConnected] = useState(connected);
-  const { Icon: BrandMark, fallback: isFallbackGlyph } = resolveBrandGlyph(brandIcon);
+  const { glyph, color } = resolveBrandGlyph(brandIcon);
 
   // The payload rode a tool answer; the backend owns the live state. The
   // refresh is display-only, so a failed ask keeps the payload's word.
@@ -143,16 +151,18 @@ export function ConnectionCard({
         className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[rgba(255,255,255,0.06)]"
         aria-hidden
       >
-        {isFallbackGlyph ? (
+        {glyph ? (
+          <glyph.Icon className="size-5" style={{ color: glyph.hex }} />
+        ) : (
+          // The lettermark: the brand's own initial wearing its own paint on
+          // a rounded chip - the way its app icon presents it.
           <span
-            className="text-sm font-semibold leading-none"
+            className="flex size-6 items-center justify-center rounded-md text-[0.8125rem] font-bold leading-none text-white"
             data-testid="zv-connection-card-monogram"
-            style={{ color: BRAND_COLORS[brandIcon] ?? 'currentColor' }}
+            style={{ background: color }}
           >
             {label.trim().charAt(0).toUpperCase()}
           </span>
-        ) : (
-          <BrandMark className="size-5" style={{ color: 'currentColor' }} />
         )}
       </div>
 
