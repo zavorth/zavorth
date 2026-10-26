@@ -8,7 +8,7 @@ import type {
 } from './UniversalAgentRuntimeTypes.js';
 import { resolveToolGroupCatalogEntry } from '../../../../shared/runtime/agent/tools/ToolGroupCatalog.js';
 
-import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../domain/domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { capabilityTierFromExposureMode } from '../../../../contracts/runtime/CapabilityTierPresentation.js';
 import { isToolAvailable } from '../../../../services/ToolAvailabilityService.js';

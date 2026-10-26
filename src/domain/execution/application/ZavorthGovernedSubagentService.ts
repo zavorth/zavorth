@@ -13,8 +13,8 @@ import {
   decideSecurityPolicy,
   type SecurityPolicyBrokerDecision,
   type SecurityPolicyBrokerRequest,
-} from '../security/SecurityPolicyBroker.js';
-import type { SecurityProfileId } from '../security/SecurityProfile.js';
+} from '../domain/security/SecurityPolicyBroker.js';
+import type { SecurityProfileId } from '../domain/security/SecurityProfile.js';
 import {
   createSubagentApprovalBoundary,
   createSubagentBudget,

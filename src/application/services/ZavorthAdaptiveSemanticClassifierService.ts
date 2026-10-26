@@ -12,7 +12,7 @@ import type {
 import type { ZavorthLearningMemoryRisk } from '../contracts/ZavorthMemoryLearningLoopContract.js';
 import { logger } from '../logger.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
-import { redactSecretText } from '../domain/security/SecretRedactionService.js';
+import { redactSecretText } from '../domain/domain/security/SecretRedactionService.js';
 
 type SemanticClassifierRuntime = {
   llmGate?: ZavorthAdaptiveSemanticLlmGate | null;

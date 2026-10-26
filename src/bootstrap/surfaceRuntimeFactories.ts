@@ -30,7 +30,7 @@ import { SelfModificationCommandService } from '../domain/governance/infrastruct
 import { resolveSchedulerEngineOnce } from '../domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import { registerSurfaceRuntimeGovernanceFactories } from './surfaceRuntimeGovernanceFactories.js';
-import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../domain/domain/security/application/services/PermissionService.js';
 import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
 import { ZavorthA2UIService } from '../services/ZavorthA2UIService.js';

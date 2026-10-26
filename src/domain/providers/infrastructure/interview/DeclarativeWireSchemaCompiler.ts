@@ -25,7 +25,7 @@ import type {
   LlmStreamEvent,
   ToolDefinition,
 } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/security/egressGuard.js';
+import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/domain/security/egressGuard.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

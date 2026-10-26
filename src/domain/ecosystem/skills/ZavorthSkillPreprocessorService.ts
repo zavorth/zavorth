@@ -3,7 +3,7 @@ import fs from 'fs';
 import { execSync, spawnSync } from 'child_process';
 import yaml from 'js-yaml';
 import { config as defaultConfig } from '../../../config/index.js';
-import { decideSecurityPolicy } from '../../../security/SecurityPolicyBroker.js';
+import { decideSecurityPolicy } from '../../../domain/security/SecurityPolicyBroker.js';
 import {
   OperatorContinuityKernel,
   decisionFromBroker,

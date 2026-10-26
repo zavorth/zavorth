@@ -11,7 +11,7 @@ import {
 
 
 
-import {  type AgentRunRiskReviewStage } from '../security/AgentRunRiskHooks.js';
+import {  type AgentRunRiskReviewStage } from '../domain/security/AgentRunRiskHooks.js';
 import type {
   UniversalAgentRun,
   UniversalAgentSteeringEntry} from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';

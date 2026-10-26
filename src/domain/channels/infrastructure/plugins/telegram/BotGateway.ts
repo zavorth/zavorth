@@ -2,7 +2,7 @@ import type { Bot, Context, InlineKeyboard } from 'grammy';
 import type { TaskManager } from '../../../../../domain/execution/orchestrator/TaskManager.js';
 import type { LogRepository } from '../../../../../storage/LogRepository.js';
 import type { ExecutionGateway } from '../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
-import type { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../../../../../../src/domain/domain/security/application/services/PermissionService.js';
 import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
 import type { IMessageContext, SurfacePolicyContext } from '../../../../../contracts/shared/runtime/core/IMessageBroker.js';
 import type { LiveChannelBroadcastGatewayContract } from '../../../../../contracts/PlatformContract.js';

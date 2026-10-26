@@ -8,7 +8,7 @@ import {
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
-import { redactSensitiveText } from '../../../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../../domain/security/SensitiveDataGuard.js';
 import { Database } from '../../../storage/Database.js';
 import type {
   ProfileImprovementLane,

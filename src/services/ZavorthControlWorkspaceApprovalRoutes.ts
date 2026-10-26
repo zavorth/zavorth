@@ -11,7 +11,7 @@ import { Database } from '../storage/Database.js';
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
 import { TrustedWorkspaceService } from './TrustedWorkspaceService.js';
-import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
 import * as schemas from '../contracts/controlSchemas.js';
 
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';

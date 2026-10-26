@@ -1,4 +1,4 @@
-import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
+import { redactSecretText } from '../../../domain/domain/security/SecretRedactionService.js';
 import net from 'net';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';

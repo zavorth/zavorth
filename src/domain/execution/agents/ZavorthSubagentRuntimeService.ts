@@ -18,7 +18,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../config/index.js';
-import { decideSecurityPolicy } from '../../../security/SecurityPolicyBroker.js';
+import { decideSecurityPolicy } from '../../../domain/security/SecurityPolicyBroker.js';
 import { ZavorthGovernedSubagentService } from '../../../services/ZavorthGovernedSubagentService.js';
 import { formatSubagentRuntimeSnapshotText } from '../../../services/ZavorthSubagentRuntimePresenter.js';
 import { ZavorthSubagentRuntimeSnapshotService } from './ZavorthSubagentRuntimeSnapshotService.js';

@@ -4,7 +4,7 @@ import { logger } from '@/shared/utils/logger';
 import {
 redactSensitiveData,
   redactSensitiveText,
-} from "../../../security/SensitiveDataGuard.js";
+} from "../../../domain/security/SensitiveDataGuard.js";
 type DbLike = Database.Database;
 
 export type BackupSanitizerReport = {

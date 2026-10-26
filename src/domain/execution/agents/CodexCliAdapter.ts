@@ -5,8 +5,8 @@ import { v4 as uuidv4 } from 'uuid';
 import { ExecutionResult } from '../../../contracts/ExecutionContract.js';
 import { Task } from '../../../contracts/TaskContract.js';
 import { config } from '../../../config/index.js';
-import { buildChildProcessEnv } from '../../../security/ChildProcessEnv.js';
-import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
+import { buildChildProcessEnv } from '../../../domain/security/ChildProcessEnv.js';
+import { WorkspaceResolver } from '../../../domain/security/WorkspaceResolver.js';
 import {
   CodexRemoteProfileRegistryService,
   type CodexRemoteExecutionProfile,

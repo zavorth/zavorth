@@ -14,7 +14,7 @@ import {
   appendJsonArray,
   type JsonObject,
 } from './ZavorthCliSharedHelpers.js';
-import { spawnCommandLine } from '../../security/SafeProcessExec.js';
+import { spawnCommandLine } from '../../domain/security/SafeProcessExec.js';
 
 async function serveMcpToolsOverStdio(): Promise<void> {
   const { LogRepository } = await import('../../storage/LogRepository.js');

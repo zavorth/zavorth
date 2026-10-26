@@ -1,5 +1,5 @@
-import type { UserCredentialVaultService } from '../../../security/vault/UserCredentialVaultService.js';
-import { getGlobalUserCredentialVault } from '../../../security/vault/UserCredentialVaultService.js';
+import type { UserCredentialVaultService } from '../../../domain/security/vault/UserCredentialVaultService.js';
+import { getGlobalUserCredentialVault } from '../../../domain/security/vault/UserCredentialVaultService.js';
 
 export const TRANSACTION_CREDENTIAL_MISSING_MESSAGE =
   'Credential not found. Configure your provider keys in .env or send them through the vault.';

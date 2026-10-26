@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService.js';
-import { formatPostApprovalEffectReply } from '../../../../../../src/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import { formatPostApprovalEffectReply } from '../../../../../../src/domain/domain/security/application/services/PermissionService.js';
 import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
 import { logger } from '../../../../../logger.js';
 

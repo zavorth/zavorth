@@ -7,8 +7,8 @@ import {
   spawnNativeCommand,
   spawnShellCommand,
 } from '../../../../shared/runtime/core/CommandSpawn.js';
-import { DangerousCommandBlocker } from '../../../../security/DangerousCommandBlocker.js';
-import { decideSecurityPolicy } from '../../../../security/SecurityPolicyBroker.js';
+import { DangerousCommandBlocker } from '../../../../domain/security/DangerousCommandBlocker.js';
+import { decideSecurityPolicy } from '../../../../domain/security/SecurityPolicyBroker.js';
 import {
   OperatorContinuityKernel,
   decisionFromBroker,
@@ -18,7 +18,7 @@ import {
   type OperatorContinuityEnvelope,
 } from '../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 
-import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { SandboxExecutionService } from '../../../../services/SandboxExecutionService.js';
 import { linkAbortToKill } from '../../../../shared/runtime/core/CommandSpawn.js';
 import { asErrorLike } from '../../../../utils/errorLike';

@@ -1,4 +1,4 @@
-import { redactSecretValue } from '../../../../security/SecretRedactionService.js';
+import { redactSecretValue } from '../../../../domain/security/SecretRedactionService.js';
 import { resolvePolicyBundle } from '../../../../domain/governance/policy/policyBundle.js';
 import type { CondensedOutput, ExecutionOutput, OutputCondenserOptions } from '../../../../domain/domain/memory/context/outputCondenserTypes.js';
 

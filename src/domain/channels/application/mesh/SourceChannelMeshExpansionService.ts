@@ -2,7 +2,7 @@ import {
   SOURCE_CHANNEL_MESH_PACKAGES,
   ZAVORTH_SOURCE_CHANNEL_MESH_EXPANSION_CONTRACT_VERSION,
 } from '../../../../contracts/SourceChannelMeshExpansionContract.js';
-import { SourceChannelSecretPolicyService } from '../../infrastructure/security/SourceChannelSecretPolicyService.js';
+import { SourceChannelSecretPolicyService } from '../../infrastructure/domain/security/SourceChannelSecretPolicyService.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { SlackChannelPack } from '../../../../adapters/channels/SlackChannelPack.js';

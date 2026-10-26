@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { redactSensitiveText } from '@zavorth/security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '@zavorth/domain/security/SensitiveDataGuard.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 import {

@@ -29,7 +29,7 @@ import type {
 } from '../contracts/RemoteMeshSandboxLiveProbeContract.js';
 
 import type { RemoteMeshSandboxReadinessSnapshot } from '../contracts/RemoteMeshSandboxReadinessContract.js';
-import { safeFetch } from '../security/SafeFetchService.js';
+import { safeFetch } from '../domain/security/SafeFetchService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

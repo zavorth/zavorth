@@ -6,7 +6,7 @@ import type { RuntimePolicyBundle } from '../../../../../contracts/ProfileManife
 import { ProfileEnforcementReceiptService } from '../../../../../domain/governance/infrastructure/policy/ProfileEnforcementReceiptService.js';
 import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
 import { isSafeObservationTool, ToolEffectRegistry } from '../../../../../tools/governance/index.js';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../security/AgentToolSecurityCatalog.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../domain/security/AgentToolSecurityCatalog.js';
 import {
   isDestructiveExposureTool,
   isFullProfileSecurityExposable,

@@ -19,8 +19,8 @@ import {
 
 import type { ZavorthGovernedSubagentProfileId } from '../contracts/runtime/ZavorthGovernedSubagentContract.js';
 import type { ZavorthSubagentRuntimeSnapshot } from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
-import { decideRiskPolicy, type RiskPolicyPostureSource } from '../security/RiskPolicyEngine.js';
-import { getRiskPolicyPostureService } from '../security/RiskPolicyPostureService.js';
+import { decideRiskPolicy, type RiskPolicyPostureSource } from '../domain/security/RiskPolicyEngine.js';
+import { getRiskPolicyPostureService } from '../domain/security/RiskPolicyPostureService.js';
 
 type RouteIntent = {
   targetKind: ZavorthPerceptionTargetKind;

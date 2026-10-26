@@ -2,7 +2,7 @@ import { logger } from '../../../logger.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { createMcpAgentToolSecurityDefinition } from '../../../security/AgentToolSecurityCatalog.js';
+import { createMcpAgentToolSecurityDefinition } from '../../../domain/security/AgentToolSecurityCatalog.js';
 import { McpToolWrapper } from '../domain/ecosystem/tools/McpToolWrapper.js';
 import { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { inferCapabilityRiskClass } from '../../../runtime/capability/McpCapabilityBridge.js';

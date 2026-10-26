@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Effect } from '../../runtime/effects/Effect.js';
+import type { Effect } from '../../../shared/runtime/effects/Effect.js';
 import type {
   AgentInputTrust,
   AgentPolicyDecision,

@@ -1,7 +1,7 @@
 import type { SharedSurfaceRuntime, SurfaceControllerContext, PermissionControllerLike } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { SharedSurfaceCommandServiceDeps } from '../shared-surface/factory/SharedSurfaceCommandServiceDeps.js';
 import type { RuntimeDiagnosticsService } from '../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
-import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
 import type { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
 import { SharedSurfaceCommandService } from '../../../../services/SharedSurfaceCommandService.js';
 import { NaturalChannelSetupTurnService } from '../../../../domain/channels/application/setup-guidance/NaturalChannelSetupTurnService.js';

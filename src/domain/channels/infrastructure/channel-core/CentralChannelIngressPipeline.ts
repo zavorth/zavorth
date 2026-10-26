@@ -16,7 +16,7 @@ import { resolveChannelSurfaceOps } from '../../application/surface-ports/Channe
 import { defaultChannelGatewayRegistry } from '../../../../gateways/ChannelGatewayRegistry.js';
 import { ProviderInterviewService } from '../../../../domain/providers/infrastructure/interview/ProviderInterviewService.js';
 import { PersonaPipelineExecutor } from '../../../../runtime/agent/roster/PersonaPipelineExecutor.js';
-import { safeFetch } from '../../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../../domain/security/SafeFetchService.js';
 import type { CentralChannelApprovalResolver } from './CentralChannelApprovalResolver.js';
 import type { TriggerPolicyService } from '../../../../application/actors/TriggerPolicyService.js';
 import type { ActorAccessService } from '../../../../application/actors/ActorAccessService.js';

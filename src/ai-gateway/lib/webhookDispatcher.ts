@@ -5,7 +5,7 @@
  */
 
 import crypto from "crypto";
-import { assertPublicHttpTargetAllowed } from "./security/egressGuard.ts";
+import { assertPublicHttpTargetAllowed } from "./domain/security/egressGuard.ts";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { computeRetryDelayMs } from '../../providers/protocols/RetryPolicyEngine.js';

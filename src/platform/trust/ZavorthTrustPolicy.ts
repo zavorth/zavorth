@@ -9,7 +9,7 @@ import {
   decideSecurityPolicy,
   type SecurityPolicyBrokerReceipt,
   type SecurityPolicyBrokerSurface,
-} from '../../security/SecurityPolicyBroker.js';
+} from '../../domain/security/SecurityPolicyBroker.js';
 
 export interface ZavorthTrustPolicy {
   validateSignature(packageId: string, version: string, signature: string): Promise<boolean>;

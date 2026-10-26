@@ -9,7 +9,7 @@ import { ZavorthHomePathService } from '../../../../services/ZavorthHomePathServ
 import { ZavorthOperationalStateDbService } from '../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 import { SessionContinuumService, resolveSessionContinuumStorePath } from '../../../../services/SessionContinuumService.js';
 import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
-import { redactSecretValue } from '../../../../security/SecretRedactionService.js';
+import { redactSecretValue } from '../../../../domain/security/SecretRedactionService.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 
 const SKILL_GOVERNANCE_ENV_KEY = 'ZAVORTH_SKILLS_GOVERNANCE_MODE';

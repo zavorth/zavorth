@@ -12,7 +12,7 @@
  */
 
 import { getI18nService } from '../../../i18n/ZavorthI18nService.js';
-import { redactSensitiveText } from '../../../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../../domain/security/SensitiveDataGuard.js';
 import type {
   ModelRuntimeSnapshot,
   ModelRuntimeSurfaceMetric,

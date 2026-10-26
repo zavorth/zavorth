@@ -1,4 +1,4 @@
-import { DEFAULT_POSTURES, type RiskPolicyCategoryId } from '../../../../security/RiskPolicyEngine.js';
+import { DEFAULT_POSTURES, type RiskPolicyCategoryId } from '../../../../domain/security/RiskPolicyEngine.js';
 import {
   EffortRouteExecutorService,
   type EffortRouteExecutionContext,

@@ -4,7 +4,7 @@ import { warnDeprecatedEnvVar, yamlFirst } from '../config/yamlPrecedence.js';
 
 import { createHash, randomUUID } from 'node:crypto';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { redactSecretText } from '../domain/security/SecretRedactionService.js';
+import { redactSecretText } from '../domain/domain/security/SecretRedactionService.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative as relativePath, resolve } from 'node:path';
 import { Readable, Writable, Transform } from 'node:stream';

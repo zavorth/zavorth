@@ -7,7 +7,7 @@ import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import { config, getModelForProvider } from '../config/index.js';
 import { GEMINI_PROVIDER_ID } from '../providers/ids.js';
 import { logger } from '../logger.js';
-import { safeFetch } from '../security/SafeFetchService.js';
+import { safeFetch } from '../domain/security/SafeFetchService.js';
 
 export type AIGatewayProxyStatus = {
   enabled: boolean;

@@ -1,10 +1,10 @@
-import { ZavorthMutationPlaneService } from '../../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createTwoFilesPatch } from 'diff';
-import { looksLikeSecret } from '../../../../security/SecretRedactionService.js';
+import { looksLikeSecret } from '../../../../domain/security/SecretRedactionService.js';
 import {
   DISK_MUTATION_GATE_CONTRACT_VERSION,
   type DiskMutationGateApplyResult,
@@ -16,7 +16,7 @@ import {
   type DiskMutationGateRequestedOperation,
   type DiskMutationGateStatus,
 } from '../../../../contracts/DiskMutationGateContract.js';
-import { decideSecurityPolicy } from '../../../security/SecurityPolicyBroker.js';
+import { decideSecurityPolicy } from '../../../domain/security/SecurityPolicyBroker.js';
 import {
   OperatorContinuityKernel,
   decisionFromBroker,

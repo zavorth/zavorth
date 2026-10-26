@@ -20,7 +20,7 @@ export {
 export {
   buildUntrustedContextBlock,
   sanitizeTrustPlaneText,
-} from '../../../../../contracts/security/TrustPlaneTextContract.js';
+} from '../../../../../contracts/domain/security/TrustPlaneTextContract.js';
 export type {
   TrustPlaneSanitizeOptions,
-} from '../../../../../contracts/security/TrustPlaneTextContract.js';
+} from '../../../../../contracts/domain/security/TrustPlaneTextContract.js';

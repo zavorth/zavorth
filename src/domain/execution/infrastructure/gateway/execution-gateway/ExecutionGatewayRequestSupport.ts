@@ -6,7 +6,7 @@ import type {
 } from '../../../../../contracts/ExecutionLifecycleContract.js';
 import type { Plan } from '../../../../../contracts/PlanContract.js';
 import type { Task } from '../../../../../contracts/TaskContract.js';
-import type { PolicyEngine } from '../../../../../security/PolicyEngine.js';
+import type { PolicyEngine } from '../../../../../domain/security/PolicyEngine.js';
 
 export function buildExecutionGatewayRequest(input: {
   correlation: ZavorthExecutionCorrelation;

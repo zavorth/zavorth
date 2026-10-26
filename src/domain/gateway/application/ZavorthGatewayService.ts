@@ -13,7 +13,7 @@ import type {
 } from '../domain/ops/domain/OpsDomainTypes.js';
 import { PlatformFacade } from '../domain/platform-ecosystem/platform/PlatformFacade.js';
 import { ProvidersFacade } from '../domain/providers/ProvidersFacade.js';
-import { SecurityFacade } from '../domain/security/SecurityFacade.js';
+import { SecurityFacade } from '../domain/domain/security/SecurityFacade.js';
 import { SessionsFacade } from '../domain/sessions/SessionsFacade.js';
 import { TransportsFacade } from '../domain/channels/TransportsFacade.js';
 import { ArtifactPipelineService } from './ArtifactPipelineService.js';

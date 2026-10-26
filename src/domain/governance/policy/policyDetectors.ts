@@ -1,4 +1,4 @@
-import { DangerousCommandBlocker } from '../../security/DangerousCommandBlocker.js';
+import { DangerousCommandBlocker } from '../../domain/security/DangerousCommandBlocker.js';
 import type { ExplicitIntent, IPolicyDetector, PolicyContext, PolicySignal } from './policyTypes.js';
 
 const BLOCKED_PATH_PATTERNS: RegExp[] = [

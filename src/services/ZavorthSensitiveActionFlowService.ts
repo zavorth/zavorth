@@ -16,11 +16,11 @@ import {
   decideSecurityPolicy,
   type SecurityPolicyBrokerDecision,
   type SecurityPolicyBrokerSurface,
-} from '../security/SecurityPolicyBroker.js';
+} from '../domain/security/SecurityPolicyBroker.js';
 import {
   detectSensitiveData,
   redactSensitiveText,
-} from '../security/SensitiveDataGuard.js';
+} from '../domain/security/SensitiveDataGuard.js';
 
 export type ZavorthSensitiveActionFlowInput = {
   request?: string | null;

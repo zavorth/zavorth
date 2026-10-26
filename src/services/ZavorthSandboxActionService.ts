@@ -4,10 +4,10 @@ import {
   type ZavorthSandboxControlPlaneSnapshot,
   type ZavorthSandboxEnvelopeInput,
 } from './ZavorthSandboxControlPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
-import { TrustDecisionService, type TrustDecision } from '../../src/domain/security/application/services/TrustDecisionService.js';
-import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
+import { TrustDecisionService, type TrustDecision } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
+import { PermissionService } from '../../src/domain/domain/security/application/services/PermissionService.js';
 import type {
   ZavorthCapabilityRunEnvelope,
   ZavorthMutationPlan,

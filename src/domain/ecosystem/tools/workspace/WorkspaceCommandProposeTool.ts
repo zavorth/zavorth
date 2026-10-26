@@ -1,7 +1,7 @@
 import { asErrorLike } from '../../../../utils/errorLike';
 import path from 'path';
 import { BaseTool } from '../BaseTool.js';
-import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { WorkspacePathGuard } from '../../domain/ecosystem/mcp/workspace/WorkspacePathGuard.js';
 import { WorkspaceSessionGrantCache } from '../../../../services/WorkspaceSessionGrantCache.js';
 import { WorkspaceCommandRiskClassifier } from '../../../../services/WorkspaceCommandRiskClassifier.js';

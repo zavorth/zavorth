@@ -3,7 +3,7 @@ import type {
 } from '../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ImportedCapabilityTrustState,
-} from '../../../runtime/agent/security/index.js';
+} from '../../../runtime/agent/domain/security/index.js';
 import {
   RuntimeAdapterCapabilityProvider,
   type RuntimeAdapterCapabilityInventorySnapshot,

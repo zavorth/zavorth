@@ -8,7 +8,7 @@ import {
   StitchPersistArtifactsInput,
   StitchPersistArtifactsResult,
 } from './stitchExecutorTypes.js';
-import { safeFetch } from '../../../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../../../domain/security/SafeFetchService.js';
 
 export function resolveStitchProjectId(project: unknown): string {
   const data = project && typeof project === 'object' ? (project as Record<string, unknown>) : {};

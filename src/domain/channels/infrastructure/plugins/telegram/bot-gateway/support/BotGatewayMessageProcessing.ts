@@ -4,7 +4,7 @@ import type { IMessageContext } from '../../../../../../../contracts/IMessageBro
 import { getDefaultCapabilityRegistry } from '../../../../../../../capabilities/CapabilityRegistry.js';
 import { config } from '../../../../../../../config/index.js';
 import { SurfaceOperationalIntentService } from '../../../../../../../services/SurfaceOperationalIntentService.js';
-import { WorkspaceResolver } from '../../../../../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../../../../../domain/security/WorkspaceResolver.js';
 import { parseTelegramCommand } from '../../BotGatewayHelpers.js';
 import { TelegramChannelContractService } from '../../TelegramChannelContractService.js';
 import type { ParsedCommand } from '../../../../../../../domain/channels/application/commands/ChannelCommandParser.js';

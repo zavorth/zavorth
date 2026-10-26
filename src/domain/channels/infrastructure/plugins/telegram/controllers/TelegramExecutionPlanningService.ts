@@ -7,7 +7,7 @@ import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { TaskResponseEnvelopeService } from '../../../../../../services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../../../services/UserFacingResponseService.js';
-import type { PolicyViolation } from '../../../../../../security/PolicyEngine.js';
+import type { PolicyViolation } from '../../../../../../domain/security/PolicyEngine.js';
 import { logger } from '../../../../../../logger.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 import { FallbackRouter } from '../../../../../../domain/execution/agents/FallbackRouter.js';

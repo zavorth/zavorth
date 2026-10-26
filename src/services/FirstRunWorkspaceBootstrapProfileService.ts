@@ -21,7 +21,7 @@ import type {
 
 import { logger } from '../logger.js';
 
-import { redactSensitiveText } from '../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../domain/security/SensitiveDataGuard.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;

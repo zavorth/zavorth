@@ -13,7 +13,7 @@ import { resolveOperationSelection } from '../domain/providers/application/servi
 import {
   SearchProviderLiveAdapter,
 } from '../adapters/web/WebResearchLiveAdapters.js';
-import { safeFetch } from '../security/SafeFetchService.js';
+import { safeFetch } from '../domain/security/SafeFetchService.js';
 /**
  * SearchQueryService - Zavorth-native unified web search orchestration service.
  *
@@ -87,7 +87,7 @@ import { StructuralIntentClassifier } from './search/StructuralIntentClassifier.
 import { StructuralRelevanceScorer } from './search/StructuralRelevanceScorer.js';
 
 
-import { wrapUntrustedContent } from '../security/UntrustedContent.js';
+import { wrapUntrustedContent } from '../domain/security/UntrustedContent.js';
 
 const MAX_RESULTS = 10;
 

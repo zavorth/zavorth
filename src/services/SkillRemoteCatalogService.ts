@@ -9,7 +9,7 @@ import { loadSkillsYaml } from '../config/skillsGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
 import path from 'node:path';
 
-import { fetchPublicHttpsBuffer, validatePublicHttpsUrl } from '../security/PublicHttpsFetch.js';
+import { fetchPublicHttpsBuffer, validatePublicHttpsUrl } from '../domain/security/PublicHttpsFetch.js';
 import { SkillInstallPipelineService } from './SkillInstallPipelineService.js';
 import type { SkillInstallPlan, SkillInstallReceipt } from '../contracts/skill/ZavorthSkillWorkerMeshContract.js';
 

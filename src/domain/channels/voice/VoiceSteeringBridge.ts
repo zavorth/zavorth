@@ -7,8 +7,8 @@
  * current voice turn; this bridge adds the "steer the active task" direction.
  */
 
-import { getRiskPolicyPostureService } from '../../security/RiskPolicyPostureService.js';
-import type { RiskPolicyCategoryId } from '../../security/RiskPolicyEngine.js';
+import { getRiskPolicyPostureService } from '../../domain/security/RiskPolicyPostureService.js';
+import type { RiskPolicyCategoryId } from '../../domain/security/RiskPolicyEngine.js';
 
 export const VOICE_STEERING_BRIDGE_VERSION = 'voice-steering-bridge/v1' as const;
 

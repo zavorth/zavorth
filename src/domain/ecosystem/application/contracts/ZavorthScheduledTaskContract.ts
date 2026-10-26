@@ -1,5 +1,5 @@
 import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
-import type { ToolApprovalVigency, ToolResourceBounds } from '../../../../domain/security/ToolApprovalEnvelope.js';
+import type { ToolApprovalVigency, ToolResourceBounds } from '../../../../domain/domain/security/ToolApprovalEnvelope.js';
 
 export const ZAVORTH_SCHEDULED_TASK_CONTRACT_VERSION =
   '2026-05-12.governed-scheduled-task-checkpoint-1' as const;

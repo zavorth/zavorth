@@ -10,8 +10,8 @@ import type {
 import {
   containsUntrustedContentMarker,
   withUntrustedInputMetadata,
-} from '../../../../security/UntrustedContent.js';
-import { wrapToolOutputForLlm } from '../../../../security/ToolOutputTrust.js';
+} from '../../../../domain/security/UntrustedContent.js';
+import { wrapToolOutputForLlm } from '../../../../domain/security/ToolOutputTrust.js';
 
 import { logger } from '../../../../logger.js';
 import { errorMessage } from '../../../../utils/errorLike.js';

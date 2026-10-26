@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
 import { logger } from '../logger.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 

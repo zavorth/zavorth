@@ -35,7 +35,7 @@ import { createSpecializedRegistrars } from './PluginSpecializedRegistrars.js';
 import { PluginSandboxPolicyService } from './PluginSandboxPolicyService.js';
 import { withHumanizedPluginLoadFindings } from './PluginLoadErrorMessages.js';
 import type { ZavorthPluginSpecializedBinding } from '../contracts/shared/runtime/core/PluginRuntimeContract.js';
-import { validatePluginEntrypointPath } from '../security/PluginEntrypointSecurity.js';
+import { validatePluginEntrypointPath } from '../domain/security/PluginEntrypointSecurity.js';
 import { PluginSandbox } from '../domain/ecosystem/plugin-sdk/sandbox.js';
 import {
   PluginSandboxBrokerService,

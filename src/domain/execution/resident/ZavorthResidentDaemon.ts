@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ResidentDeploymentService } from './ResidentDeploymentService.js';
-import { ZavorthSentinelDaemon } from '../../security/sentinel/ZavorthSentinelDaemon.js';
+import { ZavorthSentinelDaemon } from '../../domain/security/sentinel/ZavorthSentinelDaemon.js';
 import { logger } from '../../logger.js';
 import {
   PhysicalAdapterRegistry,

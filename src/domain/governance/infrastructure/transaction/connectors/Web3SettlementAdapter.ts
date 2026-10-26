@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { UserCredentialVaultService } from '../../../../security/vault/UserCredentialVaultService.js';
+import type { UserCredentialVaultService } from '../../../../domain/security/vault/UserCredentialVaultService.js';
 
 export type Web3Network = 'base' | 'arbitrum' | 'solana' | 'polygon' | 'ethereum';
 export type Web3Token = 'USDC' | 'USDT' | 'ETH' | 'SOL' | 'MATIC';

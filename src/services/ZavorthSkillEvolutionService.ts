@@ -13,7 +13,7 @@ import { SkillContentScannerService, type SkillContentScanResult } from '../skil
 import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
-import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
   ZavorthSkillEvolutionRegistryService,
   type ZavorthEvolvedSkillRecord,
@@ -21,8 +21,8 @@ import {
 
 import { SandboxExecutionService, type SandboxEnvelopeExecutionReport } from './SandboxExecutionService.js';
 import { SkillTrustPolicyService, type SkillTrustPolicyDocument } from './SkillTrustPolicyService.js';
-import { TrustDecisionService, type TrustDecision } from '../../src/domain/security/application/services/TrustDecisionService.js';
-import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
+import { TrustDecisionService, type TrustDecision } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
+import { PermissionService } from '../../src/domain/domain/security/application/services/PermissionService.js';
 
 type SkillEvolutionEvalGateStatus = 'passed' | 'warning' | 'failed' | 'blocked';
 

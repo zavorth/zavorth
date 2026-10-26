@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { FileManager } from './FileManager.js';
 
 export class BackupManager {

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../../src/domain/domain/security/application/services/PermissionService.js';
 import type {
   OperationsReportOverviewReaders,
   OperationsReportService,

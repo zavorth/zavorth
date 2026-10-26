@@ -1,7 +1,7 @@
 import type {
   SecurityPolicyBrokerAction,
   SecurityPolicyBrokerReceipt,
-} from '../../security/SecurityPolicyBroker.js';
+} from '../../domain/security/SecurityPolicyBroker.js';
 import type { ZavorthMissionRiskLevel } from '../ZavorthMissionContract.js';
 import type { ZavorthVisualReceiptContract } from '../ZavorthVisualReceiptContract.js';
 

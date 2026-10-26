@@ -6,7 +6,7 @@ import type {
   ProviderChatOptions,
   ToolDefinition
 } from '../../domain/ports/ILanguageModelProvider.js';
-import { sanitizedProviderFetch } from '../../../../security/SanitizedProviderFetch.js';
+import { sanitizedProviderFetch } from '../../../../domain/security/SanitizedProviderFetch.js';
 import { fetchWithTimeout, readJsonPayloads } from '../protocols/utils/http.js';
 import { extractNativeToolCalls } from '../protocols/utils/toolCallParsing.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';

@@ -1,6 +1,6 @@
 import { buildNexusWorkbench } from './ZavorthControlOperatorWorkbenchAdapter';
 import { mapZavorthControlRunObservatory } from './ZavorthControlRunObservatory';
-import { redactSecretValue } from '../../../../../../security/SecretRedactionService.js';
+import { redactSecretValue } from '../../../../../../domain/security/SecretRedactionService.js';
 import type {
   ZavorthControlAgentTeamCompilerSnapshot,
 } from '../contracts/ZavorthControlContracts';

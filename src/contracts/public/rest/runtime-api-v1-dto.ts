@@ -8,7 +8,7 @@ import type { ZavorthVisualReceiptUxSnapshot } from '../../ZavorthVisualReceiptU
 import type { ZavorthApprovalActionCardsUxSnapshot } from '../../ZavorthApprovalActionCardsUxContract.js';
 import type { ZavorthApprovalReceiptTrustUxSnapshot } from '../../ZavorthApprovalReceiptTrustUxContract.js';
 import type { ChannelMeshActionExecution } from '../../ChannelMeshContract.js';
-import type { SecurityPolicyBrokerReceipt } from '../../../security/SecurityPolicyBroker.js';
+import type { SecurityPolicyBrokerReceipt } from '../../../domain/security/SecurityPolicyBroker.js';
 import type { OpsHealthDTO } from './platform-ops-dto.js';
 import type { GatewayStatusDTO } from './dto.js';
 import type {

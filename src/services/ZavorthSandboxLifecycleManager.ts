@@ -19,7 +19,7 @@ import {
   formatSecurityPolicyReceipt,
   type SecurityPolicyBrokerDecision,
   type SecurityPolicyBrokerRequest,
-} from '../security/SecurityPolicyBroker.js';
+} from '../domain/security/SecurityPolicyBroker.js';
 
 type DecidePolicy = (
   request: SecurityPolicyBrokerRequest,

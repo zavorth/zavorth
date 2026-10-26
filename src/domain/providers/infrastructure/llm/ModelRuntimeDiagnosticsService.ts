@@ -41,7 +41,7 @@ import type {
   FabricResilienceEvent,
   FabricResilienceTelemetry,
 } from '../fabric/FabricResilienceTelemetry.js';
-import { redactSensitiveText } from '../../../../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../../../domain/security/SensitiveDataGuard.js';
 
 /** Newest fabric resilience events kept in the diagnostics snapshot. */
 const FABRIC_RESILIENCE_RECENT_LIMIT = 20;

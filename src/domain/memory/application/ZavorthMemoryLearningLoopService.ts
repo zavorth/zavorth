@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
 import { Database } from '../storage/Database.js';
-import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../runtime/agent/security/index.js';
+import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../runtime/agent/domain/security/index.js';
 import { logger } from '../logger.js';
 import type {
 ZavorthLearningMemoryDecision,

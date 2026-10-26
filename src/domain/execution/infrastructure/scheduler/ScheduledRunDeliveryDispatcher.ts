@@ -1,6 +1,6 @@
 import { logger } from '../../../../logger.js';
-import { safeFetch } from '../../../../security/SafeFetchService.js';
-import { UrlSafetyService } from '../../../../security/UrlSafetyService.js';
+import { safeFetch } from '../../../../domain/security/SafeFetchService.js';
+import { UrlSafetyService } from '../../../../domain/security/UrlSafetyService.js';
 import type { ZavorthScheduledTaskRunRecord } from '../../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
 
 /**

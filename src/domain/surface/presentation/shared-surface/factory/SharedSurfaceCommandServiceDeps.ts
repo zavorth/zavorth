@@ -60,7 +60,7 @@ import type { SkillInstallPlanPresentationService } from "../../../../../service
 import type { UniversalSkillBridgeActivationService } from "../../../../../services/UniversalSkillBridgeActivationService.js";
 import type { ZavorthNaturalInvocationRouter } from "../../../../../services/ZavorthNaturalInvocationRouter.js";
 import type { ZavorthSubagentInvocationGatewayService } from "../../../../../services/ZavorthSubagentInvocationGatewayService.js";
-import type { PermissionService } from "../../../../../../src/domain/security/application/services/PermissionService.js";
+import type { PermissionService } from "../../../../../../src/domain/domain/security/application/services/PermissionService.js";
 import type { SelfModificationCommandService } from "../../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js";
 import type { EngineeringCoreService } from "../../../../../services/EngineeringCoreService.js";
 import type { ChannelInstallScaffoldService } from "../../../../../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js";

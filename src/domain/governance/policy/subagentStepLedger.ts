@@ -1,5 +1,5 @@
 import { reviewHandoffTranscript, type HandoffStep } from './handoffReview.js';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../security/AgentToolSecurityCatalog.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../domain/security/AgentToolSecurityCatalog.js';
 import { resolvePolicyBundle } from './policyBundle.js';
 
 export type SubagentToolStepOutcome = 'executed' | 'denied';

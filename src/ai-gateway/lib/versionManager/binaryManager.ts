@@ -8,7 +8,7 @@ import { pipeline } from "stream/promises";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { getChecksums, getReleaseByVersion } from "./releaseChecker.ts";
-import { safeFetch } from "../../../security/SafeFetchService.js";
+import { safeFetch } from "../../../domain/security/SafeFetchService.js";
 import { logger } from '../../shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike';
 

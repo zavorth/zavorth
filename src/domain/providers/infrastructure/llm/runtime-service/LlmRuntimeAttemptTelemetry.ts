@@ -6,7 +6,7 @@
  * the redacted error-message projection used across the runtime modules.
  */
 
-import { redactSensitiveText } from '../../../../../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../../../../domain/security/SensitiveDataGuard.js';
 import { createProviderCapabilityMatrix } from '../../../../../composition/container.js';
 import { defaultLlmRuntimeTelemetryService, type LlmRuntimeTelemetryAttemptStatus } from '../LlmRuntimeTelemetryService.js';
 import type {

@@ -19,7 +19,7 @@ import {
   type ExecutionEscalationDecision,
   type ExecutionEscalationInput,
 } from '../../../runtime/agent/ExecutionEscalationPolicy.js';
-import { wrapToolOutputForLlm } from '../../../security/ToolOutputTrust.js';
+import { wrapToolOutputForLlm } from '../../../domain/security/ToolOutputTrust.js';
 import {
   CognitiveFirewall,
   type FirewallDecision,
@@ -39,7 +39,7 @@ import {
   buildUntrustedContentFirewallInstruction,
   containsUntrustedContentMarker,
   withUntrustedInputMetadata,
-} from '../../../security/UntrustedContent.js';
+} from '../../../domain/security/UntrustedContent.js';
 
 import { ZavorthHallucinationMitigationService } from '../../../services/ZavorthHallucinationMitigationService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
@@ -56,7 +56,7 @@ import { formatAboutYouInject } from '../../../domain/domain/memory/learned-know
 import { UserModelFactStore } from '../../../domain/domain/memory/user-model/UserModelFactStore.js';
 import { UserModelContextInjectionService } from '../../../domain/domain/memory/user-model/UserModelContextInjectionService.js';
 import { captureConversationTurn } from '../../../domain/domain/memory/learned-knowledge/ConversationContinuumCapture.js';
-import { classifyHallucinationTurn } from '../../security/HallucinationTurnClassifier.js';
+import { classifyHallucinationTurn } from '../../domain/security/HallucinationTurnClassifier.js';
 type InlineData = Array<{ mimeType: string; data: string }>;
 type ConversationalToolTelemetry = {
   exposedToolNames: string[];

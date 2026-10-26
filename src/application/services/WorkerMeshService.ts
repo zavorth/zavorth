@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { safeFetch } from '../security/SafeFetchService.js';
+import { safeFetch } from '../domain/security/SafeFetchService.js';
 import {
   ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION,
   type WorkerInvokeReceipt,

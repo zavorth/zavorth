@@ -3,7 +3,7 @@ import { ExecutionResult } from '../../../contracts/ExecutionContract.js';
 import { Task } from '../../../contracts/TaskContract.js';
 import { config } from '../../../config/index.js';
 import { AgentBridgeManager } from '../domain/execution/orchestrator/AgentBridgeManager.js';
-import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../domain/security/WorkspaceResolver.js';
 import { ZavorthBridgeWindowAutomator } from './ZavorthBridgeWindowAutomator.js';
 import { ZavorthBridgeCompanionBridge } from './ZavorthBridgeCompanionBridge.js';
 import { ZavorthBridgePreferenceStore } from './ZavorthBridgePreferenceStore.js';

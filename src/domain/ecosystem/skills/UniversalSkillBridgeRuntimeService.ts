@@ -18,12 +18,12 @@ import {
   decideSecurityPolicy,
   formatSecurityPolicyReceipt,
   type SecurityPolicyBrokerDecision,
-} from '../../../security/SecurityPolicyBroker.js';
+} from '../../../domain/security/SecurityPolicyBroker.js';
 import {
   detectPromptInjectionIndicators,
   escapeXmlText,
   wrapUntrustedContent,
-} from '../../../security/UntrustedContent.js';
+} from '../../../domain/security/UntrustedContent.js';
 import { SkillSourceRegistryService } from '../../../services/SkillSourceRegistryService.js';
 import { SkillContentScannerService, type SkillContentScanResult } from './SkillContentScannerService.js';
 

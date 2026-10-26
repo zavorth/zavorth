@@ -9,7 +9,7 @@ import type {
   OriginalIntentEnvelope,
 } from '../contracts/CapabilityAutopilotContract.js';
 import type { PermissionRequest } from '../contracts/PermissionRequest.js';
-import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../src/domain/domain/security/application/services/PermissionService.js';
 import { CapabilityAutopilotDiagnosisService } from './CapabilityAutopilotDiagnosisService.js';
 import { CapabilityAutopilotReadinessService } from './CapabilityAutopilotReadinessService.js';
 import { CapabilityAutopilotReceiptService } from './CapabilityAutopilotReceiptService.js';

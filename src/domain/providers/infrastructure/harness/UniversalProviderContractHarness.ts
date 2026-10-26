@@ -15,7 +15,7 @@
  */
 
 import type { ILlmProvider, ToolDefinition } from '../../domain/ports/ILanguageModelProvider.js';
-import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/security/egressGuard.js';
+import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/domain/security/egressGuard.js';
 import { OpenAiCompatibleModelDiscoveryAdapter } from '../../../../domain/providers/catalog/discovery/OpenAiCompatibleModelDiscoveryAdapter.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

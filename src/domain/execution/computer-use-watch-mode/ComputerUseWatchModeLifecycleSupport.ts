@@ -3,7 +3,7 @@ import path from 'path';
 import type { ComputerUseAction, ComputerUseAgent, ComputerUseConfig, ComputerUseSnapshot } from '../../domain/execution/agents/ComputerUseAgent.js';
 import type { CapabilityLifecycleService } from '../CapabilityLifecycleService.js';
 import type { ZavorthRuntimeStabilityControlPlaneService } from '../ZavorthRuntimeStabilityControlPlaneService.js';
-import type { TrustDecisionService } from '../../../src/domain/security/application/services/TrustDecisionService.js';
+import type { TrustDecisionService } from '../../../src/domain/domain/security/application/services/TrustDecisionService.js';
 import { logger } from '../../logger.js';
 import type {
   ComputerUseWatchModeState,

@@ -2,8 +2,8 @@ import {
   SentinelOperationalGuard,
   type LoopEvaluationResult,
   type ToolCallRecord,
-} from '../../../../security/sentinel/SentinelOperationalGuard.js';
-import { getSentinelHarness } from '../../../../security/sentinel/SentinelHarnessComposition.js';
+} from '../../../../domain/security/sentinel/SentinelOperationalGuard.js';
+import { getSentinelHarness } from '../../../../domain/security/sentinel/SentinelHarnessComposition.js';
 
 /**
  * Single source of truth for circuit records is the SentinelOperationalGuard.
@@ -15,12 +15,12 @@ export type {
   ToolCallRecord,
   ToolCircuitBreakerCheckResult,
   ToolExecutionErrorRecord,
-} from '../../../../security/sentinel/SentinelOperationalGuard.js';
+} from '../../../../domain/security/sentinel/SentinelOperationalGuard.js';
 
 import type {
   ToolCircuitBreakerCheckResult,
   ToolExecutionErrorRecord,
-} from '../../../../security/sentinel/SentinelOperationalGuard.js';
+} from '../../../../domain/security/sentinel/SentinelOperationalGuard.js';
 
 export interface ToolCircuitBreakerOptions {
   readonly failureThreshold?: number;

@@ -48,7 +48,7 @@ import {
 } from './ToolRehearsalService.js';
 import { MemoryWithReceiptsService } from './MemoryWithReceiptsService.js';
 import { RunArtifactReceiptReplayService } from './RunArtifactReceiptReplayService.js';
-import { AgentRunAuditHooks } from './security/AgentRunAuditHooks.js';
+import { AgentRunAuditHooks } from './domain/security/AgentRunAuditHooks.js';
 import { logger } from '../../../../logger.js';
 
 import { AgentRunFactory, type AgentRunModelPickerContractService } from './AgentRunFactory.js';
@@ -134,7 +134,7 @@ import {
   LightweightRunProfileClassifier,
 } from './context/index.js';
 
-import { AgentRunRiskHooks, type AgentRunRiskReviewStage } from './security/AgentRunRiskHooks.js';
+import { AgentRunRiskHooks, type AgentRunRiskReviewStage } from './domain/security/AgentRunRiskHooks.js';
 import type {
   UniversalAgentExecutor,
   UniversalAgentExecutorResult,

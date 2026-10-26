@@ -16,7 +16,7 @@ import { stripMemoryScaffolding } from '../../domain/domain/memory/application/s
 import { logger } from '../../logger.js';
 import { KnowledgeGraphStore } from '../../domain/memory/graph/KnowledgeGraphStore.js';
 import { GraphTraversalEngine } from '../../domain/memory/graph/GraphTraversalEngine.js';
-import { redactSecretText } from '../../security/SecretRedactionService.js';
+import { redactSecretText } from '../../domain/security/SecretRedactionService.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
 export function redactConversationText(text: string): string {

@@ -43,7 +43,7 @@ import {
   redactProviderSecrets,
   type ProviderFailureCategory,
 } from '../../../providers/infrastructure/protocols/ProviderFailure.js';
-import { redactSensitiveText } from '../../../../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../../../domain/security/SensitiveDataGuard.js';
 import { collapseWhitespaceUnicode } from '../../../../i18n/caseInsensitiveReplace.js';
 import { logger } from '../../../../logger.js';
 

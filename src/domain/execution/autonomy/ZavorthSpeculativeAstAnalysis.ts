@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../domain/security/WorkspaceResolver.js';
 import type {
   ZavorthAstContextGraph,
   ZavorthAstContextGraphFile,

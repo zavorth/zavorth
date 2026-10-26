@@ -1,5 +1,5 @@
 import { Database } from '../../../../storage/Database.js';
-import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../../../../runtime/agent/security/index.js';
+import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../../../../runtime/agent/domain/security/index.js';
 import { SecureStorageService } from '../../../../services/SecureStorageService.js';
 import { VectorEmbeddingService } from '../../../../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
 import { MemoryDraftStoreService } from '../../../../services/MemoryDraftStoreService.js';

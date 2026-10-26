@@ -5,7 +5,7 @@ import { asErrorLike } from '../../../../utils/errorLike';
 import {
   MARKETPLACE_ALLOWED_BINARIES,
   safeExecFile,
-} from '../../../../security/SafeProcessExec.js';
+} from '../../../../domain/security/SafeProcessExec.js';
 
 function safeExec(cmd: string, args: string[], opts: { stdio?: string; timeout?: number } = {}): void {
   // S3: execFile + binary allowlist + metachar rejection (never shell:true).
@@ -25,7 +25,7 @@ import os from 'node:os';
 import { pipeline } from 'node:stream/promises';
 import { createWriteStream } from 'node:fs';
 import { Transform } from 'node:stream';
-import { safeFetch } from '../../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../../domain/security/SafeFetchService.js';
 import { validateSkillPackage, computeSkillChecksum } from './SkillPackageValidator.js';
 import { scanSkillForSecurity, recordAuditLog } from './SkillMarketplaceSecurity.js';
 import { SkillRollback } from './SkillRollback.js';

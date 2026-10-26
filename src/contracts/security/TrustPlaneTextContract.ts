@@ -7,7 +7,7 @@
  * a concrete runtime root; the runtime module re-exports it for compatibility.
  */
 
-import { wrapUntrustedContent } from '../../security/UntrustedContent.js';
+import { wrapUntrustedContent } from '../../domain/security/UntrustedContent.js';
 
 const TRUST_PLANE_REDACTIONS: Array<{ name: string; pattern: RegExp }> = [
   {

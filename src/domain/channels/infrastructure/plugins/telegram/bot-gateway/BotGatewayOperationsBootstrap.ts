@@ -22,7 +22,7 @@ import type { LegacyUnifiedGatewayAdapter } from "../../../../../../domain/execu
 import type { ZavorthAgentGateway } from "../../../../../../runtime/agent/index.js";
 import type { McpRuntimeService } from "../../../../../../domain/ecosystem/mcp/McpRuntimeService.js";
 import type { McpCapabilityControlPlaneService } from "../../../../../../services/McpCapabilityControlPlaneService.js";
-import type { PermissionService } from "../../../../../../domain/security/application/services/PermissionService.js";
+import type { PermissionService } from "../../../../../../domain/domain/security/application/services/PermissionService.js";
 import type { RuntimeDiagnosticsService } from "../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js";
 import type { EchoOutputStageService } from "../../../../../../services/EchoOutputStageService.js";
 import type { SecurityLockService } from "../../../../../../domain/governance/application/services/SecurityLockService.js";

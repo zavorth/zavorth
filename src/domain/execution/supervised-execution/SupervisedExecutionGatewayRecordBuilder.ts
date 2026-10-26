@@ -8,7 +8,7 @@ import type {
   SystemOverlordActionRequest,
   SystemOverlordApprovalDecision,
 } from '../../contracts/SystemOverlordContract.js';
-import { redactSensitiveData, redactSensitiveText } from '../../security/SensitiveDataGuard.js';
+import { redactSensitiveData, redactSensitiveText } from '../../domain/security/SensitiveDataGuard.js';
 
 type BuildRecordInput = {
   actionId: string;

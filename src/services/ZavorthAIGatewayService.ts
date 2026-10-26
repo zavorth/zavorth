@@ -4,7 +4,7 @@ import path from 'path';
 import type { Duplex } from 'stream';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import { config } from '../config/index.js';
-import { safeFetch } from '../security/SafeFetchService.js';
+import { safeFetch } from '../domain/security/SafeFetchService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { logger } from '../../../../logger.js';
 import { CanonicalWorkspaceContainment, isInsideRoot } from '../../../workspace/CanonicalWorkspaceContainment.js';
 import type {

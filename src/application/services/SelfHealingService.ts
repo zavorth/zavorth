@@ -2,7 +2,7 @@ import { logger } from '../logger.js';
 import { ExecutionRequest, ExecutionResult } from '../contracts/ExecutionContract.js';
 import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { GeminiProvider } from '../domain/providers/infrastructure/adapters/GeminiProvider.ts';
-import { DangerousCommandBlocker } from '../security/DangerousCommandBlocker.js';
+import { DangerousCommandBlocker } from '../domain/security/DangerousCommandBlocker.js';
 
 export class SelfHealingService {
   private llm: ILlmProvider;

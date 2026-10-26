@@ -15,7 +15,7 @@ import {
   uniqueNormalizedPaths,
 } from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityPathPolicy.js';
 
-import { detectSensitiveData, redactSensitiveText } from '../security/SensitiveDataGuard.js';
+import { detectSensitiveData, redactSensitiveText } from '../domain/security/SensitiveDataGuard.js';
 import { handleFederatedDiscoveryRequest } from '../ai-gateway/shared/services/cli-runtime/cliDiscoveryFederation.js';
 import { handleRemoteExecRequest } from '../ai-gateway/shared/services/cli-runtime/cliDiscoveryRemoteExec.js';
 import { logger } from '../logger.js';

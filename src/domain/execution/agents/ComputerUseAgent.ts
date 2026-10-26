@@ -3,7 +3,7 @@ import type { LlmRuntimeService } from '../../../../src/domain/providers/infrast
 import { DesktopAutomationTool } from '../../../domain/ecosystem/tools/DesktopAutomationTool.js';
 import fs from 'fs';
 import { logger } from '../../../logger.js';
-import { decideSecurityPolicy } from '../../../security/SecurityPolicyBroker.js';
+import { decideSecurityPolicy } from '../../../domain/security/SecurityPolicyBroker.js';
 import {
   OperatorContinuityKernel,
   decisionFromBroker,

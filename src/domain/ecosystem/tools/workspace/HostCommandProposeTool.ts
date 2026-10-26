@@ -1,7 +1,7 @@
 
 import path from 'path';
 import { BaseTool } from '../BaseTool.js';
-import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { HostCommandApprovalService } from '../../../../domain/governance/infrastructure/approvals/HostCommandApprovalService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

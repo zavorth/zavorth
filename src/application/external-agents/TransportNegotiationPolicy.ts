@@ -23,7 +23,7 @@ import type { TransportKind } from '../../domain/external-agents/TransportKind.j
 import { compareTransportKinds } from '../../domain/external-agents/TransportChain.js';
 import type { TransportDegradationNotice } from '../../domain/external-agents/TransportDegradationNotice.js';
 import { describeTransportRoute } from '../../infrastructure/external-agents/TransportRouteMapper.js';
-import { redactSensitiveText } from '../../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../domain/security/SensitiveDataGuard.js';
 import {
   TransportNegotiationService,
   type TransportNegotiationInput,

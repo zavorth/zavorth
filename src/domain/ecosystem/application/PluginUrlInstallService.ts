@@ -6,7 +6,7 @@ import { URL } from 'node:url';
 import {
   fetchPublicHttpsBuffer,
   validatePublicHttpsUrl,
-} from '../security/PublicHttpsFetch.js';
+} from '../domain/security/PublicHttpsFetch.js';
 
 const MAX_PLUGIN_DOWNLOAD_BYTES = 50 * 1024 * 1024;
 const MAX_PLUGIN_REDIRECTS = 5;

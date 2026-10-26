@@ -1,5 +1,5 @@
 import { buildBearerHeaders, addModelsSuffix } from "../validationHttpSupport.ts";
-import { assertProviderValidationTargetAllowed } from "../../security/egressGuard.ts";
+import { assertProviderValidationTargetAllowed } from "../../domain/security/egressGuard.ts";
 import {
   connectionFailed,
   invalidApiKey,

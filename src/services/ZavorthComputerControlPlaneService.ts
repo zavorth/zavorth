@@ -28,8 +28,8 @@ import {
   matchDesktopRisks,
   type RiskPolicyDecision,
   type RiskPolicyPostureSource,
-} from '../security/RiskPolicyEngine.js';
-import { DEFAULT_POSTURE_SOURCE } from '../security/RiskPolicyEngine.js';
+} from '../domain/security/RiskPolicyEngine.js';
+import { DEFAULT_POSTURE_SOURCE } from '../domain/security/RiskPolicyEngine.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

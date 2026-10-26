@@ -1,7 +1,7 @@
 import * as path from 'path';
 import { config } from '../../../../../../config/index.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
-import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
 import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';
 import { HubRecipeKind, HubSection } from './TelegramHubTypes.js';
 

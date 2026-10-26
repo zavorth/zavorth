@@ -1,9 +1,9 @@
 import fs from 'fs';
 import fsp from 'fs/promises';
 import path from 'path';
-import { DEFAULT_POSTURES, type RiskPolicyCategoryId, type RiskPolicyPosture } from '../../../../security/RiskPolicyEngine.js';
-import { RiskPolicyPostureService } from '../../../../security/RiskPolicyPostureService.js';
-import { redactSecretValue } from '../../../../security/SecretRedactionService.js';
+import { DEFAULT_POSTURES, type RiskPolicyCategoryId, type RiskPolicyPosture } from '../../../../domain/security/RiskPolicyEngine.js';
+import { RiskPolicyPostureService } from '../../../../domain/security/RiskPolicyPostureService.js';
+import { redactSecretValue } from '../../../../domain/security/SecretRedactionService.js';
 import { normalizeText, normalizeSearch, stateDir } from './ZavorthActionHandlersCore.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 

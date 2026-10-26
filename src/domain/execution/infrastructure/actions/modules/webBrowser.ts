@@ -1,6 +1,6 @@
-import { assertPublicHttpTargetAllowed } from '../../../../../security/EgressGuard.js';
-import { safeFetch } from '../../../../../security/SafeFetchService.js';
-import { wrapUntrustedContent } from '../../../../../security/UntrustedContent.js';
+import { assertPublicHttpTargetAllowed } from '../../../../../domain/security/EgressGuard.js';
+import { safeFetch } from '../../../../../domain/security/SafeFetchService.js';
+import { wrapUntrustedContent } from '../../../../../domain/security/UntrustedContent.js';
 import { SearchQueryService } from '../../../../../services/SearchQueryService.js';
 import { MinimalBrowserSidecarClient } from '../../../../../shared/runtime/core/MinimalBrowserSidecarClient.js';
 import type {

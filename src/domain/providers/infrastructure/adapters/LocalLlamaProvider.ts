@@ -1,6 +1,6 @@
 import { spawn } from 'child_process';
 import { ChatMessage, ILlmProvider, LlmResponse, ProviderChatOptions, ToolDefinition } from '../../domain/ports/ILanguageModelProvider.js';
-import { safeFetch, readSafeJsonResponse } from '../../../../security/SafeFetchService.js';
+import { safeFetch, readSafeJsonResponse } from '../../../../domain/security/SafeFetchService.js';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

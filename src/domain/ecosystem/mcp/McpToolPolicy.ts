@@ -5,7 +5,7 @@ import {
   decideSecurityPolicy,
   type SecurityPolicyBrokerAction,
   type SecurityPolicyBrokerReceipt,
-} from '../../../security/SecurityPolicyBroker.js';
+} from '../../../domain/security/SecurityPolicyBroker.js';
 export type McpSecurityProfile = 'safe' | 'trusted' | 'dangerous';
 
 export type McpToolEntry = {

@@ -21,7 +21,7 @@ import type {
 } from '../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
 import type { ZavorthInvocationReceipt } from '../../../contracts/runtime/ZavorthInvocationReceiptContract.js';
 import type { ZavorthSubagentAutoInvocationTelemetry } from '../../../contracts/runtime/ZavorthSubagentAutoInvocationContract.js';
-import type { SecurityPolicyBrokerRequest } from '../../../security/SecurityPolicyBroker.js';
+import type { SecurityPolicyBrokerRequest } from '../../../domain/security/SecurityPolicyBroker.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import type {
   ZavorthSubagentBoardSnapshot,

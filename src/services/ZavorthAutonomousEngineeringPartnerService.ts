@@ -11,12 +11,12 @@ import type {
 } from '../contracts/ZavorthMutationPlaneContract.js';
 import { ZavorthFederatedMeshControlPlaneService } from './ZavorthFederatedMeshControlPlaneService.js';
 import { ZavorthHardwareActionPlaneService } from './ZavorthHardwareActionPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthReplayLearningService } from './ZavorthReplayLearningService.js';
 import { ZavorthRolloutReadinessControlPlaneService } from '../../src/domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
 import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
 import { ZavorthSkillEvolutionService } from './ZavorthSkillEvolutionService.js';
-import { TrustDecisionService } from '../../src/domain/security/application/services/TrustDecisionService.js';
+import { TrustDecisionService } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
 import { TrustPlanePolicyLedgerService } from '../../src/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
 import { CanvasWorkspaceService } from './CanvasWorkspaceService.js';
 import type {

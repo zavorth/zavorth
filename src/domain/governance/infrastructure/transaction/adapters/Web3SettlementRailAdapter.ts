@@ -11,7 +11,7 @@ import type {
 import {
   AgentContextTaintTracker,
   globalAgentContextTaintTracker,
-} from '../../../../security/sentinel/AgentContextTaintTracker.js';
+} from '../../../../domain/security/sentinel/AgentContextTaintTracker.js';
 import {
   Web3SettlementAdapter,
   type Web3Network,
@@ -20,7 +20,7 @@ import {
 import {
   UserCredentialVaultService,
   getGlobalUserCredentialVault,
-} from '../../../../security/vault/UserCredentialVaultService.js';
+} from '../../../../domain/security/vault/UserCredentialVaultService.js';
 
 export interface Web3SettlementRailAdapterOptions {
   readonly id?: string;

@@ -3,8 +3,8 @@ import type { PermissionRequest } from '../../../../contracts/PermissionRequest.
 import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
 import type { Task } from '../../../../contracts/TaskContract.js';
-import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
-import { formatPostApprovalEffectReply } from '../../../../../src/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
+import { formatPostApprovalEffectReply } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
 import type { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type { SelfModificationPreviewResult } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import {

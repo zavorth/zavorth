@@ -25,4 +25,4 @@ export type {
 export type {
   ToolApprovalVigency,
   ToolResourceBounds,
-} from '../../domain/security/ToolApprovalEnvelope.js';
+} from '../../domain/domain/security/ToolApprovalEnvelope.js';

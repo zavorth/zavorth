@@ -12,7 +12,7 @@ import {
     isBlockedFilePath,
     resolveBrowserTargetPolicy,
     type BrowserTargetPolicy,
-} from '../../security/WhitelistConfig.js';
+} from '../../domain/security/WhitelistConfig.js';
 import { asErrorLike } from '../../../../../utils/errorLike';
 
 type BrowserSelfHealingSnapshot = {

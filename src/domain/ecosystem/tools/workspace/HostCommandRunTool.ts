@@ -2,7 +2,7 @@
 import path from 'path';
 import { BaseTool } from '../BaseTool.js';
 import { Database } from '../../../../storage/Database.js';
-import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { HostPowerModeService } from '../../../../services/HostPowerModeService.js';
 import { HostCommandApprovalService } from '../../../../domain/governance/infrastructure/approvals/HostCommandApprovalService.js';
 import { HostCommandRunnerService } from '../../../../services/HostCommandRunnerService.js';

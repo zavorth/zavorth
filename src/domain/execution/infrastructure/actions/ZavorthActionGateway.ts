@@ -1,7 +1,7 @@
 import fsp from 'fs/promises';
 import path from 'path';
 import { config } from '../../../../config/index.js';
-import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
   type ZavorthActionDefinition,
   type ZavorthActionGatewayInput,
@@ -12,7 +12,7 @@ import {
 } from './ZavorthActionContracts.js';
 import { ZavorthActionCatalog } from './ZavorthActionCatalog.js';
 import type { ZavorthResidentActionRuntime } from './ZavorthActionHandlersResident.js';
-import { redactSecretValue } from '../../../../security/SecretRedactionService.js';
+import { redactSecretValue } from '../../../../domain/security/SecretRedactionService.js';
 import {
   OperatorContinuityKernel,
   decisionFromActionResult,
@@ -21,7 +21,7 @@ import {
   resultFromActionResult,
   type OperatorContinuityEnvelope,
 } from '../../../../runtime/operator/OperatorContinuityEnvelope.js';
-import { decideSecurityPolicy } from '../../../../security/SecurityPolicyBroker.js';
+import { decideSecurityPolicy } from '../../../../domain/security/SecurityPolicyBroker.js';
 
 import type { GoalLoopLlmRuntime } from '../../../../../src/domain/execution/application/services/GoalLoopService.js';
 import type { GoalLoopAgentRunner } from '../../../../../src/domain/execution/application/services/GoalLoopWorkerService.js';

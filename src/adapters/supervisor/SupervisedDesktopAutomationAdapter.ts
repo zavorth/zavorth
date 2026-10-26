@@ -7,7 +7,7 @@ import type {
   SystemOverlordActionRequest,
   SystemOverlordCapabilityDecision,
 } from '../../contracts/SystemOverlordContract.js';
-import { decideSecurityPolicy } from '../../security/SecurityPolicyBroker.js';
+import { decideSecurityPolicy } from '../../domain/security/SecurityPolicyBroker.js';
 import {
   OperatorContinuityKernel,
   decisionFromBroker,

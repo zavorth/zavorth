@@ -5,7 +5,7 @@
  * no creation path can skip either guarantee.
  */
 
-import { wrapLlmProviderWithEgressGuard } from '../../../../security/LlmEgressGuard.js';
+import { wrapLlmProviderWithEgressGuard } from '../../../../domain/security/LlmEgressGuard.js';
 import { EmulatedToolCallingProviderDecorator } from './EmulatedToolCallingProviderDecorator.js';
 import { DynamicModelCatalogService } from '../../catalog/DynamicModelCatalogService.js';
 import { providerCatalogRegistry } from '../../catalog/ProviderCatalogRegistry.js';

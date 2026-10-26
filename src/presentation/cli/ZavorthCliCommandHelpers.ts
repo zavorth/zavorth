@@ -45,7 +45,7 @@ import { normalizeTerminalComposerInput } from './ZavorthCliTerminalComposer.js'
 
 import { TaskLedgerService } from '../../services/TaskLedgerService.js';
 import { PermissionScopeLedgerService } from '../../domain/governance/application/services/PermissionScopeLedgerService.js';
-import { PermissionService } from '../../domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../domain/domain/security/application/services/PermissionService.js';
 import { RuntimeAccessReadinessService } from '../../domain/channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import { RuntimeDiagnosticsService } from '../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { SharedSurfaceCommandService } from '../../services/SharedSurfaceCommandService.js';

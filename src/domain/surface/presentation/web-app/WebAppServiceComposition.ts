@@ -25,7 +25,7 @@ import type { ZavorthControlAuthService } from '../../../../services/ZavorthCont
 import { ZavorthGatewayControlSocketService } from '../../../../services/ZavorthGatewayControlSocketService.js';
 import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
-import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthPublicTunnelService } from '../../../../services/ZavorthPublicTunnelService.js';
 import { CapabilityLifecycleService } from '../../../../services/CapabilityLifecycleService.js';
 import { ChannelInstallScaffoldService } from '../../../../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
@@ -40,7 +40,7 @@ import { DesktopResourcePlaneService } from '../../../../services/DesktopResourc
 import { EngineeringCoreService } from '../../../../services/EngineeringCoreService.js';
 import { EngineeringSessionService } from '../../../../services/EngineeringSessionService.js';
 import { ModeEscalationService } from '../../../../services/ModeEscalationService.js';
-import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
 import { RuntimeBootstrapRepairService } from '../../../../services/RuntimeBootstrapRepairService.js';
 import { RuntimeStartupService } from '../../../../services/RuntimeStartupService.js';
 import { WebRemotePwaRouteService as SatellitePwaRouteService } from '../../../../services/WebRemotePwaRouteService.js';
@@ -65,7 +65,7 @@ import { SwarmScalePlaneRuntimeService } from '../../../../services/SwarmScalePl
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { SystemOverlordControlService } from '../../../../services/SystemSupervisorControlService.js';
 import { TaskResourcePlannerService } from '../../../../services/TaskResourcePlannerService.js';
-import { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';
+import { TrustDecisionService } from '../../../../domain/domain/security/application/services/TrustDecisionService.js';
 import { WebAppConversationService } from '../../../../services/WebAppConversationService.js';
 import { WebAppNodeRouteService } from '../../../../services/WebAppNodeRouteService.js';
 import { WebAppRuntimeRouteService } from './WebAppRuntimeRouteService.js';

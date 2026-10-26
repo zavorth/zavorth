@@ -12,7 +12,7 @@ import {
 } from '../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
 import type { ZavorthSubagentAutoInvocationTelemetry } from '../../../contracts/runtime/ZavorthSubagentAutoInvocationContract.js';
 import { ZAVORTH_INVOCATION_RECEIPT_CONTRACT_VERSION, type ZavorthInvocationReceipt, type ZavorthInvocationReceiptKind, type ZavorthInvocationReceiptStatus } from '../../../contracts/runtime/ZavorthInvocationReceiptContract.js';
-import type { SecurityPolicyBrokerDecision } from '../../../security/SecurityPolicyBroker.js';
+import type { SecurityPolicyBrokerDecision } from '../../../domain/security/SecurityPolicyBroker.js';
 import { buildAutoInvocationZavorthControlProjection } from '../../../services/ZavorthSubagentRuntimeTelemetrySupport.js';
 import { buildSubagentIdentity } from '../../../services/ZavorthSubagentIdentityService.js';
 import { ZavorthSubagentBoardService, type ZavorthSubagentBoardSnapshot } from '../../../services/ZavorthSubagentBoardService.js';

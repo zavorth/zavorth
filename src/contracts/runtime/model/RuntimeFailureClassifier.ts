@@ -5,7 +5,7 @@
  * the only place error strings are inspected; retry/fallback policies consume
  * the resulting class, never raw messages.
  */
-import { redactSensitiveText } from '../../../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../../domain/security/SensitiveDataGuard.js';
 import type { ProviderProtocol } from './ProviderProtocol.js';
 import type { ResolvedModelRoute } from './ResolvedModelRoute.js';
 import type { RuntimeFailureClass, RuntimeModelFailure } from './RuntimeFailureTaxonomy.js';

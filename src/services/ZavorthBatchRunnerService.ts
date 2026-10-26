@@ -1,4 +1,4 @@
-import { redactSensitiveText } from '@zavorth/security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '@zavorth/domain/security/SensitiveDataGuard.js';
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';

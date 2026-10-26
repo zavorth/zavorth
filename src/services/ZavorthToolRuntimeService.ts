@@ -46,7 +46,7 @@ import {
 } from '../domain/surface/application/EchoSpeechSynthesisService.js';
 
 import { EchoExecutionLoop } from './EchoExecutionLoop.js';
-import { safeFetch } from '../security/SafeFetchService.js';
+import { safeFetch } from '../domain/security/SafeFetchService.js';
 
 import type { ToolDefinition } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { ToolCategory } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';

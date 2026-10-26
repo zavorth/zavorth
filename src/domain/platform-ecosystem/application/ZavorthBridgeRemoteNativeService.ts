@@ -4,7 +4,7 @@ import { ZavorthBridgeCompanionBridge } from '../domain/execution/agents/Zavorth
 import type { TerminalSidecarSnapshot } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
 import { RemoteModeManager, type RemoteModeResult } from './RemoteModeManager.js';
 import { WindowsSessionService, type WindowsSessionStatus } from './WindowsSessionService.js';
-import { safeFetch } from '../security/SafeFetchService.js';
+import { safeFetch } from '../domain/security/SafeFetchService.js';
 import { logger } from '../logger.js';
 
 export type ZavorthBridgeRemoteNativeStatus = {

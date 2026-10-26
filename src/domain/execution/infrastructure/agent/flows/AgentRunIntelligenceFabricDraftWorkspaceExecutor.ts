@@ -4,7 +4,7 @@ import path from 'path';
 import { config } from '../../../../../config/index.js';
 import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/ZavorthMutationPlaneContract.js';
-import { WorkspaceResolver } from '../../../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../../../domain/security/WorkspaceResolver.js';
 import type { UniversalAgentRun } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 

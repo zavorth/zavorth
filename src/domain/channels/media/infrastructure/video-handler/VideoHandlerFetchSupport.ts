@@ -4,7 +4,7 @@ import type { Context } from "grammy";
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { config } from "../../../config/index.js";
 import type { InlineData } from "../../../domain/providers/domain/ports/ILanguageModelProvider.ts";
-import { safeFetch } from "../../../security/SafeFetchService.js";
+import { safeFetch } from "../../../domain/security/SafeFetchService.js";
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import {
   DEFAULT_HEADERS,

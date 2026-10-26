@@ -1,8 +1,8 @@
 import { BaseTool } from './BaseTool.js';
 import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { AgentToolSecurityDefinition } from '../../../security/AgentSecurityPolicyEngine.js';
-import { normalizeAgentToolSecurityDefinition } from '../../../security/AgentSecurityPolicyEngine.js';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../../security/AgentToolSecurityCatalog.js';
+import type { AgentToolSecurityDefinition } from '../../../domain/security/AgentSecurityPolicyEngine.js';
+import { normalizeAgentToolSecurityDefinition } from '../../../domain/security/AgentSecurityPolicyEngine.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../../domain/security/AgentToolSecurityCatalog.js';
 import { logger } from '../../../logger.js';
 
 export type ToolDisposer = () => void | Promise<void>;

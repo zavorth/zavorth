@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type {
   SecurityPolicyBrokerDecision,
   SecurityPolicyBrokerReceipt,
-} from '../../../security/SecurityPolicyBroker.js';
+} from '../../../domain/security/SecurityPolicyBroker.js';
 import type {
   ZavorthActionGatewayInput,
   ZavorthActionResult,

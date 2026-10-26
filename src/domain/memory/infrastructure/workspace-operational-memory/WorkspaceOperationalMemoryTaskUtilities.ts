@@ -1,5 +1,5 @@
 import { Task } from '../../../../contracts/TaskContract.js';
-import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import {
   classifyWorkspaceTaskProfile,

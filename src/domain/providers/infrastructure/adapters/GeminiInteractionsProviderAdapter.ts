@@ -1,5 +1,5 @@
 import { config, getModelForProvider } from '../../../../config/index.js';
-import { safeFetch, readSafeJsonResponse } from '../../../../security/SafeFetchService.js';
+import { safeFetch, readSafeJsonResponse } from '../../../../domain/security/SafeFetchService.js';
 import { logger } from '../../../../logger.js';
 import type {
   ChatMessage,

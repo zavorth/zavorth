@@ -2,7 +2,7 @@ import { logger } from '@/shared/utils/logger';
 import {
 redactSensitiveData,
   redactSensitiveText,
-} from "../../security/SensitiveDataGuard.js";
+} from "../../domain/security/SensitiveDataGuard.js";
 const SENSITIVE_EXPORT_KEY =
   /(?:api[_-]?key|apiKey|access[_-]?token|accessToken|auth[_-]?token|authToken|authorization|client[_-]?secret|clientSecret|credential|password|private[_-]?key|privateKey|refresh[_-]?token|refreshToken|secret|token|cookie|set-cookie)/i;
 

@@ -36,7 +36,7 @@ export * from './application/identity/ParticipantIdentityContracts.js';
 export * from './application/identity/ParticipantIdentityService.js';
 export * from './application/onboarding/ChannelMeshOnboardingGate.js';
 export * from './application/presence/TypingHeartbeat.js';
-export * from './infrastructure/security/ChannelPiiRedactionService.js';
+export * from './infrastructure/domain/security/ChannelPiiRedactionService.js';
 export * from './application/mesh/ZavorthFederatedMeshControlPlaneService.js';
 export * from './infrastructure/mesh/RemoteMeshNotebookScopedMcpServerService.js';
 export * from './infrastructure/mesh/RemoteMeshNotebookScopedMcpToolCatalog.js';

@@ -1,4 +1,4 @@
-import type { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
+import type { SecurityAuditLogger } from '../domain/domain/security/application/services/SecurityAuditLogger.js';
 import type { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
 import type { TelemetryRuntimeService } from '../observability/telemetry/TelemetryRuntimeService.js';
 import type { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
@@ -6,7 +6,7 @@ import type { TaskLifecycleAffordanceService } from '../domain/surface/applicati
 import type { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import type { ChannelCapabilityEvidenceStore } from '../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore';
 import type { RuntimeCapabilityStateTracker } from '../domain/governance/infrastructure/lifecycle/RuntimeCapabilityStateTracker.js';
-import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../domain/domain/security/application/services/PermissionService.js';
 import type { OperatorModeService } from '../services/OperatorModeService.js';
 import type { HostIdentityService } from '../services/HostIdentityService.js';
 import type { EchoOutputStageService } from '../services/EchoOutputStageService.js';

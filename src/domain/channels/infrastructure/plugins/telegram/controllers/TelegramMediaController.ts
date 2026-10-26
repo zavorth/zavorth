@@ -19,9 +19,9 @@ import { AudioHandler, type AudioTranscriptionResult } from '../AudioHandler.js'
 import { logEchoTrace } from '../EchoTrace.js';
 import { VideoHandler } from '../../../../../../../src/domain/channels/infrastructure/telegram/media/VideoHandler.js';
 import { EchoOutputStageService } from '@zavorth/services/EchoOutputStageService.js';
-import { safeFetch } from '@zavorth/security/SafeFetchService.js';
+import { safeFetch } from '@zavorth/domain/security/SafeFetchService.js';
 import { TelegramOpsInsightPresentationService } from './TelegramOpsInsightPresentationService.js';
-import { wrapUntrustedContent } from '@zavorth/security/UntrustedContent.js';
+import { wrapUntrustedContent } from '@zavorth/domain/security/UntrustedContent.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 import {
   formatDictationTranscriptNotice,

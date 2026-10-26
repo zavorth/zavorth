@@ -1,6 +1,6 @@
 import { Context, InlineKeyboard } from 'grammy';
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
-import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
 import { PermissionRequest, PermissionStatus } from '../../../../../../contracts/PermissionRequest.js';
 import { SkillLibraryPresentationService } from '../../../../../../services/SkillLibraryPresentationService.js';
 import { SkillInstallPlanPresentationService } from '../../../../../../services/SkillInstallPlanPresentationService.js';

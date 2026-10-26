@@ -12,7 +12,7 @@
  * Strictly typed (Zero any) and EN-First.
  */
 
-import { redactSecretText } from '../../domain/security/SecretRedactionService.js';
+import { redactSecretText } from '../../domain/domain/security/SecretRedactionService.js';
 import { spawn, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';

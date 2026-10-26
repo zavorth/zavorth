@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { createPatch } from 'diff';
 import { config } from '../config/index.js';
-import { PolicyEngine } from '../security/PolicyEngine.js';
+import { PolicyEngine } from '../domain/security/PolicyEngine.js';
 import { logger } from '../logger.js';
 
 type RootKey = string;

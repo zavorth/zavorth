@@ -26,7 +26,7 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { asErrorLike } from '../../../../../utils/errorLike';
 
 import { getAllCustomModels, getProviderNodes } from "@/lib/localDb";
-import { assertProviderRequestTargetAllowed } from "@/lib/security/egressGuard";
+import { assertProviderRequestTargetAllowed } from "@/lib/domain/security/egressGuard";
 import { logger } from '@/shared/utils/logger';
 
 /**

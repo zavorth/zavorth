@@ -5,7 +5,7 @@ import {
   normalizeBaseUrl,
   withCustomUserAgent,
 } from "./validationHttpSupport.ts";
-import { assertProviderValidationTargetAllowed } from "../security/egressGuard.ts";
+import { assertProviderValidationTargetAllowed } from "../domain/security/egressGuard.ts";
 
 import { logger } from '@/shared/utils/logger';interface SpecialtyProviderInput {
   apiKey: string;

@@ -20,11 +20,11 @@ import type { ZavorthSubagentAutoInvocationTelemetry } from '../../../../contrac
 import type {
   SecurityPolicyBrokerDecision,
   SecurityPolicyBrokerRequest,
-} from '../../../../security/SecurityPolicyBroker.js';
+} from '../../../../domain/security/SecurityPolicyBroker.js';
 import type { ZavorthGovernedSubagentService } from '../../../../services/ZavorthGovernedSubagentService.js';
 import type { ZavorthLiveSubagentExecutionService } from '../../../../services/ZavorthLiveSubagentExecutionService.js';
 import type { SubagentStepLedger } from '../../../../domain/governance/policy/subagentStepLedger.js';
-import type { SecurityProfileId } from '../../../../security/SecurityProfile.js';
+import type { SecurityProfileId } from '../../../../domain/security/SecurityProfile.js';
 import type { ZavorthSubagentRuntimeStateService } from '../ZavorthSubagentRuntimeStateService.js';
 import type { ZavorthSubagentRuntimeSnapshotService } from '../ZavorthSubagentRuntimeSnapshotService.js';
 import type { RuntimeRisk } from '../ZavorthSubagentRuntimeHelpers.js';

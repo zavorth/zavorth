@@ -1,4 +1,4 @@
-import type { SecurityPolicyBrokerReceipt } from '../../security/SecurityPolicyBroker.js';
+import type { SecurityPolicyBrokerReceipt } from '../../domain/security/SecurityPolicyBroker.js';
 import type { SubagentResultReceipt } from '../../domain/execution/infrastructure/agent/subagents/index.js';
 import type {
   ZavorthSubagentAutoInvocationTelemetry,

@@ -6,7 +6,7 @@ import { TaskManager } from '../../../../../../domain/execution/orchestrator/Tas
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
-import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { RollbackManager } from '../../../../../../domain/execution/infrastructure/executors/RollbackManager.js';
 import { TelegramExecutionDirectService } from './TelegramExecutionDirectService.js';

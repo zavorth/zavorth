@@ -13,10 +13,10 @@ import { ZavorthTrustPlaneService, type ZavorthTrustPlaneSnapshot } from '../../
 
 
 import { McpToolPolicyFileService } from '../../../../services/McpToolPolicyFileService.js';
-import { ZavorthMutationPlaneService } from '../../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { TrustDecisionService, type TrustDecision } from '../../../security/application/services/TrustDecisionService.js';
+import { ZavorthMutationPlaneService } from '../../../domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { TrustDecisionService, type TrustDecision } from '../../../domain/security/application/services/TrustDecisionService.js';
 import type { ZavorthMutationPlan } from '../../../../contracts/ZavorthMutationPlaneContract.js';
-import { PermissionService } from '../../../security/application/services/PermissionService.js';
+import { PermissionService } from '../../../domain/security/application/services/PermissionService.js';
 import {
   TrustPlanePolicyLedgerService,
   type TrustPlanePolicyDiffEntry,

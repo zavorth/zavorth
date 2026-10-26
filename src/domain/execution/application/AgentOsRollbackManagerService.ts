@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
 import { agentOsHash, looksLikeAgentOsSecret, safeAgentOsId } from './AgentOsTextSafety.js';
 
 export type AgentOsRollbackRecord = {

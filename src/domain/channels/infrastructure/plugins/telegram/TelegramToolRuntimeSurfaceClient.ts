@@ -2,7 +2,7 @@ import type {
   EchoExecutionEntry,
   EchoPermissionResolutionResult,
 } from '../../../../../domain/ecosystem/tool-runtime/types/EchoTypes.js';
-import { safeFetch } from '../../../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../../../domain/security/SafeFetchService.js';
 
 export type TelegramEchoSurfaceContext = {
   channel: 'telegram';

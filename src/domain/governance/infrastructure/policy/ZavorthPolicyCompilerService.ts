@@ -1,7 +1,7 @@
 import type { CompiledPolicyRule, PolicyCompilerSnapshot } from '../../../../contracts/PracticalAgencyContract.js';
 import { logger } from '../../../../logger.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
-import { redactSecretText } from '../../../../security/SecretRedactionService.js';
+import { redactSecretText } from '../../../../domain/security/SecretRedactionService.js';
 export class ZavorthPolicyCompilerService {
   public compile(input: { source?: string | Record<string, unknown> | null } = {}): PolicyCompilerSnapshot {
     try {

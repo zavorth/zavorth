@@ -2,7 +2,7 @@ import {
   readProviderControlPlaneOps,
   type ProviderRuntimeConnectionConfig,
 } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
-import { safeFetch } from '../../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../../domain/security/SafeFetchService.js';
 import { asErrorLike } from '../../../../utils/errorLike';
 
 

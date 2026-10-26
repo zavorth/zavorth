@@ -1,7 +1,7 @@
 import { config } from '../config/index.js';
 import { ZavorthComposeParserService } from '../domain/execution/compose/ZavorthComposeParserService.js';
 import { AutonomousMemorySessionLifecycleBridge } from '../domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
-import { getSentinelHarness } from '../security/sentinel/SentinelHarnessComposition.js';
+import { getSentinelHarness } from '../domain/security/sentinel/SentinelHarnessComposition.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 
 /**

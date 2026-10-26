@@ -32,7 +32,7 @@ export type ZavorthMnemosUnifiedMemorySnapshot = ZavorthOperationalMnemosUnified
   documents: MnemosUnifiedDocument[];
 };
 
-import { redactSecrets as sanitizeSecretText } from '../domain/security/domain/services/SecretSanitizer.js';
+import { redactSecrets as sanitizeSecretText } from '../domain/domain/security/domain/services/SecretSanitizer.js';
 
 const SOURCE_PATHS: Record<MnemosUnifiedSourceId, string[]> = {
   wiki: ['.zavorth/wiki'],

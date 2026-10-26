@@ -19,15 +19,15 @@ import {
   buildNaturalFirstLlmRuntimeSnapshot,
   isNaturalFirstLlmReplyRun,
 } from '../../../../../runtime/agent/NaturalFirstLlmFallbackService.js';
-import { sanitizeTrustPlaneText } from '../security/index.js';
-import { redactSecretText } from '../../../../../security/SecretRedactionService.js';
+import { sanitizeTrustPlaneText } from '../domain/security/index.js';
+import { redactSecretText } from '../../../../../domain/security/SecretRedactionService.js';
 import {
   resolveCanvasSessionServiceForRuntime,
   syncSpeculativeAutonomyToCanvas,
   type CanvasSpeculativeAutonomySyncService,
   type CanvasSpeculativeAutonomySyncSnapshot,
 } from '../../../../../services/CanvasRuntimeSyncService.js';
-import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 import { ZavorthHallucinationMitigationService } from '../../../../../services/ZavorthHallucinationMitigationService.js';
 import {

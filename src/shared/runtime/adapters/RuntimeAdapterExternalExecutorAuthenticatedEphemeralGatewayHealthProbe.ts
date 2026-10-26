@@ -1,4 +1,4 @@
-import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
+import { redactSecretText } from '../../../domain/domain/security/SecretRedactionService.js';
 import {
   createCanonicalSidecarReadOnlyExecutionGate,
 } from './RuntimeAdapterSidecarReadOnlyBoundaryPack.js';

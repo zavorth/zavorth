@@ -1,7 +1,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { safeFetch } from '../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../domain/security/SafeFetchService.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

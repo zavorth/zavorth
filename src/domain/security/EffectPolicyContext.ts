@@ -1,4 +1,4 @@
-import type { ActionIntentSourceTrust } from '../../runtime/effects/ActionIntent.js';
+import type { ActionIntentSourceTrust } from '../../../shared/runtime/effects/ActionIntent.js';
 
 export type EffectPolicyAutonomyMode =
   | 'manual'

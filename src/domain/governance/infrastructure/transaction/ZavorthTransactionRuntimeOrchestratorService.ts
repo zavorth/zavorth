@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { ZavorthTransactionApprovalLedgerService } from './ZavorthTransactionApprovalLedgerService.js';
-import { redactSecretText } from '../../../../security/SecretRedactionService.js';
+import { redactSecretText } from '../../../../domain/security/SecretRedactionService.js';
 
 import {
   buildZavorthTransactionRuntimeContractSnapshot,

@@ -1,5 +1,5 @@
 import { logger } from '../../logger.js';
-import { wrapUntrustedContent } from '../../security/UntrustedContent.js';
+import { wrapUntrustedContent } from '../../domain/security/UntrustedContent.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type {
   ISearchAdapter,

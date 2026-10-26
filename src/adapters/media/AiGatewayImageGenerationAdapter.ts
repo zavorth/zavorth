@@ -30,7 +30,7 @@ import type {
 } from '../../contracts/MediaGenerationContract.js';
 
 import { logger } from '../../logger.js';
-import { safeFetch } from '../../security/SafeFetchService.js';
+import { safeFetch } from '../../domain/security/SafeFetchService.js';
 
 interface AiGatewayImageRequestBody {
   prompt: string;

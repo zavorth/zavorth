@@ -1,11 +1,11 @@
 import type {
   EffectPolicyAction,
   EffectPolicyDecision as RuntimeEffectPolicyDecision,
-} from '../../runtime/effects/EffectDecision.js';
+} from '../../../shared/runtime/effects/EffectDecision.js';
 
 export type {
   EffectPolicyAction,
-} from '../../runtime/effects/EffectDecision.js';
+} from '../../../shared/runtime/effects/EffectDecision.js';
 
 export type SecurityEffectPolicyDecision = RuntimeEffectPolicyDecision & {
   kernelVersion: 'effect-policy-kernel/1';

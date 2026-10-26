@@ -1,4 +1,4 @@
-import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../src/domain/domain/security/application/services/PermissionService.js';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -11,7 +11,7 @@ import type {
   ZavorthResourceImpact,
 } from '../contracts/ZavorthMutationPlaneContract.js';
 import type { ZavorthEvalDatasetManifest } from './ZavorthEvalControlPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
   ZavorthReplayLearningRegistryService,
   type DigitalTwinProfile,
@@ -19,7 +19,7 @@ import {
   type ReplayLearningRecord,
 } from './ZavorthReplayLearningRegistryService.js';
 
-import { TrustDecisionService, type TrustDecision } from '../../src/domain/security/application/services/TrustDecisionService.js';
+import { TrustDecisionService, type TrustDecision } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
 import { logger } from '../logger.js';
 
 type ReplayLearningRuntime = {

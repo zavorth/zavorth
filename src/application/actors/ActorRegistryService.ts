@@ -14,7 +14,7 @@ import {
   type CapabilityBundle,
 } from '../../domain/actors/CapabilityBundle.js';
 import type { ActorSqliteStore } from '../../infrastructure/actors/ActorSqliteStore.js';
-import { ScopedCapabilityGrantService } from '../../security/ScopedCapabilityGrantService.js';
+import { ScopedCapabilityGrantService } from '../../domain/security/ScopedCapabilityGrantService.js';
 import { logger } from '@zavorth/logger';
 
 export type SessionInviteRole = 'shared' | 'read-only' | 'suggest' | 'draft';

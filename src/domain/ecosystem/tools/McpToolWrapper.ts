@@ -5,7 +5,7 @@ import { WorkspaceWriteApprovalPayloadCache } from '../../../services/WorkspaceW
 import {
   decideSecurityPolicy,
   formatSecurityPolicyReceipt,
-} from '../../../security/SecurityPolicyBroker.js';
+} from '../../../domain/security/SecurityPolicyBroker.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

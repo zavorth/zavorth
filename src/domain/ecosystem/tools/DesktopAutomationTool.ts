@@ -4,8 +4,8 @@ import { execFile } from 'child_process';
 import { config } from '../../../config/index.js';
 import path from 'path';
 import fs from 'fs';
-import { decideSecurityPolicy, formatSecurityPolicyReceipt } from '../../../security/SecurityPolicyBroker.js';
-import { decideDesktopAutomationPolicy } from '../../../security/RiskPolicyEngine.js';
+import { decideSecurityPolicy, formatSecurityPolicyReceipt } from '../../../domain/security/SecurityPolicyBroker.js';
+import { decideDesktopAutomationPolicy } from '../../../domain/security/RiskPolicyEngine.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

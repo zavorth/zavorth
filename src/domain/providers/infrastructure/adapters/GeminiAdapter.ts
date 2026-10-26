@@ -7,7 +7,7 @@ import type {
   ToolCall,
   ToolDefinition
 } from '../../domain/ports/ILanguageModelProvider.js';
-import { sanitizedProviderFetch } from '../../../../security/SanitizedProviderFetch.js';
+import { sanitizedProviderFetch } from '../../../../domain/security/SanitizedProviderFetch.js';
 import { fetchWithTimeout } from '../protocols/utils/http.js';
 import { parseToolArguments } from '../protocols/utils/toolCallParsing.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';

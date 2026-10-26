@@ -1,7 +1,7 @@
 import { ExecutionResult } from '../contracts/ExecutionContract.js';
 import { PermissionRequest } from '../contracts/PermissionRequest.js';
 import { Task } from '../contracts/TaskContract.js';
-import { PolicyEvaluation } from '../security/PolicyEngine.js';
+import { PolicyEvaluation } from '../domain/security/PolicyEngine.js';
 import { asRecordLike } from '../utils/metadataAccess.js';
 import { SecureStorageService } from '../services/SecureStorageService.js';
 import { Database } from '../storage/Database.js';

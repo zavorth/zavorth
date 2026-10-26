@@ -5,7 +5,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { DynamicSwarmPlanner } from '../../../domain/execution/agents/DynamicSwarmPlanner.js';
 import { logger } from '../../../logger.js';
-import { detectPromptInjectionIndicators } from '../../../security/UntrustedContent.js';
+import { detectPromptInjectionIndicators } from '../../../domain/security/UntrustedContent.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import {
   isTaskRouteEffort,

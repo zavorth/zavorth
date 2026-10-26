@@ -1,4 +1,4 @@
-import { redactSecretValue } from '../../../../../../security/SecretRedactionService.js';
+import { redactSecretValue } from '../../../../../../domain/security/SecretRedactionService.js';
 
 export const ZAVORTH_CONTROL_RUNTIME_PROJECTION_VERSION = 'zavorth-control-runtime-projection/v1' as const;
 

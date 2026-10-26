@@ -3,7 +3,7 @@
  * Supports OpenAI, Groq, DeepSeek, Together AI, OpenRouter, Ollama, vLLM, and LM Studio.
  */
 
-import { safeFetch } from '../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../domain/security/SafeFetchService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
 import { ToolCallRepairService } from '../../../../src/domain/providers/infrastructure/llm/ToolCallRepairService.js';

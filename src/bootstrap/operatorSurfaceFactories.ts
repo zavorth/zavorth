@@ -1,4 +1,4 @@
-import { PermissionService } from '../domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../domain/domain/security/application/services/PermissionService.js';
 import { OperatorModeService } from '../services/OperatorModeService.js';
 import { HostIdentityService } from '../services/HostIdentityService.js';
 import { EchoOutputStageService } from '../services/EchoOutputStageService.js';

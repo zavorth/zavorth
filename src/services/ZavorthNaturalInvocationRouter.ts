@@ -27,8 +27,8 @@ import {
   decideSecurityPolicy,
   type SecurityPolicyBrokerDecision,
   type SecurityPolicyBrokerRequest,
-} from '../security/SecurityPolicyBroker.js';
-import type { SecurityProfileId } from '../security/SecurityProfile.js';
+} from '../domain/security/SecurityPolicyBroker.js';
+import type { SecurityProfileId } from '../domain/security/SecurityProfile.js';
 import { CanonicalSkillLoader, type SkillMetadata } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { ZavorthPathCompactor } from '../skills/ZavorthPathCompactor.js';
 import {

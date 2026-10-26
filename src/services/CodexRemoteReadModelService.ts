@@ -1,6 +1,6 @@
 import { config } from '../config/index.js';
 import { CodexRemoteProfileRegistryService } from './CodexRemoteProfileRegistryService.js';
-import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../src/domain/domain/security/application/services/PermissionService.js';
 import {
   CodexRemoteSessionBrokerService,
   type CodexRemoteBrokerSessionDetail,

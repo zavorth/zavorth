@@ -6,7 +6,7 @@
  */
 
 import type { TransportKind } from '../../../domain/external-agents/TransportKind.js';
-import { redactSensitiveText } from '../../../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../../domain/security/SensitiveDataGuard.js';
 
 /**
  * Wire protocol an external agent speaks over its transport. `pty` is

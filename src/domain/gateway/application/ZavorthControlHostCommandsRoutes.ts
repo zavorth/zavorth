@@ -3,7 +3,7 @@ import path from 'path';
 import { Database } from '../storage/Database.js';
 import { HostCommandApprovalService } from '../domain/governance/infrastructure/approvals/HostCommandApprovalService.js';
 import { HostCommandPayloadCache } from './HostCommandPayloadCache.js';
-import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
 import { HostPowerModeService } from './HostPowerModeService.js';
 import { HostCommandRunnerService } from './HostCommandRunnerService.js';
 import * as schemas from '../contracts/controlSchemas.js';

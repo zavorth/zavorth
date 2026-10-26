@@ -3,7 +3,7 @@ import path from 'path';
 import { buildZavorthCliApprovalDiffSnapshot } from '../approval-diff/ZavorthCliApprovalDiffProjection.js';
 import { buildZavorthCliHomeSnapshot } from '../home/ZavorthCliHomeProjection.js';
 import { readEnvFile } from '../doctor/checks/ZavorthDoctorCheckUtils.js';
-import { ZavorthMutationPlaneService } from '../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { TaskPlaneService } from '../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { GoalLoopStatusProjectionService } from '../../../services/GoalLoopStatusProjectionService.js';
 import { VoiceWakeRuntimeService } from '../../../services/VoiceWakeRuntimeService.js';

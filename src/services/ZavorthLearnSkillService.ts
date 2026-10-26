@@ -22,7 +22,7 @@ import {
   type UniversalCapabilityFabricInput,
 } from './UniversalCapabilitySubsystemService.js';
 import { SourceSearchFetchService } from './SourceSearchFetchService.js';
-import { redactSensitiveText } from '../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../domain/security/SensitiveDataGuard.js';
 
 type Runtime = {
   projectRoot?: string;

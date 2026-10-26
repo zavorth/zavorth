@@ -4,8 +4,8 @@ import type { LlmRunOptions } from '../../../../../../src/domain/providers/infra
 import type { UniversalAgentRequest, UniversalAgentRun, UniversalToolExposure } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import {
   buildUntrustedContentFirewallInstruction,
-} from '../../../../../security/UntrustedContent.js';
-import { sanitizeTrustPlaneText } from '../security/index.js';
+} from '../../../../../domain/security/UntrustedContent.js';
+import { sanitizeTrustPlaneText } from '../domain/security/index.js';
 
 import { isNaturalFirstLlmReplyRun } from '../../../../../runtime/agent/NaturalFirstLlmFallbackService.js';
 import { planProviderNativeTools } from '../../../../../../src/domain/providers/infrastructure/llm/ProviderNativeToolPlanner.js';

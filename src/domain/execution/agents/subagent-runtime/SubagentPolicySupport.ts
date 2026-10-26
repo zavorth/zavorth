@@ -6,7 +6,7 @@
  * evaluate their own policy inline because their risk signals differ.
  */
 
-import type { SecurityPolicyBrokerDecision } from '../../../../security/SecurityPolicyBroker.js';
+import type { SecurityPolicyBrokerDecision } from '../../../../domain/security/SecurityPolicyBroker.js';
 import type { SubagentRuntimeActionContext, ZavorthSubagentRuntimeCommandInput } from './SubagentRuntimeTypes.js';
 
 export function decideSubagentReadPolicy(

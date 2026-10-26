@@ -7,7 +7,7 @@ import {
 } from '../../../../domain/execution/resident/ResidentDeploymentService.js';
 import type { Persona } from '../agent/roster/PersonaContract.js';
 import { PersonaRegistryService } from '../agent/roster/PersonaRegistryService.js';
-import { getSentinelHarness } from '../../../../security/sentinel/SentinelHarnessComposition.js';
+import { getSentinelHarness } from '../../../../domain/security/sentinel/SentinelHarnessComposition.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 import { normalizeText, result } from './ZavorthActionHandlersCore.js';
 

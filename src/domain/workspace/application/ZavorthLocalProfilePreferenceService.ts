@@ -3,7 +3,7 @@ import path from 'path';
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
 
-import { redactSensitiveText } from '../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../domain/security/SensitiveDataGuard.js';
 
 export type ZavorthLocalProfilePreferenceValue =
   | boolean

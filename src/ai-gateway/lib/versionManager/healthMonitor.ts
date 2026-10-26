@@ -1,5 +1,5 @@
 import { updateToolHealth } from "@/lib/db/versionManager";
-import { safeFetch } from "../../../security/SafeFetchService.js";
+import { safeFetch } from "../../../domain/security/SafeFetchService.js";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../utils/errorLike';
 

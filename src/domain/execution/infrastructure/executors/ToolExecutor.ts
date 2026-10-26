@@ -4,14 +4,14 @@ import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineSe
 import { TelemetryRuntimeService } from '../../../../observability/telemetry/TelemetryRuntimeService.js';
 import { ToolRegistry } from '../../../../domain/ecosystem/tools/ToolRegistry.js';
 import { PluginSdkRegistry } from '../../../../domain/ecosystem/plugin-sdk/registry.js';
-import { type AgentSecurityPolicyEngine } from '../../../../security/AgentSecurityPolicyEngine.js';
+import { type AgentSecurityPolicyEngine } from '../../../../domain/security/AgentSecurityPolicyEngine.js';
 import { AutoClassifier } from '../../../../domain/governance/policy/autoClassifier.js';
 import { HandoffAuditor } from '../../../../domain/governance/policy/handoffAuditor.js';
 import { SecuritySessionBreaker } from '../../../../domain/governance/policy/securitySessionBreaker.js';
 import { UnifiedPolicyKernel } from '../../../../domain/governance/policy/unifiedPolicyKernel.js';
 import { InnerLoopGate } from '../../../../domain/execution/loop/innerLoopGate.js';
 import { ToolExecutionCircuitBreaker } from '../agent/ToolExecutionCircuitBreaker.js';
-import { redactSensitiveText } from '../../../../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../../../domain/security/SensitiveDataGuard.js';
 import { asErrorLike } from '../../../../utils/errorLike';
 import {
   OperatorContinuityKernel,
@@ -26,18 +26,18 @@ import { logger } from '../../../../logger.js';
 import { ApprovalPostureResolver } from '../../../../domain/governance/posture/ApprovalPostureResolver.js';
 import { GrantVaultSqliteStore } from '../../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import type { UserModelMnemosProceduralBridgeService } from '../../../../domain/domain/memory/user-model/UserModelMnemosProceduralBridgeService.js';
-import { decideSecurityPolicy, type SecurityPolicyBrokerDecision } from '../../../../security/SecurityPolicyBroker.js';
+import { decideSecurityPolicy, type SecurityPolicyBrokerDecision } from '../../../../domain/security/SecurityPolicyBroker.js';
 import { ToolSecurityGate, describeArgKeys } from './ToolSecurityGate.js';
 import { attemptSelfHeal } from './ToolAutoDebugger.js';
 import { ToolPlanResourceBoundsGate } from './ToolPlanResourceBoundsGate.js';
 import { collectPathLikeArgValues } from './ToolPlanResourceBoundsGate.js';
 import { DeterministicRiskSignalCombiner } from '../../../governance/infrastructure/risk-signals/DeterministicRiskSignalCombiner.js';
-import { extractToolSecurityApprovalEnvelope } from '../../../../security/ToolApprovalEnvelope.js';
+import { extractToolSecurityApprovalEnvelope } from '../../../../domain/security/ToolApprovalEnvelope.js';
 import {
   ContainedSessionRegistry,
   globalContainedSessionRegistry,
-} from '../../../security/sentinel/ContainedSessionRegistry.js';
-import { maskContainedText } from '../../../security/sentinel/ContainedReadFilter.js';
+} from '../../../domain/security/sentinel/ContainedSessionRegistry.js';
+import { maskContainedText } from '../../../domain/security/sentinel/ContainedReadFilter.js';
 
 export {
   isSelfHealableErrorText,

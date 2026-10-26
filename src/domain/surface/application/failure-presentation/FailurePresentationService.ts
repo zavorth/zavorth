@@ -25,7 +25,7 @@ import {
 } from '../../../../contracts/surface/FailurePresentationContract.js';
 import type { SurfaceBlock } from '../../../../contracts/surface/SurfaceResponseContract.js';
 import { getI18nService } from '../../../../i18n/index.js';
-import { redactSensitiveText } from '../../../../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../../../domain/security/SensitiveDataGuard.js';
 
 /** The failure-block member of the `SurfaceBlock` union. */
 export type FailureSurfaceBlock = Extract<SurfaceBlock, { kind: 'failure' }>;

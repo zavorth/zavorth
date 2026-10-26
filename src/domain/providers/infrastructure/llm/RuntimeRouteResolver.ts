@@ -17,7 +17,7 @@ import {
   type RegisteredProvider,
 } from '../../../../domain/providers/catalog/ProviderCatalogRegistry.js';
 import { resolveUserProviderSelection } from '../../../../services/UserSelectionResolver.js';
-import { redactSensitiveText } from '../../../../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../../../domain/security/SensitiveDataGuard.js';
 import type { ToolCallingTrack } from './ModelToolCallingCapabilityTracker.js';
 import { ToolCallingCapabilityPolicy, type ObservedToolCallingEvidence } from './ToolCallingCapabilityPolicy.js';
 import { getProviderPlugin, type ProviderPluginMetadata } from '../../../../providers/plugin/ProviderPluginSeam.js';

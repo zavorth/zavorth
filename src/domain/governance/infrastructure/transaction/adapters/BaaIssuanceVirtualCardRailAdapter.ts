@@ -16,9 +16,9 @@ import { CardIssuanceProviderRegistry } from '../CardIssuanceProviderRegistry.js
 import {
   AgentContextTaintTracker,
   globalAgentContextTaintTracker,
-} from '../../../../security/sentinel/AgentContextTaintTracker.js';
+} from '../../../../domain/security/sentinel/AgentContextTaintTracker.js';
 import { TransactionCredentialResolverService } from '../TransactionCredentialResolverService.js';
-import type { UserCredentialVaultService } from '../../../../security/vault/UserCredentialVaultService.js';
+import type { UserCredentialVaultService } from '../../../../domain/security/vault/UserCredentialVaultService.js';
 
 export interface BaaIssuanceVirtualCardRailAdapterOptions {
   readonly id?: string;

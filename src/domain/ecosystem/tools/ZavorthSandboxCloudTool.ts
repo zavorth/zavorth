@@ -4,7 +4,7 @@ import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { logger } from '../../../logger.js';
-import { redactSecretText } from '../../../security/SecretRedactionService.js';
+import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
 import {
 ZavorthCloudSandboxAdapterService,
   type ZavorthCloudSandboxExecutionResult,

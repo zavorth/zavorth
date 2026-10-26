@@ -8,10 +8,10 @@ import type { LlmRunOptions, LlmRuntimeResult } from '../../../../../../src/doma
 import type { UniversalAgentEvent, UniversalAgentRun, UniversalAgentRequest } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentLlmRuntime } from './AgentRunLlmRuntimeExecutor.js';
 import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
-import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { ZavorthMutationPlaneService } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/ZavorthMutationPlaneContract.js';
-import { containsUntrustedContentMarker, withUntrustedInputMetadata } from '../../../../../security/UntrustedContent.js';
+import { containsUntrustedContentMarker, withUntrustedInputMetadata } from '../../../../../domain/security/UntrustedContent.js';
 import {
   isSafeObservationTool,
   mapToolCallToEffectDecision,
@@ -62,7 +62,7 @@ import {
   decisionFromEffectBoundary,
   resultFromToolOutcome,
 } from '../../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../security/AgentToolSecurityCatalog.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../domain/security/AgentToolSecurityCatalog.js';
 import {
   applyDynamicSchemaOverrides,
   isToolAvailable,

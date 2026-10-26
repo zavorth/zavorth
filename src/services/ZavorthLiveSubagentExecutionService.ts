@@ -9,13 +9,13 @@ import type {
   ZavorthSubagentRuntimeWorkerResult,
 } from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
 import type { ZavorthGovernedSubagentProfile } from '../contracts/runtime/ZavorthGovernedSubagentContract.js';
-import { buildUntrustedContentFirewallInstruction } from '../security/UntrustedContent.js';
-import { wrapToolOutputForLlm } from '../security/ToolOutputTrust.js';
+import { buildUntrustedContentFirewallInstruction } from '../domain/security/UntrustedContent.js';
+import { wrapToolOutputForLlm } from '../domain/security/ToolOutputTrust.js';
 import { logger } from '../logger.js';
 import {
 decideSecurityPolicy,
   type SecurityPolicyBrokerDecision,
-} from '../security/SecurityPolicyBroker.js';
+} from '../domain/security/SecurityPolicyBroker.js';
 import {
   applySubagentBudgetUsage,
   createSubagentBudget,

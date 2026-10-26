@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { Task } from '../../../../contracts/TaskContract.js';
 import { readProviderRuntimeConfig } from '../../../../contracts/runtime/ProviderRuntimeConfigPort.js';
-import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { createWorkflowRunLister, type WorkflowRunListerPort } from '../../../../contracts/runtime/MemoryRuntimePort.js';
 import { WorkspaceOperationalMemoryNotesBuilder } from '../../infrastructure/workspace-operational-memory/WorkspaceOperationalMemoryNotesBuilder.js';
 import type { PermissionServiceLike, TaskManagerLike, WorkspaceOperationalMemory } from '../../infrastructure/workspace-operational-memory/WorkspaceOperationalMemoryTypes.js';

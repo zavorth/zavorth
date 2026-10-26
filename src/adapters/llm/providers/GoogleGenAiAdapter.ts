@@ -3,7 +3,7 @@
  * Native support for Gemini 2.5 Pro/Flash and Gemini 2.0 with function calling and thinking modes.
  */
 
-import { safeFetch } from '../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../domain/security/SafeFetchService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
 import type {

@@ -13,7 +13,7 @@
 import {
   buildLlmEgressGuardMetadata,
   sanitizeLlmEgressPayload,
-} from '../../../../../security/LlmEgressGuard.js';
+} from '../../../../../domain/security/LlmEgressGuard.js';
 import { createMiddlewareBudget } from '../../../../../contracts/middleware/ZavorthMiddlewareChainContract.js';
 import { runPluginOsHook } from '../../../../../services/PluginOsHookPipelineAccess.js';
 import { uniqueProvidersFromHops } from '../UserStackProviderChain.js';

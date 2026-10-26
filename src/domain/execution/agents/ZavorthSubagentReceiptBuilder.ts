@@ -2,7 +2,7 @@ import type {
   ZavorthGovernedSubagentProfile,
   ZavorthGovernedSubagentProfileId,
 } from '../../../contracts/runtime/ZavorthGovernedSubagentContract.js';
-import type { SecurityPolicyBrokerDecision } from '../../../security/SecurityPolicyBroker.js';
+import type { SecurityPolicyBrokerDecision } from '../../../domain/security/SecurityPolicyBroker.js';
 import type {
   ZavorthSubagentRuntimeExecutionMode,
   ZavorthSubagentRuntimeLimits,

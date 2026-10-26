@@ -9,7 +9,7 @@ import type { ToolExecutor } from '../../../domain/execution/infrastructure/exec
 import {
   decideSecurityPolicy,
   formatSecurityPolicyReceipt,
-} from '../../../security/SecurityPolicyBroker.js';
+} from '../../../domain/security/SecurityPolicyBroker.js';
 import { asErrorLike } from '../../../utils/errorLike';
 
 type ZavorthMcpServerOptions = {

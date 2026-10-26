@@ -1,5 +1,5 @@
 import type { ZavorthMutationPlan } from '../ZavorthMutationPlaneContract.js';
-import type { TrustDecision } from '../../domain/security/application/services/TrustDecisionService.js';
+import type { TrustDecision } from '../../domain/domain/security/application/services/TrustDecisionService.js';
 
 export type IDECompanionPresetId =
   | 'zavorthBridge'

@@ -12,7 +12,7 @@ import type { RescuedPartialProgress } from '../../../runtime/domain/execution/a
 import { CanonicalExecutionPipelineService } from '../../../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
 
 import { ZavorthEnsembleService } from '../../../domain/execution/agents/ZavorthEnsembleService.js';
-import { getSentinelHarness } from '../../../security/sentinel/SentinelHarnessComposition.js';
+import { getSentinelHarness } from '../../../domain/security/sentinel/SentinelHarnessComposition.js';
 import { logger } from '../../../logger.js';
 
 export type DynamicHierarchyComplexity = 'low' | 'medium' | 'high';

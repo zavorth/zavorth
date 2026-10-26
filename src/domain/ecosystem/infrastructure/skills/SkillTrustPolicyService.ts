@@ -6,7 +6,7 @@ import {
 decideSecurityPolicy,
   type SecurityPolicyBrokerAction,
   type SecurityPolicyBrokerReceipt,
-} from '../../../../security/SecurityPolicyBroker.js';
+} from '../../../../domain/security/SecurityPolicyBroker.js';
 
 export type SkillAllowMode = 'all' | 'explicit' | 'review' | 'none';
 export type SkillTrustPolicyDefault = 'allow' | 'deny';

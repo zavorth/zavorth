@@ -3,7 +3,7 @@
  * Native support for Claude 3.5/3.7 Sonnet, Haiku, Opus with tools, extended thinking, and prompt caching.
  */
 
-import { safeFetch } from '../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../domain/security/SafeFetchService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
 import type {

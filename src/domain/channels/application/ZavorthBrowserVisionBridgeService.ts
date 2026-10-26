@@ -12,7 +12,7 @@ import {
 import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';
 
 import crypto from 'node:crypto';
-import { assertPublicHttpTargetAllowed } from '../ai-gateway/lib/security/egressGuard.js';
+import { assertPublicHttpTargetAllowed } from '../ai-gateway/lib/domain/security/egressGuard.js';
 import {
   createSurfaceResponse,
   type SurfaceReceiptStatus,

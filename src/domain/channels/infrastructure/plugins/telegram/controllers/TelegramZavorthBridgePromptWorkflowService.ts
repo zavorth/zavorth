@@ -8,7 +8,7 @@ import {
   ZavorthBridgePromptService,
   type ZavorthBridgePromptStartResult,
 } from '@zavorth/services/ZavorthBridgePromptService.js';
-import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
 
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { resolveSurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';

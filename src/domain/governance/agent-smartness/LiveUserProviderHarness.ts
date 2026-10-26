@@ -16,7 +16,7 @@ import {
 import { getLiveProviderDefaults } from '../../config/index.js';
 import { selectModel } from '../../providers/infrastructure/selection/index.js';
 import { collectProviderKeyPool } from '../../config/sections/providerConfig';
-import { assertProviderRequestTargetAllowed } from '../../ai-gateway/lib/security/egressGuard.js';
+import { assertProviderRequestTargetAllowed } from '../../ai-gateway/lib/domain/security/egressGuard.js';
 import { computeRetryDelayMs } from '../../providers/protocols/RetryPolicyEngine.js';
 import { multiStepTextPasses } from '../../providers/adapters/LiveProviderResponseParsers.js';
 import {
@@ -134,7 +134,7 @@ export function listModelFallbacks(
  * production runtime path (`runRuntimeProbe`/`runRuntimeMultiStep`), which is
  * provider-agnostic by construction. All raw HTTP in this file funnels through
  * `requestWithRateLimitRetry`, which enforces the single shared SSRF egress
- * boundary owned by `ai-gateway/lib/security/egressGuard` (same as the
+ * boundary owned by `ai-gateway/lib/domain/security/egressGuard` (same as the
  * universal harness).
   */
 export class LiveUserProviderHarness {

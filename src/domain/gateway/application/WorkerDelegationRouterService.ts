@@ -6,7 +6,7 @@
  * Live worker side effects still go through WorkerMeshService.invoke (approval).
  */
 
-import { wrapUntrustedContent } from '../security/UntrustedContent.js';
+import { wrapUntrustedContent } from '../domain/security/UntrustedContent.js';
 import type { WorkerProfile } from '../contracts/skill/ZavorthSkillWorkerMeshContract.js';
 import type { WorkerMeshService } from './WorkerMeshService.js';
 

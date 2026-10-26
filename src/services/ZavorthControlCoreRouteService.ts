@@ -26,7 +26,7 @@ import type { ZavorthRuntimeStateActionType } from '../contracts/ZavorthRuntimeS
 import { globalLiveNodeRegistry } from './LiveNodeRegistryService.js';
 import { TrustedDeviceAccessService } from './TrustedDeviceAccessService.js';
 import { TrustedDeviceAccessRouteService } from './TrustedDeviceAccessRouteService.js';
-import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
 import { logger } from '../logger.js';
 import { handleControlPlatformRoutes } from './ZavorthControlPlatformRoutes.js';
 import { handleControlWorkspaceApprovalRoutes } from './ZavorthControlWorkspaceApprovalRoutes.js';

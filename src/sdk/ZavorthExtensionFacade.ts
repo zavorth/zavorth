@@ -3,7 +3,7 @@ import { validateExtensionTool } from './ExtensionToolValidation.js';
 import { computeToolFingerprint } from './ExtensionToolFingerprint.js';
 import { ServiceRegistry } from '../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../bootstrap/ServiceTokens.js';
-import type { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
+import type { SecurityAuditLogger } from '../domain/domain/security/application/services/SecurityAuditLogger.js';
 import { asErrorLike } from '../utils/errorLike';
 
 export type ExtensionRegistrationResult = {

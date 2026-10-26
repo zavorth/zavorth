@@ -1,7 +1,7 @@
-import type { Effect } from '../../runtime/effects/Effect.js';
-import { hasRealSideEffect, isReadOnlyEffect } from '../../runtime/effects/Effect.js';
-import { inferEffectRisk } from '../../runtime/effects/EffectRisk.js';
-import { summarizeEffect } from '../../runtime/effects/EffectAnalyzer.js';
+import type { Effect } from '../../../shared/runtime/effects/Effect.js';
+import { hasRealSideEffect, isReadOnlyEffect } from '../../../shared/runtime/effects/Effect.js';
+import { inferEffectRisk } from '../../../shared/runtime/effects/EffectRisk.js';
+import { summarizeEffect } from '../../../shared/runtime/effects/EffectAnalyzer.js';
 import { normalizeEffectPolicyContext, type EffectPolicyContext } from './EffectPolicyContext.js';
 import {
   createSecurityEffectPolicyDecision,

@@ -1,4 +1,4 @@
-import { AgentContextTaintTracker, globalAgentContextTaintTracker } from '../../security/sentinel/AgentContextTaintTracker.js';
+import { AgentContextTaintTracker, globalAgentContextTaintTracker } from '../../domain/security/sentinel/AgentContextTaintTracker.js';
 
 export type SessionOperatorRole = 'owner' | 'operator' | 'guest';
 export type SessionPermissionAction = 'read' | 'suggest' | 'write' | 'execute';

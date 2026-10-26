@@ -70,7 +70,7 @@ import {
   writeJson,
 } from '@zavorth/services/RemoteMeshNotebookScopedMcpServerHelpers.js';
 
-import { safeFetch } from '../../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../../domain/security/SafeFetchService.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import {
   buildRemoteMeshNotebookToolDefinitions,

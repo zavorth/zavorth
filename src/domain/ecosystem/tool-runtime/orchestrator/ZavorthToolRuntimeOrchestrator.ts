@@ -4,7 +4,7 @@ import { ToolSchemaHelper } from '../types/ToolSchemaHelper';
 import {
     createDefaultToolExecutionSandbox,
     type ToolExecutionSandboxPort,
-} from '../security/ToolExecutionSandboxPort';
+} from '../domain/security/ToolExecutionSandboxPort';
 import { SystemOpenAppTool } from '../tools/os/SystemOpenAppTool';
 import { SystemMediaTool } from '../tools/os/SystemMediaTool';
 import { SystemInfoTool } from '../tools/os/SystemInfoTool';
@@ -20,7 +20,7 @@ import type { ToolDefinition } from '../../../../providers/ILlmProvider';
 import type { EchoExecutionEntry, EchoToolCall } from '../types/EchoTypes';
 import { EchoCompatibilityExecutionLogService } from '../../../execution/infrastructure/EchoCompatibilityExecutionLogService.js';
 import type { ZavorthActionGateway } from '../../../../runtime/actions/ZavorthActionGateway.js';
-import { decideSecurityPolicy } from '../../../../security/SecurityPolicyBroker.js';
+import { decideSecurityPolicy } from '../../../../domain/security/SecurityPolicyBroker.js';
 import {
     OperatorContinuityKernel,
     decisionFromBroker,

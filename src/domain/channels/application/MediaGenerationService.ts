@@ -4,7 +4,7 @@ import {
   MediaAdapterNetworkError,
   MediaAdapterProviderError,
 } from '../adapters/media/AiGatewayImageGenerationAdapter.js';
-import { safeFetch } from '../security/SafeFetchService.js';
+import { safeFetch } from '../domain/security/SafeFetchService.js';
 /**
  * MediaGenerationService - Zavorth-native media generation orchestration service.
  *

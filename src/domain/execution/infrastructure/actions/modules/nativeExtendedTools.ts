@@ -24,7 +24,7 @@ import {
   digestOperatorPayload,
   resultFromToolOutcome,
 } from '../../../../../runtime/operator/OperatorContinuityEnvelope.js';
-import { decideSecurityPolicy } from '../../../../../security/SecurityPolicyBroker.js';
+import { decideSecurityPolicy } from '../../../../../domain/security/SecurityPolicyBroker.js';
 
 const SURFACE: ZavorthActionDefinition['surface'] = ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'];
 const TEST_REFS = [

@@ -1,9 +1,9 @@
 import type { ToolCall } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { analyzeActionIntent, type EffectAnalysis } from '../../../../runtime/effects/EffectAnalyzer.js';
 import type { ActionIntent, ActionIntentSourceTrust } from '../../../../runtime/effects/ActionIntent.js';
-import { decideEffectPolicy } from '../../../../security/EffectPolicyKernel.js';
-import type { EffectPolicyContext } from '../../../../security/EffectPolicyContext.js';
-import type { SecurityEffectPolicyDecision } from '../../../../security/EffectPolicyDecision.js';
+import { decideEffectPolicy } from '../../../../domain/security/EffectPolicyKernel.js';
+import type { EffectPolicyContext } from '../../../../domain/security/EffectPolicyContext.js';
+import type { SecurityEffectPolicyDecision } from '../../../../domain/security/EffectPolicyDecision.js';
 import { ToolEffectRegistry } from './ToolEffectRegistry.js';
 import { toolCallToActionIntent } from './ToolCallToActionIntent.js';
 

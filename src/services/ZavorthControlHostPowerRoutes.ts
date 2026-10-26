@@ -11,7 +11,7 @@ import { HostCommandApprovalService } from '../domain/governance/infrastructure/
 import { HostCommandRunnerService } from './HostCommandRunnerService.js';
 import { HostCommandPayloadCache } from './HostCommandPayloadCache.js';
 import { HostPowerModeService } from './HostPowerModeService.js';
-import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
 
 export type ZavorthControlRouteInput = {
   req: http.IncomingMessage;

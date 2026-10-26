@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { applySecurityOperationalPreset } from '../security/SecurityOperationalPreset.js';
+import { applySecurityOperationalPreset } from '../domain/security/SecurityOperationalPreset.js';
 import { setLearningRuntimeMode } from './ZavorthLearningRuntimePolicy.js';
 import { ZavorthLearningRuntimeHubService } from './ZavorthLearningRuntimeHubService.js';
 

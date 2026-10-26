@@ -1,4 +1,4 @@
-import type { SecurityPolicyBrokerReceipt } from '../../security/SecurityPolicyBroker.js';
+import type { SecurityPolicyBrokerReceipt } from '../../domain/security/SecurityPolicyBroker.js';
 import type {
   ZavorthGovernedSubagentProfileId,
   ZavorthGovernedSubagentSnapshot,

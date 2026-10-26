@@ -2,7 +2,7 @@ import { Database } from '../storage/Database.js';
 import { TrustedWorkspaceService } from './TrustedWorkspaceService.js';
 import { AgentWorkspaceConfigService } from './AgentWorkspaceConfigService.js';
 import { ProviderConfigService } from './ProviderConfigService.js';
-import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../domain/domain/security/application/services/SecurityAuditLogger.js';
 import { logger } from '../logger.js';
 
 export interface BetaChecklistItem {

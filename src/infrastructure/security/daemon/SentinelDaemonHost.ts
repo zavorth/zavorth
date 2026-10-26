@@ -1,7 +1,7 @@
 import {
   ZavorthSentinelDaemon,
   getDefaultSentinelSocketPath,
-} from '../../../domain/security/sentinel/ZavorthSentinelDaemon.js';
+} from '../../../domain/domain/security/sentinel/ZavorthSentinelDaemon.js';
 
 /**
  * Standalone Sentinel daemon host (F13.1 out-of-process entrypoint).

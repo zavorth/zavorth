@@ -10,8 +10,8 @@ import type {
 } from '../contracts/ZavorthMutationPlaneContract.js';
 
 import { MQTTPublisher } from '../domain/ecosystem/tool-runtime/tools/iot/MQTTPublisher.js';
-import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { TrustDecisionService } from '../../src/domain/security/application/services/TrustDecisionService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { TrustDecisionService } from '../../src/domain/domain/security/application/services/TrustDecisionService.js';
 import { TrustPlanePolicyLedgerService } from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustPlanePolicyLedgerService.js';
 import { logger } from '../logger.js';
 import {

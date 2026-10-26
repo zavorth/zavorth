@@ -18,7 +18,7 @@ import {
   GatewaySessionLedgerService,
   type GatewaySessionTranscriptEntry,
 } from '../../src/domain/surface/infrastructure/session/GatewaySessionLedgerService.js';
-import { redactSensitiveText } from '../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../domain/security/SensitiveDataGuard.js';
 
 type Runtime = {
   projectRoot?: string;

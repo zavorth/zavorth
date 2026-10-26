@@ -29,7 +29,7 @@ import { SurfaceTaskDispatchService } from '../../../../domain/execution/orchest
 import { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import { WorkspaceOperationalMemoryService } from '../../../../runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
 import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
-import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
 import { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
 import { TaskManagerLike as SessionTaskManagerLike, PermissionServiceLike as SessionPermissionServiceLike } from '../../../../runtime/sessions/GatewaySessionService.js';
 

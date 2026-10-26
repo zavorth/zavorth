@@ -2,7 +2,7 @@ import {
   SkillScanner,
   type SkillManifest,
 } from '../../../../../domain/execution/context-engine/SkillScanner.js';
-import { wrapUntrustedContent } from '../../../../../security/UntrustedContent.js';
+import { wrapUntrustedContent } from '../../../../../domain/security/UntrustedContent.js';
 
 import {
   SkillQuarantinePolicy,
@@ -11,7 +11,7 @@ import {
   type ImportedCapabilityRiskReport,
   type ImportedCapabilityTrustState,
   type ImportedCapabilityTrustSummary,
-} from '../../../../../runtime/agent/security/index.js';
+} from '../../../../../runtime/agent/domain/security/index.js';
 import type { CanonicalColdContextInput } from './CanonicalSessionContextAssembler.js';
 import { asErrorLike, errorMessage } from '../../../../../utils/errorLike.js';
 import {

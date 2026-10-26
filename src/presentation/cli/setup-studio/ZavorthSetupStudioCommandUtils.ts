@@ -1,5 +1,5 @@
-import { redactSensitiveText } from '../../../security/SensitiveDataGuard.js';
-import { REDACTED_SECRET } from '../../../domain/security/SecretRedactionService.js';
+import { redactSensitiveText } from '../../../domain/security/SensitiveDataGuard.js';
+import { REDACTED_SECRET } from '../../../domain/domain/security/SecretRedactionService.js';
 import type { ZavorthSetupStudioSnapshot } from './ZavorthSetupStudioSchema.js';
 
 export async function withTimeout<T>(operation: () => Promise<T>, timeoutMs: number): Promise<T> {

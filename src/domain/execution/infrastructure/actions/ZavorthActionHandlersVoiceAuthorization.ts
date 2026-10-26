@@ -1,4 +1,4 @@
-import { RiskPolicyPostureService } from '../../../../security/RiskPolicyPostureService.js';
+import { RiskPolicyPostureService } from '../../../../domain/security/RiskPolicyPostureService.js';
 import { VoiceSensitiveActionAuthorizationService } from '../../../../domain/channels/voice/VoiceSensitiveActionAuthorizationService.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 

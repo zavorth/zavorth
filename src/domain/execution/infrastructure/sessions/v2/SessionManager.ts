@@ -6,8 +6,8 @@ import { randomUUID } from 'crypto';
 import { createRequire } from 'module';
 import type { RegisterSessionOwnershipInput } from './SessionOwnershipContract.js';
 import type { SessionRegistryService } from './SessionRegistryService.js';
-import { buildChildProcessEnv } from '../../../../../security/ChildProcessEnv.js';
-import { redactSensitiveText } from '../../../../../security/SensitiveDataGuard.js';
+import { buildChildProcessEnv } from '../../../../../domain/security/ChildProcessEnv.js';
+import { redactSensitiveText } from '../../../../../domain/security/SensitiveDataGuard.js';
 import { asErrorLike, errorMessage } from '../../../../../utils/errorLike.js';
 type NodePtyProcess = {
   write(data: string): void;

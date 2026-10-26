@@ -6,7 +6,7 @@ import * as path from 'path';
 import { BaseTool } from './BaseTool.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
-import { redactSecretText } from '../../../security/SecretRedactionService.js';
+import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
 
 type ValidatedSkillArgs =
   | {

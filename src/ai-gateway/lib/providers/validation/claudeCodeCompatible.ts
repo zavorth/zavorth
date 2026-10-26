@@ -5,7 +5,7 @@ import {
   CLAUDE_CODE_COMPATIBLE_DEFAULT_MODELS_PATH,
   joinClaudeCodeCompatibleUrl,
 } from "@zavorth/ai-gateway/open-sse/services/claudeCodeCompatible.ts";
-import { assertProviderValidationTargetAllowed } from "../../security/egressGuard.ts";
+import { assertProviderValidationTargetAllowed } from "../../domain/security/egressGuard.ts";
 import { normalizeClaudeCodeCompatibleBaseUrl } from "./validationFamilies.ts";
 
 import { applyCustomUserAgent } from "../validationHttpSupport.ts";

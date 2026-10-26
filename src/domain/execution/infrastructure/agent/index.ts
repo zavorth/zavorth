@@ -685,7 +685,7 @@ export {
   normalizeImportedCapabilityTrustState,
   SkillQuarantinePolicy,
   summarizeImportedCapabilityTrust,
-} from './security/index.js';
+} from './domain/security/index.js';
 export type {
   ImportedCapabilityKind,
   ImportedCapabilityRiskLevel,
@@ -693,7 +693,7 @@ export type {
   ImportedCapabilityRiskReportInput,
   ImportedCapabilityTrustState,
   ImportedCapabilityTrustSummary,
-} from './security/index.js';
+} from './domain/security/index.js';
 export type {
   UniversalAgentChannel,
   UniversalAgentEvent,

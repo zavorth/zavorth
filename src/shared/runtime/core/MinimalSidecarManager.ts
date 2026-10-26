@@ -7,7 +7,7 @@ import type {
   MinimalCapabilitySidecarSpec,
 } from './MinimalCapabilityRegistry.js';
 import type { MinimalRuntimeProfile } from './MinimalRuntimeProfileRegistry.js';
-import { safeFetch } from '../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../domain/security/SafeFetchService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 export type MinimalSidecarState = 'disabled' | 'planned' | 'stopped' | 'starting' | 'running' | 'ready' | 'failed';
 

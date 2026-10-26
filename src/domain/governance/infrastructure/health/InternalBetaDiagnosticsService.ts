@@ -1,6 +1,6 @@
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { Database } from '../../../../storage/Database.js';
-import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../domain/security/application/services/SecurityAuditLogger.js';
 import { TrustedWorkspaceService } from '../../../../services/TrustedWorkspaceService.js';
 import { AgentWorkspaceConfigService } from '../../../../services/AgentWorkspaceConfigService.js';
 import { WorkspaceRuntimeReadinessService } from './WorkspaceRuntimeReadinessService.js';

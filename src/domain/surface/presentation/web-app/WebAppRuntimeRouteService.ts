@@ -24,12 +24,12 @@ import { ZavorthSessionToolsService } from '../../../../runtime/sessions/Zavorth
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
 import type { ZavorthGatewayService } from '../../../../services/ZavorthGatewayService.js';
 import type { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
-import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../../../../../src/domain/domain/security/application/services/PermissionService.js';
 import type { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import type { CapabilityLifecycleService } from '../../../../services/CapabilityLifecycleService.js';
 import type { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
-import type { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import type { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';
+import type { ZavorthMutationPlaneService } from '../../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import type { TrustDecisionService } from '../../../../domain/domain/security/application/services/TrustDecisionService.js';
 import type { DesktopResourcePlaneService } from '../../../../services/DesktopResourcePlaneService.js';
 import type { CompanionControlService } from '../../../../services/CompanionControlService.js';
 import type { TaskResourceImpact } from '../../../../contracts/TaskResourcePlannerContract.js';

@@ -8,7 +8,7 @@ import {
   extractChannelMeshReplyEvent,
 } from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../../../../../domain/channels/application/policies/ChannelPolicyManager.js';
-import { SecurityAuditLogger } from '../../../../../domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../../domain/domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../../storage/LogRepository.js';
 import { logger } from '../../../../../logger.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';

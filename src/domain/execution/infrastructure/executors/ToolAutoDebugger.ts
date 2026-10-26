@@ -17,7 +17,7 @@ import type { ToolHookPipelineService } from '../../../../services/ToolHookPipel
 import { ExternalAiRelayService } from '../../../../services/ExternalAiRelayService.js';
 import { ZavorthSandboxDebuggerService } from '../../../../services/ZavorthSandboxDebuggerService.js';
 import { ProviderResolutionLadderService } from '../../../../services/ProviderResolutionLadderService.js';
-import { redactSensitiveText } from '../../../../security/SensitiveDataGuard.js';
+import { redactSensitiveText } from '../../../../domain/security/SensitiveDataGuard.js';
 import { asErrorLike } from '../../../../utils/errorLike';
 import {
   OperatorContinuityKernel,

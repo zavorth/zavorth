@@ -1,5 +1,5 @@
 import { sanitizePII } from "./piiSanitizer";
-import { redactSensitiveText } from "../../security/SensitiveDataGuard.js";
+import { redactSensitiveText } from "../../domain/security/SensitiveDataGuard.js";
 import { logger } from '@/shared/utils/logger';const SENSITIVE_KEYS = new Set([
   "api_key",
   "apiKey",

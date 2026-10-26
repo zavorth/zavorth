@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, createHmac } from 'node:crypto';
-import { redactSecretText } from '../../../../security/SecretRedactionService.js';
+import { redactSecretText } from '../../../../domain/security/SecretRedactionService.js';
 
 import {
   buildZavorthTransactionApprovalContractSnapshot,
@@ -23,7 +23,7 @@ import type {
 import type { ZavorthTransactionActionKind } from '../../../../contracts/ZavorthTransactionPlaneContract.js';
 import type { ZavorthTransactionPreview } from '../../../../contracts/ZavorthTransactionPreviewContract.js';
 import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
-import { resolveToolApprovalSigningKeyDetails } from '../../../security/ApprovalSigningKeyService.js';
+import { resolveToolApprovalSigningKeyDetails } from '../../../domain/security/ApprovalSigningKeyService.js';
 
 type ApprovalLedgerRuntime = {
   ledgerFile?: string;

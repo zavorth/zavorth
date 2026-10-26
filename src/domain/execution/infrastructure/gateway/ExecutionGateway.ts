@@ -19,9 +19,9 @@ import { HostIdentityService } from '../../../../services/HostIdentityService.js
 import { SelfHealingService } from '../../../../services/SelfHealingService.js';
 import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
-import { ModeManager, OperationalMode } from '../../../../security/OperationalMode.js';
-import { PolicyEngine, type PolicyEvaluation } from '../../../../security/PolicyEngine.js';
-import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
+import { ModeManager, OperationalMode } from '../../../../domain/security/OperationalMode.js';
+import { PolicyEngine, type PolicyEvaluation } from '../../../../domain/security/PolicyEngine.js';
+import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { config } from '../../../../config/index.js';
 import {
   resolveExecutionGatewayExecutorName,

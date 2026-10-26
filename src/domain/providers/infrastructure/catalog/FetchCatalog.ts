@@ -1,6 +1,6 @@
 import { ModelInfo } from './types.js';
 import { StaticCatalog } from './StaticCatalog.js';
-import { safeFetch } from '../../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../../domain/security/SafeFetchService.js';
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 

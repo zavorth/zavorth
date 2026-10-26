@@ -9,7 +9,7 @@ import { SessionTimelineNavigatorService } from '../sessions/SessionTimelineNavi
 import { TerminalDiffViewerComponent } from '../../../../presentation/presentation/cli/components/TerminalDiffViewerComponent.js';
 import { SkillLifecycleCuratorService } from '../../../../domain/ecosystem/skills/skills/SkillLifecycleCuratorService.js';
 import { ToolRuntimeCodeModeEngine } from '../../infrastructure/ToolRuntimeCodeModeEngine.js';
-import { CommandSecurityStaticScannerService } from '../../../security/domain/services/CommandSecurityStaticScannerService.js';
+import { CommandSecurityStaticScannerService } from '../../../domain/security/domain/services/CommandSecurityStaticScannerService.js';
 import { PromptCachePrefixOptimizerService } from '../../../providers/domain/PromptCachePrefixOptimizerService.js';
 import { ZavorthCliPostureCommand, type ZavorthCliPostureOptions } from '../../../../presentation/cli/commands/ZavorthCliPostureCommand.js';
 import { ZavorthCliAgentOnboardingCommand, type ZavorthCliAgentOnboardingOptions } from '../../../../presentation/cli/commands/ZavorthCliAgentOnboardingCommand.js';

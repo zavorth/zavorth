@@ -1,4 +1,4 @@
-import { detectPromptInjectionIndicators } from '../security/UntrustedContent.js';
+import { detectPromptInjectionIndicators } from '../domain/security/UntrustedContent.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import {

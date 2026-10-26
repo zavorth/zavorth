@@ -1,5 +1,5 @@
 import { logger } from '../../../../logger.js';
-import { safeFetch } from '../../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../../domain/security/SafeFetchService.js';
 import type {
   DiscoveredCatalogModel,
   IProviderModelDiscoveryAdapter,

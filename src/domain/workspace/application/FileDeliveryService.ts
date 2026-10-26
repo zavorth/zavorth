@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../config/index.js';
-import { PolicyEngine } from '../security/PolicyEngine.js';
+import { PolicyEngine } from '../domain/security/PolicyEngine.js';
 import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
 import type {
   FileDeliveryPlan,

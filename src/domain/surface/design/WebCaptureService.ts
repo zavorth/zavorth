@@ -1,8 +1,8 @@
 import dns from 'node:dns';
 import { isIPv4, isIPv6 } from 'node:net';
 import type { DesignTokenSet } from '../../contracts/design/DesignArtifactContract.js';
-import { SsrfSecurityViolationException } from '../../domain/security/SsrfSecurityViolationException.js';
-import { UrlSafetyService } from '../../domain/security/UrlSafetyService.js';
+import { SsrfSecurityViolationException } from '../../domain/domain/security/SsrfSecurityViolationException.js';
+import { UrlSafetyService } from '../../domain/domain/security/UrlSafetyService.js';
 import { DesignTokenExtractorService } from './DesignTokenExtractorService.js';
 import { logger } from '../../logger.js';
 

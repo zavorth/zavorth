@@ -17,7 +17,7 @@ import type { ZavorthLlmBrainSnapshot } from '../../../../../contracts/ZavorthLl
 
 import { executionContextScope } from '../../domain/domain/memory/context/ExecutionContextScope.js';
 
-import {  type AgentRunRiskReviewStage } from '../security/AgentRunRiskHooks.js';
+import {  type AgentRunRiskReviewStage } from '../domain/security/AgentRunRiskHooks.js';
 import type {
   UniversalAgentExecutorResult,
   UniversalAgentRequest,

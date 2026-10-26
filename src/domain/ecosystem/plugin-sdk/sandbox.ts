@@ -22,8 +22,8 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 
 import { logger } from '../../../logger.js';
-import { safeFetch } from '../../../security/SafeFetchService.js';
-import { UrlSafetyService } from '../../../security/UrlSafetyService.js';
+import { safeFetch } from '../../../domain/security/SafeFetchService.js';
+import { UrlSafetyService } from '../../../domain/security/UrlSafetyService.js';
 import type { PluginManifest, PluginPermission } from './manifest.js';
 
 export type PluginSandboxOptions = {

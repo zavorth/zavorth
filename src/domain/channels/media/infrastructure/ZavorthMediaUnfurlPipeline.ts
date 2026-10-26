@@ -2,7 +2,7 @@ import dns from 'node:dns/promises';
 import net from 'node:net';
 import DatabaseLib, { Database as SQLiteDatabase } from 'better-sqlite3';
 import { logger } from '../../logger.js';
-import { safeFetch } from '../../security/SafeFetchService.js';
+import { safeFetch } from '../../domain/security/SafeFetchService.js';
 
 export interface MediaUnfurlResult {
   url: string;

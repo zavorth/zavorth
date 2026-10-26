@@ -8,7 +8,7 @@ import { WorkflowRunService } from '../services/WorkflowRunService.js';
 import { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { ZavorthChannelActionService } from '../domain/channels/application/services/ZavorthChannelActionService.js';
 import { ZavorthControlService } from '../services/ZavorthControlService.js';
-import type { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
+import type { PermissionService } from '../../src/domain/domain/security/application/services/PermissionService.js';
 import { resolveCanonicalActorUserId } from '../identity/CanonicalActorResolver.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';

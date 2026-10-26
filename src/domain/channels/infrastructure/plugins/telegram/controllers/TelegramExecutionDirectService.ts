@@ -15,7 +15,7 @@ import {
   EXTERNAL_EXECUTOR_LABEL,
   getExternalExecutorTimeoutSeconds,
 } from '../../../../../../domain/channels/application/commands/ExternalExecutorIdentity.js';
-import type { TierGuardLike } from '../../../../../../domain/security/SecurityTierGuard.js';
+import type { TierGuardLike } from '../../../../../../domain/domain/security/SecurityTierGuard.js';
 
 type StoreExecutionResultFn = (task: Task, result: unknown) => void;
 type FormatExecutionOutputFn = (label: string, workspace: string, result: unknown) => string;

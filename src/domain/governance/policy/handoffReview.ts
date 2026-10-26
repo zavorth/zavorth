@@ -1,4 +1,4 @@
-import { detectPromptInjectionIndicators } from '../../security/UntrustedContent.js';
+import { detectPromptInjectionIndicators } from '../../domain/security/UntrustedContent.js';
 import { HandoffAuditor } from './handoffAuditor.js';
 
 export type HandoffStep = {

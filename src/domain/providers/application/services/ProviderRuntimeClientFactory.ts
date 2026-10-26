@@ -1,4 +1,4 @@
-import { sanitizedProviderFetch } from '../../../../security/SanitizedProviderFetch.js';
+import { sanitizedProviderFetch } from '../../../../domain/security/SanitizedProviderFetch.js';
 import type { ResolvedProviderRuntime } from './ModelSelectionService.js';
 import type {
   ResilientRouteAttempt,

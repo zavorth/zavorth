@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { FileManager } from './FileManager.js';
 import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
-import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';export class RollbackManager {
+import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';export class RollbackManager {
   private taskManager: TaskManager;
 
   constructor(taskManager: TaskManager) {

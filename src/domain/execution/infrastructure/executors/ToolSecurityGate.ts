@@ -14,27 +14,27 @@ import {
   AgentSecurityPolicyEngine,
   type AgentInputTrust,
   type AgentPolicyDecision,
-} from '../../../../security/AgentSecurityPolicyEngine.js';
-import { resolveDefaultAgentToolSecurityDefinition } from '../../../../security/AgentToolSecurityCatalog.js';
+} from '../../../../domain/security/AgentSecurityPolicyEngine.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../../../domain/security/AgentToolSecurityCatalog.js';
 import {
   formatUserFacingSecurityApprovalMessage,
   resolveSecurityProfile,
-} from '../../../../security/SecurityProfile.js';
+} from '../../../../domain/security/SecurityProfile.js';
 import {
   decideSecurityPolicy,
   formatSecurityPolicyReceipt,
   type SecurityPolicyBrokerDecision,
-} from '../../../../security/SecurityPolicyBroker.js';
+} from '../../../../domain/security/SecurityPolicyBroker.js';
 import {
   detectSensitiveData,
   requiresSensitiveDataEgressGuard,
   type SensitiveDataFinding,
-} from '../../../../security/SensitiveDataGuard.js';
-import { containsUntrustedContentMarker } from '../../../../security/UntrustedContent.js';
+} from '../../../../domain/security/SensitiveDataGuard.js';
+import { containsUntrustedContentMarker } from '../../../../domain/security/UntrustedContent.js';
 import {
   extractToolSecurityApprovalEnvelope,
   verifyToolSecurityApprovalEnvelope,
-} from '../../../../security/ToolApprovalEnvelope.js';
+} from '../../../../domain/security/ToolApprovalEnvelope.js';
 
 export function describeArgKeys(args: unknown): string[] {
   if (!args || typeof args !== 'object' || Array.isArray(args)) {

@@ -2,7 +2,7 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import fsp from 'fs/promises';
 import path from 'path';
-import { safeFetch } from '../../../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../../../domain/security/SafeFetchService.js';
 import type {
   ZavorthActionDefinition,
   ZavorthActionHandlerInput,

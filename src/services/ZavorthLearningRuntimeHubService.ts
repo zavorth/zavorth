@@ -12,7 +12,7 @@ import type {
   ZavorthExperienceLearningDaemonSnapshot,
   ZavorthSkillForgeRuntimeSnapshot,
 } from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
-import { wrapUntrustedContent } from '../security/UntrustedContent.js';
+import { wrapUntrustedContent } from '../domain/security/UntrustedContent.js';
 
 export type LearnedRuntimeItem = {
   id: string;

@@ -1,4 +1,4 @@
-import { decideRiskPolicy, type RiskPolicyCategoryId, type RiskPolicyPostureSource } from '../../security/RiskPolicyEngine.js';
+import { decideRiskPolicy, type RiskPolicyCategoryId, type RiskPolicyPostureSource } from '../../domain/security/RiskPolicyEngine.js';
 
 export const EFFORT_ROUTER_VERSION = 'effort-router/v1' as const;
 

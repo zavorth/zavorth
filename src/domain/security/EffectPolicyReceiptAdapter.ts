@@ -1,4 +1,4 @@
-import type { Effect } from '../../runtime/effects/Effect.js';
+import type { Effect } from '../../../shared/runtime/effects/Effect.js';
 import type { SecurityPolicyBrokerRequest } from './SecurityPolicyBroker.js';
 import type { EffectPolicyContext } from './EffectPolicyContext.js';
 import { normalizeEffectPolicyContext } from './EffectPolicyContext.js';

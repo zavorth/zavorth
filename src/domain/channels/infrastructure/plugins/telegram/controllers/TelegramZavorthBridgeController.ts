@@ -11,7 +11,7 @@ import {
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { TelegramZavorthBridgeControlService } from './TelegramZavorthBridgeControlService.js';
 
-import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../../../../../src/domain/domain/security/application/services/PermissionService.js';
 import { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
 import {
   AgentBridgeManagerLike,

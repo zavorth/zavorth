@@ -3,12 +3,12 @@ import type { UniversalAgentRun } from '../../domain/execution/infrastructure/ag
 import {
   buildOperationalSecurityDoctorReport,
   formatOperationalSecurityDoctorReport,
-} from '../../security/OperationalSecurityDoctor.js';
+} from '../../domain/security/OperationalSecurityDoctor.js';
 import {
   buildContinuousSecurityMonitorReport,
   formatContinuousSecurityMonitorReport,
   writeContinuousSecurityBaseline,
-} from '../../security/ContinuousSecurityMonitor.js';
+} from '../../domain/security/ContinuousSecurityMonitor.js';
 import {
   applySecurityOperationalPreset,
   formatApplySecurityOperationalPresetResult,
@@ -17,7 +17,7 @@ import {
   getSecurityOperationalPreset,
   inspectSecurityOperationalPreset,
   listSecurityOperationalPresets,
-} from '../../security/SecurityOperationalPreset.js';
+} from '../../domain/security/SecurityOperationalPreset.js';
 import { FirstRunOnboardingContractService } from '../../services/FirstRunOnboardingContractService.js';
 import { formatZavorthProductizationContractSnapshot } from './ZavorthCliProductizationRenderer.js';
 import {

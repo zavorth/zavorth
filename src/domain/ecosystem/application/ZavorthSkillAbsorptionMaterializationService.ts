@@ -20,7 +20,7 @@ import {
   decideSecurityPolicy,
   type SecurityPolicyBrokerDecision,
   type SecurityPolicyBrokerRequest,
-} from '../security/SecurityPolicyBroker.js';
+} from '../domain/security/SecurityPolicyBroker.js';
 import {
   UniversalSkillTrustImportService,
   type UniversalSkillTrustImportInput,

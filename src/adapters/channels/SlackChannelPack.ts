@@ -2,7 +2,7 @@ import { WebClient } from '@slack/web-api';
 import type {
   ChannelRuntimeReceipt,
 } from '../../contracts/SourceChannelMeshExpansionContract.js';
-import { SourceChannelSecretPolicyService } from '../../domain/channels/infrastructure/security/SourceChannelSecretPolicyService.js';
+import { SourceChannelSecretPolicyService } from '../../domain/channels/infrastructure/domain/security/SourceChannelSecretPolicyService.js';
 
 export type SlackChannelPackOptions = {
   botToken?: string | null;

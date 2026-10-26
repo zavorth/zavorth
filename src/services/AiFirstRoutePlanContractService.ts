@@ -21,7 +21,7 @@ import {
   type AiFirstRouteRiskNote,
   type AiFirstRouteTarget,
 } from '../contracts/AiFirstRoutePlanContract.js';
-import { redactSecretText } from '../security/SecretRedactionService.js';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 
 type AiFirstRoutePlanContractRuntime = {
   now?: () => Date;

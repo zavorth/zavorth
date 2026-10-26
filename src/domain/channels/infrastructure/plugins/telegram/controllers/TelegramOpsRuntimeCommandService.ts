@@ -21,7 +21,7 @@ import {
 } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';
 import type { SurfaceReceiptStatus } from '@zavorth/contracts/surface/SurfaceResponseContract.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
-import { EphemeralWebAccessTokenService } from '../../../../../../security/EphemeralWebAccessTokenService.js';
+import { EphemeralWebAccessTokenService } from '../../../../../../domain/security/EphemeralWebAccessTokenService.js';
 import { OperatorPresenceService } from '../../../../../../domain/channels/presence/OperatorPresenceService.js';
 
 export type TelegramOpsRuntimeMaintenanceCommand = {

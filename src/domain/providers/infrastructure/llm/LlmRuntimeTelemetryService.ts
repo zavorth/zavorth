@@ -1,4 +1,4 @@
-import { redactSecretText } from '../../../../security/SecretRedactionService.js';
+import { redactSecretText } from '../../../../domain/security/SecretRedactionService.js';
 
 export type LlmRuntimeTelemetryAttemptStatus = 'skipped_unavailable' | 'failed' | 'succeeded';
 

@@ -1,4 +1,4 @@
-import { safeFetch } from '../../../security/SafeFetchService.js';
+import { safeFetch } from '../../../domain/security/SafeFetchService.js';
 
 export type MinimalBrowserSidecarClientOptions = {
   baseUrl?: string;

@@ -20,8 +20,8 @@ import { ContextAwareInjector } from '../../../../domain/governance/cognitive-fi
 import { EpisodicMemoryBridge } from '../../../../domain/execution/context-engine/EpisodicMemoryBridge.js';
 import { AdaptivePersonaEngine } from '../../../../domain/execution/context-engine/AdaptivePersonaEngine.js';
 
-import { sanitizeTrustPlaneText } from '../../../../contracts/security/TrustPlaneTextContract.js';
-import { wrapUntrustedContent } from '../../../../security/UntrustedContent.js';
+import { sanitizeTrustPlaneText } from '../../../../contracts/domain/security/TrustPlaneTextContract.js';
+import { wrapUntrustedContent } from '../../../../domain/security/UntrustedContent.js';
 import { countTokens } from '../../../../utils/tokenCounter.js';
 import { createLogger } from '../../../../logger.js';
 

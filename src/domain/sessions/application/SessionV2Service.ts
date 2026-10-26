@@ -8,7 +8,7 @@ import { SessionRecorder } from '../runtime/sessions/v2/SessionRecorder.js';
 import { MemoryVectorStore } from '../storage/MemoryVectorStore.js';
 import { VectorEmbeddingService } from '../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
+import { WorkspaceResolver } from '../domain/security/WorkspaceResolver.js';
 
 type SessionV2EventBus = Pick<EventEmitter, 'on' | 'removeListener'> & {
   on<K extends keyof SessionEventMap>(event: K, listener: SessionEventMap[K]): EventEmitter;

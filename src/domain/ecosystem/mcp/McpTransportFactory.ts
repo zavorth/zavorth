@@ -5,7 +5,7 @@ import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
 
 import type { SecureStorageService } from '../../../services/SecureStorageService.js';
 import { McpOAuthManager } from './McpOAuthManager.js';
-import { buildChildProcessEnv } from '../../../security/ChildProcessEnv.js';
+import { buildChildProcessEnv } from '../../../domain/security/ChildProcessEnv.js';
 import { logger } from '../../../logger.js';
 
 export function buildMcpChildEnv(

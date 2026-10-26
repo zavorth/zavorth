@@ -7,7 +7,7 @@ import { normalizeLocale, resolveFromEnv } from '../../../i18n/localeDetector.js
 import { detectAvailableProviders, getDefaultModelForProvider, type DetectedProvider } from './ProviderAutoDetector.js';
 import { buildZavorthCliQuickStartSnapshot } from './ZavorthCliQuickStartProjection.js';
 import { renderZavorthCliQuickStart } from './ZavorthCliQuickStartRenderer.js';
-import type { ZavorthMutationPlaneService } from '../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import type { ZavorthMutationPlaneService } from '../../../../src/domain/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ZavorthCliQuickStartSnapshot } from './ZavorthCliQuickStartTypes.js';
 
 export type RunZavorthCliQuickStartInput = {

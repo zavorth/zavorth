@@ -4,7 +4,7 @@ import type {
   LlmRuntimeProviderAttempt,
   LlmRuntimeResult,
 } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { buildChildProcessEnv } from '../../security/ChildProcessEnv.js';
+import { buildChildProcessEnv } from '../../domain/security/ChildProcessEnv.js';
 
 import { ToolPolicyService } from '../../domain/governance/infrastructure/policy/ToolPolicyService.js';
 import type { ZavorthToolPolicyAction } from '../../contracts/ToolPolicyContract.js';

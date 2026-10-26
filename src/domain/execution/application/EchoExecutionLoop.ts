@@ -1,4 +1,4 @@
-import { wrapToolOutputForLlm } from '../security/ToolOutputTrust.js';
+import { wrapToolOutputForLlm } from '../domain/security/ToolOutputTrust.js';
 
 import { logger } from '../logger.js';
 import type {
@@ -27,7 +27,7 @@ import {
   buildUntrustedContentFirewallInstruction,
   containsUntrustedContentMarker,
   withUntrustedInputMetadata,
-} from '../security/UntrustedContent.js';
+} from '../domain/security/UntrustedContent.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
 export type EchoExecutionLoopResult = {
