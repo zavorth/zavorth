@@ -16,19 +16,14 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Loader2, Link2 } from 'lucide-react';
 // No Canva glyph: simple-icons dropped the mark on a trademark request (the
-// same road it walked with Slack) - Canva falls to the fallback glyph below,
-// exactly like every brand without a shippable mark.
+// same road it walked with Slack) - Canva falls to the monogram fallback
+// below, exactly like every brand without a shippable mark.
 import { SiGoogleslides } from '@icons-pack/react-simple-icons';
 import type { ComponentType, SVGProps } from 'react';
+import type { DesignConnectionCardStrings } from '../../../../domain/ecosystem/application/contracts/DesignConnectionCardLocaleCatalog.js';
 
-export interface ConnectionCardStrings {
-  connect: string;
-  connecting: string;
-  connected: string;
-  disconnect: string;
-  tokenPlaceholder: string;
-  tokenHelp: string;
-}
+/** The card's copy contract — the domain locale catalog owns the shape. */
+export type ConnectionCardStrings = DesignConnectionCardStrings;
 
 export interface ConnectionCardProps {
   service: string;

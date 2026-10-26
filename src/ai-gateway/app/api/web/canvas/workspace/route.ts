@@ -3,22 +3,27 @@ import { CanvasWorkspaceService } from "../../../../../../services/CanvasWorkspa
 import { ZavorthSandboxActionService } from "../../../../../../services/ZavorthSandboxActionService.js";
 import { SandboxExecutionService } from "../../../../../../services/SandboxExecutionService.js";
 import { getRuntimeEngineApiState } from "../../../../../../services/RuntimeEngineApiStateService.js";
-import { DesignCritiqueService } from "../../../../../surface/design/DesignCritiqueService.js";
-import { DesignDirectEditService } from "../../../../../surface/design/DesignDirectEditService.js";
+import { DesignCritiqueService } from "../../../../../../domain/surface/design/DesignCritiqueService.js";
+import { DesignDirectEditService } from "../../../../../../domain/surface/design/DesignDirectEditService.js";
 import {
   DesignCommentService,
   getDefaultDesignCommentService,
-} from "../../../../../surface/design/DesignCommentService.js";
+} from "../../../../../../domain/surface/design/DesignCommentService.js";
 import {
   DesignSelectionBridge,
   getDefaultDesignSelectionBridge,
-} from "../../../../../surface/design/DesignSelectionBridge.js";
+} from "../../../../../../domain/surface/design/DesignSelectionBridge.js";
 import { LlmCanvasCodeRepairAdapter } from "../../../../../../domain/surface/canvas/infrastructure/adapters/LlmCanvasCodeRepairAdapter.js";
 import {
   requestEditorCodeHeal,
   type ICanvasCodeRepairPort,
 } from "../../../../../../domain/surface/canvas/application/services/CanvasEditorCodeHealService.js";
 import { LlmRuntimeService } from "../../../../../../domain/providers/infrastructure/llm/LlmRuntimeService.js";
+import {
+  DESIGN_CONNECTION_CARD_TRANSLATABLE_ENTRIES,
+  isDesignConnectionCardLocale,
+  resolveDesignConnectionCardStrings,
+} from "../../../../../../domain/ecosystem/application/contracts/DesignConnectionCardLocaleCatalog.js";
 import type {
   CanvasConsoleEntry,
   CanvasRuntimeError,
@@ -605,6 +610,60 @@ export async function POST(request: Request) {
             strings: resolveCanvasLocaleFromCatalog("en"),
             source: "fallback",
           },
+        });
+      }
+    }
+    if (action === "resolve-connection-card-strings") {
+      const locale = typeof body.locale === "string" ? body.locale.trim() : "";
+      if (!locale) {
+        return NextResponse.json(
+          { ok: false, error: "resolve-connection-card-strings requires a non-empty BCP-47 locale string" },
+          { status: 400 },
+        );
+      }
+      // The house's 37 answer straight from the static catalog — no model
+      // call, no network beyond this route.
+      if (isDesignConnectionCardLocale(locale)) {
+        return NextResponse.json({
+          ok: true,
+          result: { locale, strings: resolveDesignConnectionCardStrings(locale), source: "catalog" },
+        });
+      }
+      try {
+        // A locale beyond the 37 rides the same generic entries-based
+        // translation port the canvas locale path uses. The adapter never
+        // throws; a refusal or a failed transport keeps the EN entry.
+        const adapter = new LlmCanvasLocaleTranslationAdapter({ client: new LlmRuntimeService() });
+        const translated = await adapter.translate({
+          targetLocale: locale,
+          entries: DESIGN_CONNECTION_CARD_TRANSLATABLE_ENTRIES,
+        });
+        if (translated.status === "ready" && translated.translations) {
+          const en = resolveDesignConnectionCardStrings("en");
+          return NextResponse.json({
+            ok: true,
+            result: {
+              locale,
+              strings: {
+                connect: translated.translations.connect ?? en.connect,
+                connecting: translated.translations.connecting ?? en.connecting,
+                connected: translated.translations.connected ?? en.connected,
+                disconnect: translated.translations.disconnect ?? en.disconnect,
+                tokenPlaceholder: translated.translations.tokenPlaceholder ?? en.tokenPlaceholder,
+                tokenHelp: translated.translations.tokenHelp ?? en.tokenHelp,
+              },
+              source: "translated",
+            },
+          });
+        }
+        return NextResponse.json({
+          ok: true,
+          result: { locale, strings: resolveDesignConnectionCardStrings("en"), source: "fallback" },
+        });
+      } catch {
+        return NextResponse.json({
+          ok: true,
+          result: { locale, strings: resolveDesignConnectionCardStrings("en"), source: "fallback" },
         });
       }
     }

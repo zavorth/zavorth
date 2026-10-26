@@ -38,6 +38,7 @@ import {
   type ToolCallModel,
 } from './ZavorthControlToolCallCard.js';
 import { ConnectionCard } from '../../../../../shared/components/design/ConnectionCard.js';
+import { useConnectionCardStrings } from './useConnectionCardStrings.js';
 import {
   parseConnectionCardBlock,
   type DesignConnectionCardPayload,
@@ -372,6 +373,10 @@ export function ZavorthControlChatSurface({
   onAddAttachments,
   onRemoveAttachment,
 }: ZavorthControlChatSurfaceProps) {
+  // The connection card speaks the operator's own language: the browser's
+  // locale against the house's 37-language catalog, with the governed AI
+  // path for anything beyond.
+  const connectionCardStrings = useConnectionCardStrings();
   const [activeSubagentFilter, setActiveSubagentFilter] = useState<string | null>(null);
   const [internalMode, setInternalMode] = useState<ComposerExecutionMode>(mode);
   const [internalModel, setInternalModel] = useState<string>(selectedModel);
@@ -664,6 +669,7 @@ export function ZavorthControlChatSurface({
                           description={segment.payload.description}
                           label={segment.payload.label}
                           service={segment.payload.service}
+                          strings={connectionCardStrings}
                           tokenHint={segment.payload.tokenHint}
                           onConnect={submitDesignConnection}
                           onDisconnect={disconnectDesignConnection}
