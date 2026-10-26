@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-26T19:09:56.720Z",
+  "generatedAt": "2026-10-26T20:05:04.700Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/adapters/codex/index.ts": [
@@ -1355,6 +1355,12 @@
       "ZavorthOperationalErrorCode",
       "createBoundaryCorrelation",
       "createBoundaryError"
+    ],
+    "src/contracts/core/InternalControlPlanePort.ts": [
+      "ControlPlaneActionExecution",
+      "InternalControlPlaneApiPort",
+      "InternalControlPlaneDescriptor",
+      "createDefaultInternalControlPlaneApi"
     ],
     "src/contracts/core/ISalesIntelligenceEngine.ts": [
       "EvaluateSalesSignalInput",
@@ -3625,6 +3631,10 @@
       "providerPluginResponseFrameSchema",
       "splitProviderPluginLines"
     ],
+    "src/contracts/public/CanonicalPublicApiPort.ts": [
+      "CanonicalPublicApiPort",
+      "createDefaultCanonicalPublicApi"
+    ],
     "src/contracts/public/errors.ts": [
       "ApiResponse",
       "ForbiddenError",
@@ -5813,6 +5823,14 @@
       "boardCardSchema",
       "boardColumnSchema",
       "surfaceBoardBlockSchema"
+    ],
+    "src/contracts/surface/SurfaceCommandBoundaryContract.ts": [
+      "CanonicalSurfaceCommandApi",
+      "LegacySurfaceCommandDelegate",
+      "SurfaceCommandBoundary",
+      "createInternalSurfaceCommandApi",
+      "isCanonicalSurfaceCommandApi",
+      "isLegacySurfaceCommandDelegate"
     ],
     "src/contracts/surface/SurfaceResponseContract.ts": [
       "BoardCard",

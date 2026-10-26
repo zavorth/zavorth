@@ -1,4 +1,4 @@
-import { CanonicalPublicApiService } from '../../../api/public/CanonicalPublicApiService.js';
+import { createDefaultCanonicalPublicApi, type CanonicalPublicApiPort } from '../../../contracts/public/CanonicalPublicApiPort.js';
 import {
   ZAVORTH_END_TO_END_MISSION_FLOW_PUBLIC_RUNTIME_CERTIFICATION_CONTRACT_VERSION,
   type ZavorthEndToEndMissionFlowCertificationEntry,
@@ -12,18 +12,7 @@ import { ZavorthSubagentSkillLiveCompletionService } from './ZavorthSubagentSkil
 
 type Runtime = {
   now?: () => Date;
-  publicApi?: Pick<
-    CanonicalPublicApiService,
-    | 'readRuntimeStatus'
-    | 'readRuntimeHealth'
-    | 'readProviders'
-    | 'readChannels'
-    | 'readApprovals'
-    | 'readReceipts'
-    | 'readMissions'
-    | 'submitChat'
-    | 'readRuntimeEvents'
-  >;
+  publicApi?: CanonicalPublicApiPort;
   subagentSkillCompletion?: Pick<ZavorthSubagentSkillLiveCompletionService, 'buildSnapshot'>;
   schedulerPerceptionDeviceCompletion?: Pick<ZavorthSchedulerPerceptionDeviceLiveCompletionService, 'buildSnapshot'>;
 };
@@ -36,7 +25,7 @@ export class ZavorthEndToEndMissionFlowPublicRuntimeCertificationService {
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.publicApi = runtime.publicApi || new CanonicalPublicApiService(createDefaultPublicRuntime());
+    this.publicApi = runtime.publicApi || createDefaultCanonicalPublicApi(createDefaultPublicRuntime);
     this.subagentSkillCompletion = runtime.subagentSkillCompletion || new ZavorthSubagentSkillLiveCompletionService({
       now: this.now,
     });

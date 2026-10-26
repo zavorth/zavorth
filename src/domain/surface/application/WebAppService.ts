@@ -7,7 +7,6 @@ import {
 } from '../presentation/web-app/WebAppServiceState.js';
 import { ExecutionEngineRegistryService } from '../../execution/application/ExecutionEngineRegistryService.js';
 import * as http from 'http';
-import { configureCanonicalPublicApi } from '../../../api/public/endpoints.js';
 import { ZavorthControlAuthService } from '../../security/application/ZavorthControlAuthService.js';
 import { SharedSurfaceCommandService } from '../../workspace/application/SharedSurfaceCommandService.js';
 import type { SharedSurfaceRuntime } from '../../execution/orchestrator/SurfaceRuntime.js';
@@ -71,7 +70,6 @@ export class WebAppService {
       skillLibraryPresentation: options.skillLibraryPresentation || null,
       skillInstallPlanPresentation: options.skillInstallPlanPresentation || null,
     });
-    configureCanonicalPublicApi(this.composition.publicApiRouter, this.composition.publicApi);
   }
 
   public attachRuntime(runtime: SharedSurfaceRuntime): void {

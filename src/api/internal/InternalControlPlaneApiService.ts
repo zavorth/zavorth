@@ -12,27 +12,21 @@ import {
 } from '../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
-export type InternalControlPlaneDescriptor = {
-  id: string;
-  label: string;
-  buildSnapshot: (request: SnapshotRequest) => unknown | Promise<unknown>;
-  renderReport?: (request: SnapshotRequest) => string | Promise<string>;
-  executeAction?: (request: ActionRequest) => ControlPlaneActionExecution | Promise<ControlPlaneActionExecution>;
-};
-
-export type ControlPlaneActionExecution = {
-  ok?: boolean;
-  status?: 'ok' | 'blocked' | 'error';
-  summary: string;
-  data?: unknown;
-  metadata?: Record<string, unknown>;
-};
+export type {
+  InternalControlPlaneDescriptor,
+  ControlPlaneActionExecution,
+  InternalControlPlaneApiPort,
+} from '../../contracts/core/InternalControlPlanePort.js';
+import type {
+  InternalControlPlaneDescriptor,
+  InternalControlPlaneApiPort,
+} from '../../contracts/core/InternalControlPlanePort.js';
 
 type InternalControlPlaneApiDeps = {
   planes?: InternalControlPlaneDescriptor[];
 };
 
-export class InternalControlPlaneApiService {
+export class InternalControlPlaneApiService implements InternalControlPlaneApiPort {
   private readonly planes = new Map<string, InternalControlPlaneDescriptor>();
 
   constructor(deps: InternalControlPlaneApiDeps = {}) {

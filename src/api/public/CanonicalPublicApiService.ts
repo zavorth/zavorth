@@ -1,3 +1,5 @@
+export type { CanonicalPublicApiPort } from '../../contracts/public/CanonicalPublicApiPort.js';
+import type { CanonicalPublicApiPort } from '../../contracts/public/CanonicalPublicApiPort.js';
 import type {
   ArtifactDTO,
   GatewayDomainListDTO,
@@ -78,7 +80,7 @@ import { RuntimeMetricsRegistryService } from '../../domain/observability/applic
 import { MnemosMemoryLifecycleService } from '../../domain/memory/application/MnemosMemoryLifecycleService.js';
 import { PersonalizationConfigSchemaService } from '../../domain/infrastructure/application/PersonalizationConfigSchemaService.js';
 
-export class CanonicalPublicApiService {
+export class CanonicalPublicApiService implements CanonicalPublicApiPort {
   private readonly version: string;
   private readonly support: CanonicalPublicApiSharedSupport;
   private readonly fallbackProviderControlPlane = new ProviderControlPlaneService();

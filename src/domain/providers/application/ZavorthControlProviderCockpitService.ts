@@ -4,7 +4,7 @@ import {
   type ZavorthControlProviderCockpitCard,
   type ZavorthControlProviderCockpitProjection,
   type ZavorthControlProviderCockpitStatus,
-} from '../contracts/ui/ZavorthControlProviderCockpitContract.js';
+} from '../../../contracts/ui/ZavorthControlProviderDashboardContract.js';
 import type {
   ZavorthProviderReadinessEntry,
   ZavorthProviderReadinessMatrixSnapshot,

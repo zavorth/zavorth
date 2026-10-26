@@ -1,4 +1,5 @@
 import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
+import { configureCanonicalPublicApi } from '../../../../api/public/endpoints.js';
 import { getUnifiedApprovalHarness } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
 import { getDefaultCapabilityRegistry } from '../../../../capabilities/CapabilityRegistry.js';
@@ -577,6 +578,7 @@ export function createWebAppServiceComposition(
     getChannelActions: () => options.operations.channelActions,
     getSupervisedExecutionGateway: () => systemOverlordGateway,
   });
+  configureCanonicalPublicApi(publicApiRouter, publicApi);
   const operationsAttachment = new WebAppOperationsAttachmentService();
   const sharedSurfaceFactory = new WebAppSharedSurfaceFactoryService();
   const runtimeContextBridge = new WebAppRuntimeContextBridge({

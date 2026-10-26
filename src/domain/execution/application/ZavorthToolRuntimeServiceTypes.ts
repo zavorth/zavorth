@@ -1,5 +1,5 @@
 import type { CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
-import type { InternalControlPlaneApiService } from '../../../api/internal/InternalControlPlaneApiService.js';
+import type { InternalControlPlaneApiPort } from '../../../contracts/core/InternalControlPlanePort.js';
 import type { ZavorthProactivePermissionService } from './ZavorthProactivePermissionService.js';
 import type { EchoExecutionBoundaryService } from '../infrastructure/ExecutionBoundaryService.js';
 import type { ExecutionLedgerService } from '../infrastructure/ExecutionLedgerService.js';
@@ -40,7 +40,7 @@ export type ZavorthEchoRuntime = {
   speechSynthesisService?: Pick<SpeechSynthesisService, 'synthesize'>;
   capabilityRegistry?: CapabilityRegistry;
   capabilitySurfaceState?: CapabilitySurfaceStateService;
-  controlPlaneApi?: InternalControlPlaneApiService;
+  controlPlaneApi?: InternalControlPlaneApiPort;
   watchModeControlPlane?: Pick<ZavorthWatchModeControlPlaneService, 'buildSnapshot'>;
 };
 

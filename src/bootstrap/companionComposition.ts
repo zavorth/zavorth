@@ -28,6 +28,12 @@ import { SwarmBoardReaderAdapter } from '../infrastructure/companion/adapters/Sw
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { CompanionSpendRecorder } from '../infrastructure/companion/adapters/CompanionSpendRecorder.js';
 import { TelemetryLedgerService } from '../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
+import { CompanionOnboardingToken } from './companionOnboardingToken.js';
+import { CompanionProfileServiceToken } from './companionProfileToken.js';
+import { CompanionOnboardingService } from '../domain/channels/companion/application/services/CompanionOnboardingService.js';
+import { CompanionProfileService } from '../domain/channels/companion/application/services/CompanionProfileService.js';
+import { McpConnectorDiscoveryAdapter } from '../infrastructure/companion/adapters/McpConnectorDiscoveryAdapter.js';
+import { GitRepoDiscoveryAdapter } from '../infrastructure/companion/adapters/GitRepoDiscoveryAdapter.js';
 import { logger } from '../logger.js';
 
 /**
@@ -86,6 +92,17 @@ export function registerCompanionServices(): void {
         }
         return ServiceRegistry.get(CompanionServiceTokens.CompanionModeService).snapshot().state;
       },
+    }),
+  );
+
+  // The profile and the discovery ladder the operator reaches through
+  // `/companion setup`. Registration is lazy: nothing scans the machine until
+  // the operator asks for a proposal.
+  ServiceRegistry.registerOnce(CompanionProfileServiceToken, () => new CompanionProfileService());
+  ServiceRegistry.registerOnce(CompanionOnboardingToken, () =>
+    new CompanionOnboardingService({
+      profileService: ServiceRegistry.get(CompanionProfileServiceToken),
+      discoverySources: [new McpConnectorDiscoveryAdapter(), new GitRepoDiscoveryAdapter()],
     }),
   );
 
@@ -232,11 +249,26 @@ export function attachCompanionVigilanceSources(vigilance: { registerSource(sour
       .map((server) => server.id),
   );
 
+  // The profile is behaviour, not a file: once the operator answered the
+  // setup card, only the connectors on that watch list get watch surfaces.
+  // Before setup (no profile) the born-vigilant default is untouched.
+  const profile = ServiceRegistry.has(CompanionProfileServiceToken)
+    ? ServiceRegistry.get(CompanionProfileServiceToken).getProfile()
+    : null;
+  const watchSet = profile && profile.watchSources.length > 0 ? new Set(profile.watchSources) : null;
+  const isWatched = (serverId: string): boolean => watchSet === null || watchSet.has(serverId);
+  if (watchSet) {
+    logger.info('[Companion] Watch list active: only operator-approved connectors are watched.', {
+      approved: watchSet.size,
+    });
+  }
+
   const manifestEntries = entries;
   const alreadyRegistered = new Set<string>();
   let registered = 0;
   for (const entry of manifestEntries) {
     if (!connectedIds.has(entry.mcpServer)) continue;
+    if (!isWatched(entry.mcpServer)) continue;
     try {
       vigilance.registerSource(new McpVigilanceSourceAdapter(entry, mcpRuntime));
       registered += 1;
@@ -256,6 +288,7 @@ export function attachCompanionVigilanceSources(vigilance: { registerSource(sour
   let synthesized = 0;
   for (const server of snapshotServers) {
     if (NOT_CONNECTED_STATUSES.has(server.status) || curatedServers.has(server.id)) continue;
+    if (!isWatched(server.id)) continue;
     const entry = synthesizeVigilanceSource(server.id, server.toolNames ?? []);
     if (!entry) {
       logger.info('[Companion] Connected server has no watchable tool yet; its vigilance source materializes after tool approval.', { serverId: server.id });

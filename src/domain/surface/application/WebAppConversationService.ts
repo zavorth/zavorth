@@ -17,7 +17,7 @@ import type { IMessageContext } from '../../../contracts/core/IMessageBroker.js'
 import {
   createInternalSurfaceCommandApi,
   type SurfaceCommandBoundary,
-} from '../../../api/internal/InternalSurfaceApiCompat.js';
+} from '../../../contracts/surface/SurfaceCommandBoundaryContract.js';
 import type { TaskResourceImpact } from '../../../contracts/core/TaskResourcePlannerContract.js';
 import type { ZavorthResponseDecision } from '../../../contracts/runtime/ZavorthResponseDecisionContract.js';
 import type { TaskResourcePlannerService } from '../../execution/application/services/TaskResourcePlannerService.js';

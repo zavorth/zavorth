@@ -16,7 +16,7 @@ import {
 
 import { DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../../../shared/config/sections/providerConfig.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../../../capabilities/CapabilityRegistry.js';
-import { InternalControlPlaneApiService } from '../../../api/internal/InternalControlPlaneApiService.js';
+import { createDefaultInternalControlPlaneApi, type InternalControlPlaneApiPort } from '../../../contracts/core/InternalControlPlanePort.js';
 import { ZavorthToolRuntimeOrchestrator } from '../../ecosystem/tool-runtime/orchestrator/ZavorthToolRuntimeOrchestrator.js';
 import { SmartDecisionAdvisor } from '../../governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import { PeerReviewAdvisoryService } from '../infrastructure/agent/advisory/PeerReviewAdvisoryService.js';
@@ -93,7 +93,7 @@ export class ZavorthEchoService {
   private readonly capabilityRegistry: CapabilityRegistry;
   private readonly capabilityCatalog: CapabilityCatalogService;
   private readonly capabilitySurfaceState: CapabilitySurfaceStateService;
-  private readonly controlPlanes: InternalControlPlaneApiService;
+  private readonly controlPlanes: InternalControlPlaneApiPort;
   private readonly watchModeControlPlane: Pick<ZavorthWatchModeControlPlaneService, 'buildSnapshot'> | null;
   private readonly llmFallbackOrder: string[];
   private readonly executionLoop: EchoExecutionLoop;
@@ -142,7 +142,7 @@ export class ZavorthEchoService {
       decorateToolCall: (toolCall) => this.buildToolCallRecord(toolCall),
       buildLlmRunOptions: () => this.buildLlmRunOptions(),
     });
-    this.controlPlanes = runtime.controlPlaneApi || new InternalControlPlaneApiService({
+    this.controlPlanes = runtime.controlPlaneApi || createDefaultInternalControlPlaneApi({
       planes: [{
         id: 'echo',
         label: 'Echo',

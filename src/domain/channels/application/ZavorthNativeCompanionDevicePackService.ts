@@ -13,7 +13,7 @@ import { ZAVORTH_NATIVE_COMPANION_DEVICE_CONTRACT_VERSION } from '../../../contr
 
 import { ZavorthDesktopCompanionBridgeService } from './ZavorthDesktopCompanionBridgeService.js';
 import { ZavorthMlxTtsRuntimeAdapter } from '../../infrastructure/application/ZavorthMlxTtsRuntimeAdapter.js';
-import { ZavorthSatelliteCapabilityBridgeService } from './ZavorthSatelliteCapabilityBridgeService.js';
+import { ZavorthWebRemoteCapabilityBridgeService as ZavorthSatelliteCapabilityBridgeService } from '../../ecosystem/application/ZavorthWebRemoteCapabilityBridgeService.js';
 
 type Runtime = {
   now?: () => Date;
