@@ -648,10 +648,13 @@ export class ToolExecutor {
     // Semantic pre-execution judge (second model, fail-closed). It sits
     // ABOVE the deterministic gates: when the unified kernel allows or
     // defers, the semantic classifier re-reviews the same structured
-    // context before the tool executes. `deny` blocks with a typed
+    // context before the tool executes — through the optional LLM-backed
+    // delegate when one is configured, with the sync structured judge as
+    // the deterministic floor underneath. `deny` blocks with a typed
     // error; `ask` reuses the existing approval lease flow (a valid,
     // accepted lease satisfies it); `allow` and null let the kernel
-    // decision stand. A judge error or timeout can never allow.
+    // decision stand. A judge error, LLM failure, or timeout can never
+    // allow.
     const kernelDecision = unifiedEvaluation.decision.decision;
     if (kernelDecision === 'allow' || kernelDecision === 'defer') {
       const semanticContext: PolicyContext = {
@@ -665,7 +668,7 @@ export class ToolExecutor {
         capabilities: securityDecision.capabilities,
         sessionId: String(metadata.sessionId || input.sessionId || '').trim() || undefined,
       };
-      const semanticVerdict = this.consultSemanticClassifier(
+      const semanticVerdict = await this.consultSemanticClassifier(
         semanticContext,
         unifiedEvaluation.receipt.detectors,
       );
@@ -1047,18 +1050,20 @@ export class ToolExecutor {
 
   /**
    * Fail-closed wrapper around the semantic pre-execution judge. The
-   * model already converts judge errors and deadline overruns into
-   * explicit ask verdicts; this guard also converts any residual throw
-   * (e.g. a malformed context failing boundary validation) into ask so
-   * a broken classifier can never silently allow a tool.
+   * model already converts judge errors, deadline overruns, and LLM
+   * judge failures into explicit ask verdicts; this guard also converts
+   * any residual throw (e.g. a malformed context failing boundary
+   * validation) into ask so a broken classifier can never silently
+   * allow a tool. The consult is async: judgeSemanticAsync consults the
+   * optional LLM-backed delegate above the sync structured judge.
    */
-  private consultSemanticClassifier(
+  private async consultSemanticClassifier(
     context: PolicyContext,
     signals: PolicySignal[],
-  ): SemanticVerdict | null {
+  ): Promise<SemanticVerdict | null> {
     const intent = this.explicitIntentExtractor.extract(context.userText || '');
     try {
-      return this.semanticClassifier.judgeSemantic(context, intent, signals);
+      return await this.semanticClassifier.judgeSemanticAsync(context, intent, signals);
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       this.logRepo.log(

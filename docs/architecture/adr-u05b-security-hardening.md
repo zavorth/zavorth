@@ -157,6 +157,45 @@ fail-closed-to-ask deadline behavior.
 - **Reversal cost:** low for the mapping (a table in the seam), medium for the LLM-backed
   judge (needs the model plumbing, prompt evaluation, and deadline budget).
 
+### 7. Semantic judge LLM delegation (addendum, 2026-10-27)
+
+The planned LLM-backed judge from §6 is wired. `SemanticClassifierModel` gains an injectable
+async delegate (`llmJudge`) consulted by `ToolExecutor` through the new
+`judgeSemanticAsync()` on every kernel allow/defer, before the tool executes:
+
+- **Envelope, not text scraping.** The delegate receives a Zod-validated
+  `SemanticJudgeEnvelope` — the `PolicyContext` (userText passes through as-is: it is
+  operator text), the extracted `ExplicitIntent`, and a compact summary of the kernel
+  signals (detector ids + rules only, never matched content). No regex ever runs over user
+  text; the structured fields are the typed inputs.
+- **Fail-closed above all.** An LLM rejection, a deadline overrun (`Promise.race` on the
+  same `timeoutMs` budget), or a non-conforming reply converts to an explicit `ask`
+  (`semantic/llm-judge-error` / `semantic/llm-judge-timeout`). The LLM judge can never
+  allow by failing — unlike the fail-open `LLMIntentClassifier` whose port pattern it
+  shares, the judge delegate fails closed.
+- **Deterministic floor underneath.** The sync structured judge is unchanged. An LLM
+  abstention (null) falls through to it — never a bare allow; with no delegate configured
+  the runtime reproduces today's behavior exactly. An LLM verdict outranks the floor.
+- **Judge model, provider-agnostic.** The delegate calls the same `ILlmProvider` port
+  `LLMIntentClassifier` uses, resolved lazily via `ProviderFactory` (never at boot, so a
+  provider-less process still boots and falls back to the floor). Model pin:
+  `judgeModelId` option → `ZAVORTH_SEMANTIC_JUDGE_MODEL` → the runtime default model. No
+  vendor or model string is hardcoded.
+- **PT-BR defect fixed at the root.** The judge model reads the envelope and understands
+  the operator language natively, so "envie o relatório pro João" is judged as the
+  external send it is instead of being hard-denied by the English-only
+  `ExplicitIntentExtractor` (§6). The extractor stays as the floor's typed input — it is
+  no longer the only reader of intent.
+
+- **Alternative A: extend `ExplicitIntentExtractor` verb lists.** Still rejected (§6): the
+  lists rot per language.
+- **Alternative B: the canonical `AgentLLMRuntime` instead of `ProviderFactory`.** Viable
+  (the transaction-plane model extractors use it); deferred to keep the judge on the exact
+  second-opinion port pattern the cognitive firewall already established.
+- **Reversal cost:** low — drop the delegate from the `bootstrapToolRuntime` composition
+  and the classifier default-constructs back to today's sync-only judge; no call-site
+  changes anywhere.
+
 ## Consequences
 
 - Every consumer of the shared browser runtime is lease-gated at the seam; a human takeover

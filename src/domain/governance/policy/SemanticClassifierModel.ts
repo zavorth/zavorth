@@ -16,6 +16,13 @@
  * over the structured context fields (parsed with the standard URL
  * parser, not pattern matching), the extracted intent, and the kernel
  * signals.
+ *
+ * An optional async LLM-backed delegate (`llmJudge`) completes the
+ * second-model design: `judgeSemanticAsync` consults it under the same
+ * fail-closed deadline, its verdict outranks the structured judge, and a
+ * null abstention falls back to the structured judge (deterministic
+ * floor). The LLM reads the structured envelope — including the
+ * operator's userText — so it understands any operator language natively.
  */
 
 import { z } from 'zod';
@@ -52,6 +59,43 @@ const policySignalSchema = z.object({
 const policySignalArraySchema = z.array(policySignalSchema).max(64);
 
 /**
+ * Compact, secret-free summary of one deterministic kernel signal as it
+ * crosses into the LLM envelope: detector identity, rule, and match flag
+ * only. Signal reasons are dropped on purpose — they may quote raw
+ * argument content, and raw content never reaches the judge prompt.
+ */
+export const semanticJudgeSignalSummarySchema = z.object({
+  detectorId: z.string().min(1).max(160),
+  rule: z.string().min(1).max(160),
+  matched: z.boolean(),
+});
+export type SemanticJudgeSignalSummary = z.infer<typeof semanticJudgeSignalSummarySchema>;
+
+/**
+ * Structured envelope handed to the async LLM judge. It carries the
+ * boundary-validated PolicyContext (userText passes through as-is — it
+ * is operator text, not a secret channel), the extracted ExplicitIntent,
+ * and the compact kernel-signal summaries. The judge reads this
+ * envelope directly; no regex ever runs over user text.
+ */
+export const semanticJudgeEnvelopeSchema = z.object({
+  context: policyContextSchema,
+  intent: explicitIntentSchema,
+  signals: z.array(semanticJudgeSignalSummarySchema).max(64),
+});
+export type SemanticJudgeEnvelope = z.infer<typeof semanticJudgeEnvelopeSchema>;
+
+/**
+ * Async LLM-backed judge delegate. Resolves to a verdict, or to null
+ * when the model abstains. Every failure mode (rejection, deadline
+ * overrun, non-conforming payload) is converted by SemanticClassifierModel
+ * into an explicit fail-closed ask — a failing LLM judge can never
+ * produce an allow. A null abstention falls through to the sync
+ * structured judge (the deterministic floor).
+ */
+export type LlmSemanticJudge = (envelope: SemanticJudgeEnvelope) => Promise<SemanticVerdict | null>;
+
+/**
  * Pluggable judge implementation. The default is a local structured
  * judge; an LLM-backed implementation can be injected without changing
  * call sites. Delegates must stay synchronous to honor IClassifierModel
@@ -65,13 +109,25 @@ export type SemanticJudgeDelegate = (
 
 export type SemanticClassifierModelOptions = {
   judgeImpl?: SemanticJudgeDelegate | null;
+  /**
+   * Optional async LLM-backed judge consulted by judgeSemanticAsync above
+   * the sync structured judge. Its verdict wins when it returns one; a
+   * null abstention falls through to the sync judge (deterministic
+   * floor). The sync judge() kernel seam never consults it.
+   */
+  llmJudge?: LlmSemanticJudge | null;
   /** Judge deadline in milliseconds; an overrun converts to a fail-closed ask. */
   timeoutMs?: number;
   /** Monotonic clock used for the deadline check (injectable for tests). */
   now?: () => number;
+  /** Timer backing the async LLM deadline (injectable for tests). */
+  sleep?: (ms: number) => Promise<void>;
 };
 
 export const DEFAULT_SEMANTIC_JUDGE_TIMEOUT_MS = 2000;
+
+/** Unique race sentinel resolved when the LLM judge misses its deadline. */
+const LLM_JUDGE_TIMEOUT = Symbol('semantic-llm-judge-timeout');
 
 const EXTERNAL_SEND_CAPABILITIES: ReadonlySet<string> = new Set(['external-send', 'webhook']);
 
@@ -217,23 +273,34 @@ export class SemanticClassifierBlockError extends Error {
 
 /**
  * Semantic classifier implementing the IClassifierModel seam. Exposes:
- *  - judgeSemantic(): the pre-execution tri-state verdict
- *    (allow / ask / deny) consumed by ToolExecutor;
+ *  - judgeSemantic(): the sync pre-execution tri-state verdict
+ *    (allow / ask / deny) — the deterministic structured judge;
+ *  - judgeSemanticAsync(): the same tri-state with the optional
+ *    LLM-backed delegate in the loop (consumed by ToolExecutor); the
+ *    sync structured judge stays underneath as the deterministic floor;
  *  - judge(): the IClassifierModel contract for the unified kernel,
  *    mapping the tri-state onto the kernel decision vocabulary
- *    (deny -> hard_deny, ask -> soft_deny, allow -> allow).
+ *    (deny -> hard_deny, ask -> soft_deny, allow -> allow); it never
+ *    consults the LLM.
  */
 export class SemanticClassifierModel implements IClassifierModel {
   public readonly id = 'semantic-classifier-v1';
 
   private readonly judgeImpl: SemanticJudgeDelegate;
+  private readonly llmJudge: LlmSemanticJudge | null;
   private readonly timeoutMs: number;
   private readonly now: () => number;
+  private readonly sleep: (ms: number) => Promise<void>;
 
   constructor(options: SemanticClassifierModelOptions = {}) {
     this.judgeImpl = options.judgeImpl || defaultSemanticJudge;
+    this.llmJudge = options.llmJudge || null;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_SEMANTIC_JUDGE_TIMEOUT_MS;
     this.now = options.now || (() => Date.now());
+    this.sleep = options.sleep
+      || ((ms: number) => new Promise<void>((resolve) => {
+        setTimeout(resolve, ms);
+      }));
   }
 
   /**
@@ -274,10 +341,93 @@ export class SemanticClassifierModel implements IClassifierModel {
   }
 
   /**
+   * Pre-execution semantic verdict with the optional LLM judge in the
+   * loop. Mirrors judgeSemantic's contract (tri-state verdict or null
+   * abstention) but is async:
+   *  - no llmJudge configured -> identical to judgeSemantic (the
+   *    deterministic floor, unchanged);
+   *  - llmJudge configured -> the validated envelope is consulted under
+   *    the same timeoutMs deadline. A returned verdict wins; a null
+   *    abstention falls through to the sync structured judge — never a
+   *    bare allow. An LLM rejection, a deadline overrun, or a
+   *    non-conforming payload converts to an explicit fail-closed ask.
+   */
+  public async judgeSemanticAsync(
+    context: PolicyContext,
+    intent: ExplicitIntent,
+    signals: PolicySignal[],
+  ): Promise<SemanticVerdict | null> {
+    const parsedContext = policyContextSchema.parse(context);
+    const parsedIntent = explicitIntentSchema.parse(intent);
+    const parsedSignals = policySignalArraySchema.parse(signals);
+
+    if (!this.llmJudge) {
+      return this.judgeSemantic(parsedContext, parsedIntent, parsedSignals);
+    }
+
+    const envelope = semanticJudgeEnvelopeSchema.parse({
+      context: parsedContext,
+      intent: parsedIntent,
+      signals: parsedSignals.map((signal) => ({
+        detectorId: signal.detectorId,
+        rule: signal.rule,
+        matched: signal.matched,
+      })),
+    });
+
+    const startedAt = this.now();
+    const judgePromise = this.llmJudge(envelope);
+    // The losing side of the race must not surface late as an unhandled
+    // rejection; the race below still observes the original promise.
+    void judgePromise.catch(() => undefined);
+
+    let raced: SemanticVerdict | null | typeof LLM_JUDGE_TIMEOUT;
+    try {
+      raced = await Promise.race([
+        judgePromise,
+        this.sleep(this.timeoutMs).then((): typeof LLM_JUDGE_TIMEOUT => LLM_JUDGE_TIMEOUT),
+      ]);
+    } catch (error: unknown) {
+      return this.failClosed('semantic/llm-judge-error', [
+        'LLM semantic judge failed before returning a verdict; failing closed to ask.',
+        `LLM judge error: ${errorToMessage(error)}.`,
+      ]);
+    }
+    if (raced === LLM_JUDGE_TIMEOUT) {
+      return this.failClosed('semantic/llm-judge-timeout', [
+        `LLM semantic judge exceeded its ${this.timeoutMs} ms deadline; failing closed to ask.`,
+      ]);
+    }
+    const elapsedMs = this.now() - startedAt;
+    if (elapsedMs > this.timeoutMs) {
+      return this.failClosed('semantic/llm-judge-timeout', [
+        `LLM semantic judge exceeded its ${this.timeoutMs} ms deadline (took ${elapsedMs} ms); failing closed to ask.`,
+      ]);
+    }
+    if (raced === null) {
+      // The LLM abstained: the sync structured judge stays underneath as
+      // the deterministic floor.
+      return this.judgeSemantic(parsedContext, parsedIntent, parsedSignals);
+    }
+    try {
+      return semanticVerdictSchema.parse(raced);
+    } catch {
+      return this.failClosed('semantic/llm-judge-error', [
+        'LLM semantic judge returned a non-conforming payload; failing closed to ask.',
+      ]);
+    }
+  }
+
+  /**
    * IClassifierModel seam for the unified kernel. The kernel consumers
    * keep their requiresApproval semantics without knowing about the
    * semantic layer: hard_deny/soft_deny still require approval, allow
    * stays allow, and null leaves the deterministic fusion in charge.
+   *
+   * This seam stays synchronous by contract and MUST NOT consult the
+   * LLM judge: it always runs the sync structured judge only. The LLM
+   * path is consumed by ToolExecutor via judgeSemanticAsync exclusively,
+   * after the deterministic kernel decision.
    */
   public judge(
     context: PolicyContext,

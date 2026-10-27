@@ -17,6 +17,9 @@ import type { LogRepository } from '../shared/infrastructure/storage/LogReposito
 import { logger } from '../logger.js';
 import { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { ToolExecutor } from '../domain/execution/infrastructure/executors/ToolExecutor.js';
+import { SemanticClassifierModel } from '../domain/governance/policy/SemanticClassifierModel.js';
+import { createLlmSemanticJudgeDelegate } from '../domain/governance/policy/LlmSemanticJudgeDelegate.js';
+import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { ToolCatalogService } from '../domain/ecosystem/tools/tools/ToolCatalogService.js';
 import { RuntimeCompositionService } from '../domain/infrastructure/application/RuntimeCompositionService.js';
 import { ZavorthPackageManagementTool } from '../domain/ecosystem/tools/ZavorthPackageManagementTool.js';
@@ -97,6 +100,18 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   const toolExecutor = new ToolExecutor(toolRegistry, logRepo, telemetryRuntime, {
     hookPipelineService,
     proceduralBridgeService: createUserModelMnemosBridge(),
+    // Second-model semantic judge (ADR u05b §7): the LLM delegate resolves
+    // its ILlmProvider lazily on the first consult (the LLMIntentClassifier
+    // pattern), so boot never depends on a configured LLM. When no
+    // provider is resolvable the delegate abstains and the sync structured
+    // judge (deterministic floor) keeps today's behavior; the judge model
+    // pin comes from judgeModelId / ZAVORTH_SEMANTIC_JUDGE_MODEL, falling
+    // back to the runtime default model.
+    semanticClassifier: new SemanticClassifierModel({
+      llmJudge: createLlmSemanticJudgeDelegate({
+        getProvider: () => ProviderFactory.create(),
+      }),
+    }),
   });
 
   const runtimeComposition = new RuntimeCompositionService({
