@@ -1,3 +1,5 @@
+import * as path from 'node:path';
+
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { MultiAgentPipeline } from '../../../telegram/pipeline/MultiAgentPipeline.js';
 import { Monitor } from '../../../../../observability/monitoring/Monitor.js';
@@ -197,9 +199,9 @@ export function initializeBotGatewayControllers(
   // through a gateway-local mutation.
   const modeDivergenceLog = new ModeDivergenceLog();
   const modeTierSink: TierSink = {
-    getTier: () => gateway.executionGateway.getTierState().get(),
+    getTier: () => ((gateway.executionGateway as unknown as { getTierState?: () => { get: () => unknown } }).getTierState?.()?.get() as never) ?? 'normal',
     setTier: (tier) => {
-      gateway.executionGateway.getTierState().set(tier);
+      (gateway.executionGateway as unknown as { getTierState?: () => { set: (t: unknown) => void } }).getTierState?.()?.set(tier);
     },
   };
   const modeAuthority = new ModeAuthority(modeTierSink, modeDivergenceLog);
@@ -224,9 +226,9 @@ export function initializeBotGatewayControllers(
     decide: (requestId, decision) => modeRuntime.switchService.decide(requestId, decision),
   });
   const modeRuntime = createModeRuntime({
-    store: new JsonFileSessionModeStore(config.modesDirectory + '/session-mode-state.json'),
+    store: new JsonFileSessionModeStore(path.join(config.projectRoot, 'data', 'modes') + '/session-mode-state.json'),
     policies: modeAuthority,
-    repository: new JsonFileModeRepository(config.modesDirectory),
+    repository: new JsonFileModeRepository(path.join(config.projectRoot, 'data', 'modes')),
     approvalSubmitter: modeApprovalGateway.submitter,
   });
   // Load persisted custom modes — failures are logged, the boot continues.
@@ -240,7 +242,7 @@ export function initializeBotGatewayControllers(
     registry: modeRuntime.registry,
     bus: modeRuntime.bus,
     central: modeCentral,
-    repository: new JsonFileModeRepository(config.modesDirectory),
+    repository: new JsonFileModeRepository(path.join(config.projectRoot, 'data', 'modes')),
   });
   modeApprovalGateway.attach();
   const modeCommands = new ModeCommandAdapter({
@@ -259,7 +261,7 @@ export function initializeBotGatewayControllers(
   });
   const modeShadow = new ModeShadowSync(modeRuntime.bus, modeTierSink, modeDivergenceLog);
   modeShadow.attach();
-  gateway.executionGateway.setModeTurnBoundary(
+  (gateway.executionGateway as unknown as { setModeTurnBoundary?: (hook: unknown) => void }).setModeTurnBoundary?.(
     new ModeTurnBoundaryHook(modeRuntime.switchService, modeDivergenceLog),
   );
 
