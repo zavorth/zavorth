@@ -15,6 +15,8 @@ import {
 import { TaskRouteService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
 import { ZavorthProviderFuzzyResolver } from '../../../domain/providers/catalog/ZavorthProviderFuzzyResolver.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
+import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { registerDynamicToken } from '../../../bootstrap/ServiceTokens.js';
 
 export type SpawnBindingRequest = {
   provider: string | null;
@@ -35,6 +37,112 @@ export type SpawnBindingReceipt = {
   resolved: ResolvedSpawnBinding;
 };
 
+// ---------------------------------------------------------------------------
+// Swarm Scale Plane port (structural contract, declared locally in the domain).
+//
+// The concrete plane is a domain service (SwarmScalePlaneService); the
+// companion port adapter narrows it further for the companion coordinator.
+// This tool must not import infrastructure adapters, so the port below is a
+// minimal structural interface satisfied by the real plane service and by
+// test stubs. Follows the launch shape of SwarmScalePlanePortAdapter.
+// ---------------------------------------------------------------------------
+
+export type SwarmPlaneAgentStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+export type SwarmPlaneRunStatus = 'planned' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';
+export type SwarmPlaneLane = 'planner' | 'researcher' | 'builder' | 'critic' | 'verifier' | 'synthesizer' | 'operator';
+
+export type SwarmPlaneAgentSpec = {
+  agentId?: string | null;
+  lane?: SwarmPlaneLane | null;
+  title: string;
+  instruction: string;
+  providerName?: string | null;
+  modelName?: string | null;
+};
+
+export type SwarmPlaneLaunchInput = {
+  runId?: string | null;
+  objective: string;
+  agents?: SwarmPlaneAgentSpec[] | null;
+  desiredAgents?: number | null;
+  maxAgents?: number | null;
+  maxSteps?: number | null;
+  maxConcurrency?: number | null;
+  /** Mission TTL in milliseconds; maps 1:1 to the tool's timeout_ms. */
+  maxWallClockMs?: number | null;
+  /** Per-agent output cap in bytes. */
+  maxOutputBytes?: number | null;
+  persistState?: boolean | null;
+};
+
+export type SwarmPlaneAgentView = {
+  agentId: string;
+  lane: string;
+  title: string;
+  status: SwarmPlaneAgentStatus;
+  summary: string | null;
+  error: string | null;
+  output?: string | null;
+};
+
+export type SwarmPlaneRunView = {
+  runId: string;
+  objective: string;
+  status: SwarmPlaneRunStatus;
+  completedAt: string | null;
+  agents: readonly SwarmPlaneAgentView[];
+  ledger?: { usedSteps: number; maxSteps: number };
+  reducer?: {
+    completedAgents: number;
+    failedAgents: number;
+    conflictCount: number;
+    synthesis: string;
+    confidence: number;
+  };
+};
+
+export interface SwarmPlanePortLike {
+  launch(input: SwarmPlaneLaunchInput): Promise<SwarmPlaneRunView>;
+  getRun(runId: string): SwarmPlaneRunView | null;
+  cancelRun(runId: string): SwarmPlaneRunView | null;
+}
+
+/** Honest typed failure when a receipt points at a plane run the plane no longer tracks. */
+export class SwarmPlaneRunNotFoundError extends Error {
+  public readonly code = 'SWARM_PLANE_RUN_NOT_FOUND' as const;
+
+  public constructor(runId: string) {
+    super(`Swarm plane run "${runId}" is not registered in the Swarm Scale Plane (it may have been evicted or persisted under a different state file).`);
+    this.name = 'SwarmPlaneRunNotFoundError';
+  }
+}
+
+/**
+ * The companion composition root registers the Swarm Scale Plane under this
+ * dynamic token name ('companion.SwarmScalePlane'). registerDynamicToken is
+ * idempotent per name and backed by Symbol.for, so re-declaring it here
+ * resolves to the exact token object the composition uses — without importing
+ * the composition module (or any infrastructure adapter) into the domain.
+ */
+const SWARM_SCALE_PLANE_TOKEN = registerDynamicToken<SwarmPlanePortLike>('companion.SwarmScalePlane');
+
+/**
+ * Optional read-model hook: the plugin composition root registers the swarm
+ * board projector under this token so a delegation that launches a mission
+ * can re-arm its polling. Absence is not an error — the projector is an
+ * optional read model, never a dependency of delegation itself.
+ */
+const SWARM_BOARD_PROJECTOR_TOKEN = registerDynamicToken<{ startPolling(intervalMs?: number): void }>('workspace.SwarmBoardProjector');
+
+/** Maps a delegation role onto a plane worker lane. */
+const LANE_FOR_DELEGATE_ROLE: Record<string, SwarmPlaneLane> = {
+  orchestrator: 'planner',
+  leaf: 'operator',
+  researcher: 'researcher',
+  executor: 'builder',
+  reviewer: 'critic',
+};
+
 type DelegatedTask = {
   id: string;
   task_description: string;
@@ -53,6 +161,10 @@ type DelegatedTask = {
   batch_id: string | null;
   context: Record<string, unknown>;
   spawn?: SpawnBindingReceipt;
+  /** Swarm Scale Plane run backing this task (real missions only; legacy receipts carry null). */
+  plane_run_id?: string | null;
+  /** Plane worker agent ids bound to this task (one per task in a mission roster). */
+  plane_agent_ids?: string[];
 };
 
 const ROLE_TASK_KIND: Record<DelegatedTask['role'], { kind: string; subtype?: string }> = {
@@ -144,13 +256,16 @@ export class ZavorthDelegateTool extends BaseTool {
   private readonly storageDir: string;
   private readonly fuzzyResolver = new ZavorthProviderFuzzyResolver();
   private readonly taskRouteService = new TaskRouteService();
+  /** Constructor-injected plane port; when absent the ServiceRegistry is consulted lazily. */
+  private readonly injectedSwarmPort: SwarmPlanePortLike | null;
 
-  constructor(options?: { storageDir?: string; taskRouteService?: TaskRouteService }) {
+  constructor(options?: { storageDir?: string; taskRouteService?: TaskRouteService; swarmPort?: SwarmPlanePortLike }) {
     super();
     this.storageDir = options?.storageDir || path.join(process.cwd(), 'data', 'runtime', 'delegation');
     if (options?.taskRouteService) {
       this.taskRouteService = options.taskRouteService;
     }
+    this.injectedSwarmPort = options?.swarmPort ?? null;
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
@@ -166,8 +281,8 @@ export class ZavorthDelegateTool extends BaseTool {
 
     try {
       switch (action) {
-        case 'delegate': return this.delegate(args);
-        case 'delegate_batch': return this.delegateBatch(args);
+        case 'delegate': return await this.delegate(args);
+        case 'delegate_batch': return await this.delegateBatch(args);
         case 'list': return this.listTasks();
         case 'status': return this.taskStatus(args);
         case 'cancel': return this.cancelTask(args);
@@ -212,6 +327,146 @@ export class ZavorthDelegateTool extends BaseTool {
 
   private generateTaskId(): string {
     return `del_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  /**
+   * Resolves the Swarm Scale Plane port: the constructor-injected port wins;
+   * otherwise the ServiceRegistry is consulted lazily on every call. No port
+   * means the documented degradation path (legacy planning-only delegation),
+   * which logs at warn every single time it is taken.
+   */
+  private resolveSwarmPort(): SwarmPlanePortLike | null {
+    if (this.injectedSwarmPort) {
+      return this.injectedSwarmPort;
+    }
+    if (ServiceRegistry.has(SWARM_SCALE_PLANE_TOKEN)) {
+      try {
+        return ServiceRegistry.get(SWARM_SCALE_PLANE_TOKEN);
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Delegate] Swarm Scale Plane resolution from the registry failed; falling back to legacy planning-only delegation.', error);
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /** Loud, single-purpose warn for the documented no-port degradation path. */
+  private logNoPortDegradation(taskId: string, action: string): void {
+    logger.warn('[Zavorth Delegate] no Swarm Scale Plane port configured; taking the documented degradation path (legacy planning-only delegation).', {
+      taskId,
+      action,
+    });
+  }
+
+  /** Re-arms the swarm board projector read model after launching a live mission. */
+  private pokeSwarmBoardProjector(): void {
+    if (!ServiceRegistry.has(SWARM_BOARD_PROJECTOR_TOKEN)) {
+      return;
+    }
+    try {
+      ServiceRegistry.get(SWARM_BOARD_PROJECTOR_TOKEN).startPolling();
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Delegate] Swarm board projector re-arm failed.', error);
+    }
+  }
+
+  /** Reads a plane run; run-not-found and read failures are honest typed failures. */
+  private fetchPlaneRun(port: SwarmPlanePortLike, runId: string): { ok: true; run: SwarmPlaneRunView } | { ok: false; failure: string } {
+    try {
+      const run = port.getRun(runId);
+      if (!run) {
+        const error = new SwarmPlaneRunNotFoundError(runId);
+        return { ok: false, failure: `Error: ${error.name}: ${error.message}` };
+      }
+      return { ok: true, run };
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Delegate] Swarm plane run read failed.', error);
+      const message = error instanceof Error ? error.message : String(error);
+      return { ok: false, failure: `Error: Swarm plane state read failed: ${message}` };
+    }
+  }
+
+  /** Cancels a plane run; failures are surfaced loudly, never swallowed. */
+  private cancelPlaneRun(port: SwarmPlanePortLike, runId: string): { ok: true; run: SwarmPlaneRunView } | { ok: false; failure: string } {
+    try {
+      const run = port.cancelRun(runId);
+      if (!run) {
+        const error = new SwarmPlaneRunNotFoundError(runId);
+        return { ok: false, failure: `Error: ${error.name}: ${error.message}` };
+      }
+      return { ok: true, run };
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Delegate] Swarm plane run cancel failed.', error);
+      const message = error instanceof Error ? error.message : String(error);
+      return { ok: false, failure: `Error: Swarm plane run cancel failed: ${message}` };
+    }
+  }
+
+  private composeWorkerInstruction(taskDescription: string, context: Record<string, unknown>): string {
+    if (Object.keys(context).length === 0) {
+      return taskDescription;
+    }
+    return `${taskDescription}\n\nDelegation context (JSON):\n${JSON.stringify(context, null, 2)}`;
+  }
+
+  /**
+   * Projects a settled (or live) plane snapshot back onto the delegation
+   * receipt. The receipt remains the audit trail; the plane result enriches it.
+   */
+  private applyPlaneSnapshotToTask(taskId: string, snapshot: SwarmPlaneRunView): void {
+    const task = this.loadTask(taskId);
+    if (!task) return;
+    const worker = snapshot.agents.find((agent) => agent.agentId === taskId) ?? null;
+    const now = new Date().toISOString();
+
+    if (worker && worker.status === 'completed') {
+      task.status = 'completed';
+      task.started_at = task.started_at ?? now;
+      task.completed_at = snapshot.completedAt ?? now;
+      task.result = worker.output ?? worker.summary ?? snapshot.reducer?.synthesis ?? 'Mission completed without a worker result.';
+      task.error = null;
+    } else if (worker && worker.status === 'failed') {
+      task.status = 'failed';
+      task.started_at = task.started_at ?? now;
+      task.completed_at = snapshot.completedAt ?? now;
+      task.error = worker.error ?? `Swarm plane mission failed (run status: ${snapshot.status}).`;
+    } else if (worker && worker.status === 'cancelled') {
+      task.status = 'cancelled';
+      task.started_at = task.started_at ?? now;
+      task.completed_at = snapshot.completedAt ?? now;
+      task.error = task.error ?? 'Mission cancelled.';
+    } else if (snapshot.status === 'completed') {
+      task.status = 'completed';
+      task.started_at = task.started_at ?? now;
+      task.completed_at = snapshot.completedAt ?? now;
+      task.result = snapshot.reducer?.synthesis ?? 'Mission completed.';
+    } else if (snapshot.status === 'failed') {
+      task.status = 'failed';
+      task.started_at = task.started_at ?? now;
+      task.completed_at = snapshot.completedAt ?? now;
+      task.error = worker?.error ?? `Swarm plane mission failed (run status: failed).`;
+    } else if (snapshot.status === 'cancelled') {
+      task.status = 'cancelled';
+      task.started_at = task.started_at ?? now;
+      task.completed_at = snapshot.completedAt ?? now;
+      task.error = task.error ?? 'Mission cancelled.';
+    } else {
+      task.status = 'running';
+      task.started_at = task.started_at ?? now;
+    }
+    this.saveTask(task);
+  }
+
+  /** Marks a receipt failed when its mission promise rejects (launch-level failure). */
+  private markTaskFailedFromMission(taskId: string, error: unknown): void {
+    const task = this.loadTask(taskId);
+    if (!task) return;
+    const now = new Date().toISOString();
+    task.status = 'failed';
+    task.started_at = task.started_at ?? now;
+    task.completed_at = now;
+    task.error = `Swarm plane mission failed: ${error instanceof Error ? error.message : String(error)}`;
+    this.saveTask(task);
   }
 
   private parseSpawnRequest(args: Record<string, unknown>): {
@@ -403,7 +658,7 @@ export class ZavorthDelegateTool extends BaseTool {
     return `Error: task_description carries injected instructions (${rules}). Rephrase as a plain task without override directives.`;
   }
 
-  private delegate(args: Record<string, unknown>): string {
+  private async delegate(args: Record<string, unknown>): Promise<string> {
     const taskDescription = String(args.task_description || '');
     if (!taskDescription) return 'Error: "task_description" is required.';
     const injectionBlock = this.blockInjectedDelegation(taskDescription);
@@ -453,7 +708,10 @@ export class ZavorthDelegateTool extends BaseTool {
       ),
     };
 
+    const port = this.resolveSwarmPort();
     const taskId = this.generateTaskId();
+    const missionRunId = `swarm-scale:delegate-${taskId}`;
+    const planeRunId = port ? missionRunId : null;
     const task: DelegatedTask = {
       id: taskId,
       task_description: taskDescription,
@@ -472,6 +730,8 @@ export class ZavorthDelegateTool extends BaseTool {
       batch_id: null,
       context,
       spawn,
+      plane_run_id: planeRunId,
+      plane_agent_ids: port ? [taskId] : undefined,
     };
 
     if (parentId && parent) {
@@ -481,42 +741,144 @@ export class ZavorthDelegateTool extends BaseTool {
 
     this.saveTask(task);
 
-    if (args.background === true) {
-      const plan = DynamicSwarmPlanner.buildExecutionPlan(taskDescription, 'session-delegation');
-      task.status = 'completed';
-      task.started_at = new Date().toISOString();
-      task.completed_at = new Date().toISOString();
-      task.result = plan.treeView;
-      this.saveTask(task);
+    if (!port) {
+      // Documented degradation path: legacy planning-only delegation. Taken
+      // loudly — one warn per delegation — every time the plane is absent.
+      this.logNoPortDegradation(taskId, 'delegate');
 
-      return [
-        `Delegated task created with execution plan.`,
+      if (args.background === true) {
+        const plan = DynamicSwarmPlanner.buildExecutionPlan(taskDescription, 'session-delegation');
+        task.status = 'completed';
+        task.started_at = new Date().toISOString();
+        task.completed_at = new Date().toISOString();
+        task.result = plan.treeView;
+        this.saveTask(task);
+
+        return [
+          `Delegated task created with execution plan.`,
+          `  - ID: ${taskId}`,
+          `  - Plan ID: ${plan.planId}`,
+          `  - Status: planned (no background execution — planning only)`,
+          `  - Specialists planned: ${plan.specialists.length}`,
+          `  - Estimated tokens: ${plan.estimatedTokens}`,
+          `  - Estimated cost: $${plan.estimatedCostUsd.toFixed(4)}`,
+          `  - Description: ${taskDescription}`,
+          ...this.formatSpawnReceipt(spawn),
+          `  - Note: This is a planning output. No specialist work was executed.`,
+        ].join('\n');
+      }
+
+      const lines: string[] = [
+        `Delegated task created.`,
         `  - ID: ${taskId}`,
-        `  - Plan ID: ${plan.planId}`,
-        `  - Status: planned (no background execution — planning only)`,
-        `  - Specialists planned: ${plan.specialists.length}`,
-        `  - Estimated tokens: ${plan.estimatedTokens}`,
-        `  - Estimated cost: $${plan.estimatedCostUsd.toFixed(4)}`,
-        `  - Description: ${taskDescription}`,
+        `  - Role: ${role}`,
+        `  - Description: ${taskDescription.slice(0, 80)}${taskDescription.length > 80 ? '...' : ''}`,
+        `  - Depth: ${currentDepth}/${maxDepth}`,
+        `  - Timeout: ${timeoutMs}ms`,
+        parentId ? `  - Parent: ${parentId}` : `  - Root (no parent)`,
         ...this.formatSpawnReceipt(spawn),
-        `  - Note: This is a planning output. No specialist work was executed.`,
+      ];
+      return lines.join('\n');
+    }
+
+    // Real mission path: one worker through the Swarm Scale Plane.
+    const missionPromise = port.launch({
+      runId: planeRunId,
+      objective: taskDescription,
+      desiredAgents: 1,
+      maxAgents: 1,
+      maxConcurrency: 1,
+      maxWallClockMs: timeoutMs,
+      persistState: true,
+      agents: [{
+        agentId: taskId,
+        lane: LANE_FOR_DELEGATE_ROLE[role],
+        title: taskDescription.slice(0, 80),
+        instruction: this.composeWorkerInstruction(taskDescription, context),
+        providerName: spawn.resolved.provider,
+        modelName: spawn.resolved.model,
+      }],
+    })
+      .then((snapshot) => {
+        this.applyPlaneSnapshotToTask(taskId, snapshot);
+        return snapshot;
+      })
+      .catch((error: unknown) => {
+        logger.warn('[Zavorth Delegate] Swarm plane mission failed.', { taskId, planeRunId, error });
+        this.markTaskFailedFromMission(taskId, error);
+        return null;
+      });
+
+    if (args.background === true) {
+      // The mission keeps running in the background; its settlement updates
+      // the receipt asynchronously. Re-arm the board read model so the mission
+      // is projected onto the kanban board while it runs.
+      this.pokeSwarmBoardProjector();
+      return [
+        `Delegated task dispatched to the Swarm Scale Plane.`,
+        `  - ID: ${taskId}`,
+        `  - Plane run: ${planeRunId}`,
+        `  - Mission: 1 worker, TTL ${timeoutMs}ms (running in background)`,
+        `  - Description: ${taskDescription.slice(0, 80)}${taskDescription.length > 80 ? '...' : ''}`,
+        ...this.formatSpawnReceipt(spawn),
+        `  - Live state: zavorth_delegate action=status task_id=${taskId}`,
       ].join('\n');
     }
 
-    const lines: string[] = [
+    // Foreground: await the mission bounded by a hard deadline = timeout_ms.
+    // On the deadline the mission keeps running and the live state is
+    // reported honestly; the result stays retrievable via the result action.
+    const outcome = await Promise.race([
+      missionPromise.then((snapshot) => ({ settled: true as const, snapshot })),
+      sleepUnref(Math.max(0, timeoutMs)).then(() => ({ settled: false as const, snapshot: null })),
+    ]);
+
+    const baseLines: string[] = [
       `Delegated task created.`,
       `  - ID: ${taskId}`,
       `  - Role: ${role}`,
       `  - Description: ${taskDescription.slice(0, 80)}${taskDescription.length > 80 ? '...' : ''}`,
       `  - Depth: ${currentDepth}/${maxDepth}`,
-      `  - Timeout: ${timeoutMs}ms`,
+      `  - Timeout (mission TTL): ${timeoutMs}ms`,
       parentId ? `  - Parent: ${parentId}` : `  - Root (no parent)`,
       ...this.formatSpawnReceipt(spawn),
     ];
-    return lines.join('\n');
+
+    if (outcome.settled && outcome.snapshot) {
+      const fresh = this.loadTask(taskId);
+      baseLines.push(`  - Plane run: ${outcome.snapshot.runId} — status: ${outcome.snapshot.status}`);
+      if (fresh?.status === 'completed' && fresh.result) {
+        baseLines.push(`  - Mission result: ${fresh.result.slice(0, 400)}${fresh.result.length > 400 ? '...' : ''}`);
+      } else if (fresh?.status === 'failed') {
+        baseLines.push(`  - Mission failed: ${fresh.error ?? 'unknown error'}`);
+      } else {
+        baseLines.push(`  - Mission settled with plane status "${outcome.snapshot.status}"; receipt updated.`);
+      }
+      return baseLines.join('\n');
+    }
+
+    // Deadline reached: the mission is still running. Record the start and
+    // report the live plane state honestly.
+    const running = this.loadTask(taskId);
+    if (running && running.status === 'pending') {
+      running.status = 'running';
+      running.started_at = running.started_at ?? new Date().toISOString();
+      this.saveTask(running);
+    }
+    this.pokeSwarmBoardProjector();
+    const fetched = this.fetchPlaneRun(port, missionRunId);
+    baseLines.push(`  - Plane run: ${missionRunId} — still running (await deadline of ${timeoutMs}ms reached)`);
+    if (fetched.ok) {
+      baseLines.push(`  - Plane status: ${fetched.run.status} (workers: ${fetched.run.agents.map((agent) => `${agent.agentId}=${agent.status}`).join(', ')})`);
+      if (fetched.run.ledger) {
+        baseLines.push(`  - Mission steps: ${fetched.run.ledger.usedSteps}/${fetched.run.ledger.maxSteps}`);
+      }
+    }
+    baseLines.push(`  - The mission keeps running in the background; retrieve it later with zavorth_delegate action=result task_id=${taskId}`);
+    return baseLines.join('\n');
   }
 
-  private delegateBatch(args: Record<string, unknown>): string {
+  private async delegateBatch(args: Record<string, unknown>): Promise<string> {
     const tasksJson = String(args.tasks || '');
     if (!tasksJson) return 'Error: "tasks" is required (JSON array).';
 
@@ -544,6 +906,14 @@ export class ZavorthDelegateTool extends BaseTool {
     const taskIds: string[] = [];
     let blockedInjections = 0;
     const spawnReceipts: string[] = [];
+    const acceptedTasks: Array<{
+      taskId: string;
+      task_description: string;
+      role: DelegatedTask['role'];
+      context: Record<string, unknown>;
+      provider: string | null;
+      model: string | null;
+    }> = [];
 
     for (const t of tasks) {
       if (!t.task_description) continue;
@@ -597,15 +967,97 @@ export class ZavorthDelegateTool extends BaseTool {
         context,
         spawn,
       };
+      acceptedTasks.push({
+        taskId,
+        task_description: t.task_description,
+        role: taskRole,
+        context,
+        provider: spawn.resolved.provider,
+        model: spawn.resolved.model,
+      });
       this.saveTask(task);
       taskIds.push(taskId);
       spawnReceipts.push(`  - ${taskId}: ${spawn.resolved.provider || '(runtime default)'}/${spawn.resolved.model || '(runtime default)'} (source: ${spawn.resolved.source})`);
     }
 
+    const port = this.resolveSwarmPort();
+    const planeRunId = port && acceptedTasks.length > 0 ? `swarm-scale:batch-${batchId}` : null;
+
+    if (!port || acceptedTasks.length === 0) {
+      if (!port) {
+        // Documented degradation path: legacy planning-only batch. Taken
+        // loudly — one warn per batch — every time the plane is absent.
+        this.logNoPortDegradation(batchId, 'delegate_batch');
+      }
+
+      const lines: string[] = [
+        `Batch "${batchId}" created with ${taskIds.length} tasks.`,
+        `  - IDs: ${taskIds.join(', ')}`,
+        `  - Parallelism: ${taskIds.length} simultaneous subagents`,
+      ];
+      if (spawnReceipts.length) {
+        lines.push('  - Spawn bindings:');
+        lines.push(...spawnReceipts);
+      }
+      if (blockedInjections > 0) {
+        lines.push(`  - Blocked ${blockedInjections} task(s) carrying injected instructions.`);
+      }
+      return lines.join('\n');
+    }
+
+    // Real mission path: ONE plane mission with one worker per accepted task.
+    // The worker agent ids equal the delegation task ids so every receipt maps
+    // 1:1 onto its plane worker. timeout_ms is the mission TTL.
+    for (const accepted of acceptedTasks) {
+      const task = this.loadTask(accepted.taskId);
+      if (task) {
+        task.plane_run_id = planeRunId;
+        task.plane_agent_ids = [accepted.taskId];
+        this.saveTask(task);
+      }
+    }
+
+    const batchTimeoutMs = typeof args.timeout_ms === 'number' ? args.timeout_ms : 300000;
+    const missionPromise = port.launch({
+      runId: planeRunId,
+      objective: `Execute delegated batch ${batchId} (${acceptedTasks.length} parallel task(s)).`,
+      desiredAgents: acceptedTasks.length,
+      maxAgents: acceptedTasks.length,
+      maxWallClockMs: batchTimeoutMs,
+      persistState: true,
+      agents: acceptedTasks.map((accepted): SwarmPlaneAgentSpec => ({
+        agentId: accepted.taskId,
+        lane: LANE_FOR_DELEGATE_ROLE[accepted.role],
+        title: accepted.task_description.slice(0, 80),
+        instruction: this.composeWorkerInstruction(accepted.task_description, accepted.context),
+        providerName: accepted.provider,
+        modelName: accepted.model,
+      })),
+    })
+      .then((snapshot) => {
+        for (const accepted of acceptedTasks) {
+          this.applyPlaneSnapshotToTask(accepted.taskId, snapshot);
+        }
+        return snapshot;
+      })
+      .catch((error: unknown) => {
+        logger.warn('[Zavorth Delegate] Swarm plane batch mission failed.', { batchId, planeRunId, error });
+        for (const accepted of acceptedTasks) {
+          this.markTaskFailedFromMission(accepted.taskId, error);
+        }
+        return null;
+      });
+
+    // A batch is a background mission by definition: the mission keeps
+    // running and each receipt settles when the mission settles.
+    void missionPromise;
+    this.pokeSwarmBoardProjector();
+
     const lines: string[] = [
       `Batch "${batchId}" created with ${taskIds.length} tasks.`,
       `  - IDs: ${taskIds.join(', ')}`,
       `  - Parallelism: ${taskIds.length} simultaneous subagents`,
+      `  - Plane run: ${planeRunId} — one worker per task, mission TTL ${batchTimeoutMs}ms (running in background)`,
     ];
     if (spawnReceipts.length) {
       lines.push('  - Spawn bindings:');
@@ -614,6 +1066,7 @@ export class ZavorthDelegateTool extends BaseTool {
     if (blockedInjections > 0) {
       lines.push(`  - Blocked ${blockedInjections} task(s) carrying injected instructions.`);
     }
+    lines.push(`  - Live state: zavorth_delegate action=status task_id=${taskIds[0] ?? ''}`);
     return lines.join('\n');
   }
 
@@ -675,6 +1128,36 @@ export class ZavorthDelegateTool extends BaseTool {
     if (task.spawn) {
       lines.push(...this.formatSpawnReceipt(task.spawn));
     }
+
+    if (task.plane_run_id) {
+      const port = this.resolveSwarmPort();
+      if (!port) {
+        logger.warn('[Zavorth Delegate] Swarm Scale Plane port unavailable; reporting receipt-only status for a plane-backed task.', {
+          taskId: task.id,
+          planeRunId: task.plane_run_id,
+        });
+        lines.push(`  - Plane run: ${task.plane_run_id} (plane unreachable — receipt state only)`);
+      } else {
+        const fetched = this.fetchPlaneRun(port, task.plane_run_id);
+        if (!fetched.ok) {
+          return fetched.failure;
+        }
+        const run = fetched.run;
+        lines.push(`  - Plane run: ${run.runId} — status: ${run.status}`);
+        for (const worker of run.agents) {
+          const detail = worker.error
+            ? ` — error: ${worker.error.slice(0, 160)}`
+            : worker.summary
+              ? ` — ${worker.summary.slice(0, 120)}`
+              : '';
+          lines.push(`  - Worker ${worker.agentId} (${worker.lane}): ${worker.status}${detail}`);
+        }
+        if (run.ledger) {
+          lines.push(`  - Mission steps so far: ${run.ledger.usedSteps}/${run.ledger.maxSteps}`);
+        }
+      }
+    }
+
     if (task.result) lines.push(`  - Result: ${task.result.slice(0, 200)}`);
     if (task.error) lines.push(`  - Error: ${task.error}`);
     return lines.join('\n');
@@ -689,6 +1172,24 @@ export class ZavorthDelegateTool extends BaseTool {
 
     if (task.status === 'completed' || task.status === 'cancelled') {
       return `Error: task "${taskId}" is already in status "${task.status}".`;
+    }
+
+    let missionNote = '';
+    if (task.plane_run_id) {
+      const port = this.resolveSwarmPort();
+      if (!port) {
+        logger.warn('[Zavorth Delegate] Swarm Scale Plane port unavailable; cancelling the receipt only — the mission may still be running.', {
+          taskId: task.id,
+          planeRunId: task.plane_run_id,
+        });
+        missionNote = ' Swarm Scale plane unreachable: the mission may still be running.';
+      } else {
+        const cancelled = this.cancelPlaneRun(port, task.plane_run_id);
+        if (!cancelled.ok) {
+          return cancelled.failure;
+        }
+        missionNote = ` Swarm plane mission ${cancelled.run.runId} cancelled (${cancelled.run.status}).`;
+      }
     }
 
     task.status = 'cancelled';
@@ -708,7 +1209,7 @@ export class ZavorthDelegateTool extends BaseTool {
       }
     }
 
-    return `Task "${taskId}" cancelled.${cancelledChildren > 0 ? ` ${cancelledChildren} child task(s) also cancelled.` : ''}`;
+    return `Task "${taskId}" cancelled.${cancelledChildren > 0 ? ` ${cancelledChildren} child task(s) also cancelled.` : ''}${missionNote}`;
   }
 
   private cancelBatch(args: Record<string, unknown>): string {
@@ -716,11 +1217,15 @@ export class ZavorthDelegateTool extends BaseTool {
     if (!batchId) return 'Error: "batch_id" is required.';
 
     const taskIds = this.listAllTaskIds();
+    const planeRunIds = new Set<string>();
     let cancelled = 0;
 
     for (const id of taskIds) {
       const task = this.loadTask(id);
       if (task && task.batch_id === batchId && task.status !== 'completed' && task.status !== 'cancelled') {
+        if (task.plane_run_id) {
+          planeRunIds.add(task.plane_run_id);
+        }
         task.status = 'cancelled';
         task.completed_at = new Date().toISOString();
         task.error = 'Cancelled (batch cancelled).';
@@ -729,7 +1234,35 @@ export class ZavorthDelegateTool extends BaseTool {
       }
     }
 
-    return `Batch "${batchId}": ${cancelled} task(s) cancelled.`;
+    let missionNote = '';
+    if (planeRunIds.size > 0) {
+      const port = this.resolveSwarmPort();
+      if (!port) {
+        logger.warn('[Zavorth Delegate] Swarm Scale Plane port unavailable; cancelling batch receipts only — the mission(s) may still be running.', {
+          batchId,
+          planeRunIds: Array.from(planeRunIds),
+        });
+        missionNote = ` Swarm Scale plane unreachable: ${planeRunIds.size} mission(s) may still be running.`;
+      } else {
+        const cancelledRuns: string[] = [];
+        const failedRuns: string[] = [];
+        for (const runId of planeRunIds) {
+          const result = this.cancelPlaneRun(port, runId);
+          if (result.ok) {
+            cancelledRuns.push(result.run.runId);
+          } else {
+            logger.warn('[Zavorth Delegate] Batch mission cancel failed.', { batchId, runId, failure: result.failure });
+            failedRuns.push(runId);
+          }
+        }
+        missionNote = ` ${cancelledRuns.length} plane mission(s) cancelled.`;
+        if (failedRuns.length > 0) {
+          missionNote += ` ${failedRuns.length} plane mission cancel(s) failed: ${failedRuns.join(', ')}.`;
+        }
+      }
+    }
+
+    return `Batch "${batchId}": ${cancelled} task(s) cancelled.${missionNote}`;
   }
 
   private taskResult(args: Record<string, unknown>): string {
@@ -739,6 +1272,37 @@ export class ZavorthDelegateTool extends BaseTool {
     const task = this.loadTask(taskId);
     if (!task) return `Error: task "${taskId}" not found.`;
 
+    // Plane-backed tasks consult the live mission first: a background mission
+    // may already carry a worker result even while the receipt still reads
+    // 'pending'. Missing runs and read failures are honest typed failures.
+    if (task.plane_run_id) {
+      const port = this.resolveSwarmPort();
+      if (!port) {
+        logger.warn('[Zavorth Delegate] Swarm Scale Plane port unavailable; reporting receipt-only result for a plane-backed task.', {
+          taskId: task.id,
+          planeRunId: task.plane_run_id,
+        });
+      } else {
+        const fetched = this.fetchPlaneRun(port, task.plane_run_id);
+        if (!fetched.ok) {
+          return fetched.failure;
+        }
+        const run = fetched.run;
+        const worker = run.agents.find((agent) => agent.agentId === taskId) ?? null;
+        if (worker && worker.status === 'completed') {
+          const liveResult = worker.output ?? worker.summary ?? null;
+          if (liveResult) return liveResult;
+        }
+        if (worker && worker.status === 'failed') {
+          return `Error: mission worker failed: ${worker.error ?? 'unknown error'}`;
+        }
+        if (worker && worker.status === 'cancelled') {
+          return `Task "${taskId}" was cancelled.`;
+        }
+        return `Task "${taskId}" is still running (plane run ${run.runId}, status ${run.status}).`;
+      }
+    }
+
     if (task.status === 'pending') return `Task "${taskId}" is still pending.`;
     if (task.status === 'running') return `Task "${taskId}" is still running.`;
     if (task.status === 'failed') return `Task "${taskId}" failed: ${task.error}`;
@@ -746,4 +1310,15 @@ export class ZavorthDelegateTool extends BaseTool {
 
     return task.result || 'Task completed but no result recorded.';
   }
+}
+
+/** Sleeps for the given milliseconds without keeping the process alive. */
+function sleepUnref(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    const unref = (timer as unknown as { unref?: () => void }).unref;
+    if (typeof unref === 'function') {
+      unref.call(timer as unknown as { unref: () => void });
+    }
+  });
 }

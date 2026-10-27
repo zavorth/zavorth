@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { z } from 'zod';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike';
 import type {
@@ -202,12 +203,29 @@ export type SwarmScaleLaunchInput = {
   persistState?: boolean | null;
   allowMutatingTools?: boolean | null;
   approvalId?: string | null;
+  /**
+   * Mission wall-clock budget (TTL) in milliseconds. Once elapsed, every
+   * still-queued and still-running agent fails with the typed
+   * SwarmMissionBudgetExceededError and the mission ends in status 'failed'.
+   * Unset/null preserves the legacy behavior: no wall-clock cap.
+   */
+  maxWallClockMs?: number | null;
+  /**
+   * Per-agent output cap in UTF-8 bytes. An agent whose worker output exceeds
+   * the cap fails with the typed SwarmMissionBudgetExceededError.
+   * Unset/null preserves the legacy behavior: no output cap.
+   */
+  maxOutputBytes?: number | null;
 };
 
 export type SwarmScaleResumeInput = {
   runId: string;
   stopAfterSteps?: number | null;
   persistState?: boolean | null;
+  /** Optional mission wall-clock budget re-armed for the resumed drain; unset = uncapped (legacy). */
+  maxWallClockMs?: number | null;
+  /** Optional per-agent output cap re-armed for the resumed drain; unset = uncapped (legacy). */
+  maxOutputBytes?: number | null;
 };
 
 export type SwarmScaleConfigureInput = {
@@ -290,6 +308,45 @@ type StoredState = {
   runs: SwarmScaleSnapshot[];
 };
 
+/**
+ * Typed mission budget violation. Recorded verbatim (name + message) as the
+ * failure reason in the steps ledger and on the failing agent so callers can
+ * distinguish budget enforcement from arbitrary worker failures.
+ */
+export class SwarmMissionBudgetExceededError extends Error {
+  public readonly code = 'SWARM_MISSION_BUDGET_EXCEEDED' as const;
+  public readonly budgetKind: 'wall_clock' | 'output_bytes';
+
+  public constructor(budgetKind: 'wall_clock' | 'output_bytes', message: string) {
+    super(message);
+    this.name = 'SwarmMissionBudgetExceededError';
+    this.budgetKind = budgetKind;
+  }
+}
+
+/** Zod boundary for the additive mission budget launch fields (fail-fast on invalid values). */
+const missionBudgetInputSchema = z.object({
+  maxWallClockMs: z.number().int().positive().nullable().optional(),
+  maxOutputBytes: z.number().int().positive().nullable().optional(),
+});
+
+type MissionBudgetInput = {
+  maxWallClockMs?: number | null;
+  maxOutputBytes?: number | null;
+};
+
+/** Parses the additive budget fields at the launch boundary; non-finite or non-positive values fail fast. */
+function normalizeMissionBudgetInput(input: MissionBudgetInput): { maxWallClockMs: number | null; maxOutputBytes: number | null } {
+  const parsed = missionBudgetInputSchema.parse({
+    maxWallClockMs: input.maxWallClockMs === undefined ? null : input.maxWallClockMs,
+    maxOutputBytes: input.maxOutputBytes === undefined ? null : input.maxOutputBytes,
+  });
+  return {
+    maxWallClockMs: parsed.maxWallClockMs ?? null,
+    maxOutputBytes: parsed.maxOutputBytes ?? null,
+  };
+}
+
 const MAX_SCALE_AGENTS = 4000;
 const DEFAULT_MAX_CONCURRENCY = 30;
 const DEFAULT_MAX_STEPS = 4000;
@@ -331,6 +388,7 @@ export class SwarmScalePlaneService {
   }
 
   public async launch(input: SwarmScaleLaunchInput): Promise<SwarmScaleSnapshot> {
+    const budget = normalizeMissionBudgetInput(input);
     const snapshot = await this.createSnapshot(input);
     this.persistSnapshot(snapshot, input.persistState !== false);
     return this.drain(snapshot, {
@@ -338,6 +396,8 @@ export class SwarmScalePlaneService {
       persistState: input.persistState !== false,
       allowMutatingTools: input.allowMutatingTools === true,
       approvalId: normalizeNullable(input.approvalId),
+      maxWallClockMs: budget.maxWallClockMs,
+      maxOutputBytes: budget.maxOutputBytes,
     });
   }
 
@@ -349,6 +409,7 @@ export class SwarmScalePlaneService {
     if (snapshot.status === 'completed' || snapshot.status === 'cancelled') {
       return snapshot;
     }
+    const budget = normalizeMissionBudgetInput(input);
     const updated = {
       ...snapshot,
       status: 'running' as const,
@@ -367,6 +428,8 @@ export class SwarmScalePlaneService {
       persistState: input.persistState !== false,
       allowMutatingTools: false,
       approvalId: null,
+      maxWallClockMs: budget.maxWallClockMs,
+      maxOutputBytes: budget.maxOutputBytes,
     });
   }
 
@@ -450,6 +513,72 @@ export class SwarmScalePlaneService {
     if (!normalized) return null;
     const run = this.readState().runs.find((entry) => entry.runId === normalized) || null;
     return run ? this.ensureDynamicConfig(run) : null;
+  }
+
+  /**
+   * Cancels a persisted run: every non-terminal agent is marked 'cancelled'
+   * and the run status becomes 'cancelled' (terminal runs are returned
+   * unchanged). An in-flight drain honors the cancellation at the next batch
+   * boundary instead of overwriting it with a completion persist.
+   */
+  public cancelRun(runId: string): SwarmScaleSnapshot | null {
+    const current = this.getRun(runId);
+    if (!current) return null;
+    if (current.status === 'completed' || current.status === 'cancelled') {
+      return current;
+    }
+    const cancelledAt = this.now().toISOString();
+    const cancelled = this.recompute({
+      ...current,
+      status: 'cancelled',
+      updatedAt: cancelledAt,
+      completedAt: cancelledAt,
+      agents: current.agents.map((agent) => {
+        if (agent.status === 'completed' || agent.status === 'cancelled') return agent;
+        return {
+          ...agent,
+          status: 'cancelled' as const,
+          completedAt: cancelledAt,
+          error: agent.error ?? 'Mission cancelled.',
+        };
+      }),
+    });
+    this.persistSnapshot(cancelled, true);
+    return cancelled;
+  }
+
+  /**
+   * Detects an external cancelRun() recorded in the persisted state — either
+   * while a drain batch was in flight or before a resumed drain started.
+   * Returns the stored cancelled snapshot, or null when the mission was not
+   * cancelled. Only persisted runs can observe external cancellation.
+   */
+  private readExternalCancellation(runId: string): SwarmScaleSnapshot | null {
+    if (this.stateFilePath === null) return null;
+    const stored = this.getRun(runId);
+    return stored !== null && stored.status === 'cancelled' ? stored : null;
+  }
+
+  /**
+   * Marks every still-queued agent as cancelled so the drain can end the
+   * mission as 'cancelled'. Agents whose tasks genuinely settled keep their
+   * real outcomes — the cancellation is reflected in the mission status, not
+   * by rewriting finished work.
+   */
+  private cancelQueuedDrainAgents(snapshot: SwarmScaleSnapshot): SwarmScaleSnapshot {
+    const cancelledAt = this.now().toISOString();
+    return this.recompute({
+      ...snapshot,
+      updatedAt: cancelledAt,
+      agents: snapshot.agents.map((agent) => agent.status === 'queued'
+        ? {
+          ...agent,
+          status: 'cancelled' as const,
+          completedAt: cancelledAt,
+          error: agent.error ?? 'Mission cancelled while draining.',
+        }
+        : agent),
+    });
   }
 
   private async createSnapshot(input: SwarmScaleLaunchInput): Promise<SwarmScaleSnapshot> {
@@ -710,6 +839,8 @@ export class SwarmScalePlaneService {
       persistState: boolean;
       allowMutatingTools: boolean;
       approvalId: string | null;
+      maxWallClockMs: number | null;
+      maxOutputBytes: number | null;
     },
   ): Promise<SwarmScaleSnapshot> {
     let snapshot = this.recompute({
@@ -718,8 +849,17 @@ export class SwarmScalePlaneService {
       updatedAt: this.now().toISOString(),
     });
     const startedMs = Date.parse(snapshot.createdAt) || Date.now();
+    let finalStatusOverride: SwarmScaleRunStatus | null = null;
 
     while (snapshot.agents.some((agent) => agent.status === 'queued')) {
+      // Cancellation is external state: a cancelRun() during an in-flight
+      // drain must stop the mission instead of being overwritten by the next
+      // completion persist. Only persisted runs can observe it.
+      if (this.readExternalCancellation(snapshot.runId) !== null) {
+        snapshot = this.cancelQueuedDrainAgents(snapshot);
+        finalStatusOverride = 'cancelled';
+        break;
+      }
       const stopAt = options.stopAfterSteps;
       if (stopAt !== null && snapshot.ledger.usedSteps >= stopAt) {
         snapshot = this.pause(snapshot, `Paused after ${stopAt} global step(s).`);
@@ -730,6 +870,21 @@ export class SwarmScalePlaneService {
         snapshot = this.pause(snapshot, 'Global swarm step ledger exhausted.');
         this.persistSnapshot(snapshot, options.persistState);
         return snapshot;
+      }
+      // Mission wall-clock budget (TTL): once elapsed, every still-queued agent
+      // fails with the typed budget error and the mission ends 'failed'. The
+      // mission is never silently truncated: the snapshot reports the failures.
+      if (options.maxWallClockMs !== null) {
+        const elapsedMs = this.now().getTime() - startedMs;
+        if (elapsedMs >= options.maxWallClockMs) {
+          snapshot = this.failAgentsForWallClockBudget(
+            snapshot,
+            snapshot.agents.filter((agent) => agent.status === 'queued').map((agent) => agent.agentId),
+            options.maxWallClockMs,
+            elapsedMs,
+          );
+          break;
+        }
       }
 
       const remainingBeforeStop = stopAt === null ? snapshot.ledger.remainingSteps : Math.max(0, stopAt - snapshot.ledger.usedSteps);
@@ -764,17 +919,48 @@ export class SwarmScalePlaneService {
       snapshot = this.recompute(snapshot);
       this.persistSnapshot(snapshot, options.persistState);
 
-      const results = await Promise.all(selectedIds.map(async (agentId) => {
+      const batchPromise = Promise.all(selectedIds.map(async (agentId) => {
         const task = snapshot.agents.find((agent) => agent.agentId === agentId);
         if (!task) return null;
         return this.executeAgentTask(snapshot, task, options);
       }));
-      const updates = new Map(results.filter(Boolean).map((agent) => [agent!.agentId, agent!]));
-      snapshot = {
-        ...snapshot,
-        updatedAt: this.now().toISOString(),
-        agents: snapshot.agents.map((agent) => updates.get(agent.agentId) || agent),
-      };
+      if (options.maxWallClockMs === null) {
+        const results = await batchPromise;
+        snapshot = this.mergeBatchResults(snapshot, results, startedMs);
+      } else {
+        const remainingMs = Math.max(0, options.maxWallClockMs - (this.now().getTime() - startedMs));
+        const outcome = await Promise.race([
+          batchPromise.then((results) => ({ completed: true as const, results })),
+          sleepUnref(remainingMs).then(() => ({ completed: false as const })),
+        ]);
+        if (outcome.completed) {
+          snapshot = this.mergeBatchResults(snapshot, outcome.results, startedMs);
+        } else {
+          // TTL expired while the batch was in flight: the claimed agents fail
+          // with the typed budget error. Their straggler promises cannot be
+          // killed in-process; they keep mutating the shared ledger only and
+          // their results are discarded (never merged into the agents).
+          const elapsedMs = this.now().getTime() - startedMs;
+          snapshot = this.failAgentsForWallClockBudget(
+            snapshot,
+            snapshot.agents
+              .filter((agent) => agent.status === 'queued' || agent.status === 'running')
+              .map((agent) => agent.agentId),
+            options.maxWallClockMs,
+            elapsedMs,
+          );
+          break;
+        }
+      }
+      // An external cancelRun() can land while the batch itself is in flight;
+      // honor it at this batch boundary, BEFORE the persist below would
+      // overwrite the stored 'cancelled' state. Agents whose tasks genuinely
+      // settled keep their real outcomes; only still-queued agents cancel.
+      if (this.readExternalCancellation(snapshot.runId) !== null) {
+        snapshot = this.cancelQueuedDrainAgents(snapshot);
+        finalStatusOverride = 'cancelled';
+        break;
+      }
       snapshot = this.recompute(snapshot, startedMs);
       this.persistSnapshot(snapshot, options.persistState);
     }
@@ -782,7 +968,8 @@ export class SwarmScalePlaneService {
     const completedAt = this.now().toISOString();
     snapshot = this.recompute({
       ...snapshot,
-      status: snapshot.agents.some((agent) => agent.status === 'failed') ? 'failed' : 'completed',
+      status: finalStatusOverride
+        ?? (snapshot.agents.some((agent) => agent.status === 'failed') ? 'failed' : 'completed'),
       updatedAt: completedAt,
       completedAt,
       reducer: this.reduce(snapshot),
@@ -791,10 +978,66 @@ export class SwarmScalePlaneService {
     return snapshot;
   }
 
+  private mergeBatchResults(
+    snapshot: SwarmScaleSnapshot,
+    results: Array<SwarmScaleAgentTask | null>,
+    startedMs: number,
+  ): SwarmScaleSnapshot {
+    const updates = new Map(results.filter(Boolean).map((agent) => [agent!.agentId, agent!]));
+    return this.recompute({
+      ...snapshot,
+      updatedAt: this.now().toISOString(),
+      agents: snapshot.agents.map((agent) => updates.get(agent.agentId) || agent),
+    }, startedMs);
+  }
+
+  /**
+   * Fails the given agents with the typed wall-clock budget error, recording
+   * one failed step per agent in the ledger (best effort — an exhausted ledger
+   * skips the step but still fails the agent).
+   */
+  private failAgentsForWallClockBudget(
+    snapshot: SwarmScaleSnapshot,
+    agentIds: string[],
+    maxWallClockMs: number,
+    elapsedMs: number,
+  ): SwarmScaleSnapshot {
+    const targetIds = new Set(agentIds);
+    const budgetError = new SwarmMissionBudgetExceededError(
+      'wall_clock',
+      `mission wall-clock budget of ${maxWallClockMs}ms exceeded (elapsed ${Math.max(0, elapsedMs)}ms); ${agentIds.length} agent(s) failed without completing.`,
+    );
+    return {
+      ...snapshot,
+      updatedAt: this.now().toISOString(),
+      agents: snapshot.agents.map((agent) => {
+        if (!targetIds.has(agent.agentId)) return agent;
+        const step = this.reserveStep(
+          snapshot,
+          agent.agentId,
+          'agent_execution',
+          `${agent.agentId} failed: ${budgetError.message}`,
+          { budget: budgetError.budgetKind },
+        );
+        if (step) {
+          this.completeStep(step, 'failed', `${budgetError.name}: ${budgetError.message}`, null);
+        }
+        return {
+          ...agent,
+          status: 'failed' as const,
+          completedAt: this.now().toISOString(),
+          output: null,
+          summary: null,
+          error: `${budgetError.name}: ${budgetError.message}`,
+        };
+      }),
+    };
+  }
+
   private async executeAgentTask(
     snapshot: SwarmScaleSnapshot,
     task: SwarmScaleAgentTask,
-    options: { allowMutatingTools: boolean; approvalId: string | null },
+    options: { allowMutatingTools: boolean; approvalId: string | null; maxOutputBytes: number | null },
   ): Promise<SwarmScaleAgentTask> {
     const completedAt = this.now().toISOString();
     try {
@@ -806,7 +1049,16 @@ export class SwarmScalePlaneService {
         : snapshot.workerPool.mode === 'llm-live' && this.llmRuntime
           ? await this.runLlmAgent(snapshot, task, reserveStep, options)
           : await this.runDeterministicAgent(snapshot, task, reserveStep);
-      const output = clampText(result.output, 12000);
+      const rawOutput = String(result.output ?? '');
+      // Per-agent output budget: an agent that exceeds the cap fails with the
+      // typed budget error instead of silently truncating its output.
+      if (options.maxOutputBytes !== null && Buffer.byteLength(rawOutput, 'utf8') > options.maxOutputBytes) {
+        throw new SwarmMissionBudgetExceededError(
+          'output_bytes',
+          `agent "${task.agentId}" produced ${Buffer.byteLength(rawOutput, 'utf8')} output bytes, exceeding the per-agent output cap of ${options.maxOutputBytes} bytes.`,
+        );
+      }
+      const output = clampText(rawOutput, 12000);
       const conflictKey = result.conflictKey || detectConflictKey(output);
       return {
         ...task,
@@ -822,18 +1074,33 @@ export class SwarmScalePlaneService {
           ...(result.metadata || {}),
         },
       };
-    } catch (error: unknown) { const err = asErrorLike(error);
-    logger.warn('[Swarm Scale Plane] filesystem check failed', error);
-    return {
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      if (error instanceof SwarmMissionBudgetExceededError) {
+        const budgetStep = this.reserveStep(
+          snapshot,
+          task.agentId,
+          'agent_execution',
+          `${task.agentId} failed: ${error.message}`,
+          { budget: error.budgetKind },
+        );
+        if (budgetStep) {
+          this.completeStep(budgetStep, 'failed', `${error.name}: ${error.message}`, null);
+        }
+      }
+      logger.warn('[Swarm Scale Plane] filesystem check failed', error);
+      return {
         ...task,
         status: 'failed',
         completedAt,
         output: null,
         summary: null,
-        error: error instanceof Error ? err.message : String(error),
+        error: error instanceof SwarmMissionBudgetExceededError
+          ? `${error.name}: ${error.message}`
+          : error instanceof Error ? err.message : String(error),
         digest: null,
       };
-  }
+    }
   }
 
   private async runDeterministicAgent(
@@ -1367,4 +1634,15 @@ function clampText(value: string, maxChars: number): string {
 function detectConflictKey(output: string): string | null {
   const match = output.match(/^\s*CONFLICT\s*:\s*([^\r\n]+)/im);
   return match?.[1]?.trim().slice(0, 120) || null;
+}
+
+/** Sleeps for the given milliseconds without keeping the process alive. */
+function sleepUnref(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    const unref = (timer as unknown as { unref?: () => void }).unref;
+    if (typeof unref === 'function') {
+      unref.call(timer as unknown as { unref: () => void });
+    }
+  });
 }

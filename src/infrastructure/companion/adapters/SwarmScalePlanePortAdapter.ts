@@ -33,7 +33,29 @@ type SwarmSnapshotLike = {
 type SwarmScaleRunStatusLike = 'planned' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';
 type SwarmScaleAgentStatusLike = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
 
-/** Structural launch surface — satisfied by SwarmScalePlaneService. */
+/** Explicit worker roster entry — satisfied by SwarmScaleAgentSpec. */
+export type SwarmPlaneAgentSpecLike = {
+  agentId?: string | null;
+  lane?: string | null;
+  title: string;
+  instruction: string;
+  providerName?: string | null;
+  modelName?: string | null;
+};
+
+/** Additive launch options beyond the original companion form. */
+export type SwarmPlaneLaunchExtras = {
+  /** Caller-controlled run id; when omitted the plane mints one. */
+  runId?: string | null;
+  /** Explicit one-worker-per-task roster; overrides the plane planner. */
+  agents?: SwarmPlaneAgentSpecLike[] | null;
+  /** Mission wall-clock budget (TTL) in milliseconds; unset = uncapped (legacy). */
+  maxWallClockMs?: number | null;
+  /** Per-agent output cap in bytes; unset = uncapped (legacy). */
+  maxOutputBytes?: number | null;
+};
+
+/** Structural launch/read/cancel surface — satisfied by SwarmScalePlaneService. */
 type SwarmPlaneLike = {
   launch(input: {
     objective: string;
@@ -42,7 +64,9 @@ type SwarmPlaneLike = {
     maxSteps?: number | null;
     maxConcurrency?: number | null;
     persistState?: boolean | null;
-  }): Promise<SwarmSnapshotLike>;
+  } & SwarmPlaneLaunchExtras): Promise<SwarmSnapshotLike>;
+  getRun(runId: string): SwarmSnapshotLike | null;
+  cancelRun(runId: string): SwarmSnapshotLike | null;
 };
 
 /**
@@ -65,7 +89,7 @@ export class SwarmScalePlanePortAdapter implements ICompanionSwarmPlanePort {
     maxSteps: number;
     maxConcurrency: number;
     persistState: boolean;
-  }): Promise<CompanionSwarmSnapshot> {
+  } & SwarmPlaneLaunchExtras): Promise<CompanionSwarmSnapshot> {
     const snapshot = await this.plane.launch({
       objective: input.objective,
       desiredAgents: input.desiredAgents,
@@ -73,8 +97,28 @@ export class SwarmScalePlanePortAdapter implements ICompanionSwarmPlanePort {
       maxSteps: input.maxSteps,
       maxConcurrency: input.maxConcurrency,
       persistState: input.persistState,
+      runId: input.runId ?? null,
+      agents: input.agents ?? null,
+      maxWallClockMs: input.maxWallClockMs ?? null,
+      maxOutputBytes: input.maxOutputBytes ?? null,
     });
 
+    return this.mapSnapshot(snapshot);
+  }
+
+  /** Read passthrough for callers that track a launched run id (delegation receipts). */
+  public getRun(runId: string): CompanionSwarmSnapshot | null {
+    const snapshot = this.plane.getRun(runId);
+    return snapshot ? this.mapSnapshot(snapshot) : null;
+  }
+
+  /** Cancel passthrough for callers that track a launched run id (delegation receipts). */
+  public cancelRun(runId: string): CompanionSwarmSnapshot | null {
+    const snapshot = this.plane.cancelRun(runId);
+    return snapshot ? this.mapSnapshot(snapshot) : null;
+  }
+
+  private mapSnapshot(snapshot: SwarmSnapshotLike): CompanionSwarmSnapshot {
     return {
       runId: snapshot.runId,
       objective: snapshot.objective,

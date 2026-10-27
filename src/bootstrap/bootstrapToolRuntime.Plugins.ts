@@ -76,6 +76,46 @@ import {
   createKanbanDispatcherService,
   initializePluginOsRuntime,
 } from './bootstrapToolRuntime.Plugins.Os.js';
+import { ServiceRegistry } from './ServiceRegistry.js';
+import { registerDynamicToken } from './ServiceTokens.js';
+import type { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
+import { SwarmBoardProjector } from '../domain/workspace/kanban/SwarmBoardProjector.js';
+import type { KanbanSQLiteDispatcherService } from '../domain/workspace/KanbanSQLiteDispatcherService.js';
+
+/**
+ * The companion composition root registers the Swarm Scale Plane under this
+ * dynamic token name; registerDynamicToken is idempotent per name, so this
+ * resolves to the exact token object the companion uses.
+ */
+const SwarmScalePlaneToken = registerDynamicToken<SwarmScalePlaneService>('companion.SwarmScalePlane');
+/** Read-model projector token; zavorth_delegate re-arms its polling after launching missions. */
+const SwarmBoardProjectorToken = registerDynamicToken<SwarmBoardProjector>('workspace.SwarmBoardProjector');
+
+/**
+ * Wires the swarm board read projector next to the dispatcher this
+ * composition root owns. The plane is resolved LAZILY per tick from the
+ * ServiceRegistry: the companion composition registers the plane after the
+ * foundation, so an eager resolution here would race the boot order. The
+ * projector polls only while swarm missions are active and stops itself
+ * when the plane goes idle (see SwarmBoardProjector).
+ */
+function createSwarmBoardProjector(kanbanDispatcher: KanbanSQLiteDispatcherService): SwarmBoardProjector | null {
+  try {
+    const projector = new SwarmBoardProjector({
+      dispatcher: kanbanDispatcher,
+      planeReader: () => (ServiceRegistry.has(SwarmScalePlaneToken)
+        ? ServiceRegistry.get(SwarmScalePlaneToken)
+        : null),
+    });
+    ServiceRegistry.registerOnce(SwarmBoardProjectorToken, projector);
+    projector.startPolling();
+    logger.info('[BOOT] swarm-board-projector ready (polls only while swarm missions are active).');
+    return projector;
+  } catch (error: unknown) {
+    logger.warn('[BOOT] swarm-board-projector wiring failed; board projection disabled for this runtime.', error);
+    return null;
+  }
+}
 
 export function registerPluginTools(toolRegistry: ToolRegistry): void {
   registerPluginSkillTools(toolRegistry);
@@ -145,6 +185,12 @@ export function initializePluginRuntime(
     kanbanDispatcher,
   );
 
+  const swarmBoardProjector = createSwarmBoardProjector(kanbanDispatcher);
+  const disposePluginRuntimeWithProjector = () => {
+    swarmBoardProjector?.stopPolling();
+    disposePluginRuntime();
+  };
+
   return {
     plugins: {
       activeMemory,
@@ -198,6 +244,6 @@ export function initializePluginRuntime(
       companionAndroid,
     },
     pluginOs,
-    disposePluginRuntime,
+    disposePluginRuntime: disposePluginRuntimeWithProjector,
   };
 }
