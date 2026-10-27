@@ -8,6 +8,7 @@
 
 import {
   Button,
+  Codicon,
   GlyphSpinner,
   Input,
   Select,
@@ -249,7 +250,7 @@ export function ModelPicker({ bot = null, value, onChange, placeholderModel = 'g
                 {p.name ? `${p.name} (${p.slug})` : p.slug}
               </SelectItem>
             ))}
-            <SelectItem value={CUSTOM}>✏️ Enter manually…</SelectItem>
+            <SelectItem value={CUSTOM}><span className="inline-flex items-center gap-1.5"><Codicon name="edit" className="size-3.5" /> Enter manually…</span></SelectItem>
           </SelectContent>
         </Select>
       )}

@@ -10,7 +10,7 @@ import { asErrorLike } from '../../../../../../utils/errorLike.js';
  * GET /api/oauth/kiro/auto-import
  * Auto-detect and extract Kiro refresh token from AWS SSO cache.
  *
- * 🔒 Auth-guarded: requires JWT cookie or Bearer API key (finding #258-5).
+ * Auth-guarded: requires JWT cookie or Bearer API key (finding #258-5).
  */
 export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);

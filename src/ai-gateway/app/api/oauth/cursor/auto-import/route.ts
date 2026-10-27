@@ -8,7 +8,7 @@ import { logger } from '@/shared/utils/logger';
  * GET /api/oauth/cursor/auto-import
  * Auto-detect and extract Cursor tokens from local SQLite database.
  *
- * 🔒 Auth-guarded: requires JWT cookie or Bearer API key (finding #258-4).
+ * Auth-guarded: requires JWT cookie or Bearer API key (finding #258-4).
  */
 export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);

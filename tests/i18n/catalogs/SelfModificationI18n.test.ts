@@ -32,14 +32,14 @@ const SELFMOD_I18N_KEYS: Array<{ key: string; vars?: Record<string, string> }> =
 ];
 
 const SELFMOD_CALL_SITE_FILES = [
-  'src/services/selfmod-command/SelfModificationApplySupport.ts',
-  'src/services/selfmod-command/SelfModificationPreviewSupport.ts',
+  'src/domain/governance/infrastructure/self-modification/SelfModificationApplySupport.ts',
+  'src/domain/governance/infrastructure/self-modification/SelfModificationPreviewSupport.ts',
 ];
 
 function extractUsedSelfmodKeys(): string[] {
   const keys = new Set<string>();
   for (const relativePath of SELFMOD_CALL_SITE_FILES) {
-    const source = fs.readFileSync(path.join(__dirname, '..', '..', relativePath), 'utf8');
+    const source = fs.readFileSync(path.join(__dirname, '..', '..', '..', relativePath), 'utf8');
     for (const match of source.matchAll(/tService\('(selfmod\.[a-z0-9_.]+)'/g)) {
       keys.add(match[1]);
     }

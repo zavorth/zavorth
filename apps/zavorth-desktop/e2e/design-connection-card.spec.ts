@@ -25,9 +25,12 @@ test.describe('the design connection card', () => {
   test.describe.configure({ timeout: 300_000 })
 
   test.beforeAll(async () => {
+    // The cold boot parses the whole vendored graph before the serve
+    // answers - slow() triples the hook's budget for it.
+    test.slow()
     fixture = await setupMockBackend()
     await waitForAppReady(fixture!, 240_000)
-  }, 300_000)
+  })
 
   test.afterAll(async () => {
     await fixture?.cleanup()

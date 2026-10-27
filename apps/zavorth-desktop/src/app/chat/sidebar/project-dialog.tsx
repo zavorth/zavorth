@@ -287,7 +287,11 @@ export function ProjectDialog() {
                   onClick={() => setIdea(template.idea)}
                   type="button"
                 >
-                  <span aria-hidden>{template.emoji}</span>
+                  {template.icon ? (
+                    <Codicon aria-hidden className="size-3 shrink-0" name={template.icon} />
+                  ) : template.emoji ? (
+                    <span aria-hidden>{template.emoji}</span>
+                  ) : null}
                   {template.label}
                 </button>
               ))}

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { buildGeneratedWidgetFrame } from '../../../../../../../contracts/surface/GeneratedWidgetFrame.js';
+import { buildGeneratedWidgetFrame } from '../../../../../../contracts/surface/GeneratedWidgetFrame.js';
 import type { GeneratedWidgetStreamEvent } from './generatedWidgetStream.js';
 
 const DEFAULT_HEIGHT = 320;

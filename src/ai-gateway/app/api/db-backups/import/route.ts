@@ -28,7 +28,7 @@ interface TableNameRow {
  * Accepts multipart/form-data with a single "file" field containing the .sqlite backup.
  * Validates integrity, schema, and required tables before replacing the active database.
  *
- * 🔒 Auth-guarded: requires JWT cookie or Bearer API key (finding #258-3).
+ * Auth-guarded: requires JWT cookie or Bearer API key (finding #258-3).
  */
 export async function POST(request: Request) {
   const authError = await requireStrictManagementAuth(request);

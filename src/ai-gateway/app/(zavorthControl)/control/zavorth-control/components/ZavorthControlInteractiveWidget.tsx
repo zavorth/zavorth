@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconFileText } from '@tabler/icons-react';
+import { IconCheck, IconFileText, IconX } from '@tabler/icons-react';
 
 export type ZavorthWidgetKind = 'metric' | 'approval' | 'code-exec' | 'artifact' | 'table';
 
@@ -83,19 +83,19 @@ export function ZavorthControlInteractiveWidget({
                   className="zv-btn zv-btn--sm zv-btn--success"
                   onClick={handleApprove}
                 >
-                  ✓ Approve Once
+                  <IconCheck size={14} className="inline mr-1" /> Approve Once
                 </button>
                 <button
                   type="button"
                   className="zv-btn zv-btn--sm zv-btn--danger"
                   onClick={handleDeny}
                 >
-                  ✕ Deny
+                  <IconX size={14} className="inline mr-1" /> Deny
                 </button>
               </div>
             ) : (
               <div className={`zv-approval-resolution zv-approval-resolution--${resolvedStatus}`}>
-                {resolvedStatus === 'approved' ? '✓ Approved by operator' : '✕ Denied by operator'}
+                {resolvedStatus === 'approved' ? (<><IconCheck size={14} className="inline mr-1" /> Approved by operator</>) : (<><IconX size={14} className="inline mr-1" /> Denied by operator</>)}
               </div>
             )}
           </div>

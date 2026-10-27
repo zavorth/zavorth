@@ -9,7 +9,7 @@ import {
   type RuntimeOfficialRemoteAccessReport,
   type RuntimeOfficialRemoteRolloutCandidateId,
 } from '../../../runtime-access/RuntimeOfficialRemoteAccessService.js';
-import { SidecarStatusService } from '@zavorth/services/SidecarStatusService.js';
+import { SidecarStatusService } from '../../../../../../application/services/SidecarStatusService.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 
 import { AutoRepairService } from '@zavorth/services/AutoRepairService.js';

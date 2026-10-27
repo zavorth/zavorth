@@ -17,7 +17,7 @@ import { asErrorLike } from '../../../../../utils/errorLike.js';
  * Uses SQLite's native backup API to create a consistent snapshot,
  * then streams it as a downloadable attachment.
  *
- * 🔒 Auth-guarded: requires JWT cookie or Bearer API key (finding #258-2).
+ * Auth-guarded: requires JWT cookie or Bearer API key (finding #258-2).
  */
 export async function GET(request: Request) {
   const authError = await requireStrictManagementAuth(request);

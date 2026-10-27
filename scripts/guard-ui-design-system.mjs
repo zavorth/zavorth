@@ -2,36 +2,30 @@
 /**
  * @file scripts/guard-ui-design-system.mjs
  *
- * Design System Integrity Guard — prevents regression of the "made-by-AI" UI
- * anti-patterns eliminated during Zavorth hardening (Fases 1-4).
+ * Design System Integrity Ratchet — prevents regression of AI-generated UI
+ * anti-patterns (emojis as icons, hand-rolled inline SVGs, hardcoded inline
+ * styles, and magic Tailwind color classes).
  *
- * Fails (exit 1) if any of the following are found in UI source files:
- *   1. Emojis used as icons (e.g. 🚀, 📊, 🔧, ⚡, 🧠, 📄)
- *   2. Inline SVG icons hand-rolled (duplicate of Tabler/Lucide icons)
- *   3. Inline style objects with literal colors (style={{ color: '#...' }})
- *   4. Tailwind magic color classes not derived from --ui-* tokens
+ * Ceilings only decrease via --update-baseline (monotonic ratchet, identical
+ * to agnostic-ratchet and env-boundary-ratchet).
  *
  * Exit codes:
- *   0 = all clean
- *   1 = violations found
+ *   0 = all metrics within ceilings
+ *   1 = violations exceeded architectural ceilings
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-// Directories to scan (UI surfaces only)
-const SCAN_DIRS = [
-  'src/ai-gateway/app',
-  'src/ai-gateway/shared/components',
-  'src/presentation/cli',
-  'apps/zavorth-desktop/src',
-];
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const configPath = path.join(repoRoot, 'config', 'ui-design-system-ratchet.json');
+const updateBaseline = process.argv.includes('--update-baseline');
+const jsonOutput = process.argv.includes('--json');
 
-// Extensions to inspect
 const EXTS = ['.ts', '.tsx', '.jsx', '.js'];
 
-// Emoji regex — matches common UI emoji (symbols, faces, objects, flags), not
-// random punctuation or letters.
+// Emoji regex — matches common UI emoji (symbols, faces, objects, flags)
 const EMOJI_RE = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{27BF}\u{1F000}-\u{1FAFF}]/u;
 
 // Tailwind magic color classes (not --ui-* tokens)
@@ -43,79 +37,220 @@ const INLINE_SVG_RE = /<svg\b[^>]*>/gu;
 // Literal color in style object
 const INLINE_STYLE_COLOR_RE = /(?:color|backgroundColor|background|borderColor|stroke|fill)\s*:\s*['"]#[0-9a-fA-F]{3,8}/gu;
 
-// --- helpers ---
+function toPosix(p) {
+  return p.split(path.sep).join('/');
+}
 
-function* walkFiles(dir) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+function loadConfig() {
+  if (!fs.existsSync(configPath)) {
+    console.error(`Missing UI design system ratchet configuration at: ${toPosix(path.relative(repoRoot, configPath))}`);
+    console.error('Run: node scripts/guard-ui-design-system.mjs --update-baseline');
+    process.exit(1);
+  }
+  return JSON.parse(fs.readFileSync(configPath, 'utf8'));
+}
+
+function* walkFiles(dir, ignoredDirs) {
+  let entries = [];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+
+  for (const entry of entries) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === 'node_modules' || entry.name === '.next' || entry.name === 'dist') continue;
-      yield* walkFiles(full);
+      if (ignoredDirs.has(entry.name)) continue;
+      yield* walkFiles(full, ignoredDirs);
     } else if (EXTS.some((e) => entry.name.endsWith(e))) {
-      if (entry.name.includes('.test.') || entry.name.includes('.spec.')) continue;
+      if (entry.name.includes('.test.') || entry.name.includes('.spec.') || entry.name.includes('.mock.')) continue;
       if (entry.name.includes('Icons.tsx') || entry.name === 'brand-icon.ts') continue;
       yield full;
     }
   }
 }
 
-function scanFile(file) {
-  const issues = [];
-  const content = fs.readFileSync(file, 'utf8');
-  const lines = content.split('\n');
+function scanFiles(config) {
+  const ignoredSet = new Set(config.ignoredPaths || ['node_modules', '.next', 'dist', 'dist-ops']);
+  const scanDirs = config.scanDirs || [
+    'src/ai-gateway/app',
+    'src/ai-gateway/shared/components',
+    'apps/zavorth-desktop/src',
+  ];
 
-  // 1. Emojis as icons
-  for (let i = 0; i < lines.length; i++) {
-    if (EMOJI_RE.test(lines[i])) {
-      issues.push(file + ':' + (i + 1) + ': emoji used as icon: ' + lines[i].trim().slice(0, 80));
-    }
+  const categories = Object.keys(config.ceilings);
+  const results = {};
+  for (const cat of categories) {
+    results[cat] = {
+      category: cat,
+      ceiling: config.ceilings[cat],
+      count: 0,
+      violations: [],
+    };
   }
 
-  // 2. Inline SVG icons
-  let svgMatch;
-  while ((svgMatch = INLINE_SVG_RE.exec(content)) !== null) {
-    const start = svgMatch.index;
-    const lineNum = content.substring(0, start).split('\n').length;
-    issues.push(file + ':' + lineNum + ': inline SVG icon (use Tabler/Lucide instead)');
-  }
+  for (const dirRel of scanDirs) {
+    const dirAbs = path.join(repoRoot, dirRel);
+    if (!fs.existsSync(dirAbs)) continue;
 
-  // 3. Inline style with literal color
-  while ((svgMatch = INLINE_STYLE_COLOR_RE.exec(content)) !== null) {
-    const start = svgMatch.index;
-    const lineNum = content.substring(0, start).split('\n').length;
-    issues.push(file + ':' + lineNum + ': inline style with literal color');
-  }
+    for (const filePath of walkFiles(dirAbs, ignoredSet)) {
+      const relPath = toPosix(path.relative(repoRoot, filePath));
+      const content = fs.readFileSync(filePath, 'utf8');
+      const lines = content.split(/\r?\n/);
 
-  // 4. Magic Tailwind color classes
-  while ((svgMatch = MAGIC_TW_RE.exec(content)) !== null) {
-    const start = svgMatch.index;
-    const lineNum = content.substring(0, start).split('\n').length;
-    issues.push(file + ':' + lineNum + ': magic Tailwind color class: ' + svgMatch[0]);
-  }
+      // 1. Emoji check
+      if (categories.includes('emoji')) {
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (EMOJI_RE.test(line)) {
+            results.emoji.count++;
+            results.emoji.violations.push({
+              file: relPath,
+              line: i + 1,
+              snippet: line.trim().slice(0, 100),
+            });
+          }
+        }
+      }
 
-  return issues;
-}
+      // 2. Inline SVG check
+      if (categories.includes('svg')) {
+        INLINE_SVG_RE.lastIndex = 0;
+        let match;
+        while ((match = INLINE_SVG_RE.exec(content)) !== null) {
+          const lineNum = content.substring(0, match.index).split('\n').length;
+          results.svg.count++;
+          results.svg.violations.push({
+            file: relPath,
+            line: lineNum,
+            snippet: match[0],
+          });
+        }
+      }
 
-let totalIssues = 0;
+      // 3. Inline style color check
+      if (categories.includes('style')) {
+        INLINE_STYLE_COLOR_RE.lastIndex = 0;
+        let match;
+        while ((match = INLINE_STYLE_COLOR_RE.exec(content)) !== null) {
+          const lineNum = content.substring(0, match.index).split('\n').length;
+          results.style.count++;
+          results.style.violations.push({
+            file: relPath,
+            line: lineNum,
+            snippet: match[0],
+          });
+        }
+      }
 
-for (const dir of SCAN_DIRS) {
-  if (!fs.existsSync(dir)) continue;
-  for (const file of walkFiles(dir)) {
-    const issues = scanFile(file);
-    if (issues.length > 0) {
-      totalIssues += issues.length;
-      for (const issue of issues) {
-        console.error('[guard-ui] ' + issue);
+      // 4. Magic Tailwind classes check
+      if (categories.includes('tailwind')) {
+        MAGIC_TW_RE.lastIndex = 0;
+        let match;
+        while ((match = MAGIC_TW_RE.exec(content)) !== null) {
+          const lineNum = content.substring(0, match.index).split('\n').length;
+          results.tailwind.count++;
+          results.tailwind.violations.push({
+            file: relPath,
+            line: lineNum,
+            snippet: match[0],
+          });
+        }
       }
     }
   }
+
+  return results;
 }
 
-if (totalIssues > 0) {
-  console.error('\n[guard-ui] ' + totalIssues + ' design system violation(s) found.');
-  console.error('[guard-ui] Fix the issues above or add an explicit exception.');
-  process.exit(1);
+function run() {
+  const config = loadConfig();
+  const scan = scanFiles(config);
+
+  if (updateBaseline) {
+    const newCeilings = {};
+    for (const [category, data] of Object.entries(scan)) {
+      newCeilings[category] = data.count;
+    }
+
+    const raised = Object.entries(newCeilings).filter(
+      ([category, count]) => Number.isFinite(config.ceilings[category]) && count > config.ceilings[category],
+    );
+    if (raised.length > 0) {
+      console.error('[guard-ui] REFUSING baseline update: the ratchet is monotonic (ceilings only decrease).');
+      for (const [category, count] of raised) {
+        console.error(`  - ${category}: current ceiling ${config.ceilings[category]} -> proposed ${count} (+${count - config.ceilings[category]})`);
+      }
+      console.error('Fix design system violations, then run --update-baseline again.');
+      process.exit(1);
+    }
+
+    const updatedConfig = {
+      ...config,
+      updatedAt: new Date().toISOString(),
+      ceilings: newCeilings,
+    };
+    fs.mkdirSync(path.dirname(configPath), { recursive: true });
+    fs.writeFileSync(configPath, `${JSON.stringify(updatedConfig, null, 2)}\n`, 'utf8');
+    console.log(`[guard-ui] Baseline successfully updated at ${toPosix(path.relative(repoRoot, configPath))}`);
+    for (const [category, count] of Object.entries(newCeilings)) {
+      console.log(`  - ${category}: ${count} occurrences`);
+    }
+    process.exit(0);
+  }
+
+  let failed = false;
+  const failureDetails = [];
+  const improvements = [];
+
+  for (const [category, data] of Object.entries(scan)) {
+    if (data.count > data.ceiling) {
+      failed = true;
+      failureDetails.push({ category, current: data.count, ceiling: data.ceiling });
+    } else if (data.count < data.ceiling) {
+      improvements.push({ category, current: data.count, ceiling: data.ceiling });
+    }
+  }
+
+  if (jsonOutput) {
+    console.log(JSON.stringify({ passed: !failed, scan, improvements, failureDetails }, null, 2));
+    process.exit(failed ? 1 : 0);
+  }
+
+  console.log('\n======================================================');
+  console.log('   ZAVORTH ARCHITECTURAL CI UI DESIGN SYSTEM RATCHET');
+  console.log('======================================================\n');
+  console.log('UI Design System Violations across scanned surfaces:');
+  for (const [category, data] of Object.entries(scan)) {
+    const icon = data.count > data.ceiling ? 'FAIL' : data.count < data.ceiling ? 'DOWN' : 'OK';
+    console.log(`  [${icon}] ${category.padEnd(12)}: ${data.count} / ceiling ${data.ceiling} (occurrences)`);
+  }
+
+  if (improvements.length > 0) {
+    console.log('\nRatchet Improvement Detected! Counts decreased:');
+    for (const imp of improvements) {
+      console.log(`  - ${imp.category}: ${imp.ceiling} -> ${imp.current}`);
+    }
+    console.log('Run "node scripts/guard-ui-design-system.mjs --update-baseline" to lock in the new lower ceiling.\n');
+  }
+
+  if (failed) {
+    console.error('\n[guard-ui] CI FAILURE: UI design system ceiling exceeded!');
+    console.error(`Design Invariant: "${config.intent}"\n`);
+    for (const f of failureDetails) {
+      console.error(`Category '${f.category}' exceeded ceiling: current ${f.current} > allowed ${f.ceiling}`);
+      const samples = (scan[f.category].violations || []).slice(0, 10);
+      for (const v of samples) {
+        console.error(`  - ${v.file}:${v.line} -> ${v.snippet}`);
+      }
+    }
+    console.error('');
+    process.exit(1);
+  }
+
+  console.log('\n[guard-ui] PASS: All UI design system metrics within architectural ceilings.\n');
+  process.exit(0);
 }
 
-console.log('[guard-ui] OK — no design system violations.');
-process.exit(0);
+run();

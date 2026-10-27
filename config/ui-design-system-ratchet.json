@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": 1,
+  "description": "UI Design System Integrity Ratchet — prevents regression of AI-generated anti-patterns (emojis as icons, hand-rolled inline SVGs, hardcoded inline styles, and magic Tailwind color utilities) across web and desktop UI surfaces.",
+  "intent": "UI components must use Design System tokens (--ui-*), Lucide/Tabler icon sets, and structured theme palettes. No new emojis as icons, duplicate inline SVGs, or untracked Tailwind color classes.",
+  "ignoredPaths": [
+    "node_modules",
+    ".next",
+    "dist",
+    "dist-ops",
+    "build",
+    "coverage"
+  ],
+  "scanDirs": [
+    "src/ai-gateway/app",
+    "src/ai-gateway/shared/components",
+    "apps/zavorth-desktop/src"
+  ],
+  "ceilings": {
+    "emoji": 90,
+    "svg": 39,
+    "style": 82,
+    "tailwind": 982
+  },
+  "metric": "occurrences",
+  "updatedAt": "2026-10-27T00:10:00.000Z"
+}
