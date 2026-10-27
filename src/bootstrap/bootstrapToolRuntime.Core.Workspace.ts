@@ -1,3 +1,6 @@
+import { XSearchTool } from '../domain/ecosystem/tools/XSearchTool.js';
+import { XReadPostTool } from '../domain/ecosystem/tools/XReadPostTool.js';
+import { XUserPostsTool } from '../domain/ecosystem/tools/XUserPostsTool.js';
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { UnifiedSearchTool } from '../domain/ecosystem/tools/UnifiedSearchTool.js';
 import { DeepSearchTool } from '../domain/ecosystem/tools/DeepSearchTool.js';
@@ -28,6 +31,10 @@ import {
 export function registerCoreWorkspaceTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new UnifiedSearchTool());
   toolRegistry.register(new DeepSearchTool());
+  // X (Twitter) research hands — read-only, sharing the channel's bearer seam.
+  toolRegistry.register(new XSearchTool());
+  toolRegistry.register(new XReadPostTool());
+  toolRegistry.register(new XUserPostsTool());
   toolRegistry.register(new CreateFileTool());
   toolRegistry.register(new ReadFileTool());
   toolRegistry.register(new ListDirectoryTool());
