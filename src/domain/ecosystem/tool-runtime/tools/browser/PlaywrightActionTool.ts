@@ -6,6 +6,12 @@ import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { BrowserProfileResolverService } from './BrowserProfileResolverService.js';
 import { DomainScopedBrowserProfileService } from './DomainScopedBrowserProfileService.js';
 import type { ProfileAccessGate } from './ProfileAccessGateContract.js';
+import {
+    BrowserControlLease,
+    BrowserLeaseCorruptError,
+    LeaseHeldByHumanError,
+    type BrowserLeaseStatus,
+} from './BrowserControlLease.js';
 import { IZavorthTool, ToolCategory, ToolDangerLevel, ToolExecutionResult } from '../../types/IZavorthTool.js';
 import { EchoVisionAnalysisService } from '../../../infrastructure/VisionAnalysisService.js';
 import {
@@ -71,6 +77,8 @@ interface BrowserToolArgs {
     instanceProfile?: 'personal' | 'work' | string;
     tabIndex?: number;
     tabUrl?: string;
+    acquire_control?: boolean;
+    release_control?: boolean;
 }
 
 interface BrowserToolContext {
@@ -84,7 +92,7 @@ interface CSSEscapeUtil {
 
 export class PlaywrightActionTool implements IZavorthTool {
     public readonly name = 'playwright_browser';
-    public readonly description = 'Runs autonomous interactions in a headless web browser: navigate, click, type, extract, screenshot, tabs, new_tab, switch_tab, close_tab, and close. Returns an action summary and a base64 screenshot of the current page state.';
+    public readonly description = 'Runs autonomous interactions in a headless web browser: navigate, click, type, extract, screenshot, tabs, new_tab, switch_tab, close_tab, and close. Returns an action summary and a base64 screenshot of the current page state. Also manages the human-takeover control lease via the acquire_control and release_control parameters; while a human holds the lease, every browser action fails closed.';
     public readonly category: ToolCategory = 'WEB';
     public readonly dangerLevel: ToolDangerLevel = 'moderate';
     public readonly requiresPermission = false;
@@ -110,14 +118,22 @@ export class PlaywrightActionTool implements IZavorthTool {
         instanceProfile: z.enum(['personal', 'work', 'isolated']).or(z.string()).optional().describe('Instance profile name for segregated persistent session state.'),
         tabIndex: z.number().optional().describe('Zero-based tab index for switch_tab or close_tab actions.'),
         tabUrl: z.string().optional().describe('URL substring to match for switch_tab action.'),
+        acquire_control: z.boolean().optional().describe('When true, the agent acquires the browser control lease and nothing else: no browser action is executed. Fails when the human operator holds the lease.'),
+        release_control: z.boolean().optional().describe('When true, the agent releases the browser control lease, handing control back, and nothing else: no browser action is executed.'),
     });
 
     // Session map isolates instances for multi-tenant safety.
     private static sessions: Map<string, BrowserSessionState> = new Map();
 
+    // Process-wide default control lease (data/runtime/companion/browser-lease.json).
+    // Construction is side-effect free: the path is resolved lazily per operation,
+    // so importing this module never touches the filesystem.
+    private static readonly sharedControlLease = new BrowserControlLease();
+
     constructor(
         private readonly visionAnalyzer: Pick<EchoVisionAnalysisService, 'suggestBrowserRepair'> = new EchoVisionAnalysisService(),
         private readonly profileAccessGate?: ProfileAccessGate | null,
+        private readonly controlLease: BrowserControlLease = PlaywrightActionTool.sharedControlLease,
     ) {}
 
     public async execute(params: Record<string, unknown>, rawContext?: Record<string, unknown>): Promise<ToolExecutionResult> {
@@ -127,6 +143,22 @@ export class PlaywrightActionTool implements IZavorthTool {
         const action = String(args.action || '').trim().toLowerCase();
 
         try {
+            // Control-lease management calls are self-contained actions: they only
+            // touch the lease and never execute a browser action.
+            if (args.acquire_control === true) {
+                return this.executeAcquireControl();
+            }
+            if (args.release_control === true) {
+                return this.executeReleaseControl();
+            }
+
+            // Human takeover gate ("take the wheel"): while a human holds the
+            // control lease, EVERY browser action fails closed — including
+            // screenshot, tabs and other read-only actions. This runs before
+            // session resolution, before any browser launch, and before any
+            // profile-access gate request.
+            this.controlLease.assertAgentMayAct();
+
             if (args.useRealProfile === true) {
                 const gate = this.profileAccessGate;
                 if (!gate) {
@@ -351,6 +383,32 @@ export class PlaywrightActionTool implements IZavorthTool {
             );
             return await this.buildResponse(sessionId, activePage, actionMessage, extraData);
         } catch (error: unknown) {
+            // Fail-closed lease conditions keep their typed identity on the result
+            // so callers can reliably detect the human takeover.
+            if (error instanceof LeaseHeldByHumanError) {
+                return {
+                    success: false,
+                    error: `${error.code}: ${error.message}`,
+                    data: {
+                        code: error.code,
+                        failure: 'human_has_control',
+                        holder: 'human',
+                        leaseEpoch: error.leaseEpoch,
+                        leaseReason: error.leaseReason,
+                    },
+                };
+            }
+            if (error instanceof BrowserLeaseCorruptError) {
+                return {
+                    success: false,
+                    error: `${error.code}: ${error.message}`,
+                    data: {
+                        code: error.code,
+                        failure: 'browser_lease_corrupt',
+                        leasePath: error.leasePath,
+                    },
+                };
+            }
           const err = asErrorLike(error);
           const errorMessage = error instanceof Error ? err.message : String(error);
             return {
@@ -359,6 +417,74 @@ export class PlaywrightActionTool implements IZavorthTool {
                 error: errorMessage,
             };
         }
+    }
+
+    /**
+     * Self-contained `acquire_control` action: the agent acquires the browser
+     * control lease and nothing else is executed. Fails closed (typed result)
+     * when the human operator holds the lease.
+     */
+    private executeAcquireControl(): ToolExecutionResult {
+        const acquired = this.controlLease.acquire('agent', 'acquired via playwright_browser acquire_control');
+        if (!acquired) {
+            // Acquisition only fails when a different holder — the human — holds
+            // the lease. Surface it as the typed takeover error.
+            const status = this.controlLease.status();
+            throw new LeaseHeldByHumanError(status.holder === 'human' ? status.epoch : 0);
+        }
+        const status: BrowserLeaseStatus = this.controlLease.status();
+        return {
+            success: true,
+            message: `Browser control lease acquired by the agent (epoch ${status.epoch}).`,
+            data: {
+                controlLease: {
+                    requested: 'acquire',
+                    acquired: true,
+                    holder: status.holder,
+                    epoch: status.epoch,
+                },
+            },
+        };
+    }
+
+    /**
+     * Self-contained `release_control` action: the agent hands the browser
+     * control back and nothing else is executed. Refused (typed result) when
+     * the agent is not the current holder.
+     */
+    private executeReleaseControl(): ToolExecutionResult {
+        const released = this.controlLease.release('agent');
+        if (!released) {
+            const status = this.controlLease.status();
+            if (status.holder === 'human') {
+                throw new LeaseHeldByHumanError(status.epoch);
+            }
+            return {
+                success: false,
+                error: 'The agent does not currently hold the browser control lease; nothing to release.',
+                data: {
+                    controlLease: {
+                        requested: 'release',
+                        released: false,
+                        holder: status.holder,
+                        epoch: status.epoch,
+                    },
+                },
+            };
+        }
+        const status = this.controlLease.status();
+        return {
+            success: true,
+            message: 'Browser control lease released by the agent; the human operator may take the wheel.',
+            data: {
+                controlLease: {
+                    requested: 'release',
+                    released: true,
+                    holder: status.holder,
+                    epoch: status.epoch,
+                },
+            },
+        };
     }
 
     private async buildResponse(

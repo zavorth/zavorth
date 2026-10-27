@@ -1,0 +1,339 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { z } from 'zod';
+import { logger } from '../../../../../logger.js';
+
+/**
+ * Control lease for the shared browser runtime ("take the wheel").
+ *
+ * While the lease is held by a human, every autonomous browser action must
+ * fail closed — including screenshots and other read-only actions. The lease
+ * is a single JSON document on disk so that the human takeover is visible to
+ * every process and lane that reuses the Playwright runtime.
+ */
+
+/** Who may currently drive the browser runtime. */
+export type BrowserLeaseHolder = 'human' | 'agent';
+
+/** On-disk lease document (Zod-validated at every read). */
+const browserLeaseStateSchema = z.object({
+    holder: z.enum(['human', 'agent']),
+    epoch: z.number().int().nonnegative(),
+    updatedAt: z.string().min(1),
+    reason: z.string().min(1).optional(),
+});
+
+export type BrowserLeaseState = z.infer<typeof browserLeaseStateSchema>;
+
+/** Constructor options (Zod-validated boundary). */
+const browserLeaseOptionsSchema = z.object({
+    leasePath: z.string().min(1).optional(),
+});
+
+export type BrowserControlLeaseOptions = z.infer<typeof browserLeaseOptionsSchema>;
+
+/** Corruption-free snapshot of the lease. A missing lease is `holder: null, epoch: 0`. */
+export type BrowserLeaseStatus = {
+    holder: BrowserLeaseHolder | null;
+    epoch: number;
+};
+
+/** Runtime parameters for the lease APIs (Zod-validated boundary). */
+const leaseHolderSchema = z.enum(['human', 'agent']);
+const leaseReasonSchema = z.string().min(1).optional();
+
+/** Thrown when a human holds the lease and an autonomous action is attempted. */
+export class LeaseHeldByHumanError extends Error {
+    public readonly code = 'HUMAN_HAS_CONTROL';
+    public readonly leaseEpoch: number;
+    public readonly leaseReason: string | null;
+
+    constructor(leaseEpoch: number, leaseReason?: string) {
+        super(
+            `human_has_control: the human operator holds the browser control lease (epoch ${leaseEpoch})` +
+                (leaseReason ? `: ${leaseReason}` : '.'),
+        );
+        this.name = 'LeaseHeldByHumanError';
+        this.leaseEpoch = leaseEpoch;
+        this.leaseReason = leaseReason ?? null;
+    }
+}
+
+/** Thrown when an agent holds the lease and a human-side action is attempted. */
+export class LeaseHeldByAgentError extends Error {
+    public readonly code = 'AGENT_HAS_CONTROL';
+    public readonly leaseEpoch: number;
+    public readonly leaseReason: string | null;
+
+    constructor(leaseEpoch: number, leaseReason?: string) {
+        super(
+            `agent_has_control: the autonomous agent holds the browser control lease (epoch ${leaseEpoch})` +
+                (leaseReason ? `: ${leaseReason}` : '.'),
+        );
+        this.name = 'LeaseHeldByAgentError';
+        this.leaseEpoch = leaseEpoch;
+        this.leaseReason = leaseReason ?? null;
+    }
+}
+
+/**
+ * Thrown when the lease file exists but cannot be parsed into a valid lease
+ * document. Corrupt state is never resolved to "the agent may proceed": both
+ * `status()` and `assertAgentMayAct()` fail closed with this error.
+ */
+export class BrowserLeaseCorruptError extends Error {
+    public readonly code = 'BROWSER_LEASE_CORRUPT';
+    public readonly leasePath: string;
+    public readonly rawExcerpt: string;
+
+    constructor(leasePath: string, rawExcerpt: string) {
+        const excerpt = rawExcerpt.length > 200 ? `${rawExcerpt.slice(0, 200)}…` : rawExcerpt;
+        super(
+            `browser_lease_corrupt: the browser control lease file at ${leasePath} exists but is not a valid lease document; failing closed. Raw excerpt: ${excerpt}`,
+        );
+        this.name = 'BrowserLeaseCorruptError';
+        this.leasePath = leasePath;
+        this.rawExcerpt = excerpt;
+    }
+}
+
+/** Internal read result: distinguishes "missing" from "present but corrupt". */
+type LeaseRead =
+    | { kind: 'missing' }
+    | { kind: 'held'; state: BrowserLeaseState }
+    | { kind: 'corrupt'; raw: string };
+
+export class BrowserControlLease {
+    private readonly customLeasePath: string | null;
+
+    public constructor(options?: BrowserControlLeaseOptions) {
+        const parsed = browserLeaseOptionsSchema.parse(options ?? {});
+        this.customLeasePath = parsed.leasePath ?? null;
+    }
+
+    /** Default lease location: `data/runtime/companion/browser-lease.json` under the process cwd. */
+    public static defaultLeasePath(): string {
+        return path.resolve(process.cwd(), 'data', 'runtime', 'companion', 'browser-lease.json');
+    }
+
+    /**
+     * Atomically acquire the lease for `holder`.
+     *
+     * - Free lease → exclusive creation via `fs.openSync(path, 'wx')` (O_EXCL),
+     *   so only one concurrent acquirer can ever win the free→held transition.
+     * - Same holder → refresh (epoch incremented, timestamp updated).
+     * - Different holder → returns `false` (acquisition refused).
+     * - Corrupt lease file → treated as "no holder" (fail-open for acquisition):
+     *   a corrupt document must not deadlock the browser; explicit acquisition
+     *   re-establishes a valid lease.
+     *
+     * Every successful acquisition increments the epoch.
+     */
+    public acquire(holder: BrowserLeaseHolder, reason?: string): boolean {
+        const target = leaseHolderSchema.parse(holder);
+        const leaseReason = leaseReasonSchema.parse(reason || undefined);
+        const leasePath = this.resolveLeasePath();
+
+        const read = this.readLease(leasePath);
+        if (read.kind === 'held' && read.state.holder !== target) {
+            logger.warn(
+                `[BrowserControlLease] acquisition by '${target}' refused: lease is held by '${read.state.holder}' (epoch ${read.state.epoch}) at ${leasePath}`,
+            );
+            return false;
+        }
+
+        fs.mkdirSync(path.dirname(leasePath), { recursive: true });
+        const nextEpoch = read.kind === 'held' ? read.state.epoch + 1 : 1;
+        const state: BrowserLeaseState = browserLeaseStateSchema.parse({
+            holder: target,
+            epoch: nextEpoch,
+            updatedAt: new Date().toISOString(),
+            reason: leaseReason,
+        });
+
+        if (read.kind === 'missing') {
+            try {
+                this.writeExclusive(leasePath, state);
+            } catch (error: unknown) {
+                if (!isFileExistsError(error)) {
+                    throw error;
+                }
+                // Another process won the free→held transition between our read and
+                // the exclusive create. Re-evaluate exactly once against fresh state.
+                const concurrent = this.readLease(leasePath);
+                if (concurrent.kind !== 'held' || concurrent.state.holder !== target) {
+                    const currentHolder = concurrent.kind === 'held' ? concurrent.state.holder : null;
+                    logger.warn(
+                        `[BrowserControlLease] acquisition by '${target}' lost the exclusive create race; current holder: ${currentHolder ?? 'unknown'} at ${leasePath}`,
+                    );
+                    return false;
+                }
+                this.replaceAtomically(leasePath, {
+                    ...state,
+                    epoch: concurrent.state.epoch + 1,
+                });
+            }
+        } else {
+            // Same-holder refresh, or fail-open acquisition over a corrupt document.
+            // Pre-rename re-check: refuse if a different holder established a valid lease meanwhile.
+            const recheck = this.readLease(leasePath);
+            if (recheck.kind === 'held' && recheck.state.holder !== target) {
+                logger.warn(
+                    `[BrowserControlLease] acquisition by '${target}' refused after re-check: lease is held by '${recheck.state.holder}' (epoch ${recheck.state.epoch}) at ${leasePath}`,
+                );
+                return false;
+            }
+            this.replaceAtomically(leasePath, state);
+        }
+
+        logger.info(
+            `[BrowserControlLease] lease acquired by '${target}' (epoch ${state.epoch}) at ${leasePath}`,
+        );
+        return true;
+    }
+
+    /**
+     * Release the lease, but only when `holder` matches the current holder.
+     * Never throws on mismatch — the attempt is audit-logged and `false` is
+     * returned. A missing or corrupt lease cannot be verified, so the release
+     * also fails closed (returns `false`).
+     */
+    public release(holder: BrowserLeaseHolder): boolean {
+        const target = leaseHolderSchema.parse(holder);
+        const leasePath = this.resolveLeasePath();
+        const read = this.readLease(leasePath);
+
+        if (read.kind === 'corrupt') {
+            logger.warn(
+                `[BrowserControlLease] release by '${target}' refused: lease file at ${leasePath} is corrupt and the holder cannot be verified`,
+            );
+            return false;
+        }
+        if (read.kind === 'missing') {
+            logger.warn(
+                `[BrowserControlLease] release by '${target}' refused: no lease is currently held at ${leasePath}`,
+            );
+            return false;
+        }
+        if (read.state.holder !== target) {
+            logger.warn(
+                `[BrowserControlLease] release by '${target}' refused: lease is held by '${read.state.holder}' (epoch ${read.state.epoch}) at ${leasePath}`,
+            );
+            return false;
+        }
+
+        fs.rmSync(leasePath, { force: true });
+        logger.info(
+            `[BrowserControlLease] lease released by '${target}' (epoch ${read.state.epoch}) at ${leasePath}`,
+        );
+        return true;
+    }
+
+    /**
+     * Current lease snapshot. A missing file is a free lease (`holder: null`).
+     * A file that exists but cannot be parsed throws {@link BrowserLeaseCorruptError}.
+     */
+    public status(): BrowserLeaseStatus {
+        const leasePath = this.resolveLeasePath();
+        const read = this.readLease(leasePath);
+        if (read.kind === 'missing') {
+            return { holder: null, epoch: 0 };
+        }
+        if (read.kind === 'corrupt') {
+            throw new BrowserLeaseCorruptError(leasePath, read.raw);
+        }
+        return { holder: read.state.holder, epoch: read.state.epoch };
+    }
+
+    /**
+     * Fail-closed gate for autonomous browser actions. Throws
+     * {@link LeaseHeldByHumanError} while a human holds the lease, and
+     * {@link BrowserLeaseCorruptError} when the lease state is corrupt —
+     * corrupt state is never resolved to "the agent may proceed".
+     */
+    public assertAgentMayAct(): void {
+        const leasePath = this.resolveLeasePath();
+        const read = this.readLease(leasePath);
+        if (read.kind === 'corrupt') {
+            throw new BrowserLeaseCorruptError(leasePath, read.raw);
+        }
+        if (read.kind === 'held' && read.state.holder === 'human') {
+            throw new LeaseHeldByHumanError(read.state.epoch, read.state.reason);
+        }
+    }
+
+    /**
+     * Symmetric gate for human-side tooling: throws {@link LeaseHeldByAgentError}
+     * while the agent holds the lease, and {@link BrowserLeaseCorruptError} when
+     * the lease state is corrupt.
+     */
+    public assertHumanMayAct(): void {
+        const leasePath = this.resolveLeasePath();
+        const read = this.readLease(leasePath);
+        if (read.kind === 'corrupt') {
+            throw new BrowserLeaseCorruptError(leasePath, read.raw);
+        }
+        if (read.kind === 'held' && read.state.holder === 'agent') {
+            throw new LeaseHeldByAgentError(read.state.epoch, read.state.reason);
+        }
+    }
+
+    private resolveLeasePath(): string {
+        return this.customLeasePath ?? BrowserControlLease.defaultLeasePath();
+    }
+
+    private readLease(leasePath: string): LeaseRead {
+        let raw: string;
+        try {
+            raw = fs.readFileSync(leasePath, 'utf8');
+        } catch (error: unknown) {
+            if (isMissingFileError(error)) {
+                return { kind: 'missing' };
+            }
+            throw error;
+        }
+
+        let parsedJson: unknown;
+        try {
+            parsedJson = JSON.parse(raw);
+        } catch {
+            return { kind: 'corrupt', raw };
+        }
+
+        const parsed = browserLeaseStateSchema.safeParse(parsedJson);
+        if (!parsed.success) {
+            return { kind: 'corrupt', raw };
+        }
+        return { kind: 'held', state: parsed.data };
+    }
+
+    /** Exclusive (O_EXCL) creation — the only writer allowed for a free lease. */
+    private writeExclusive(leasePath: string, state: BrowserLeaseState): void {
+        const fd = fs.openSync(leasePath, 'wx');
+        try {
+            fs.writeFileSync(fd, JSON.stringify(state, null, 2), 'utf8');
+        } finally {
+            fs.closeSync(fd);
+        }
+    }
+
+    /** Atomic replace via temp file + rename (same directory, single filesystem). */
+    private replaceAtomically(leasePath: string, state: BrowserLeaseState): void {
+        const tempPath = `${leasePath}.${process.pid}.${Date.now()}.tmp`;
+        fs.writeFileSync(tempPath, JSON.stringify(state, null, 2), 'utf8');
+        try {
+            fs.renameSync(tempPath, leasePath);
+        } catch (error: unknown) {
+            fs.rmSync(tempPath, { force: true });
+            throw error;
+        }
+    }
+}
+
+function isMissingFileError(error: unknown): boolean {
+    return (error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT';
+}
+
+function isFileExistsError(error: unknown): boolean {
+    return (error as NodeJS.ErrnoException | undefined)?.code === 'EEXIST';
+}

@@ -1,4 +1,4 @@
-export type SparkIsolationMode = 'direct' | 'docker' | 'temp-worktree' | 'wsl';
+export type SparkIsolationMode = 'direct' | 'docker' | 'temp-worktree' | 'wsl' | 'desktop';
 
 export interface SparkRoutine {
   readonly id: string;
