@@ -18,28 +18,52 @@ import {
   type CompanionSetupProposal,
 } from '../../../../channels/companion/contracts/CompanionProfileContracts.js';
 import type { CompanionOnboardingService } from '../../../../channels/companion/application/services/CompanionOnboardingService.js';
+import {
+    BrowserControlLease,
+    BrowserLeaseCorruptError,
+    type BrowserLeaseHolder,
+} from '../../../../ecosystem/tool-runtime/tools/browser/BrowserControlLease.js';
 import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
 import { CompanionModeServiceToken } from '../../../../../bootstrap/companionModeServiceToken.js';
 import { CompanionOnboardingToken } from '../../../../../bootstrap/companionOnboardingToken.js';
 
 export interface CompanionModeCommandArgs {
-  readonly action?: 'status' | 'activate' | 'pause' | 'resume' | 'exit' | 'setup' | 'apply';
+  readonly action?:
+    | 'status'
+    | 'activate'
+    | 'pause'
+    | 'resume'
+    | 'exit'
+    | 'setup'
+    | 'apply'
+    | 'browser';
+  readonly browser?: 'take' | 'give' | 'status';
   readonly _?: readonly string[];
   readonly [key: string]: unknown;
 }
 
 type CompanionModeAction = NonNullable<CompanionModeCommandArgs['action']>;
 
+/** Browser-control sub-result for `/companion browser …` (no mode state). */
+export type CompanionBrowserControlData = {
+  readonly kind: 'browser_control';
+  readonly holder: BrowserLeaseHolder | null;
+  readonly epoch: number;
+  readonly state?: undefined;
+};
+
 /**
  * Result payload across /companion actions: the mode snapshot for the
- * historical verbs, the setup proposal, or the saved profile. The
- * `state?: undefined` marks keep snapshot-only consumers typechecking;
- * onboarding payloads never carry a mode state.
+ * historical verbs, the setup proposal, the saved profile, or the browser
+ * control lease snapshot. The `state?: undefined` marks keep snapshot-only
+ * consumers typechecking; onboarding and browser payloads never carry a mode
+ * state.
  */
 export type CompanionModeCommandData =
   | CompanionModeSnapshot
   | (CompanionSetupProposal & { readonly state?: undefined })
-  | (CompanionProfile & { readonly state?: undefined });
+  | (CompanionProfile & { readonly state?: undefined })
+  | CompanionBrowserControlData;
 
 const POSITIONAL_ACTIONS: Record<string, CompanionModeAction> = {
   status: 'status',
@@ -51,6 +75,7 @@ const POSITIONAL_ACTIONS: Record<string, CompanionModeAction> = {
   off: 'exit',
   setup: 'setup',
   apply: 'apply',
+  browser: 'browser',
 };
 
 /**
@@ -74,8 +99,14 @@ export class CompanionModeCommandDescriptor
     properties: {
       action: {
         type: 'string' as const,
-        description: 'Action to perform: status, activate, pause, resume, exit, setup, or apply.',
-        enum: ['status', 'activate', 'pause', 'resume', 'exit', 'setup', 'apply'],
+        description: 'Action to perform: status, activate, pause, resume, exit, setup, apply, or browser.',
+        enum: ['status', 'activate', 'pause', 'resume', 'exit', 'setup', 'apply', 'browser'],
+      },
+      browser: {
+        type: 'string' as const,
+        description:
+          'Browser-control verb for the "browser" action: take (operator takes the wheel), give (hand it back), or status.',
+        enum: ['take', 'give', 'status'],
       },
       watch: {
         type: 'array' as const,
@@ -98,8 +129,12 @@ export class CompanionModeCommandDescriptor
   };
 
   private modeService: CompanionModeService | null = null;
+  private fallbackBrowserLease: BrowserControlLease | null = null;
 
-  public constructor(private readonly serviceOptions?: CompanionModeServiceOptions) {}
+  public constructor(
+    private readonly serviceOptions?: CompanionModeServiceOptions,
+    private readonly browserControlLease?: BrowserControlLease,
+  ) {}
 
   public async execute(
     args: CompanionModeCommandArgs,
@@ -172,6 +207,22 @@ export class CompanionModeCommandDescriptor
       }
     }
 
+    if (action === 'browser') {
+      try {
+        return await this.executeBrowserControl(this.resolveBrowserVerb(args));
+      } catch (error: unknown) {
+        if (error instanceof BrowserLeaseCorruptError) {
+          return {
+            success: false,
+            message:
+              'The browser control lease file is corrupt. Run /companion browser take to re-establish operator control.',
+            error: 'BROWSER_LEASE_CORRUPT',
+          };
+        }
+        throw error;
+      }
+    }
+
     try {
       const snapshot = this.applyTransition(action);
       if (action === 'activate') {
@@ -211,7 +262,96 @@ export class CompanionModeCommandDescriptor
     return 'status';
   }
 
-  private applyTransition(action: Exclude<CompanionModeAction, 'status' | 'setup' | 'apply'>): CompanionModeSnapshot {
+  private resolveBrowserVerb(args: CompanionModeCommandArgs): 'take' | 'give' | 'status' {
+    const positional = args._ ?? [];
+    const raw = positional.length > 1 ? positional[1] : args.browser;
+    if (typeof raw === 'string') {
+      const verb = raw.toLowerCase();
+      if (verb === 'take' || verb === 'give' || verb === 'status') {
+        return verb;
+      }
+    }
+    return 'status';
+  }
+
+  /**
+   * Human-facing browser-control verbs over the same on-disk lease the
+   * Playwright runtime gates on. `take` is the operator's explicit takeover:
+   * it preempts any holder, per the human-sovereignty rule.
+   */
+  private async executeBrowserControl(
+    verb: 'take' | 'give' | 'status',
+  ): Promise<CommandExecutionResult<CompanionModeCommandData>> {
+    const lease = this.browserLease();
+
+    if (verb === 'take') {
+      const taken = lease.humanTakeover('operator command: /companion browser take');
+      return {
+        success: true,
+        message: 'You have the wheel: Thea browser actions now fail closed.',
+        formattedOutput:
+          'You have the wheel. Every autonomous browser action (screenshot included) now fails ' +
+          `closed with HUMAN_HAS_CONTROL (lease epoch ${taken.epoch}). ` +
+          'Hand it back with /companion browser give.',
+        data: { kind: 'browser_control', holder: taken.holder, epoch: taken.epoch },
+      };
+    }
+
+    if (verb === 'give') {
+      const released = lease.release('human');
+      if (!released) {
+        const current = lease.status();
+        return {
+          success: false,
+          message:
+            current.holder === 'agent'
+              ? 'Thea holds the browser control lease; there is no human-held control to give back.'
+              : 'Nobody holds the browser control lease; there is nothing to give back.',
+          error: 'NOT_HELD_BY_HUMAN',
+          data: { kind: 'browser_control', holder: current.holder, epoch: current.epoch },
+        };
+      }
+      return {
+        success: true,
+        message: 'Browser control handed back. Thea may drive the browser again.',
+        formattedOutput: 'Browser control handed back. Thea may drive the browser again.',
+        data: { kind: 'browser_control', holder: null, epoch: 0 },
+      };
+    }
+
+    const current = lease.status();
+    return {
+      success: true,
+      message:
+        current.holder === null
+          ? 'Nobody holds the browser control lease; Thea may drive the browser.'
+          : `Browser control is held by ${current.holder} (lease epoch ${current.epoch}).`,
+      formattedOutput:
+        current.holder === null
+          ? 'Browser control: free (nobody holds the wheel).'
+          : `Browser control: held by ${current.holder} (lease epoch ${current.epoch}).`,
+      data: { kind: 'browser_control', holder: current.holder, epoch: current.epoch },
+    };
+  }
+
+  /**
+   * The lease instance whose on-disk document the Playwright runtime gates
+   * on. Explicitly injected leases win (tests); the fallback uses the same
+   * default path as the tool, so both sides observe one shared document.
+   */
+  private browserLease(): BrowserControlLease {
+    if (this.browserControlLease) {
+      return this.browserControlLease;
+    }
+    if (!this.fallbackBrowserLease) {
+      this.fallbackBrowserLease = new BrowserControlLease();
+    }
+    return this.fallbackBrowserLease;
+  }
+
+  private applyTransition(
+    action: Exclude<CompanionModeAction, 'status' | 'setup' | 'apply' | 'browser'>,
+  ): CompanionModeSnapshot {
     const service = this.service();
     switch (action) {
       case 'activate':

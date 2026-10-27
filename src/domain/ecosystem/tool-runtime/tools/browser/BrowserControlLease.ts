@@ -230,6 +230,34 @@ export class BrowserControlLease {
     }
 
     /**
+     * Explicit human preemption: the operator's direct command always wins,
+     * whatever the lease currently says (free, agent-held, human-held, or
+     * corrupt). Corrupt state is re-established by the takeover, mirroring
+     * the fail-open-for-acquisition rule in {@link acquire}. The epoch always
+     * increments so stale in-flight readers observably lose the race.
+     */
+    public humanTakeover(reason?: string): BrowserLeaseStatus {
+        const leaseReason = leaseReasonSchema.parse(reason || undefined);
+        const leasePath = this.resolveLeasePath();
+        const read = this.readLease(leasePath);
+        const previousHolder = read.kind === 'held' ? read.state.holder : null;
+        const previousEpoch = read.kind === 'held' ? read.state.epoch : 0;
+        const state: BrowserLeaseState = browserLeaseStateSchema.parse({
+            holder: 'human',
+            epoch: previousEpoch + 1,
+            updatedAt: new Date().toISOString(),
+            reason: leaseReason,
+        });
+        fs.mkdirSync(path.dirname(leasePath), { recursive: true });
+        this.replaceAtomically(leasePath, state);
+        logger.info(
+            `[BrowserControlLease] human takeover: holder '${previousHolder ?? 'none'}' (epoch ${previousEpoch}) ` +
+                `preempted by the operator (new epoch ${state.epoch}) at ${leasePath}`,
+        );
+        return { holder: 'human', epoch: state.epoch };
+    }
+
+    /**
      * Current lease snapshot. A missing file is a free lease (`holder: null`).
      * A file that exists but cannot be parsed throws {@link BrowserLeaseCorruptError}.
      */
