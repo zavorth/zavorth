@@ -24,6 +24,11 @@ import {
 } from './LearnedKnowledgeSafety.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import {
+  PREFERENCE_SIGNAL_TERMS,
+  PROCEDURE_SIGNAL_TERMS,
+  buildTermPattern,
+} from '../../../i18n/catalogs/adaptive/index.js';
 
 export type LearnedKnowledgePillar =
   | 'workflows'
@@ -104,9 +109,27 @@ export function equalPillarWeights(): Record<LearnedKnowledgePillar, number> {
   };
 }
 
-/** @deprecated No keyword intent. Returns equal weights for all pillars. */
-export function scoreLearnedKnowledgeIntent(_userMessage?: string): Record<LearnedKnowledgePillar, number> {
-  return equalPillarWeights();
+/** Compiled from the locale lexicon — signals never live inline in code. */
+const PREFERENCE_SIGNAL_PATTERN = buildTermPattern(PREFERENCE_SIGNAL_TERMS);
+const PROCEDURE_SIGNAL_PATTERN = buildTermPattern(PROCEDURE_SIGNAL_TERMS);
+
+/**
+ * Intent-aware pillar weights: procedure signals lift the workflows pillar,
+ * preference signals lift the about-you pillar. All pillars stay at weight 1
+ * minimum — this is BUDGET ALLOCATION, never pillar routing. The safety rule
+ * (always query all pillars) is preserved regardless of intent.
+ */
+export function scoreLearnedKnowledgeIntent(userMessage?: string): Record<LearnedKnowledgePillar, number> {
+  const message = String(userMessage || '').trim();
+  if (!message) return equalPillarWeights();
+  const hasProcedureSignal = PROCEDURE_SIGNAL_PATTERN.test(message);
+  const hasPreferenceSignal = PREFERENCE_SIGNAL_PATTERN.test(message);
+  return {
+    workflows: hasProcedureSignal ? 1.5 : 1,
+    conversation: 1,
+    'about-you': hasPreferenceSignal ? 1.5 : 1,
+    knowledge: 1,
+  };
 }
 
 export class LearnedKnowledgePlaneService {
@@ -125,8 +148,8 @@ export class LearnedKnowledgePlaneService {
     const tokenBudget = clampBudget(
       Number(input.tokenBudget || flags.injectTokenBudget || 1200) || 1200,
     );
-    const maxPer = Math.max(1, Math.min(5, Number(input.maxHitsPerPillar || 3) || 3));
-    const intent = equalPillarWeights();
+    const baseMaxPer = Math.max(1, Math.min(5, Number(input.maxHitsPerPillar || 3) || 3));
+    const intent = scoreLearnedKnowledgeIntent(input.userMessage);
     const hits: LearnedKnowledgeHit[] = [];
     const pillarsQueried: LearnedKnowledgePillar[] = [];
 
@@ -134,18 +157,20 @@ export class LearnedKnowledgePlaneService {
       return this.emptyPack(userId, userMessage, intent, tokenBudget);
     }
 
-    // Always query every pillar — no free-text keyword routing.
+    // Always query every pillar — intent weights only affect how many hits
+    // each pillar may contribute (budget allocation, never pillar routing).
     for (const pillar of ALL_PILLARS) {
       pillarsQueried.push(pillar);
+      const pillarMaxPer = Math.max(1, Math.min(5, Math.round(baseMaxPer * intent[pillar])));
       try {
         if (pillar === 'workflows') {
-          hits.push(...this.collectWorkflows(userId, userMessage, maxPer));
+          hits.push(...this.collectWorkflows(userId, userMessage, pillarMaxPer));
         } else if (pillar === 'conversation') {
-          hits.push(...this.collectConversation(userMessage, maxPer, input));
+          hits.push(...this.collectConversation(userMessage, pillarMaxPer, input));
         } else if (pillar === 'about-you') {
-          hits.push(...this.collectAboutYou(userId, maxPer));
+          hits.push(...this.collectAboutYou(userId, pillarMaxPer));
         } else if (pillar === 'knowledge') {
-          hits.push(...this.collectKnowledge(userMessage, maxPer));
+          hits.push(...this.collectKnowledge(userMessage, pillarMaxPer));
         }
       } catch (err) {
         logger.debug(`Failed to collect hits for pillar ${pillar}: ${asErrorLike(err).message}`);
@@ -191,7 +216,7 @@ export class LearnedKnowledgePlaneService {
         untrustedContext: true,
         noToolAuthority: true,
         secretsRedacted: true,
-        noKeywordIntentRouting: true,
+        intentBudgetAllocation: true,
       },
     };
   }
@@ -220,7 +245,7 @@ export class LearnedKnowledgePlaneService {
         untrustedContext: true,
         noToolAuthority: true,
         secretsRedacted: true,
-        noKeywordIntentRouting: true,
+        intentBudgetAllocation: true,
       },
     };
   }
