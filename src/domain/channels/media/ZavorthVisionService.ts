@@ -2,8 +2,14 @@ import fs from 'fs';
 import path from 'path';
 import { BaseTool } from '../../ecosystem/tools/BaseTool.js';
 import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
-import { getBestProvider, getAvailableProviders, callVisionProvider } from '../../providers/infrastructure/adapters/MultimodalProviderSelector.js';
+import { resolveConfiguredVisionProvider } from '../../providers/infrastructure/vision/VisionProviderResolution.js';
+import { ProviderVisionAnalysisAdapter } from '../../../adapters/media/ProviderVisionAnalysisAdapter.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+
+const NO_VISION_PROVIDER_MESSAGE =
+  'Error: No vision provider available. Configure a multimodal-capable provider '
+  + '(for example via ZAVORTH_DEFAULT_PROVIDER) and provide its credentials.';
 
 export class ZavorthVisionService extends BaseTool {
   public readonly name = 'zavorth_vision';
@@ -78,19 +84,24 @@ export class ZavorthVisionService extends BaseTool {
 
     if (!fs.existsSync(imagePath)) return `Error: "${imagePath}" not found.`;
 
-    const imageBuffer = fs.readFileSync(imagePath);
-    const base64 = imageBuffer.toString('base64');
-    const mimeType = this.getMimeType(imagePath);
-
-    const provider = getBestProvider('vision');
-    if (!provider) {
-      return `Error: No vision provider available. Configure one of: ${getAvailableProviders('vision').map(p => p.apiKeyEnv).join(', ')}`;
+    const target = await resolveConfiguredVisionProvider();
+    if (!target) {
+      return NO_VISION_PROVIDER_MESSAGE;
     }
 
     try {
-      const apiKey = process.env[provider.apiKeyEnv]!;
-      return await callVisionProvider(provider, base64, mimeType, `${prompt} Detail level: ${detailLevel}`, apiKey);
-    } catch (error: unknown) {logger.warn('[Zavorth Vision] operation failed', error); return ''; }
+      const adapter = new ProviderVisionAnalysisAdapter({ provider: target.provider });
+      const output = await adapter.analyze({
+        data: fs.readFileSync(imagePath),
+        contentType: this.getMimeType(imagePath),
+        analysisType: 'describe',
+        prompt: `${prompt} Detail level: ${detailLevel}`,
+      });
+      return output.text;
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Vision] analysis failed', error);
+      return `Error: Vision analysis failed: ${asErrorLike(error).message}`;
+    }
   }
 
   private async ocrImage(args: Record<string, unknown>): Promise<string> {

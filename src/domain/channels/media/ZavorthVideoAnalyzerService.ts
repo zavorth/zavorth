@@ -4,10 +4,17 @@ import path from 'path';
 import os from 'os';
 import { BaseTool } from '../../ecosystem/tools/BaseTool.js';
 import type { ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
-import { getBestProvider, callVisionProvider } from '../../providers/infrastructure/adapters/MultimodalProviderSelector.js';
+import { resolveConfiguredVisionProvider } from '../../providers/infrastructure/vision/VisionProviderResolution.js';
+import { ProviderVisionAnalysisAdapter } from '../../../adapters/media/ProviderVisionAnalysisAdapter.js';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+
+const MAX_INLINE_VIDEO_BYTES = 20 * 1024 * 1024;
+
+const NO_VIDEO_PROVIDER_NOTE =
+  'Note: No video analysis provider available. Configure a multimodal-capable provider '
+  + '(for example via ZAVORTH_DEFAULT_PROVIDER) and provide its credentials.';
 
 export class ZavorthVideoAnalyzerService extends BaseTool {
   public readonly name = 'zavorth_video_analyzer';
@@ -74,24 +81,38 @@ export class ZavorthVideoAnalyzerService extends BaseTool {
     const metadata = await this.getMetadata(videoPath);
     const lines: string[] = ['Video Analysis:', ...metadata.split('\n')];
 
-    const provider = getBestProvider('video');
-    if (!provider) {
-      lines.push('', 'Note: No video provider available. Configure GEMINI_API_KEY or OPENAI_API_KEY.');
+    const target = await resolveConfiguredVisionProvider();
+    if (!target) {
+      lines.push('', NO_VIDEO_PROVIDER_NOTE);
       return lines.join('\n');
     }
 
     try {
-      const apiKey = process.env[provider.apiKeyEnv]!;
-      const videoBuffer = fs.readFileSync(videoPath);
-      const base64 = videoBuffer.slice(0, 20 * 1024 * 1024).toString('base64');
-      const analysis = await callVisionProvider(provider, base64, 'video/mp4', 'Analyze this video. Describe what happens, identify key scenes, objects, and any text visible.', apiKey);
-      lines.push('', 'AI Analysis:', analysis);
+      const adapter = new ProviderVisionAnalysisAdapter({ provider: target.provider });
+      const output = await adapter.analyze({
+        data: fs.readFileSync(videoPath).subarray(0, MAX_INLINE_VIDEO_BYTES),
+        contentType: this.inferVideoContentType(videoPath),
+        analysisType: 'describe',
+        prompt: 'Analyze this video. Describe what happens, identify key scenes, objects, and any text visible.',
+      });
+      lines.push('', 'AI Analysis:', output.text);
     } catch (error: unknown) {
-      const err = asErrorLike(error);
-      lines.push('', `Analysis error: ${error instanceof Error ? err.message : String(error)}`);
+      logger.warn('[Zavorth Video Analyzer] analysis failed', error);
+      lines.push('', `Analysis error: ${asErrorLike(error).message}`);
     }
 
     return lines.join('\n');
+  }
+
+  private inferVideoContentType(videoPath: string): string {
+    const ext = path.extname(videoPath).toLowerCase();
+    const map: Record<string, string> = {
+      '.mp4': 'video/mp4',
+      '.webm': 'video/webm',
+      '.mpeg': 'video/mpeg',
+      '.mov': 'video/quicktime',
+    };
+    return map[ext] || 'video/mp4';
   }
 
   private async extractFrames(videoPath: string, args: Record<string, unknown>): Promise<string> {

@@ -1,15 +1,13 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { createRequire } from 'node:module';
 import { ZavorthVisionService } from '../../../../src/domain/channels/media/ZavorthVisionService';
 import { ZavorthAudioAnalyzerService } from '../../../../src/domain/channels/media/ZavorthAudioAnalyzerService';
 import { ZavorthVideoAnalyzerService } from '../../../../src/domain/channels/media/ZavorthVideoAnalyzerService';
 import { DocumentIntelligenceService } from '../../../../src/domain/ecosystem/DocumentIntelligenceService';
 import { CodeIntelligenceService } from '../../../../src/domain/ecosystem/CodeIntelligenceService';
-
-const requireFromTest = createRequire(__filename);
-const multimodalModule = requireFromTest('../../../../src/services/plugins/MultimodalProviderSelector');
+import { resolveConfiguredVisionTarget } from '../../../../src/domain/providers/infrastructure/vision/VisionProviderResolution.js';
+import { SttBackendRegistry } from '../../../../src/adapters/speech/stt/SttBackendRegistry.js';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'multimodal-'));
 
@@ -89,27 +87,42 @@ describe('Multimodal Services', () => {
     });
   });
 
-  describe('MultimodalProviderSelector', () => {
-    it('loads module', async () => {
-      const mod = multimodalModule;
-      expect(mod).toBeDefined();
-    });
-
-    it('has getAvailableProviders function', async () => {
-      const mod = multimodalModule;
-      expect(typeof mod.getAvailableProviders).toBe('function');
-    });
-
-    it('has getBestProvider function', async () => {
-      const mod = multimodalModule;
-      expect(typeof mod.getBestProvider).toBe('function');
-    });
-
-    it('has no hardcoded provider priority field', async () => {
-      const providers = multimodalModule.getAvailableProviders('text');
-      for (const provider of providers) {
-        expect(provider).not.toHaveProperty('priority');
+  describe('Universal multimodal provider system', () => {
+    it('resolves the image-operation target through the neutral provider system', () => {
+      const target = resolveConfiguredVisionTarget();
+      // Either a configured provider serves the operation (neutral id/model
+      // pair) or the resolution degrades to null — never a throw.
+      if (target !== null) {
+        expect(typeof target.providerId).toBe('string');
+        expect(target.providerId.length).toBeGreaterThan(0);
+        expect(typeof target.modelId).toBe('string');
+      } else {
+        expect(target).toBeNull();
       }
+    });
+
+    it('never throws when no provider can serve the operation', () => {
+      expect(() => resolveConfiguredVisionTarget()).not.toThrow();
+    });
+
+    it('audio analyzer degrades to an explicit unavailable result with no STT provider', async () => {
+      const svc = new ZavorthAudioAnalyzerService({ registry: new SttBackendRegistry() });
+      const file = path.join(dir, 'clip.mp3');
+      fs.writeFileSync(file, 'x');
+
+      const analysis = await svc.execute({ action: 'analyze', audio_path: file });
+      expect(analysis).toContain('No audio transcription provider available');
+
+      const transcription = await svc.execute({ action: 'transcribe', audio_path: file });
+      expect(transcription).toContain('Error: No audio transcription provider available');
+    });
+
+    it('keeps the shell-out multimodal selector retired', () => {
+      const retiredSelector = path.resolve(
+        __dirname, '..', '..', '..', '..',
+        'src', 'domain', 'providers', 'infrastructure', 'adapters', 'MultimodalProviderSelector.ts',
+      );
+      expect(fs.existsSync(retiredSelector)).toBe(false);
     });
   });
 

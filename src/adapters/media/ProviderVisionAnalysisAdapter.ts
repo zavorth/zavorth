@@ -30,6 +30,21 @@ export interface ProviderVisionAnalysisAdapterOptions {
   readonly adapterId?: string;
 }
 
+/**
+ * Raised by media analysis adapters when no provider backend can serve the
+ * request, so callers can classify the outcome as provider-unavailable
+ * instead of a generic provider failure.
+ */
+export class VisionAdapterError extends Error {
+  public readonly adapterId: string;
+
+  constructor(adapterId: string, detail: string) {
+    super(`[${adapterId}] Vision analysis error: ${detail}`);
+    this.name = 'VisionAdapterError';
+    this.adapterId = adapterId;
+  }
+}
+
 export class ProviderVisionAnalysisAdapter implements IMediaUnderstandingAdapter {
   public readonly adapterId: string;
   public readonly supportedModalities: MediaUnderstandingModality[] = ['image', 'audio', 'video'];

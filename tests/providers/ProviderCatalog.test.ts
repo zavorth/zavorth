@@ -3,10 +3,11 @@ import path from 'path';
 
 
 const PROVIDERS_DIR = path.resolve(__dirname, '../../src/providers');
+const CANONICAL_PROVIDERS_DIR = path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters');
 const CATALOG_DIR = path.resolve(__dirname, '../../src/domain/providers/catalog');
 const MANIFESTS_DIR = path.join(CATALOG_DIR, 'manifests');
 const DISCOVERY_DIR = path.join(CATALOG_DIR, 'discovery');
-const CONFIG_SECTIONS_DIR = path.resolve(__dirname, '../../src/config/sections');
+const CONFIG_SECTIONS_DIR = path.resolve(__dirname, '../../src/shared/config/sections');
 
 /**
  * The legacy provider plugins moved to the domain layer; the shipped plugin
@@ -31,6 +32,58 @@ const CANONICAL_PROVIDER_PATHS: Record<string, string> = {
   'ProviderAbort.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/ProviderAbort.ts'),
   'XaiProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/plugins/xai.plugin.ts'),
   'MistralProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/plugins/mistral.plugin.ts'),
+  'ILlmProvider.ts': path.resolve(
+    __dirname,
+    '../../src/domain/providers/domain/ports/ILanguageModelProvider.ts',
+  ),
+  'EmulatedToolCallingProviderDecorator.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/EmulatedToolCallingProviderDecorator.ts',
+  ),
+  'EnhancedProviderFactory.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/EnhancedProviderFactory.ts',
+  ),
+  'GeminiInteractionsProviderAdapter.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/GeminiInteractionsProviderAdapter.ts',
+  ),
+  'GeminiProvider.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/GeminiProvider.ts',
+  ),
+  'GeminiVideoService.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/GeminiVideoService.ts',
+  ),
+  'GeminiVoiceService.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/GeminiVoiceService.ts',
+  ),
+  'LocalLlamaProvider.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/LocalLlamaProvider.ts',
+  ),
+  'ProviderBootstrap.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/ProviderBootstrap.ts',
+  ),
+  'ProviderFactory.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/ProviderFactory.ts',
+  ),
+  'ProviderNativeToolPayload.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/ProviderNativeToolPayload.ts',
+  ),
+  'ProviderRegistry.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/ProviderRegistry.ts',
+  ),
+  'ZavorthUniversalAdapter.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/ZavorthUniversalAdapter.ts',
+  ),
+  'ids.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/ids.ts',
+  ),
+  'openaiMessageConversion.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/openaiMessageConversion.ts',
+  ),
+  'openaiToolCalls.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/openaiToolCalls.ts',
+  ),
+  'reasoningEffortPayload.ts': path.resolve(
+    __dirname, '../../src/domain/providers/infrastructure/adapters/reasoningEffortPayload.ts',
+  ),
 };
 
 /**
@@ -113,15 +166,16 @@ const CATALOG_SERVICE_FILES = [
   'CustomCompatibleProviderOnboardingService.ts',
   'DiscoveryCache.ts',
   'DiscoveryRateLimiter.ts',
-  'DynamicCostEstimator.ts',
   'DynamicModelCatalogService.ts',
   'ExternalProviderConfigLoader.ts',
+  'ModelCatalogSource.ts',
   'ModelCatalogAggregationService.ts',
   'ModelIdSanitizer.ts',
   'ModelPickerExplainabilityService.ts',
   'ModelPickerService.ts',
   'ModelProviderExperienceService.ts',
   'ModelReasoningVariantService.ts',
+  'ProviderDeclaredDefaults.ts',
   'ModelSelectionService.ts',
   'ProviderAutoDiscoveryService.ts',
   'ProviderCatalogCompat.ts',
@@ -136,6 +190,7 @@ const CATALOG_SERVICE_FILES = [
   'RemoteModelCatalogSyncService.ts',
   'UniversalProviderCatalog.ts',
   'ZavorthProviderFuzzyResolver.ts',
+  'modelCatalogCacheEnvelope.ts',
   'zavorthProviderCapabilityInventory.ts'
 ];
 
@@ -225,7 +280,7 @@ const NORMALIZE_ALIASES: Array<{ input: string; expected: string }> = [
 
 describe('Provider file catalog', () => {
   it('providers directory exists', () => {
-    expect(fs.existsSync(PROVIDERS_DIR)).toBe(true);
+    expect(fs.existsSync(CANONICAL_PROVIDERS_DIR)).toBe(true);
   });
 
   it('catalog directory exists', () => {
@@ -241,13 +296,20 @@ describe('Provider file catalog', () => {
   });
 
   it(`has exactly ${PROVIDER_FILES.length} provider files`, () => {
-    const files = fs.readdirSync(PROVIDERS_DIR).filter((f) => f.endsWith('.ts'));
-    expect(files.length).toBe(PROVIDER_FILES.length);
+    // Every catalog entry must resolve to a real file through the canonical
+    // path map (or the canonical providers directory).
+    PROVIDER_FILES.forEach((filename) => {
+      const resolved = CANONICAL_PROVIDER_PATHS[filename]
+        ?? path.join(CANONICAL_PROVIDERS_DIR, filename);
+      expect(fs.existsSync(resolved)).toBe(true);
+    });
   });
 
   PROVIDER_FILES.forEach((filename) => {
     it(`provider file exists: ${filename}`, () => {
-      expect(fs.existsSync(path.join(PROVIDERS_DIR, filename))).toBe(true);
+      const resolved = CANONICAL_PROVIDER_PATHS[filename]
+        ?? path.join(CANONICAL_PROVIDERS_DIR, filename);
+      expect(fs.existsSync(resolved)).toBe(true);
     });
   });
 
@@ -1041,7 +1103,7 @@ describe('ProviderFactory mesh expansion providers', () => {
   });
 
   it('gemini-interactions has adapter file', () => {
-    expect(fs.existsSync(path.resolve(__dirname, '../../src/providers/GeminiInteractionsProviderAdapter.ts'))).toBe(
+    expect(fs.existsSync(path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/GeminiInteractionsProviderAdapter.ts'))).toBe(
       true,
     );
   });

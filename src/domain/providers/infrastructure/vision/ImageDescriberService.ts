@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { ChatMessage, InlineData } from '../../domain/ports/ILanguageModelProvider.js';
 import { isImageInlineData, messagesContainImages, buildImageNote } from './ImageInputRouter.js';
-import { getBestProvider } from '../../../../domain/providers/infrastructure/adapters/MultimodalProviderSelector.js';
+import { resolveConfiguredVisionTarget } from './VisionProviderResolution.js';
 import {
   resolveAuxModel,
   type FailedAuxModelResolution,
@@ -70,6 +70,15 @@ function defaultDescribeFn(request: VisionDescribeRequest): Promise<string> {
   return describeViaHarness(request);
 }
 
+/**
+ * Discovers the vision provider through the neutral image-operation
+ * selection; null when no provider can serve the operation.
+ */
+function defaultFindVisionProvider(): { id: string } | null {
+  const target = resolveConfiguredVisionTarget();
+  return target ? { id: target.providerId } : null;
+}
+
 async function describeViaHarness(request: VisionDescribeRequest): Promise<string> {
   const { ProviderFactory } = await import('../adapters/ProviderFactory.js');
   const provider = ProviderFactory.create({
@@ -98,7 +107,7 @@ export class ImageDescriberService {
   constructor(deps: ImageDescriberDeps = {}) {
     this.env = deps.env ?? process.env;
     this.describeFn = deps.describeFn ?? defaultDescribeFn;
-    this.findVisionProvider = deps.findVisionProvider ?? (() => getBestProvider('vision'));
+    this.findVisionProvider = deps.findVisionProvider ?? defaultFindVisionProvider;
     this.selectVisionModel = deps.selectVisionModel;
   }
 
