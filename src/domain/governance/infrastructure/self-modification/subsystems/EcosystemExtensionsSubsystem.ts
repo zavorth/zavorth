@@ -564,15 +564,57 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
                 items: {
                   type: 'object',
                   properties: {
-                    id: { type: 'string' },
-                    name: { type: 'string' },
-                    description: { type: 'string' },
-                    category: { type: 'string' },
-                    bodyHtml: { type: 'string' },
+                    id: {
+                      type: 'string',
+                      description:
+                        'Stable lowercase id (letters, digits, dashes; no dots). It becomes mod.<modId>.<id> in the catalog.',
+                    },
+                    name: { type: 'string', description: 'Display name of the piece.' },
+                    description: { type: 'string', description: 'One sentence on when to use it.' },
+                    category: {
+                      type: 'string',
+                      description: 'metric | visualization | tabular | interactive | temporal | geo | custom',
+                    },
+                    supportedChannels: {
+                      type: 'array',
+                      items: { type: 'string' },
+                      description: 'Channels the piece may render on: web, desktop, cli, telegram, discord, whatsapp.',
+                    },
+                    fields: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: {
+                          key: { type: 'string' },
+                          label: { type: 'string' },
+                          type: { type: 'string', description: 'string | number | boolean | enum | text' },
+                          required: { type: 'boolean' },
+                          default: {},
+                          enumValues: { type: 'array', items: { type: 'string' } },
+                          list: {
+                            type: 'boolean',
+                            description: 'true for repeatable fields, rendered with {{#each key}} blocks.',
+                          },
+                        },
+                      },
+                      description: 'The data contract the model fills when using the piece.',
+                    },
+                    bodyHtml: {
+                      type: 'string',
+                      description:
+                        'Template body. {{key}} substitutes an escaped field; {{#each key}}...{{/each}} repeats a list field.',
+                    },
+                    css: { type: 'string', description: 'Optional extra CSS for the piece.' },
+                    motion: {
+                      type: 'string',
+                      description:
+                        'Entrance motion token: none, reveal, reveal-stagger, grow, fade-up, slide-in, pulse.',
+                    },
                   },
+                  required: ['id', 'name', 'description', 'category', 'supportedChannels', 'fields', 'bodyHtml'],
                 },
                 description:
-                  'Declarative visual templates this mod contributes to the Prism catalog (id, name, description, category, supportedChannels, fields, bodyHtml, css). Registered under the mod namespace and callable by zavorth_show_widget.',
+                  'Declarative visual pieces this mod contributes to the Prism catalog. Pure data: no executable code. Registered under the mod namespace and callable by zavorth_show_widget.',
               },
               handlerCode: { type: 'string', description: 'Optional programmatic handler code.' },
             },

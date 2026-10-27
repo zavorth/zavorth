@@ -4,7 +4,7 @@ import {
   SUPPORTED_LOCALES,
   type LocalizationCatalog,
 } from '../../../src/i18n/localization/localeContracts.js';
-import { BUILTIN_CATALOGS } from '../../../src/adapters/codex/index.js';
+import { BUILTIN_CATALOGS } from '../../../src/i18n/catalogs/index.js';
 
 describe('ZavorthLocalizationService', () => {
   // Progressive-coverage namespaces ship English canonical copy plus selected

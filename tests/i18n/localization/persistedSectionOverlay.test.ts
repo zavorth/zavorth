@@ -4,7 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 import { ZavorthLocalizationService } from '../../../src/i18n/localization/ZavorthLocalizationService.js';
-import { legacy_en as legacyEn } from '../../../src/i18n/catalogs/en.js';
+import { legacy_en as legacyEn } from '../../../src/i18n/catalogs/legacy/en.js';
 import {
   applyPersistedSectionOverlay,
   localeSectionStorageDir,

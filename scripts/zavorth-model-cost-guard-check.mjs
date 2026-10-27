@@ -8,9 +8,9 @@ const prefix = process.platform === 'win32' ? ['/d', '/s', '/c', 'npx'] : [];
 
 for (const file of [
   'src/contracts/native/ZavorthModelCostGuardContract.ts',
-  'src/services/ZavorthModelCostGuardService.ts',
+  'src/domain/governance/application/ZavorthModelCostGuardService.ts',
   'scripts/zavorth-model-cost-guard.ts',
-  'tests/services/ZavorthModelCostGuardService.test.ts',
+  'tests/domain/governance/application/ZavorthModelCostGuardService.test.ts',
 ]) {
   if (!existsSync(path.join(root, file))) {
     throw new Error(`missing ${file}`);
@@ -39,7 +39,7 @@ if (!['ask_before_live', 'allow_with_budget', 'allow_preview', 'block_until_conf
 
 execFileSync(
   runner,
-  [...prefix, 'jest', '--runTestsByPath', 'tests/services/ZavorthModelCostGuardService.test.ts', '--runInBand'],
+  [...prefix, 'jest', '--runTestsByPath', 'tests/domain/governance/application/ZavorthModelCostGuardService.test.ts', '--runInBand'],
   { cwd: root, stdio: 'inherit' },
 );
 

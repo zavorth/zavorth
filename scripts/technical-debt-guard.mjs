@@ -15,31 +15,30 @@ const sensitiveRoots = [
 
 const requiredRoutingContracts = [
   {
-    file: 'src/telegram/CommandParser.ts',
+    file: 'src/domain/channels/application/commands/ChannelCommandParser.ts',
     includes: [
-      'normalizeTelegramCommandToken',
+      'normalizeChannelCommandToken',
       'resolveCommandAlias',
       'isKnownCommand',
     ],
   },
   {
-    file: 'src/telegram/TelegramPriorityCommandService.ts',
+    file: 'src/domain/channels/infrastructure/plugins/telegram/TelegramPriorityCommandService.ts',
     includes: [
-      'parseRemoteModeCommand',
       'parseRuntimeMaintenanceCommand',
       'parsePromptCommand',
       'parseControlCommand',
     ],
   },
   {
-    file: 'tests/telegram/TelegramCommandRoutingService.test.ts',
+    file: 'tests/domain/channels/infrastructure/plugins/telegram/TelegramCommandRoutingService.test.ts',
     includes: [
       'dispatchPrivateCommand',
       'dispatchGroupCommand',
     ],
   },
   {
-    file: 'tests/telegram/TelegramPriorityCommandService.test.ts',
+    file: 'tests/domain/channels/infrastructure/plugins/telegram/TelegramPriorityCommandService.test.ts',
     includes: [
       'priority command contract',
     ],

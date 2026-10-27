@@ -323,6 +323,7 @@
     "zavorth:memory-encryption:sqlcipher-smoke": "node scripts/zavorth-memory-encryption-sqlcipher-smoke.mjs",
     "zavorth:zavorthControl-visual-qa": "npx tsx scripts/zavorth-control-visual-qa.ts",
     "zavorth:zavorthControl-visual-qa:check": "node scripts/zavorth-control-visual-qa-check.mjs",
+    "zavorth:scheduled-task-operational-guard:check": "node scripts/zavorth-scheduled-task-operational-guard-check.mjs",
     "guard:ui-design-system": "node scripts/guard-ui-design-system.mjs",
     "zavorth:config-canonical:check": "node scripts/config-canonical-check.mjs"
   },

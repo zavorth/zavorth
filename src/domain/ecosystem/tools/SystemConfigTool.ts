@@ -98,7 +98,9 @@ export function computeSemanticDiff(
 export class SystemConfigTool extends BaseTool {
   public readonly name = 'system_config';
   public readonly description =
-    'Inspects, proposes, and applies configuration changes across system subsystems under the unified governance harness. Subsystems include: "extensions" (dynamic runtime mods, plugins, tools, MCP), "governance" (safety approval posture: balanced, strict, autonomous), "trust" (grants and reputation ledger), "providers" (LLM providers & models), "channels" (messaging adapters), and "task_routes".';
+    'Inspects, proposes, and applies configuration changes across system subsystems under the unified governance harness. Subsystems include: "extensions" (dynamic runtime mods, plugins, tools, MCP), "governance" (safety approval posture: balanced, strict, autonomous), "trust" (grants and reputation ledger), "providers" (LLM providers & models), "channels" (messaging adapters), and "task_routes". '
+    + 'A dynamic mod (action create_mod) can declare runtime hooks and rules (change or veto runtime behavior) and prismTemplates: declarative visual pieces (id, name, description, category, supportedChannels, fields, bodyHtml, css, motion) that become callable by zavorth_show_widget. '
+    + 'Use it when the operator asks for a new behavior, a new visual piece, a connection, or a toggle; every change goes through the approval harness and produces a receipt.';
 
   public readonly metadata = {
     [TOOL_DECLARATIVE_METADATA_KEY]: {
