@@ -55,6 +55,7 @@ import type {
 import { logger } from '../logger.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
+import { ExecutionApprovalTokens } from './executionApprovalTokens.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
 import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type { MessageChannel } from '../contracts/core/PlatformContract.js';
@@ -306,6 +307,12 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       memoryPlaneService: resolver.get(ServiceTokens.ZavorthMemoryPlaneService),
       sessionToolsService: resolver.get(ServiceTokens.ZavorthSessionToolsService),
       toolSurfaceService: resolver.get(ServiceTokens.ZavorthToolSurfaceService),
+      // Boot-owned approval lease: the control surface publishes the pair
+      // before this lazy factory ever resolves in a real boot. Standalone
+      // surface composition (tests) keeps the gateway's documented default.
+      proactivePermissions: resolver.has(ExecutionApprovalTokens.ProactivePermissionLedger)
+        ? resolver.get(ExecutionApprovalTokens.ProactivePermissionLedger)
+        : undefined,
       goalLoopStatusService: new GoalLoopStatusProjectionService({
         taskStorePath: `${config.runtimeDir}/task-plane.json`,
         goalStorePath: `${config.runtimeDir}/goal-plane.json`,

@@ -1,4 +1,4 @@
-import { execFile } from 'child_process';import { config } from '../../config/index.js';
+import { execFile } from 'child_process';import { config } from '../../shared/config/index.js';
 
 export type SignalLiveTransport = 'json-rpc' | 'signal-cli' | 'unconfigured';
 

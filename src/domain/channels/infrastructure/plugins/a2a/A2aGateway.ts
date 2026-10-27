@@ -43,8 +43,8 @@ import {
   resolveA2aPeerToken,
   type A2aEnvironmentConfig,
 } from './a2aEnvironmentConfig.js';
-import { WebhookGateway, type WebhookGatewayOptions, type WebhookGatewayMode } from '../../../../../../infrastructure/gateway/src/gateways/WebhookGateway.js';
-import type { ChannelAdapterStatus } from '../../../../../../contracts/channel/ChannelMeshContract.js';
+import { WebhookGateway, type WebhookGatewayOptions, type WebhookGatewayMode } from '../../../../../infrastructure/gateway/src/gateways/WebhookGateway.js';
+import type { ChannelAdapterStatus } from '../../../../../contracts/channel/ChannelMeshContract.js';
 
 export interface A2aGatewayOptions extends WebhookGatewayOptions {
   taskStore?: A2aTaskStore;

@@ -180,6 +180,15 @@
       "enabled": true,
       "primary": false,
       "credentials": {}
+    },
+    {
+      "id": "a2a",
+      "enabled": true,
+      "primary": false,
+      "credentials": {
+        "advertisedUrl": "A2A_ADVERTISED_URL",
+        "inboundToken": "A2A_INBOUND_TOKEN"
+      }
     }
   ]
 }

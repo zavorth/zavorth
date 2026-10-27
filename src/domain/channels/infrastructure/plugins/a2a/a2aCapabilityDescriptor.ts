@@ -4,7 +4,7 @@
  * carries text tasks, streams state, and delivers completed artifacts.
  */
 
-import type { SurfacePlatformDescriptor } from '../../../gateway/ChannelGatewayRegistry.js';
+import type { SurfacePlatformDescriptor } from '../../gateway/ChannelGatewayRegistry.js';
 import type { SurfaceReadinessResult } from '../../../../../contracts/surface/SurfaceAffordanceContract.js';
 
 export const a2aCapabilityDescriptor: SurfacePlatformDescriptor = {

@@ -58,8 +58,8 @@ describe('P8/S2 end state — transports extinguished, channels are plugins', ()
     for (const id of BIG_CHANNEL_IDS) {
       expect(packageDirs).toContain(id);
     }
-    expect(CATALOG_IDS).toHaveLength(29);
-    expect(packageDirs).toHaveLength(10);
+    expect(CATALOG_IDS).toHaveLength(30);
+    expect(packageDirs).toHaveLength(11);
   });
 
   it('keeps plugin implementation inside the plugin (no external imports of plugin internals)', () => {

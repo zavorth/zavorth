@@ -29,7 +29,7 @@ describe('ChannelGatewayFactory', () => {
       'matrix', 'line', 'google-chat', 'feishu', 'irc', 'qq', 'zalo', 'wecom', 'weixin', 'yuanbao',
       'sms', 'home-assistant', 'voice-call', 'google-meet', 'twitch', 'nextcloud-talk', 'mattermost',
       'synology-chat', 'clickclack', 'nostr', 'telegram', 'discord', 'slack', 'whatsapp', 'signal',
-      'imessage', 'teams', 'email', 'instagram',
+      'imessage', 'teams', 'email', 'instagram', 'a2a',
     ];
 
     const registry = ChannelGatewayFactory.createAll();

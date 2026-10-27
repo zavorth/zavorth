@@ -28,6 +28,7 @@ export const PLATFORM_KEYS = [
   'synology-chat',
   'clickclack',
   'nostr',
+  'a2a',
 ] as const;
 export const MESSAGE_CHANNELS = [
   ...PLATFORM_KEYS,

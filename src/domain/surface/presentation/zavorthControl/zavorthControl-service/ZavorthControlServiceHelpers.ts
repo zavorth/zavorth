@@ -621,6 +621,9 @@ export function buildGatewayService(service: ZavorthControlFacadeCompat): Zavort
     operationsHealthService: service.operationsHealth,
     providerControlPlaneService: service.providerControlPlane,
     channelRegistryService: buildRuntimeChannelRegistryService(service),
+    // Boot-owned approval lease: the gateway resolves the SAME permission
+    // ledger the echo runtime and the companion use, never a private copy.
+    proactivePermissions: service.proactivePermissions,
   });
 }
 
