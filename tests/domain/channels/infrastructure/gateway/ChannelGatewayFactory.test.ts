@@ -24,14 +24,17 @@ describe('ChannelGatewayFactory', () => {
     expect(ChannelGatewayFactory.listSupportedChannelIds().sort()).toEqual([...PLATFORM_KEYS].sort());
   });
 
-  it('registers every declared webhook channel with its canonical identifier', () => {
-    const expectedIds = [
-      'matrix', 'line', 'google-chat', 'feishu', 'irc', 'qq', 'zalo', 'wecom', 'weixin', 'yuanbao',
-      'sms', 'home-assistant', 'voice-call', 'google-meet', 'twitch', 'nextcloud-talk', 'mattermost',
-      'synology-chat', 'clickclack', 'nostr', 'telegram', 'discord', 'slack', 'whatsapp', 'signal',
-      'imessage', 'teams', 'email', 'instagram', 'a2a',
-    ];
+  // The catalog's full id vocabulary — also the it.each table below, because
+  // the registry only populates in beforeAll and a describe-time table must
+  // not depend on runtime state.
+  const expectedIds = [
+    'matrix', 'line', 'google-chat', 'feishu', 'irc', 'qq', 'zalo', 'wecom', 'weixin', 'yuanbao',
+    'sms', 'home-assistant', 'voice-call', 'google-meet', 'twitch', 'nextcloud-talk', 'mattermost',
+    'synology-chat', 'clickclack', 'nostr', 'telegram', 'discord', 'slack', 'whatsapp', 'signal',
+    'imessage', 'teams', 'email', 'instagram', 'a2a',
+  ];
 
+  it('registers every declared webhook channel with its canonical identifier', () => {
     const registry = ChannelGatewayFactory.createAll();
 
     expect(ChannelGatewayFactory.listSupportedChannelIds().sort()).toEqual([...expectedIds].sort());
