@@ -24,7 +24,7 @@ const CATALOG = JSON.parse(
 const SIMPLE_FAMILY_IDS = new Set([
   'matrix', 'line', 'google-chat', 'feishu', 'irc', 'qq', 'zalo', 'wecom', 'weixin',
   'yuanbao', 'sms', 'home-assistant', 'voice-call', 'google-meet', 'twitch',
-  'nextcloud-talk', 'mattermost', 'synology-chat', 'clickclack', 'nostr',
+  'nextcloud-talk', 'mattermost', 'synology-chat', 'clickclack', 'nostr', 'ntfy',
 ]);
 
 function walk(dir: string): string[] {
@@ -58,8 +58,8 @@ describe('P8/S2 end state — transports extinguished, channels are plugins', ()
     for (const id of BIG_CHANNEL_IDS) {
       expect(packageDirs).toContain(id);
     }
-    expect(CATALOG_IDS).toHaveLength(30);
-    expect(packageDirs).toHaveLength(11);
+    expect(CATALOG_IDS).toHaveLength(32);
+    expect(packageDirs).toHaveLength(12);
   });
 
   it('keeps plugin implementation inside the plugin (no external imports of plugin internals)', () => {
@@ -78,7 +78,7 @@ describe('P8/S2 end state — transports extinguished, channels are plugins', ()
     // The E2E composition harness is conformance: it wires the real telegram
     // plugin internals to exercise the actual runtime composition.
     const CONFORMANCE_TEST_FILE = /(LiveDensification|Conformance|Uniformity|Parity|completeness|BridgeMessageLimits|SurfaceReactionAffordanceLoop|WebhookGateway\.test|ChannelConnectionRegistry|DiscordSurfaceApprovalDecision|ZavorthEndToEndFlowHarness)/;
-    const DECLARATION_OK = /(SetupGuidance|CapabilityDescriptor|CapabilityDescriptors|ChannelContract|ChannelAdapter|MacBridgeAdapter|VoiceAttachmentIngest|SurfaceResponses|DiscordBootPolicyService|DiscordGatewayRepairFlowService|WhatsAppBridgeSupervisorService|WhatsAppBridgeInboundPollerService|whatsappBridgeAutostart|i18n|surfaceDeclaration)\.js$/;
+    const DECLARATION_OK = /(SetupGuidance|CapabilityDescriptor|CapabilityDescriptors|ChannelContract|ChannelAdapter|MacBridgeAdapter|VoiceAttachmentIngest|SurfaceResponses|DiscordBootPolicyService|WhatsAppBridgeSupervisorService|WhatsAppBridgeInboundPollerService|whatsappBridgeAutostart|i18n|surfaceDeclaration)\.js$/;
     const scopedFiles = [...walk(path.join(REPO_ROOT, 'src')), ...walk(path.join(REPO_ROOT, 'tests'))];
     for (const file of scopedFiles) {
       const relative = path.relative(REPO_ROOT, file).split(path.sep).join('/');

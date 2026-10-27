@@ -231,7 +231,7 @@ export class ChannelPluginRegistry {
    * the plugin did not declare one. The central repair harness consults this
    * — it never imports a channel package's internals.
    */
-  public resolveChannelRepairPolicy(id: string): ChannelPluginModule['repairPolicy'] {
+  public resolveChannelRepairPolicy(id: string): ChannelPluginModule['repairPolicy'] | null {
     const normalized = this.normalizeId(id);
     const record = this.records.get(normalized);
     return record?.module.repairPolicy ?? null;

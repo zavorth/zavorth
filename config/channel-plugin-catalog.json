@@ -189,6 +189,22 @@
         "advertisedUrl": "A2A_ADVERTISED_URL",
         "inboundToken": "A2A_INBOUND_TOKEN"
       }
+    },
+    {
+      "id": "ntfy",
+      "enabled": true,
+      "primary": false,
+      "credentials": {
+        "topicUrl": "NTFY_TOPIC_URL"
+      }
+    },
+    {
+      "id": "x",
+      "enabled": true,
+      "primary": false,
+      "credentials": {
+        "bearerToken": "X_BEARER_TOKEN"
+      }
     }
   ]
 }

@@ -29,6 +29,8 @@ export const PLATFORM_KEYS = [
   'clickclack',
   'nostr',
   'a2a',
+  'ntfy',
+  'x',
 ] as const;
 export const MESSAGE_CHANNELS = [
   ...PLATFORM_KEYS,

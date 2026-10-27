@@ -1,5 +1,5 @@
 import { RuntimeRecoveryService } from '../../../../src/domain/infrastructure/application/RuntimeRecoveryService.js';
-import { DiscordGatewayRepairFlowService } from '../../../../src/domain/channels/infrastructure/plugins/discord/DiscordGatewayRepairFlowService.js';
+import type { ChannelRepairPolicy } from '../../../../src/domain/channels/application/plugins/ChannelPluginContract.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -11,10 +11,15 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 describe('RuntimeRecoveryService', () => {
   it('treats stale health and Discord degradation as warnings on readonly startup', () => {
     const service = new RuntimeRecoveryService({
-      discordRepairFlowService: new DiscordGatewayRepairFlowService({
-        capabilityLifecycleStateFile: '',
-        discordRequiredOnBoot: false,
-      }),
+      // The declared-policy seam: the same contract the registry resolves.
+      discordRepairPolicy: {
+        inspect: () => ({
+          status: 'attention',
+          summary: 'Native Discord degraded: Native gateway still initializing.',
+          recommendedActions: ['/autorepair', '/reload'],
+          nextStep: 'Use /autorepair or /reload to reconcile the native Discord gateway.',
+        }),
+      } as ChannelRepairPolicy,
     });
 
     const assessment = service.assess(asPartial({

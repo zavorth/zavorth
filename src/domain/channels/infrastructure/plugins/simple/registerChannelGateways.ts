@@ -1234,3 +1234,64 @@ const nostr = defineWebhookChannel({
 
 export const NostrGateway = nostr.gatewayClass;
 getChannelPluginRegistry().registerChannelPlugin(nostr.plugin);
+
+// ── ntfy ──────────────────────────────────────────────────────────────────────
+// The push-notification channel: an agent that can reach the operator's
+// phone for a penny. Publishing is one POST to the topic URL; inbound is
+// the ntfy JSON message shape (webhook/subscription delivered). Declared
+// with env-based closures so the shared config factory stays untouched —
+// the channel owns its own configuration surface.
+
+interface NtfyWebhookPayload {
+  id?: string;
+  time?: number;
+  event?: string;
+  topic?: string;
+  title?: string;
+  message?: string;
+  tags?: string[];
+  priority?: number;
+  userId?: string;
+}
+
+const ntfy = defineWebhookChannel({
+  id: "ntfy",
+  label: "ntfy",
+  envRef: "NTFY_TOPIC_URL",
+  isConfigured: () => Boolean(String(process.env.NTFY_TOPIC_URL ?? '').trim()),
+  outboxDir: () => String(process.env.NTFY_OUTBOX_DIR ?? 'data/outbox/ntfy'),
+  statusFile: () => String(process.env.NTFY_STATUS_FILE ?? 'data/status/ntfy.json'),
+  setupHint: 'Set NTFY_TOPIC_URL (e.g. https://ntfy.sh/my-zavorth-topic) to enable push delivery.',
+  readyHint: 'ntfy topic configured. The operator reachable on the phone.',
+  mapInbound: (webhookPayload) => {
+    const payload = webhookPayload as NtfyWebhookPayload;
+    // ntfy emits subscription lifecycle events too; only real messages are
+    // agent business.
+    if (payload.event && payload.event !== 'message') {
+      return null;
+    }
+    const rawText = String(
+      payload.message
+      || payload.title
+      || '',
+    ).trim();
+    if (!rawText) {
+      return null;
+    }
+    return {
+      userId: String(payload.userId || payload.topic || 'ntfy-user').trim(),
+      chatId: String(payload.topic || 'ntfy').trim(),
+      rawText,
+      messageId: String(payload.id || '').trim() || null,
+      isGroup: false,
+      fields: {
+        title: String(payload.title || ''),
+        tags: Array.isArray(payload.tags) ? payload.tags.map(String) : [],
+        priority: typeof payload.priority === 'number' ? payload.priority : null,
+      },
+    };
+  },
+});
+
+export const NtfyGateway = ntfy.gatewayClass;
+getChannelPluginRegistry().registerChannelPlugin(ntfy.plugin);
