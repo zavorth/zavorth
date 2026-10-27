@@ -1,3 +1,16 @@
+export {
+  CHAT_FIRST_META_TOOLS_BRIDGE_VERSION,
+  ChatFirstMetaToolsBridgeService,
+} from './ChatFirstMetaToolsBridgeService.js';
+export type {
+  MetaToolCategory,
+  MetaToolActionType,
+  MetaToolIntentResolution,
+  ChatFirstEvaluationRequest,
+  ChatFirstEvaluationResult,
+  MetaToolExecutionResult,
+  ChatFirstMetaToolsBridgeDependencies,
+} from './ChatFirstMetaToolsBridgeService.js';
 export { MemoryAgentRunStore, JsonAgentRunStore, createDefaultAgentRunStore } from './flows/AgentRunStore.js';
 export type { AgentRunStore, JsonAgentRunStoreOptions } from './flows/AgentRunStore.js';
 export {

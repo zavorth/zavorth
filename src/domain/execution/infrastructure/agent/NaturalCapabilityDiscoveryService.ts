@@ -25,6 +25,9 @@ export const TIER_0_INTRINSIC_META_TOOLS: readonly string[] = [
   'ui_extension',
   'subagent_spawn',
   'selfmod',
+  'knowledge_recall',
+  'remember_fact',
+  'conversation_recall',
 ] as const;
 
 /**
@@ -421,12 +424,23 @@ export class NaturalCapabilityDiscoveryService {
 
     // Always include Tier-0 Intrinsic Meta-Tools for language-agnostic LLM self-governance
     for (const metaTool of TIER_0_INTRINSIC_META_TOOLS) {
+      const isKnowledge = metaTool === 'knowledge_recall' || metaTool === 'remember_fact' || metaTool === 'conversation_recall';
+      const isConfig = metaTool === 'system_config' || metaTool === 'system_introspect';
+      const isSelfmod = metaTool === 'selfmod';
+      const groups = isKnowledge
+        ? ['knowledge', 'memory', 'meta']
+        : isConfig
+          ? ['config', 'governance', 'meta']
+          : isSelfmod
+            ? ['selfmod', 'governance', 'meta']
+            : ['governance', 'meta'];
+
       candidates.push({
         id: `${INTRINSIC_CANDIDATE_ID_PREFIX}${metaTool}`,
         label: `Intrinsic Meta-Tool: ${metaTool}`,
         source: 'tool-catalog',
         toolIds: [metaTool],
-        groups: ['governance', 'meta'],
+        groups,
         score: 10,
         risk: 'safe',
         requiresApproval: false,
