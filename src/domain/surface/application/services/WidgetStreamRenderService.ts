@@ -20,7 +20,7 @@
  */
 
 import { logger } from '../../../../logger.js';
-import type { WidgetSpecification, WidgetCspPolicy } from '../contracts/DynamicWidgetContract.js';
+import type { WidgetSpecification, WidgetCspPolicy } from '../../contracts/DynamicWidgetContract.js';
 import type { PrismChannelTarget } from '../contracts/IPrismTemplateRepository.js';
 import { PrismUIChannelDegradationService } from './PrismUIChannelDegradationService.js';
 import { resolveSurfaceAnimationCapability } from '../surface-affordance/animationCapability.js';

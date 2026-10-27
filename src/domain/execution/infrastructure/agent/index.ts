@@ -725,3 +725,5 @@ export type {
   UniversalToolExposureProfile,
   UniversalToolRiskLevel,
 } from './UniversalAgentRuntimeTypes.js';
+
+export * from './subagents/index.js';

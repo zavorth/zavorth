@@ -10,7 +10,7 @@
  * channel name: the caller decides what a surface receives.
  */
 
-import type { WidgetCspPolicy } from './DynamicWidgetContract.js';
+import type { WidgetCspPolicy } from '../../domain/surface/contracts/DynamicWidgetContract.js';
 
 export type GeneratedWidgetFrameInput = {
   readonly title: string;

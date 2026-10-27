@@ -459,7 +459,7 @@ export class AgentChainBuilder {
     }
 
     // S3: never shell:true on chain local commands — argv-only spawn.
-    const { spawnSyncCommandLine } = await import('../../../security/SafeProcessExec.js');
+    const { spawnSyncCommandLine } = await import('../../security/SafeProcessExec.js');
     const result = spawnSyncCommandLine(command, {
       timeout: timeoutMs,
       encoding: 'utf-8',

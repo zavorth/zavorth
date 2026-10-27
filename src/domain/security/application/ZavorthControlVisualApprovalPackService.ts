@@ -3,10 +3,10 @@ import {
   type ZavorthControlVisualApprovalBlock,
   type ZavorthControlVisualApprovalPack,
 } from '../../../contracts/ui/ZavorthControlVisualApprovalPackContract.js';
-import type { ZavorthControlProviderCockpitProjection } from '../contracts/ui/ZavorthControlProviderCockpitContract.js';
 import {
   ZavorthControlProviderCockpitService,
   type ZavorthControlProviderCockpitInput,
+  type ZavorthControlProviderCockpitProjection,
 } from '../../providers/application/ZavorthControlProviderCockpitService.js';
 
 export type ZavorthControlVisualApprovalPackInput = ZavorthControlProviderCockpitInput & {

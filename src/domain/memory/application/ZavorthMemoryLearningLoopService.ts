@@ -103,10 +103,12 @@ export class ZavorthMemoryLearningLoopService {
       : null;
     const content = this.redact(input.content);
     const key = this.normalizeKey(input.key);
+    const originClass = resolveMemoryOrigin(input);
     const metadata = {
       ...this.sanitizeMetadata(input.metadata || {}),
       rawTranscriptPersisted: false,
       promotedFromSession: false,
+      originClass,
     };
 
     db.prepare(`

@@ -1,20 +1,18 @@
-import type { ZavorthEchoService } from './ZavorthEchoService.js';
+import type { ZavorthToolRuntimeService as ZavorthEchoService } from '../../domain/execution/application/ZavorthToolRuntimeService.js';
 import type { PermissionRequest } from '../../domain/execution/application/ZavorthProactivePermissionService.js';
 import type { EchoExecutionEntry, EchoToolCall } from '../../domain/ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
-import type {
-  NormalizedInboundMessage,
-  UniversalApprovalIntentDecisionResult,
-  UniversalApprovalIntentResolveInput,
-  UniversalAgentRunResult,
-} from '../../domain/execution/infrastructure/agent/context/index.js';
+import type { NormalizedInboundMessage } from '../../domain/execution/infrastructure/agent/contracts/index.js';
+import type { UniversalAgentRunResult } from '../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import {
-  presentUniversalApprovalIntentDecision,
+  type UniversalApprovalIntentDecisionResult,
+  type UniversalApprovalIntentResolveInput,
   renderUniversalApprovalIntentDecisionResult,
-} from '../../domain/execution/infrastructure/agent/context/index.js';
+} from '../../domain/execution/infrastructure/agent/UniversalApprovalIntentResolver.js';
+import { presentUniversalApprovalIntentDecision } from '../../shared/runtime/agent/UniversalApprovalPickerPresentation.js';
 import { OperationalMaturityService } from '../../domain/ecosystem/application/OperationalMaturityService.js';
 
 import type { OperationalMaturitySnapshot } from '../../contracts/core/OperationalMaturityContract.js';
-import type { NexusExecuteRequestDto } from './ZavorthControlEchoRouteSchemas.js';
+import type { NexusExecuteRequestDto } from '../../domain/execution/application/ZavorthControlToolRuntimeRouteSchemas.js';
 import { AgentMeshOrchestrationService } from '../../domain/execution/application/AgentMeshOrchestrationService.js';
 import { AgentMeshLedgerService } from '../../domain/execution/application/AgentMeshLedgerService.js';
 import { AgentMeshExecutionService } from '../../domain/execution/application/AgentMeshExecutionService.js';

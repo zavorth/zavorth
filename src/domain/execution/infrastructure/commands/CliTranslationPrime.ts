@@ -63,16 +63,16 @@ async function buildOnDemand(): Promise<{
 } | null> {
   try {
     const { ZavorthOnDemandTranslationService } = await import(
-      '../../../../services/localization/ZavorthOnDemandTranslationService.js'
+      '../../../../i18n/localization/ZavorthOnDemandTranslationService.js'
     );
     const { ZavorthLlmTranslationBridge } = await import(
-      '../../../../services/localization/ZavorthLlmTranslationBridge.js'
+      '../../../../i18n/localization/ZavorthLlmTranslationBridge.js'
     );
     const { TranslationMemory } = await import(
-      '../../../../services/localization/translation-memory.js'
+      '../../../../i18n/localization/translation-memory.js'
     );
     const { TranslationCoverageCollector } = await import(
-      '../../../../services/localization/coverage-metrics.js'
+      '../../../../i18n/localization/coverage-metrics.js'
     );
     const onDemand = new ZavorthOnDemandTranslationService({
       providerBridge: new ZavorthLlmTranslationBridge(),

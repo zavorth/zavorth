@@ -51,7 +51,7 @@ export class ExperienceContinuitySupport {
 
   public getFirstRunService(
     userId?: string | null,
-  ): import('../ZavorthFirstRunHumanOnboardingService.js').ZavorthFirstRunHumanOnboardingService {
+  ): ZavorthFirstRunHumanOnboardingService {
     return new ZavorthFirstRunHumanOnboardingService({
       projectRoot: process.cwd(),
       now: () => this.owner.now(),

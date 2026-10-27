@@ -335,7 +335,7 @@ export async function runZavorthCliLauncherCapabilityCommands(
   if (command === 'catalog') {
     const catalogAction = String(restArgs[0] || 'status').trim().toLowerCase();
     if (catalogAction === 'sync' || restArgs.includes('--sync')) {
-      const { DynamicModelCatalogService } = await import('../../domain/providers/catalog/DynamicModelCatalogService.js');
+      const { DynamicModelCatalogService } = await import('../../../domain/providers/catalog/DynamicModelCatalogService.js');
       const { CatalogProviderIngestionService } = await import('../../domain/providers/catalog/CatalogProviderIngestionService.js');
       // An explicit sync request reads the catalog again: the freshness
       // window must not turn "sync now" into "report the cache I already have".
@@ -351,7 +351,7 @@ export async function runZavorthCliLauncherCapabilityCommands(
       return syncResult.status === 'failed' ? 1 : 0;
     }
     if (catalogAction === 'status' || restArgs.includes('--json')) {
-      const { DynamicModelCatalogService } = await import('../../domain/providers/catalog/DynamicModelCatalogService.js');
+      const { DynamicModelCatalogService } = await import('../../../domain/providers/catalog/DynamicModelCatalogService.js');
       const providers = DynamicModelCatalogService.listProviders();
       const summary = {
         providers: providers.length,

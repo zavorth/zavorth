@@ -41,7 +41,7 @@ export class ExperienceSkillLearningOperations extends ExperienceSkillLearningCo
     if (!llm) {
       try {
         // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const { getRuntimeCompositionRoot } = require('../../../execution/infrastructure/agent/RuntimeCompositionRoot.js') as typeof import('../../runtime/agent/RuntimeCompositionRoot.js');
+        const { getRuntimeCompositionRoot } = require('../../../execution/infrastructure/agent/RuntimeCompositionRoot.js') as typeof import('../../../execution/infrastructure/agent/RuntimeCompositionRoot.js');
         const runtime = getRuntimeCompositionRoot('service').getLlmRuntimeService();
         llm = {
           chat: async (messages: ChatMessage[]) => {

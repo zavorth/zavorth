@@ -27,6 +27,17 @@ import {
 } from '../../../../../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
 import { Type2SpeculativeReflectionService } from '../../../../../domain/execution/autonomy/Type2SpeculativeReflectionService.js';
 
+/** Doubles a declared budget, and gives an undeclared one a concrete floor. Capped, so one continuation can never become an unbounded spend. */
+const CONTINUATION_BUDGET_CEILING = 16_384;
+const CONTINUATION_BUDGET_FLOOR = 4_096;
+
+export function escalateContinuationBudget(current: number | undefined): number {
+  if (typeof current !== 'number' || !Number.isFinite(current) || current <= 0) {
+    return CONTINUATION_BUDGET_FLOOR;
+  }
+  return Math.min(CONTINUATION_BUDGET_CEILING, current * 2);
+}
+
 import {
   resolveCanvasSessionServiceForRuntime,
   syncSpeculativeAutonomyToCanvas,
@@ -959,7 +970,16 @@ export class AgentRunNativeToolLoopService {
       content:
         'Continue exactly from the interrupted response. If you intended to call a tool, emit only the valid governed tool call; otherwise finish the answer concisely.',
     });
-    const recovered = await this.llmRuntime.chatDetailed(input.input.messages, input.input.tools, input.input.options).catch(
+    // A stop by budget means the model spent its allowance before producing
+    // visible output. Re-calling with the same budget reproduces the same
+    // cut, so the continuation gets one explicit, bounded escalation; a
+    // provider without an explicit budget gets a concrete floor instead of
+    // an unspecified one.
+    const continuationOptions = {
+      ...input.input.options,
+      maxTokens: escalateContinuationBudget(input.input.options.maxTokens),
+    };
+    const recovered = await this.llmRuntime.chatDetailed(input.input.messages, input.input.tools, continuationOptions).catch(
       (error: unknown) => {
         throw withLlmAbortSource(error, {
           externalSignalAborted: input.input.options.signal?.aborted === true,

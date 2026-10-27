@@ -1,5 +1,5 @@
 import type { SecurityPolicyBrokerReceipt, SecurityPolicyBrokerSurface } from '../../domain/security/SecurityPolicyBroker.js';
-import type { SubagentResultReceipt, SubagentScopeMode } from '../../domain/execution/infrastructure/agent/context/index.js';
+import type { SubagentResultReceipt, SubagentScopeMode } from '../../domain/execution/infrastructure/agent/subagents/index.js';
 import type {
   ZavorthNativeSkillPresetId,
   ZavorthNativeSkillRiskLevel,

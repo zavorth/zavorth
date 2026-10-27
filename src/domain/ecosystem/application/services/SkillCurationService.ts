@@ -36,7 +36,7 @@ type SkillArchiveManifest = {
  * constructor parameter is absent and is scheduled for M13 demolition.
  */
 function loadCurationRuntimeConfig(): SkillCurationRuntimeConfig {
-  const { readProviderRuntimeConfig } = require('../../../providers/domain/ports/ProviderRuntimeConfigPort.js') as typeof import('../../../../contracts/runtime/ProviderRuntimeConfigPort.js');
+  const { readProviderRuntimeConfig } = require('../../../providers/domain/ports/ProviderRuntimeConfigPort.js') as typeof import('../../../providers/domain/ports/ProviderRuntimeConfigPort.js');
   return readProviderRuntimeConfig();
 }
 export class SkillCurationService {

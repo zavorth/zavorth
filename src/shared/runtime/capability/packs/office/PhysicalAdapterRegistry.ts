@@ -240,8 +240,8 @@ export class PhysicalAdapterRegistry {
       return { mailbox: null, calendar, channel: null, watcherStop: null };
     }
     const { BaileysWhatsAppChannelAdapter } = await import('../../../../../domain/channels/infrastructure/plugins/whatsapp/BaileysWhatsAppChannelAdapter.js');
-    const { GatewayEventBus } = await import('../../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus');
-    const { ChannelPolicyManager } = await import('../../../../../domain/channels/application/policies/ChannelPolicyManager');
+    const { GatewayEventBus } = await import('../../../../../infrastructure/gateway/src/gateways/events/GatewayEventBus.js');
+    const { ChannelPolicyManager } = await import('../../../../../domain/channels/application/policies/ChannelPolicyManager.js');
     const bus = new GatewayEventBus();
     const policy = new ChannelPolicyManager();
     const channel = new BaileysWhatsAppChannelAdapter(bus, policy, entry.config as never);

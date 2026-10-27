@@ -11,7 +11,7 @@ import type {
   IWidgetSandboxPort,
   WidgetCspPolicy,
   WidgetSpecification,
-} from '../contracts/DynamicWidgetContract.js';
+} from '../../contracts/DynamicWidgetContract.js';
 import {
   buildGeneratedWidgetFrame,
   GENERATED_WIDGET_FRAME_CONTRACT_VERSION,

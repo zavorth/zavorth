@@ -88,11 +88,11 @@ export async function handleControlPlatformRoutes(
         deps.writeJson(res, { ok: false, error: 'locale required' }, 400);
         return true;
       }
-      const { ZavorthLocalizationService } = await import('./localization/ZavorthLocalizationService.js');
-      const { ZavorthOnDemandTranslationService } = await import('./localization/ZavorthOnDemandTranslationService.js');
-      const { ZavorthLlmTranslationBridge } = await import('./localization/ZavorthLlmTranslationBridge.js');
-      const { TranslationMemory } = await import('./localization/translation-memory.js');
-      const { TranslationCoverageCollector } = await import('./localization/coverage-metrics.js');
+      const { ZavorthLocalizationService } = await import('../../../i18n/localization/ZavorthLocalizationService.js');
+      const { ZavorthOnDemandTranslationService } = await import('../../../i18n/localization/ZavorthOnDemandTranslationService.js');
+      const { ZavorthLlmTranslationBridge } = await import('../../../i18n/localization/ZavorthLlmTranslationBridge.js');
+      const { TranslationMemory } = await import('../../../i18n/localization/translation-memory.js');
+      const { TranslationCoverageCollector } = await import('../../../i18n/localization/coverage-metrics.js');
       const localization = new ZavorthLocalizationService();
       const normalized = localization.normalizeLocaleTag(locale) || locale;
       const builtin = localization.isSupportedLocale(normalized)
@@ -108,7 +108,7 @@ export async function handleControlPlatformRoutes(
         coverageCollector: new TranslationCoverageCollector(),
       });
       const catalog = await onDemand.getOrSynthesizeCatalog(locale);
-      const source = catalog === (await import('../i18n/catalogs/en.js')).en
+      const source = catalog === (await import('../../../i18n/catalogs/en.js')).en
         ? 'fallback'
         : 'synthesized';
       deps.writeJson(res, { ok: true, data: { locale, source, catalog } });
@@ -140,10 +140,10 @@ export async function handleControlPlatformRoutes(
         deps.writeJson(res, { ok: false, error: 'entries must contain non-empty strings' }, 400);
         return true;
       }
-      const { ZavorthOnDemandTranslationService } = await import('./localization/ZavorthOnDemandTranslationService.js');
-      const { ZavorthLlmTranslationBridge } = await import('./localization/ZavorthLlmTranslationBridge.js');
-      const { TranslationMemory } = await import('./localization/translation-memory.js');
-      const { TranslationCoverageCollector } = await import('./localization/coverage-metrics.js');
+      const { ZavorthOnDemandTranslationService } = await import('../../../i18n/localization/ZavorthOnDemandTranslationService.js');
+      const { ZavorthLlmTranslationBridge } = await import('../../../i18n/localization/ZavorthLlmTranslationBridge.js');
+      const { TranslationMemory } = await import('../../../i18n/localization/translation-memory.js');
+      const { TranslationCoverageCollector } = await import('../../../i18n/localization/coverage-metrics.js');
       const onDemand = new ZavorthOnDemandTranslationService({
         providerBridge: new ZavorthLlmTranslationBridge(),
         translationMemory: new TranslationMemory(),

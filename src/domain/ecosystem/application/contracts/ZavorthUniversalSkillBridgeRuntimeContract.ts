@@ -1,5 +1,5 @@
-type SecurityPolicyBrokerAction = import('../../../../security/SecurityPolicyBroker.js').SecurityPolicyBrokerAction;
-type SecurityPolicyBrokerReceipt = import('../../../../security/SecurityPolicyBroker.js').SecurityPolicyBrokerReceipt;
+type SecurityPolicyBrokerAction = import('../../../security/SecurityPolicyBroker.js').SecurityPolicyBrokerAction;
+type SecurityPolicyBrokerReceipt = import('../../../security/SecurityPolicyBroker.js').SecurityPolicyBrokerReceipt;
 type SkillImportAuditReference = import('../../skills/SkillCatalogContract.js').SkillImportAuditReference;
 type SkillLicensePolicyDecision = import('../../skills/SkillCatalogContract.js').SkillLicensePolicyDecision;
 type SkillProvenanceMetadata = import('../../skills/SkillCatalogContract.js').SkillProvenanceMetadata;

@@ -1,7 +1,7 @@
 import path from 'node:path';
 
-type ChatMessage = import('../../../../providers/ILlmProvider.js').ChatMessage;
-type ToolDefinition = import('../../../../providers/ILlmProvider.js').ToolDefinition;
+type ChatMessage = import('../../../providers/domain/ports/ILanguageModelProvider.js').ChatMessage;
+type ToolDefinition = import('../../../providers/domain/ports/ILanguageModelProvider.js').ToolDefinition;
 import { collapseWhitespaceUnicode } from '../../../../i18n/caseInsensitiveReplace.js';
 import type { TaskPlaneItem } from '../../../../contracts/core/TaskPlaneContract.js';
 import { GoalPlaneService, type GoalPlaneItem } from './GoalPlaneService.js';

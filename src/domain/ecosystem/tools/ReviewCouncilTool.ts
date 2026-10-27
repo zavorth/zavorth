@@ -112,8 +112,8 @@ export class ReviewCouncilTool extends BaseTool {
   private async resolveDefaultService(): Promise<{ run: (input: Record<string, unknown>) => ReviewCouncilResult }> {
     let swarmPlane: ReviewCouncilSwarmPlanePort | null = null;
     try {
-      const { getRuntimeCompositionRoot } = await import('../../../runtime/agent/RuntimeCompositionRoot.js');
-      const { SwarmScalePlaneService } = await import('../SwarmScalePlaneService.js');
+      const { getRuntimeCompositionRoot } = await import('../../execution/infrastructure/agent/RuntimeCompositionRoot.js');
+      const { SwarmScalePlaneService } = await import('../../execution/infrastructure/SwarmScalePlaneService.js');
       const plane = new SwarmScalePlaneService({
         llmRuntime: getRuntimeCompositionRoot('tool').getLlmRuntimeService(),
         persistState: false,

@@ -30,6 +30,9 @@ export type ZavorthLearningMemoryReceipt = {
   };
 };
 
+/** Trust classification of a memory entry's origin. */
+export type MemoryOriginClass = 'owner' | 'agent' | 'system' | 'untrusted';
+
 export type ZavorthLearningMemoryEntry = {
   id: string;
   layer: ZavorthLearningMemoryLayer;
@@ -44,6 +47,7 @@ export type ZavorthLearningMemoryEntry = {
   createdAt: string;
   updatedAt: string;
   expiresAt: string | null;
+  originClass?: MemoryOriginClass;
   metadata: Record<string, unknown>;
 };
 

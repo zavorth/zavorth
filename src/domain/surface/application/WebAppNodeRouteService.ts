@@ -54,7 +54,7 @@ export type WebAppNodeRouteDeps = {
   nodeMesh: SnapshotReader | null;
   nodeInvoke: NodeInvokeLike | null;
   nodePairing: NodePairingLike | null;
-  nodeHeartbeat: Pick<import("./NodeHeartbeatService.js").NodeHeartbeatService, "claimPairing" | "receiveHeartbeat"> | null;
+  nodeHeartbeat: Pick<import("../../../application/services/NodeHeartbeatService.js").NodeHeartbeatService, "claimPairing" | "receiveHeartbeat"> | null;
   runtime: SharedSurfaceRuntime | null;
   writeJson: WriteJson;
   readJsonBody: ReadJsonBody;
@@ -70,9 +70,9 @@ export class WebAppNodeRouteService {
       return null;
     }
     return new NodeMeshRecoveryService({
-      nodeMeshService: deps.nodeMesh as unknown as import("./ZavorthNodeMeshService.js").ZavorthNodeMeshService,
-      nodePairingService: deps.nodePairing as unknown as import("./NodePairingService.js").NodePairingService,
-      nodeInvokeService: deps.nodeInvoke as unknown as import("./NodeInvokeService.js").NodeInvokeService,
+      nodeMeshService: deps.nodeMesh as unknown as import("../../../application/services/ZavorthNodeMeshService.js").ZavorthNodeMeshService,
+      nodePairingService: deps.nodePairing as unknown as import("../../../application/services/NodePairingService.js").NodePairingService,
+      nodeInvokeService: deps.nodeInvoke as unknown as import("../../../application/services/NodeInvokeService.js").NodeInvokeService,
     });
   }
 
@@ -110,7 +110,7 @@ export class WebAppNodeRouteService {
           ok: true,
           nodeMesh,
           onboarding: this.onboarding.buildOnboardingSnapshot({
-            nodeMeshSnapshot: nodeMesh as unknown as Partial<import("../contracts/shared/runtime/core/NodeMeshContract.js").NodeMeshSnapshot>,
+            nodeMeshSnapshot: nodeMesh as unknown as Partial<import("../../../contracts/core/NodeMeshContract.js").NodeMeshSnapshot>,
             selectedNodeId,
           }),
         },
@@ -135,9 +135,9 @@ export class WebAppNodeRouteService {
         {
           ok: true,
           onboarding: this.onboarding.buildOnboardingSnapshot({
-            nodeMeshSnapshot: nodeMesh as unknown as Partial<import("../contracts/shared/runtime/core/NodeMeshContract.js").NodeMeshSnapshot>,
+            nodeMeshSnapshot: nodeMesh as unknown as Partial<import("../../../contracts/core/NodeMeshContract.js").NodeMeshSnapshot>,
             selectedNodeId,
-            bootstrapDraft: bootstrapDraft as unknown as Partial<import("../contracts/shared/runtime/core/NodeMeshContract.js").NodeMeshPairingDraft> | null,
+            bootstrapDraft: bootstrapDraft as unknown as Partial<import("../../../contracts/core/NodeMeshContract.js").NodeMeshPairingDraft> | null,
           }),
           nodeMesh,
         },

@@ -311,7 +311,7 @@ export function bindSkillDeclaredTools(
     try {
       const { getSkillHotPathCache, SkillHotPathCacheService } =
         // eslint-disable-next-line @typescript-eslint/no-var-requires
-        require('../../ecosystem/application/SkillHotPathCacheService.js') as typeof import('./SkillHotPathCacheService.js');
+        require('../../ecosystem/application/SkillHotPathCacheService.js') as typeof import('../../ecosystem/application/SkillHotPathCacheService.js');
       const cache = getSkillHotPathCache();
       if (cache.isEnabled()) {
         const key = SkillHotPathCacheService.buildBindCacheKey({

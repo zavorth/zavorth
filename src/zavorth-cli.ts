@@ -154,7 +154,7 @@ void runSimpleCommandPlan(simpleCommandPlan)
     if (handledExitCode !== null) {
       return handledExitCode;
     }
-    const { runZavorthCli } = await import('./cli/ZavorthCli.js');
+    const { runZavorthCli } = await import('./presentation/cli/ZavorthCli.js');
     return runZavorthCli(args);
   })
   .then((exitCode) => {
@@ -168,7 +168,7 @@ void runSimpleCommandPlan(simpleCommandPlan)
     if (isTTY) {
       try {
         const { ZavorthSelfHealingUxService } = await import('./application/services/ZavorthSelfHealingUxService.js');
-        const { formatZavorthSelfHealingProjection } = await import('./cli/ZavorthCliSelfHealingRenderer.js');
+        const { formatZavorthSelfHealingProjection } = await import('./presentation/cli/ZavorthCliSelfHealingRenderer.js');
         const projection = new ZavorthSelfHealingUxService().buildProjection({
           attempted: `Run ${args.join(' ') || 'zavorth'}`,
           commandName: args[0] || null,

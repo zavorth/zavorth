@@ -18,7 +18,7 @@ import { ChannelExperienceConsistencyService } from './ChannelExperienceConsiste
 import { getSharedSurfaceCommandContract } from '../../domain/contracts/SharedSurfaceCommandContract.js';
 import { createSurfaceResponse, renderSurfaceResponseForTarget } from '../../../surface/application/approval-card/index.js';
 import { isSharedSurfaceChannelCallbackAction } from '../../../surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
-import { resolveSharedSurfaceRenderTarget } from '../../../surface/presentation/shared-surface/SharedSurfaceResponseSender.js';
+import { resolveSharedSurfaceRenderTarget } from '../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
 
 type ChannelExperienceCertificationRuntime = {

@@ -1177,7 +1177,7 @@ export class ExperienceCoreService {
 
   public getFirstRunService(
     userId?: string | null,
-  ): import('../ZavorthFirstRunHumanOnboardingService.js').ZavorthFirstRunHumanOnboardingService {
+  ): import('../../workspace/application/ZavorthFirstRunHumanOnboardingService.js').ZavorthFirstRunHumanOnboardingService {
     return this.continuitySupport.getFirstRunService(userId);
   }
 

@@ -697,7 +697,7 @@ export async function runAiFirstOwnerControlledDefault(rawArgs: string[]): Promi
     statePath: readFlexibleStringFlag(rawArgs, 'state-path') || undefined,
     ledgerPath: readFlexibleStringFlag(rawArgs, 'ledger-path') || undefined,
   });
-  let result: import('../../../contracts/AiFirstOwnerControlledDefaultActivationContract.js').AiFirstOwnerControlledDefaultResult;
+  let result: import('../../../contracts/core/AiFirstOwnerControlledDefaultActivationContract.js').AiFirstOwnerControlledDefaultResult;
   if (action === 'plan' || action === 'activate') {
     const snapshotPath = readFlexibleStringFlag(rawArgs, 'snapshot');
     const snapshot = snapshotPath ? service.readSnapshotFile(snapshotPath) : null;

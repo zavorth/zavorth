@@ -1,4 +1,4 @@
-type ProviderNativeToolName = import('../../../../providers/ILlmProvider.js').ProviderNativeToolName;
+type ProviderNativeToolName = import('../../../providers/domain/ports/ILanguageModelProvider.js').ProviderNativeToolName;
 
 export const PROVIDER_NATIVE_CAPABILITY_MATRIX_VERSION = 'provider-native-capability-matrix/1' as const;
 

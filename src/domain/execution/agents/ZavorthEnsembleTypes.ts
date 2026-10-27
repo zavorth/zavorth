@@ -3,7 +3,7 @@ import type {
   SwarmRole,
   SwarmSnapshot,
 } from '../infrastructure/sessions/v2/SwarmOrchestrator.js';
-import type { SubagentBudgetInput } from '../infrastructure/agent/subagents/SubagentBudgetInput.js';
+import type { SubagentBudgetInput } from '../infrastructure/agent/subagents/SubagentBudget.js';
 import type { SubagentResultReceipt } from '../infrastructure/agent/subagents/SubagentResultReceipt.js';
 ;
 

@@ -59,7 +59,7 @@ export type ZavorthControlOperationsNodeRouteDeps = {
   nodeMesh: NodeMeshLike;
   nodeInvoke: NodeInvokeLike;
   nodePairing: NodePairingLike;
-  nodeHeartbeat: Pick<import("./NodeHeartbeatService.js").NodeHeartbeatService, "claimPairing" | "receiveHeartbeat">;
+  nodeHeartbeat: Pick<import("../../../application/services/NodeHeartbeatService.js").NodeHeartbeatService, "claimPairing" | "receiveHeartbeat">;
   writeJson: WriteJson;
   readJsonBody: ReadJsonBody;
   ensureAuthorized: EnsureAuthorized;
@@ -71,9 +71,9 @@ export class ZavorthControlOperationsNodeRouteService {
 
   private buildRecoveryService(deps: ZavorthControlOperationsNodeRouteDeps): NodeMeshRecoveryService {
     return new NodeMeshRecoveryService({
-      nodeMeshService: deps.nodeMesh as unknown as import("./ZavorthNodeMeshService.js").ZavorthNodeMeshService,
-      nodePairingService: deps.nodePairing as unknown as import("./NodePairingService.js").NodePairingService,
-      nodeInvokeService: deps.nodeInvoke as unknown as import("./NodeInvokeService.js").NodeInvokeService,
+      nodeMeshService: deps.nodeMesh as unknown as import("../../../application/services/ZavorthNodeMeshService.js").ZavorthNodeMeshService,
+      nodePairingService: deps.nodePairing as unknown as import("../../../application/services/NodePairingService.js").NodePairingService,
+      nodeInvokeService: deps.nodeInvoke as unknown as import("../../../application/services/NodeInvokeService.js").NodeInvokeService,
     });
   }
 
@@ -256,8 +256,8 @@ export class ZavorthControlOperationsNodeRouteService {
         nodeId: String(body.nodeId || '').trim() || null,
         profileId: String(body.profileId || '').trim() || null,
         label: String(body.label || '').trim() || null,
-        kind: (String(body.kind || '').trim() || null) as import("../contracts/core/NodeMeshContract.js").NodeMeshNodeKind | null,
-        transport: (String(body.transport || '').trim() || null) as import("../contracts/core/NodeMeshContract.js").NodeMeshTransport | null,
+        kind: (String(body.kind || '').trim() || null) as import("../../../contracts/core/NodeMeshContract.js").NodeMeshNodeKind | null,
+        transport: (String(body.transport || '').trim() || null) as import("../../../contracts/core/NodeMeshContract.js").NodeMeshTransport | null,
         capabilityIds: Array.isArray(body.capabilityIds) ? body.capabilityIds : null,
         approvedCapabilityIds: Array.isArray(body.approvedCapabilityIds) ? body.approvedCapabilityIds : null,
         requestedBy: String(body.requestedBy || deps.continuityUserId || '').trim() || null,

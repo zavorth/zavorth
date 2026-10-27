@@ -6,18 +6,18 @@ import type { PendingZavorthBridgeSession } from '../../execution/orchestrator/A
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 type BridgePromptHost = {
-  bridgeManager: import('../../domain/execution/orchestrator/AgentBridgeManager.js').AgentBridgeManager;
+  bridgeManager: import('../../execution/orchestrator/AgentBridgeManager.js').AgentBridgeManager;
   collectArtifacts: () => Promise<ZavorthBridgeArtifact[]>;
   matchesSession: (session: PendingZavorthBridgeSession, artifact: ZavorthBridgeArtifact) => boolean;
   getArtifactPriority: (artifactType: string) => number;
   resolveArtifactContentPath: (dirPath: string, baseName: string) => Promise<string | null>;
-  logRepo: import('../../shared/infrastructure/storage/LogRepository.js').LogRepository;
-  uiCaptureService: import('../ZavorthBridgeUiCaptureService.js').ZavorthBridgeUiCaptureService;
-  bridge: import('../../agents/ZavorthBridgeCompanionBridge.js').ZavorthBridgeCompanionBridge;
+  logRepo: import('../../../shared/infrastructure/storage/LogRepository.js').LogRepository;
+  uiCaptureService: import('../../../application/services/ZavorthBridgeUiCaptureService.js').ZavorthBridgeUiCaptureService;
+  bridge: import('../../execution/agents/ZavorthBridgeCompanionBridge.js').ZavorthBridgeCompanionBridge;
   delay: (ms: number) => Promise<void>;
   probeConversationSurface: (processId?: number, expectedModel?: string | null) => Promise<{ ready: boolean; message: string | null; diagnostics: Record<string, unknown> | null }>;
   recoverConversationSurface: (processId?: number, expectedModel?: string | null) => Promise<{ ready: boolean; message: string | null; diagnostics: Record<string, unknown> | null }>;
-  automator: import('../../agents/ZavorthBridgeWindowAutomator.js').ZavorthBridgeWindowAutomator;
+  automator: import('../../execution/agents/ZavorthBridgeWindowAutomator.js').ZavorthBridgeWindowAutomator;
   asDiagnostics: (value: unknown) => Record<string, unknown> | null;
 };
 

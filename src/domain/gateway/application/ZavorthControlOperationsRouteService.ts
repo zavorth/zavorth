@@ -130,7 +130,7 @@ type NodePairingLike = {
   revokePairing(nodeId: string, reason: string | null): RouteCompatPayload;
 };
 
-type NodeHeartbeatLike = Pick<import('./NodeHeartbeatService.js').NodeHeartbeatService, 'claimPairing' | 'receiveHeartbeat'>;
+type NodeHeartbeatLike = Pick<import('../../../application/services/NodeHeartbeatService.js').NodeHeartbeatService, 'claimPairing' | 'receiveHeartbeat'>;
 
 type IntegrationHubLike = Pick<import('./IntegrationHubService.js').IntegrationHubService, 'buildCatalogSnapshot' | 'executeGuidedAction'>;
 

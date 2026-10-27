@@ -37,6 +37,8 @@ export interface SiteSignInResult {
   screenshotBase64?: string;
   has2FaTriggered: boolean;
   error?: string;
+  /** Present when the acting actor does not own the referenced credential. */
+  errorCode?: 'ACCESS_DENIED';
 }
 
 const USERNAME_CANDIDATES = [
@@ -110,13 +112,22 @@ export class SiteSignInService {
 
     let receipt: VaultAuditReceipt | null = null;
 
+    // The vault enforces credential ownership against this actor id. When the
+    // caller does not provide one (operator/runtime path), the canonical
+    // runtime system identity is used — it still resolves legacy credentials
+    // but can never resolve credentials owned by a specific agent.
+    const effectiveActorId =
+      typeof actorId === 'string' && actorId.trim().length > 0
+        ? actorId.trim()
+        : RUNTIME_SYSTEM_ACTOR_ID;
+
     try {
       if (!this.vaultService.isUnlocked()) {
         throw new Error('Credential vault is locked. Unlock the vault before initiating site sign-in.');
       }
 
       const credential = this.vaultService.resolveSecret(secretRefId, {
-        actorId,
+        actorId: effectiveActorId,
         doubleConfirmationConfirmed,
       });
 
@@ -186,7 +197,9 @@ export class SiteSignInService {
 
       if (resolvedTotpSelector && loginCred.totpSecret) {
         has2FaTriggered = true;
-        const totp = this.vaultService.generateTotp(loginCred.id);
+        const totp = this.vaultService.generateTotp(loginCred.id, Date.now(), {
+          actorId: effectiveActorId,
+        });
         logger.info(`[SiteSignInService] 2FA field detected on ${domain}. Injecting generated TOTP code.`);
         await page.fill(resolvedTotpSelector, totp.token);
 
@@ -211,7 +224,7 @@ export class SiteSignInService {
         domain,
         secretRefId,
         status: 'success',
-        actorId: actorId || null,
+        actorId: effectiveActorId,
         summary: `Automated sign-in completed successfully for domain '${domain}' (${has2FaTriggered ? 'with TOTP 2FA' : 'standard login'}).`,
       });
 
@@ -226,6 +239,7 @@ export class SiteSignInService {
         has2FaTriggered,
       };
     } catch (error: unknown) {
+      const isAccessDenied = error instanceof AccessDeniedError;
       const errorMessage = error instanceof Error ? error.message : String(error);
       logger.error(`[SiteSignInService] Sign-in failed: ${errorMessage}`);
 
@@ -234,7 +248,7 @@ export class SiteSignInService {
         domain,
         secretRefId,
         status: 'failed',
-        actorId: actorId || null,
+        actorId: effectiveActorId,
         summary: `Automated sign-in failed for domain '${domain}': ${errorMessage}`,
       });
 
@@ -246,7 +260,10 @@ export class SiteSignInService {
         currentUrl: '',
         pageTitle: '',
         has2FaTriggered: false,
+        // The error message never contains secret material; AccessDeniedError
+        // only carries ids and actor labels.
         error: errorMessage,
+        ...(isAccessDenied ? { errorCode: 'ACCESS_DENIED' as const } : {}),
       };
     }
   }

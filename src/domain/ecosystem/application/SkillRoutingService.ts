@@ -106,7 +106,7 @@ export class SkillRoutingService {
   }
 
   private logTelemetryAsync(skillId: string): void {
-    import('../shared/infrastructure/storage/Database.js')
+    import('../../../shared/infrastructure/storage/Database.js')
       .then(async ({ Database }) => {
         const db = await Database.getInstance();
         db.run(`

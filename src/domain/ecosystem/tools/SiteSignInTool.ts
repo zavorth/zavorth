@@ -22,6 +22,7 @@ interface SiteSignInParams {
   totpSelector?: string;
   instanceProfile?: string;
   sessionId?: string;
+  actorId?: string;
   doubleConfirmationConfirmed?: boolean;
 }
 
@@ -43,6 +44,10 @@ export class SiteSignInTool implements IZavorthTool {
     totpSelector: z.string().optional().describe('CSS selector for the 2FA TOTP code input field.'),
     instanceProfile: z.string().optional().describe('Browser profile name ("personal", "work", or custom).'),
     sessionId: z.string().optional().describe('Session ID for persistent browser state.'),
+    actorId: z
+      .string()
+      .optional()
+      .describe('Acting agent/persona id used to validate credential ownership. Falls back to the execution context actor.'),
     doubleConfirmationConfirmed: z
       .boolean()
       .optional()
@@ -66,6 +71,13 @@ export class SiteSignInTool implements IZavorthTool {
     }
 
     try {
+      const actorId =
+        typeof args.actorId === 'string' && args.actorId.trim().length > 0
+          ? args.actorId.trim()
+          : typeof context?.actorId === 'string' && context.actorId.trim().length > 0
+            ? context.actorId.trim()
+            : undefined;
+
       const signInOptions: SiteSignInOptions = {
         domain: args.domain,
         url: args.url,
@@ -77,7 +89,7 @@ export class SiteSignInTool implements IZavorthTool {
         sessionId: args.sessionId || (typeof context?.sessionId === 'string' ? context.sessionId : undefined),
         instanceProfile: args.instanceProfile,
         doubleConfirmationConfirmed: args.doubleConfirmationConfirmed,
-        actorId: typeof context?.actorId === 'string' ? context.actorId : undefined,
+        actorId,
       };
 
       const result = await this.signInService.signIn(signInOptions);
@@ -90,6 +102,7 @@ export class SiteSignInTool implements IZavorthTool {
             domain: result.domain,
             secretRefId: result.secretRefId,
             auditReceiptId: result.auditReceiptId,
+            ...(result.errorCode !== undefined ? { errorCode: result.errorCode } : {}),
           },
         };
       }

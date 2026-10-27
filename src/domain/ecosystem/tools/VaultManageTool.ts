@@ -32,6 +32,7 @@ interface VaultManageParams {
   itemId?: string;
   importFormat?: 'json' | 'csv' | '1password' | 'bitwarden';
   importData?: string;
+  actorId?: string;
 }
 
 export class VaultManageTool implements IZavorthTool {
@@ -63,13 +64,29 @@ export class VaultManageTool implements IZavorthTool {
     itemId: z.string().optional().describe('Credential ID or SecretRef ID (for generate_totp, delete).'),
     importFormat: z.enum(['json', 'csv', '1password', 'bitwarden']).optional().describe('Import data format.'),
     importData: z.string().optional().describe('Raw data string to import.'),
+    actorId: z
+      .string()
+      .optional()
+      .describe('Optional actor id used to scope list/store/delete/generate_totp operations. Ignored when the tool itself is actor-scoped.'),
   });
 
-  constructor(private readonly vault: UserCredentialVaultService = getGlobalUserCredentialVault()) {}
+  constructor(
+    private readonly vault: UserCredentialVaultService = getGlobalUserCredentialVault(),
+    private readonly actorId?: string,
+  ) {}
 
   public async execute(params: Record<string, unknown>): Promise<ToolExecutionResult> {
     const args = params as unknown as VaultManageParams;
     const action = args.action;
+    // The tool-level actorId (set at construction for agent-scoped tools) always
+    // wins over the args-level actorId, which exists for the global operator
+    // that wants to scope a single call.
+    const effectiveActorId =
+      typeof this.actorId === 'string' && this.actorId.trim().length > 0
+        ? this.actorId.trim()
+        : typeof args.actorId === 'string' && args.actorId.trim().length > 0
+          ? args.actorId.trim()
+          : undefined;
 
     try {
       switch (action) {
@@ -123,6 +140,7 @@ export class VaultManageTool implements IZavorthTool {
           const items = this.vault.list({
             domain: args.domain,
             kind: args.kind,
+            actorId: effectiveActorId,
           });
           return {
             success: true,
@@ -160,7 +178,7 @@ export class VaultManageTool implements IZavorthTool {
                 username: args.username,
                 password: args.password,
                 totpSecret: args.totpSecret,
-              });
+              }, { actorId: effectiveActorId });
               break;
             }
             case 'api_key': {
@@ -173,7 +191,7 @@ export class VaultManageTool implements IZavorthTool {
                 title: args.title,
                 key: args.key,
                 headerName: args.headerName,
-              });
+              }, { actorId: effectiveActorId });
               break;
             }
             case 'card': {
@@ -190,7 +208,7 @@ export class VaultManageTool implements IZavorthTool {
                 expYear: args.expYear,
                 cvv: args.cvv,
                 requiresDoubleConfirmation: true,
-              });
+              }, { actorId: effectiveActorId });
               break;
             }
             case 'totp': {
@@ -202,7 +220,7 @@ export class VaultManageTool implements IZavorthTool {
                 kind: 'totp',
                 title: args.title,
                 totpSecret: args.totpSecret,
-              });
+              }, { actorId: effectiveActorId });
               break;
             }
             default: {
@@ -227,7 +245,7 @@ export class VaultManageTool implements IZavorthTool {
           if (!args.itemId) {
             return { success: false, error: 'itemId is required to generate TOTP.' };
           }
-          const totp = this.vault.generateTotp(args.itemId);
+          const totp = this.vault.generateTotp(args.itemId, Date.now(), { actorId: effectiveActorId });
           return {
             success: true,
             message: `Generated TOTP token for credential '${args.itemId}'.`,
@@ -249,7 +267,7 @@ export class VaultManageTool implements IZavorthTool {
           if (!args.itemId) {
             return { success: false, error: 'itemId is required to delete credential.' };
           }
-          const deleted = this.vault.delete(args.itemId);
+          const deleted = this.vault.delete(args.itemId, { actorId: effectiveActorId });
           return {
             success: deleted,
             message: deleted ? `Credential '${args.itemId}' deleted.` : `Credential '${args.itemId}' not found.`,

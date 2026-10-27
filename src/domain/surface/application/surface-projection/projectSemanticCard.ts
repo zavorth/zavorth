@@ -13,7 +13,7 @@ import {
   resolveProjectionMode,
   type ProjectionMode,
 } from './ProjectionPolicy.js';
-import type {
+export type {
   SemanticCard,
   SemanticChoiceOption,
   SemanticControl,

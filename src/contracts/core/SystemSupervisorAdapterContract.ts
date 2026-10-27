@@ -34,3 +34,6 @@ export interface SystemSupervisorRuntimeAdapter {
     reason?: string | null,
   ): Promise<SystemSupervisorAdapterResult>;
 }
+
+export type SystemOverlordAdapterResult = SystemSupervisorAdapterResult;
+export type SystemOverlordRuntimeAdapter = SystemSupervisorRuntimeAdapter;
