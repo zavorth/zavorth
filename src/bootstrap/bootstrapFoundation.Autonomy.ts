@@ -10,6 +10,8 @@ import { ZavorthOperationalStateDbService } from '../../src/domain/execution/app
 import { registerLlmScheduleResolver } from '../../src/domain/execution/application/services/scheduling/NaturalScheduleParser.js';
 import { LlmScheduleResolverService } from '../../src/domain/execution/application/services/scheduling/LlmScheduleResolverService.js';
 import { resolveSchedulerEngineOnce } from '../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
+import { ZavorthMemoryLearningLoopService } from '../domain/memory/application/ZavorthMemoryLearningLoopService.js';
+import { createMemoryDreamTickListener } from '../domain/memory/application/dreaming/index.js';
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import { loadAutomationsYaml } from '../shared/config/automationsGate.js';
@@ -73,6 +75,12 @@ export function wireAutonomyPlanes(services: {
   // live task dispatch is attached by the surface runtime once a command
   // dispatcher exists. Stopped again by stopRuntimeMaintenance().
   resolveSchedulerEngineOnce().start(null);
+
+  // Memory dreaming rides the same tick: recurring session knowledge earns a
+  // durable persistent twin every sweep interval, gated by origin trust.
+  resolveSchedulerEngineOnce().registerTickListener(createMemoryDreamTickListener({
+    memoryLoop: new ZavorthMemoryLearningLoopService(),
+  }));
 
   let goalLoopDaemon: GoalLoopDaemonService | null = null;
   if (config.goalLoopDaemonEnabled) {

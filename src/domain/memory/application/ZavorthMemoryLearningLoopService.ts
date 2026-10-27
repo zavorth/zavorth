@@ -11,7 +11,9 @@ ZavorthLearningMemoryDecision,
   ZavorthLearningMemoryRisk,
   ZavorthLearningMemorySearchResult,
   ZavorthSkillMemoryCandidateAssessment,
+  MemoryOriginClass,
 } from '../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
+import { resolveMemoryOrigin } from './origin/MemoryOrigin.js';
 
 type MemoryLearningRuntime = {
   now?: () => Date;
@@ -107,7 +109,7 @@ export class ZavorthMemoryLearningLoopService {
     const metadata = {
       ...this.sanitizeMetadata(input.metadata || {}),
       rawTranscriptPersisted: false,
-      promotedFromSession: false,
+      promotedFromSession: input.metadata?.promotedFromSession === true,
       originClass,
     };
 
@@ -495,6 +497,27 @@ export class ZavorthMemoryLearningLoopService {
     }
   }
 
+  /**
+   * Durable read for maintenance sweeps: every entry of one layer, newest
+   * first, optionally bounded to entries touched since an ISO timestamp.
+   */
+  public async listEntries(
+    layer: ZavorthLearningMemoryLayer,
+    options?: { sinceIso?: string | null; limit?: number },
+  ): Promise<ZavorthLearningMemoryEntry[]> {
+    await this.init();
+    const db = this.requireDb();
+    const since = options?.sinceIso ?? null;
+    const limit = Math.max(1, Math.min(Number(options?.limit ?? 500), 2000));
+    const rows = db.prepare(`
+      SELECT * FROM zavorth_learning_memory
+      WHERE layer = ? AND (? IS NULL OR updated_at >= ?)
+      ORDER BY updated_at DESC
+      LIMIT ?
+    `).all(this.normalizeLayer(layer), since, since, limit) as unknown[];
+    return rows.map((row) => this.mapEntry(row));
+  }
+
   private mapEntry(// eslint-disable-next-line @typescript-eslint/no-explicit-any
     row: any): ZavorthLearningMemoryEntry {
     let metadata: Record<string, unknown> = {};
@@ -503,6 +526,9 @@ export class ZavorthMemoryLearningLoopService {
     } catch (error: unknown) {logger.warn('[Zavorth Memory Learning Loop] JSON parse failed', error);
     metadata = {};
   }
+    const originClass = typeof metadata.originClass === 'string'
+      ? metadata.originClass as MemoryOriginClass
+      : undefined;
     return {
       id: String(row.id),
       layer: row.layer as ZavorthLearningMemoryLayer,
@@ -517,6 +543,7 @@ export class ZavorthMemoryLearningLoopService {
       createdAt: String(row.created_at || ''),
       updatedAt: String(row.updated_at || ''),
       expiresAt: row.expires_at || null,
+      ...(originClass ? { originClass } : {}),
       metadata,
     };
   }
