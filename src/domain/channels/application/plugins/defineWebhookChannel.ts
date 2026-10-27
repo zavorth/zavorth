@@ -176,6 +176,27 @@ export function defineWebhookChannel(definition: WebhookChannelDefinition): Defi
           return false;
         }
       },
+      // Every kit-born channel carries the universal doctor, generated from
+      // its own declaration: configured → healthy with the ready hint,
+      // unconfigured → not_applicable with the setup hint as the next step.
+      repairPolicy: {
+        inspect: () => {
+          let configured = false;
+          try {
+            configured = definition.isConfigured() === true;
+          } catch {
+            configured = false;
+          }
+          return {
+            status: configured ? 'healthy' : 'not_applicable',
+            summary: configured
+              ? (definition.readyHint ?? `${definition.label} configured. Ready to send messages.`)
+              : (definition.setupHint ?? `Configure the ${definition.label} credentials to enable.`),
+            recommendedActions: [],
+            nextStep: configured ? null : `zavorth channels ${id}`,
+          };
+        },
+      },
     },
   });
 

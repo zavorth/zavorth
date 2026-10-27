@@ -10,6 +10,7 @@ import { WhatsAppChannelGateway } from './wiring/whatsappChannelWiring.js';
 import { whatsappDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { configBackedRepairPolicy } from '../../../application/plugins/channelRepairPolicy.js';
 import { WHATSAPP_LABEL, WHATSAPP_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
@@ -36,6 +37,13 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   createGateway: (options) => new WhatsAppGateway(options as never),
   createSurfaceGateway: (context) => new WhatsAppChannelGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.whatsappBridgeUrl || '').trim() || String(config.whatsappWebhookUrl || '').trim()),
+  // The channel's doctor on call.
+  repairPolicy: configBackedRepairPolicy({
+    channelId: 'whatsapp',
+    isConfigured: () => Boolean(String(config.whatsappBridgeUrl || '').trim() || String(config.whatsappWebhookUrl || '').trim()),
+    readyHint: 'WhatsApp delivery (bridge or Cloud API) is configured.',
+    setupHint: 'WhatsApp is not configured.',
+  }),
   },
   surface: WHATSAPP_SURFACE,
 }));

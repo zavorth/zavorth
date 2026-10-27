@@ -9,6 +9,7 @@ import { TeamsGateway } from '../../../../../domain/channels/infrastructure/plug
 import { teamsDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { configBackedRepairPolicy } from '../../../application/plugins/channelRepairPolicy.js';
 import { TEAMS_LABEL, TEAMS_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
@@ -46,6 +47,13 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   createGateway: (options) => new TeamsGateway(options as never),
   createSurfaceGateway: (context) => new TeamsGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.teamsWebhookUrl || '').trim()),
+  // The channel's doctor on call.
+  repairPolicy: configBackedRepairPolicy({
+    channelId: 'teams',
+    isConfigured: () => Boolean(String(config.teamsWebhookUrl || '').trim()),
+    readyHint: 'Microsoft Teams webhook configured. Ready to send messages.',
+    setupHint: 'Microsoft Teams is not configured.',
+  }),
   },
   surface: TEAMS_SURFACE,
 }));

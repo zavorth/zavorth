@@ -10,6 +10,7 @@ import { createTelegramSurfaceGateway } from './wiring/telegramChannelWiring.js'
 import { telegramDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { configBackedRepairPolicy } from '../../../application/plugins/channelRepairPolicy.js';
 import { TELEGRAM_LABEL, TELEGRAM_SURFACE } from './surfaceDeclaration.js';
 import { declareChannelLocalCommands } from '../../../domain/commands/ChannelLocalCommandRegistry.js';
 import {
@@ -73,6 +74,23 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
     return constructedSurfaceGateway;
   },
   isConfigured: () => Boolean(String(config.telegramBotToken || '').trim() && String(config.telegramDefaultChatId || '').trim()),
+  // The channel's doctor on call — the telegram allowlist completes the diagnosis.
+  repairPolicy: configBackedRepairPolicy({
+    channelId: 'telegram',
+    isConfigured: () => Boolean(String(config.telegramBotToken || '').trim() && String(config.telegramDefaultChatId || '').trim()),
+    readyHint: 'Telegram token, chat id and user allowlist detected.',
+    setupHint: 'Telegram is not configured.',
+    isDegraded: () => {
+      const hasToken = Boolean(String(config.telegramBotToken || '').trim());
+      const hasAllowlist = Boolean(String(config.telegramAllowedUserIds || '').trim());
+      return hasToken && !hasAllowlist
+        ? {
+            summary: 'Telegram token detected without the user allowlist.',
+            nextStep: 'Set TELEGRAM_ALLOWED_USER_IDS so every inbound is gated.',
+          }
+        : null;
+    },
+  }),
   },
   surface: TELEGRAM_SURFACE,
 }));

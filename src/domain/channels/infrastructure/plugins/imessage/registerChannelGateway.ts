@@ -9,6 +9,7 @@ import { IMessageGateway } from '../../../../../domain/channels/infrastructure/p
 import { imessageDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { configBackedRepairPolicy } from '../../../application/plugins/channelRepairPolicy.js';
 import { IMESSAGE_LABEL, IMESSAGE_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
@@ -35,6 +36,13 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   createGateway: (options) => new IMessageGateway(options as never),
   createSurfaceGateway: (context) => new IMessageGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.imessageBridgeUrl || '').trim() || String(config.imessageBridgeScript || '').trim()),
+  // The channel's doctor on call.
+  repairPolicy: configBackedRepairPolicy({
+    channelId: 'imessage',
+    isConfigured: () => Boolean(String(config.imessageBridgeUrl || '').trim() || String(config.imessageBridgeScript || '').trim()),
+    readyHint: 'The iMessage Mac bridge is configured.',
+    setupHint: 'iMessage is not configured (needs the Mac bridge).',
+  }),
   },
   surface: IMESSAGE_SURFACE,
 }));

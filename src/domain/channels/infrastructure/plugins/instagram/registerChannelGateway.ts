@@ -9,6 +9,7 @@ import { InstagramGateway } from '../../../../../domain/channels/infrastructure/
 import { instagramDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { configBackedRepairPolicy } from '../../../application/plugins/channelRepairPolicy.js';
 import { INSTAGRAM_LABEL, INSTAGRAM_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
@@ -41,6 +42,13 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   createGateway: (options) => new InstagramGateway(options as never),
   createSurfaceGateway: (context) => new InstagramGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.instagramAccessToken || '').trim()),
+  // The channel's doctor on call.
+  repairPolicy: configBackedRepairPolicy({
+    channelId: 'instagram',
+    isConfigured: () => Boolean(String(config.instagramAccessToken || '').trim()),
+    readyHint: 'Instagram access token detected. Ready to send messages.',
+    setupHint: 'Instagram is not configured.',
+  }),
   },
   surface: INSTAGRAM_SURFACE,
 }));

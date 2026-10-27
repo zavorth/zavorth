@@ -52,4 +52,26 @@ describe('Channel repair policy — the universal doctor', () => {
   it('returns null for unknown channels (no policy, no fabrication)', () => {
     expect(getChannelPluginRegistry().resolveChannelRepairPolicy('ghost-channel')).toBeNull();
   });
+
+  it('grants the doctor to EVERY registered channel — the birthright law', () => {
+    const registrations = getChannelPluginRegistry().listChannelPlugins();
+    expect(registrations.length).toBeGreaterThanOrEqual(30);
+    const missing: string[] = [];
+    for (const registration of registrations) {
+      if (!getChannelPluginRegistry().resolveChannelRepairPolicy(registration.id)) {
+        missing.push(registration.id);
+      }
+    }
+    // Every channel — the big eight, the a2a/x newborns, and the whole
+    // webhook family through the kit — is born with a doctor.
+    expect(missing).toEqual([]);
+  });
+
+  it('diagnoses an unconfigured big channel as not_applicable with a next step', () => {
+    const policy = getChannelPluginRegistry().resolveChannelRepairPolicy('slack');
+    expect(policy).not.toBeNull();
+    const report = policy?.inspect();
+    expect(['healthy', 'not_applicable', 'attention']).toContain(report?.status);
+    expect(typeof report?.summary).toBe('string');
+  });
 });

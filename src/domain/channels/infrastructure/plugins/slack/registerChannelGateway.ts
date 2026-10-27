@@ -10,6 +10,7 @@ import { SlackChannelGateway } from './wiring/slackChannelWiring.js';
 import { slackDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { configBackedRepairPolicy } from '../../../application/plugins/channelRepairPolicy.js';
 import { SLACK_LABEL, SLACK_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
@@ -47,6 +48,13 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   createGateway: (options) => new SlackGateway(options as never),
   createSurfaceGateway: (context) => new SlackChannelGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.slackWebhookUrl || '').trim()),
+  // The channel's doctor on call.
+  repairPolicy: configBackedRepairPolicy({
+    channelId: 'slack',
+    isConfigured: () => Boolean(String(config.slackWebhookUrl || '').trim()),
+    readyHint: 'Slack webhook configured. Ready to send messages.',
+    setupHint: 'Slack is not configured.',
+  }),
   },
   surface: SLACK_SURFACE,
 }));
