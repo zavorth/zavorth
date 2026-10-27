@@ -5,6 +5,7 @@
  */
 
 import type { SurfacePlatformDescriptor } from '../../../gateway/ChannelGatewayRegistry.js';
+import type { SurfaceReadinessResult } from '../../../../../contracts/surface/SurfaceAffordanceContract.js';
 
 export const a2aCapabilityDescriptor: SurfacePlatformDescriptor = {
   id: 'a2a',
@@ -39,7 +40,8 @@ export const a2aCapabilityDescriptor: SurfacePlatformDescriptor = {
       impact: ready
         ? 'Foreign A2A agents can submit governed tasks to this runtime.'
         : 'The agent cannot participate in the A2A peer network.',
-      hint: 'Set A2A_ADVERTISED_URL and A2A_INBOUND_TOKEN.',
-    };
+      mode: ready ? 'live' : hasUrl ? 'degraded' : 'unavailable',
+      fixCommand: 'zavorth channels a2a',
+    } as SurfaceReadinessResult & { impact?: string };
   },
 };

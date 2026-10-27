@@ -197,6 +197,45 @@ interface ZavorthControlServiceDeps {
   hostIdentityService?: unknown;
 }
 
+export interface ExecutionApprovalPair {
+  readonly permissionLedger: ZavorthProactivePermissionService;
+  readonly pendingExecutions: PendingExecutionStoreService;
+}
+
+/**
+ * Single boot-owned execution-approval pair. The permission ledger and the
+ * pending-execution store are created exactly once per process, published
+ * through the canonical registry, and consumed by the echo tool runtime,
+ * the gateway and the companion vigilance plane - no bounded context may
+ * construct a private copy over the same runtime files.
+ */
+export function publishExecutionApprovalPair(): ExecutionApprovalPair {
+  const hasLedger = ServiceRegistry.has(ExecutionApprovalTokens.ProactivePermissionLedger);
+  const hasStore = ServiceRegistry.has(ExecutionApprovalTokens.PendingExecutionStore);
+  if (hasLedger !== hasStore) {
+    throw new Error('Inconsistent execution-approval registry: exactly one canonical approval token is registered.');
+  }
+  // initializeZavorthControlService runs once per control surface in one
+  // boot (operator web + bot gateway); every later surface reuses the pair
+  // the first composition published, keeping the identity stable.
+  if (hasLedger && hasStore) {
+    return {
+      permissionLedger: ServiceRegistry.get(ExecutionApprovalTokens.ProactivePermissionLedger),
+      pendingExecutions: ServiceRegistry.get(ExecutionApprovalTokens.PendingExecutionStore),
+    };
+  }
+
+  const permissionLedger = new ZavorthProactivePermissionService({
+    filePath: resolveEchoRuntimeFile('echo-permissions.json'),
+  });
+  const pendingExecutions = new PendingExecutionStoreService({
+    filePath: resolveEchoRuntimeFile('echo-pending-executions.json'),
+  });
+  ServiceRegistry.registerOnce(ExecutionApprovalTokens.ProactivePermissionLedger, permissionLedger);
+  ServiceRegistry.registerOnce(ExecutionApprovalTokens.PendingExecutionStore, pendingExecutions);
+  return { permissionLedger, pendingExecutions };
+}
+
 export function initializeZavorthControlService(service: ZavorthControlFacadeCompat, logRepo: LogRepository, deps: ZavorthControlServiceDeps = {}): void {
   initializeSurfaceFields(service, logRepo, deps);
   initializeRuntimeComposition(service, deps);
@@ -233,7 +272,8 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
   service.classicAccess = new ZavorthControlClassicAccessService();
   service.classicAssets = new ZavorthControlClassicAssetService();
   service.a2ui = new ZavorthA2UIService();
-  service.proactivePermissions = new ZavorthProactivePermissionService();
+  const executionApproval = publishExecutionApprovalPair();
+  service.proactivePermissions = executionApproval.permissionLedger;
   service.coreRoutes = new ZavorthControlCoreRouteService({
     localAccess: service.trustedDeviceAccess,
     schedulerRoutes: new ZavorthControlSchedulerRoutes(),
@@ -242,7 +282,8 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
   service.legacyRoutes = new ZavorthControlLegacyRouteService();
   service.operationsRoutes = new ZavorthControlOperationsRouteService();
   service.echoService = new ZavorthEchoService({
-    permissionService: service.proactivePermissions,
+    permissionService: executionApproval.permissionLedger,
+    pendingExecutionStore: executionApproval.pendingExecutions,
   });
   service.echoRoutes = new ZavorthControlEchoRouteService();
   service.presentationDepsBridge = new ZavorthControlPresentationDepsBridgeService();
