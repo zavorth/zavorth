@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ZavorthBridgePreferenceStore } from '../../../../src/domain/execution/agents/ZavorthBridgePreferenceStore.js';
 
-jest.mock('../../../src/config/index.js', () => {
+jest.mock('../../../../src/shared/config/index.js', () => {
   const temp = path.join(os.tmpdir(), `zavorth-bridge-cfg-${process.pid}`);
   return {
     config: {

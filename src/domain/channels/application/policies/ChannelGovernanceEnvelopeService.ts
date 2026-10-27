@@ -48,9 +48,7 @@ export class ChannelGovernanceEnvelopeService {
   constructor(options: ChannelGovernanceEnvelopeServiceOptions = {}) {
     this.now = options.now || (() => new Date());
     this.allowedRecipients = options.allowedRecipients || {};
-    this.actionCatalog = options.actionCatalog || {
-      lookup: () => [],
-    };
+        this.actionCatalog = options.actionCatalog || this.resolveDefaultCatalog();
   }
 
   public normalizeInbound(message: CanonicalChannelInboundMessage): ChannelIntentEnvelope {
@@ -250,5 +248,14 @@ export class ChannelGovernanceEnvelopeService {
     return value
       .replace(/(api[_-]?key|token|secret|password)\s*[:=]\s*["']?[^"'\s]+/giu, '$1=[redacted]')
       .slice(0, 4000);
+  }
+
+  private resolveDefaultCatalog(): ChannelActionCatalogPort {
+    try {
+      const { ZavorthActionCatalog } = require('../../../execution/infrastructure/actions/ZavorthActionCatalog.js');
+      return new ZavorthActionCatalog();
+    } catch {
+      return { lookup: () => [] };
+    }
   }
 }

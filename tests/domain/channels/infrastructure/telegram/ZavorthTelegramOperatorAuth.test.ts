@@ -4,7 +4,7 @@ import {
   isZavorthTelegramOperator,
 } from '../../../../../src/domain/channels/infrastructure/telegram/ZavorthTelegramOperatorAuth.js';
 
-jest.mock('../../../src/config/index.js', () => ({
+jest.mock('../../../../../src/shared/config/index.js', () => ({
   config: {
     allowedUserIds: ['111', '222'],
   },

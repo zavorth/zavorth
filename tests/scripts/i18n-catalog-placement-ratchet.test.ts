@@ -53,15 +53,12 @@ describe('DDD: i18n catalogs live in the i18n shared kernel', () => {
     }
   });
 
-  it('keeps only application services in src/services/localization/', () => {
+  it('keeps src/services/localization/ extinct after the drain into the locale system', () => {
     const tracked = execSync(
       'git ls-files -- "src/services/localization/"',
       { cwd: PROJECT_ROOT, encoding: 'utf8' },
     ).trim();
     const files = tracked.split('\n').filter(Boolean);
-    const dataFiles = files.filter((f) => f.match(/\/catalogs\//));
-    expect(dataFiles).toEqual([]);
-    expect(files.length).toBeGreaterThan(0);
-    expect(files.length).toBeLessThanOrEqual(30);
+    expect(files).toEqual([]);
   });
 });

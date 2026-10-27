@@ -35,7 +35,8 @@ describe('A2aTaskStore — the task lifecycle machine', () => {
     const store = new A2aTaskStore({ newTaskId: () => 'task-3' });
     store.createTask({ contextId: 'ctx-3', callerName: 'peer', text: 'Cancel me.', direction: 'inbound' });
 
-    expect(store.transition('task-3', 'completed')).toBeNull();
+    // input-required is only reachable from working — never from submitted.
+    expect(store.transition('task-3', 'input-required')).toBeNull();
     expect(store.get('task-3')?.status.state).toBe('submitted');
 
     store.transition('task-3', 'canceled');

@@ -18,21 +18,26 @@ import { DESIGN_EXPORT_TRIGGER } from './mock-server'
 
 let fixture: MockBackendFixture | null = null
 
-test.beforeAll(async () => {
-  fixture = await setupMockBackend()
-  await waitForAppReady(fixture!, 120_000)
-})
-
-test.afterAll(async () => {
-  await fixture?.cleanup()
-  fixture = null
-})
-
 test.describe('the design connection card', () => {
+  // The cold boot parses the whole vendored CLI graph through Bun+sources
+  // before the serve answers - well past the suite's default per-test
+  // budget. This suite pays it once in beforeAll.
+  test.describe.configure({ timeout: 300_000 })
+
+  test.beforeAll(async () => {
+    fixture = await setupMockBackend()
+    await waitForAppReady(fixture!, 240_000)
+  }, 300_000)
+
+  test.afterAll(async () => {
+    await fixture?.cleanup()
+    fixture = null
+  })
+
   test('renders from the tool answer and connects straight to the runtime', async () => {
     const page = fixture!.page
     const composer = page.locator('[contenteditable="true"]').first()
-    await composer.waitFor({ state: 'visible', timeout: 10_000 })
+    await composer.waitFor({ state: 'visible', timeout: 30_000 })
 
     await composer.click()
     await composer.type(DESIGN_EXPORT_TRIGGER, { delay: 20 })
@@ -40,7 +45,7 @@ test.describe('the design connection card', () => {
 
     // The card's own marker — the same one every connector offer carries.
     const offer = page.locator('[data-connector-offer]')
-    await offer.first().waitFor({ state: 'visible', timeout: 90_000 })
+    await offer.first().waitFor({ state: 'visible', timeout: 120_000 })
 
     // The offer names the service and offers Connect.
     const card = offer.first()

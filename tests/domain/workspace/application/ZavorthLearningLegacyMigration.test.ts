@@ -9,7 +9,7 @@ import { getProductSurfaceRuntime } from '../../../../src/domain/surface/applica
 import { ZavorthLearningRuntimeHubService } from '../../../../src/domain/infrastructure/application/ZavorthLearningRuntimeHubService.js';
 import { setLearningRuntimeMode } from '../../../../src/domain/governance/application/ZavorthLearningRuntimePolicy.js';
 
-jest.mock('../../../src/config/index.js', () => ({
+jest.mock('../../../../src/shared/config/index.js', () => ({
   config: {
     allowedUserIds: ['op-111', 'op-222'],
     whatsappAllowedChatIds: ['wa-chat-1'],

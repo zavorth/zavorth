@@ -171,7 +171,7 @@ export async function start(
   runtime: BotGatewaySupportRuntime,
 ): Promise<void> {
   const DndService = (await import('../../../../../../../application/services/DndService.js')).DndService;
-  const { config } = await import('../../../../../../../config/index.js');
+  const { config } = await import('../../../../../../../shared/config/index.js');
   const telegramLive = String(config.telegramBotToken || '').trim().length > 0;
 
   runtime.runtimeDiagnostics.start();

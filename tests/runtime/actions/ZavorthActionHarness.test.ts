@@ -3,11 +3,9 @@ import * as os from 'os';
 import * as path from 'path';
 import { ZavorthMutationPlaneService } from '../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService';
 
-import {
-  ZavorthActionCatalog,
-  type ZavorthActionDefinition,
-  ZavorthActionGateway,
-} from '../../../src/runtime/actions';
+import { ZavorthActionCatalog } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionCatalog.js';
+import type { ZavorthActionDefinition } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionContracts.js';
+import { ZavorthActionGateway } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-26T20:16:29.827Z",
+  "generatedAt": "2026-10-27T02:30:45.897Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/adapters/codex/index.ts": [
@@ -8014,6 +8014,21 @@
       "boundBinding",
       "ephemeralBinding",
       "standardWorkspaceBlocklist"
+    ],
+    "src/i18n/catalogs/adaptive/index.ts": [
+      "ADAPTIVE_LANGUAGE_LEXICONS",
+      "AdaptiveLanguageLexicon",
+      "POLICY_CHANGE_ACTION_TERMS",
+      "POLICY_CHANGE_TARGET_TERMS",
+      "PREFERENCE_SIGNAL_TERMS",
+      "PROCEDURE_SIGNAL_TERMS",
+      "PROMPT_INJECTION_INDICATOR_SOURCES",
+      "RECALL_QUERY_ALIAS_GROUPS",
+      "RecallQueryAliasGroup",
+      "SENSITIVE_USER_STATE_TERMS",
+      "buildActionTargetPattern",
+      "buildIndicatorPatterns",
+      "buildTermPattern"
     ],
     "src/i18n/catalogs/gateway/index.ts": [
       "GATEWAY_CATALOG_EXTENSIONS",
