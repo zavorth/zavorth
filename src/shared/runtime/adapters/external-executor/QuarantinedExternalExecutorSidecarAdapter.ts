@@ -1,11 +1,13 @@
 import {
   RUNTIME_ADAPTER_ADAPTER_BOUNDARY_POLICY,
   RUNTIME_ADAPTER_NAMING_QUARANTINE,
+} from '../contracts.js';
+import {
   normalizeRuntimeAdapterApprovalToZavorthRequest,
   normalizeRuntimeAdapterArtifactToZavorthSummary,
   normalizeRuntimeAdapterCapabilitiesToZavorthProviderContract,
   normalizeRuntimeAdapterCapabilityToZavorthContract,
-} from '../../../../adapters/codex/index.js';
+} from '../RuntimeAdapterSidecarAdapter.js';
 import { RuntimeAdapterSidecarActionGate } from '../RuntimeAdapterSidecarActionGate.js';
 import { RuntimeAdapterSidecarAdapter } from '../RuntimeAdapterSidecarAdapter.js';
 

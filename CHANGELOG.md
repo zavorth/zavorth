@@ -56,6 +56,12 @@ All notable changes to Zavorth will be documented in this file.
 - The council escalates through the central swarm scale plane instead of a parallel dispatch path: the plane accepts an explicit agent roster (`SwarmScaleAgentSpec`) with per-agent instruction, identity, and model, bypassing the planner, and it now passes `providerName`/`modelName` to the LLM runtime per agent — every swarm flow gains per-worker models, not just the council
 - `ReviewActionExecutor` launches the council roster through the plane (read-only, approval-gated, per-reviewer model at the central LLM runtime) and keeps the governed subagent gateway as the fallback when no plane is wired; the agent-review service, tool, and CLI receive the plane through the composition root
 
+### channel-delivery-completed
+
+- The last meter of channel delivery is closed: the generated surface's degraded text form now rides the run's own reply — the path every channel already delivers — instead of an event nobody consumed. The bridge records each run's forms in a transcript and the executor appends them to the reply, so a channel that cannot paint the frame receives the answer, and an interactive surface mounts the frame on its own path carrying nothing extra
+- Projection through the central projector registry is now degradation-safe: a projector that cannot shape a response falls back to the response's text blocks instead of failing the delivery
+- End-to-end test: render event → decision → translation → record → run reply, plus the skipped path for surfaces that paint the frame themselves. Bateria: 151/151 in 22 suites
+
 ### channel-delivery-and-tool-teaching
 
 - Generated surfaces now reach every channel: the render decision is translated into the response vocabulary channels already speak (text plus a receipt carrying the reason), the bridge skips surfaces that paint the frame themselves and never guesses an unknown channel, and the composition root delivers through the shared surface reply path — so a channel that cannot render receives the text form instead of nothing, and a future channel inherits it by registering a profile

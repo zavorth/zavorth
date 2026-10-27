@@ -12,7 +12,7 @@
  *   zavorth power context
  */
 
-import { UniversalPowerSubsystemService as UniversalPowerFabricService } from '../../domain/ecosystem/application/UniversalPowerSubsystemService.js';
+import { UniversalPowerSubsystemService as UniversalPowerFabricService } from '../../application/services/UniversalPowerSubsystemService.js';
 import type { PowerBackendId } from '../../contracts/capability/UniversalPowerFabricContract.js';
 import { paintCliTone } from './ZavorthCliVisualTheme.js';
 

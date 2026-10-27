@@ -264,7 +264,7 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
   }
 
   public async readApprovals(input: {
-    status?: PermissionStatus | 'all';
+    status?: PermissionStatus | 'all' | string;
     limit?: number;
   } = {}): Promise<CanonicalApprovalsDTO> {
     const status = input.status || 'pending';

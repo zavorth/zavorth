@@ -8,7 +8,7 @@
  * the canonical search output with citations. No vendor SDK is imported.
  */
 
-import type { ILlmProvider, ChatMessage } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { ILlmProvider, ChatMessage } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type {
   ISearchAdapter,
   SearchAdapterCapability,
@@ -24,43 +24,43 @@ import type {
 export interface ProviderGroundingSearchAdapterOptions {
   readonly provider: ILlmProvider;
   readonly adapterId?: string;
-  readonly displayName?: string;
+  readonly defaultInstructions?: string;
 }
 
 export class ProviderGroundingSearchAdapter implements ISearchAdapter {
   public readonly adapterId: string;
-  public readonly displayName: string;
-  public readonly supportedModes: ReadonlyArray<SearchQueryMode> = ['grounded'];
-  public readonly capabilities: ReadonlyArray<SearchAdapterCapability> = ['search'];
+  public readonly capabilities: ReadonlyArray<SearchAdapterCapability> = [
+    'grounded_search',
+    'web_search',
+  ];
+  public readonly supportedModes: ReadonlyArray<SearchQueryMode> = [
+    'grounded',
+    'deep',
+    'quick',
+  ];
 
   private readonly provider: ILlmProvider;
+  private readonly defaultInstructions: string;
 
-  constructor(options: ProviderGroundingSearchAdapterOptions) {
+  public constructor(options: ProviderGroundingSearchAdapterOptions) {
     this.provider = options.provider;
-    this.adapterId = options.adapterId ?? `provider-grounding:${this.provider.name}`;
-    this.displayName = options.displayName ?? `${this.provider.name} grounded search`;
-  }
-
-  public async isAvailable(): Promise<boolean> {
-    try {
-      const response = await this.provider.chat(
-        [{ role: 'user', content: 'ping' }],
-        undefined,
-        { maxTokens: 1 },
-      );
-      return response !== null && response !== undefined;
-    } catch {
-      return false;
-    }
+    this.adapterId = options.adapterId ?? `provider-grounding:${options.provider.name}`;
+    this.defaultInstructions =
+      options.defaultInstructions ??
+      'Answer the user question using grounded search knowledge. ' +
+        'Cite references with full URLs wherever applicable.';
   }
 
   public async search(request: SearchQueryRequest): Promise<AdapterSearchOutput> {
     const messages: ChatMessage[] = [
       {
         role: 'system',
-        content: 'Answer the user query with well-sourced information. Include numbered citations for every claim.',
+        content: this.defaultInstructions,
       },
-      { role: 'user', content: request.query },
+      {
+        role: 'user',
+        content: `Search Query: ${request.query}`,
+      },
     ];
 
     const response = await this.provider.chat(messages, undefined, {
@@ -72,18 +72,13 @@ export class ProviderGroundingSearchAdapter implements ISearchAdapter {
     const citations = parseCitationsFromText(text);
 
     return {
-      ok: text.length > 0,
-      query: request.query,
-      mode: 'grounded',
-      synthesis: {
-        answer: text,
+      items: [],
+      groundedSynthesis: {
+        synthesizedText: text,
         citations,
-      } satisfies SearchGroundedSynthesis,
-      providerEvidence: {
-        providerId: this.provider.name,
-        adapterId: this.adapterId,
-        latencyMs: null,
+        modelId: this.provider.name,
       },
+      providerId: this.provider.name,
     };
   }
 }
@@ -95,8 +90,7 @@ function parseCitationsFromText(text: string): SearchCitation[] {
   for (const url of matches.slice(0, 20)) {
     citations.push({
       url,
-      title: '',
-      snippet: '',
+      title: url,
     });
   }
   return citations;

@@ -5,7 +5,7 @@ import type {
   EchoSpeechSynthesisProvider,
   EchoVoiceTelemetryInput,
   EchoVoiceTelemetryRecorder,
-} from '../domain/EchoSpeechSynthesisPorts.js';
+} from '../domain/SpeechSynthesisPorts.js';
 
 export const DEFAULT_ECHO_GEMINI_TTS_MODEL = 'gemini-2.5-flash';
 

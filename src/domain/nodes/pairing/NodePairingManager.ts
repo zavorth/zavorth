@@ -7,7 +7,7 @@ import { DeviceCapabilityPolicy } from '../policy/DeviceCapabilityPolicy.js';
 import type {
   SurfacePlatformDescriptor,
   SurfaceReadinessResult,
-} from '../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
+} from '../../channels/infrastructure/gateway/ChannelGatewayRegistry.js';
 export interface NodeCredentials {
   nodeId: string;
   sharedSecret: string;

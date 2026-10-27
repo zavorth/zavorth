@@ -53,7 +53,7 @@ export class RunSteeringBus {
     return InterjectionQueue.formatAsMessage(pending);
   }
 
-  public discardPendingNotes(reason = 'run_concluded'): import('../../../runtime/agent/InterjectionQueue.js').SkippedInterjectionRecord[] {
+  public discardPendingNotes(reason = 'run_concluded'): import('../infrastructure/agent/InterjectionQueue.js').SkippedInterjectionRecord[] {
     const pending = InterjectionQueue.dequeueAll();
     return pending.map((item) => InterjectionQueue.recordSkipped(item, reason));
   }

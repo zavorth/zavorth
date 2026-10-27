@@ -46,6 +46,7 @@ import type { AgentRunSteeringStream, AgentRunSteeringStreamFrame } from './Agen
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { logger } from '../../../../../logger.js';
 import { ProgressiveWidgetPainter } from '../../../../surface/application/services/ProgressiveWidgetPainter.js';
+import { WidgetRenderTranscript } from '../../../../surface/application/services/WidgetRenderTranscript.js';
 import { SessionModelRouteService } from '../../../../sessions/application/SessionModelRouteService.js';
 import { resolveUserExecutionSandboxPreference } from '../../../../workspace/isolation/userIsolationPreference.js';
 import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
@@ -86,6 +87,8 @@ export type AgentRunLlmRuntimeExecutorRuntime = {
     payload?: Record<string, unknown>,
   ) => void | Promise<void>;
   progressiveWidgetPainter?: ProgressiveWidgetPainter | null;
+  /** Text forms of generated surfaces this run produced, carried by the reply. */
+  widgetRenderTranscript?: WidgetRenderTranscript | null;
   runtimeEventStreamingEnabled?: boolean;
   memoryPlaneService?: {
     recordMemoryGrounded(key: string): Promise<unknown>;
@@ -149,6 +152,7 @@ export class AgentRunLlmRuntimeExecutor {
   private readonly publishRuntimeEvent: AgentRunLlmRuntimeExecutorRuntime['publishRuntimeEvent'] | null;
   private readonly publishWidgetStream: AgentRunLlmRuntimeExecutorRuntime['publishWidgetStream'] | null;
   private readonly progressiveWidgetPainter: ProgressiveWidgetPainter | null;
+  private readonly widgetRenderTranscript: WidgetRenderTranscript | null;
   private readonly runtimeEventStreamingEnabled: boolean;
   private readonly memoryPlane: AgentRunLlmRuntimeExecutorRuntime['memoryPlaneService'];
 
@@ -173,6 +177,8 @@ export class AgentRunLlmRuntimeExecutor {
       runtime.progressiveWidgetPainter === null
         ? null
         : runtime.progressiveWidgetPainter || new ProgressiveWidgetPainter(null);
+    this.widgetRenderTranscript =
+      runtime.widgetRenderTranscript === null ? null : runtime.widgetRenderTranscript || new WidgetRenderTranscript();
     this.runtimeEventStreamingEnabled = runtime.runtimeEventStreamingEnabled === true;
     this.requestBuilder = new AgentRunLlmRequestBuilder({
       hallucinationInstruction: () => this.hallucinationMitigation.buildInstruction(),
@@ -326,7 +332,10 @@ export class AgentRunLlmRuntimeExecutor {
       : null;
     const zCanvasSync = await this.syncSpeculativeAutonomyToCanvas(run, request, speculativeAutonomy);
     const baseReplyText = this.appendSpeculativeAutonomySummary(
-      content || this.emptyModelReplyText(result, initialResult),
+      this.appendGeneratedSurfaceTextForms(
+        content || this.emptyModelReplyText(result, initialResult),
+        run,
+      ),
       speculativeAutonomy,
     );
 pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
@@ -785,6 +794,22 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
    * Paints the generated surface while the model is still writing it. Only
    * registered paint tools are painted, and painting never fails the stream.
    */
+  /**
+   * Appends the text form of every generated surface this run produced, so a
+   * channel that cannot paint the frame still receives the answer through
+   * the reply it already delivers. Interactive surfaces mount the frame on
+   * their own path, so an interactive run carries nothing extra here.
+   */
+  private appendGeneratedSurfaceTextForms(replyText: string, run: UniversalAgentRun): string {
+    if (!this.widgetRenderTranscript) return replyText;
+    const forms = this.widgetRenderTranscript.take(run.id);
+    if (forms.length === 0) return replyText;
+    const appendix = forms
+      .map((form, index) => (index === 0 ? `\n\n---\n${form}` : `\n\n${form}`))
+      .join('');
+    return `${replyText}${appendix}`;
+  }
+
   private async paintProgressiveWidget(
     run: UniversalAgentRun,
     delta: { index: number; id?: string; name?: string; argumentsDelta?: string } | null,

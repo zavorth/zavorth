@@ -56,7 +56,7 @@ export async function runRuntimeResourceDoctor(rawArgs: string[], strict: boolea
 }
 
 export async function runOperationalSecurityDoctor(rawArgs: string[]): Promise<number> {
-  const { buildOperationalSecurityDoctorReport, formatOperationalSecurityDoctorReport } = await import('../../security/OperationalSecurityDoctor.js');
+  const { buildOperationalSecurityDoctorReport, formatOperationalSecurityDoctorReport } = await import('../../domain/security/OperationalSecurityDoctor.js');
   const strict = rawArgs.includes('--strict') || rawArgs.includes('--require-pass');
   const report = buildOperationalSecurityDoctorReport({
     strict,
@@ -526,7 +526,7 @@ export async function runGitWorkflowCommand(action: 'status' | 'branch' | 'commi
 }
 
 export async function runContinuousSecurityMonitor(rawArgs: string[]): Promise<number> {
-  const { buildContinuousSecurityMonitorReport, formatContinuousSecurityMonitorReport, writeContinuousSecurityBaseline } = await import('../../security/ContinuousSecurityMonitor.js');
+  const { buildContinuousSecurityMonitorReport, formatContinuousSecurityMonitorReport, writeContinuousSecurityBaseline } = await import('../../domain/security/ContinuousSecurityMonitor.js');
   const strict = rawArgs.includes('--strict') || rawArgs.includes('--require-pass');
   const updateBaseline = rawArgs.includes('--update-baseline') || rawArgs[0] === 'baseline';
   const baselinePath = readFlexibleStringFlag(rawArgs, 'baseline');
@@ -572,7 +572,7 @@ export async function runSecurityOperationalPreset(rawArgs: string[]): Promise<n
     getSecurityOperationalPreset,
     inspectSecurityOperationalPreset,
     listSecurityOperationalPresets,
-  } = await import('../../security/SecurityOperationalPreset.js');
+  } = await import('../../domain/security/SecurityOperationalPreset.js');
   const action = String(rawArgs[0] || '')
     .trim()
     .toLowerCase();

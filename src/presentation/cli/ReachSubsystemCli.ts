@@ -10,7 +10,7 @@
  *   zavorth reach invoke-preview --node <id> --capability files.read
  */
 
-import { UniversalReachSubsystemService as UniversalReachFabricService } from '../../domain/ecosystem/application/UniversalReachSubsystemService.js';
+import { UniversalReachSubsystemService as UniversalReachFabricService } from '../../application/services/UniversalReachSubsystemService.js';
 import type { ReachChannelFamily } from '../../contracts/capability/UniversalReachFabricContract.js';
 
 function hasFlag(args: string[], name: string): boolean {

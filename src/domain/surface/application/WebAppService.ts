@@ -30,8 +30,8 @@ export type { WebAppOperationsDeps } from '../presentation/web-app/WebAppService
 export type WebAppServiceOptions = {
   agentGateway?: ZavorthAgentGateway | null;
   toolRuntime?: UniversalAgentToolRuntime | null;
-  skillCatalogApi?: import('./SkillCatalogApiService.js').SkillCatalogApiService | null;
-  skillMcpSidecar?: import('./SkillMcpSidecarService.js').SkillMcpSidecarService | null;
+  skillCatalogApi?: import('../../ecosystem/application/SkillCatalogApiService.js').SkillCatalogApiService | null;
+  skillMcpSidecar?: import('../../providers/application/SkillMcpSidecarService.js').SkillMcpSidecarService | null;
   skillLibraryPresentation?: import('./SkillLibraryPresentationService.js').SkillLibraryPresentationService | null;
   skillInstallPlanPresentation?: import('./SkillInstallPlanPresentationService.js').SkillInstallPlanPresentationService | null;
 };

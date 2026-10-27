@@ -1,5 +1,6 @@
 import { RuntimeAccessReadinessService, type RuntimeAccessReadinessReport } from './RuntimeAccessReadinessService.js';
-import { DiscordGatewayRepairFlowService } from '../../../../domain/channels/infrastructure/plugins/discord/DiscordGatewayRepairFlowService.js';
+import { getChannelPluginRegistry } from '../gateway/ChannelPluginRegistry.js';
+import type { ChannelRepairPolicy, ChannelRepairReport } from '../../application/plugins/ChannelPluginContract.js';
 import { GatewayHealthRenewalService } from '../../../../domain/channels/infrastructure/runtime-access/GatewayHealthRenewalService.js';
 import { config } from '../../../../shared/config/index.js';
 import { buildZavorthProductModeSnapshot } from '../../../../application/services/ProductModeService.js';
@@ -123,7 +124,7 @@ export type RuntimeAccessManifest = {
 export class RuntimeAccessManifestService {
   private readonly providedReadinessService: Pick<RuntimeAccessReadinessService, 'inspectLive'> | null;
   private readonly providedOfficialRemoteAccessService: Pick<RuntimeOfficialRemoteAccessService, 'inspect'> | null;
-  private readonly discordGatewayRepairFlowService: DiscordGatewayRepairFlowService;
+  private readonly discordRepairPolicy: ChannelRepairPolicy;
   private readonly gatewayHealthRenewalService: GatewayHealthRenewalService;
   private readonly productChannelExperienceService: ProductChannelExperienceService;
   private readonly legacySurfaceContainmentService: LegacySurfaceContainmentService;
@@ -134,10 +135,7 @@ export class RuntimeAccessManifestService {
   ) {
     this.providedReadinessService = readinessService || null;
     this.providedOfficialRemoteAccessService = officialRemoteAccessService || null;
-    this.discordGatewayRepairFlowService = new DiscordGatewayRepairFlowService({
-      capabilityLifecycleStateFile: config.capabilityLifecycleStateFile,
-      discordRequiredOnBoot: config.discordRequiredOnBoot,
-    });
+    this.discordRepairPolicy = getChannelPluginRegistry().resolveChannelRepairPolicy('discord');
     this.gatewayHealthRenewalService = new GatewayHealthRenewalService();
     this.productChannelExperienceService = new ProductChannelExperienceService();
     this.legacySurfaceContainmentService = new LegacySurfaceContainmentService();
@@ -158,7 +156,14 @@ export class RuntimeAccessManifestService {
     readiness: RuntimeAccessReadinessReport,
     officialRemote: RuntimeOfficialRemoteAccessReport | null = null,
   ): RuntimeAccessManifest {
-    const discordRepair = this.discordGatewayRepairFlowService.inspect(readiness.runtime.discordBridge);
+    const discordRepair = this.discordRepairPolicy
+      ? this.discordRepairPolicy.inspect(readiness.runtime.discordBridge)
+      : {
+          status: 'not_applicable' as const,
+          summary: 'Discord is not loaded in this runtime.',
+          recommendedActions: [],
+          nextStep: null,
+        };
     const healthRenewal = this.gatewayHealthRenewalService.inspect(readiness);
     const productMode = buildZavorthProductModeSnapshot(config.zavorthProductMode, config.zavorthProfile);
     const localControlUrl = this.buildSurfaceUrl(readiness.local.baseUrl, '/zavorthControl');

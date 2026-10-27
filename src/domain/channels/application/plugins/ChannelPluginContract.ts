@@ -25,6 +25,29 @@ import type { ChannelPluginManifest } from './ChannelPluginManifest.js';/**
  * into every existing consumer without adapters.
  */
 /** Structural port over the shared surface platform descriptor (optional plugin extension). */
+/** The repair diagnosis vocabulary every channel speaks. */
+export type ChannelRepairStatus = 'not_applicable' | 'healthy' | 'attention';
+
+export interface ChannelRepairReport {
+  status: ChannelRepairStatus;
+  summary: string;
+  recommendedActions: string[];
+  nextStep: string | null;
+}
+
+/**
+ * The plugin-owned repair policy — the channel's "doctor on call".
+ * Every channel (current or future) is born with repair diagnostics by
+ * declaring this in its plugin module; the central harness consults the
+ * registry and never imports a channel's internals. No channel is special:
+ * Discord's bespoke flow became the reference implementation of THIS
+ * contract, and any new package gets the same doctor by declaring it.
+ */
+export interface ChannelRepairPolicy {
+  /** Inspects the channel's runtime snapshot and returns the diagnosis. */
+  inspect(snapshot?: unknown): ChannelRepairReport;
+}
+
 export interface ChannelPluginModule {
   /** The channel's SurfacePlatformDescriptor (readiness probes, sensory modalities). */
   descriptor?: SurfacePlatformDescriptor;
@@ -38,6 +61,8 @@ export interface ChannelPluginModule {
   createSurfaceGateway?(context: unknown): unknown;
   /** Honest configuration predicate: can this plugin run with current config? */
   isConfigured(): boolean;
+  /** The channel's repair policy — the central doctor consults this. */
+  repairPolicy?: ChannelRepairPolicy;
 }
 
 /**

@@ -35,6 +35,7 @@ export type CanvasSessionCreateInput = {
   summary?: string;
   usage?: CanvasAttemptUsage;
   metadata?: Record<string, unknown>;
+  sessionMetadata?: Record<string, unknown>;
 };
 
 export type CanvasAttemptCreateInput = {
@@ -141,6 +142,23 @@ export class CanvasSessionService {
     }
   }
 
+  
+  public mergeSessionMetadata(sessionId: string, metadata: Record<string, unknown>): CanvasSessionSnapshot | null {
+    const session = this.sessions.get(sessionId);
+    if (!session) return null;
+    const merged: CanvasSessionSnapshot = {
+      ...session,
+      metadata: {
+        ...(session.metadata || {}),
+        ...metadata,
+      },
+      updatedAt: new Date().toISOString(),
+    };
+    this.sessions.set(sessionId, merged);
+    this.persistSession(merged);
+    return merged;
+  }
+
   public list(): CanvasSessionSnapshot[] {
     return Array.from(this.sessions.values());
   }
@@ -187,6 +205,7 @@ export class CanvasSessionService {
       egressEvents: [],
       createdAt: now,
       updatedAt: now,
+      metadata: input.metadata ?? input.sessionMetadata ?? {},
     };
     this.sessions.set(sessionId, snapshot);
     await this.refreshPreview(snapshot);

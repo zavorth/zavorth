@@ -326,7 +326,7 @@ export class LazyCommandRegistry {
         { name: 'json', description: 'Output swarm fleet in JSON format', valueType: 'boolean' },
       ],
       load: async () => {
-        const { AgentSwarmMeshService } = await import('../../../runtime/external-agents/AgentSwarmMeshService.js');
+        const { AgentSwarmMeshService } = await import('../../../domain/ecosystem/infrastructure/external-agents/AgentSwarmMeshService.js');
         const swarm = new AgentSwarmMeshService();
         return async (params: CommandExecutionParams): Promise<CliExecutionResult> => {
           const peers = swarm.listPeers();
@@ -398,7 +398,7 @@ export class LazyCommandRegistry {
         { name: 'json', description: 'Output proposals in JSON format', valueType: 'boolean' },
       ],
       load: async () => {
-        const { SelfRefiningExecutionLoopService } = await import('../../../domain/ecosystem/evolution/SelfRefiningExecutionLoopService.js');
+        const { SelfRefiningExecutionLoopService } = await import('../../../domain/execution/application/services/SelfRefiningExecutionLoopService.js');
         const evolutionService = new SelfRefiningExecutionLoopService();
         return async (params: CommandExecutionParams): Promise<CliExecutionResult> => {
           const proposals = evolutionService.listProposals();

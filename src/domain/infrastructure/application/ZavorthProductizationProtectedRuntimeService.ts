@@ -559,7 +559,7 @@ export class ZavorthProductizationProtectedRuntimeService {
     verifiedAt?: string;
   }): ZavorthMissionContract {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { gateMissionCompletion } = require('../../execution/application/AgentMissionCompletionGate.js') as typeof import('./AgentMissionCompletionGate.js');
+    const { gateMissionCompletion } = require('../../execution/application/AgentMissionCompletionGate.js') as typeof import('../../execution/application/AgentMissionCompletionGate.js');
     const definition = input.mission.definition;
     if (!definition) {
       return {

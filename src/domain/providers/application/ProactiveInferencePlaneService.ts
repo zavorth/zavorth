@@ -1,16 +1,16 @@
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { z } from 'zod';
-import type { ZavorthToolRuntimeOrchestrator } from '../domain/ecosystem/tool-runtime/domain/execution/orchestrator/ZavorthToolRuntimeOrchestrator.js';
+import type { ZavorthToolRuntimeOrchestrator } from '../../ecosystem/tool-runtime/orchestrator/ZavorthToolRuntimeOrchestrator.js';
 import type { ToolCategory } from '../../ecosystem/tool-runtime/types/IZavorthTool.js';
 import { ZavorthProactivePermissionService } from '../../execution/application/ZavorthProactivePermissionService.js';
 import { HybridMemoryService } from '../../memory/application/HybridMemoryService.js';
 import { LlmRuntimeService } from '../infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { EchoExecutionBoundaryService } from '../../execution/infrastructure/ExecutionBoundaryService.js';
-import { PendingExecutionStoreService } from '../domain/execution/infrastructure/PendingExecutionStoreService.js';
+import { PendingExecutionStoreService } from '../../execution/infrastructure/PendingExecutionStoreService.js';
 
 import type { ChatMessage } from '../domain/ports/ILanguageModelProvider.js';
-import type { EchoExecutionEntry } from '../domain/ecosystem/tool-runtime/types/EchoTypes.js';
+import type { EchoExecutionEntry } from '../../ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 import { errorMessage } from '../../../utils/errorLike.js';
 type RecentExecutionLike = Pick<EchoExecutionEntry, 'prompt' | 'status' | 'toolCalls' | 'runContext' | 'metadata'>;
 

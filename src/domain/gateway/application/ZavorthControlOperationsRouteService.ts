@@ -132,7 +132,7 @@ type NodePairingLike = {
 
 type NodeHeartbeatLike = Pick<import('../../../application/services/NodeHeartbeatService.js').NodeHeartbeatService, 'claimPairing' | 'receiveHeartbeat'>;
 
-type IntegrationHubLike = Pick<import('./IntegrationHubService.js').IntegrationHubService, 'buildCatalogSnapshot' | 'executeGuidedAction'>;
+type IntegrationHubLike = Pick<import('../../ecosystem/application/IntegrationHubService.js').IntegrationHubService, 'buildCatalogSnapshot' | 'executeGuidedAction'>;
 
 type ZavorthControlAuthLike = {
   validate: (token: string | null) => boolean;

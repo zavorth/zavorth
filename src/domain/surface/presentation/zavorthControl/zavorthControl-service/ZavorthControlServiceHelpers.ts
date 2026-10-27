@@ -171,7 +171,7 @@ export interface ZavorthControlFacadeCompat {
   operationsHealth: import('./ZavorthControlServiceDependencies.js').OperationsHealthService;
   providerControlPlane: import('./ZavorthControlServiceDependencies.js').ProviderControlPlaneService;
   trustedDeviceAccess: import('../../../../security/application/TrustedDeviceAccessService.js').TrustedDeviceAccessService;
-  authService: import('../ZavorthControlAuthService.js').ZavorthControlAuthService;
+  authService: import('../../../../security/application/ZavorthControlAuthService.js').ZavorthControlAuthService;
   proactivePermissions: import('./ZavorthControlServiceDependencies.js').ZavorthProactivePermissionService;
   skillBridgeRegistry: import('./ZavorthControlServiceDependencies.js').UniversalSkillBridgeRegistryService;
   skillCatalogApi: import('./ZavorthControlServiceDependencies.js').SkillCatalogApiService;

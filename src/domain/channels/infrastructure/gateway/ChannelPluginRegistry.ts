@@ -226,6 +226,17 @@ export class ChannelPluginRegistry {
     return this.listChannelPlugins().find((registration) => registration.id === normalized) ?? null;
   }
 
+  /**
+   * The channel's declared repair policy (its "doctor on call"), or null when
+   * the plugin did not declare one. The central repair harness consults this
+   * — it never imports a channel package's internals.
+   */
+  public resolveChannelRepairPolicy(id: string): ChannelPluginModule['repairPolicy'] {
+    const normalized = this.normalizeId(id);
+    const record = this.records.get(normalized);
+    return record?.module.repairPolicy ?? null;
+  }
+
   /** The primary control-surface plugin (enabled + primary), or null pre-load. */
   public resolvePrimarySurfacePlugin(): ChannelPluginRegistration | null {
     return this.listChannelPlugins().find((registration) => registration.primary) ?? null;

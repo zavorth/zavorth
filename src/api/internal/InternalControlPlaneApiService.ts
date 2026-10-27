@@ -99,7 +99,7 @@ export class InternalControlPlaneApiService implements InternalControlPlaneApiPo
     }
   }
 
-  public async executeAction<TData = unknown>(request: ActionRequest): Promise<ActionResult<TData>> {
+  public async executeAction<TData = unknown>(request: Partial<ActionRequest> & { planeId: string; action: string }): Promise<ActionResult<TData>> {
     const correlation = createBoundaryCorrelation(request.correlation);
     const plane = this.planes.get(request.planeId);
     const continuityKernel = new OperatorContinuityKernel();

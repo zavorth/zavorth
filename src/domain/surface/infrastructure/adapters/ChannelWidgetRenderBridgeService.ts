@@ -23,11 +23,13 @@ import {
   type WidgetRenderTranslationInput,
 } from '../../application/services/WidgetRenderChannelTranslator.js';
 import type { SurfaceResponse } from '../../../../contracts/surface/SurfaceResponseContract.js';
+import { projectSharedSurfaceResponse } from '../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 
-/** Delivery port, bound by the composition root to the shared channel reply path. */
+/** Delivery port, bound by the composition root to the run reply path. */
 export interface ChannelWidgetRenderDeliveryPort {
   deliver(input: {
     channel: string;
+    runId: string;
     sessionId: string | null;
     response: SurfaceResponse;
   }): Promise<void>;
@@ -35,6 +37,8 @@ export interface ChannelWidgetRenderDeliveryPort {
 
 export type ChannelWidgetRenderBridgeOptions = {
   deliveryPort: ChannelWidgetRenderDeliveryPort;
+  /** Run id the render events belong to, when the envelope carries none. */
+  readonly runId?: string;
 };
 
 /** Payload shape published by the widget render mile. */
@@ -54,9 +58,11 @@ type WidgetRenderEnvelope = {
 
 export class ChannelWidgetRenderBridgeService {
   private readonly deliveryPort: ChannelWidgetRenderDeliveryPort;
+  private readonly runId: string | null;
 
   public constructor(options: ChannelWidgetRenderBridgeOptions) {
     this.deliveryPort = options.deliveryPort;
+    this.runId = options.runId ? String(options.runId) : null;
   }
 
   /** Handles one render event. Returns true when something was delivered. */
@@ -80,9 +86,11 @@ export class ChannelWidgetRenderBridgeService {
     if (!translation.deliver) return false;
 
     const channel = String(envelope.channel ?? '').trim();
+    const runId = this.runId ?? String(envelope.widgetId ?? '');
     try {
       await this.deliveryPort.deliver({
         channel,
+        runId,
         sessionId: envelope.sessionId ? String(envelope.sessionId) : null,
         response: translation.response,
       });
@@ -110,4 +118,20 @@ export function attachChannelWidgetRenderBridge(
     const envelope = (payload ?? null) as WidgetRenderEnvelope | null;
     await bridge.handleEvent(type, envelope);
   });
+}
+
+/**
+ * Projects a response into the text a channel renders, through the central
+ * projector registry. A projector that cannot shape this response degrades
+ * to the response's own text blocks instead of failing the delivery.
+ */
+export function projectResponseText(channel: string, response: SurfaceResponse): string {
+  try {
+    return projectSharedSurfaceResponse(channel, response).text;
+  } catch {
+    const texts = response.blocks
+      .filter((block): block is { kind: 'text'; text: string } => block.kind === 'text')
+      .map((block) => block.text);
+    return texts.join('\n');
+  }
 }

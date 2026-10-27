@@ -6,6 +6,7 @@
 
 import { config } from '../../../../../shared/config/index.js';
 import { DiscordGateway } from './DiscordGateway.js';
+import { DiscordGatewayRepairFlowService } from './DiscordGatewayRepairFlowService.js';
 import { DiscordChannelGateway } from './wiring/discordChannelWiring.js';
 import { DiscordBridgeGateway } from './DiscordBridgeGateway.js';
 ;
@@ -61,6 +62,15 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
         } as never);
   },
   isConfigured: () => Boolean(String(config.discordWebhookUrl || '').trim()),
+  // The channel's doctor on call: the repair flow is a plugin-owned policy
+  // the central harness consults through the registry — no external file
+  // imports this package's internals to diagnose Discord anymore.
+  repairPolicy: {
+    inspect: (snapshot?: unknown) =>
+      new DiscordGatewayRepairFlowService({
+        capabilityLifecycleStateFile: config.capabilityLifecycleStateFile,
+      }).inspect(snapshot as never),
+  },
   },
   surface: DISCORD_SURFACE,
 }));

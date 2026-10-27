@@ -786,8 +786,8 @@ export class ZavorthAcpServer {
     const slash = raw.match(/^\/(model|strong)(?:\s+(.*))?$/i);
     if (slash) {
       try {
-        const { LlmRoleSurfaceCommands } = await import('../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js');
-        const { getRuntimeCompositionRoot } = await import('../runtime/agent/RuntimeCompositionRoot.js');
+        const { LlmRoleSurfaceCommands } = await import('../../domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js');
+        const { getRuntimeCompositionRoot } = await import('../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js');
         const commands = new LlmRoleSurfaceCommands();
         const runtime = getRuntimeCompositionRoot('acp').getLlmRuntimeService();
         const ctx = {
@@ -812,7 +812,7 @@ export class ZavorthAcpServer {
 
     // Free-text conversational path with surface=acp so multi-surface role setup works here too.
     try {
-      const { ConversationalAgent } = await import('../agents/ConversationalAgent.js');
+      const { ConversationalAgent } = await import('../../domain/execution/agents/ConversationalAgent.js');
       const agent = new ConversationalAgent();
       const response = await agent.chat(raw, undefined, {
         mode: 'direct',

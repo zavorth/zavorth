@@ -46,11 +46,12 @@ import {
   WidgetStreamRenderService,
   type WidgetStreamChunk,
 } from '../domain/surface/application/services/WidgetStreamRenderService.js';
+import { WidgetRenderTranscript } from '../domain/surface/application/services/WidgetRenderTranscript.js';
 import {
   ChannelWidgetRenderBridgeService,
   attachChannelWidgetRenderBridge,
+  projectResponseText,
 } from '../domain/surface/infrastructure/adapters/ChannelWidgetRenderBridgeService.js';
-import { projectSharedSurfaceResponse } from '../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 import { HtmlWidgetSandboxAdapter } from '../domain/surface/infrastructure/adapters/HtmlWidgetSandboxAdapter.js';
 import { ZavorthRuntimeStateBusService } from '../domain/infrastructure/application/ZavorthRuntimeStateBusService.js';
 import type { AgentRunRuntimeEventType } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
@@ -127,6 +128,9 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   ServiceRegistry.registerOnce(ServiceTokens.NestedSessionReporter, () => NestedSessionReporter.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.GenerativeUIReliabilityService, () => GenerativeUIReliabilityService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.PrismTemplateCatalog, () => PrismTemplateCatalog.getInstance());
+  // One record per run of what each generated surface degraded to, so the
+  // run's own reply can carry it to every channel.
+  ServiceRegistry.registerOnce(ServiceTokens.WidgetRenderTranscript, () => new WidgetRenderTranscript());
   // The sandbox port finally has an implementation: the same pure builder the
   // browser uses, so what the engine declares is what any surface mounts.
   ServiceRegistry.registerOnce(ServiceTokens.WidgetSandboxPort, () => new HtmlWidgetSandboxAdapter());
@@ -236,35 +240,14 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   // surface reply path, so every channel (present or future) receives the
   // right form without per-channel code.
   registerOnce(ServiceTokens.ChannelWidgetRenderBridge, (resolver) => {
+    const transcript = resolver.get(ServiceTokens.WidgetRenderTranscript);
     const bridge = new ChannelWidgetRenderBridgeService({
       deliveryPort: {
-        deliver: async ({ channel, sessionId, response }) => {
-          const shared = resolver.has(ServiceTokens.SharedSurfaceCommandService)
-            ? resolver.get(ServiceTokens.SharedSurfaceCommandService)
-            : null;
-          const projected = projectSharedSurfaceResponse(channel, response);
-          if (shared && typeof (shared as { replySurfaceResponse?: unknown }).replySurfaceResponse === 'function') {
-            await (shared as unknown as {
-              replySurfaceResponse: (input: Record<string, unknown>) => Promise<void>;
-            }).replySurfaceResponse({
-              channel,
-              sessionId,
-              text: projected.text,
-              response,
-            });
-            return;
-          }
-          // Without a wired reply path, publish the projected response as the
-          // channel seam: adapters that speak the run protocol render it.
-          const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)
-            ? resolver.get(ServiceTokens.AgentRunRuntimeEventBus)
-            : null;
-          await eventBus?.emit('agent.surface.response' as never, {
-            channel,
-            sessionId,
-            text: projected.text,
-            response,
-          });
+        deliver: async ({ channel, runId, response }) => {
+          // The reply every channel already sends is the delivery path: the
+          // degraded text form is recorded for the run, and the executor
+          // appends it to that reply. No second path, no per-channel code.
+          transcript.add(runId, projectResponseText(channel, response));
         },
       },
     });

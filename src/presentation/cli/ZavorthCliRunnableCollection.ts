@@ -417,7 +417,7 @@ function prefersUnifiedSchedulerForCron(args: string[]): boolean {
 }
 
 async function bridgeCronCollectionToScheduler(root: string, args: string[], action: string) {
-  const { ZavorthSchedulerTool } = await import('../../tools/ZavorthSchedulerTool.js');
+  const { ZavorthSchedulerTool } = await import('../../domain/ecosystem/tools/ZavorthSchedulerTool.js');
   const runTool = async (input: Record<string, unknown>) =>
     JSON.parse(await ZavorthSchedulerTool.execute(input as never)) as JsonObject;
 

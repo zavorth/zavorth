@@ -53,6 +53,23 @@ const a2aPlugin = defineChannelPlugin({
       }
     },
     descriptor: a2aCapabilityDescriptor,
+    // The channel's doctor on call — born with the package, like every
+    // channel that declares one. The central harness consults the registry.
+    repairPolicy: {
+      inspect: () => {
+        const configured = readA2aEnvironment() !== null;
+        return {
+          status: configured ? 'healthy' : 'not_applicable',
+          summary: configured
+            ? 'A2A peer endpoint is configured and registered.'
+            : 'A2A is not configured in this runtime.',
+          recommendedActions: configured
+            ? []
+            : ['Set A2A_ADVERTISED_URL and A2A_INBOUND_TOKEN to join the agent network.'],
+          nextStep: configured ? null : 'zavorth channels a2a',
+        };
+      },
+    },
   },
   surface: A2A_SURFACE,
 });

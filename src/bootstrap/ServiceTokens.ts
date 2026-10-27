@@ -67,6 +67,7 @@ import type { IPrismTemplateRepository } from '../domain/surface/application/con
 import type { IPrismStateService, IWidgetStateBridgeService } from '../domain/surface/application/contracts/IPrismStateBridge.js';
 import type { WidgetStreamRenderService } from '../domain/surface/application/services/WidgetStreamRenderService.js';
 import type { ChannelWidgetRenderBridgeService } from '../domain/surface/infrastructure/adapters/ChannelWidgetRenderBridgeService.js';
+import type { WidgetRenderTranscript } from '../domain/surface/application/services/WidgetRenderTranscript.js';
 import type { IWidgetSandboxPort } from '../domain/surface/contracts/DynamicWidgetContract.js';
 import type { GenerativeUIReliabilityService } from '../domain/surface/application/services/GenerativeUIReliabilityService.js';
 import type { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
@@ -375,6 +376,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.ChannelWidgetRenderBridge'),
     description: 'ChannelWidgetRenderBridgeService',
   } as ServiceToken<ChannelWidgetRenderBridgeService>,
+  WidgetRenderTranscript: {
+    id: Symbol.for('zavorth.WidgetRenderTranscript'),
+    description: 'WidgetRenderTranscript',
+  } as ServiceToken<WidgetRenderTranscript>,
   GenerativeUIReliabilityService: {
     id: Symbol.for('zavorth.GenerativeUIReliabilityService'),
     description: 'GenerativeUIReliabilityService',

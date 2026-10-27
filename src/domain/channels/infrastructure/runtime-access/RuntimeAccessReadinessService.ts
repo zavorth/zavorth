@@ -5,7 +5,8 @@ import path from 'path';
 import { config } from '../../../../shared/config/index.js';
 import { McpCapabilityControlPlaneService } from '../../../ecosystem/application/McpCapabilityControlPlaneService.js';
 import { ProviderDoctorService } from '../../../providers/application/services/ProviderDoctorService.js';
-import { DiscordGatewayRepairFlowService } from '../plugins/discord/DiscordGatewayRepairFlowService.js';
+import { getChannelPluginRegistry } from '../gateway/ChannelPluginRegistry.js';
+import type { ChannelRepairPolicy, ChannelRepairReport } from '../../application/plugins/ChannelPluginContract.js';
 import { GatewayHealthRenewalService } from './GatewayHealthRenewalService.js';
 import { RuntimeAccessReadinessReportService } from '../../infrastructure/runtime-access-readiness/RuntimeAccessReadinessReportService.js';
 import { RuntimeAccessReadinessSnapshotReader } from '../../infrastructure/runtime-access-readiness/RuntimeAccessReadinessSnapshotReader.js';
@@ -84,7 +85,7 @@ export class RuntimeAccessReadinessService {
   private readonly webAuthTokenFile: string;
   private readonly providerDoctorService: Pick<ProviderDoctorService, 'inspect'>;
   private readonly mcpCapabilityControlPlaneService: Pick<McpCapabilityControlPlaneService, 'buildSnapshot'>;
-  private readonly discordGatewayRepairFlowService: DiscordGatewayRepairFlowService;
+  private readonly discordRepairPolicy: ChannelRepairPolicy | null;
   private readonly gatewayHealthRenewalService: GatewayHealthRenewalService;
   private readonly reportService: RuntimeAccessReadinessReportService;
   private readonly snapshotReader: RuntimeAccessReadinessSnapshotReader;
@@ -154,10 +155,7 @@ export class RuntimeAccessReadinessService {
     this.mcpCapabilityControlPlaneService =
       options.mcpCapabilityControlPlaneService
       || new McpCapabilityControlPlaneService();
-    this.discordGatewayRepairFlowService = new DiscordGatewayRepairFlowService({
-      capabilityLifecycleStateFile: options.capabilityLifecycleStateFile ?? config.capabilityLifecycleStateFile,
-      discordRequiredOnBoot: options.discordRequiredOnBoot ?? config.discordRequiredOnBoot,
-    });
+    this.discordRepairPolicy = getChannelPluginRegistry().resolveChannelRepairPolicy('discord');
     this.gatewayHealthRenewalService = new GatewayHealthRenewalService();
     this.snapshotReader = new RuntimeAccessReadinessSnapshotReader({
       now: this.now,
@@ -187,7 +185,7 @@ export class RuntimeAccessReadinessService {
       publicBaseUrl: this.publicBaseUrl,
       highRiskApprovalPin: this.highRiskApprovalPin,
       buildLocalBaseUrl: this.buildLocalBaseUrl.bind(this),
-      discordGatewayRepairFlowService: this.discordGatewayRepairFlowService,
+      discordRepairPolicy: this.discordRepairPolicy,
       gatewayHealthRenewalService: this.gatewayHealthRenewalService,
     });
   }

@@ -1,4 +1,4 @@
-import { DiscordGatewayRepairFlowService } from '../../../../domain/channels/infrastructure/plugins/discord/DiscordGatewayRepairFlowService.js';
+import type { ChannelRepairPolicy } from '../../application/plugins/ChannelPluginContract.js';
 import { GatewayHealthRenewalService } from '../../../../domain/channels/infrastructure/runtime-access/GatewayHealthRenewalService.js';
 import type {
   RuntimeAccessChannelProviderDoctorSnapshot,
@@ -20,7 +20,7 @@ type RuntimeAccessReportBuilderOptions = {
   publicBaseUrl: string;
   highRiskApprovalPin: string;
   buildLocalBaseUrl: (zavorthControl: RuntimeAccessZavorthControlSnapshot | null) => string;
-  discordGatewayRepairFlowService: Pick<DiscordGatewayRepairFlowService, 'inspect'>;
+  discordRepairPolicy: ChannelRepairPolicy | null;
   gatewayHealthRenewalService: Pick<GatewayHealthRenewalService, 'inspect'>;
 };
 
@@ -110,10 +110,20 @@ export class RuntimeAccessReadinessReportService {
     return issues;
   }
 
+  /** Neutral diagnosis when the discord plugin did not load (no policy). */
+  private neutralDiscordRepair(): import('../../application/plugins/ChannelPluginContract.js').ChannelRepairReport {
+    return {
+      status: 'not_applicable',
+      summary: 'Discord is not loaded in this runtime.',
+      recommendedActions: [],
+      nextStep: null,
+    };
+  }
+
   public buildRecommendations(input: RuntimeAccessResolvedInput, localReady: boolean, remoteReady: boolean): string[] {
     const lines: string[] = [];
     const mcpSummary = this.normalizeMcpSummary(input.mcp);
-    const discordRepair = this.options.discordGatewayRepairFlowService.inspect(input.discordBridge);
+    const discordRepair = this.options.discordRepairPolicy?.inspect(input.discordBridge) ?? this.neutralDiscordRepair();
     const healthRenewal = this.options.gatewayHealthRenewalService.inspect({
       checkedAt: this.options.now().toISOString(),
       runtime: {
@@ -202,7 +212,7 @@ export class RuntimeAccessReadinessReportService {
   public buildNextSteps(input: RuntimeAccessResolvedInput, remoteReady: boolean, localProbe: RuntimeAccessSurfaceProbe | null = null): RuntimeAccessReadinessStep[] {
     const steps: RuntimeAccessReadinessStep[] = [];
     const surfaceHealthy = localProbe?.ok === true;
-    const discordRepair = this.options.discordGatewayRepairFlowService.inspect(input.discordBridge);
+    const discordRepair = this.options.discordRepairPolicy?.inspect(input.discordBridge) ?? this.neutralDiscordRepair();
     const healthRenewal = this.options.gatewayHealthRenewalService.inspect({
       checkedAt: this.options.now().toISOString(),
       runtime: {

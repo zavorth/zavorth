@@ -1,4 +1,5 @@
-import { DiscordGatewayRepairFlowService, type DiscordGatewayRepairFlowReport } from '../../channels/infrastructure/plugins/discord/DiscordGatewayRepairFlowService.js';
+import { getChannelPluginRegistry } from '../../channels/infrastructure/gateway/ChannelPluginRegistry.js';
+import type { ChannelRepairPolicy } from '../../channels/application/plugins/ChannelPluginContract.js';
 import { GatewayHealthRenewalService, type GatewayHealthRenewalReport } from '../../channels/infrastructure/runtime-access/GatewayHealthRenewalService.js';
 import type { RuntimeAccessReadinessReport } from '../../channels/infrastructure/runtime-access/RuntimeAccessReadinessService.js';
 import { config } from '../../../shared/config/index.js';
@@ -8,28 +9,32 @@ export type RuntimeRecoveryAssessment = {
   blockingReasons: string[];
   warnings: string[];
   healthRenewal: GatewayHealthRenewalReport;
-  discordRepair: DiscordGatewayRepairFlowReport;
+  discordRepair: import('../../channels/application/plugins/ChannelPluginContract.js').ChannelRepairReport;
   summary: string;
 };
 
 export class RuntimeRecoveryService {
   private readonly healthRenewalService: GatewayHealthRenewalService;
-  private readonly discordRepairFlowService: DiscordGatewayRepairFlowService;
+  private readonly discordRepairPolicy: ChannelRepairPolicy | null;
 
   constructor(options: {
     healthRenewalService?: GatewayHealthRenewalService;
-    discordRepairFlowService?: DiscordGatewayRepairFlowService;
+    discordRepairPolicy?: ChannelRepairPolicy | null;
   } = {}) {
     this.healthRenewalService = options.healthRenewalService || new GatewayHealthRenewalService();
-    this.discordRepairFlowService = options.discordRepairFlowService || new DiscordGatewayRepairFlowService({
-      capabilityLifecycleStateFile: config.capabilityLifecycleStateFile,
-      discordRequiredOnBoot: config.discordRequiredOnBoot,
-    });
+    this.discordRepairPolicy = options.discordRepairPolicy !== undefined
+      ? options.discordRepairPolicy
+      : getChannelPluginRegistry().resolveChannelRepairPolicy('discord');
   }
 
   public assess(readiness: RuntimeAccessReadinessReport, requireMutableAccess: boolean): RuntimeRecoveryAssessment {
     const healthRenewal = this.healthRenewalService.inspect(readiness);
-    const discordRepair = this.discordRepairFlowService.inspect(readiness.runtime.discordBridge);
+    const discordRepair = this.discordRepairPolicy?.inspect(readiness.runtime.discordBridge) ?? {
+      status: 'not_applicable' as const,
+      summary: 'Discord is not loaded in this runtime.',
+      recommendedActions: [],
+      nextStep: null,
+    };
     const blockingReasons: string[] = [];
     const warnings: string[] = [];
 

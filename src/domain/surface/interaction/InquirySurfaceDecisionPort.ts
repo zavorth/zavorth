@@ -1,1 +1,1 @@
-export * from '../surface/domain/interaction/InquirySurfaceDecisionPort.js';
+export * from '../domain/interaction/InquirySurfaceDecisionPort.js';

@@ -53,7 +53,7 @@ export async function runOperationalSecurityDoctor(rawArgs: string[]): Promise<n
   const {
     buildOperationalSecurityDoctorReport,
     formatOperationalSecurityDoctorReport,
-  } = await import('../../../security/OperationalSecurityDoctor.js');
+  } = await import('../../../domain/security/OperationalSecurityDoctor.js');
   const strict = rawArgs.includes('--strict') || rawArgs.includes('--require-pass');
   const report = buildOperationalSecurityDoctorReport({
     strict,
@@ -531,7 +531,7 @@ export async function runContinuousSecurityMonitor(rawArgs: string[]): Promise<n
     buildContinuousSecurityMonitorReport,
     formatContinuousSecurityMonitorReport,
     writeContinuousSecurityBaseline,
-  } = await import('../../../security/ContinuousSecurityMonitor.js');
+  } = await import('../../../domain/security/ContinuousSecurityMonitor.js');
   const strict = rawArgs.includes('--strict') || rawArgs.includes('--require-pass');
   const updateBaseline = rawArgs.includes('--update-baseline') || rawArgs[0] === 'baseline';
   const baselinePath = readFlexibleStringFlag(rawArgs, 'baseline');
@@ -580,7 +580,7 @@ export async function runSecurityOperationalPreset(rawArgs: string[]): Promise<n
     getSecurityOperationalPreset,
     inspectSecurityOperationalPreset,
     listSecurityOperationalPresets,
-  } = await import('../../../security/SecurityOperationalPreset.js');
+  } = await import('../../../domain/security/SecurityOperationalPreset.js');
   const action = String(rawArgs[0] || '').trim().toLowerCase();
   const asJson = rawArgs.includes('--json');
   if (!action || action === 'list' || action === 'presets') {
