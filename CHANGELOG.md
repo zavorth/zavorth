@@ -56,6 +56,13 @@ All notable changes to Zavorth will be documented in this file.
 - The council escalates through the central swarm scale plane instead of a parallel dispatch path: the plane accepts an explicit agent roster (`SwarmScaleAgentSpec`) with per-agent instruction, identity, and model, bypassing the planner, and it now passes `providerName`/`modelName` to the LLM runtime per agent — every swarm flow gains per-worker models, not just the council
 - `ReviewActionExecutor` launches the council roster through the plane (read-only, approval-gated, per-reviewer model at the central LLM runtime) and keeps the governed subagent gateway as the fallback when no plane is wired; the agent-review service, tool, and CLI receive the plane through the composition root
 
+### channel-delivery-and-tool-teaching
+
+- Generated surfaces now reach every channel: the render decision is translated into the response vocabulary channels already speak (text plus a receipt carrying the reason), the bridge skips surfaces that paint the frame themselves and never guesses an unknown channel, and the composition root delivers through the shared surface reply path — so a channel that cannot render receives the text form instead of nothing, and a future channel inherits it by registering a profile
+- The surface the run executes on now travels with every painted chunk (executor stream state carries the channel and session into the painter), so the render mile decides per surface from real evidence instead of guessing
+- Live rehearsal against the real provider (nvidia2) showed a model that could not discover mod authoring from the tool alone: the system_config description now teaches create_mod with hooks and rules and with prismTemplates, the change schema documents every declaration field (id rules, channels, field contract, bodyHtml, motion), and a test locks the teaching. The rehearsal also confirmed the loop's honesty (the model refuses to invent findings when the engine is absent) and that malformed tool calls and empty replies are handled by the existing repair and guard paths
+- New tests: the channel translator (capability decision, text form with reason, markup degradation, preview versus final receipt) and the bridge (delivery, skips, unknown channel, failure isolation, bus attach/detach)
+
 ### generated-surface-painting
 
 - The generated surface now reaches a screen: the render mile publishes renderable payloads carrying the session id, the chat stream bridge translates `agent.widget.render` into a `widget_render` event on the chat stream (previews and final, with motion, external scripts, and CSP), and the control chat surface mounts the frames

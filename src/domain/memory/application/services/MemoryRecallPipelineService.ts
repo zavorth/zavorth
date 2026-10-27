@@ -5,7 +5,7 @@ import type {
 import type { HybridMemoryRecallPort, ProvenanceWritePort } from '../../../../contracts/runtime/MemoryRuntimePort.js';
 import { canActorWriteLearning } from '../../../../contracts/security/LearningWriteAuthContract.js';
 import type { GraphTraversalEngine } from '../../infrastructure/graph/GraphTraversalEngine.js';
-import type { GraphNode } from '../../../../ai-gateway/domain/types.js';
+import type { GraphNode } from '../../infrastructure/graph/types.js';
 import { MemoryRecallScorer } from '../scoring/MemoryRecallScorer.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

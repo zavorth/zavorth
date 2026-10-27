@@ -1,10 +1,10 @@
 import { Context } from 'grammy';
 import { config, getModelForProvider } from '../../../../../../shared/config/index.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
-import { IntegrationHubService } from '@zavorth/services/IntegrationHubService.js';
-import { OperatorModeService } from '@zavorth/services/OperatorModeService.js';
+import { IntegrationHubService } from '../../../../../ecosystem/application/IntegrationHubService.js';
+import { OperatorModeService } from '../../../../../../application/services/OperatorModeService.js';
 import { RuntimeDiagnosticsService } from '@zavorth/domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
-import { CapabilityLifecycleService } from '@zavorth/services/CapabilityLifecycleService.js';
+import { CapabilityLifecycleService } from '../../../../../../shared/runtime/capability/CapabilityLifecycleService.js';
 import {
   ProductObservabilityService,
   type ProductObservabilitySnapshot,

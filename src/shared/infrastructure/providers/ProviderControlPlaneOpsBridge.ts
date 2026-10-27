@@ -60,7 +60,7 @@ import { ModelSelectionService } from '../../../domain/providers/catalog/ModelSe
 import { providerCatalogRegistry } from '../../../domain/providers/catalog/ProviderCatalogRegistry.js';
 import { ZavorthProviderLiveProofStoreService } from '../../../domain/providers/application/services/ZavorthProviderLiveProofStoreService.js';
 import { resolveWorkspaceLlmStrategy } from '../../../domain/providers/application/WorkspaceLlmProfile.js';
-import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
+import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { SecurityAuditLogger } from '../../../domain/security/application/services/SecurityAuditLogger.js';
 import { ErrorNormalizationService } from '../../../application/services/ErrorNormalizationService.js';
 import { ResilientRoutePolicyService } from '../../../domain/governance/infrastructure/policy/ResilientRoutePolicyService.js';

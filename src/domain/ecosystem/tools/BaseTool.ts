@@ -1,4 +1,4 @@
-import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 import { resolveToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 

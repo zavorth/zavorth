@@ -153,6 +153,17 @@ export class SqliteVecMemoryBackend {
     };
   }
 
+  public writeBatch(
+    inputs: Array<{
+      namespace?: string;
+      text: string;
+      metadata?: Record<string, unknown>;
+      id?: string;
+    }>,
+  ): Array<{ record: MemoryKnowledgeRecord; receipt: MemoryKnowledgeWriteReceipt }> {
+    return inputs.map((input) => this.write(input));
+  }
+
   public query(input: {
     namespace?: string;
     query: string;

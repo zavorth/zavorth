@@ -1,4 +1,4 @@
-import type { SystemOverlordActionRecord, SystemOverlordCapability } from '../../contracts/core/SystemOverlordContract.js';
+import type { SystemOverlordActionRecord, SystemOverlordCapability } from '../../../contracts/core/SystemOverlordContract.js';
 import { AutomaticBrowserTool } from '../../ecosystem/mcp/tools/AutomaticBrowserTool.js';
 import { ZavorthPublicTunnelService } from '../../../application/services/ZavorthPublicTunnelService.js';
 import { SupervisedExecutionGatewayService } from '../../execution/application/SupervisedExecutionGatewayService.js';

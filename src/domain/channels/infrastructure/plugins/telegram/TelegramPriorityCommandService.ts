@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import type { ZavorthBridgeControlAction } from '@zavorth/services/ZavorthBridgeControlService.js';
+import type { ZavorthBridgeControlAction } from '../../../../../application/services/ZavorthBridgeControlService.js';
 import { t } from './i18n.js';
 
 type RuntimeMaintenanceCommand = {

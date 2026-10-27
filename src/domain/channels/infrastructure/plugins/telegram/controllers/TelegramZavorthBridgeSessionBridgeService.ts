@@ -1,7 +1,7 @@
 import { Context } from 'grammy';
 import { config } from '../../../../../../shared/config/index.js';
 import { Task } from '@zavorth/contracts/core/TaskContract.js';
-import { ZavorthBridgeControlService } from '@zavorth/services/ZavorthBridgeControlService.js';
+import { ZavorthBridgeControlService } from '../../../../../../application/services/ZavorthBridgeControlService.js';
 import {
   ZavorthBridgeAutomationResult,
   ZavorthBridgeUiReadState,

@@ -8,7 +8,7 @@ import JSZip from 'jszip';
 import { config } from '../../../../../../shared/config/index.js';
 import { t } from '../i18n.js';
 import { collapseWhitespace } from '../../../../../../i18n/caseInsensitiveReplace.js';
-import { CapabilityLifecycleService } from '@zavorth/services/CapabilityLifecycleService.js';
+import { CapabilityLifecycleService } from '../../../../../../shared/runtime/capability/CapabilityLifecycleService.js';
 import {
   CapabilityUnavailableError,
   isCapabilityUnavailableError,

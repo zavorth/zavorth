@@ -24,7 +24,7 @@ import {
 
 export async function runBuiltinGovernanceLauncher(command: string, restArgs: string[], _rawArgs: string[]): Promise<number | null> {
   if (command === 'doctor' && ['retention', 'runtime-retention'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalRuntimeRetentionService } = await import('../../core/MinimalRuntimeRetentionService.js');
+    const { MinimalRuntimeRetentionService } = await import('../../shared/runtime/core/MinimalRuntimeRetentionService.js');
     const dataDir = restArgs.find((arg) => arg.startsWith('--data-dir='))?.split('=').slice(1).join('=')
       || path.join(projectRoot, 'data', 'runtime');
     const report = new MinimalRuntimeRetentionService({
@@ -57,7 +57,7 @@ export async function runBuiltinGovernanceLauncher(command: string, restArgs: st
   }
 
   if (command === 'doctor' && ['mode', 'runtime-mode', 'mode-governor'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalRuntimeModeGovernor } = await import('../../core/MinimalRuntimeModeGovernor.js');
+    const { MinimalRuntimeModeGovernor } = await import('../../shared/runtime/core/MinimalRuntimeModeGovernor.js');
     const governor = new MinimalRuntimeModeGovernor({
       projectRoot,
       dataDir: path.join(projectRoot, 'data', 'runtime'),
@@ -109,7 +109,7 @@ export async function runBuiltinGovernanceLauncher(command: string, restArgs: st
 
   if (command === 'capability' && ['plan', 'activate', 'replay', 'rollback'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
     if (['replay', 'rollback'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-      const { MinimalCapabilityActivationReplayService } = await import('../../core/MinimalCapabilityActivationReplayService.js');
+      const { MinimalCapabilityActivationReplayService } = await import('../../shared/runtime/core/MinimalCapabilityActivationReplayService.js');
       const action = String(restArgs[0] || '').trim().toLowerCase() === 'rollback' ? 'rollback' : 'replay';
       const capabilityId = String(restArgs[1] || '').trim();
       const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=')
@@ -139,7 +139,7 @@ export async function runBuiltinGovernanceLauncher(command: string, restArgs: st
       }
       return ['blocked', 'missing'].includes(result.plan.status) ? 1 : 0;
     }
-    const { MinimalCapabilityActivationPlanner } = await import('../../core/MinimalCapabilityActivationPlanner.js');
+    const { MinimalCapabilityActivationPlanner } = await import('../../shared/runtime/core/MinimalCapabilityActivationPlanner.js');
     const action = String(restArgs[0] || '').trim().toLowerCase();
     const capabilityId = String(restArgs[1] || '').trim();
     if (!capabilityId) {
@@ -183,7 +183,7 @@ export async function runBuiltinGovernanceLauncher(command: string, restArgs: st
   }
 
   if (command === 'mode' && ['plan', 'elevate', 'release'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalRuntimeModeGovernor } = await import('../../core/MinimalRuntimeModeGovernor.js');
+    const { MinimalRuntimeModeGovernor } = await import('../../shared/runtime/core/MinimalRuntimeModeGovernor.js');
     const action = String(restArgs[0] || '').trim().toLowerCase();
     const governor = new MinimalRuntimeModeGovernor({
       projectRoot,
@@ -243,9 +243,9 @@ export async function runBuiltinGovernanceLauncher(command: string, restArgs: st
   }
 
   if (command === 'doctor' && ['sidecars', 'sidecar-manager'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalCapabilityRegistry } = await import('../../core/MinimalCapabilityRegistry.js');
-    const { MinimalRuntimeProfileRegistry } = await import('../../core/MinimalRuntimeProfileRegistry.js');
-    const { MinimalSidecarManager } = await import('../../core/MinimalSidecarManager.js');
+    const { MinimalCapabilityRegistry } = await import('../../shared/runtime/core/MinimalCapabilityRegistry.js');
+    const { MinimalRuntimeProfileRegistry } = await import('../../shared/runtime/core/MinimalRuntimeProfileRegistry.js');
+    const { MinimalSidecarManager } = await import('../../shared/runtime/core/MinimalSidecarManager.js');
     const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=')
       || process.env.ZAVORTH_RUNTIME_PROFILE
       || process.env.ZAVORTH_PROFILE
@@ -281,9 +281,9 @@ export async function runBuiltinGovernanceLauncher(command: string, restArgs: st
   }
 
   if (command === 'sidecar' && ['start', 'stop'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalCapabilityRegistry } = await import('../../core/MinimalCapabilityRegistry.js');
-    const { MinimalRuntimeProfileRegistry } = await import('../../core/MinimalRuntimeProfileRegistry.js');
-    const { MinimalSidecarManager } = await import('../../core/MinimalSidecarManager.js');
+    const { MinimalCapabilityRegistry } = await import('../../shared/runtime/core/MinimalCapabilityRegistry.js');
+    const { MinimalRuntimeProfileRegistry } = await import('../../shared/runtime/core/MinimalRuntimeProfileRegistry.js');
+    const { MinimalSidecarManager } = await import('../../shared/runtime/core/MinimalSidecarManager.js');
     const action = String(restArgs[0] || '').trim().toLowerCase();
     const sidecarId = String(restArgs[1] || '').trim();
     if (!sidecarId) {
@@ -325,7 +325,7 @@ export async function runBuiltinGovernanceLauncher(command: string, restArgs: st
     'close',
     'shutdown',
   ].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalBrowserSidecarClient } = await import('../../core/MinimalBrowserSidecarClient.js');
+    const { MinimalBrowserSidecarClient } = await import('../../shared/runtime/core/MinimalBrowserSidecarClient.js');
     const action = String(restArgs[0] || '').trim().toLowerCase();
     const baseUrl = restArgs.find((arg) => arg.startsWith('--base-url='))?.split('=').slice(1).join('=');
     const timeoutMs = Number(restArgs.find((arg) => arg.startsWith('--timeout-ms='))?.split('=').slice(1).join('=') || 30_000);

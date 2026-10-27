@@ -1,13 +1,13 @@
 import { Bot, Context } from 'grammy';
 import { ChatCleanupService } from '../../../cleanup/ChatCleanupService.js';
-import { HostIdentityService } from '@zavorth/services/HostIdentityService.js';
+import { HostIdentityService } from '../../../../../../application/services/HostIdentityService.js';
 import {
   RuntimeAccessManifestService,
   type RuntimeAccessManifest,
 } from '../../../runtime-access/RuntimeAccessManifestService.js';
 import { SecurityLockService } from '@zavorth/domain/governance/application/services/SecurityLockService.js';
 
-import { SystemCleanupService } from '@zavorth/services/SystemCleanupService.js';
+import { SystemCleanupService } from '../../../../../../application/services/SystemCleanupService.js';
 import { t } from '../i18n.js';
 import { logger } from '../../../../../../logger';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';

@@ -6,9 +6,29 @@ import { TotpService } from './TotpService.js';
 import {
   VaultAuditReceiptService,
   VaultAuditReceipt,
+  VaultAuditAction,
 } from './VaultAuditReceiptService.js';
 
 export type CredentialKind = 'login' | 'api_key' | 'card' | 'totp';
+
+/**
+ * Typed error raised whenever an actor tries to access a credential it does not
+ * own (or cannot prove ownership of). Never carries secret material.
+ */
+export class AccessDeniedError extends Error {
+  public readonly code: 'ACCESS_DENIED' = 'ACCESS_DENIED';
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'AccessDeniedError';
+  }
+}
+
+/**
+ * Canonical identity used by internal runtime services that resolve legacy
+ * (owner-less) credentials without an explicit acting agent.
+ */
+export const RUNTIME_SYSTEM_ACTOR_ID = 'zavorth-runtime';
 
 export interface BaseCredentialItem {
   id: string;
@@ -16,6 +36,11 @@ export interface BaseCredentialItem {
   kind: CredentialKind;
   title?: string;
   notes?: string;
+  /**
+   * Agent/persona id that owns this credential. Undefined marks legacy
+   * operator-owned credentials created before actor isolation existed.
+   */
+  readonly ownerId?: string;
   createdAt: string;
   updatedAt: string;
   requiresDoubleConfirmation?: boolean;
@@ -70,6 +95,8 @@ export interface ExternalAgentSecretRef {
   credentialKind: CredentialKind;
   nativeContract: 'ExternalAgentSecretRef/v1';
   title?: string;
+  /** Owner of the referenced credential; undefined for legacy operator credentials. */
+  readonly ownerId?: string;
   requiresDoubleConfirmation: boolean;
   createdAt: string;
 }
@@ -103,9 +130,42 @@ export interface UserCredentialVaultOptions {
   masterKey?: string;
 }
 
+/**
+ * Context required to resolve a secret. `actorId` is mandatory: the vault
+ * validates it against the credential owner before returning any item.
+ * Legacy credentials (no `ownerId`) remain resolvable for retrocompat.
+ */
 export interface ResolveSecretContext {
-  actorId?: string;
+  actorId: string;
   doubleConfirmationConfirmed?: boolean;
+}
+
+/** Optional actor context for vault mutations (store, delete, generate TOTP). */
+export interface VaultActorContext {
+  actorId?: string;
+}
+
+/**
+ * Actor-scoped view over the single credential vault. It is NOT a second
+ * vault: every method delegates to the same backing service with the actor
+ * id fixed, so a scoped agent can only touch credentials it owns (plus
+ * legacy operator credentials, per retrocompat policy).
+ */
+export interface AgentCredentialVaultPort {
+  resolveSecret(
+    secretRefId: string,
+    context?: { doubleConfirmationConfirmed?: boolean },
+  ): CredentialItem;
+  list(filter?: { domain?: string; kind?: CredentialKind }): RedactedCredentialView[];
+  store(itemInput: StoreCredentialItemInput): ExternalAgentSecretRef;
+}
+
+function normalizeActorId(actorId: string | null | undefined): string | null {
+  if (typeof actorId !== 'string') {
+    return null;
+  }
+  const trimmed = actorId.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 export class UserCredentialVaultService {
@@ -240,16 +300,24 @@ export class UserCredentialVaultService {
     });
   }
 
-  public store(itemInput: StoreCredentialItemInput): ExternalAgentSecretRef {
+  public store(
+    itemInput: StoreCredentialItemInput,
+    context?: VaultActorContext,
+  ): ExternalAgentSecretRef {
     this.assertUnlocked();
+
+    const contextActorId = normalizeActorId(context?.actorId);
+    const inputOwnerId = normalizeActorId(itemInput.ownerId);
+    const ownerId = inputOwnerId ?? contextActorId ?? undefined;
 
     const now = new Date().toISOString();
     const id = itemInput.id || `cred-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
     const requiresDoubleConfirmation =
       itemInput.kind === 'card' ? true : Boolean(itemInput.requiresDoubleConfirmation);
 
-    const completeItem: CredentialItem = {
+    const completeItem = {
       ...itemInput,
+      ...(ownerId !== undefined ? { ownerId } : {}),
       id,
       requiresDoubleConfirmation,
       createdAt: now,
@@ -267,6 +335,7 @@ export class UserCredentialVaultService {
       domain: completeItem.domain,
       secretRefId: secretRef.id,
       status: 'success',
+      actorId: ownerId ?? null,
       summary: `Stored credential '${completeItem.kind}' for domain '${completeItem.domain}'.`,
     });
 
@@ -276,11 +345,13 @@ export class UserCredentialVaultService {
   public list(filter?: {
     domain?: string;
     kind?: CredentialKind;
+    actorId?: string;
   }): RedactedCredentialView[] {
     this.assertUnlocked();
 
     const normalizedDomain = filter?.domain ? filter.domain.toLowerCase().trim() : null;
     const kindFilter = filter?.kind || null;
+    const actorFilter = normalizeActorId(filter?.actorId);
 
     const views: RedactedCredentialView[] = [];
 
@@ -291,6 +362,15 @@ export class UserCredentialVaultService {
       if (kindFilter && item.kind !== kindFilter) {
         continue;
       }
+      // Scoped listing: the actor sees its own credentials plus legacy
+      // (owner-less) operator credentials. No actorId = global operator view.
+      if (
+        actorFilter !== null &&
+        item.ownerId !== undefined &&
+        item.ownerId !== actorFilter
+      ) {
+        continue;
+      }
 
       views.push(this.redactItem(item));
     }
@@ -298,7 +378,11 @@ export class UserCredentialVaultService {
     this.receiptService.emit({
       action: 'list',
       status: 'success',
-      summary: `Listed ${views.length} credential(s) matching filter.`,
+      actorId: actorFilter,
+      summary:
+        actorFilter !== null
+          ? `Listed ${views.length} credential(s) matching filter scoped to actor '${actorFilter}'.`
+          : `Listed ${views.length} credential(s) matching filter.`,
     });
 
     return views;
@@ -311,6 +395,44 @@ export class UserCredentialVaultService {
       return null;
     }
     return this.buildSecretRef(item);
+  }
+
+  /**
+   * Returns an actor-scoped view over this same vault (never a second vault).
+   * All operations are pinned to `actorId`, so the returned port cannot read,
+   * list, or create credentials owned by other actors.
+   */
+  public getAgentCredentialVault(actorId: string): AgentCredentialVaultPort {
+    const scopedActorId = normalizeActorId(actorId);
+    if (scopedActorId === null) {
+      throw new Error('A non-empty actor id is required to create an actor-scoped credential vault view.');
+    }
+
+    return {
+      resolveSecret: (
+        secretRefId: string,
+        context?: { doubleConfirmationConfirmed?: boolean },
+      ) =>
+        this.resolveSecret(secretRefId, {
+          actorId: scopedActorId,
+          doubleConfirmationConfirmed: context?.doubleConfirmationConfirmed,
+        }),
+      list: (filter?: { domain?: string; kind?: CredentialKind }) =>
+        this.list({
+          domain: filter?.domain,
+          kind: filter?.kind,
+          actorId: scopedActorId,
+        }),
+      store: (itemInput: StoreCredentialItemInput) => {
+        const inputOwnerId = normalizeActorId(itemInput.ownerId);
+        if (inputOwnerId !== null && inputOwnerId !== scopedActorId) {
+          throw new AccessDeniedError(
+            `AccessDenied: Actor '${scopedActorId}' cannot store credentials owned by actor '${inputOwnerId}'.`,
+          );
+        }
+        return this.store(itemInput, { actorId: scopedActorId });
+      },
+    };
   }
 
   public resolveSecret(
@@ -329,6 +451,32 @@ export class UserCredentialVaultService {
         summary: `SecretRef '${secretRefId}' not found in vault.`,
       });
       throw new Error(`Credential with SecretRef '${secretRefId}' not found.`);
+    }
+
+    // Actor isolation: owned credentials can only be resolved by their owner.
+    // A missing actorId cannot prove possession, so it is denied as well.
+    // Legacy credentials (no ownerId) stay resolvable for retrocompat.
+    const actorId = normalizeActorId(context?.actorId);
+    if (item.ownerId !== undefined && actorId !== item.ownerId) {
+      const summary =
+        actorId === null
+          ? `AccessDenied: credential '${item.id}' is owned by actor '${item.ownerId}' and requires a matching actorId to be resolved.`
+          : `AccessDenied: credential '${item.id}' is owned by actor '${item.ownerId}' and cannot be resolved by actor '${actorId}'.`;
+      this.receiptService.emit({
+        action: item.kind === 'card' ? 'card_access' : 'read',
+        itemId: item.id,
+        domain: item.domain,
+        secretRefId: item.id,
+        status: 'failed',
+        doubleConfirmationConfirmed: context?.doubleConfirmationConfirmed ?? null,
+        actorId,
+        summary,
+      });
+      throw new AccessDeniedError(
+        actorId === null
+          ? `AccessDenied: Credential '${item.id}' is owned by actor '${item.ownerId}' and requires a matching actorId to be resolved.`
+          : `AccessDenied: Credential '${item.id}' is owned by actor '${item.ownerId}' and cannot be resolved by actor '${actorId}'.`,
+      );
     }
 
     if (item.requiresDoubleConfirmation === true) {
@@ -366,6 +514,7 @@ export class UserCredentialVaultService {
   public generateTotp(
     itemId: string,
     timestampMs = Date.now(),
+    context?: VaultActorContext,
   ): { token: string; expiresInSeconds: number; period: number } {
     this.assertUnlocked();
 
@@ -373,6 +522,10 @@ export class UserCredentialVaultService {
     if (!item) {
       throw new Error(`Credential '${itemId}' not found in vault.`);
     }
+
+    // A TOTP token is secret-derived material: enforce the same ownership
+    // rule as resolveSecret.
+    this.assertActorOwnsItem(item, context, 'totp', 'generate a TOTP token for');
 
     let rawSecret: string | undefined;
     let algorithm: 'sha1' | 'sha256' | 'sha512' = 'sha1';
@@ -403,6 +556,7 @@ export class UserCredentialVaultService {
       itemId: item.id,
       domain: item.domain,
       status: 'success',
+      actorId: normalizeActorId(context?.actorId),
       summary: `Generated TOTP token for domain '${item.domain}' (expires in ${result.expiresInSeconds}s).`,
     });
 
@@ -413,11 +567,34 @@ export class UserCredentialVaultService {
     };
   }
 
-  public delete(id: string): boolean {
+  public delete(id: string, context?: VaultActorContext): boolean {
     this.assertUnlocked();
     const existing = this.items.get(id);
     if (!existing) {
       return false;
+    }
+
+    // Destructive actions fail closed: a scoped actor may only delete
+    // credentials it owns. Legacy (owner-less) credentials are operator-only.
+    const actorId = normalizeActorId(context?.actorId);
+    if (actorId !== null && existing.ownerId !== actorId) {
+      const summary =
+        existing.ownerId === undefined
+          ? `AccessDenied: legacy credential '${id}' can only be deleted by the operator (no actor scope).`
+          : `AccessDenied: credential '${id}' is owned by actor '${existing.ownerId}' and cannot be deleted by actor '${actorId}'.`;
+      this.receiptService.emit({
+        action: 'store',
+        itemId: id,
+        domain: existing.domain,
+        status: 'failed',
+        actorId,
+        summary,
+      });
+      throw new AccessDeniedError(
+        existing.ownerId === undefined
+          ? `AccessDenied: Legacy credential '${id}' can only be deleted by the operator (no actor scope).`
+          : `AccessDenied: Credential '${id}' is owned by actor '${existing.ownerId}' and cannot be deleted by actor '${actorId}'.`,
+      );
     }
 
     this.items.delete(id);
@@ -428,6 +605,7 @@ export class UserCredentialVaultService {
       itemId: id,
       domain: existing.domain,
       status: 'success',
+      actorId: existing.ownerId ?? null,
       summary: `Deleted credential '${id}' from vault.`,
     });
 
@@ -548,9 +726,45 @@ export class UserCredentialVaultService {
       credentialKind: item.kind,
       nativeContract: 'ExternalAgentSecretRef/v1',
       title: item.title,
+      ...(item.ownerId !== undefined ? { ownerId: item.ownerId } : {}),
       requiresDoubleConfirmation: Boolean(item.requiresDoubleConfirmation),
       createdAt: item.createdAt,
     };
+  }
+
+  /**
+   * Shared ownership guard for secret-derived operations. Owned credentials
+   * require an exact actorId match; a missing actorId cannot prove possession
+   * and is denied. Legacy credentials (no ownerId) remain accessible for
+   * retrocompat with operator/runtime flows.
+   */
+  private assertActorOwnsItem(
+    item: CredentialItem,
+    context: VaultActorContext | undefined,
+    auditAction: VaultAuditAction,
+    actionLabel: string,
+  ): void {
+    if (item.ownerId === undefined) {
+      return;
+    }
+
+    const actorId = normalizeActorId(context?.actorId);
+    if (actorId === item.ownerId) {
+      return;
+    }
+
+    this.receiptService.emit({
+      action: auditAction,
+      itemId: item.id,
+      domain: item.domain,
+      secretRefId: item.id,
+      status: 'failed',
+      actorId,
+      summary: `AccessDenied: actor '${actorId ?? 'unknown'}' cannot ${actionLabel} credential '${item.id}' owned by actor '${item.ownerId}'.`,
+    });
+    throw new AccessDeniedError(
+      `AccessDenied: Actor '${actorId ?? 'unknown'}' cannot ${actionLabel} credential '${item.id}' owned by actor '${item.ownerId}'.`,
+    );
   }
 
   private save(): void {

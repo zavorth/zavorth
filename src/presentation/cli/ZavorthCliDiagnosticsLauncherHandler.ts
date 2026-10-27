@@ -298,8 +298,8 @@ export async function runBuiltinDiagnosticsLauncher(command: string, restArgs: s
   }
 
   if (command === 'doctor' && ['capabilities', 'capability-registry'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalCapabilityRegistry } = await import('../../core/MinimalCapabilityRegistry.js');
-    const { MinimalRuntimeProfileRegistry } = await import('../../core/MinimalRuntimeProfileRegistry.js');
+    const { MinimalCapabilityRegistry } = await import('../../shared/runtime/core/MinimalCapabilityRegistry.js');
+    const { MinimalRuntimeProfileRegistry } = await import('../../shared/runtime/core/MinimalRuntimeProfileRegistry.js');
     const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=')
       || process.env.ZAVORTH_RUNTIME_PROFILE
       || process.env.ZAVORTH_PROFILE
@@ -334,7 +334,7 @@ export async function runBuiltinDiagnosticsLauncher(command: string, restArgs: s
   }
 
   if (command === 'doctor' && ['profiles', 'runtime-profiles'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalRuntimeProfileRegistry } = await import('../../core/MinimalRuntimeProfileRegistry.js');
+    const { MinimalRuntimeProfileRegistry } = await import('../../shared/runtime/core/MinimalRuntimeProfileRegistry.js');
     const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=')
       || process.env.ZAVORTH_RUNTIME_PROFILE
       || process.env.ZAVORTH_PROFILE
@@ -361,7 +361,7 @@ export async function runBuiltinDiagnosticsLauncher(command: string, restArgs: s
   }
 
   if (command === 'doctor' && ['contracts', 'runtime-contracts'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalRuntimeContractService } = await import('../../core/MinimalRuntimeContractService.js');
+    const { MinimalRuntimeContractService } = await import('../../shared/runtime/core/MinimalRuntimeContractService.js');
     const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=')
       || process.env.ZAVORTH_RUNTIME_PROFILE
       || process.env.ZAVORTH_PROFILE
@@ -391,7 +391,7 @@ export async function runBuiltinDiagnosticsLauncher(command: string, restArgs: s
   }
 
   if (command === 'doctor' && ['activation', 'capability-activation'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalCapabilityActivationPlanner } = await import('../../core/MinimalCapabilityActivationPlanner.js');
+    const { MinimalCapabilityActivationPlanner } = await import('../../shared/runtime/core/MinimalCapabilityActivationPlanner.js');
     const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=')
       || process.env.ZAVORTH_RUNTIME_PROFILE
       || process.env.ZAVORTH_PROFILE
@@ -442,7 +442,7 @@ export async function runBuiltinDiagnosticsLauncher(command: string, restArgs: s
   }
 
   if (command === 'doctor' && ['activation-ledger', 'activation-receipts', 'receipts'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalCapabilityActivationLedger } = await import('../../core/MinimalCapabilityActivationLedger.js');
+    const { MinimalCapabilityActivationLedger } = await import('../../shared/runtime/core/MinimalCapabilityActivationLedger.js');
     const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=');
     const capabilityId = restArgs.find((arg) => arg.startsWith('--capability='))?.split('=').slice(1).join('=');
     const ledgerFile = restArgs.find((arg) => arg.startsWith('--ledger-file='))?.split('=').slice(1).join('=')
@@ -473,7 +473,7 @@ export async function runBuiltinDiagnosticsLauncher(command: string, restArgs: s
   }
 
   if (command === 'doctor' && ['activation-replay', 'activation-rollback', 'replay'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalCapabilityActivationReplayService } = await import('../../core/MinimalCapabilityActivationReplayService.js');
+    const { MinimalCapabilityActivationReplayService } = await import('../../shared/runtime/core/MinimalCapabilityActivationReplayService.js');
     const action = String(restArgs[0] || '').trim().toLowerCase() === 'activation-rollback' || restArgs.includes('--rollback') ? 'rollback'
       : 'replay';
     const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=');

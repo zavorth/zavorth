@@ -3,7 +3,7 @@ import { ParsedCommand } from '../../../../../../domain/channels/application/com
 import { Task } from '@zavorth/contracts/core/TaskContract.js';
 import { RouteIntent } from '../../../../../../domain/execution/orchestrator/IntentRouter.js';
 import { RiskClassification } from '../../../../../../domain/execution/orchestrator/RiskClassifier.js';
-import { WorkspaceRoutingAdvice } from '@zavorth/runtime/domain/domain/memory/context/WorkspaceRoutingAdvisor.js';
+import { WorkspaceRoutingAdvice } from '../../../../../../domain/workspace/workspace-routing-advisor/engine.js';
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,

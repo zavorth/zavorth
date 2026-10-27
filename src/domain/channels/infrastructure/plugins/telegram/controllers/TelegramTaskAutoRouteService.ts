@@ -6,7 +6,7 @@ import { RouteIntent } from '../../../../../../domain/execution/orchestrator/Int
 import { RiskClassification } from '../../../../../../domain/execution/orchestrator/RiskClassifier.js';
 import {
   type WorkspaceRoutingAdvice,
-} from '@zavorth/runtime/domain/domain/memory/context/WorkspaceRoutingAdvisor.js';
+} from '../../../../../../domain/workspace/workspace-routing-advisor/engine.js';
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,

@@ -38,7 +38,7 @@ describe('ChannelGatewayFactory', () => {
     expect(registry.listGateways().map((gateway) => gateway.id).sort()).toEqual([...expectedIds].sort());
   });
 
-  it.each(ChannelGatewayFactory.listSupportedChannelIds())('%s persists an unconfigured send as a local outbox receipt', async (channelId) => {
+  it.each(expectedIds)('%s persists an unconfigured send as a local outbox receipt', async (channelId) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), `zavorth-${channelId}-`));
     const gateway = ChannelGatewayFactory.createGateway(channelId, {
       eventBus: asPartial({ emit: jest.fn() }),

@@ -16,7 +16,7 @@ import {
   DeclarativeWireSchemaZod,
 } from './ProbeObservationContract.js';
 import { UniversalProviderContractHarness, type UniversalContractHarnessReport } from '../harness/UniversalProviderContractHarness.js';
-import { ProviderFactory } from '../../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
+import { ProviderFactory } from '../../../../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import type {
   ILlmProvider,
   ChatMessage,
@@ -24,7 +24,7 @@ import type {
   LlmResponse,
   LlmStreamEvent,
   ToolDefinition,
-} from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+} from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/security/egressGuard.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

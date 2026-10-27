@@ -5,7 +5,7 @@ import {
   skipFromSmokeAction,
 } from './smokeActions.js';
 import type { ExecuteSmokeAction, SystemOverlordSmokeItem } from './smokeTypes.js';
-import type { SystemOverlordActionRecord } from '../../contracts/core/SystemOverlordContract.js';
+import type { SystemOverlordActionRecord } from '../../../contracts/core/SystemOverlordContract.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

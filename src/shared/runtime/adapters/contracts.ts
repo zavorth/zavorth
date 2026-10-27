@@ -239,12 +239,7 @@ export type RuntimeAdapterHealthSnapshot = {
   runtimeId: string;
   status: RuntimeAdapterAdapterLifecycleStatus;
   generatedAt: string;
-  capabilities: {
-    total: number;
-    trusted: number;
-    safe: number;
-    quarantined: number;
-  };
+  capabilities: Record<ImportedCapabilityTrustState | 'total', number>;
   approvals?: {
     total: number;
     pending: number;

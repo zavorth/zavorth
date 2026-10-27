@@ -630,7 +630,7 @@ export async function runSecurityOperationalPreset(rawArgs: string[]): Promise<n
 }
 
 export async function runMinimalKernel(rawArgs: string[]): Promise<number> {
-  const { MinimalRuntimeKernel } = await import('../../core/MinimalRuntimeKernel.js');
+  const { MinimalRuntimeKernel } = await import('../../shared/runtime/core/MinimalRuntimeKernel.js');
   const asJson = rawArgs.includes('--json');
   const once = rawArgs.includes('--once') || rawArgs.includes('--dry-run') || rawArgs.includes('--snapshot');
   const profileArg = rawArgs

@@ -1,4 +1,4 @@
-type SkillCatalogEntry = import('../../../../skills/SkillCatalogContract.js').SkillCatalogEntry;
+type SkillCatalogEntry = import('../../skills/SkillCatalogContract.js').SkillCatalogEntry;
 import type {
   ZavorthUniversalSkillBridgeMode,
   ZavorthUniversalSkillBridgeSnapshot,

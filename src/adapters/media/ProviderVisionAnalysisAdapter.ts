@@ -73,7 +73,7 @@ export class ProviderVisionAnalysisAdapter implements IMediaUnderstandingAdapter
       sensitiveContentReason: null,
       tokensUsed: response.tokens?.output ?? null,
       providerEvidence: {
-        provider: this.provider.name,
+        providerId: this.provider.name,
         adapterId: this.adapterId,
         latencyMs: null,
         rawPreview: text.slice(0, 200),

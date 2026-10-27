@@ -1,9 +1,9 @@
 type SecurityPolicyBrokerAction = import('../../../../security/SecurityPolicyBroker.js').SecurityPolicyBrokerAction;
 type SecurityPolicyBrokerReceipt = import('../../../../security/SecurityPolicyBroker.js').SecurityPolicyBrokerReceipt;
-type SkillImportAuditReference = import('../../../../skills/SkillCatalogContract.js').SkillImportAuditReference;
-type SkillLicensePolicyDecision = import('../../../../skills/SkillCatalogContract.js').SkillLicensePolicyDecision;
-type SkillProvenanceMetadata = import('../../../../skills/SkillCatalogContract.js').SkillProvenanceMetadata;
-type SkillRiskAssessment = import('../../../../skills/SkillCatalogContract.js').SkillRiskAssessment;
+type SkillImportAuditReference = import('../../skills/SkillCatalogContract.js').SkillImportAuditReference;
+type SkillLicensePolicyDecision = import('../../skills/SkillCatalogContract.js').SkillLicensePolicyDecision;
+type SkillProvenanceMetadata = import('../../skills/SkillCatalogContract.js').SkillProvenanceMetadata;
+type SkillRiskAssessment = import('../../skills/SkillCatalogContract.js').SkillRiskAssessment;
 
 export const ZAVORTH_UNIVERSAL_SKILL_BRIDGE_RUNTIME_CONTRACT_VERSION = '2026-05-10.gate-3' as const;
 

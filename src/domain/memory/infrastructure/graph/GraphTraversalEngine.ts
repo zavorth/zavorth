@@ -5,7 +5,7 @@
  */
 
 import { KnowledgeGraphStore } from './KnowledgeGraphStore.js';
-import type { GraphNode, GraphEdge, SubgraphResult, GraphSearchQuery } from '../../../../ai-gateway/domain/types.js';
+import type { GraphNode, GraphEdge, SubgraphResult, GraphSearchQuery } from './types.js';
 import { MemoryRecallScorer } from '../../application/scoring/MemoryRecallScorer.js';
 import { normalizeText } from '../../../../shared/infrastructure/memory/normalizeText.js';
 

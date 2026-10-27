@@ -3,6 +3,8 @@ import { logger } from '../../../logger.js';
 import {
   UserCredentialVaultService,
   LoginCredentialItem,
+  AccessDeniedError,
+  RUNTIME_SYSTEM_ACTOR_ID,
 } from './UserCredentialVaultService.js';
 import {
   VaultAuditReceiptService,

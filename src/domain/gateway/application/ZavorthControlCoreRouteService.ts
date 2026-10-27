@@ -9,7 +9,7 @@ import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.j
 import { OperationalMaturityService } from '../../ecosystem/application/OperationalMaturityService.js';
 import {
   SalesPackMvpService,
-} from '../../ecosystem/domain/external-agents/index.js';
+} from '../../ecosystem/application/sales-pack/SalesPackMvpService.js';
 
 import { SalesPackChannelIoService } from '../../channels/application/SalesPackChannelIoService.js';
 import type {

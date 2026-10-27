@@ -31,9 +31,9 @@ import type {
   ProductObservabilityScope,
   ProductObservabilitySnapshot,
   TaskManagerLike,
-} from '../../../ai-gateway/domain/types.js';
+} from '../product-observability/types.js';
 
-export type { ProductObservabilitySnapshot } from '../../../ai-gateway/domain/types.js';
+export type { ProductObservabilitySnapshot } from '../product-observability/types.js';
 
 export class ProductObservabilityService {
   private readonly now: () => Date;

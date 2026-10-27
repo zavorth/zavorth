@@ -11,7 +11,7 @@ import type { SalesPackChannelIoEnvelope } from '../../../contracts/core/SalesPa
 import { globalLiveNodeRegistry } from '../../../application/services/LiveNodeRegistryService.js';
 import { TrustedDeviceAccessRouteService } from '../../security/application/TrustedDeviceAccessRouteService.js';
 import { OperationalMaturityService } from '../../ecosystem/application/OperationalMaturityService.js';
-import { SalesPackMvpService } from '../../ecosystem/domain/external-agents/index.js';
+import { SalesPackMvpService } from '../../ecosystem/application/sales-pack/SalesPackMvpService.js';
 import { SalesPackBusinessModeService } from '../../infrastructure/application/SalesPackBusinessModeService.js';
 import { SalesPackChannelIoService } from '../../channels/application/SalesPackChannelIoService.js';
 

@@ -70,9 +70,11 @@ export function buildTermPattern(terms: readonly string[]): RegExp {
 }
 
 /**
- * Compile action and target term lists into an "action ... target" matcher.
+ * Compile action and target term lists into a co-occurrence matcher.
  * Non-CJK entries tolerate inflection suffixes so morphological languages
- * can list stems; CJK entries match as substrings.
+ * can list stems; CJK entries match as substrings. Both word orders match:
+ * subject-verb-object languages say "disable approvals" while
+ * subject-object-verb languages say "approvals disable".
  */
 export function buildActionTargetPattern(actions: readonly string[], targets: readonly string[]): RegExp {
   const actionSources = actions.map((term) => (
@@ -86,7 +88,7 @@ export function buildActionTargetPattern(actions: readonly string[], targets: re
       : `(?<![\\p{L}\\p{N}])${escapeRegExp(term)}[\\p{L}\\p{N}]*`
   ));
   return new RegExp(
-    `(?:${actionSources.join('|')})[\\s\\S]*?(?:${targetSources.join('|')})`,
+    `(?:(?:${actionSources.join('|')})[\\s\\S]*?(?:${targetSources.join('|')})|(?:${targetSources.join('|')})[\\s\\S]*?(?:${actionSources.join('|')}))`,
     'iu',
   );
 }

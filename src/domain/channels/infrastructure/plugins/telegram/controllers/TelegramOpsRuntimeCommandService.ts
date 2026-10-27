@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
 import { config } from '../../../../../../shared/config/index.js';
-import { ZavorthControlService } from '@zavorth/services/ZavorthControlService.js';
+import { ZavorthControlService } from '../../../../../../application/services/ZavorthControlService.js';
 import { RuntimeAccessManifestService } from '../../../runtime-access/RuntimeAccessManifestService.js';
 import { RuntimeBootstrapService } from '../../../../../infrastructure/application/RuntimeBootstrapService.js';
 import { collapseWhitespace } from '../../../../../../i18n/caseInsensitiveReplace.js';
@@ -12,9 +12,9 @@ import {
 import { SidecarStatusService } from '../../../../../../application/services/SidecarStatusService.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 
-import { AutoRepairService } from '@zavorth/services/AutoRepairService.js';
-import { SupervisedRuntimeService } from '@zavorth/services/SupervisedRuntimeService.js';
-import { WslControlResult, WslControlService } from '@zavorth/services/WslControlService.js';
+import { AutoRepairService } from '../../../../../governance/application/AutoRepairService.js';
+import { SupervisedRuntimeService } from '../../../../../execution/application/SupervisedRuntimeService.js';
+import { WslControlResult, WslControlService } from '../../../../../../application/services/WslControlService.js';
 import {
   buildRuntimeSurfaceResponse,
   mapBooleanReceiptStatus,

@@ -3,7 +3,7 @@ import type {
   GraphNodeMatcherPort,
   GraphSearchQueryPort,
 } from '../../../domain/memory/domain/GraphSearchPorts.js';
-import type { GraphNode, GraphSearchQuery } from '../../../ai-gateway/domain/types.js';
+import type { GraphNode, GraphSearchQuery } from '../../../domain/memory/infrastructure/graph/types.js';
 import { defaultGraphNodeMatcher } from '../../../domain/memory/infrastructure/graph/GraphTraversalEngine.js';
 
 /**

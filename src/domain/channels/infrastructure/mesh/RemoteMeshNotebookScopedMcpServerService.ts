@@ -35,7 +35,7 @@ import {
 import { buildNotebookScopedMcpSelfTestReadiness } from '../../../ecosystem/application/RemoteMeshNotebookScopedMcpSelfTestReadiness.js';
 
 import type { RemoteMeshJson } from '../../../../contracts/sandbox/RemoteMeshSandboxContract.js';
-import { RemoteMeshSandboxScopedMcpStatusTransportService } from '@zavorth/services/RemoteMeshSandboxScopedMcpStatusTransportService.js';
+import { RemoteMeshSandboxScopedMcpStatusTransportService } from '../../../ecosystem/application/RemoteMeshSandboxScopedMcpStatusTransportService.js';
 import type { RemoteMeshSandboxReadinessSnapshot } from '../../../../contracts/sandbox/RemoteMeshSandboxReadinessContract.js';
 import {
   DockerCliObservabilityProvider,
@@ -68,7 +68,7 @@ import {
   toolErrorResult,
   toolResult,
   writeJson,
-} from '@zavorth/services/RemoteMeshNotebookScopedMcpServerHelpers.js';
+} from '../../../ecosystem/application/RemoteMeshNotebookScopedMcpServerHelpers.js';
 
 import { safeFetch } from '../../../../domain/security/SafeFetchService.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';

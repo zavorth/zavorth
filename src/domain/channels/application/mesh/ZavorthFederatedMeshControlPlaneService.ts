@@ -19,16 +19,16 @@ import type {
 import {
   ZavorthDistributedRuntimeControlPlaneService,
   type ZavorthDistributedRuntimeSnapshot,
-} from '@zavorth/services/ZavorthDistributedRuntimeControlPlaneService.js';
+} from '../../../infrastructure/application/ZavorthDistributedRuntimeControlPlaneService.js';
 import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 
-import { ZavorthNodeMeshService } from '@zavorth/services/ZavorthNodeMeshService.js';
+import { ZavorthNodeMeshService } from '../../../../application/services/ZavorthNodeMeshService.js';
 import { NodeCapabilityService } from '../../../ecosystem/application/NodeCapabilityService.js';
-import { NodeInvokeService } from '@zavorth/services/NodeInvokeService.js';
-import { NodePairingService } from '@zavorth/services/NodePairingService.js';
-import { NodeRegistryService } from '@zavorth/services/NodeRegistryService.js';
-import { TrustDecisionService, type TrustDecision } from '@zavorth/domain/domain/security/application/services/TrustDecisionService.js';
+import { NodeInvokeService } from '../../../../application/services/NodeInvokeService.js';
+import { NodePairingService } from '../../../../application/services/NodePairingService.js';
+import { NodeRegistryService } from '../../../../application/services/NodeRegistryService.js';
+import { TrustDecisionService, type TrustDecision } from '@zavorth/domain/security/application/services/TrustDecisionService.js';
 export type FederatedMeshProfile =
   | 'local'
   | 'lan'

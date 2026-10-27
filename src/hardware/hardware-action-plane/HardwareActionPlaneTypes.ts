@@ -13,7 +13,7 @@ import type {
   ZavorthReadinessGate,
 } from '../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { ZavorthMutationPlaneService } from '../../domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { TrustDecisionService, type TrustDecision } from '@zavorth/domain/domain/security/application/services/TrustDecisionService.js';
+import { TrustDecisionService, type TrustDecision } from '@zavorth/domain/security/application/services/TrustDecisionService.js';
 import { TrustPlanePolicyLedgerService } from '@zavorth/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
 import type fs from 'fs';
 

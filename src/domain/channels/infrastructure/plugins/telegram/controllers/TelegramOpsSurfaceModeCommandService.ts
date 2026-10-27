@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { OperatorModeService } from '@zavorth/services/OperatorModeService.js';
+import { OperatorModeService } from '../../../../../../application/services/OperatorModeService.js';
 
 type ModeAction = 'activate' | 'deactivate' | 'status';
 

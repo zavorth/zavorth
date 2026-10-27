@@ -545,7 +545,7 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
         modelName: event.modelName,
         toolCallDelta: event.toolCallDelta || null,
       });
-      await this.paintProgressiveWidget(run, event.toolCallDelta || null);
+      await this.paintProgressiveWidget(run, event.toolCallDelta || null, state);
       return;
     }
 
@@ -788,6 +788,7 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
   private async paintProgressiveWidget(
     run: UniversalAgentRun,
     delta: { index: number; id?: string; name?: string; argumentsDelta?: string } | null,
+    state?: AssistantStreamState,
   ): Promise<void> {
     if (!this.progressiveWidgetPainter || !delta) return;
 
@@ -800,7 +801,10 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
         : null;
 
     try {
-      await this.progressiveWidgetPainter.observe(run.id, delta, bus);
+      await this.progressiveWidgetPainter.observe(run.id, delta, bus, {
+        channel: state?.channel ?? null,
+        sessionId: state?.sessionId ?? null,
+      });
     } catch (error: unknown) {
       logger.warn('[AgentRunLlmRuntimeExecutor] Progressive widget painting skipped', {
         runId: run.id,

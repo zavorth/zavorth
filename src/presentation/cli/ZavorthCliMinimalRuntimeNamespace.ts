@@ -30,8 +30,8 @@ export async function runZavorthMinimalRuntimeNamespace(
   } = input;
 
 if (command === 'doctor' && ['capabilities', 'capability-registry'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-  const { MinimalCapabilityRegistry } = await import('../../core/MinimalCapabilityRegistry.js');
-  const { MinimalRuntimeProfileRegistry } = await import('../../core/MinimalRuntimeProfileRegistry.js');
+  const { MinimalCapabilityRegistry } = await import('../../shared/runtime/core/MinimalCapabilityRegistry.js');
+  const { MinimalRuntimeProfileRegistry } = await import('../../shared/runtime/core/MinimalRuntimeProfileRegistry.js');
   const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=')
     || process.env.ZAVORTH_RUNTIME_PROFILE
     || process.env.ZAVORTH_PROFILE
@@ -66,7 +66,7 @@ if (command === 'doctor' && ['capabilities', 'capability-registry'].includes(Str
 }
 
 if (command === 'doctor' && ['profiles', 'runtime-profiles'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-  const { MinimalRuntimeProfileRegistry } = await import('../../core/MinimalRuntimeProfileRegistry.js');
+  const { MinimalRuntimeProfileRegistry } = await import('../../shared/runtime/core/MinimalRuntimeProfileRegistry.js');
   const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=')
     || process.env.ZAVORTH_RUNTIME_PROFILE
     || process.env.ZAVORTH_PROFILE
@@ -93,7 +93,7 @@ if (command === 'doctor' && ['profiles', 'runtime-profiles'].includes(String(res
 }
 
 if (command === 'doctor' && ['contracts', 'runtime-contracts'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-  const { MinimalRuntimeContractService } = await import('../../core/MinimalRuntimeContractService.js');
+  const { MinimalRuntimeContractService } = await import('../../shared/runtime/core/MinimalRuntimeContractService.js');
   const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=')
     || process.env.ZAVORTH_RUNTIME_PROFILE
     || process.env.ZAVORTH_PROFILE
@@ -123,7 +123,7 @@ if (command === 'doctor' && ['contracts', 'runtime-contracts'].includes(String(r
 }
 
 if (command === 'doctor' && ['activation', 'capability-activation'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-  const { MinimalCapabilityActivationPlanner } = await import('../../core/MinimalCapabilityActivationPlanner.js');
+  const { MinimalCapabilityActivationPlanner } = await import('../../shared/runtime/core/MinimalCapabilityActivationPlanner.js');
   const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=')
     || process.env.ZAVORTH_RUNTIME_PROFILE
     || process.env.ZAVORTH_PROFILE
@@ -174,7 +174,7 @@ if (command === 'doctor' && ['activation', 'capability-activation'].includes(Str
 }
 
 if (command === 'doctor' && ['activation-ledger', 'activation-receipts', 'receipts'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-  const { MinimalCapabilityActivationLedger } = await import('../../core/MinimalCapabilityActivationLedger.js');
+  const { MinimalCapabilityActivationLedger } = await import('../../shared/runtime/core/MinimalCapabilityActivationLedger.js');
   const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=');
   const capabilityId = restArgs.find((arg) => arg.startsWith('--capability='))?.split('=').slice(1).join('=');
   const ledgerFile = restArgs.find((arg) => arg.startsWith('--ledger-file='))?.split('=').slice(1).join('=')
@@ -205,7 +205,7 @@ if (command === 'doctor' && ['activation-ledger', 'activation-receipts', 'receip
 }
 
 if (command === 'doctor' && ['activation-replay', 'activation-rollback', 'replay'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-  const { MinimalCapabilityActivationReplayService } = await import('../../core/MinimalCapabilityActivationReplayService.js');
+  const { MinimalCapabilityActivationReplayService } = await import('../../shared/runtime/core/MinimalCapabilityActivationReplayService.js');
   const action = String(restArgs[0] || '').trim().toLowerCase() === 'activation-rollback' || restArgs.includes('--rollback') ? 'rollback'
     : 'replay';
   const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=');
@@ -265,7 +265,7 @@ if (command === 'doctor' && ['activation-replay', 'activation-rollback', 'replay
 }
 
 if (command === 'doctor' && ['retention', 'runtime-retention'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-  const { MinimalRuntimeRetentionService } = await import('../../core/MinimalRuntimeRetentionService.js');
+  const { MinimalRuntimeRetentionService } = await import('../../shared/runtime/core/MinimalRuntimeRetentionService.js');
   const dataDir = restArgs.find((arg) => arg.startsWith('--data-dir='))?.split('=').slice(1).join('=')
     || path.join(projectRoot, 'data', 'runtime');
   const report = new MinimalRuntimeRetentionService({
@@ -298,7 +298,7 @@ if (command === 'doctor' && ['retention', 'runtime-retention'].includes(String(r
 }
 
 if (command === 'doctor' && ['mode', 'runtime-mode', 'mode-governor'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-  const { MinimalRuntimeModeGovernor } = await import('../../core/MinimalRuntimeModeGovernor.js');
+  const { MinimalRuntimeModeGovernor } = await import('../../shared/runtime/core/MinimalRuntimeModeGovernor.js');
   const governor = new MinimalRuntimeModeGovernor({
     projectRoot,
     dataDir: path.join(projectRoot, 'data', 'runtime'),
@@ -350,7 +350,7 @@ if (command === 'doctor' && ['mode', 'runtime-mode', 'mode-governor'].includes(S
 
 if (command === 'capability' && ['plan', 'activate', 'replay', 'rollback'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
   if (['replay', 'rollback'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-    const { MinimalCapabilityActivationReplayService } = await import('../../core/MinimalCapabilityActivationReplayService.js');
+    const { MinimalCapabilityActivationReplayService } = await import('../../shared/runtime/core/MinimalCapabilityActivationReplayService.js');
     const action = String(restArgs[0] || '').trim().toLowerCase() === 'rollback' ? 'rollback' : 'replay';
     const capabilityId = String(restArgs[1] || '').trim();
     const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=')
@@ -380,7 +380,7 @@ if (command === 'capability' && ['plan', 'activate', 'replay', 'rollback'].inclu
     }
     return ['blocked', 'missing'].includes(result.plan.status) ? 1 : 0;
   }
-  const { MinimalCapabilityActivationPlanner } = await import('../../core/MinimalCapabilityActivationPlanner.js');
+  const { MinimalCapabilityActivationPlanner } = await import('../../shared/runtime/core/MinimalCapabilityActivationPlanner.js');
   const action = String(restArgs[0] || '').trim().toLowerCase();
   const capabilityId = String(restArgs[1] || '').trim();
   if (!capabilityId) {
@@ -424,7 +424,7 @@ if (command === 'capability' && ['plan', 'activate', 'replay', 'rollback'].inclu
 }
 
 if (command === 'mode' && ['plan', 'elevate', 'release'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-  const { MinimalRuntimeModeGovernor } = await import('../../core/MinimalRuntimeModeGovernor.js');
+  const { MinimalRuntimeModeGovernor } = await import('../../shared/runtime/core/MinimalRuntimeModeGovernor.js');
   const action = String(restArgs[0] || '').trim().toLowerCase();
   const governor = new MinimalRuntimeModeGovernor({
     projectRoot,
@@ -484,9 +484,9 @@ if (command === 'mode' && ['plan', 'elevate', 'release'].includes(String(restArg
 }
 
 if (command === 'doctor' && ['sidecars', 'sidecar-manager'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-  const { MinimalCapabilityRegistry } = await import('../../core/MinimalCapabilityRegistry.js');
-  const { MinimalRuntimeProfileRegistry } = await import('../../core/MinimalRuntimeProfileRegistry.js');
-  const { MinimalSidecarManager } = await import('../../core/MinimalSidecarManager.js');
+  const { MinimalCapabilityRegistry } = await import('../../shared/runtime/core/MinimalCapabilityRegistry.js');
+  const { MinimalRuntimeProfileRegistry } = await import('../../shared/runtime/core/MinimalRuntimeProfileRegistry.js');
+  const { MinimalSidecarManager } = await import('../../shared/runtime/core/MinimalSidecarManager.js');
   const profileArg = restArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=')
     || process.env.ZAVORTH_RUNTIME_PROFILE
     || process.env.ZAVORTH_PROFILE
@@ -522,9 +522,9 @@ if (command === 'doctor' && ['sidecars', 'sidecar-manager'].includes(String(rest
 }
 
 if (command === 'sidecar' && ['start', 'stop'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-  const { MinimalCapabilityRegistry } = await import('../../core/MinimalCapabilityRegistry.js');
-  const { MinimalRuntimeProfileRegistry } = await import('../../core/MinimalRuntimeProfileRegistry.js');
-  const { MinimalSidecarManager } = await import('../../core/MinimalSidecarManager.js');
+  const { MinimalCapabilityRegistry } = await import('../../shared/runtime/core/MinimalCapabilityRegistry.js');
+  const { MinimalRuntimeProfileRegistry } = await import('../../shared/runtime/core/MinimalRuntimeProfileRegistry.js');
+  const { MinimalSidecarManager } = await import('../../shared/runtime/core/MinimalSidecarManager.js');
   const action = String(restArgs[0] || '').trim().toLowerCase();
   const sidecarId = String(restArgs[1] || '').trim();
   if (!sidecarId) {
@@ -566,7 +566,7 @@ if (command === 'browser' && [
   'close',
   'shutdown',
 ].includes(String(restArgs[0] || '').trim().toLowerCase())) {
-  const { MinimalBrowserSidecarClient } = await import('../../core/MinimalBrowserSidecarClient.js');
+  const { MinimalBrowserSidecarClient } = await import('../../shared/runtime/core/MinimalBrowserSidecarClient.js');
   const action = String(restArgs[0] || '').trim().toLowerCase();
   const baseUrl = restArgs.find((arg) => arg.startsWith('--base-url='))?.split('=').slice(1).join('=');
   const timeoutMs = Number(restArgs.find((arg) => arg.startsWith('--timeout-ms='))?.split('=').slice(1).join('=') || 30_000);

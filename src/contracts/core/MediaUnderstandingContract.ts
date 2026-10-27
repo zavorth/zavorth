@@ -98,6 +98,10 @@ export interface MediaDetectedMetadata {
 
 export interface MediaAnalysisProviderEvidence {
   providerId: string;
+  adapterId?: string | null;
+  latencyMs?: number | null;
+  rawPreview?: string | null;
+  tokens?: unknown;
   modelId?: string | null;
   tokensUsed?: number | null;
   metadata?: Record<string, unknown> | null;

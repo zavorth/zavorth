@@ -11,9 +11,9 @@ import type {
   LlmRuntimeProviderAttempt,
   LlmRuntimeRouteReceipt,
 } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import type { LlmResponse } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import type { LlmResponse } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { redactSensitiveText } from '../../../domain/security/SensitiveDataGuard.js';
-import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
+import { ProviderFactory } from '../../../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { toProviderProtocol } from './ProviderProtocol.js';
 import type { ProviderProtocol } from './ProviderProtocol.js';
 import type { RuntimeMetadata } from './NormalizedModelResponse.js';

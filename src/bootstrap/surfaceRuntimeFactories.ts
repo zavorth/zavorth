@@ -16,7 +16,7 @@ import { TriggerPolicyService } from '../application/actors/TriggerPolicyService
 import { CouponService } from '../application/actors/CouponService.js';
 import { ActorAuditService } from '../application/actors/ActorAuditService.js';
 import { ActorCommandDispatcher } from '../application/actors/ActorCommandDispatcher.js';
-;
+
 import { GoalLoopStatusProjectionService } from '../domain/execution/application/GoalLoopStatusProjectionService.js';
 import { ZavorthMemoryPlaneService } from '../domain/memory/application/ZavorthMemoryPlaneService.js';
 import { ZavorthSessionPlaneService } from '../domain/sessions/application/ZavorthSessionPlaneService.js';
@@ -46,12 +46,14 @@ import {
   WidgetStreamRenderService,
   type WidgetStreamChunk,
 } from '../domain/surface/application/services/WidgetStreamRenderService.js';
+import {
+  ChannelWidgetRenderBridgeService,
+  attachChannelWidgetRenderBridge,
+} from '../domain/surface/infrastructure/adapters/ChannelWidgetRenderBridgeService.js';
+import { projectSharedSurfaceResponse } from '../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 import { HtmlWidgetSandboxAdapter } from '../domain/surface/infrastructure/adapters/HtmlWidgetSandboxAdapter.js';
 import { ZavorthRuntimeStateBusService } from '../domain/infrastructure/application/ZavorthRuntimeStateBusService.js';
-import type {
-  AgentRunRuntimeEventBus,
-  AgentRunRuntimeEventType,
-} from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
+import type { AgentRunRuntimeEventType } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { logger } from '../logger.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
@@ -228,6 +230,51 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       });
     }
     return renderService;
+  });
+  // Channel delivery of generated surfaces: the render mile's decision is
+  // translated into the response vocabulary and delivered through the shared
+  // surface reply path, so every channel (present or future) receives the
+  // right form without per-channel code.
+  registerOnce(ServiceTokens.ChannelWidgetRenderBridge, (resolver) => {
+    const bridge = new ChannelWidgetRenderBridgeService({
+      deliveryPort: {
+        deliver: async ({ channel, sessionId, response }) => {
+          const shared = resolver.has(ServiceTokens.SharedSurfaceCommandService)
+            ? resolver.get(ServiceTokens.SharedSurfaceCommandService)
+            : null;
+          const projected = projectSharedSurfaceResponse(channel, response);
+          if (shared && typeof (shared as { replySurfaceResponse?: unknown }).replySurfaceResponse === 'function') {
+            await (shared as unknown as {
+              replySurfaceResponse: (input: Record<string, unknown>) => Promise<void>;
+            }).replySurfaceResponse({
+              channel,
+              sessionId,
+              text: projected.text,
+              response,
+            });
+            return;
+          }
+          // Without a wired reply path, publish the projected response as the
+          // channel seam: adapters that speak the run protocol render it.
+          const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)
+            ? resolver.get(ServiceTokens.AgentRunRuntimeEventBus)
+            : null;
+          await eventBus?.emit('agent.surface.response' as never, {
+            channel,
+            sessionId,
+            text: projected.text,
+            response,
+          });
+        },
+      },
+    });
+    const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)
+      ? resolver.get(ServiceTokens.AgentRunRuntimeEventBus)
+      : null;
+    if (eventBus) {
+      attachChannelWidgetRenderBridge(eventBus, bridge);
+    }
+    return bridge;
   });
   registerOnce(ServiceTokens.CoreOrchestrator, (resolver) =>
     new CoreOrchestrator(

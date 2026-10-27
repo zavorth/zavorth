@@ -9,7 +9,7 @@ import type {
   TtsVoiceInfo,
 } from '../SpeechSynthesisContract.js';
 import { ttsEvidence } from '../TtsAdapterUtils.js';
-import { GeminiVoiceService } from '../../../../domain/providers/infrastructure/adapters/GeminiVoiceService.ts';
+import { GeminiVoiceService } from '../../../../domain/providers/infrastructure/adapters/GeminiVoiceService.js';
 
 export type GeminiVoiceServiceLike = Pick<
   GeminiVoiceService,

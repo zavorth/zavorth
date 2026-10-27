@@ -266,3 +266,18 @@ export type SystemSupervisorExecutionGatewayOptions = {
   now?: () => Date;
   idFactory?: (prefix: string) => string;
 };
+
+
+export type SystemOverlordExecutionProfile = SystemSupervisorExecutionProfile;
+export type SystemOverlordAutonomyLevel = SystemSupervisorAutonomyLevel;
+export type SystemOverlordCapability = SystemSupervisorCapability;
+export type SystemOverlordRuntimeTarget = SystemSupervisorRuntimeTarget;
+export type SystemOverlordActionStatus = SystemSupervisorActionStatus;
+export type SystemOverlordRiskLevel = SystemSupervisorRiskLevel;
+export type SystemOverlordApprovalDecision = SystemSupervisorApprovalDecision;
+export type SystemOverlordActionRequest = SystemSupervisorActionRequest;
+export type SystemOverlordActionRecord = SystemSupervisorActionRecord;
+export type SystemOverlordCapabilityDecision = SystemSupervisorCapabilityDecision;
+export type SystemOverlordKillSwitchToggleRequest = SystemSupervisorKillSwitchToggleRequest;
+export type SystemOverlordKillSwitchToggleResult = SystemSupervisorKillSwitchToggleResult;
+export type SystemOverlordProfileDescriptor = SystemSupervisorProfileDescriptor;

@@ -17,7 +17,15 @@ export type SecurityDomainSnapshot = DomainSnapshot & {
   };
 };
 
+export type {
+  ImportedCapabilityKind,
+  ImportedCapabilityRiskLevel,
+  ImportedCapabilityRiskReport,
+  ImportedCapabilityTrustState,
+} from '../execution/infrastructure/agent/security/index.js';
+
 export class SecurityFacade extends DomainFacadeBase<SecurityDomainSnapshot> {
+
   private readonly securityMesh: SecurityMeshSnapshotPort | null;
 
   constructor(runtime: SecurityFacadeRuntime = {}) {

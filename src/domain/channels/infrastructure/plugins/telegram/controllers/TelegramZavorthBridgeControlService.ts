@@ -1,13 +1,13 @@
 import { Context } from 'grammy';
 import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution/agents/ZavorthBridgePreferenceStore.js';
 import { collapseWhitespace } from '../../../../../../i18n/caseInsensitiveReplace.js';
-import { CapabilityLifecycleService } from '@zavorth/services/CapabilityLifecycleService.js';
+import { CapabilityLifecycleService } from '../../../../../../shared/runtime/capability/CapabilityLifecycleService.js';
 import { CapabilityUnavailableError, isCapabilityUnavailableError } from '../../../../../ecosystem/application/OptionalCapabilityGuard.js';
 import {
   ZavorthBridgeControlAction,
   ZavorthBridgeControlResult,
   ZavorthBridgeControlService,
-} from '@zavorth/services/ZavorthBridgeControlService.js';
+} from '../../../../../../application/services/ZavorthBridgeControlService.js';
 import { TelegramOpsInsightPresentationService } from './TelegramOpsInsightPresentationService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 

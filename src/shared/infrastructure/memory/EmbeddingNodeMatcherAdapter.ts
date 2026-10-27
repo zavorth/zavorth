@@ -2,7 +2,7 @@ import type {
   GraphMatchScore,
   GraphNodeMatcherPort,
 } from '../../../domain/memory/domain/GraphSearchPorts.js';
-import type { GraphNode, GraphSearchQuery } from '../../../ai-gateway/domain/types.js';
+import type { GraphNode, GraphSearchQuery } from '../../../domain/memory/infrastructure/graph/types.js';
 import { FuzzySemanticNodeMatcher } from '../../../domain/memory/infrastructure/graph/GraphTraversalEngine.js';
 
 /** Minimal embedding backend contract (LocalEmbeddingService-compatible). */

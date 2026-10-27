@@ -1,5 +1,5 @@
 import { logger } from '../../../logger.js';
-import { ILlmProvider, ChatMessage } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { ILlmProvider, ChatMessage } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { SkillMetadata } from './CanonicalSkillLoader.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 

@@ -16,8 +16,8 @@ import { asErrorLike } from '../../../../utils/errorLike';
 import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../../../../logger.js';
-import type { ILlmProvider, ChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import { ProviderFactory } from '../../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
+import type { ILlmProvider, ChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import { ProviderFactory } from '../../../../domain/providers/infrastructure/adapters/ProviderFactory.js';
 
 // Types
 

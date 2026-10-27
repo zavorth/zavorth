@@ -24,7 +24,7 @@ import { ProviderInterviewStateStore } from './ProviderInterviewStateStore.js';
 import { DeclarativeWireSchemaCompiler } from './DeclarativeWireSchemaCompiler.js';
 import { updateProviderInZavorthYaml } from '../../../../shared/config/zavorthYaml.js';
 import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
-import { ProviderFactory } from '../../../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
+import { ProviderFactory } from '../../../../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import {
   createSurfaceResponse,
   type SurfaceResponse,

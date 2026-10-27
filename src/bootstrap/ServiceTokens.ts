@@ -53,7 +53,7 @@ import type { TriggerPolicyService } from '../application/actors/TriggerPolicySe
 import type { CouponService } from '../application/actors/CouponService.js';
 import type { ActorAuditService } from '../application/actors/ActorAuditService.js';
 import type { ActorCommandDispatcher } from '../application/actors/ActorCommandDispatcher.js';
-;
+
 import type { CentralChannelRuntimeContract } from '../domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import type { ProofLedgerService } from '../domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { SchedulerService } from '../domain/execution/application/services/SchedulerService.js';
@@ -66,6 +66,7 @@ import type { ChatWidgetStreamingService } from '../domain/surface/application/s
 import type { IPrismTemplateRepository } from '../domain/surface/application/contracts/IPrismTemplateRepository.js';
 import type { IPrismStateService, IWidgetStateBridgeService } from '../domain/surface/application/contracts/IPrismStateBridge.js';
 import type { WidgetStreamRenderService } from '../domain/surface/application/services/WidgetStreamRenderService.js';
+import type { ChannelWidgetRenderBridgeService } from '../domain/surface/infrastructure/adapters/ChannelWidgetRenderBridgeService.js';
 import type { IWidgetSandboxPort } from '../domain/surface/contracts/DynamicWidgetContract.js';
 import type { GenerativeUIReliabilityService } from '../domain/surface/application/services/GenerativeUIReliabilityService.js';
 import type { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
@@ -370,6 +371,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.WidgetSandboxPort'),
     description: 'HtmlWidgetSandboxAdapter',
   } as ServiceToken<IWidgetSandboxPort>,
+  ChannelWidgetRenderBridge: {
+    id: Symbol.for('zavorth.ChannelWidgetRenderBridge'),
+    description: 'ChannelWidgetRenderBridgeService',
+  } as ServiceToken<ChannelWidgetRenderBridgeService>,
   GenerativeUIReliabilityService: {
     id: Symbol.for('zavorth.GenerativeUIReliabilityService'),
     description: 'GenerativeUIReliabilityService',

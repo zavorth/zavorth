@@ -3,10 +3,10 @@ import fs from 'fs';
 import path from 'path';
 import { Context } from 'grammy';
 import { config, getModelForProvider } from '../../../../../shared/config/index.js';
-import { GEMINI_PROVIDER_ID } from '../../../../../../src/domain/providers/infrastructure/adapters/ids.ts';
-import { InlineData } from '../../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { GEMINI_PROVIDER_ID } from '../../../../../../src/domain/providers/infrastructure/adapters/ids.js';
+import { InlineData } from '../../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 import { AudioChunker } from '../../../../../../src/domain/channels/media/infrastructure/AudioChunker.js';
-import { GeminiVideoService } from '../../../../../../src/domain/providers/infrastructure/adapters/GeminiVideoService.ts';
+import { GeminiVideoService } from '../../../../../../src/domain/providers/infrastructure/adapters/GeminiVideoService.js';
 import { StorageMaintenance } from '../../../../../../src/domain/channels/media/infrastructure/StorageMaintenance.js';
 import { YtDlpFallback } from '../../../../../../src/domain/channels/media/infrastructure/YtDlpFallback.js';
 import {

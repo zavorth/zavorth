@@ -1,5 +1,5 @@
 import { config } from '../../../shared/config/index.js';
-import type { SystemOverlordActionRecord } from '../../contracts/core/SystemOverlordContract.js';
+import type { SystemOverlordActionRecord } from '../../../contracts/core/SystemOverlordContract.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import type {
 ExecuteSmokeAction,

@@ -1,6 +1,6 @@
-type SkillImportAuditReference = import('../../../../skills/SkillCatalogContract.js').SkillImportAuditReference;
-type SkillLicensePolicyDecision = import('../../../../skills/SkillCatalogContract.js').SkillLicensePolicyDecision;
-type SkillRiskAssessment = import('../../../../skills/SkillCatalogContract.js').SkillRiskAssessment;
+type SkillImportAuditReference = import('../../skills/SkillCatalogContract.js').SkillImportAuditReference;
+type SkillLicensePolicyDecision = import('../../skills/SkillCatalogContract.js').SkillLicensePolicyDecision;
+type SkillRiskAssessment = import('../../skills/SkillCatalogContract.js').SkillRiskAssessment;
 import type {
   ZavorthUniversalSkillCandidate,
   ZavorthUniversalSkillIntakePreview,

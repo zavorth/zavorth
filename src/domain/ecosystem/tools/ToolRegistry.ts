@@ -1,5 +1,5 @@
 import { BaseTool } from './BaseTool.js';
-import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { AgentToolSecurityDefinition } from '../../../domain/security/AgentSecurityPolicyEngine.js';
 import { normalizeAgentToolSecurityDefinition } from '../../../domain/security/AgentSecurityPolicyEngine.js';
 import { resolveDefaultAgentToolSecurityDefinition } from '../../../domain/security/AgentToolSecurityCatalog.js';

@@ -1,5 +1,5 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
+import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { BaseTool } from './BaseTool.js';
 import { WorkspaceWriteApprovalPayloadCache } from '../../security/application/WorkspaceWriteApprovalPayloadCache.js';
 import {

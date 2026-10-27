@@ -3,7 +3,7 @@ import type { McpRuntimeService } from '../../../../../../domain/ecosystem/mcp/M
 import {
   MnemosHumanInTheLoopService,
   type MnemosToolInvoker,
-} from '@zavorth/services/MnemosHumanInTheLoopService.js';
+} from '../../../../../memory/application/MnemosHumanInTheLoopService.js';
 import type { LogRepository } from '@zavorth/shared/infrastructure/storage/LogRepository.js';
 import { logger } from '../../../../../../logger';type TelegramMnemosControllerOptions = {
   logRepo: LogRepository;

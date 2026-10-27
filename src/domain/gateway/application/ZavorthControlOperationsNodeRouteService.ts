@@ -47,7 +47,7 @@ type NodePairingLike = {
   approvePairing: (nodeId: string, input?: OperationsNodeDynamic) => OperationsNodeDynamic;
   setApprovedCapabilities?: (
     nodeId: string,
-    approvedCapabilityIds: import('../contracts/core/NodeMeshContract.js').NodeMeshCapabilityId[] | null | undefined,
+    approvedCapabilityIds: import('../../../contracts/core/NodeMeshContract.js').NodeMeshCapabilityId[] | null | undefined,
     input?: OperationsNodeDynamic,
   ) => OperationsNodeDynamic;
   revokePairing: (nodeId: string, reason: string | null) => OperationsNodeDynamic;
@@ -194,7 +194,7 @@ export class ZavorthControlOperationsNodeRouteService {
 
       const updated = deps.nodePairing.setApprovedCapabilities(
         approvedCapabilitiesNodeId,
-        body.approvedCapabilityIds as import('../contracts/core/NodeMeshContract.js').NodeMeshCapabilityId[],
+        body.approvedCapabilityIds as import('../../../contracts/core/NodeMeshContract.js').NodeMeshCapabilityId[],
         {
           approvedBy: deps.continuityUserId || 'operations',
           reason: String(body.reason || '').trim() || null,

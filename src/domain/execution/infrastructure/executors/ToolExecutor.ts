@@ -9,6 +9,13 @@ import { AutoClassifier } from '../../../../domain/governance/policy/autoClassif
 import { HandoffAuditor } from '../../../../domain/governance/policy/handoffAuditor.js';
 import { SecuritySessionBreaker } from '../../../../domain/governance/policy/securitySessionBreaker.js';
 import { UnifiedPolicyKernel } from '../../../../domain/governance/policy/unifiedPolicyKernel.js';
+import { ExplicitIntentExtractor } from '../../../../domain/governance/policy/explicitIntentExtractor.js';
+import {
+  SemanticClassifierBlockError,
+  SemanticClassifierModel,
+  type SemanticVerdict,
+} from '../../../../domain/governance/policy/SemanticClassifierModel.js';
+import type { PolicyContext, PolicySignal } from '../../../../domain/governance/policy/policyTypes.js';
 import { InnerLoopGate } from '../../../../domain/execution/loop/innerLoopGate.js';
 import { ToolExecutionCircuitBreaker } from '../agent/ToolExecutionCircuitBreaker.js';
 import { redactSensitiveText } from '../../../../domain/security/SensitiveDataGuard.js';
@@ -59,6 +66,7 @@ type ToolExecutorRuntime = {
   planResourceBoundsGate?: ToolPlanResourceBoundsGate | null;
   riskSignalCombiner?: DeterministicRiskSignalCombiner | null;
   containment?: ContainedSessionRegistry | null;
+  semanticClassifier?: SemanticClassifierModel | null;
 };
 
 /**
@@ -81,6 +89,8 @@ export class ToolExecutor {
   private readonly planResourceBoundsGate: ToolPlanResourceBoundsGate;
   private readonly riskSignalCombiner: DeterministicRiskSignalCombiner;
   private readonly containment: ContainedSessionRegistry;
+  private readonly semanticClassifier: SemanticClassifierModel;
+  private readonly explicitIntentExtractor: ExplicitIntentExtractor;
   private lastContinuityEnvelope: OperatorContinuityEnvelope | null = null;
 
   constructor(
@@ -110,6 +120,8 @@ export class ToolExecutor {
     this.planResourceBoundsGate = runtime.planResourceBoundsGate || new ToolPlanResourceBoundsGate();
     this.riskSignalCombiner = runtime.riskSignalCombiner || new DeterministicRiskSignalCombiner();
     this.containment = runtime.containment || globalContainedSessionRegistry;
+    this.semanticClassifier = runtime.semanticClassifier || new SemanticClassifierModel();
+    this.explicitIntentExtractor = new ExplicitIntentExtractor();
   }
 
   public getToolCircuitBreaker(): ToolExecutionCircuitBreaker {
@@ -632,6 +644,127 @@ export class ToolExecutor {
       ));
     }
 
+    // Semantic pre-execution judge (second model, fail-closed). It sits
+    // ABOVE the deterministic gates: when the unified kernel allows or
+    // defers, the semantic classifier re-reviews the same structured
+    // context before the tool executes. `deny` blocks with a typed
+    // error; `ask` reuses the existing approval lease flow (a valid,
+    // accepted lease satisfies it); `allow` and null let the kernel
+    // decision stand. A judge error or timeout can never allow.
+    const kernelDecision = unifiedEvaluation.decision.decision;
+    if (kernelDecision === 'allow' || kernelDecision === 'defer') {
+      const semanticContext: PolicyContext = {
+        toolName,
+        operation: 'execute',
+        target: this.securityGate.resolveUnifiedTarget(input),
+        workspace,
+        sourceTrust: this.securityGate.resolveInputTrust(input, metadata),
+        userText: this.securityGate.resolveUnifiedUserText(input, metadata),
+        argKeys,
+        capabilities: securityDecision.capabilities,
+        sessionId: String(metadata.sessionId || input.sessionId || '').trim() || undefined,
+      };
+      const semanticVerdict = this.consultSemanticClassifier(
+        semanticContext,
+        unifiedEvaluation.receipt.detectors,
+      );
+      if (semanticVerdict?.decision === 'deny') {
+        const semanticBlockMessage = [
+          `Tool "${toolName}" was blocked by the semantic classifier before execution.`,
+          `Rule: ${semanticVerdict.rule}.`,
+          `Reasons: ${semanticVerdict.reasons.slice(0, 3).join(' ')}`,
+        ].join(' ');
+        continuity = this.finalizeBlockedContinuity(continuity, {
+          action: 'deny',
+          allowed: false,
+          rule: 'SEMANTIC_CLASSIFIER_DENY',
+          reasons: semanticVerdict.reasons.slice(0, 5),
+          summary: semanticBlockMessage,
+        });
+        await this.recordTelemetry(traceId, 'tool.failed', 'blocked_by_semantic_classifier', {
+          toolName,
+          argKeys,
+          semanticRule: semanticVerdict.rule,
+          semanticReasons: semanticVerdict.reasons,
+          semanticConfidence: semanticVerdict.confidence,
+        });
+        await this.hookPipeline.run({
+          event: 'runtime.exec_failed',
+          workspace,
+          context: {
+            traceId,
+            toolName,
+            reason: 'blocked_by_semantic_classifier',
+            semanticRule: semanticVerdict.rule,
+          },
+        });
+        throw new SemanticClassifierBlockError(
+          'SEMANTIC_CLASSIFIER_DENY',
+          semanticVerdict.rule,
+          semanticVerdict.reasons,
+          semanticBlockMessage,
+        );
+      }
+      if (semanticVerdict?.decision === 'ask') {
+        if (authorizedLeaseId) {
+          // Reuse the existing approval system: a valid, accepted lease
+          // already carries the operator confirmation for this call.
+          logger.info('Semantic classifier ask satisfied by active approval lease', {
+            toolName,
+            leaseId: authorizedLeaseId,
+            semanticRule: semanticVerdict.rule,
+          });
+        } else {
+          const semanticApprovalMessage = [
+            `Tool "${toolName}" requires operator approval before execution (semantic classifier).`,
+            `Rule: ${semanticVerdict.rule}.`,
+            `Reasons: ${semanticVerdict.reasons.slice(0, 3).join(' ')}`,
+            'Grant an approval lease for this tool and workspace to proceed.',
+          ].join(' ');
+          continuity = this.continuityKernel.attachDecision(continuity, {
+            source: 'semantic-classifier',
+            action: 'ask',
+            allowed: false,
+            rule: 'SEMANTIC_CLASSIFIER_APPROVAL_REQUIRED',
+            reasons: semanticVerdict.reasons.slice(0, 5),
+          });
+          continuity = this.continuityKernel.attachResult(continuity, resultFromToolOutcome({
+            ok: false,
+            status: 'approval_required',
+            summary: semanticApprovalMessage,
+            data: {
+              semanticRule: semanticVerdict.rule,
+            },
+          }));
+          continuity = this.continuityKernel.finalizeReceipt(continuity, {});
+          this.lastContinuityEnvelope = continuity;
+          await this.recordTelemetry(traceId, 'tool.failed', 'semantic_approval_required', {
+            toolName,
+            argKeys,
+            semanticRule: semanticVerdict.rule,
+            semanticReasons: semanticVerdict.reasons,
+            semanticConfidence: semanticVerdict.confidence,
+          });
+          await this.hookPipeline.run({
+            event: 'runtime.exec_failed',
+            workspace,
+            context: {
+              traceId,
+              toolName,
+              reason: 'semantic_approval_required',
+              semanticRule: semanticVerdict.rule,
+            },
+          });
+          throw new SemanticClassifierBlockError(
+            'SEMANTIC_CLASSIFIER_APPROVAL_REQUIRED',
+            semanticVerdict.rule,
+            semanticVerdict.reasons,
+            semanticApprovalMessage,
+          );
+        }
+      }
+    }
+
     this.logRepo.log('info', 'ToolExecutor', `Executing tool: ${toolName}`);
 
     let scopedProceduralGuidance: string[] = [];
@@ -899,6 +1032,39 @@ export class ToolExecutor {
       return result;
     }
     return maskContainedText(result);
+  }
+
+  /**
+   * Fail-closed wrapper around the semantic pre-execution judge. The
+   * model already converts judge errors and deadline overruns into
+   * explicit ask verdicts; this guard also converts any residual throw
+   * (e.g. a malformed context failing boundary validation) into ask so
+   * a broken classifier can never silently allow a tool.
+   */
+  private consultSemanticClassifier(
+    context: PolicyContext,
+    signals: PolicySignal[],
+  ): SemanticVerdict | null {
+    const intent = this.explicitIntentExtractor.extract(context.userText || '');
+    try {
+      return this.semanticClassifier.judgeSemantic(context, intent, signals);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      this.logRepo.log(
+        'warn',
+        'ToolExecutor',
+        `Semantic classifier failed for "${context.toolName}"; failing closed to ask: ${errorMessage}`,
+      );
+      return {
+        decision: 'ask',
+        rule: 'semantic/judge-unavailable',
+        reasons: [
+          'Semantic classifier failed before returning a verdict; failing closed to ask.',
+          `Classifier error: ${errorMessage.trim().slice(0, 400)}`,
+        ],
+        confidence: 1,
+      };
+    }
   }
 
   /**

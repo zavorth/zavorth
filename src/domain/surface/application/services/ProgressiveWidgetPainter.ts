@@ -32,6 +32,12 @@ export interface ProgressiveWidgetBus {
   emit(event: string, payload: unknown): void | Promise<void>;
 }
 
+/** Surface context carried from the run into every painted chunk. */
+export interface ProgressivePaintContext {
+  readonly channel?: string | null;
+  readonly sessionId?: string | null;
+}
+
 export type ProgressiveToolCallDelta = {
   readonly index: number;
   readonly id?: string;
@@ -65,12 +71,15 @@ export class ProgressiveWidgetPainter {
    * Observes one provider tool-call fragment. Returns true when the fragment
    * belonged to a paint tool (so callers can skip their own heavy handling).
    * Emission goes to the per-call bus when given, falling back to the bus
-   * attached at construction. Emission never fails the observation.
+   * attached at construction. Emission never fails the observation. The
+   * context (surface the run executes on) travels with every chunk, so the
+   * render mile decides per surface instead of guessing.
    */
   public async observe(
     runId: string,
     delta: ProgressiveToolCallDelta,
     bus?: ProgressiveWidgetBus | null,
+    context?: ProgressivePaintContext,
   ): Promise<boolean> {
     if (!delta || typeof delta.index !== 'number') return false;
 
@@ -97,7 +106,7 @@ export class ProgressiveWidgetPainter {
 
     const target = bus ?? this.bus;
     if (!target) return true;
-    await this.paintProgress(runId, session, target);
+    await this.paintProgress(runId, session, target, context);
     return true;
   }
 
@@ -110,6 +119,7 @@ export class ProgressiveWidgetPainter {
     runId: string,
     session: ProgressiveSession,
     bus: ProgressiveWidgetBus,
+    context?: ProgressivePaintContext,
   ): Promise<void> {
 
     try {
@@ -118,6 +128,8 @@ export class ProgressiveWidgetPainter {
         session.announced = true;
         await this.emitChunk(bus, {
           widgetId: session.widgetId,
+          channel: context?.channel ?? null,
+          sessionId: context?.sessionId ?? null,
           motion: { token: 'none' },
           initialHeight: 320,
           placeholderMessages: ['Initializing widget environment...', 'Loading visual components...'],
@@ -179,7 +191,7 @@ export class ProgressiveWidgetPainter {
 
       const hasChannel = wantsCss || wantsHtml || wantsJs;
       if (hasChannel) {
-        await this.emitChunk(bus, payload);
+        await this.emitChunk(bus, payload, context);
       }
     } catch (error: unknown) {
       // Painting is best-effort: the final tool execution paints the complete
@@ -192,11 +204,17 @@ export class ProgressiveWidgetPainter {
     }
   }
 
-  private async emitChunk(bus: ProgressiveWidgetBus, payload: WidgetStreamPayload): Promise<void> {
+  private async emitChunk(
+    bus: ProgressiveWidgetBus,
+    payload: WidgetStreamPayload,
+    context?: ProgressivePaintContext,
+  ): Promise<void> {
     try {
       await bus.emit('agent.widget.stream', {
         widgetId: payload.widgetId,
         progressive: true,
+        channel: context?.channel ?? null,
+        sessionId: context?.sessionId ?? null,
         motion: payload.motion,
         initialHeight: payload.initialHeight,
         placeholderMessages: payload.placeholderMessages,

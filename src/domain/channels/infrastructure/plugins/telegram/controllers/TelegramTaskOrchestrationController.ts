@@ -7,11 +7,11 @@ import { StateMachine } from '../../../../../../domain/execution/orchestrator/St
 import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../shared/infrastructure/storage/LogRepository.js';
 import { SecurityAuditLogger } from '../../../../../../domain/security/application/services/SecurityAuditLogger.js';
-import type { OperatorModeService } from '@zavorth/services/OperatorModeService.js';
+import type { OperatorModeService } from '../../../../../../application/services/OperatorModeService.js';
 import { TaskResponseEnvelopeService } from '../../../../../execution/application/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../../../application/services/UserFacingResponseService.js';
-import { WorkspaceProfileService } from '@zavorth/services/WorkspaceProfileService.js';
-import { WorkspaceOperationalMemoryService } from '@zavorth/runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
+import { WorkspaceProfileService } from '../../../../../workspace/application/WorkspaceProfileService.js';
+import { WorkspaceOperationalMemoryService } from '../../../../../memory/application/services/WorkspaceOperationalMemoryService.js';
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,

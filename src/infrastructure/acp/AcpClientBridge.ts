@@ -6,7 +6,7 @@
 import { SessionPersistenceService, type SessionRecord } from '../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { DynamicModelCatalogService } from '../../domain/providers/catalog/DynamicModelCatalogService.js';
 import { DynamicCostEstimator } from '../../domain/governance/pricing/DynamicCostEstimator.js';
-import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.ts';
+import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.js';
 
 export interface AcpClientStreamEvent {
   type: 'thought' | 'chunk' | 'tool_call' | 'tool_result' | 'done' | 'error';

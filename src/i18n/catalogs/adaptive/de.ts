@@ -25,7 +25,7 @@ export const de: AdaptiveLanguageLexicon = {
   ],
   recallAliases: [
     { canonical: 'direct', aliases: ['direkt', 'direkte', 'direkten', 'direktes', 'unmittelbar'] },
-    { canonical: 'evidence', aliases: ['beweis', 'beweise', 'beleg', 'nachweis'] },
+    { canonical: 'evidence', aliases: ['beweis', 'beweise', 'beweisen', 'beleg', 'nachweis'] },
     { canonical: 'concise', aliases: ['kurz', 'knapp', 'kurze', 'pragnant'] },
     { canonical: 'response style', aliases: ['antwort', 'antworten'] },
     {

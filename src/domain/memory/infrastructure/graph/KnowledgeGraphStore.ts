@@ -15,7 +15,7 @@ import type {
   GraphFactScope,
   GraphFactStatus,
   GraphSearchQuery,
-} from '../../../../ai-gateway/domain/types.js';
+} from './types.js';
 import { MemoryRecallScorer } from '../../application/scoring/MemoryRecallScorer.js';
 import { toSafeNodeId, getEquivalentNodeIds } from '../../../../shared/infrastructure/memory/graphNodeId.js';
 import { logger } from '../../../../logger.js';
