@@ -222,6 +222,18 @@ function supersededError() {
   return error
 }
 
+/**
+ * Public health probe paths, newest runtime API first.
+ *
+ * The current runtime generation serves the versioned route
+ * (`/api/v1/health`, schemaVersion 1); older generations served the
+ * unversioned `/api/health`. A 404 or gate-shaped 401 on one leg advances
+ * to the next - a missing route is a generation signal, never a boot
+ * failure. The legacy credentialed `/api/status` leg stays as the final
+ * fallback for backends that predate both.
+ */
+const BACKEND_HEALTH_PROBE_PATHS = ['/api/v1/health', '/api/health'] as const
+
 export async function waitForZavorthReady(baseUrl: string, options: ZavorthReadyOptions): Promise<void> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_BACKEND_READY_TIMEOUT_MS
   const pollMs = options.pollMs ?? DEFAULT_BACKEND_READY_POLL_MS
@@ -249,6 +261,7 @@ export async function waitForZavorthReady(baseUrl: string, options: ZavorthReady
   const probeHealth = options.probeHealth ?? options.fetchPublicJson
   const probeIsCredentialed = Boolean(options.probeIsCredentialed)
   let lastError: unknown = null
+  let healthPathIndex = 0
   let useStatusFallback = false
 
   while (now() < deadline) {
@@ -260,7 +273,7 @@ export async function waitForZavorthReady(baseUrl: string, options: ZavorthReady
       if (useStatusFallback) {
         await options.fetchJson(`${base}/api/status`, options.token)
       } else {
-        await probeHealth(`${base}/api/health`, { timeoutMs: healthProbeTimeoutMs })
+        await probeHealth(`${base}${BACKEND_HEALTH_PROBE_PATHS[healthPathIndex]}`, { timeoutMs: healthProbeTimeoutMs })
       }
 
       return
@@ -271,20 +284,25 @@ export async function waitForZavorthReady(baseUrl: string, options: ZavorthReady
       // rejected, not that the route is missing. Fail fast into a reauth
       // state: falling back to the public /api/status would answer 200 and
       // report a dead session as "ready", deferring the failure to the first
-      // real API call. Applies to the /api/status leg too — it is routed
+      // real API call. Applies to the /api/status leg too - it is routed
       // through the same credentials.
       if (probeIsCredentialed && isAuthRejectionError(error)) {
         throw makeReauthRequiredError(error instanceof Error ? error.message : String(error))
       }
 
-      // An explicitly missing route means the backend predates /api/health.
-      // So does a gate-shaped 401 on an ANONYMOUS probe: the dashboard auth
-      // gate runs ahead of the SPA catch-all, so a pre-/api/health backend
-      // rejects the unknown path as unauthenticated instead of 404 and a
-      // credential-free probe can never observe the 404. Timeouts, 5xx, 429,
-      // and non-gate 401s keep polling health.
+      // An explicitly missing route means the backend predates the probed
+      // health generation - advance down the chain, ending at the legacy
+      // credentialed /api/status. So does a gate-shaped 401 on an ANONYMOUS
+      // probe: the dashboard auth gate runs ahead of the SPA catch-all, so a
+      // pre-health backend rejects the unknown path as unauthenticated
+      // instead of 404 and a credential-free probe can never observe the
+      // 404. Timeouts, 5xx, 429, and non-gate 401s keep polling the leg.
       if (!useStatusFallback && (isMissingHealthEndpointError(error) || isGatedMissingHealthError(error))) {
-        useStatusFallback = true
+        if (healthPathIndex < BACKEND_HEALTH_PROBE_PATHS.length - 1) {
+          healthPathIndex += 1
+        } else {
+          useStatusFallback = true
+        }
 
         continue
       }

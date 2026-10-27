@@ -17,7 +17,7 @@ import {
 
 const GATE_401 = '401: {"error":"unauthenticated","detail":"Unauthorized","reason":"no_cookie","login_url":"/login"}'
 
-test('uses lightweight /api/health for current backends', async () => {
+test('uses the versioned /api/v1/health for current backends', async () => {
   const calls: string[][] = []
 
   await waitForZavorthReady('http://127.0.0.1:9000/', {
@@ -36,10 +36,10 @@ test('uses lightweight /api/health for current backends', async () => {
     pollMs: 1
   })
 
-  assert.deepEqual(calls, [['public', 'http://127.0.0.1:9000/api/health']])
+  assert.deepEqual(calls, [['public', 'http://127.0.0.1:9000/api/v1/health']])
 })
 
-test('falls back to /api/status only for old backends without /api/health', async () => {
+test('falls back down the health chain to /api/status only for backends without any health route', async () => {
   const calls: string[][] = []
 
   await waitForZavorthReady('http://127.0.0.1:9000', {
@@ -60,6 +60,7 @@ test('falls back to /api/status only for old backends without /api/health', asyn
   })
 
   assert.deepEqual(calls, [
+    ['public', 'http://127.0.0.1:9000/api/v1/health'],
     ['public', 'http://127.0.0.1:9000/api/health'],
     ['token', 'http://127.0.0.1:9000/api/status', 'secret-token']
   ])
@@ -91,7 +92,7 @@ test('does not fall back to heavyweight /api/status for transient health failure
   )
 
   assert.ok(calls.length > 0)
-  assert.ok(calls.every(call => call[0] === 'public' && call[1].endsWith('/api/health')))
+  assert.ok(calls.every(call => call[0] === 'public' && call[1].endsWith('/api/v1/health')))
 })
 
 test('probes health on a short timeout but leaves the legacy fallback its own', async () => {
@@ -113,7 +114,7 @@ test('probes health on a short timeout but leaves the legacy fallback its own', 
     pollMs: 1
   })
 
-  assert.deepEqual(timeouts, [DEFAULT_HEALTH_PROBE_TIMEOUT_MS, undefined])
+  assert.deepEqual(timeouts, [DEFAULT_HEALTH_PROBE_TIMEOUT_MS, DEFAULT_HEALTH_PROBE_TIMEOUT_MS, undefined])
 })
 
 test('aborts as superseded when the bootstrap signal fires', async () => {
@@ -148,15 +149,15 @@ test('recognizes missing-route shapes only', () => {
   assert.equal(isMissingHealthEndpointError(new Error('500: boom')), false)
 })
 
-// --- Gated backends that predate /api/health (release 0.19.0 and earlier) ---
+// --- Gated backends that predate the health routes (release 0.19.0 and earlier) ---
 //
 // The dashboard auth gate runs ahead of the SPA catch-all, so on a backend
 // without the route an ANONYMOUS probe is rejected as unauthenticated rather
-// than 404 — verified against a simulated 0.19.0 backend:
-//   credential-free: /api/health -> 401 no_cookie, /api/status -> 200
-//   credentialed:    /api/health -> 404,           /api/sessions -> 200
+// than 404 - verified against a simulated 0.19.0 backend:
+//   credential-free: /api/v1/health, /api/health -> 401 no_cookie, /api/status -> 200
+//   credentialed:    /api/v1/health, /api/health -> 404,           /api/sessions -> 200
 
-test('anonymous gate-shaped 401 falls back to /api/status (backend predates /api/health)', async () => {
+test('anonymous gate-shaped 401 falls back to /api/status (backend predates the health routes)', async () => {
   const calls: string[][] = []
 
   await waitForZavorthReady('http://192.168.1.132:9119', {
@@ -176,6 +177,7 @@ test('anonymous gate-shaped 401 falls back to /api/status (backend predates /api
   })
 
   assert.deepEqual(calls, [
+    ['public', 'http://192.168.1.132:9119/api/v1/health'],
     ['public', 'http://192.168.1.132:9119/api/health'],
     ['token', 'http://192.168.1.132:9119/api/status', 'null']
   ])
@@ -217,7 +219,7 @@ test('a credentialed 401 fails fast for reauth instead of reporting a dead sessi
   )
 
   // Fail fast: never reached the public /api/status leg.
-  assert.deepEqual(calls, [['probe', 'https://gateway.example/api/health']])
+  assert.deepEqual(calls, [['probe', 'https://gateway.example/api/v1/health']])
 })
 
 test('unsigned OAuth is a terminal reauth failure; a bare needsOauthLogin hint is not', () => {
@@ -281,6 +283,7 @@ test('a credentialed probe still uses the 404 fallback for a genuinely missing r
   })
 
   assert.deepEqual(calls, [
+    ['probe', 'https://gateway.example/api/v1/health'],
     ['probe', 'https://gateway.example/api/health'],
     ['status', 'https://gateway.example/api/status']
   ])
@@ -312,10 +315,10 @@ test('a non-gate 401 keeps polling rather than skipping a misconfigured health r
   )
 
   assert.ok(calls.length > 0)
-  assert.ok(calls.every(call => call[0] === 'public' && call[1].endsWith('/api/health')))
+  assert.ok(calls.every(call => call[0] === 'public' && call[1].endsWith('/api/v1/health')))
 })
 
-test('credentialed 5xx and 429 keep polling — only 401/403 are terminal', async () => {
+test('credentialed 5xx and 429 keep polling - only 401/403 are terminal', async () => {
   for (const transient of ['500: boom', '429: {"detail":"Too Many Requests"}']) {
     let attempts = 0
     let currentTime = 0
