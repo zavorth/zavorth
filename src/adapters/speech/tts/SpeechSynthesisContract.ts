@@ -11,8 +11,7 @@ export type TtsTransportType =
   | 'sdk'
   | 'cli'
   | 'in-process'
-  | 'mcp'
-  | 'gemini-voice-service';
+  | 'mcp';
 
 /**
  * Normalized voice descriptor. Adapters expose their voices so the tool can
