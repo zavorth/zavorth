@@ -40,6 +40,7 @@ import { ToolPlanResourceBoundsGate } from './ToolPlanResourceBoundsGate.js';
 import { collectPathLikeArgValues } from './ToolPlanResourceBoundsGate.js';
 import { DeterministicRiskSignalCombiner } from '../../../governance/infrastructure/risk-signals/DeterministicRiskSignalCombiner.js';
 import { extractToolSecurityApprovalEnvelope } from '../../../../domain/security/ToolApprovalEnvelope.js';
+import type { TrustedToolExecutionContext } from '../../../../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import {
   ContainedSessionRegistry,
   globalContainedSessionRegistry,
@@ -859,8 +860,18 @@ export class ToolExecutor {
       effectiveInput = beforeTool.context.input as Record<string, unknown>;
     }
 
+    // Trusted execution context: the acting identity comes from invocation
+    // metadata ONLY — never from `input.actorId`, which a model can spoof.
+    // A blank or non-string metadata.actorId is the operator path (null).
+    const trustedExecutionContext: TrustedToolExecutionContext = {
+      actorId:
+        typeof metadata.actorId === 'string' && metadata.actorId.trim().length > 0
+          ? metadata.actorId.trim()
+          : null,
+    };
+
     try {
-      const execution = tool.execute(effectiveInput);
+      const execution = tool.execute(effectiveInput, trustedExecutionContext);
       const result = await raceToolAbort(execution, signal, toolName);
       let finalResult = result;
       try {
@@ -1174,7 +1185,17 @@ export class ToolExecutor {
         status,
         payload,
       });
-    } catch (error: unknown) {// telemetry should never break tool execution
+    } catch (error: unknown) {
+      // Telemetry is best-effort and must never break tool execution, but a
+      // dropped record is never silent: surface it (typed context, warn level)
+      // so the observability gap stays auditable.
+      logger.warn('[ToolExecutor] Telemetry record failed; tool execution continues.', {
+        traceId,
+        eventType,
+        status,
+        toolName: typeof payload.toolName === 'string' ? payload.toolName : null,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 }

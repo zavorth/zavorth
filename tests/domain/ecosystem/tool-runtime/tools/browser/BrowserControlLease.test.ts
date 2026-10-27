@@ -69,10 +69,29 @@ describe('BrowserControlLease (take the wheel)', () => {
         expect(() => lease.status()).toThrow(BrowserLeaseCorruptError);
         expect(() => lease.assertAgentMayAct()).toThrow(BrowserLeaseCorruptError);
 
-        // Corrupt state is fail-open only for acquisition: an explicit acquire
-        // re-establishes a valid lease document so a corrupt file cannot deadlock the browser.
+        // Agent acquisition fails closed over a corrupt lease: a crash or
+        // corruption while the human holds control must never hand control
+        // back to the agent through the unreadable document.
+        expect(lease.acquire('agent')).toBe(false);
+
+        // The refused acquisition leaves the corrupt document untouched.
+        expect(() => lease.status()).toThrow(BrowserLeaseCorruptError);
+
+        // Only an explicit human acquisition re-establishes a valid lease
+        // document (same semantics as humanTakeover()).
         expect(lease.acquire('human', 'recovery over corrupt lease')).toBe(true);
         expect(lease.status()).toEqual({ holder: 'human', epoch: 1 });
+    });
+
+    it('gates getSession itself: a human-held lease makes the shared runtime session seam throw LeaseHeldByHumanError', async () => {
+        const lease = new BrowserControlLease({ leasePath });
+        expect(lease.acquire('human', 'operator is driving')).toBe(true);
+
+        const tool = new PlaywrightActionTool(undefined, undefined, lease);
+
+        // The session seam is the path SiteSignInService drives directly; it
+        // must fail closed before any session resolution or browser launch.
+        await expect(tool.getSession('lease-getsession-gate')).rejects.toThrow(LeaseHeldByHumanError);
     });
 
     it('blocks every PlaywrightActionTool action with LeaseHeldByHumanError while the human holds the lease, screenshot included', async () => {

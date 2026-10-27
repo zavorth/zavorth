@@ -4,6 +4,7 @@ import {
   ToolCategory,
   ToolDangerLevel,
   ToolExecutionResult,
+  TrustedToolExecutionContext,
 } from '../tool-runtime/types/IZavorthTool.js';
 import {
   SiteSignInService,
@@ -22,7 +23,6 @@ interface SiteSignInParams {
   totpSelector?: string;
   instanceProfile?: string;
   sessionId?: string;
-  actorId?: string;
   doubleConfirmationConfirmed?: boolean;
 }
 
@@ -44,10 +44,6 @@ export class SiteSignInTool implements IZavorthTool {
     totpSelector: z.string().optional().describe('CSS selector for the 2FA TOTP code input field.'),
     instanceProfile: z.string().optional().describe('Browser profile name ("personal", "work", or custom).'),
     sessionId: z.string().optional().describe('Session ID for persistent browser state.'),
-    actorId: z
-      .string()
-      .optional()
-      .describe('Acting agent/persona id used to validate credential ownership. Falls back to the execution context actor.'),
     doubleConfirmationConfirmed: z
       .boolean()
       .optional()
@@ -58,9 +54,13 @@ export class SiteSignInTool implements IZavorthTool {
     private readonly signInService: SiteSignInService = new SiteSignInService(
       getGlobalUserCredentialVault(),
     ),
+    private readonly actorId?: string,
   ) {}
 
-  public async execute(params: Record<string, unknown>, context?: Record<string, unknown>): Promise<ToolExecutionResult> {
+  public async execute(
+    params: Record<string, unknown>,
+    context?: TrustedToolExecutionContext,
+  ): Promise<ToolExecutionResult> {
     const args = params as unknown as SiteSignInParams;
 
     if (!args.domain) {
@@ -71,12 +71,20 @@ export class SiteSignInTool implements IZavorthTool {
     }
 
     try {
-      const actorId =
-        typeof args.actorId === 'string' && args.actorId.trim().length > 0
-          ? args.actorId.trim()
-          : typeof context?.actorId === 'string' && context.actorId.trim().length > 0
-            ? context.actorId.trim()
-            : undefined;
+      // Identity is trusted-only: the execution-context actor (resolved by the
+      // executor from invocation metadata) wins, then the constructor-level
+      // actor, and finally undefined (operator path). Tool args are never an
+      // identity source, so a model cannot impersonate another agent to
+      // consume that agent's login credential.
+      const contextActorId =
+        typeof context?.actorId === 'string' && context.actorId.trim().length > 0
+          ? context.actorId.trim()
+          : null;
+      const constructorActorId =
+        typeof this.actorId === 'string' && this.actorId.trim().length > 0
+          ? this.actorId.trim()
+          : null;
+      const actorId = contextActorId ?? constructorActorId ?? undefined;
 
       const signInOptions: SiteSignInOptions = {
         domain: args.domain,
@@ -86,7 +94,7 @@ export class SiteSignInTool implements IZavorthTool {
         passwordSelector: args.passwordSelector,
         submitSelector: args.submitSelector,
         totpSelector: args.totpSelector,
-        sessionId: args.sessionId || (typeof context?.sessionId === 'string' ? context.sessionId : undefined),
+        sessionId: args.sessionId,
         instanceProfile: args.instanceProfile,
         doubleConfirmationConfirmed: args.doubleConfirmationConfirmed,
         actorId,

@@ -7,7 +7,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { IZavorthTool, ToolExecutionResult } from '../tool-runtime/types/IZavorthTool.js';
+import type { IZavorthTool, ToolExecutionResult, TrustedToolExecutionContext } from '../tool-runtime/types/IZavorthTool.js';
 import { logger } from '../../../logger.js';
 
 interface JsonSchemaLike {
@@ -40,9 +40,14 @@ export class ZavorthToolAdapter extends BaseTool {
     this.parameters = this.buildParameters(tool);
   }
 
-  public async execute(args: Record<string, unknown>): Promise<string> {
+  public async execute(
+    args: Record<string, unknown>,
+    context?: Record<string, unknown> | TrustedToolExecutionContext,
+  ): Promise<string> {
     try {
-      const result = await this.inner.execute(args);
+      // Forward the trusted execution context so identity-aware inner tools
+      // (vault, site sign-in) resolve the acting actor from it.
+      const result = await this.inner.execute(args, context);
       return this.formatResult(result);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);

@@ -14,12 +14,17 @@ import type {
 } from '../../../../../contracts/transaction/ZavorthTransactionPlaneContract.js';
 import type { BankIntegrationManifest, EndpointMapping } from './BankIntegrationManifestSchema.js';
 import type { UserCredentialVaultService } from '../../../../security/vault/UserCredentialVaultService.js';
-import { getGlobalUserCredentialVault } from '../../../../security/vault/UserCredentialVaultService.js';
+import {
+  getGlobalUserCredentialVault,
+  AccessDeniedError,
+  RUNTIME_SYSTEM_ACTOR_ID,
+} from '../../../../security/vault/UserCredentialVaultService.js';
 import { EncryptedCardRedactionInterceptor } from '../proxy/EncryptedCardRedactionInterceptor.js';
 import {
   AgentContextTaintTracker,
   globalAgentContextTaintTracker,
 } from '../../../../security/sentinel/AgentContextTaintTracker.js';
+import { logger } from '../../../../../logger.js';
 
 export interface DynamicBankRailEnvelopeOptions {
   readonly manifest: BankIntegrationManifest;
@@ -341,12 +346,21 @@ export class DynamicBankRailEnvelope implements ZavorthValueRailAdapter {
     const vault = this.vaultService ?? getGlobalUserCredentialVault();
     if (vault.isUnlocked()) {
       try {
-        const cred = vault.resolveSecret(ref);
+        // The bank rail acts as a system process, so it resolves under the
+        // canonical runtime system actor — never as an anonymous caller.
+        const cred = vault.resolveSecret(ref, { actorId: RUNTIME_SYSTEM_ACTOR_ID });
         if (cred && 'key' in cred && typeof cred.key === 'string' && cred.key.trim()) {
           return cred.key.trim();
         }
-      } catch {
-        // Fallback to process.env
+      } catch (error: unknown) {
+        // Fallback to process.env. The denial is logged (referencing only
+        // the secretRefId — never secret material) so the env fallback is
+        // never silent.
+        logger.warn('[DynamicBankRailEnvelope] Vault secret resolution failed; falling back to environment variable.', {
+          secretRefId: ref,
+          accessDenied: error instanceof AccessDeniedError,
+          error: error instanceof Error ? error.message : String(error),
+        });
       }
     }
     const envVal = process.env[ref]?.trim();

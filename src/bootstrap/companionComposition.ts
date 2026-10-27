@@ -110,7 +110,7 @@ export function registerCompanionServices(): void {
     let llm: RuntimeLlmPortAdapter | null = null;
     try {
       const llmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
-      llm = new RuntimeLlmPortAdapter(llmRuntime as never, {
+      llm = new RuntimeLlmPortAdapter(llmRuntime, {
         onUsage: ServiceRegistry.get(CompanionServiceTokens.CompanionSpendRecorder).onUsage,
       });
     } catch (error: unknown) {
@@ -154,7 +154,7 @@ export function registerCompanionServices(): void {
     let llm: RuntimeLlmPortAdapter | null = null;
     try {
       const llmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
-      llm = new RuntimeLlmPortAdapter(llmRuntime as never, {
+      llm = new RuntimeLlmPortAdapter(llmRuntime, {
         onUsage: ServiceRegistry.get(CompanionServiceTokens.CompanionSpendRecorder).onUsage,
       });
     } catch (error: unknown) {
@@ -432,10 +432,10 @@ export function attachCompanionAskNotifier(): void {
     const title = String(payload.title ?? 'Companion decision');
     const reason = String(payload.reason ?? '');
     void delivery
-      .deliverNotification(`⚠️ O Companion precisa da tua decisão: ${title}\
+      .deliverNotification(`⚠️ The Companion needs your decision: ${title}\
 ${reason}\
 \
-Aprove pelo painel ou responda aqui.`)
+Approve it on the dashboard or reply here.`)
       .then((result) => {
         logger.info('[Companion] Ask notification enqueued.', { channels: result.channel });
       })

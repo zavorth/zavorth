@@ -1,6 +1,7 @@
 import { ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 import { resolveToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
+import type { TrustedToolExecutionContext } from '../tool-runtime/types/IZavorthTool.js';
 
 /**
  * BaseTool — Abstract base class for all agent tools.
@@ -19,10 +20,15 @@ export abstract class BaseTool {
   }
 
   /**
-   * Executes the tool with the provided arguments.
+   * Executes the tool with the provided arguments. The optional context is the
+   * trusted execution context resolved by the executor (acting identity from
+   * invocation metadata); tools that do not consume it simply ignore it.
    * @returns String with the execution result.
    */
-  abstract execute(args: Record<string, unknown>): Promise<string>;
+  abstract execute(
+    args: Record<string, unknown>,
+    context?: Record<string, unknown> | TrustedToolExecutionContext,
+  ): Promise<string>;
 
   /** Optional lifecycle teardown hook executed on unregister or disposal. */
   public dispose?(): void | Promise<void>;

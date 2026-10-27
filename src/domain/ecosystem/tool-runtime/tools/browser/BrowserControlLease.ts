@@ -123,9 +123,11 @@ export class BrowserControlLease {
      *   so only one concurrent acquirer can ever win the free→held transition.
      * - Same holder → refresh (epoch incremented, timestamp updated).
      * - Different holder → returns `false` (acquisition refused).
-     * - Corrupt lease file → treated as "no holder" (fail-open for acquisition):
-     *   a corrupt document must not deadlock the browser; explicit acquisition
-     *   re-establishes a valid lease.
+     * - Corrupt lease file → the agent fails closed (acquisition refused and
+     *   logged): a crash or corruption while the human holds control must
+     *   never hand control back to the agent through an unreadable document.
+     *   An explicit human acquisition re-establishes a valid lease
+     *   (fail-open), mirroring the recovery semantics of {@link humanTakeover}.
      *
      * Every successful acquisition increments the epoch.
      */
@@ -138,6 +140,15 @@ export class BrowserControlLease {
         if (read.kind === 'held' && read.state.holder !== target) {
             logger.warn(
                 `[BrowserControlLease] acquisition by '${target}' refused: lease is held by '${read.state.holder}' (epoch ${read.state.epoch}) at ${leasePath}`,
+            );
+            return false;
+        }
+        // Fail-closed corrupt-lease policy for the agent: only an explicit
+        // human acquisition (or humanTakeover) may re-establish a valid lease
+        // over a corrupt document.
+        if (read.kind === 'corrupt' && target === 'agent') {
+            logger.warn(
+                `[BrowserControlLease] acquisition by 'agent' refused: lease file at ${leasePath} is corrupt; failing closed. An explicit human acquisition or takeover is required to re-establish a valid lease.`,
             );
             return false;
         }
@@ -174,12 +185,20 @@ export class BrowserControlLease {
                 });
             }
         } else {
-            // Same-holder refresh, or fail-open acquisition over a corrupt document.
+            // Same-holder refresh, or an explicit human acquisition over a
+            // corrupt document (the only fail-open recovery path — agent
+            // acquisition over corruption was already refused above).
             // Pre-rename re-check: refuse if a different holder established a valid lease meanwhile.
             const recheck = this.readLease(leasePath);
             if (recheck.kind === 'held' && recheck.state.holder !== target) {
                 logger.warn(
                     `[BrowserControlLease] acquisition by '${target}' refused after re-check: lease is held by '${recheck.state.holder}' (epoch ${recheck.state.epoch}) at ${leasePath}`,
+                );
+                return false;
+            }
+            if (recheck.kind === 'corrupt' && target === 'agent') {
+                logger.warn(
+                    `[BrowserControlLease] acquisition by 'agent' refused after re-check: lease file at ${leasePath} is corrupt; failing closed.`,
                 );
                 return false;
             }

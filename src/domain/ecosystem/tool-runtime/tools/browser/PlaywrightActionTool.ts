@@ -541,6 +541,15 @@ export class PlaywrightActionTool implements IZavorthTool {
         sessionId: string,
         options?: { useRealProfile?: boolean; allowedDomains?: string[]; instanceProfile?: string },
     ): Promise<BrowserSessionState> {
+        // Human takeover gate: this method is the shared runtime session seam,
+        // so it must be gated itself — not only the execute() path (which
+        // re-asserts the lease as defense in depth). Every consumer that
+        // drives the browser through this tool — including
+        // SiteSignInService.signIn — fails closed while the human operator
+        // holds the control lease. Runs before session resolution: a cached
+        // session must never bypass the gate.
+        this.controlLease.assertAgentMayAct();
+
         let session = PlaywrightActionTool.sessions.get(sessionId);
 
         if (!session) {
