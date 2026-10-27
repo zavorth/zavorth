@@ -28,6 +28,8 @@ export const MEMORY_DREAM_POLICY = {
     diversitySaturationSessions: 3,
     /** Distinct phrasings at which the conceptual signal saturates. */
     conceptualSaturationVariants: 2,
+    /** Near-duplicate phrasings merge into one variant at this cosine similarity. */
+    semanticVariantSimilarity: 0.92,
   },
   /** Minimum hours between sweeps. */
   sweepIntervalHours: 6,

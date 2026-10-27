@@ -36,6 +36,9 @@ export function createMemoryDreamTickListener(runtime: TickRuntime): SchedulerTi
         memoryLoop: runtime.memoryLoop,
         now: () => tickNow,
         consolidator: runtime.consolidator,
+        embedText: runtime.memoryLoop.semanticSearchSeam
+          ? (text) => runtime.memoryLoop.semanticSearchSeam!.embedText(text)
+          : undefined,
       }).sweep();
 
       await runtime.memoryLoop.remember({

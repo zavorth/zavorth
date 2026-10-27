@@ -2,6 +2,7 @@ import type { MemoryOriginClass } from '../../../../contracts/memory/ZavorthMemo
 import type { ZavorthLearningMemoryEntry } from '../../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 import type { ZavorthMemoryLearningLoopService } from '../ZavorthMemoryLearningLoopService.js';
 import { isPromotableMemoryOrigin } from '../origin/MemoryOrigin.js';
+import { cosineSimilarity } from '../scoring/MemoryRecallScoring.js';
 import { MEMORY_DREAM_POLICY, type MemoryDreamPolicy } from './dreamPolicy.js';
 
 /** Minimal loop surface the dream sweep depends on. */
@@ -47,6 +48,8 @@ type DreamRuntime = {
   memoryLoop: DreamMemoryLoopPort;
   now?: () => Date;
   consolidator?: DreamConsolidator;
+  /** Optional semantic seam: near-duplicate phrasings merge into one variant. */
+  embedText?: (text: string) => Promise<readonly number[] | null>;
   policy?: MemoryDreamPolicy;
 };
 
@@ -70,12 +73,14 @@ export class MemoryDreamService {
   private readonly memoryLoop: DreamMemoryLoopPort;
   private readonly now: () => Date;
   private readonly consolidator: DreamConsolidator | null;
+  private readonly embedText: ((text: string) => Promise<readonly number[] | null>) | null;
   private readonly policy: MemoryDreamPolicy;
 
   constructor(runtime: DreamRuntime) {
     this.memoryLoop = runtime.memoryLoop;
     this.now = runtime.now ?? (() => new Date());
     this.consolidator = runtime.consolidator ?? null;
+    this.embedText = runtime.embedText ?? null;
     this.policy = runtime.policy ?? MEMORY_DREAM_POLICY;
   }
 
@@ -124,7 +129,9 @@ export class MemoryDreamService {
       }
 
       const ordered = [...group.entries].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-      const variants = [...new Set(ordered.map((entry) => entry.content))];
+      const variants = await this.mergeSemanticVariants(
+        [...new Set(ordered.map((entry) => entry.content))],
+      );
       let content = ordered[0].content;
       if (this.consolidator) {
         content = await this.consolidator(variants);
@@ -165,6 +172,38 @@ export class MemoryDreamService {
       skippedAsDurable,
       consolidationMode: consolidatedVariants ? 'consolidator' : 'mechanical',
     };
+  }
+
+  /**
+   * Merges near-duplicate phrasings into one representative when the semantic
+   * seam is live; without it the exact-distinct list passes through untouched.
+   * The first phrasing of each cluster is the freshest (callers order newest first).
+   */
+  private async mergeSemanticVariants(variants: string[]): Promise<string[]> {
+    if (!this.embedText || variants.length < 2) return variants;
+    const vectors: Array<readonly number[] | null> = [];
+    for (const variant of variants) {
+      try {
+        vectors.push(await this.embedText(variant));
+      } catch {
+        vectors.push(null);
+      }
+    }
+    const representatives: string[] = [];
+    const consumed = new Set<number>();
+    for (let i = 0; i < variants.length; i += 1) {
+      if (consumed.has(i)) continue;
+      consumed.add(i);
+      for (let j = i + 1; j < variants.length; j += 1) {
+        if (consumed.has(j) || !vectors[i] || !vectors[j]) continue;
+        if (cosineSimilarity(vectors[i] ?? [], vectors[j] ?? [])
+          >= this.policy.thresholds.semanticVariantSimilarity) {
+          consumed.add(j);
+        }
+      }
+      representatives.push(variants[i]);
+    }
+    return representatives;
   }
 
   private score(group: EntryGroup, now: Date): MemoryDreamCandidate {

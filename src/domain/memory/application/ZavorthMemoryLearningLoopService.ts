@@ -14,10 +14,19 @@ ZavorthLearningMemoryDecision,
   MemoryOriginClass,
 } from '../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 import { resolveMemoryOrigin } from './origin/MemoryOrigin.js';
+import {
+  MEMORY_RECALL_POLICY,
+  type RankedMemoryRow,
+  type RankableMemoryRow,
+  type VectorSearchSeam,
+  createConfiguredVectorSearch,
+  rankMemoryRows,
+} from './scoring/MemoryRecallScoring.js';
 
 type MemoryLearningRuntime = {
   now?: () => Date;
   db?: SQLiteDatabase;
+  vectorSearch?: import('./scoring/MemoryRecallScoring.js').VectorSearchSeam | null;
 };
 
 type RememberInput = {
@@ -62,16 +71,26 @@ export class ZavorthMemoryLearningLoopService {
   private readonly now: () => Date;
   private db: SQLiteDatabase | null;
   private initialized = false;
+  private readonly vectorSearch: VectorSearchSeam | null;
 
   constructor(runtime: MemoryLearningRuntime = {}) {
     this.now = runtime.now || (() => new Date());
     this.db = runtime.db || null;
+    this.vectorSearch = runtime.vectorSearch === undefined
+      ? createConfiguredVectorSearch()
+      : runtime.vectorSearch;
+  }
+
+  /** Semantic seam used by the dream sweep for near-duplicate detection. */
+  public get semanticSearchSeam(): VectorSearchSeam | null {
+    return this.vectorSearch;
   }
 
   public static createInMemoryForTests(now?: () => Date): ZavorthMemoryLearningLoopService {
     return new ZavorthMemoryLearningLoopService({
       now,
       db: new DatabaseLib(':memory:'),
+      vectorSearch: null,
     });
   }
 
@@ -144,6 +163,20 @@ export class ZavorthMemoryLearningLoopService {
     );
     this.upsertFts(entryId, layer, key, content);
 
+    // Semantic recall: store the entry vector when the embedding capability is
+    // configured. Failures keep the entry alive — text recall still serves it.
+    if (this.vectorSearch) {
+      try {
+        const vector = await this.vectorSearch.embedText(content);
+        if (vector) {
+          db.prepare('UPDATE zavorth_learning_memory SET embedding_json = ? WHERE id = ?')
+            .run(JSON.stringify(vector), entryId);
+        }
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Memory Learning Loop] embedding write skipped', error);
+      }
+    }
+
     return this.receipt({
       layer,
       decision,
@@ -191,9 +224,18 @@ export class ZavorthMemoryLearningLoopService {
     const rows = ftsQuery
       ? this.searchFts(db, ftsQuery, input, layers, limit, nowIso)
       : this.searchLike(db, query, input, layers, limit, nowIso);
-    const entries = (rows as unknown[]).map((row) => ({
-      ...this.mapEntry(row),
-      score: Number((row && typeof row === 'object' ? (row as Record<string, unknown>).score : 0) || 0),
+
+    // Recall ranking: blend text relevance with the optional semantic vector,
+    // then freshness decay and earned importance (recall hits, dream promotion,
+    // origin trust) — all driven by the data policy.
+    const rankable = (rows as Array<Record<string, unknown>>).map((row) => this.toRankableRow(row));
+    const queryVector = await this.resolveQueryVector(query, rankable);
+    const ranked = rankMemoryRows(rankable, { queryVector, now: this.now() });
+    this.bumpRecallCounts(db, ranked);
+
+    const entries = ranked.map((row) => ({
+      ...this.mapEntry(row.rawRow),
+      score: Number(row.rankScore.toFixed(6)),
       trustBoundary: 'untrusted_memory' as const,
     }));
 
@@ -394,6 +436,14 @@ export class ZavorthMemoryLearningLoopService {
     db.prepare('CREATE INDEX IF NOT EXISTS idx_zavorth_learning_memory_user ON zavorth_learning_memory(user_id)').run();
     db.prepare('CREATE INDEX IF NOT EXISTS idx_zavorth_learning_memory_session ON zavorth_learning_memory(session_id)').run();
     db.prepare('CREATE INDEX IF NOT EXISTS idx_zavorth_learning_memory_expires ON zavorth_learning_memory(expires_at)').run();
+    // Recall ranking columns: earned importance counter + optional semantic vector.
+    const columns = db.prepare('PRAGMA table_info(zavorth_learning_memory)').all() as Array<{ name: string }>;
+    if (!columns.some((column) => column.name === 'recall_count')) {
+      db.prepare('ALTER TABLE zavorth_learning_memory ADD COLUMN recall_count INTEGER NOT NULL DEFAULT 0').run();
+    }
+    if (!columns.some((column) => column.name === 'embedding_json')) {
+      db.prepare('ALTER TABLE zavorth_learning_memory ADD COLUMN embedding_json TEXT').run();
+    }
     db.prepare(`
       CREATE VIRTUAL TABLE IF NOT EXISTS zavorth_learning_memory_fts
       USING fts5(entry_id UNINDEXED, layer, key, content, tokenize='unicode61')
@@ -406,6 +456,57 @@ export class ZavorthMemoryLearningLoopService {
       throw new Error('ZavorthMemoryLearningLoopService database is not initialized.');
     }
     return this.db;
+  }
+
+  /** Maps a raw storage row onto the ranking shape, keeping the raw row for entry mapping. */
+  private toRankableRow(
+    rawRow: Record<string, unknown>,
+  ): RankableMemoryRow & { rawRow: Record<string, unknown> } {
+    let metadata: Record<string, unknown> = {};
+    try {
+      metadata = JSON.parse(String(rawRow.metadata_json ?? '{}')) as Record<string, unknown>;
+    } catch {
+      metadata = {};
+    }
+    const originClass = typeof metadata.originClass === 'string'
+      ? metadata.originClass as MemoryOriginClass
+      : undefined;
+    return {
+      id: String(rawRow.id ?? ''),
+      updatedAt: String(rawRow.updated_at ?? ''),
+      recallCount: Number(rawRow.recall_count ?? 0) || 0,
+      embeddingJson: typeof rawRow.embedding_json === 'string' ? rawRow.embedding_json : null,
+      originClass,
+      dreamPromoted: metadata.promotedFromSession === true,
+      score: Number(rawRow.score ?? 0) || 0,
+      rawRow,
+    };
+  }
+
+  /** Embeds the query only when the seam is live and at least one result carries a vector. */
+  private async resolveQueryVector(
+    query: string,
+    rows: readonly RankableMemoryRow[],
+  ): Promise<readonly number[] | null> {
+    if (!this.vectorSearch) return null;
+    if (!rows.some((row) => row.embeddingJson !== null)) return null;
+    try {
+      return await this.vectorSearch.embedText(query);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Earned importance: every served recall hit bumps the counter for the returned entries. */
+  private bumpRecallCounts(db: SQLiteDatabase, ranked: ReadonlyArray<{ id: string }>): void {
+    if (ranked.length === 0) return;
+    const placeholders = ranked.map(() => '?').join(', ');
+    try {
+      db.prepare(`UPDATE zavorth_learning_memory SET recall_count = recall_count + 1 WHERE id IN (${placeholders})`)
+        .run(...ranked.map((row) => row.id));
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Memory Learning Loop] recall count bump skipped', error);
+    }
   }
 
   private searchFts(

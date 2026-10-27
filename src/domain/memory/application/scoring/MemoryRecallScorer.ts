@@ -94,7 +94,7 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
   } {
     const catalogDir =
       customDir ||
-      path.join(process.cwd(), 'src', 'services', 'localization', 'catalogs', 'trivial');
+      path.join(process.cwd(), 'src', 'i18n', 'catalogs', 'trivial');
 
     const exactPrompts = new Set<string>();
     const greetingRoots = new Set<string>();
