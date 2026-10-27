@@ -39,9 +39,11 @@ import type {
   ZavorthAgentGatewayHandoffSnapshot,
 } from '../../../contracts/runtime/ZavorthAgentGatewayHandoffContract.js';
 import type {
+} from '../../../adapters/codex/index.js';
+import type {
   ZavorthAgentGatewaySnapshot,
   ZavorthAgentGatewaySnapshotOptions,
-} from '../../../adapters/codex/index.js';
+} from '../../execution/infrastructure/agent/ZavorthAgentGateway.js';
 
 import type {
   AIGatewayProxyService,

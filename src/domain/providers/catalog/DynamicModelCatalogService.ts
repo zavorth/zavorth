@@ -363,6 +363,10 @@ export class DynamicModelCatalogService {
   /**
    * Searches models matching a query.
    */
+  static getAllModels(): ModelDefinition[] {
+    return this.searchModels('');
+  }
+
   static searchModels(query: string): ModelDefinition[] {
     const q = query.trim().toLowerCase();
     const results: ModelDefinition[] = [];

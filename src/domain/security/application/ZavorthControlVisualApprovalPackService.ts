@@ -134,7 +134,7 @@ function buildBlocks(
         'summary.liveFailed',
         'selectedProviderId',
       ],
-      interactionModel: cockpit.actions.map((action) => ({
+      interactionModel: cockpit.actions.map((action: any) => ({
         id: action.id,
         label: action.label,
         command: action.command,
@@ -164,7 +164,7 @@ function buildBlocks(
         'cards.actions',
         'safety.zavorthControlCannotExecuteProviderCalls',
       ],
-      interactionModel: cockpit.actions.map((action) => ({
+      interactionModel: cockpit.actions.map((action: any) => ({
         id: action.id,
         label: action.label,
         command: action.command,

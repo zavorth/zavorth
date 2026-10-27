@@ -32,11 +32,16 @@ export interface ToolPropertySchema {
   items?: Record<string, unknown>;
   properties?: Record<string, unknown>;
   required?: string[];
+  [key: string]: unknown;
 }
 
 export interface ToolDefinition {
   name: string;
   description: string;
+  category?: string;
+  dangerLevel?: string;
+  requiresPermission?: boolean;
+  metadata?: Record<string, unknown>;
   parameters: {
     type: 'object';
     properties: Record<string, ToolPropertySchema | Record<string, unknown>>;

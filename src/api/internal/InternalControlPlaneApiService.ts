@@ -100,6 +100,18 @@ export class InternalControlPlaneApiService implements InternalControlPlaneApiPo
   }
 
   public async executeAction<TData = unknown>(request: Partial<ActionRequest> & { planeId: string; action: string }): Promise<ActionResult<TData>> {
+    const actionId = request.actionId || request.action || 'execute';
+    const actionRequest: ActionRequest = {
+      planeId: request.planeId,
+      actionId,
+      requestedBy: request.requestedBy || 'system',
+      surface: request.surface || 'internal-control-plane',
+      profile: request.profile,
+      dryRun: request.dryRun,
+      approved: request.approved,
+      payload: request.payload,
+      correlation: request.correlation,
+    };
     const correlation = createBoundaryCorrelation(request.correlation);
     const plane = this.planes.get(request.planeId);
     const continuityKernel = new OperatorContinuityKernel();
@@ -141,7 +153,7 @@ export class InternalControlPlaneApiService implements InternalControlPlaneApiPo
       return {
         ok: false,
         planeId: request.planeId,
-        actionId: request.actionId,
+        actionId,
         status: 'error',
         summary: `Control plane "${request.planeId}" is not registered.`,
         data: null,
@@ -172,7 +184,7 @@ export class InternalControlPlaneApiService implements InternalControlPlaneApiPo
       return {
         ok: false,
         planeId: request.planeId,
-        actionId: request.actionId,
+        actionId,
         status: 'blocked',
         summary: `Control plane "${plane.label}" does not expose mutable actions yet.`,
         data: null,
@@ -189,7 +201,7 @@ export class InternalControlPlaneApiService implements InternalControlPlaneApiPo
     }
 
     try {
-      const result = await plane.executeAction(request);
+      const result = await plane.executeAction(actionRequest);
       const ok = result.ok !== false;
       continuity = continuityKernel.attachDecision(continuity, {
         source: 'mutation-plane',
@@ -210,7 +222,7 @@ export class InternalControlPlaneApiService implements InternalControlPlaneApiPo
       return {
         ok,
         planeId: request.planeId,
-        actionId: request.actionId,
+        actionId,
         status: result.status || 'ok',
         summary: result.summary,
         data: (result.data ?? null) as TData | null,
@@ -243,7 +255,7 @@ export class InternalControlPlaneApiService implements InternalControlPlaneApiPo
       return {
         ok: false,
         planeId: request.planeId,
-        actionId: request.actionId,
+        actionId,
         status: 'error',
         summary: message,
         data: null,

@@ -13,7 +13,8 @@ import type { SharedSurfaceRuntime } from '../../execution/orchestrator/SurfaceR
 import { WebAppConversationService } from './WebAppConversationService.js';
 import type { WebAppRealtimeInfrastructure } from '../presentation/web-app/WebAppRuntimeInfrastructureService.js';
 import type { WebAppSharedSurfaceFactorySource } from '../presentation/web-app/WebAppSharedSurfaceFactoryService.js';
-import type { UniversalAgentToolRuntime, ZavorthAgentGateway } from '../../../adapters/codex/index.js';
+import type { UniversalAgentToolRuntime } from '../../execution/infrastructure/agent/AgentRunService.js';
+import type { ZavorthAgentGateway } from '../../execution/infrastructure/agent/ZavorthAgentGateway.js';
 import {
   createWebAppServiceComposition,
   type WebAppServiceComposition,

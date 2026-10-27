@@ -9,8 +9,6 @@ import { LocalExecutor } from '../../../../../../domain/execution/infrastructure
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { ExternalAgentGatewayExecutorAdapter } from '../../../../../../domain/execution/infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';
 import type { ZavorthExternalAgentGatewayService } from '../../../../../execution/application/ZavorthExternalAgentGatewayService.js';
-import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
-import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
 import { SwarmExecutor } from '../../../../../../domain/execution/infrastructure/executors/SwarmExecutor.js';
 import { AuditLogger } from '../../../../../observability/monitoring/AuditLogger.js';
 
@@ -158,10 +156,12 @@ export function initializeBotGatewayFoundation(
     gateway.telemetryRuntime,
   );
   gateway.executionGateway.setHostIdentityService(gateway.hostIdentityService);
-  const executionTierGuard = gateway.executionGateway.getActiveGuard();
-  gateway.runtimeComposition.setTierGuard(executionTierGuard);
-  gateway.executionGateway.registerExecutor('local', new LocalExecutor({ tierGuard: executionTierGuard }));
-  gateway.executionGateway.registerExecutor('local_executor', new LocalExecutor({ tierGuard: executionTierGuard }));
+  const executionTierGuard = (gateway.executionGateway as unknown as { getActiveGuard?: () => unknown }).getActiveGuard?.();
+  if (typeof (gateway.runtimeComposition as unknown as { setTierGuard?: (g: unknown) => void }).setTierGuard === 'function') {
+    (gateway.runtimeComposition as unknown as { setTierGuard: (g: unknown) => void }).setTierGuard(executionTierGuard);
+  }
+  gateway.executionGateway.registerExecutor('local', new LocalExecutor());
+  gateway.executionGateway.registerExecutor('local_executor', new LocalExecutor());
 
   const agentGateway = resolveExternalAgentGateway();
   if (agentGateway) {

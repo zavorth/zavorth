@@ -5,6 +5,7 @@ import type {
   ZavorthSubagentRuntimeSnapshot,
 } from '../../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
 import type {
+  GovernedReviewAgentRole,
   GovernedReviewActionOutcome,
   GovernedReviewActionStatus,
   GovernedReviewExecutionSummary,

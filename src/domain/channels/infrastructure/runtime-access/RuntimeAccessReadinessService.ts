@@ -155,7 +155,7 @@ export class RuntimeAccessReadinessService {
     this.mcpCapabilityControlPlaneService =
       options.mcpCapabilityControlPlaneService
       || new McpCapabilityControlPlaneService();
-    this.discordRepairPolicy = getChannelPluginRegistry().resolveChannelRepairPolicy('discord');
+    this.discordRepairPolicy = getChannelPluginRegistry().resolveChannelRepairPolicy('discord') ?? null;
     this.gatewayHealthRenewalService = new GatewayHealthRenewalService();
     this.snapshotReader = new RuntimeAccessReadinessSnapshotReader({
       now: this.now,

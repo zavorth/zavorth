@@ -2,9 +2,9 @@ import type {
   ProjectManifestHealthCheck,
   ProjectManifestMode,
   ProjectManifestRestartPolicy,
-  ProjectLogWatchEventStatus,
   ResolvedProjectManifest,
-} from '../../../../adapters/codex/index.js';
+} from '../../../workspace/project/ProjectManifestContract.js';
+import type { ProjectLogWatchEventStatus } from '../../../workspace/project/ProjectLogWatchService.js';
 
 export const DEVELOPER_WORKSPACE_SURFACE_CONTRACT_VERSION = 'developer-workspace-surface/v1' as const;
 

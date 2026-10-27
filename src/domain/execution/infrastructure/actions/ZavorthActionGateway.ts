@@ -99,6 +99,8 @@ function idWithTime(prefix: string, now: Date): string {
   return `${prefix}-${Array.from(now.toISOString()).filter((char) => char >= '0' && char <= '9').join('').slice(0, 14)}`;
 }
 
+export type { ZavorthActionOperation };
+
 export class ZavorthActionGateway {
   private readonly root: string;
   private readonly catalog: ZavorthActionCatalog;

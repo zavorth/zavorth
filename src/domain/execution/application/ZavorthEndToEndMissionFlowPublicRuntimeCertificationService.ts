@@ -5,7 +5,7 @@ import {
   type ZavorthEndToEndMissionFlowCertificationStatus,
   type ZavorthEndToEndMissionFlowPublicRuntimeCertificationSnapshot,
 } from '../../../contracts/release/ZavorthEndToEndMissionFlowPublicRuntimeCertificationContract.js';
-import type { CanonicalPublicApiRuntime } from '../../../ai-gateway/domain/types.js';
+import type { CanonicalPublicApiRuntime } from '../../../api/public/canonical-public-api/types.js';
 import type { OperationsHealthSnapshot } from '../../observability/application/OperationsHealthService.js';
 import { ZavorthSchedulerPerceptionDeviceLiveCompletionService } from '../../../application/services/ZavorthSchedulerPerceptionDeviceLiveCompletionService.js';
 import { ZavorthSubagentSkillLiveCompletionService } from './ZavorthSubagentSkillLiveCompletionService.js';
@@ -42,26 +42,39 @@ export class ZavorthEndToEndMissionFlowPublicRuntimeCertificationService {
     const request = String(input.request || 'Review this workspace safely and produce a receipt.').trim();
     const sessionId = input.sessionId || 'gate-8-certification-session';
     const [
+      runtimeStatus,
+      health,
+      providers,
+      channels,
       approvals,
+      receipts,
+      missions,
       chat,
-      events,
+      eventsRaw,
       subagentSkillCompletion,
       schedulerPerceptionDeviceCompletion,
     ] = await Promise.all([
+      this.publicApi.readRuntimeStatus(),
+      this.publicApi.readRuntimeHealth('fast'),
+      this.publicApi.readProviders({ includeAdvanced: true }),
+      this.publicApi.readChannels(),
       this.publicApi.readApprovals({ status: 'all', limit: 10 }),
+      this.publicApi.readReceipts(),
+      this.publicApi.readMissions({ request }),
       this.publicApi.submitChat({ sessionId, message: request, live: false }),
       this.publicApi.readRuntimeEvents({ sessionId }),
       this.subagentSkillCompletion.buildSnapshot(),
       this.schedulerPerceptionDeviceCompletion.buildSnapshot(),
     ]);
+    const events = eventsRaw as ZavorthEndToEndMissionFlowPublicRuntimeCertificationSnapshot['runtime']['events'];
     const runtime = {
-      status: this.publicApi.readRuntimeStatus(),
-      health: this.publicApi.readRuntimeHealth('fast'),
-      providers: this.publicApi.readProviders({ includeAdvanced: true }),
-      channels: this.publicApi.readChannels(),
+      status: runtimeStatus,
+      health,
+      providers,
+      channels,
       approvals,
-      receipts: this.publicApi.readReceipts(),
-      missions: this.publicApi.readMissions({ request }),
+      receipts,
+      missions,
       chat,
       events,
     };

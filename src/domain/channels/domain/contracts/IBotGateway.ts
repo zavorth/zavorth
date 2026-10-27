@@ -20,6 +20,7 @@ import type { PermissionRequest } from '../../../../contracts/core/PermissionReq
 export interface ISurfaceDecisionSpine {
   registerDecisionPort(id: string, port: unknown): void;
   getGatewayPort(): unknown;
+  findClaimingType?(ref: string): string | null;
 }
 
 /**
@@ -31,6 +32,7 @@ export interface ISurfaceDecisionSpine {
 export interface ISurfaceGateway {
   readonly id?: string;
   start?(): Promise<void> | void;
+  broadcast?(message: string, roles?: string[]): Promise<void>;
   stop?(): Promise<void> | void;
 }
 

@@ -180,4 +180,3 @@ export class CapabilityCatalogService {
   }
 }
 
-export { CapabilityCatalogService as CapabilityCatalogService };

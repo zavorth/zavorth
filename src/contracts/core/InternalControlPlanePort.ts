@@ -1,3 +1,4 @@
+import { createExecutionCorrelation } from '../runtime/ExecutionLifecycleContract.js';
 import type {
   ActionRequest,
   ActionResult,
@@ -67,13 +68,10 @@ export function createDefaultInternalControlPlaneApi(deps: { planes?: InternalCo
         status: 'ok',
         summary: `Snapshot for ${request.planeId}`,
         data: data as T,
-        correlation: {
+        correlation: createExecutionCorrelation({
           runId: 'default-run',
-          stepId: 'default-step',
-          turnId: 'default-turn',
           sessionId: request.profile || null,
-          sequence: 0,
-        },
+        }),
         error: null,
         metadata: {},
       };
@@ -91,13 +89,10 @@ export function createDefaultInternalControlPlaneApi(deps: { planes?: InternalCo
         status: execution.status || 'ok',
         summary: execution.summary,
         data: execution.data ?? null,
-        correlation: {
+        correlation: createExecutionCorrelation({
           runId: 'default-run',
-          stepId: 'default-step',
-          turnId: 'default-turn',
           sessionId: request.profile || null,
-          sequence: 0,
-        },
+        }),
         error: null,
         metadata: execution.metadata || {},
       };

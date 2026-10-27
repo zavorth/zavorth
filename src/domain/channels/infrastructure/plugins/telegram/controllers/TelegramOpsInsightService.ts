@@ -4,7 +4,7 @@ import { ZavorthBridgePreferenceStore } from '../../../../../../domain/execution
 import { IntegrationHubService } from '../../../../../ecosystem/application/IntegrationHubService.js';
 import { OperatorModeService } from '../../../../../../application/services/OperatorModeService.js';
 import { RuntimeDiagnosticsService } from '@zavorth/domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
-import { CapabilityLifecycleService } from '../../../../../../shared/runtime/capability/CapabilityLifecycleService.js';
+import { CapabilityLifecycleService } from '../../../../../ecosystem/application/CapabilityLifecycleService.js';
 import {
   ProductObservabilityService,
   type ProductObservabilitySnapshot,

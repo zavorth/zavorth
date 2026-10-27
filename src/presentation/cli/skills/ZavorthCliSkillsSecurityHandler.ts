@@ -11,7 +11,7 @@ import { signSkillPackage, getAuditLog } from '../../../domain/ecosystem/skills/
 import { SkillRegistryOpsService } from '../../../domain/ecosystem/application/SkillRegistryOpsService.js';
 import { SkillBundleManager } from '../../../domain/ecosystem/skills/marketplace/SkillBundle.js';
 import { setAuthToken, removeAuthToken } from '../../../domain/ecosystem/skills/marketplace/SkillAuth.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import { SkillInstallPipelineService } from '../../../domain/ecosystem/application/SkillInstallPipelineService.js';
 
 export function resolveSkillDirArg(token: string, skillsDir: string): string {

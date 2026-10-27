@@ -40,13 +40,20 @@
         "./src/contracts/*"
       ],
       "@zavorth/config": [
-        "./src/config"
+        "./src/shared/config"
       ],
       "@zavorth/config/*.js": [
-        "./src/config/*.ts"
+        "./src/shared/config/*.ts"
       ],
       "@zavorth/config/*": [
-        "./src/config/*"
+        "./src/shared/config/*"
+      ],
+      "@zavorth/shared/*.js": [
+        "./src/shared/*.ts",
+        "./src/shared/*.tsx"
+      ],
+      "@zavorth/shared/*": [
+        "./src/shared/*"
       ],
       "@zavorth/runtime/*.js": [
         "./src/runtime/*.ts",

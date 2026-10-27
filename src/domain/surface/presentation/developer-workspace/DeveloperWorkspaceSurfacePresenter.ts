@@ -1,7 +1,7 @@
 import type {
   DeveloperWorkspaceSurfaceActionResult,
   DeveloperWorkspaceSurfaceSnapshot,
-} from '../../../../adapters/codex/index.js';
+} from '../../application/developer-workspace/DeveloperWorkspaceSurfaceContract.js';
 
 export class DeveloperWorkspaceSurfacePresenter {
   public toReadPayload(snapshot: DeveloperWorkspaceSurfaceSnapshot): Record<string, unknown> {

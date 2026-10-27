@@ -81,11 +81,11 @@ export class ReviewCouncilTool extends BaseTool {
     required: ['request'],
   };
 
-  private readonly service: { run: (input: Record<string, unknown>) => ReviewCouncilResult } | null;
+  private readonly service: ReviewCouncilService | { run: (input: Record<string, unknown>) => Promise<ReviewCouncilResult> | ReviewCouncilResult } | null;
   private readonly catalog: ReviewCouncilModelCatalog;
 
   constructor(runtime: {
-    service?: { run: (input: Record<string, unknown>) => ReviewCouncilResult } | null;
+    service?: ReviewCouncilService | { run: (input: Record<string, unknown>) => Promise<ReviewCouncilResult> | ReviewCouncilResult } | null;
     swarmPlane?: ReviewCouncilSwarmPlanePort | null;
     catalog?: ReviewCouncilModelCatalog | null;
   } = {}) {
@@ -109,17 +109,16 @@ export class ReviewCouncilTool extends BaseTool {
    * runtime composition root, so the agent loop escalates through the plane
    * without any caller wiring the port explicitly.
    */
-  private async resolveDefaultService(): Promise<{ run: (input: Record<string, unknown>) => ReviewCouncilResult }> {
+  private async resolveDefaultService(): Promise<ReviewCouncilService | { run: (input: Record<string, unknown>) => Promise<ReviewCouncilResult> | ReviewCouncilResult }> {
     let swarmPlane: ReviewCouncilSwarmPlanePort | null = null;
     try {
       const { getRuntimeCompositionRoot } = await import('../../execution/infrastructure/agent/RuntimeCompositionRoot.js');
       const { SwarmScalePlaneService } = await import('../../execution/infrastructure/SwarmScalePlaneService.js');
       const plane = new SwarmScalePlaneService({
-        llmRuntime: getRuntimeCompositionRoot('tool').getLlmRuntimeService(),
-        persistState: false,
+        llmRuntime: getRuntimeCompositionRoot('tool').getLlmRuntimeService() as any,
         stateFilePath: null,
       });
-      swarmPlane = plane;
+      swarmPlane = plane as any;
     } catch (error: unknown) {
       logger.warn('[ReviewCouncil] swarm plane unavailable; using the governed subagent gateway', error);
     }
@@ -149,13 +148,13 @@ export class ReviewCouncilTool extends BaseTool {
       }
 
       const service = this.service ?? await this.resolveDefaultService();
-      const result = service.run({
+      const result = await service.run({
         objective: request,
         reviewers: loadReviewerRegistry(process.cwd()),
         councilConfig: { resolvedModels: confirmed },
         workspace: process.cwd(),
-        target: String(args.target || 'workspace') === 'pr' ? 'github-pr' : 'provided',
-        prTarget: args.pr ? String(args.pr) : null,
+        targetRef: String(args.target || 'workspace') === 'pr' ? 'github-pr' : 'provided',
+        actions: { prTarget: args.pr ? String(args.pr) : null },
         fixRound: args.fix === true ? { round: 1, previousSurvivingSeverities: null, approvalAvailable: true } : null,
       });
 

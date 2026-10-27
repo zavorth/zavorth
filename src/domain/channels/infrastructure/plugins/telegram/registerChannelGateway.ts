@@ -82,7 +82,7 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
     setupHint: 'Telegram is not configured.',
     isDegraded: () => {
       const hasToken = Boolean(String(config.telegramBotToken || '').trim());
-      const hasAllowlist = Boolean(String(config.telegramAllowedUserIds || '').trim());
+      const hasAllowlist = Array.isArray(config.allowedUserIds) && config.allowedUserIds.length > 0;
       return hasToken && !hasAllowlist
         ? {
             summary: 'Telegram token detected without the user allowlist.',

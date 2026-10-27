@@ -36,6 +36,7 @@ export interface UniversalContractHarnessInput {
   apiKey?: string;
   skipToolCalling?: boolean;
   skipCatalogProbe?: boolean;
+  requireStreaming?: boolean;
   timeoutMs?: number;
 }
 

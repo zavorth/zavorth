@@ -103,8 +103,8 @@ export type A2aTask = z.infer<typeof a2aTaskSchema>;
  */
 export const a2aMessageSendParamsSchema = z.object({
   message: a2aMessageSchema,
-  configuration: z.record(z.unknown()).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  configuration: z.record(z.string(), z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type A2aMessageSendParams = z.infer<typeof a2aMessageSendParamsSchema>;
@@ -177,7 +177,7 @@ export const a2aAgentCardSchema = z.object({
     }),
   ),
   preferredTransport: z.literal('JSONRPC'),
-  securitySchemes: z.record(z.unknown()).optional(),
+  securitySchemes: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type A2aAgentCard = z.infer<typeof a2aAgentCardSchema>;

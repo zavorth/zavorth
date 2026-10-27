@@ -62,6 +62,7 @@ export type RuntimeDiagnosticsSnapshot = {
     hostSupervisor: LockSnapshot;
     channelWorkers: Record<string, LockSnapshot>;
     discordBridge: BridgeSnapshot;
+    telegramWorker?: LockSnapshot;
   };
   tenants: TenantRegistrySummary & {
     file: string;

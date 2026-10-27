@@ -1,4 +1,4 @@
-import { chatStreamSessionService } from '../../../surface/application/approval-card/index.js';
+import { chatStreamSessionService } from '../../../surface/application/services/ChatStreamSessionService.js';
 import type { IChatStreamSessionReader } from '../../domain/ports/IChatStreamSessionReader.js';
 
 /**

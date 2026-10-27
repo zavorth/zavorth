@@ -7,6 +7,7 @@ import type { ConstrainedDecodingRequest } from '../contracts/ConstrainedDecodin
 export interface InlineData {
   mimeType: string;
   data: string; // Base64
+  fileName?: string;
 }
 
 export interface ChatMessage {
@@ -25,12 +26,13 @@ export interface ChatMessage {
 }
 
 export interface ToolParameter {
-  type: string;
-  description: string;
+  type?: string;
+  description?: string;
   enum?: string[];
-  items?: { type: string; description?: string };
-  properties?: Record<string, ToolParameter>;
+  items?: ToolParameter | { type?: string; description?: string } | Record<string, unknown>;
+  properties?: Record<string, unknown>;
   required?: string[];
+  [key: string]: unknown;
 }
 
 export interface ToolDefinition {
@@ -49,6 +51,7 @@ export interface ToolDefinition {
     type: 'object';
     properties: Record<string, ToolParameter>;
     required?: string[];
+    additionalProperties?: boolean;
   };
 }
 
@@ -105,6 +108,8 @@ export interface ProviderChatOptions {
   signal?: AbortSignal;
   /** Optional request timeout in milliseconds. */
   timeoutMs?: number;
+  sessionId?: string;
+  multimodalFallbackRequired?: boolean;
   /** Optional provider reasoning_effort / thinking budget (when supported). */
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh';
   /** Optional hard completion budget in tokens. When omitted the provider adapter derives one. */

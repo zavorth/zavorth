@@ -5,7 +5,7 @@
  */
 
 import type { SurfacePlatformDescriptor } from '../../gateway/ChannelGatewayRegistry.js';
-import type { SurfaceReadinessResult } from '../../../../../contracts/surface/SurfaceAffordanceContract.js';
+import type { SurfaceReadinessResult } from '../../gateway/ChannelGatewayRegistry.js';
 
 export const a2aCapabilityDescriptor: SurfacePlatformDescriptor = {
   id: 'a2a',
@@ -16,7 +16,7 @@ export const a2aCapabilityDescriptor: SurfacePlatformDescriptor = {
   maxMessageLength: 32768,
   supportsMedia: false,
   supportsInteractiveApprovals: false,
-  transportType: 'jsonrpc-http',
+  transportType: 'bridge-http',
   supportsMessageEditing: false,
   supportsDrafts: false,
   sensory: {

@@ -8,28 +8,81 @@
  * credential field, the token going straight to the runtime, and the check
  * mark row when the backend confirms. The full loop, against the full chain.
  *
+ * Budgets: the cold backend boot loads the whole compiled runtime before
+ * the port announcement — measured at ~550s on this class of machine, and
+ * slower under a loaded CI box. The desktop's own port-announce wait is
+ * raised via env so it does not kill a healthy backend at its 90s default.
+ * On any boot failure the hook dumps the page state, the renderer console
+ * and the sandbox's desktop.log BEFORE cleanup deletes it — a 15-minute
+ * boot must never fail silently.
+ *
  * Prerequisite: `npm run build` must have been run so dist/ exists.
  */
+
+import * as fs from 'node:fs'
+import * as path from 'node:path'
 
 import { expect, test } from './test'
 
 import { type MockBackendFixture, setupMockBackend, waitForAppReady } from './fixtures'
 import { DESIGN_EXPORT_TRIGGER } from './mock-server'
 
+// The backend's cold boot announces its port in ~550s; the desktop's
+// default 90s wait would kill it mid-boot.
+process.env.ZAVORTH_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS = '900000'
+
 let fixture: MockBackendFixture | null = null
 
-test.describe('the design connection card', () => {
-  // The cold boot parses the whole vendored CLI graph through Bun+sources
-  // before the serve answers - well past the suite's default per-test
-  // budget. This suite pays it once in beforeAll.
-  test.describe.configure({ timeout: 300_000 })
+/** Everything the boot leaves behind, dumped before the sandbox dies. */
+async function dumpBootState(label: string): Promise<void> {
+  if (!fixture) {
+    console.log(`[dump:${label}] no fixture to inspect`)
+    return
+  }
+  const { page, sandbox } = fixture
+  const home = sandbox.zavorthHome
 
+  console.log(`[dump:${label}] sandbox: ${home}`)
+  const logFile = path.join(home, 'logs', 'desktop.log')
+  try {
+    const tail = fs.readFileSync(logFile, 'utf8').split('\n').slice(-40).join('\n')
+    console.log(`[dump:${label}] desktop.log tail:\n${tail}`)
+  } catch {
+    console.log(`[dump:${label}] desktop.log unreadable`)
+  }
+
+  if (consoleErrors.length > 0) {
+    console.log(`[dump:${label}] renderer errors:\n${consoleErrors.join('\n')}`)
+  }
+
+  try {
+    const text = await page.evaluate(() => (document.body ? document.body.innerText.slice(0, 600) : 'NO BODY'))
+    console.log(`[dump:${label}] body: ${JSON.stringify(text)}`)
+  } catch (error) {
+    console.log(`[dump:${label}] page gone: ${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+const consoleErrors: string[] = []
+
+test.describe('the design connection card', () => {
   test.beforeAll(async () => {
-    // The cold boot parses the whole vendored graph before the serve
-    // answers - slow() triples the hook's budget for it.
-    test.slow()
+    // Hooks ignore describe.configure's timeout - the documented way to
+    // extend a beforeAll is setTimeout from inside it. The cold boot needs
+    // every second of this budget.
+    test.setTimeout(1_200_000)
     fixture = await setupMockBackend()
-    await waitForAppReady(fixture!, 240_000)
+    fixture.page.on('console', (message) => {
+      if (message.type() === 'error') {
+        consoleErrors.push(message.text().slice(0, 300))
+      }
+    })
+    try {
+      await waitForAppReady(fixture, 1_050_000)
+    } catch (error) {
+      await dumpBootState('boot-failed')
+      throw error
+    }
   })
 
   test.afterAll(async () => {

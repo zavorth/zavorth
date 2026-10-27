@@ -84,6 +84,13 @@ export class ZavorthI18nService {
     return options.vars ? interpolate(resolved, options.vars) : resolved;
   }
 
+  public getNamespaceSection(namespace: string, locale?: string): Record<string, string> | null {
+    const tag = this.toResolutionTag(locale ? normalizeLocale(locale) : this.locale);
+    const catalog = this.localization.getCatalog(tag) as unknown as Record<string, unknown>;
+    const section = catalog[namespace];
+    return section && typeof section === 'object' ? (section as Record<string, string>) : null;
+  }
+
   catalogFor<T extends Record<string, string>>(
     namespace: LocaleNamespace,
     keys: (keyof T)[],

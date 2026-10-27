@@ -1,3 +1,4 @@
+import { config } from '../../../../shared/config/index.js';
 import type { ModelModality } from '../../catalog/ProviderCatalogContracts.js';
 import {
   getDefaultProviderIntegrationRegistry,
@@ -22,6 +23,7 @@ export const PROVIDER_OPERATIONS = [
   'transcription',
   'music',
   'embedding',
+  'search',
 ] as const;
 
 export type ProviderOperation = (typeof PROVIDER_OPERATIONS)[number];
@@ -34,6 +36,7 @@ const OPERATION_MODALITIES: Readonly<Record<ProviderOperation, readonly ModelMod
   transcription: ['audio'],
   music: ['audio'],
   embedding: ['embedding'],
+  search: ['text'],
 };
 
 export type ProviderSelectionDeclaration =
@@ -322,9 +325,10 @@ function resolveDynamicCatalogProvider(
  */
 export function resolveOperationSelection(
   operation: ProviderOperation,
-  declaration: unknown,
+  declaration?: unknown,
 ): ResolvedOperationSelection {
-  const parsed = parseProviderSelection(declaration);
+  const effectiveDeclaration = declaration ?? config.llmProvider ?? 'openai';
+  const parsed = parseProviderSelection(effectiveDeclaration);
   const manifestSelection = resolveManifestRoute(parsed.providerId, operation);
 
   if (manifestSelection) {

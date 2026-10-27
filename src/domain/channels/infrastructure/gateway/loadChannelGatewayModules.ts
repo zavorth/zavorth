@@ -76,3 +76,30 @@ export async function loadChannelGatewayModules(options: { force?: boolean } = {
 export function isChannelGatewayModuleLoadingRequired(): boolean {
   return !loadedOnce;
 }
+
+export async function loadChannelGatewayModuleUntilRegistered(id: string): Promise<boolean> {
+  const dir = join(PLUGINS_DIR, id);
+  const moduleFile = resolveRegisterModule(dir);
+  if (!moduleFile) return false;
+  try {
+    await import(pathToFileURL(moduleFile).href);
+    return true;
+  } catch (error: unknown) {
+    logger.warn(`[ChannelGatewayModules] Failed to load module for channel "${id}"`, error);
+    return false;
+  }
+}
+
+export async function reloadChannelGatewayModuleFor(id: string): Promise<string | null> {
+  const dir = join(PLUGINS_DIR, id);
+  const moduleFile = resolveRegisterModule(dir);
+  if (!moduleFile) return null;
+  try {
+    const url = `${pathToFileURL(moduleFile).href}?t=${Date.now()}`;
+    await import(url);
+    return url;
+  } catch (error: unknown) {
+    logger.warn(`[ChannelGatewayModules] Failed to reload module for channel "${id}"`, error);
+    return null;
+  }
+}

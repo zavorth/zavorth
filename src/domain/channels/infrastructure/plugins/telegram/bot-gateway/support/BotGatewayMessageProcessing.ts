@@ -2,7 +2,7 @@ import { Context, InputFile } from 'grammy';
 import { createInternalSurfaceCommandApi } from '../../../../../../../api/internal/InternalSurfaceApiCompat.js';
 import type { IMessageContext } from '../../../../../../../contracts/core/IMessageBroker.js';
 import { getDefaultCapabilityRegistry } from '../../../../../../../capabilities/CapabilityRegistry.js';
-import { config } from '../../../../../../../shared/config/index.js';
+import { config, getModelForProvider } from '../../../../../../../shared/config/index.js';
 import { SurfaceOperationalIntentService } from '../../../../../../surface/application/SurfaceOperationalIntentService.js';
 import { WorkspaceResolver } from '../../../../../../../domain/security/WorkspaceResolver.js';
 import { parseTelegramCommand } from '../../BotGatewayHelpers.js';
@@ -296,7 +296,7 @@ async function tryHandleExplicitAgentApproval(
   if (result.surfaceResponse) {
     try {
       const { replyWithSharedSurfaceResponse } = await import(
-        '../../../../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender'
+        '../../../../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js'
       );
       // Prefer presentation text (includes receipt decoration) when available.
       const response = {

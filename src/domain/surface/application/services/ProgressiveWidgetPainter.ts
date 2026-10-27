@@ -128,8 +128,6 @@ export class ProgressiveWidgetPainter {
         session.announced = true;
         await this.emitChunk(bus, {
           widgetId: session.widgetId,
-          channel: context?.channel ?? null,
-          sessionId: context?.sessionId ?? null,
           motion: { token: 'none' },
           initialHeight: 320,
           placeholderMessages: ['Initializing widget environment...', 'Loading visual components...'],
@@ -146,7 +144,7 @@ export class ProgressiveWidgetPainter {
 
       const channels = decomposePartialWidgetMarkup(code.value);
       const motionToken = extractPartialStringField(session.accumulated, 'motion');
-      const payload: WidgetStreamPayload = {
+      const payload: any = {
         widgetId: session.widgetId,
         initialHeight: 320,
       };

@@ -16,10 +16,8 @@ import {
 import type { ZavorthEchoService } from './ZavorthToolRuntimeService.js';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { NexusFacadeService } from '../../../application/services/ZavorthOperatorFacadeService.js';
-import type {
-  NormalizedInboundMessage,
-  UniversalAgentRunResult,
-} from '../../../adapters/codex/index.js';
+import type { NormalizedInboundMessage } from '../infrastructure/agent/contracts/index.js';
+import type { UniversalAgentRunResult } from '../infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 

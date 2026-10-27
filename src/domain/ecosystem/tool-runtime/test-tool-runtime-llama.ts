@@ -1,6 +1,6 @@
 import { LocalLlamaProvider } from '../../providers/infrastructure/adapters/LocalLlamaProvider.js';
-import { ZavorthToolRuntimeOrchestrator } from './orchestrator/ZavorthToolRuntimeOrchestrator';
-import { ChatMessage } from '../../../adapters/llm/LLMAdapterContract.js';
+import { ZavorthToolRuntimeOrchestrator } from './orchestrator/ZavorthToolRuntimeOrchestrator.js';
+import type { ChatMessage, ToolDefinition } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 async function runTest() {
@@ -30,7 +30,7 @@ async function runTest() {
     ];
 
     try {
-        const response = await provider.chat(messages, osTools);
+        const response = await provider.chat(messages, osTools as unknown as ToolDefinition[]);
 
         console.log(`[LLM RESPONSE]: ${response.content || '(Empty ? focused on tool use)'}`);
         console.log('[TOOL CALLS DETECTED]:', JSON.stringify(response.toolCalls, null, 2));

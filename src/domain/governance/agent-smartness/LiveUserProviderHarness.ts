@@ -13,7 +13,7 @@ import {
   type LiveProviderFamily,
   type ResolvedLiveCredentials,
 } from './LiveProviderCredentials.js';
-import { getLiveProviderDefaults } from '../../../adapters/codex/index.js';
+import { getLiveProviderDefaults } from '../../../shared/config/sections/modelsConfig.js';
 import { selectModel } from '../../providers/infrastructure/selection/index.js';
 import { collectProviderKeyPool } from '../../../shared/config/sections/providerConfig.js';
 import { assertProviderRequestTargetAllowed } from '../../../ai-gateway/lib/security/egressGuard.js';

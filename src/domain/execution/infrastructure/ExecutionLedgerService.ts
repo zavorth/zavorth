@@ -80,4 +80,3 @@ export class ExecutionLedgerService {
   }
 }
 
-export { ExecutionLedgerService as ExecutionLedgerService };

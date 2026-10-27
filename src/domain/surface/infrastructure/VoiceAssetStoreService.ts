@@ -191,4 +191,4 @@ function omitAudio(record: EchoVoiceAssetRecord): Omit<EchoVoiceAssetRecord, 'au
   return rest;
 }
 
-export { VoiceAssetStoreService as VoiceAssetStoreService, getDefaultEchoVoiceAssetStore as getDefaultVoiceAssetStore };
+export { getDefaultEchoVoiceAssetStore as getDefaultVoiceAssetStore };

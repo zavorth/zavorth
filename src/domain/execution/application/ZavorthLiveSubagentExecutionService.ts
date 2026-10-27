@@ -8,7 +8,7 @@ import type {
   ZavorthSubagentRuntimeMode,
   ZavorthSubagentRuntimeWorkerResult,
 } from '../../../contracts/runtime/ZavorthSubagentRuntimeContract.js';
-import type { ZavorthGovernedSubagentProfile } from '../../../contracts/runtime/ZavorthGovernedSubagentContract.js';
+import type { ZavorthGovernedSubagentProfile, ZavorthGovernedSubagentProfileId } from '../../../contracts/runtime/ZavorthGovernedSubagentContract.js';
 import { buildUntrustedContentFirewallInstruction } from '../../security/UntrustedContent.js';
 import { wrapToolOutputForLlm } from '../../security/ToolOutputTrust.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
@@ -200,7 +200,7 @@ export class ZavorthLiveSubagentExecutionService {
         const completedAt = this.now().toISOString();
         return {
           workerId,
-          roleId: identity?.id ?? profile.id,
+          roleId: (identity?.id ?? profile.id) as ZavorthGovernedSubagentProfileId,
           status: 'failed' as const,
           backend: backend.id,
           startedAt,
@@ -212,8 +212,8 @@ export class ZavorthLiveSubagentExecutionService {
           error: error instanceof Error ? err.message : String(error),
           receiptId: null,
           metadata: {
-            channel: input.channel,
-            mode: input.mode,
+            channel: input.channel ?? null,
+            mode: input.mode ?? null,
           },
         };
       }
@@ -262,7 +262,7 @@ export function createDeterministicLiveSubagentBackend(runtime: { now?: () => Da
       ].join('\n');
       return {
         workerId: input.workerId,
-        roleId: input.identity?.id ?? input.profile.id,
+        roleId: (input.identity?.id ?? input.profile.id) as ZavorthGovernedSubagentProfileId,
         status: 'completed',
         backend: 'dry-live-subagent-backend',
         startedAt,
@@ -334,7 +334,7 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
       const summary = `Worker stopped: subagent budget exceeded (${reason}).`;
       return {
         workerId: input.workerId,
-        roleId: input.identity?.id ?? input.profile.id,
+        roleId: (input.identity?.id ?? input.profile.id) as ZavorthGovernedSubagentProfileId,
         status: 'failed',
         backend: this.id,
         startedAt,
@@ -562,7 +562,7 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
     );
     return {
       workerId: input.workerId,
-      roleId: input.identity?.id ?? input.profile.id,
+      roleId: (input.identity?.id ?? input.profile.id) as ZavorthGovernedSubagentProfileId,
       status: 'completed',
       backend: this.id,
       startedAt,

@@ -20,6 +20,23 @@ import { SelfHealingService } from '../../../../application/services/SelfHealing
 import { ToolHookPipelineService } from '../../../workspace/application/ToolHookPipelineService.js';
 import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { ModeManager, OperationalMode } from '../../../../domain/security/OperationalMode.js';
+import { SecurityTier } from '../../../modes/index.js';
+import { SecurityTierGuard, type TierGuardLike } from '../../../security/SecurityTierGuard.js';
+
+function operationalModeToSecurityTier(mode: OperationalMode): SecurityTier {
+  switch (mode) {
+    case OperationalMode.READ_ONLY:
+      return SecurityTier.ReadOnly;
+    case OperationalMode.WORKSPACE:
+      return SecurityTier.Workspace;
+    case OperationalMode.BUILD:
+      return SecurityTier.Execute;
+    case OperationalMode.PRIVILEGED:
+      return SecurityTier.Privileged;
+    default:
+      return SecurityTier.Workspace;
+  }
+}
 import { PolicyEngine, type PolicyEvaluation } from '../../../../domain/security/PolicyEngine.js';
 import { WorkspaceResolver } from '../../../../domain/security/WorkspaceResolver.js';
 import { config } from '../../../../shared/config/index.js';
@@ -65,6 +82,7 @@ export interface GatewayDecision {
 export class ExecutionGateway {
   private policyEngine: PolicyEngine;
   private modeManager: ModeManager;
+  private tierGuard: SecurityTierGuard;
   private logRepo: LogRepository;
   private executors: Map<string, IExecutor>;
   private healer: SelfHealingService | null = null;
@@ -89,6 +107,7 @@ export class ExecutionGateway {
       initialMode || OperationalMode.WORKSPACE,
       persistenceFile,
     );
+    this.tierGuard = new SecurityTierGuard(() => operationalModeToSecurityTier(this.modeManager.getMode()));
     this.logRepo = logRepo;
     this.executors = new Map();
     this.executorRecovery = new ExecutorRecoveryService();
@@ -239,6 +258,10 @@ export class ExecutionGateway {
     }
 
     return this.runRegisteredExecutor(task, plan, decision, options.signal);
+  }
+
+  public getActiveGuard(): TierGuardLike {
+    return this.tierGuard;
   }
 
   public getModeManager(): ModeManager {

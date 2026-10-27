@@ -52,7 +52,7 @@ export async function runZavorthCliLauncherOpsCommands(
 ): Promise<number | null> {
   if (command === 'offline-gateway') {
     if (restArgs.includes('--help') || restArgs.includes('-h')) {
-      const { ChannelGatewayFactory } = await import('../../domain/channels/infrastructure/gateway/ChannelGatewayFactory');
+      const { ChannelGatewayFactory } = await import('../../../domain/channels/infrastructure/gateway/ChannelGatewayFactory.js');
       const supportedHint = ChannelGatewayFactory.listSupportedChannelIds().join(', ');
       return printCliPanel('Zavorth offline-gateway', [
         'Usage: zavorth offline-gateway [options]',

@@ -290,9 +290,9 @@ export class EchoExecutionLoop {
   }
 
   private listTools(category?: ToolCategory): ToolDefinition[] {
-    return category
+    return (category
       ? this.orchestrator.getSchemasForCategory(category)
-      : this.orchestrator.listAllTools();
+      : this.orchestrator.listAllTools()) as unknown as ToolDefinition[];
   }
 
   private buildInitialMessages(prompt: string, lang?: string): ChatMessage[] {

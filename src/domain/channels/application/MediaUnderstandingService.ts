@@ -44,8 +44,8 @@ import type {
 
 import {
   VisionAdapterError,
-} from '../../../adapters/media/GeminiVisionAnalysisAdapter.js';
-import { ProviderVisionAnalysisAdapter } from '../../../adapters/media/ProviderVisionAnalysisAdapter.js';
+  ProviderVisionAnalysisAdapter,
+} from '../../../adapters/media/ProviderVisionAnalysisAdapter.js';
 
 import { ProviderFactory } from '../../providers/infrastructure/adapters/ProviderFactory.js';
 import { resolveOperationSelection } from '../../providers/application/services/ProviderOperationSelection.js';

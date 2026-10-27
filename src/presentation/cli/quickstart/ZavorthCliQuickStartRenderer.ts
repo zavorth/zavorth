@@ -3,7 +3,7 @@ import {
   renderZavorthPremiumCliScreen,
   type ZavorthPremiumCliPanel,
   type ZavorthPremiumCliStep,
-} from '../../../adapters/codex/index.js';
+} from '../premium/index.js';
 import type { ZavorthCliQuickStartSnapshot, ZavorthCliQuickStartStatus } from './ZavorthCliQuickStartTypes.js';
 
 export function renderZavorthCliQuickStart(snapshot: ZavorthCliQuickStartSnapshot): string {

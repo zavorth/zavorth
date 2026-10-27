@@ -29,12 +29,13 @@ export class JulesQueueWorker {
 
   constructor(private deps: WorkerDeps) {
     const agentGateway = resolveExternalAgentGateway();
-    this.client = deps.julesClient || (agentGateway
+    const candidate = deps.julesClient || (agentGateway
       ? new ExternalAgentGatewayExecutorAdapter({ profileId: 'jules', gateway: agentGateway, executorName: 'jules' })
       : null);
-    if (!this.client) {
+    if (!candidate) {
       throw new Error('External agent gateway is not available; Jules executor cannot be created.');
     }
+    this.client = candidate;
   }
 
   public start(): void {

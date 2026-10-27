@@ -4,7 +4,7 @@ export {
   PLUGIN_CAPABILITIES,
   PluginManifestValidator,
 } from './manifest.js';
-export { DynamicMcpPluginTool, PluginMcpAdapter } from './mcp-adapter.js';
+export { DynamicMcpPluginTool, PluginMcpAdapter, type McpToolSchema } from './mcp-adapter.js';
 export { PluginRemoteInstaller } from './installer.js';
 export { PluginHotReloadController } from './hot-reload.js';
 export { definePlugin } from './api.js';

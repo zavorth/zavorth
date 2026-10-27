@@ -178,7 +178,7 @@ export class DailyReportService {
       '',
       'Runtime health:',
       `- Host supervisor: ${snapshot.runtime.hostSupervisor.alive ? 'online' : 'offline'} (${snapshot.runtime.hostSupervisor.pid || 'n/a'})`,
-      `- Telegram worker: ${snapshot.runtime.telegramWorker.alive ? 'online' : 'offline'} (${snapshot.runtime.telegramWorker.pid || 'n/a'})`,
+      `- Telegram worker: ${snapshot.runtime.telegramWorker?.alive ? 'online' : 'offline'} (${snapshot.runtime.telegramWorker?.pid || 'n/a'})`,
       `- Current memory: RSS ${snapshot.process.rssMb} MB | heap ${snapshot.process.heapMb} MB`,
       '',
       recentFailures.length > 0 ? 'Relevant failures:' : 'Relevant failures: no new ones in recent tasks.',

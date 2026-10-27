@@ -1,5 +1,5 @@
 import type { ZavorthSetupStudioPlan } from '../ZavorthSetupStudioService.js';
-import type { ZavorthPremiumCliStep } from '../../../adapters/codex/index.js';
+import type { ZavorthPremiumCliStep } from '../premium/index.js';
 
 export type ZavorthSetupStudioMode = 'quickstart' | 'safe' | 'advanced' | 'blank-slate';
 

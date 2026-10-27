@@ -5,7 +5,7 @@
  */
 
 import { KnowledgeGraphStore } from './KnowledgeGraphStore.js';
-import type { ExtractedFact, ConsolidationResult } from '../../../../ai-gateway/domain/types.js';
+import type { ExtractedFact, ConsolidationResult } from './types.js';
 export type { ExtractedFact, ConsolidationResult };
 import { z } from 'zod';
 import { logger } from '../../../../logger.js';

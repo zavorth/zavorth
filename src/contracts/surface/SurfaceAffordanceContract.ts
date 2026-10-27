@@ -185,3 +185,5 @@ export function isSurfaceAffordanceEnabled(
   if (typeof raw === 'object') return true;
   return Boolean(raw);
 }
+
+export type { SurfaceReadinessResult } from '../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry.js';

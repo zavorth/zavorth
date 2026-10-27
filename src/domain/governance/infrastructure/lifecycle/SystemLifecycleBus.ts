@@ -156,6 +156,11 @@ export type SystemLifecycleEvents = {
   'whatsapp:disconnected': {
     readonly reason?: string;
   };
+  'delegation.started': Record<string, unknown>;
+  'delegation.tick': Record<string, unknown>;
+  'delegation.heartbeat': Record<string, unknown>;
+  'delegation.completed': Record<string, unknown>;
+  'delegation.failed': Record<string, unknown>;
 };
 
 export interface SystemLifecycleSelfHealingDiagnostic {

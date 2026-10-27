@@ -437,7 +437,7 @@ export class SharedSurfacePresentationCommandPack {
     const uptimeText =
       uptimeMinutes >= 60 ? `${Math.floor(uptimeMinutes / 60)}h ${uptimeMinutes % 60}min` : `${uptimeMinutes}min`;
     const hostPid = snapshot.runtime.hostSupervisor.alive ? snapshot.runtime.hostSupervisor.pid : null;
-    const workerPid = snapshot.runtime.telegramWorker.alive ? snapshot.runtime.telegramWorker.pid : null;
+    const workerPid = snapshot.runtime.telegramWorker?.alive ? snapshot.runtime.telegramWorker.pid : null;
     const discordLabel = snapshot.runtime.discordBridge.mode === 'native' ? 'Native Discord' : 'Discord bridge';
     const lastFailure = snapshot.tasks.recentFailures[0] || null;
     // Gap: kept by name — operational-owner attest is Discord's policy service; the

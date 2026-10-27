@@ -64,7 +64,7 @@ export class OpenAITransport implements TransportAdapter {
       );
 
       const choice = response.choices[0];
-      const toolCalls: ToolCall[] = (choice.message.tool_calls || []).flatMap((tc) => {
+      const toolCalls: ToolCall[] = (choice.message.tool_calls || []).flatMap((tc: any) => {
         const fn = 'function' in tc ? tc.function : undefined;
         if (!fn) return [];
         return [{

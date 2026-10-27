@@ -267,7 +267,7 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
     status?: PermissionStatus | 'all' | string;
     limit?: number;
   } = {}): Promise<CanonicalApprovalsDTO> {
-    const status = input.status || 'pending';
+    const status = (input.status || 'pending') as 'all' | PermissionStatus;
     const limit = input.limit || 20;
     const requests = status === 'all'
       ? (await Promise.all([
@@ -276,7 +276,7 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
           this.getPermissionService().listRequests('rejected', limit),
           this.getPermissionService().listRequests('expired', limit),
         ])).flat().slice(0, limit)
-      : await this.getPermissionService().listRequests(status, limit);
+      : await this.getPermissionService().listRequests(status as PermissionStatus, limit);
     const receiptProjection = this.visualReceipts.buildSnapshot({ includeAdvanced: false });
     const approvalCards = this.approvalActionCards.buildSnapshot({
       approvals: requests.map((request) => this.mapPermissionToApprovalCardInput(request)),

@@ -1,3 +1,4 @@
+export type { ZavorthActionDefinition } from './ZavorthActionContracts.js';
 import { ZavorthCapabilityActionExposureService } from '../../../ecosystem/application/ZavorthCapabilityActionExposureService.js';
 import { type GoalLoopLlmRuntime } from '../../../../../src/domain/execution/application/services/GoalLoopService.js';
 import { type GoalLoopAgentRunner } from '../../../../../src/domain/execution/application/services/GoalLoopWorkerService.js';

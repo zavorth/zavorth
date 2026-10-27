@@ -7,7 +7,8 @@
  * menus on headless terminals. Zero hardcoded channel checks.
  */
 
-import type { InquiryPromptEntity, InquiryQuestion } from '../../../../adapters/codex/index.js';
+import type { InquiryPromptEntity } from '../../domain/interaction/InquiryPromptEntity.js';
+import type { InquiryQuestion } from '../../domain/interaction/InquiryQuestion.js';
 import {
   type SemanticCard,
   type SemanticControl,

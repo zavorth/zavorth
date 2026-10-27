@@ -14,7 +14,7 @@ import {
   renderPremiumKeyValueTable,
   renderZavorthPremiumCliScreen,
   type ZavorthPremiumCliPanel,
-} from '../../adapters/codex/index.js';
+} from './premium/index.js';
 
 
 export type ZavorthProviderWizardInput = {

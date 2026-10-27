@@ -214,8 +214,8 @@ export class WidgetStreamRenderService {
   private async publish(
     widgetId: string,
     payload: WidgetRenderPayload,
-    channel?: PrismChannelTarget | string | null,
-    final: boolean,
+    channel: PrismChannelTarget | string | null | undefined,
+    final: boolean = false,
     sessionId?: string | null,
   ): Promise<void> {
     if (!this.bus) return;

@@ -89,9 +89,12 @@ export function translateWidgetRenderForChannel(
       {
         kind: 'receipt',
         id: `widget-${input.widgetId}`,
-        title: input.title,
-        status: receiptStatus,
-        reason: reasonLine,
+        receipt: {
+          id: `widget-${input.widgetId}`,
+          title: input.title,
+          status: receiptStatus,
+          reason: reasonLine,
+        },
       },
     ],
   };

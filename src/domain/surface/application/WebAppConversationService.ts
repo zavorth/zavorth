@@ -1,7 +1,8 @@
+import { presentUniversalApprovalIntentDecision } from '../../../shared/runtime/agent/UniversalApprovalPickerPresentation.js';
 import {
-  presentUniversalApprovalIntentDecision,
   renderUniversalApprovalIntentDecisionResult,
-} from '../../../adapters/codex/index.js';
+  type UniversalApprovalIntentDecisionResult,
+} from '../../execution/infrastructure/agent/UniversalApprovalIntentResolver.js';
 import { config } from '../../../shared/config/index.js';
 import { ZavorthEffortControlService } from '../../../application/services/ZavorthEffortControlService.js';
 import { FirstRunPersonalizationService } from '../../../application/services/FirstRunPersonalizationService.js';
@@ -23,12 +24,12 @@ import type { ZavorthResponseDecision } from '../../../contracts/runtime/Zavorth
 import type { TaskResourcePlannerService } from '../../execution/application/services/TaskResourcePlannerService.js';
 import type { ModeEscalationEvaluation, ModeEscalationSnapshot } from '../../../contracts/core/ModeEscalationContract.js';
 import type { ModeEscalationService } from '../../../application/services/ModeEscalationService.js';
+import type { ZavorthAgentGateway } from '../../execution/infrastructure/agent/ZavorthAgentGateway.js';
 import type {
-  ZavorthAgentGateway,
-  UniversalApprovalIntentDecisionResult,
   UniversalAgentExecutor,
+  UniversalAgentExecutorInput,
   UniversalAgentRunResult,
-} from '../../../adapters/codex/index.js';
+} from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 import { SurfaceOperationalIntentService } from './SurfaceOperationalIntentService.js';
 import { AttachmentIntelligenceService, type AttachmentTextProfile } from '../../ecosystem/application/AttachmentIntelligenceService.js';
@@ -611,7 +612,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
     if (presentation.actions.length > 0 && presentation.usedNativeButtons) {
       const actionHints = presentation.actions
         .slice(0, 12)
-        .map((a) => `• ${a.label}${a.command ? `  (${a.command})` : ''}`)
+        .map((a: { label: string; command?: string | null }) => `• ${a.label}${a.command ? `  (${a.command})` : ''}`)
         .join('\n');
       if (actionHints && !body.includes('/approve 1')) {
         body = `${body}\n\nActions:\n${actionHints}`;
@@ -897,7 +898,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
     }
 
     const requestedTools = input.requestedTools;
-    const executor: UniversalAgentExecutor = async ({ run }) => {
+    const executor: UniversalAgentExecutor = async ({ run }: UniversalAgentExecutorInput) => {
       const executionMessage = this.composerContext.buildExecutionText(text, input.mentions);
       const task = await this.deps.getGatewaySessionTools().sendToSession({
         userId: this.deps.runtime.webUserId,
@@ -983,7 +984,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
 
     const primaryReply = result.replies?.[0]?.text;
     if (primaryReply) {
-      const approval = result.run.approvals.find((entry) => entry.status === 'pending') || null;
+      const approval = result.run.approvals.find((entry: { status: string }) => entry.status === 'pending') || null;
       const rendered = this.responseRenderer.render({
         text: primaryReply,
         channel: 'web',

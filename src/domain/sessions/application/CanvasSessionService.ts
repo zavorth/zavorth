@@ -15,7 +15,7 @@ import type {
 
 import { GlassBoxTraceService } from '../../observability/application/GlassBoxTraceService.js';
 import { StaticHtmlRuntime } from '../../surface/design/StaticHtmlRuntime.js';
-import { SandboxProcessRuntime } from '../../governance/infrastructure/sandbox/SandboxProcessRuntime.js';
+import { SandboxProcessRuntime } from '../../surface/design/SandboxProcessRuntime.js';
 import { resolvePreviewRuntime } from '../../../contracts/design/PreviewRuntimeContract.js';
 import type { PreviewRuntimeHandle } from '../../../contracts/design/PreviewRuntimeContract.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';

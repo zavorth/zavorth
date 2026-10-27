@@ -132,7 +132,7 @@ export class ZavorthEchoService {
     this.capabilityRegistry = runtime.capabilityRegistry || getDefaultCapabilityRegistry();
     this.capabilityCatalog = new CapabilityCatalogService();
     this.capabilitySurfaceState = runtime.capabilitySurfaceState || new CapabilitySurfaceStateService();
-    this.capabilityCatalog.registerTools(this.orchestrator.listAllTools(), this.capabilityRegistry);
+    this.capabilityCatalog.registerTools(this.orchestrator.listAllTools() as unknown as ToolDefinition[], this.capabilityRegistry);
     this.watchModeControlPlane = runtime.watchModeControlPlane || new ZavorthWatchModeControlPlaneService();
     this.executionLoop = new EchoExecutionLoop({
       orchestrator: this.orchestrator,
@@ -230,9 +230,9 @@ export class ZavorthEchoService {
 
   public listTools(category?: string): ToolDefinition[] {
     if (category) {
-      return this.orchestrator.getSchemasForCategory(category as ToolCategory);
+      return this.orchestrator.getSchemasForCategory(category as ToolCategory) as unknown as ToolDefinition[];
     }
-    return this.orchestrator.listAllTools();
+    return this.orchestrator.listAllTools() as unknown as ToolDefinition[];
   }
 
   public getHistory(limit?: number): EchoExecutionEntry[] {

@@ -5,8 +5,8 @@
  */
 
 import { AdapterRegistry } from '../../adapters/llm/AdapterRegistry.js';
-import { OpenAICompatibleAdapter } from '../../adapters/llm/../../domain/providers/infrastructure/adapters/OpenAICompatibleAdapter.js';
-import { AnthropicAdapter } from '../../adapters/llm/../../domain/providers/infrastructure/adapters/AnthropicAdapter.js';
+import { OpenAICompatibleAdapter } from '../../adapters/llm/providers/OpenAICompatibleAdapter.js';
+import { AnthropicAdapter } from '../../adapters/llm/providers/AnthropicAdapter.js';
 import { GoogleGenAiAdapter } from '../../adapters/llm/providers/GoogleGenAiAdapter.js';
 import { getRuntimeCompositionRoot } from '../../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { ServiceCompositionRoot } from '../../bootstrap/ServiceCompositionRoot.js';

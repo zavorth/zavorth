@@ -467,7 +467,7 @@ function ensureSubscribeCapableBus(): void {
   type CompositeCapableBus = {
     emit: AgentRunRuntimeEventBus['emit'];
     snapshot?: AgentRunRuntimeEventBus['snapshot'];
-    subscribe?: unknown;
+    subscribe?: AgentRunRuntimeEventBus['subscribe'];
     addBus?: (bus: AgentRunRuntimeEventBus) => void;
   };
   const bus: CompositeCapableBus = ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus);
@@ -481,7 +481,7 @@ function ensureSubscribeCapableBus(): void {
   // now on. Shape-proof, order-proof, origin-proof.
   const upgraded = new CompositeAgentRunRuntimeEventBus();
   if (typeof bus.emit === 'function') {
-    upgraded.addBus(bus);
+    upgraded.addBus(bus as unknown as AgentRunRuntimeEventBus);
   }
   ServiceRegistry.registerOrReplace(ServiceTokens.AgentRunRuntimeEventBus, upgraded);
   logger.warn('[Companion] Runtime bus upgraded to a subscribable composite - the previous bus is preserved as a child.');

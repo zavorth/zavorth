@@ -22,7 +22,7 @@ import {
 
 import type {
   RuntimeAdapterApprovalEnvelope,
-} from '../../ecosystem/infrastructure/external-agents/contracts.js';
+} from '../../../shared/runtime/adapters/contracts.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 type Runtime = {

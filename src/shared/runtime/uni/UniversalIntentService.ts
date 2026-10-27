@@ -1,3 +1,4 @@
+export type { UniversalIntentDecision } from './UniversalIntentContracts.js';
 import type {
   ConversationalPermissionRequest,
   NaturalClarificationPolicy,

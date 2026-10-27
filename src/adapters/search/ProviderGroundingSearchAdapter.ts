@@ -13,6 +13,7 @@ import type {
   ISearchAdapter,
   SearchAdapterCapability,
 } from '../../contracts/search/SearchAdapterContract.js';
+import type { SemanticIntent } from '../../contracts/search/SemanticIntentContract.js';
 import type {
   SearchQueryMode,
   SearchQueryRequest,
@@ -29,10 +30,8 @@ export interface ProviderGroundingSearchAdapterOptions {
 
 export class ProviderGroundingSearchAdapter implements ISearchAdapter {
   public readonly adapterId: string;
-  public readonly capabilities: ReadonlyArray<SearchAdapterCapability> = [
-    'grounded_search',
-    'web_search',
-  ];
+  public readonly displayName: string;
+  public readonly capabilities: ReadonlyArray<SearchAdapterCapability> = ['search'];
   public readonly supportedModes: ReadonlyArray<SearchQueryMode> = [
     'grounded',
     'deep',
@@ -45,13 +44,18 @@ export class ProviderGroundingSearchAdapter implements ISearchAdapter {
   public constructor(options: ProviderGroundingSearchAdapterOptions) {
     this.provider = options.provider;
     this.adapterId = options.adapterId ?? `provider-grounding:${options.provider.name}`;
+    this.displayName = `Provider grounding (${options.provider.name})`;
     this.defaultInstructions =
       options.defaultInstructions ??
       'Answer the user question using grounded search knowledge. ' +
         'Cite references with full URLs wherever applicable.';
   }
 
-  public async search(request: SearchQueryRequest): Promise<AdapterSearchOutput> {
+  public async isAvailable(): Promise<boolean> {
+    return Boolean(this.provider);
+  }
+
+  public async search(request: SearchQueryRequest, _intent?: SemanticIntent): Promise<AdapterSearchOutput> {
     const messages: ChatMessage[] = [
       {
         role: 'system',

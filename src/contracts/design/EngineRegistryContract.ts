@@ -3,6 +3,8 @@ export {
   selectBestEngine,
 } from '../../domain/ecosystem/application/contracts/EngineRegistryContract.js';
 export type {
+  PreviewRuntimeAdapter,
+  PreviewRuntimeKind,
   EngineManifest,
   EngineRegistration,
   EngineRegistryQuery,

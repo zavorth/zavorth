@@ -1,6 +1,6 @@
 import { resolveUserProviderSelection } from '../../ecosystem/application/UserSelectionResolver.js';
 import { providerCatalogRegistry } from '../../providers/catalog/ProviderCatalogRegistry.js';
-import { getLiveProviderDefaults } from '../../../adapters/codex/index.js';
+import { getLiveProviderDefaults } from '../../../shared/config/sections/modelsConfig.js';
 import type {
   LiveProviderFamily,
   ResolvedLiveCredentials,

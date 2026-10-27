@@ -330,7 +330,6 @@ export class OutputStageService {
   }
 }
 
-export { OutputStageService as OutputStageService };
 
 function defaultLogTrace(traceId: string, phase: string, details: Record<string, unknown>): void {
   const suffix = Object.entries(details)

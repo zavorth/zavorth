@@ -5,7 +5,9 @@ import type {
   BenchmarkGateStatus,
   BenchmarkScenarioDefinition,
   BenchmarkScenarioRun,
-} from '../../../contracts/connection/index.js';
+} from '../../../contracts/evaluation/index.js';
+import type { ZavorthMissionEvidence } from '../../../contracts/runtime/ZavorthMissionContract.js';
+export type { ToolEffectMapping } from '../../ecosystem/tools/governance/ToolEffectMapper.js';
 import { ZavorthExtensionRegistryService } from '../../../application/services/ZavorthExtensionRegistryService.js';
 
 const MINIMUM_SAMPLE_SIZE = 5;
@@ -124,14 +126,14 @@ export class BenchmarkGateService {
       completedRuns.push(run);
 
       const validEvidence = (run.evidence || []).filter(
-        (ev) => ev.observedBy !== 'executor' && ev.status === 'passed',
+        (ev: ZavorthMissionEvidence) => ev.observedBy !== 'executor' && ev.status === 'passed',
       );
       for (const ev of validEvidence) {
         evidenceIds.push(ev.id);
       }
 
       for (const requiredKind of scenario.requiredEvidenceKinds) {
-        const hasKind = validEvidence.some((ev) => ev.kind === requiredKind);
+        const hasKind = validEvidence.some((ev: ZavorthMissionEvidence) => ev.kind === requiredKind);
         if (!hasKind) {
           findings.push(`${run.runId}:missing-evidence:${requiredKind}`);
           blocked = true;

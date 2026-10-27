@@ -114,10 +114,15 @@ export function attachChannelWidgetRenderBridge(
   bus: AgentRunRuntimeEventBus,
   bridge: ChannelWidgetRenderBridgeService,
 ): () => void {
-  return bus.subscribe(async (type, payload) => {
+  const unsubscribe = bus.subscribe?.(async (type, payload) => {
     const envelope = (payload ?? null) as WidgetRenderEnvelope | null;
     await bridge.handleEvent(type, envelope);
   });
+  return () => {
+    if (typeof unsubscribe === 'function') {
+      unsubscribe();
+    }
+  };
 }
 
 /**

@@ -1,3 +1,4 @@
+export type { SurfaceReceiptStatus } from '../../../../contracts/surface/SurfaceResponseContract.js';
 import type {
   SurfaceReceipt,
   SurfaceReceiptStatus,

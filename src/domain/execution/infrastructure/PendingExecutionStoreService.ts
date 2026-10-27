@@ -120,4 +120,3 @@ export class PendingExecutionStoreService {
   }
 }
 
-export { PendingExecutionStoreService as PendingExecutionStoreService };

@@ -14,6 +14,11 @@ import { DesktopSurfaceProjector } from './DesktopSurfaceProjector.js';
 import { DiscordSurfaceProjector } from './DiscordSurfaceProjector.js';
 import { FallbackMessagingSurfaceProjector } from './FallbackMessagingSurfaceProjector.js';
 import { PlainSurfaceProjector } from './PlainSurfaceProjector.js';
+import type {
+  SurfaceProjector,
+  SurfaceProjectorInput,
+  SurfaceProjectorOutput,
+} from './SurfaceProjectorContract.js';
 export {
   SURFACE_PROJECTOR_CONTRACT_VERSION,
   type SurfaceProjector,

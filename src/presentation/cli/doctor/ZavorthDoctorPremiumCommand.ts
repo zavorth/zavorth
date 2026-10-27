@@ -4,7 +4,7 @@ import {
   renderPremiumPanel,
   type ZavorthPremiumCliPanel,
   type ZavorthPremiumCliStatus,
-} from '../premium/ZavorthPremiumCliPanels.js';
+} from '../premium/index.js';
 import { renderZavorthPremiumCliScreen } from '../premium/ZavorthPremiumCliRenderer.js';
 import { buildZavorthDoctorPremiumSnapshot } from './ZavorthDoctorCheckRegistry.js';
 import { RuntimeBootstrapRepairService } from '../../../domain/infrastructure/application/RuntimeBootstrapRepairService.js';

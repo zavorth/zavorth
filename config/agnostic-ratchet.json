@@ -14,7 +14,8 @@
     ".next",
     ".turbo",
     "tests",
-    "__tests__"
+    "__tests__",
+    "public"
   ],
   "adapterBoundaries": [
     "src/providers/",
@@ -35,13 +36,13 @@
     "src/i18n/"
   ],
   "ceilings": {
-    "gemini": 52,
-    "telegram": 205,
-    "openai": 56,
+    "gemini": 51,
+    "telegram": 203,
+    "openai": 55,
     "discord": 127,
-    "anthropic": 40,
+    "anthropic": 39,
     "claude": 7
   },
   "metric": "files",
-  "updatedAt": "2026-10-26T20:41:39.663Z"
+  "updatedAt": "2026-10-27T08:48:38.204Z"
 }

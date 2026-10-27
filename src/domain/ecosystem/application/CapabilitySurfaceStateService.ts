@@ -113,4 +113,3 @@ export class CapabilitySurfaceStateService {
   }
 }
 
-export { CapabilitySurfaceStateService as CapabilitySurfaceStateService };

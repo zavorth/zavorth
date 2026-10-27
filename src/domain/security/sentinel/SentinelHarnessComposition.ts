@@ -262,10 +262,7 @@ export class SentinelHarnessComposition {
 let defaultSentinelHarnessInstance: SentinelHarnessComposition | null = null;
 
 export function getSentinelHarness(): SentinelHarnessComposition {
-  if (!defaultSentinelHarnessInstance) {
-    defaultSentinelHarnessInstance = new SentinelHarnessComposition();
-  }
-  return defaultSentinelHarnessInstance;
+  return SentinelHarnessComposition.getInstance();
 }
 
 export function resetSentinelHarnessForTesting(): void {

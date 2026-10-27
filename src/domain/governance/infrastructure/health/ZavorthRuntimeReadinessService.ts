@@ -22,6 +22,7 @@ export type ZavorthRuntimeReadinessStatus = 'ready' | 'attention' | 'blocked';
 
 export type ZavorthRuntimeReadinessCheckId =
   | 'natural-first-runtime'
+  | 'telegram'
   | 'provider-mesh'
   | 'zavorthControl'
   | `channel:${string}`

@@ -142,7 +142,7 @@ export class ShowWidgetTool extends BaseTool {
       },
       template: {
         type: 'string',
-        enum: WIDGET_KNOWN_TEMPLATE_IDS,
+        enum: [...WIDGET_KNOWN_TEMPLATE_IDS],
         description:
           "Widget template. Macro-templates ('metric-card', 'chart-view', 'data-table', 'interactive-form', 'timeline-view', 'map-view') take a JSON 'report' and save 90%+ tokens; custom runtime types ('html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom') take 'widget_code'. Template ids registered at runtime by mods are also accepted.",
       },

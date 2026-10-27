@@ -135,7 +135,7 @@ export class RuntimeAccessManifestService {
   ) {
     this.providedReadinessService = readinessService || null;
     this.providedOfficialRemoteAccessService = officialRemoteAccessService || null;
-    this.discordRepairPolicy = getChannelPluginRegistry().resolveChannelRepairPolicy('discord');
+    this.discordRepairPolicy = getChannelPluginRegistry().resolveChannelRepairPolicy('discord') ?? null as any;
     this.gatewayHealthRenewalService = new GatewayHealthRenewalService();
     this.productChannelExperienceService = new ProductChannelExperienceService();
     this.legacySurfaceContainmentService = new LegacySurfaceContainmentService();

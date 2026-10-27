@@ -27,7 +27,7 @@ import {
   SkillTrustScoreService,
   type SkillTrustEvidence,
   type SkillTrustPolicyDecision,
-} from '../skills/skills/SkillTrustScoreService.js';
+} from '../../security/application/SkillTrustScoreService.js';
 import {
   bindSkillDeclaredTools,
   formatToolBindsTable,

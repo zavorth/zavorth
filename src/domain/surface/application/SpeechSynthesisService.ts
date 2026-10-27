@@ -226,4 +226,3 @@ export class SpeechSynthesisService {
   }
 }
 
-export { SpeechSynthesisService as SpeechSynthesisService };

@@ -46,7 +46,7 @@ export function createProviderConnectPorts(
   const probe: IProviderProbePort = {
     async probe(input): Promise<ProbeResult> {
       const resolvedKey = input.secretRef
-        ? secretStore.getSecretSync(input.secretRef) || null
+        ? (await secretStore.getSecret(input.secretRef)) || null
         : null;
       const result = await probeLadder.probe({
         providerId: input.providerId,
@@ -60,7 +60,7 @@ export function createProviderConnectPorts(
         strategy: result.observation === 'okCompatible' ? 'catalog' : null,
         protocol: result.observation === 'okCompatible' ? 'openai_compatible' : null,
         statusCode: result.statusCode,
-        error: result.error,
+        error: result.error ?? null,
       };
     },
   };

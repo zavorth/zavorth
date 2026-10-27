@@ -9,6 +9,7 @@ import {
   type ZavorthPremiumCliStatus,
   type ZavorthPremiumCliTheme,
 } from './ZavorthPremiumCliTheme.js';
+export type { ZavorthPremiumCliStep } from './ZavorthPremiumCliProgressRail.js';
 
 export type ZavorthPremiumCliPanel = {
   title: string;

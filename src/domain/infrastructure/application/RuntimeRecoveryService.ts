@@ -24,7 +24,7 @@ export class RuntimeRecoveryService {
     this.healthRenewalService = options.healthRenewalService || new GatewayHealthRenewalService();
     this.discordRepairPolicy = options.discordRepairPolicy !== undefined
       ? options.discordRepairPolicy
-      : getChannelPluginRegistry().resolveChannelRepairPolicy('discord');
+      : getChannelPluginRegistry().resolveChannelRepairPolicy('discord') ?? null;
   }
 
   public assess(readiness: RuntimeAccessReadinessReport, requireMutableAccess: boolean): RuntimeRecoveryAssessment {

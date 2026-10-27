@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-27T05:12:26.025Z",
+  "generatedAt": "2026-10-27T06:26:26.190Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/adapters/codex/index.ts": [
@@ -2427,6 +2427,8 @@
       "EngineRegistryQuery",
       "EngineRegistrySnapshot",
       "EngineSecurityLevel",
+      "PreviewRuntimeAdapter",
+      "PreviewRuntimeKind",
       "ZAVORTH_ENGINE_REGISTRY_CONTRACT_VERSION",
       "selectBestEngine"
     ],
@@ -5816,6 +5818,7 @@
       "SurfaceChannelId",
       "SurfaceProfile",
       "SurfaceProfilePresetId",
+      "SurfaceReadinessResult",
       "isSurfaceAffordanceEnabled"
     ],
     "src/contracts/surface/SurfaceAgentContract.ts": [
@@ -7532,7 +7535,8 @@
       "runCouncilFixLoop"
     ],
     "src/domain/governance/evaluation/index.ts": [
-      "BenchmarkGateService"
+      "BenchmarkGateService",
+      "ToolEffectMapping"
     ],
     "src/domain/memory/application/context-engine/index.ts": [
       "ConsolidatedEpisode",

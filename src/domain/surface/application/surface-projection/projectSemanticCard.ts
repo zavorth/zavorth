@@ -13,12 +13,18 @@ import {
   resolveProjectionMode,
   type ProjectionMode,
 } from './ProjectionPolicy.js';
-export type {
+import type {
   SemanticCard,
   SemanticChoiceOption,
   SemanticControl,
   SemanticControlStyle,
 } from './SemanticControlContract.js';
+export type {
+  SemanticCard,
+  SemanticChoiceOption,
+  SemanticControl,
+  SemanticControlStyle,
+};
 import { SEMANTIC_CARD_CONTRACT_VERSION } from './SemanticControlContract.js';
 
 export type ProjectedSurfaceAction = {

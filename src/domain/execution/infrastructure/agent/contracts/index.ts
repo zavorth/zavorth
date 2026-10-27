@@ -2,12 +2,10 @@ import type { AgentRunExecutionOptions } from '../AgentRunService.js';
 import type { ZavorthAgentGatewaySnapshot as ZavorthAgentGatewaySnapshotSource } from '../ZavorthAgentGateway.js';
 import type { ToolExposurePolicyInput } from '../ToolExposurePolicy.js';
 import type {
-  CanonicalSessionContextSnapshot,
-  McpContextSnapshot,
-  McpSnapshotEntry,
-  SkillSnapshot,
-  SkillSnapshotEntry,
 } from '../../../../../adapters/codex/index.js';
+import type { CanonicalSessionContextSnapshot } from '../context/CanonicalSessionContextAssembler.js';
+import type { McpContextSnapshot, McpSnapshotEntry } from '../context/McpSnapshotAssembler.js';
+import type { SkillSnapshot, SkillSnapshotEntry } from '../context/SkillSnapshotAssembler.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentChannel,

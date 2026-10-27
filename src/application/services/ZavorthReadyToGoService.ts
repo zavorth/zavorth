@@ -140,9 +140,9 @@ export class ZavorthReadyToGoService {
     const providerLanes = buildProviderLanes(provider);
     const failed = providerLanes.filter((lane) => lane.status === 'blocked' || lane.summary.toLowerCase().includes('failed'));
     const missingConfiguredProof = providerLanes.filter((lane) => lane.status === 'attention' && !lane.liveReady);
-    const telegramReady = readiness.checks.find((check) => check.id === 'telegram')?.status === 'ready';
+    const telegramReady = readiness.checks.find((check) => (check.id as string) === 'telegram')?.status === 'ready';
     const remoteChannelReady = telegramReady || readiness.checks.some(
-      (check) => ['telegram', 'discord', 'slack', 'whatsapp', 'signal', 'remote-channel'].includes(check.id) && check.status === 'ready',
+      (check) => ['telegram', 'discord', 'slack', 'whatsapp', 'signal', 'remote-channel'].includes(check.id as string) && check.status === 'ready',
     );
     const zavorthControlReady = readiness.checks.find((check) => check.id === 'zavorthControl' || (check.id as unknown as string) === 'dashboard')?.status === 'ready';
     const approvalsReady = readiness.checks.find((check) => check.id === 'approvals')?.status !== 'blocked';

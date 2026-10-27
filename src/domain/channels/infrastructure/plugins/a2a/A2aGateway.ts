@@ -43,7 +43,7 @@ import {
   resolveA2aPeerToken,
   type A2aEnvironmentConfig,
 } from './a2aEnvironmentConfig.js';
-import { WebhookGateway, type WebhookGatewayOptions, type WebhookGatewayMode } from '../../../../../infrastructure/gateway/src/gateways/WebhookGateway.js';
+import { WebhookGateway, type WebhookGatewayOptions, type WebhookGatewayMode, type ChannelGatewayDeliveryResult } from '../../../../../infrastructure/gateway/src/gateways/WebhookGateway.js';
 import type { ChannelAdapterStatus } from '../../../../../contracts/channel/ChannelMeshContract.js';
 
 export interface A2aGatewayOptions extends WebhookGatewayOptions {
@@ -383,7 +383,7 @@ export class A2aGateway extends WebhookGateway {
    */
   public async sendMessage(
     outboundPayload: Record<string, unknown> | string,
-  ): Promise<{ ok: boolean; status: string; transport: string; httpStatus?: number; reason?: string }> {
+  ): Promise<ChannelGatewayDeliveryResult> {
     const chatId = String(
       (outboundPayload as Record<string, unknown> | null)?.chatId
         ?? (outboundPayload as Record<string, unknown> | null)?.to

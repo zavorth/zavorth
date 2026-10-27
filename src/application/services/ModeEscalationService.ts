@@ -177,6 +177,21 @@ export class ModeEscalationService {
     };
   }
 
+  public evaluateEscalation(input: {
+    sessionId: string;
+    intent: string;
+    requestedBy?: string | null;
+    requiredMode?: ZavorthProductMode;
+    reason?: string;
+  }): ModeEscalationEvaluation {
+    return this.evaluateChatRequest({
+      sessionId: input.sessionId,
+      message: input.intent,
+      resourceImpact: null,
+      requestedBy: input.requestedBy,
+    });
+  }
+
   public resolveRequest(input: {
     requestId: string;
     decision: 'approve' | 'reject';

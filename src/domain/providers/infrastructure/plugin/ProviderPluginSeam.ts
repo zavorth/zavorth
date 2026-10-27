@@ -93,6 +93,9 @@ export type ProviderPluginMetadata = {
   toolCalling?: ToolCallingMode;
   /** Streaming reach override: 'native' or 'unsupported'. */
   streamingMode?: 'native' | 'unsupported';
+  sandboxProfile?: string | null;
+  permissions?: readonly unknown[];
+  secretRef?: string | null;
 };
 
 export type ProviderPluginContext = {

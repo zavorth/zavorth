@@ -103,6 +103,28 @@ export class LocalEncryptedProviderSecretStore extends ProviderSecretStore {
     };
   }
 
+  public getSecretSync(secretRef: string): string | null {
+    try {
+      const db = Database.getInstanceSync();
+      const row = db.get<{ ciphertext: string; iv: string; auth_tag: string; salt: string }>(
+        'SELECT ciphertext, iv, auth_tag, salt FROM provider_secret_ciphertexts WHERE secret_ref = ?',
+        [secretRef]
+      );
+      if (!row) return null;
+      const salt = Buffer.from(row.salt, 'hex');
+      const iv = Buffer.from(row.iv, 'hex');
+      const authTag = Buffer.from(row.auth_tag, 'hex');
+      const key = this.deriveKey(salt);
+      const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+      decipher.setAuthTag(authTag);
+      let decrypted = decipher.update(row.ciphertext, 'hex', 'utf8');
+      decrypted += decipher.final('utf8');
+      return decrypted;
+    } catch {
+      return null;
+    }
+  }
+
   public async getSecret(secretRef: string): Promise<string | null> {
     const db = await Database.getInstance();
     const row = db.get<{ ciphertext: string, iv: string, auth_tag: string, salt: string }>(

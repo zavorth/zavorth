@@ -328,4 +328,3 @@ function normalizeIp(value: string): string {
   return normalized;
 }
 
-export { EdgeHardeningService as EdgeHardeningService };

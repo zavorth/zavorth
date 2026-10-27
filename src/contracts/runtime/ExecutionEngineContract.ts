@@ -187,6 +187,7 @@ export type CanvasSessionSnapshot = {
   logs: string[];
   previewUrl: string | null;
   egressEvents: CanvasEgressEvent[];
+  metadata?: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
 };

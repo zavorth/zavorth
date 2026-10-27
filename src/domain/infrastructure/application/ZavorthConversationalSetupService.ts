@@ -17,7 +17,7 @@ import { ZavorthExperienceProfileService } from '../../workspace/application/Zav
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { ZavorthI18nService } from '../../../i18n/ZavorthI18nService.js';
 import { resolveFromNavigator } from '../../../i18n/localeDetector.js';
-import type { LocaleSource } from '../../../ai-gateway/domain/types.js';
+import type { LocaleSource } from '../../../i18n/types.js';
 import { ConversationalSetupStateStore } from '../../workspace/onboarding/ConversationalSetupStateStore.js';
 
 export type ZavorthConversationalSetupInput = {

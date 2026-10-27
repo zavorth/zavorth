@@ -181,6 +181,7 @@ export type AgentRunRuntimeEventType =
   | 'agent.skill.evolution.candidate'
   | 'agent.adapter.proof.required'
   | 'agent.widget.stream'
+  | 'agent.widget.render'
   | 'agent.widget.state'
   | 'agent.widget.state_changed'
   | 'agent.session.compacted'
@@ -190,6 +191,7 @@ export type AgentRunRuntimeEventType =
 
 export type AgentRunRuntimeEventBus = {
   emit: (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>;
+  subscribe?: (listener: (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void) => void | (() => void);
   snapshot?: () => unknown;
 };
 

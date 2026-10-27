@@ -7,6 +7,7 @@ import {
   type ReviewAdapterActionResult,
 } from './ReviewActionExecutor.js';
 import type {
+  GovernedReviewAgentRole,
   GovernedReviewContextFile,
   GovernedReviewLiveAgentMode,
   GovernedReviewMode,
