@@ -1,3 +1,10 @@
+import type {
+  ISpeechSynthesisAdapter,
+  TtsSynthesizeInput,
+  TtsSynthesizeOutput,
+  TtsVoiceInfo,
+} from '../../../adapters/speech/tts/SpeechSynthesisContract.js';
+
 export type EchoVoiceTelemetryInput = {
   surface: string;
   provider: string;
@@ -21,31 +28,16 @@ export type EchoVoiceTelemetryRecorder = {
   recordFailure(input: EchoVoiceTelemetryInput): Promise<void>;
 };
 
-export type EchoSpeechSynthesisOptions = {
-  model?: string;
-  voiceName?: string;
-  languageCode?: string;
-};
+/**
+ * Neutral synthesis seam for Echo surfaces: any ISpeechSynthesisAdapter built
+ * from provider config data satisfies it.
+ */
+export type EchoSpeechSynthesisProvider = ISpeechSynthesisAdapter;
 
-export type EchoSpeechSynthesisProviderResult = {
-  filePath: string;
-  model: string;
-  voiceName: string;
-  languageCode: string;
-  mimeType: string;
-  sourceMimeType?: string | null;
-  latencyMs: number;
-  inputChars: number;
-  outputBytes: number;
-};
+export type EchoSpeechSynthesisRequest = TtsSynthesizeInput;
 
-export type EchoSpeechSynthesisProvider = {
-  isConfigured(): boolean;
-  synthesizeDetailed(
-    text: string,
-    options?: EchoSpeechSynthesisOptions,
-  ): Promise<EchoSpeechSynthesisProviderResult | null>;
-  cleanup(filePath: string): void;
-};
+export type EchoSpeechSynthesisResult = TtsSynthesizeOutput;
+
+export type EchoSpeechSynthesisVoice = TtsVoiceInfo;
 
 export type EchoSpeechCostEstimator = (inputChars: number) => number | null;

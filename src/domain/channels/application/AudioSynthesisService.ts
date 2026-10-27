@@ -1,7 +1,8 @@
 /**
  * Audio Synthesis Service.
- * Channel-agnostic text-to-speech engine (edge-tts with Gemini TTS fallback),
- * serialized through a module-level queue with a process-wide synthesis cache.
+ * Channel-agnostic text-to-speech engine (local Edge-TTS with a
+ * provider-registry fallback), serialized through a module-level queue with a
+ * process-wide synthesis cache.
  */
 
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
@@ -11,16 +12,14 @@ import { createHash } from 'crypto';
 import { pipeline } from 'stream/promises';
 import { config } from '../../../shared/config/index.js';
 import {
-  estimateGeminiTtsCostUsd,
+  estimateTtsCostUsd,
   VoiceTelemetryService,
 } from '../../observability/infrastructure/VoiceTelemetryService.js';
-import { GeminiVoiceService } from '../../providers/infrastructure/adapters/GeminiVoiceService.js';
 import {
   CapabilityUnavailableError,
   isCapabilityUnavailableError,
   loadOptionalDependency,
 } from '../../ecosystem/application/OptionalCapabilityGuard.js';
-import { asErrorLike } from '../../../utils/errorLike.js';
 import { TtsBackendRegistry } from '../../../adapters/speech/tts/TtsBackendRegistry.js';
 import { builtinTtsProviderConfigs } from '../../../adapters/speech/tts/builtinTtsProviderConfigs.js';
 import { TtsProviderPackLoader } from '../../../adapters/speech/tts/TtsProviderPackLoader.js';
@@ -56,7 +55,6 @@ export interface AudioSynthesisOptions {
 }
 
 export interface AudioSynthesisServiceDeps {
-  geminiVoiceService?: Pick<GeminiVoiceService, 'isConfigured' | 'synthesize' | 'cleanup'> & Partial<Pick<GeminiVoiceService, 'synthesizeDetailed'>>;
   loadEdgeTts?: () => Promise<{ MsEdgeTTS: MsEdgeTTSModule }>;
   voiceTelemetryService?: Pick<VoiceTelemetryService, 'recordSuccess' | 'recordFailure'>;
   ttsRegistry?: TtsBackendRegistry;
@@ -71,7 +69,6 @@ const ttsCache = new Map<string, { buffer: Buffer; extension: string; expiresAt:
 export class AudioSynthesisService {
   private readonly tmpDir: string;
   private readonly onTrace: ((traceId: string, event: string, payload: Record<string, unknown>) => void) | null;
-  private readonly geminiVoiceService: Pick<GeminiVoiceService, 'isConfigured' | 'synthesize' | 'cleanup'> & Partial<Pick<GeminiVoiceService, 'synthesizeDetailed'>>;
   private readonly loadEdgeTts: () => Promise<{ MsEdgeTTS: MsEdgeTTSModule }>;
   private readonly voiceTelemetryService: Pick<VoiceTelemetryService, 'recordSuccess' | 'recordFailure'>;
   private readonly ttsRegistry: TtsBackendRegistry;
@@ -82,7 +79,6 @@ export class AudioSynthesisService {
       fs.mkdirSync(this.tmpDir, { recursive: true });
     }
     this.onTrace = deps.onTrace || null;
-    this.geminiVoiceService = deps.geminiVoiceService || new GeminiVoiceService();
     this.loadEdgeTts = deps.loadEdgeTts || defaultEdgeTtsLoader;
     this.voiceTelemetryService = deps.voiceTelemetryService || new VoiceTelemetryService();
     this.ttsRegistry = deps.ttsRegistry || this.buildDefaultTtsRegistry(deps.ttsProvidersDir);
@@ -120,7 +116,7 @@ export class AudioSynthesisService {
   }
 
   /**
-   * Synthesizes text to audio using local Edge-TTS with Gemini TTS fallback.
+   * Synthesizes text to audio using local Edge-TTS with a registry-provider fallback.
    */
   public async synthesize(text: string, voiceIdOrOptions?: string | AudioSynthesisOptions): Promise<string | null> {
     const run = ttsQueue
@@ -173,16 +169,16 @@ export class AudioSynthesisService {
     }
 
     let capabilityError: CapabilityUnavailableError | null = null;
-    let lastGeminiError: Error | null = null;
     let lastRegistryError: { provider: string; error: Error } | null = null;
     for (const provider of providerOrder) {
-      if (provider !== 'edge-tts' && provider !== 'gemini' && this.ttsRegistry.has(provider)) {
+      if (provider !== 'edge-tts' && this.ttsRegistry.has(provider)) {
         try {
           const regPath = await this.tryRegistryTts(
             provider,
             cleanText,
             responseLanguageCode,
             options,
+            capabilityError ? 'edge-tts' : null,
           );
           if (regPath) {
             this.rememberTtsCache(cacheKey, regPath, path.extname(regPath) || '.mp3');
@@ -218,32 +214,12 @@ export class AudioSynthesisService {
         }
         continue;
       }
-
-      if (provider === 'gemini' && this.geminiVoiceService.isConfigured()) {
-        try {
-          const geminiPath = await this.tryGeminiTts(
-            cleanText,
-            responseLanguageCode,
-            capabilityError ? 'edge-tts' : null,
-            options,
-          );
-          if (geminiPath) {
-            this.rememberTtsCache(cacheKey, geminiPath, path.extname(geminiPath) || '.wav');
-            return geminiPath;
-          }
-        } catch (error: unknown) {
-          asErrorLike(error);
-          lastGeminiError = error instanceof Error ? error : new Error(String(error));
-          logger.error(`[AudioHandler] Gemini TTS error: ${error}`);
-        }
-      }
     }
 
     const failedProvider = lastRegistryError
       ? lastRegistryError.provider
-      : (lastGeminiError ? 'gemini' : (providerOrder[0] || 'edge-tts'));
+      : (providerOrder[0] || 'edge-tts');
     const failureMessage = lastRegistryError?.error.message
-      || lastGeminiError?.message
       || capabilityError?.message
       || 'Failed to synthesize audio.';
 
@@ -452,91 +428,12 @@ export class AudioSynthesisService {
     return outputFile;
   }
 
-  private async tryGeminiTts(
-    cleanText: string,
-    languageCode: string,
-    fallbackFrom: 'edge-tts' | null,
-    options: AudioSynthesisOptions,
-  ): Promise<string | null> {
-    const audioConfig = this.getAudioConfig();
-    if (typeof this.geminiVoiceService.synthesizeDetailed === 'function') {
-      const detailed = await this.withTimeout(
-        this.geminiVoiceService.synthesizeDetailed(cleanText, {
-          languageCode: languageCode || undefined,
-        }),
-        audioConfig.ttsTimeoutMs,
-        `Gemini TTS exceeded ${audioConfig.ttsTimeoutMs}ms`,
-      );
-      if (detailed?.filePath && fs.existsSync(detailed.filePath)) {
-        await this.recordVoiceSuccess({
-          surface: options.surface || 'unknown',
-          provider: 'gemini',
-          model: detailed.model,
-          voiceName: detailed.voiceName,
-          languageCode: detailed.languageCode,
-          inputChars: detailed.inputChars,
-          latencyMs: detailed.latencyMs,
-          mimeType: detailed.mimeType,
-          outputBytes: detailed.outputBytes,
-          estimatedCostUsd: estimateGeminiTtsCostUsd(detailed.inputChars),
-          fallbackFrom,
-          requestedBy: options.requestedBy || 'system',
-          sessionId: options.sessionId || null,
-          traceId: options.traceId || null,
-        });
-        this.emitTrace(options.traceId || '', 'tts.provider.completed', {
-          provider: 'gemini',
-          latencyMs: detailed.latencyMs,
-          outputBytes: detailed.outputBytes,
-          languageCode: detailed.languageCode,
-          fallbackFrom: fallbackFrom || 'none',
-        });
-        logger.info(`[AudioHandler] Gemini TTS audio generated: ${detailed.filePath}`);
-        return detailed.filePath;
-      }
-      return null;
-    }
-
-    const geminiAudio = await this.withTimeout(
-      this.geminiVoiceService.synthesize(cleanText, {
-        languageCode: languageCode || undefined,
-      }),
-      audioConfig.ttsTimeoutMs,
-        `Gemini TTS exceeded ${audioConfig.ttsTimeoutMs}ms`,
-    );
-    if (geminiAudio && fs.existsSync(geminiAudio)) {
-      const outputBytes = fs.statSync(geminiAudio).size;
-      await this.recordVoiceSuccess({
-        surface: options.surface || 'unknown',
-        provider: 'gemini',
-        inputChars: cleanText.length,
-        latencyMs: 0,
-        mimeType: 'audio/wav',
-        outputBytes,
-        estimatedCostUsd: estimateGeminiTtsCostUsd(cleanText.length),
-        fallbackFrom,
-        requestedBy: options.requestedBy || 'system',
-        sessionId: options.sessionId || null,
-        traceId: options.traceId || null,
-      });
-      this.emitTrace(options.traceId || '', 'tts.provider.completed', {
-        provider: 'gemini',
-        latencyMs: 0,
-        outputBytes,
-        languageCode: languageCode || 'auto',
-        fallbackFrom: fallbackFrom || 'none',
-      });
-      logger.info(`[AudioHandler] Gemini TTS audio generated: ${geminiAudio}`);
-      return geminiAudio;
-    }
-    return null;
-  }
-
   private async tryRegistryTts(
     provider: string,
     cleanText: string,
     languageCode: string,
     options: AudioSynthesisOptions,
+    fallbackFrom: string | null,
   ): Promise<string | null> {
     const adapter = this.ttsRegistry.get(provider);
     if (!adapter) {
@@ -576,7 +473,8 @@ export class AudioSynthesisService {
       latencyMs: Date.now() - startMs,
       mimeType: output.contentType || 'audio/mpeg',
       outputBytes: output.audio.length,
-      estimatedCostUsd: 0,
+      estimatedCostUsd: estimateTtsCostUsd(cleanText.length),
+      fallbackFrom,
       requestedBy: options.requestedBy || 'system',
       sessionId: options.sessionId || null,
       traceId: options.traceId || null,

@@ -1,4 +1,3 @@
-import fs from 'fs';
 import { errorMessage } from '../../../utils/errorLike.js';
 import type {
   EchoSpeechCostEstimator,
@@ -7,7 +6,7 @@ import type {
   EchoVoiceTelemetryRecorder,
 } from '../domain/SpeechSynthesisPorts.js';
 
-export const DEFAULT_ECHO_GEMINI_TTS_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_ECHO_TTS_MODEL = 'gemini-2.5-flash';
 
 export type EchoSpeechSynthesisInput = {
   text: string;
@@ -40,7 +39,7 @@ export type EchoSpeechSynthesisFailure = {
 
 type EchoSpeechSynthesisRuntime = {
   voiceTelemetry?: EchoVoiceTelemetryRecorder;
-  geminiVoiceService?: EchoSpeechSynthesisProvider;
+  speechSynthesisAdapter?: EchoSpeechSynthesisProvider;
   costEstimator?: EchoSpeechCostEstimator;
 };
 
@@ -54,30 +53,34 @@ const NOOP_VOICE_TELEMETRY: EchoVoiceTelemetryRecorder = {
 };
 
 const UNAVAILABLE_VOICE_PROVIDER: EchoSpeechSynthesisProvider = {
-  isConfigured() {
+  providerId: 'unavailable',
+  transport: 'in-process',
+  modelId: null,
+  defaultVoiceId: null,
+  isAvailable() {
     return false;
   },
-  async synthesizeDetailed() {
-    return null;
+  listVoices() {
+    return [];
   },
-  cleanup() {
-    // No file is created by the unavailable provider.
+  async synthesize() {
+    throw new Error('Speech synthesis is not configured on this host.');
   },
 };
 
 /**
- * Shared Gemini TTS pipeline for Echo surfaces.
- * Centralizing it here keeps zavorthControl, agent and IoT surfaces on the same
- * model, telemetry and failure semantics.
+ * Shared speech synthesis pipeline for Echo surfaces.
+ * Built on the neutral ISpeechSynthesisAdapter contract, it keeps zavorthControl,
+ * agent and IoT surfaces on the same telemetry and failure semantics.
  */
 export class SpeechSynthesisService {
   private readonly voiceTelemetry: EchoVoiceTelemetryRecorder;
-  private readonly geminiVoiceService: EchoSpeechSynthesisProvider;
+  private readonly speechSynthesisAdapter: EchoSpeechSynthesisProvider;
   private readonly costEstimator: EchoSpeechCostEstimator;
 
   constructor(runtime: EchoSpeechSynthesisRuntime = {}) {
     this.voiceTelemetry = runtime.voiceTelemetry || NOOP_VOICE_TELEMETRY;
-    this.geminiVoiceService = runtime.geminiVoiceService || UNAVAILABLE_VOICE_PROVIDER;
+    this.speechSynthesisAdapter = runtime.speechSynthesisAdapter || UNAVAILABLE_VOICE_PROVIDER;
     this.costEstimator = runtime.costEstimator || (() => null);
   }
 
@@ -89,7 +92,7 @@ export class SpeechSynthesisService {
     const requestedBy = this.text(input.requestedBy, `${surface}-tts`);
     const sessionId = this.optionalText(input.sessionId);
     const traceId = `voice-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const requestedModel = this.optionalText(input.model) || DEFAULT_ECHO_GEMINI_TTS_MODEL;
+    const requestedModel = this.optionalText(input.model) || DEFAULT_ECHO_TTS_MODEL;
     const requestedVoiceName = this.optionalText(input.voiceName);
     const requestedLanguageCode = this.optionalText(input.languageCode);
 
@@ -102,11 +105,11 @@ export class SpeechSynthesisService {
       };
     }
 
-    if (!this.geminiVoiceService.isConfigured()) {
+    if (!this.speechSynthesisAdapter.isAvailable()) {
       await this.recordVoiceFailure({
         traceId,
         surface,
-        provider: 'gemini',
+        provider: this.speechSynthesisAdapter.providerId,
         model: requestedModel,
         voiceName: requestedVoiceName,
         languageCode: requestedLanguageCode,
@@ -114,82 +117,86 @@ export class SpeechSynthesisService {
         latencyMs: 0,
         requestedBy,
         sessionId,
-        error: 'Gemini Voice is not configured on this host.',
+        error: 'Speech synthesis is not configured on this host.',
       });
       return {
         ok: false,
         statusCode: 503,
-        error: 'Gemini Voice is not configured on this host.',
+        error: 'Speech synthesis is not configured on this host.',
         traceId,
       };
     }
 
-    let filePath: string | null = null;
+    const startedAt = Date.now();
     try {
-      const detailed = await this.geminiVoiceService.synthesizeDetailed(cleanText, {
-        model: requestedModel,
-        voiceName: requestedVoiceName || undefined,
-        languageCode: requestedLanguageCode || undefined,
+      const output = await this.speechSynthesisAdapter.synthesize({
+        text: cleanText,
+        voiceId: requestedVoiceName,
+        language: requestedLanguageCode,
+        modelId: requestedModel,
       });
-      if (!detailed?.filePath || !fs.existsSync(detailed.filePath)) {
+      if (!output?.audio || output.audio.length === 0) {
         await this.recordVoiceFailure({
           traceId,
           surface,
-          provider: 'gemini',
-          model: detailed?.model || requestedModel,
-          voiceName: detailed?.voiceName || requestedVoiceName,
-          languageCode: detailed?.languageCode || requestedLanguageCode,
+          provider: this.speechSynthesisAdapter.providerId,
+          model: requestedModel,
+          voiceName: requestedVoiceName,
+          languageCode: requestedLanguageCode,
           inputChars: cleanText.length,
-          latencyMs: detailed?.latencyMs || 0,
+          latencyMs: Date.now() - startedAt,
           requestedBy,
           sessionId,
-          error: 'Gemini TTS did not return usable audio.',
+          error: 'Speech synthesis did not return usable audio.',
         });
         return {
           ok: false,
           statusCode: 502,
-          error: 'Gemini TTS did not return usable audio.',
+          error: 'Speech synthesis did not return usable audio.',
           traceId,
         };
       }
 
-      filePath = detailed.filePath;
-      const audio = await fs.promises.readFile(detailed.filePath);
+      const model = output.providerEvidence?.modelId || requestedModel;
+      const voiceName = requestedVoiceName || this.speechSynthesisAdapter.defaultVoiceId;
+      const languageCode = requestedLanguageCode;
+      const latencyMs = Date.now() - startedAt;
       await this.recordVoiceSuccess({
         traceId,
         surface,
-        provider: 'gemini',
-        model: detailed.model,
-        voiceName: detailed.voiceName,
-        languageCode: detailed.languageCode,
-        inputChars: detailed.inputChars,
-        latencyMs: detailed.latencyMs,
-        mimeType: detailed.mimeType,
-        outputBytes: detailed.outputBytes,
-        estimatedCostUsd: this.costEstimator(detailed.inputChars),
+        provider: this.speechSynthesisAdapter.providerId,
+        model,
+        voiceName,
+        languageCode,
+        inputChars: cleanText.length,
+        latencyMs,
+        mimeType: output.contentType,
+        outputBytes: output.audio.length,
+        estimatedCostUsd: this.costEstimator(cleanText.length),
         requestedBy,
         sessionId,
       });
       return {
         ok: true,
-        audio,
-        mimeType: detailed.mimeType,
-        model: detailed.model,
-        voiceName: detailed.voiceName,
-        languageCode: detailed.languageCode,
-        latencyMs: detailed.latencyMs,
-        outputBytes: detailed.outputBytes,
+        audio: output.audio,
+        mimeType: output.contentType,
+        model,
+        voiceName,
+        languageCode,
+        latencyMs,
+        outputBytes: output.audio.length,
         traceId,
       };
-    } catch (error: unknown) {await this.recordVoiceFailure({
+    } catch (error: unknown) {
+      await this.recordVoiceFailure({
         traceId,
         surface,
-        provider: 'gemini',
+        provider: this.speechSynthesisAdapter.providerId,
         model: requestedModel,
         voiceName: requestedVoiceName,
         languageCode: requestedLanguageCode,
         inputChars: cleanText.length,
-        latencyMs: 0,
+        latencyMs: Date.now() - startedAt,
         requestedBy,
         sessionId,
         error: String(errorMessage(error) || 'Failed to synthesize audio.'),
@@ -200,10 +207,6 @@ export class SpeechSynthesisService {
         error: errorMessage(error, 'Failed to synthesize audio.'),
         traceId,
       };
-    } finally {
-      if (filePath) {
-        this.geminiVoiceService.cleanup(filePath);
-      }
     }
   }
 
@@ -225,4 +228,3 @@ export class SpeechSynthesisService {
     return normalized.length > 0 ? normalized : null;
   }
 }
-

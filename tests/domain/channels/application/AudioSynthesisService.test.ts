@@ -37,6 +37,31 @@ function buildVoiceTelemetryFake() {
   };
 }
 
+function buildGeminiTestAdapter(audio: Buffer = Buffer.from('gemini-audio')): ISpeechSynthesisAdapter {
+  return {
+    providerId: 'gemini',
+    transport: 'http',
+    modelId: 'gemini-2.5-flash',
+    defaultVoiceId: 'Kore',
+    isAvailable: () => true,
+    listVoices: () => [{ id: 'Kore', name: 'Kore', language: 'en-US', gender: 'female' }],
+    synthesize: jest.fn(async () => ({
+      audio,
+      format: 'wav',
+      contentType: 'audio/wav',
+      providerEvidence: { providerId: 'gemini', modelId: 'gemini-2.5-flash', metadata: {} },
+    })),
+  };
+}
+
+function buildTtsRegistry(...adapters: ISpeechSynthesisAdapter[]): TtsBackendRegistry {
+  const registry = new TtsBackendRegistry();
+  for (const adapter of adapters) {
+    registry.registerAdapter(adapter);
+  }
+  return registry;
+}
+
 describe('AudioSynthesisService', () => {
   let tmpDir: string;
   let generatedFiles: string[];
@@ -62,14 +87,9 @@ describe('AudioSynthesisService', () => {
   it('prefers Edge-TTS for short telegram replies when the local voice matches the language', async () => {
     const edge = buildEdgeTtsFake();
     const voiceTelemetryService = buildVoiceTelemetryFake();
-    const geminiVoiceService = {
-      isConfigured: jest.fn(() => true),
-      synthesizeDetailed: jest.fn(async () => null),
-      synthesize: jest.fn(async () => null),
-      cleanup: jest.fn(),
-    };
+    const geminiAdapter = buildGeminiTestAdapter();
     const service = new AudioSynthesisService({
-      geminiVoiceService,
+      ttsRegistry: buildTtsRegistry(geminiAdapter),
       voiceTelemetryService,
       loadEdgeTts: async () => ({ MsEdgeTTS: edge.MsEdgeTTS }),
       tmpDir,
@@ -84,7 +104,7 @@ describe('AudioSynthesisService', () => {
     track(output);
     expect(output).toMatch(/tts_.*\.mp3$/);
     expect(edge.setMetadata).toHaveBeenCalledWith(config.ttsVoiceEnglish || config.ttsVoice, 'audio-24khz-48kbitrate-mono-mp3');
-    expect(geminiVoiceService.synthesizeDetailed).not.toHaveBeenCalled();
+    expect(geminiAdapter.synthesize).not.toHaveBeenCalled();
     expect(voiceTelemetryService.recordSuccess).toHaveBeenCalledWith(expect.objectContaining({
       provider: 'edge-tts',
       surface: 'telegram',
@@ -93,95 +113,61 @@ describe('AudioSynthesisService', () => {
     }));
   });
 
-  it('prefers Gemini for long replies', async () => {
-    const geminiFile = path.join(tmpDir, 'gemini-long.wav');
-    await fs.promises.writeFile(geminiFile, 'wav');
+  it('prefers the registry fallback provider for long replies', async () => {
     const loadEdgeTts = jest.fn(async () => {
       throw new Error('edge should not run for a long reply');
     });
-    const geminiVoiceService = {
-      isConfigured: jest.fn(() => true),
-      synthesizeDetailed: jest.fn(async () => ({
-        filePath: geminiFile,
-        model: 'gemini-2.5-flash',
-        voiceName: 'Kore',
-        languageCode: 'en-US',
-        mimeType: 'audio/wav',
-        sourceMimeType: 'audio/pcm',
-        latencyMs: 42,
-        inputChars: 700,
-        outputBytes: 3,
-      })),
-      synthesize: jest.fn(async () => geminiFile),
-      cleanup: jest.fn(),
-    };
-    const service = new AudioSynthesisService({ geminiVoiceService, loadEdgeTts, tmpDir });
+    const geminiAdapter = buildGeminiTestAdapter();
+    const service = new AudioSynthesisService({
+      ttsRegistry: buildTtsRegistry(geminiAdapter),
+      loadEdgeTts,
+      tmpDir,
+    });
 
     const output = await service.synthesize('A'.repeat(700), {
       preferredLanguageCode: 'en-US',
       policyHint: 'long_reply',
     });
 
-    expect(output).toBe(geminiFile);
-    expect(geminiVoiceService.synthesizeDetailed).toHaveBeenCalledWith('A'.repeat(700), {
-      languageCode: 'en-US',
-    });
+    expect(output).toMatch(/tts_gemini_.*\.wav$/);
+    track(output);
+    expect(fs.existsSync(output!)).toBe(true);
+    expect(fs.readFileSync(output!)).toEqual(Buffer.from('gemini-audio'));
+    expect(geminiAdapter.synthesize).toHaveBeenCalledWith(expect.objectContaining({
+      text: 'A'.repeat(700),
+      language: 'en-US',
+    }));
     expect(loadEdgeTts).not.toHaveBeenCalled();
   });
 
   it('honors forceProvider over the short-reply policy', async () => {
-    const geminiFile = path.join(tmpDir, 'gemini-forced.wav');
-    await fs.promises.writeFile(geminiFile, 'wav');
     const loadEdgeTts = jest.fn(async () => {
-      throw new Error('edge should not run when gemini is forced');
+      throw new Error('edge should not run when a registry provider is forced');
     });
-    const geminiVoiceService = {
-      isConfigured: jest.fn(() => true),
-      synthesizeDetailed: jest.fn(async () => ({
-        filePath: geminiFile,
-        model: 'gemini-2.5-flash',
-        voiceName: 'Kore',
-        languageCode: 'en-US',
-        mimeType: 'audio/wav',
-        sourceMimeType: 'audio/pcm',
-        latencyMs: 7,
-        inputChars: 6,
-        outputBytes: 3,
-      })),
-      synthesize: jest.fn(async () => geminiFile),
-      cleanup: jest.fn(),
-    };
-    const service = new AudioSynthesisService({ geminiVoiceService, loadEdgeTts, tmpDir });
+    const geminiAdapter = buildGeminiTestAdapter();
+    const service = new AudioSynthesisService({
+      ttsRegistry: buildTtsRegistry(geminiAdapter),
+      loadEdgeTts,
+      tmpDir,
+    });
 
     const output = await service.synthesize('Tiny.', { forceProvider: 'gemini' });
 
-    expect(output).toBe(geminiFile);
+    expect(output).toMatch(/tts_gemini_.*\.wav$/);
+    track(output);
     expect(loadEdgeTts).not.toHaveBeenCalled();
   });
 
-  it('prefers Gemini when the requested language has no matching Edge voice', async () => {
-    const geminiFile = path.join(tmpDir, 'gemini-es.wav');
-    await fs.promises.writeFile(geminiFile, 'wav');
+  it('prefers the registry fallback provider when the requested language has no matching Edge voice', async () => {
     const loadEdgeTts = jest.fn(async () => {
       throw new Error('edge should not run on language mismatch');
     });
-    const geminiVoiceService = {
-      isConfigured: jest.fn(() => true),
-      synthesizeDetailed: jest.fn(async () => ({
-        filePath: geminiFile,
-        model: 'gemini-2.5-flash',
-        voiceName: 'Kore',
-        languageCode: 'es',
-        mimeType: 'audio/wav',
-        sourceMimeType: 'audio/pcm',
-        latencyMs: 21,
-        inputChars: 19,
-        outputBytes: 3,
-      })),
-      synthesize: jest.fn(async () => geminiFile),
-      cleanup: jest.fn(),
-    };
-    const service = new AudioSynthesisService({ geminiVoiceService, loadEdgeTts, tmpDir });
+    const geminiAdapter = buildGeminiTestAdapter();
+    const service = new AudioSynthesisService({
+      ttsRegistry: buildTtsRegistry(geminiAdapter),
+      loadEdgeTts,
+      tmpDir,
+    });
 
     const output = await service.synthesize('Puedes escucharme?', {
       surface: 'telegram',
@@ -189,10 +175,12 @@ describe('AudioSynthesisService', () => {
       voiceId: 'en-US-JennyNeural',
     });
 
-    expect(output).toBe(geminiFile);
-    expect(geminiVoiceService.synthesizeDetailed).toHaveBeenCalledWith('Puedes escucharme?', {
-      languageCode: 'es',
-    });
+    expect(output).toMatch(/tts_gemini_.*\.wav$/);
+    track(output);
+    expect(geminiAdapter.synthesize).toHaveBeenCalledWith(expect.objectContaining({
+      text: 'Puedes escucharme?',
+      language: 'es',
+    }));
     expect(loadEdgeTts).not.toHaveBeenCalled();
   });
 
@@ -253,29 +241,29 @@ describe('AudioSynthesisService', () => {
     expect(secondPath).toMatch(/tts_.*\.mp3$/);
   });
 
-  it('records gemini success telemetry with provider payload fields', async () => {
-    const geminiFile = path.join(tmpDir, 'gemini-telemetry.wav');
-    await fs.promises.writeFile(geminiFile, 'wav-bytes');
+  it('records registry provider success telemetry with provider payload fields', async () => {
     const voiceTelemetryService = buildVoiceTelemetryFake();
-    const geminiVoiceService = {
-      isConfigured: jest.fn(() => true),
-      synthesize: jest.fn(async () => geminiFile),
-      cleanup: jest.fn(),
-    };
-    const service = new AudioSynthesisService({ geminiVoiceService, voiceTelemetryService, tmpDir });
+    const geminiAdapter = buildGeminiTestAdapter(Buffer.from('gemini-audio'));
+    const service = new AudioSynthesisService({
+      ttsRegistry: buildTtsRegistry(geminiAdapter),
+      voiceTelemetryService,
+      tmpDir,
+    });
 
     const output = await service.synthesize('Plain gemini telemetry payload.', {
       forceProvider: 'gemini',
       sessionId: 'session-77',
     });
 
-    expect(output).toBe(geminiFile);
+    expect(output).toMatch(/tts_gemini_.*\.wav$/);
+    track(output);
     expect(voiceTelemetryService.recordSuccess).toHaveBeenCalledWith(expect.objectContaining({
       surface: 'unknown',
       provider: 'gemini',
+      model: 'gemini-2.5-flash',
+      voiceName: 'Kore',
       mimeType: 'audio/wav',
       inputChars: 'Plain gemini telemetry payload.'.length,
-      latencyMs: 0,
       fallbackFrom: null,
       requestedBy: 'system',
       sessionId: 'session-77',
@@ -283,15 +271,11 @@ describe('AudioSynthesisService', () => {
     }));
   });
 
-  it('propagates CapabilityUnavailableError when edge lacks the capability and gemini is unconfigured', async () => {
+  it('propagates CapabilityUnavailableError when edge lacks the capability and no registry provider is configured', async () => {
     const voiceTelemetryService = buildVoiceTelemetryFake();
-    const geminiVoiceService = {
-      isConfigured: jest.fn(() => false),
-      synthesize: jest.fn(),
-      cleanup: jest.fn(),
-    };
+    const geminiAdapter = buildGeminiTestAdapter();
     const service = new AudioSynthesisService({
-      geminiVoiceService,
+      ttsRegistry: buildTtsRegistry(),
       voiceTelemetryService,
       loadEdgeTts: async () => {
         throw new CapabilityUnavailableError({ capabilityId: 'media', reason: 'edge-tts absent' });
@@ -305,21 +289,17 @@ describe('AudioSynthesisService', () => {
       provider: 'edge-tts',
       fallbackFrom: 'edge-tts',
     }));
-    expect(geminiVoiceService.synthesize).not.toHaveBeenCalled();
+    expect(geminiAdapter.synthesize).not.toHaveBeenCalled();
   });
 
   it('returns null when both providers fail', async () => {
     const voiceTelemetryService = buildVoiceTelemetryFake();
-    const geminiVoiceService = {
-      isConfigured: jest.fn(() => true),
-      synthesizeDetailed: jest.fn(async () => {
-        throw new Error('gemini exploded');
-      }),
-      synthesize: jest.fn(async () => null),
-      cleanup: jest.fn(),
-    };
+    const geminiAdapter = buildGeminiTestAdapter();
+    geminiAdapter.synthesize = jest.fn(async () => {
+      throw new Error('gemini exploded');
+    });
     const service = new AudioSynthesisService({
-      geminiVoiceService,
+      ttsRegistry: buildTtsRegistry(geminiAdapter),
       voiceTelemetryService,
       loadEdgeTts: async () => {
         throw new Error('edge exploded');

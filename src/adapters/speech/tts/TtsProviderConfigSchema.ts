@@ -24,6 +24,8 @@ const ttsProviderBaseSchema = z.object({
   providerId: z.string().min(1),
   label: z.string().min(1).optional(),
   apiKeyEnvVar: ttsApiKeyEnvSchema.optional(),
+  /** Accepted fallback env vars checked when the primary one is unset. */
+  apiKeyEnvVarAliases: z.array(ttsApiKeyEnvSchema).optional(),
   modelId: z.string().min(1).optional(),
   /** Voice used when the caller does not pick one. */
   defaultVoiceId: z.string().min(1).optional(),
@@ -194,13 +196,19 @@ export type McpTtsProviderConfig = z.infer<typeof mcpTtsProviderSchema>;
 
 /**
  * Resolves the API key for a provider config from the environment.
+ * Accepted alias env vars are checked when the primary one is unset.
  * Returns null when the key is required but missing.
  */
 export function resolveTtsApiKey(config: TtsProviderConfig): string | null {
-  const envVar = config.apiKeyEnvVar;
-  if (!envVar) return null;
-  const value = process.env[envVar];
-  return typeof value === 'string' && value.length > 0 ? value : null;
+  const envVars = [config.apiKeyEnvVar, ...(config.apiKeyEnvVarAliases || [])];
+  for (const envVar of envVars) {
+    if (!envVar) continue;
+    const value = process.env[envVar];
+    if (typeof value === 'string' && value.length > 0) {
+      return value;
+    }
+  }
+  return null;
 }
 
 export const TTS_TRANSPORT_TYPES: readonly TtsTransportType[] = [

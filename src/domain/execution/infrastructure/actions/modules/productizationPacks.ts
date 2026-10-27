@@ -17,8 +17,8 @@ import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/sur
 import { ZavorthSubagentRuntimeService } from '../../../../../domain/execution/agents/ZavorthSubagentRuntimeService.js';
 import { HttpSpeechSynthesisLiveAdapter } from '../../../../../adapters/speech/SpeechVoiceLiveAdapters.js';
 import { SpeechRuntimeService } from '../../../../infrastructure/application/SpeechRuntimeService.js';
-import { GeminiVoiceService } from '../../../../../domain/providers/infrastructure/adapters/GeminiVoiceService.js';
-import { config } from '../../../../../shared/config/index.js';
+import { builtinTtsProviderConfigs } from '../../../../../adapters/speech/tts/builtinTtsProviderConfigs.js';
+import { TtsTransportFactory } from '../../../../../adapters/speech/tts/TtsTransportFactory.js';
 import { getProviderSettings } from '../../../../../shared/config/sections/providerConfig.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { GEMINI_BACKEND_ID, VOICE_BACKENDS } from './manifests/voiceBackends.manifest.js';
@@ -357,14 +357,32 @@ async function voiceBackends(input: ZavorthActionHandlerInput): Promise<ZavorthA
 
   if (selected.id === GEMINI_BACKEND_ID) {
     try {
-      const apiKey = getProviderSettings(GEMINI_BACKEND_ID).apiKey || '';
-      const service = new GeminiVoiceService({ tmpDir: outDir, apiKey });
-      const synthesized = await service.synthesizeDetailed(speechText, { voiceName: text(input.args.voice, 'Kore') });
-      if (!synthesized) return block(input, 'Gemini TTS did not return audio.', ['Check GEMINI_API_KEY and the configured Gemini voice model.']);
-      return result({ ok: true, actionId: input.actionId, operation: input.operation, status: 'applied', summary: `Voice synthesized via Gemini (${synthesized.voiceName}).`, lines: [`Backend: ${selected.id}`, `Artifact: ${synthesized.filePath}`, `Size: ${synthesized.outputBytes} bytes`], data: { artifactPath: synthesized.filePath, backend: selected.id, voice: synthesized.voiceName, liveAudioGenerated: true, bytes: synthesized.outputBytes, rawSecretsSerialized: false } });
+      const providerConfig = builtinTtsProviderConfigs().find((cfg) => cfg.providerId === selected.id);
+      if (!providerConfig) return block(input, 'No built-in TTS provider config for this backend.');
+      const adapter = new TtsTransportFactory().create(providerConfig);
+      const requestedVoice = text(input.args.voice, '');
+      const synthesized = await adapter.synthesize({
+        text: speechText,
+        voiceId: requestedVoice || adapter.defaultVoiceId || null,
+      });
+      if (!synthesized?.audio || synthesized.audio.length === 0) {
+        return block(input, `${selected.id} TTS did not return audio.`, ['Check the configured TTS API key and model.']);
+      }
+      const artifactPath = path.join(outDir, `tts-${Date.now()}.${synthesized.format}`);
+      await fsp.writeFile(artifactPath, synthesized.audio);
+      const voice = requestedVoice || adapter.defaultVoiceId || 'default';
+      return result({
+        ok: true,
+        actionId: input.actionId,
+        operation: input.operation,
+        status: 'applied',
+        summary: `Voice synthesized via ${selected.id} (${voice}).`,
+        lines: [`Backend: ${selected.id}`, `Artifact: ${artifactPath}`, `Size: ${synthesized.audio.length} bytes`],
+        data: { artifactPath, backend: selected.id, voice, liveAudioGenerated: true, bytes: synthesized.audio.length, rawSecretsSerialized: false },
+      });
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      return block(input, `Gemini TTS synthesis failed: ${error instanceof Error ? err.message : String(error)}`);
+      return block(input, `${selected.id} TTS synthesis failed: ${error instanceof Error ? err.message : String(error)}`);
     }
   }
 

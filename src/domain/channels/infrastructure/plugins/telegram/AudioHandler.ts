@@ -2,7 +2,6 @@ import { logger } from '../../../../../logger.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import { config } from '../../../../../shared/config/index.js';
-import { GeminiVoiceService } from '../../../../../domain/providers/infrastructure/adapters/GeminiVoiceService.js';
 
 import type { VoiceTelemetryService } from '../../../../../contracts/runtime/ChannelsRuntimePort.js';
 import { createVoiceTelemetryService } from '../../../../../contracts/runtime/ChannelsRuntimePort.js';
@@ -11,6 +10,7 @@ import type {
   MsEdgeTTSModule,
 } from '../../../application/AudioSynthesisService.js';
 import { AudioSynthesisService } from '../../../application/AudioSynthesisService.js';
+import type { TtsBackendRegistry } from '../../../../../adapters/speech/tts/TtsBackendRegistry.js';
 import { logEchoTrace } from './ToolRuntimeTrace.js';
 
 import { AudioTranscriptionService } from '../../../application/AudioTranscriptionService.js';
@@ -39,9 +39,9 @@ export interface AudioTranscriptionResult {
  * and AudioSynthesisService (TTS).
  */
 export interface AudioHandlerDeps {
-  geminiVoiceService?: Pick<GeminiVoiceService, 'isConfigured' | 'synthesize' | 'cleanup'> & Partial<Pick<GeminiVoiceService, 'synthesizeDetailed'>>;
   loadEdgeTts?: () => Promise<{ MsEdgeTTS: MsEdgeTTSModule }>;
   voiceTelemetryService?: Pick<VoiceTelemetryService, 'recordSuccess' | 'recordFailure'>;
+  ttsRegistry?: TtsBackendRegistry;
   audioTranscriptionService?: Pick<AudioTranscriptionService, 'transcribe'>;
 }
 
@@ -56,7 +56,6 @@ const TELEGRAM_TRANSCRIPTION_INSTRUCTION = [
 
 export class AudioHandler {
   private readonly audioSynthesisService: AudioSynthesisService;
-  private readonly geminiVoiceService: Pick<GeminiVoiceService, 'isConfigured' | 'synthesize' | 'cleanup'> & Partial<Pick<GeminiVoiceService, 'synthesizeDetailed'>>;
   private readonly audioTranscriptionService: Pick<AudioTranscriptionService, 'transcribe'>;
 
   constructor(deps: AudioHandlerDeps = {}) {
@@ -64,12 +63,11 @@ export class AudioHandler {
       fs.mkdirSync(config.tmpDir, { recursive: true });
     }
 
-    this.geminiVoiceService = deps.geminiVoiceService || new GeminiVoiceService();
     const voiceTelemetryService = deps.voiceTelemetryService || createVoiceTelemetryService();
     this.audioSynthesisService = new AudioSynthesisService({
-      geminiVoiceService: this.geminiVoiceService,
       loadEdgeTts: deps.loadEdgeTts,
       voiceTelemetryService,
+      ttsRegistry: deps.ttsRegistry,
       onTrace: logEchoTrace,
     });
     this.audioTranscriptionService = deps.audioTranscriptionService || new AudioTranscriptionService();
@@ -108,7 +106,7 @@ export class AudioHandler {
   }
 
   /**
-   * Synthesizes text to audio using local Edge-TTS with Gemini TTS fallback.
+   * Synthesizes text to audio using local Edge-TTS with a registry-provider fallback.
    */
   public async synthesize(text: string, voiceIdOrOptions?: string | AudioSynthesisOptions): Promise<string | null> {
     return await this.audioSynthesisService.synthesize(text, voiceIdOrOptions);
@@ -191,6 +189,5 @@ export class AudioHandler {
       }
     } catch (error: unknown) {logger.warn(`[AudioHandler] Failed to remove temporary file: ${error}`);
     }
-    this.geminiVoiceService.cleanup(filePath);
   }
 }

@@ -51,9 +51,6 @@ const CANONICAL_PROVIDER_PATHS: Record<string, string> = {
   'GeminiVideoService.ts': path.resolve(
     __dirname, '../../src/domain/providers/infrastructure/adapters/GeminiVideoService.ts',
   ),
-  'GeminiVoiceService.ts': path.resolve(
-    __dirname, '../../src/domain/providers/infrastructure/adapters/GeminiVoiceService.ts',
-  ),
   'LocalLlamaProvider.ts': path.resolve(
     __dirname, '../../src/domain/providers/infrastructure/adapters/LocalLlamaProvider.ts',
   ),
@@ -140,7 +137,6 @@ const PROVIDER_FILES = [
   'GeminiInteractionsProviderAdapter.ts',
   'GeminiProvider.ts',
   'GeminiVideoService.ts',
-  'GeminiVoiceService.ts',
   'ILlmProvider.ts',
   'LocalLlamaProvider.ts',
   'ProviderBootstrap.ts',
@@ -947,11 +943,6 @@ describe('Provider routing support files', () => {
   it('OpenAICompatibleStreaming.ts exports streaming function', () => {
     const content = readProviderFile('OpenAICompatibleStreaming.ts');
     expect(content).toMatch(/streamOpenAICompatibleCompletion/);
-  });
-
-  it('GeminiVoiceService.ts exports a class', () => {
-    const content = readProviderFile('GeminiVoiceService.ts');
-    expect(content).toMatch(/export\s+class\s+GeminiVoiceService/);
   });
 });
 

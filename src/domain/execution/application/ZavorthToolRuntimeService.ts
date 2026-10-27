@@ -35,7 +35,7 @@ import {
 import { ExecutionLedgerService } from '../infrastructure/ExecutionLedgerService.js';
 import { PendingExecutionStoreService } from '../infrastructure/PendingExecutionStoreService.js';
 import {
-  estimateGeminiTtsCostUsd,
+  estimateTtsCostUsd,
   VoiceTelemetryService,
   type EchoVoiceMetricsSnapshot,
 } from '../../observability/infrastructure/VoiceTelemetryService.js';
@@ -126,8 +126,8 @@ export class ZavorthEchoService {
     this.voiceTelemetry = runtime.voiceTelemetry || new VoiceTelemetryService();
     this.speechSynthesisService = runtime.speechSynthesisService || new SpeechSynthesisService({
       voiceTelemetry: this.voiceTelemetry,
-      geminiVoiceService: runtime.geminiVoiceService || runtime.voiceProvider,
-      costEstimator: estimateGeminiTtsCostUsd,
+      speechSynthesisAdapter: runtime.voiceProvider,
+      costEstimator: estimateTtsCostUsd,
     });
     this.capabilityRegistry = runtime.capabilityRegistry || getDefaultCapabilityRegistry();
     this.capabilityCatalog = new CapabilityCatalogService();

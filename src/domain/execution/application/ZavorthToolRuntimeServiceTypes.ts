@@ -36,7 +36,6 @@ export type ZavorthEchoRuntime = {
   executionLedger?: ExecutionLedgerService;
   voiceTelemetry?: VoiceTelemetryService;
   voiceProvider?: EchoSpeechSynthesisProvider;
-  geminiVoiceService?: EchoSpeechSynthesisProvider;
   speechSynthesisService?: Pick<SpeechSynthesisService, 'synthesize'>;
   capabilityRegistry?: CapabilityRegistry;
   capabilitySurfaceState?: CapabilitySurfaceStateService;

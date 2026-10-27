@@ -93,7 +93,7 @@ export class HttpSynthesisAdapter implements ISpeechSynthesisAdapter {
         audio,
         format,
         contentType,
-        providerEvidence: ttsEvidence(this.providerId, this.modelId, {
+        providerEvidence: ttsEvidence(this.providerId, this.resolveModel(input), {
           mode: 'batch',
           transport: 'http',
           requestStyle: this.config.requestStyle,
@@ -110,6 +110,12 @@ export class HttpSynthesisAdapter implements ISpeechSynthesisAdapter {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  /** Per-call model override wins; provider config model is the default. */
+  private resolveModel(input: TtsSynthesizeInput): string | null {
+    const requested = typeof input.modelId === 'string' ? input.modelId.trim() : '';
+    return requested || this.modelId;
   }
 
   private buildUrl(input: TtsSynthesizeInput, voice: string, language: string): string {
@@ -219,9 +225,10 @@ export class HttpSynthesisAdapter implements ISpeechSynthesisAdapter {
     if (style === 'raw-text') {
       return JSON.stringify({ text: input.text });
     }
+    const model = this.resolveModel(input);
     return JSON.stringify({
       text: input.text,
-      ...(this.modelId ? { model_id: this.modelId } : {}),
+      ...(model ? { model_id: model } : {}),
       ...(voice ? { voice } : {}),
       ...(language ? { language_code: language } : {}),
       voice_settings: {
@@ -240,7 +247,7 @@ export class HttpSynthesisAdapter implements ISpeechSynthesisAdapter {
     speed: number,
     pitch: number,
   ): string {
-    const model = this.modelId || '';
+    const model = this.resolveModel(input) || '';
     return template
       .replace(/\{text\}/g, ttsStringOrEmpty(input.text))
       .replace(/\{voice\}/g, voice)
@@ -256,7 +263,7 @@ export class HttpSynthesisAdapter implements ISpeechSynthesisAdapter {
     voice: string,
     language: string,
   ): string {
-    const model = this.modelId || '';
+    const model = this.resolveModel(input) || '';
     const apiKey = this.apiKey || '';
     const region = process.env.AZURE_SPEECH_REGION || '';
     const format = input.outputFormat || 'mp3';
