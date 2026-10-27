@@ -71,6 +71,16 @@ async function proposeValidChange(ctx: TestContext): Promise<{ approvalId: strin
 }
 
 describe('SystemConfigTool', () => {
+  it('teaches the agent the mod authoring paths, including visual pieces', () => {
+    const tool = new SystemConfigTool();
+
+    expect(tool.description).toContain('create_mod');
+    expect(tool.description).toContain('prismTemplates');
+    expect(tool.description).toContain('zavorth_show_widget');
+    expect(tool.description).toContain('approval harness');
+  });
+
+
   let ctx: TestContext;
 
   beforeEach(() => {
