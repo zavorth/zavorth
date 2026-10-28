@@ -4,6 +4,8 @@ import path from 'path';
 import { z } from 'zod';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike';
+import { swarmPlaneEventSchema } from './SwarmPlaneEvents.js';
+import type { SwarmPlaneEvent, SwarmPlaneEventSink } from './SwarmPlaneEvents.js';
 import type {
   SwarmScaleControlSurface,
   SwarmScaleExecutionBackendId,
@@ -302,6 +304,15 @@ type Runtime = {
   mkdirSync?: typeof fs.mkdirSync;
   readFileSync?: typeof fs.readFileSync;
   writeFileSync?: typeof fs.writeFileSync;
+  /**
+   * Structural lifecycle-event port: the plane pushes one Zod-validated
+   * SwarmPlaneEvent at every run/worker status transition. Composition wires
+   * the transport (canonical bus, board projector); the domain stays free of
+   * infrastructure. Absent sink = no-op; a throwing sink warns once per run
+   * and NEVER fails a mission — the persisted snapshot stays the source of
+   * truth.
+   */
+  eventSink?: SwarmPlaneEventSink | null;
 };
 
 type StoredState = {
@@ -371,6 +382,9 @@ export class SwarmScalePlaneService {
   private readonly mkdirSyncImpl: typeof fs.mkdirSync;
   private readonly readFileSyncImpl: typeof fs.readFileSync;
   private readonly writeFileSyncImpl: typeof fs.writeFileSync;
+  private readonly eventSink: SwarmPlaneEventSink | null;
+  /** Run ids that already produced a sink-failure warn; emission stays once-per-run. */
+  private readonly sinkFailureWarnedRunIds = new Set<string>();
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -385,12 +399,20 @@ export class SwarmScalePlaneService {
     this.mkdirSyncImpl = runtime.mkdirSync || fs.mkdirSync.bind(fs);
     this.readFileSyncImpl = runtime.readFileSync || fs.readFileSync.bind(fs);
     this.writeFileSyncImpl = runtime.writeFileSync || fs.writeFileSync.bind(fs);
+    this.eventSink = runtime.eventSink ?? null;
   }
 
   public async launch(input: SwarmScaleLaunchInput): Promise<SwarmScaleSnapshot> {
     const budget = normalizeMissionBudgetInput(input);
     const snapshot = await this.createSnapshot(input);
     this.persistSnapshot(snapshot, input.persistState !== false);
+    // Push the launch the moment the initial snapshot is observable.
+    this.emitPlaneEvent({
+      kind: 'run_launched',
+      runId: snapshot.runId,
+      reason: snapshot.objective,
+      timestamp: this.now().toISOString(),
+    });
     return this.drain(snapshot, {
       stopAfterSteps: normalizeOptionalPositiveInt(input.stopAfterSteps),
       persistState: input.persistState !== false,
@@ -423,6 +445,16 @@ export class SwarmScalePlaneService {
       },
     };
     this.persistSnapshot(updated, input.persistState !== false);
+    if (snapshot.status !== 'running') {
+      this.emitPlaneEvent({
+        kind: 'run_status_changed',
+        runId: updated.runId,
+        from: snapshot.status,
+        to: 'running',
+        reason: 'Mission resumed.',
+        timestamp: this.now().toISOString(),
+      });
+    }
     return this.drain(updated, {
       stopAfterSteps: normalizeOptionalPositiveInt(input.stopAfterSteps),
       persistState: input.persistState !== false,
@@ -544,6 +576,36 @@ export class SwarmScalePlaneService {
       }),
     });
     this.persistSnapshot(cancelled, true);
+    // Push the cancellation: every newly-terminal worker, then the run
+    // transitions (the run_cancelled kind is the terminal semantic marker).
+    const cancelledEventAt = this.now().toISOString();
+    for (const agent of current.agents) {
+      if (agent.status === 'completed' || agent.status === 'cancelled') {
+        continue;
+      }
+      this.emitPlaneEvent({
+        kind: 'agent_status_changed',
+        runId: current.runId,
+        agentId: agent.agentId,
+        from: agent.status,
+        to: 'cancelled',
+        reason: 'Mission cancelled.',
+        timestamp: cancelledEventAt,
+      });
+    }
+    this.emitPlaneEvent({
+      kind: 'run_status_changed',
+      runId: current.runId,
+      from: current.status,
+      to: 'cancelled',
+      timestamp: cancelledEventAt,
+    });
+    this.emitPlaneEvent({
+      kind: 'run_cancelled',
+      runId: current.runId,
+      reason: 'Mission cancelled.',
+      timestamp: cancelledEventAt,
+    });
     return cancelled;
   }
 
@@ -578,6 +640,100 @@ export class SwarmScalePlaneService {
           error: agent.error ?? 'Mission cancelled while draining.',
         }
         : agent),
+    });
+  }
+
+  /**
+   * Pushes one lifecycle event through the optional sink. Failure-isolated on
+   * every side: an absent sink is a no-op, an invalid event is dropped with a
+   * warn, and a throwing sink warns ONCE per run — emission never breaks a
+   * mission and the persisted snapshot remains the source of truth.
+   */
+  private emitPlaneEvent(event: SwarmPlaneEvent): void {
+    if (this.eventSink === null) {
+      return;
+    }
+    try {
+      const parsed = swarmPlaneEventSchema.safeParse(event);
+      if (!parsed.success) {
+        this.warnEventSinkFailureOnce(
+          event.runId,
+          `lifecycle event failed schema validation with ${parsed.error.issues.length} issue(s); event dropped`,
+        );
+        return;
+      }
+      this.eventSink(parsed.data);
+    } catch (error: unknown) {
+      this.warnEventSinkFailureOnce(
+        event.runId,
+        `lifecycle event sink threw: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /** Warns about emission failures at most once per run (storms stay quiet). */
+  private warnEventSinkFailureOnce(runId: string, detail: string): void {
+    if (this.sinkFailureWarnedRunIds.has(runId)) {
+      return;
+    }
+    this.sinkFailureWarnedRunIds.add(runId);
+    logger.warn('[Swarm Scale Plane] lifecycle event emission failed; the snapshot stays the source of truth.', {
+      runId,
+      detail,
+    });
+  }
+
+  /**
+   * Buffers the mission-level budget_exceeded event plus one failed transition
+   * per failing agent for a wall-clock budget violation. Buffered into the
+   * drain's pending queue: flushed only after the persist that makes the
+   * failure observable to read models.
+   */
+  private pushWallClockBudgetEvents(
+    runId: string,
+    agentsBefore: SwarmScaleAgentTask[],
+    agentIds: string[],
+    maxWallClockMs: number,
+    elapsedMs: number,
+    into: SwarmPlaneEvent[],
+  ): void {
+    const timestamp = this.now().toISOString();
+    const reason = `SwarmMissionBudgetExceededError: ${wallClockBudgetFailureMessage(maxWallClockMs, elapsedMs, agentIds.length)}`;
+    into.push({ kind: 'budget_exceeded', runId, reason, timestamp });
+    for (const agentId of agentIds) {
+      const before = agentsBefore.find((agent) => agent.agentId === agentId);
+      if (!before) {
+        continue;
+      }
+      into.push({
+        kind: 'agent_status_changed',
+        runId,
+        agentId,
+        from: before.status,
+        to: 'failed',
+        reason,
+        timestamp,
+      });
+    }
+  }
+
+  /** Buffers the terminal transition of one settled batch worker (claimed running, then completed/failed). */
+  private pushAgentTerminalEvent(
+    runId: string,
+    agentId: string,
+    settled: SwarmScaleAgentTask,
+    into: SwarmPlaneEvent[],
+  ): void {
+    into.push({
+      kind: 'agent_status_changed',
+      runId,
+      agentId,
+      from: 'running',
+      to: settled.status,
+      reason: settled.status === 'failed'
+        ? (settled.error ?? undefined)
+        : (settled.summary ?? undefined),
+      timestamp: this.now().toISOString(),
     });
   }
 
@@ -843,11 +999,30 @@ export class SwarmScalePlaneService {
       maxOutputBytes: number | null;
     },
   ): Promise<SwarmScaleSnapshot> {
+    const runId = inputSnapshot.runId;
+    // Events that describe transitions NOT yet observable in the persisted
+    // snapshot are buffered here and flushed right AFTER the persist that makes
+    // them observable — push consumers never reconcile against a stale read model.
+    const pendingEvents: SwarmPlaneEvent[] = [];
+    const flushPendingEvents = (): void => {
+      for (const event of pendingEvents.splice(0, pendingEvents.length)) {
+        this.emitPlaneEvent(event);
+      }
+    };
     let snapshot = this.recompute({
       ...inputSnapshot,
       status: 'running',
       updatedAt: this.now().toISOString(),
     });
+    if (inputSnapshot.status !== 'running') {
+      this.emitPlaneEvent({
+        kind: 'run_status_changed',
+        runId,
+        from: inputSnapshot.status,
+        to: 'running',
+        timestamp: this.now().toISOString(),
+      });
+    }
     const startedMs = Date.parse(snapshot.createdAt) || Date.now();
     let finalStatusOverride: SwarmScaleRunStatus | null = null;
 
@@ -862,13 +1037,31 @@ export class SwarmScalePlaneService {
       }
       const stopAt = options.stopAfterSteps;
       if (stopAt !== null && snapshot.ledger.usedSteps >= stopAt) {
-        snapshot = this.pause(snapshot, `Paused after ${stopAt} global step(s).`);
+        const pauseReason = `Paused after ${stopAt} global step(s).`;
+        snapshot = this.pause(snapshot, pauseReason);
         this.persistSnapshot(snapshot, options.persistState);
+        this.emitPlaneEvent({
+          kind: 'run_status_changed',
+          runId,
+          from: 'running',
+          to: 'paused',
+          reason: pauseReason,
+          timestamp: this.now().toISOString(),
+        });
         return snapshot;
       }
       if (snapshot.ledger.remainingSteps <= 0) {
-        snapshot = this.pause(snapshot, 'Global swarm step ledger exhausted.');
+        const pauseReason = 'Global swarm step ledger exhausted.';
+        snapshot = this.pause(snapshot, pauseReason);
         this.persistSnapshot(snapshot, options.persistState);
+        this.emitPlaneEvent({
+          kind: 'run_status_changed',
+          runId,
+          from: 'running',
+          to: 'paused',
+          reason: pauseReason,
+          timestamp: this.now().toISOString(),
+        });
         return snapshot;
       }
       // Mission wall-clock budget (TTL): once elapsed, every still-queued agent
@@ -877,12 +1070,17 @@ export class SwarmScalePlaneService {
       if (options.maxWallClockMs !== null) {
         const elapsedMs = this.now().getTime() - startedMs;
         if (elapsedMs >= options.maxWallClockMs) {
+          const failingAgentIds = snapshot.agents
+            .filter((agent) => agent.status === 'queued')
+            .map((agent) => agent.agentId);
+          const agentsBefore = snapshot.agents;
           snapshot = this.failAgentsForWallClockBudget(
             snapshot,
-            snapshot.agents.filter((agent) => agent.status === 'queued').map((agent) => agent.agentId),
+            failingAgentIds,
             options.maxWallClockMs,
             elapsedMs,
           );
+          this.pushWallClockBudgetEvents(runId, agentsBefore, failingAgentIds, options.maxWallClockMs, elapsedMs, pendingEvents);
           break;
         }
       }
@@ -895,8 +1093,17 @@ export class SwarmScalePlaneService {
         snapshot.agents.filter((agent) => agent.status === 'queued').length,
       );
       if (batchSize <= 0) {
-        snapshot = this.pause(snapshot, 'No step budget available for the next worker batch.');
+        const pauseReason = 'No step budget available for the next worker batch.';
+        snapshot = this.pause(snapshot, pauseReason);
         this.persistSnapshot(snapshot, options.persistState);
+        this.emitPlaneEvent({
+          kind: 'run_status_changed',
+          runId,
+          from: 'running',
+          to: 'paused',
+          reason: pauseReason,
+          timestamp: this.now().toISOString(),
+        });
         return snapshot;
       }
 
@@ -918,11 +1125,26 @@ export class SwarmScalePlaneService {
       };
       snapshot = this.recompute(snapshot);
       this.persistSnapshot(snapshot, options.persistState);
+      // Push one claim event per worker: the persist above made the claim
+      // observable, so read models refresh into a state that includes it.
+      for (const agentId of selectedIds) {
+        this.emitPlaneEvent({
+          kind: 'agent_status_changed',
+          runId,
+          agentId,
+          from: 'queued',
+          to: 'running',
+          timestamp: this.now().toISOString(),
+        });
+      }
 
+      // Per-agent events (per-agent budget violations) collected DURING the
+      // batch; the merge below makes the transitions observable.
+      const batchEvents: SwarmPlaneEvent[] = [];
       const batchPromise = Promise.all(selectedIds.map(async (agentId) => {
         const task = snapshot.agents.find((agent) => agent.agentId === agentId);
         if (!task) return null;
-        return this.executeAgentTask(snapshot, task, options);
+        return this.executeAgentTask(snapshot, task, options, batchEvents);
       }));
       if (options.maxWallClockMs === null) {
         const results = await batchPromise;
@@ -941,16 +1163,30 @@ export class SwarmScalePlaneService {
           // killed in-process; they keep mutating the shared ledger only and
           // their results are discarded (never merged into the agents).
           const elapsedMs = this.now().getTime() - startedMs;
+          const failingAgentIds = snapshot.agents
+            .filter((agent) => agent.status === 'queued' || agent.status === 'running')
+            .map((agent) => agent.agentId);
+          const agentsBefore = snapshot.agents;
           snapshot = this.failAgentsForWallClockBudget(
             snapshot,
-            snapshot.agents
-              .filter((agent) => agent.status === 'queued' || agent.status === 'running')
-              .map((agent) => agent.agentId),
+            failingAgentIds,
             options.maxWallClockMs,
             elapsedMs,
           );
+          this.pushWallClockBudgetEvents(runId, agentsBefore, failingAgentIds, options.maxWallClockMs, elapsedMs, pendingEvents);
           break;
         }
+      }
+      // Terminal transitions of the settled batch workers. Their real
+      // outcomes survive even an external cancellation landing at this
+      // boundary; the events flush only after the next observable persist.
+      pendingEvents.push(...batchEvents);
+      for (const agentId of selectedIds) {
+        const settled = snapshot.agents.find((agent) => agent.agentId === agentId);
+        if (!settled || settled.status === 'queued' || settled.status === 'running') {
+          continue;
+        }
+        this.pushAgentTerminalEvent(runId, agentId, settled, pendingEvents);
       }
       // An external cancelRun() can land while the batch itself is in flight;
       // honor it at this batch boundary, BEFORE the persist below would
@@ -963,18 +1199,33 @@ export class SwarmScalePlaneService {
       }
       snapshot = this.recompute(snapshot, startedMs);
       this.persistSnapshot(snapshot, options.persistState);
+      flushPendingEvents();
     }
 
     const completedAt = this.now().toISOString();
+    const statusBeforeTerminal = snapshot.status;
+    const finalStatus: SwarmScaleRunStatus = finalStatusOverride
+      ?? (snapshot.agents.some((agent) => agent.status === 'failed') ? 'failed' : 'completed');
     snapshot = this.recompute({
       ...snapshot,
-      status: finalStatusOverride
-        ?? (snapshot.agents.some((agent) => agent.status === 'failed') ? 'failed' : 'completed'),
+      status: finalStatus,
       updatedAt: completedAt,
       completedAt,
       reducer: this.reduce(snapshot),
     }, startedMs);
     this.persistSnapshot(snapshot, options.persistState);
+    // Buffered batch/budget transitions flush after the terminal persist; the
+    // run-level terminal event follows the workers it summarizes.
+    flushPendingEvents();
+    if (statusBeforeTerminal !== finalStatus) {
+      this.emitPlaneEvent({
+        kind: 'run_status_changed',
+        runId,
+        from: statusBeforeTerminal,
+        to: finalStatus,
+        timestamp: completedAt,
+      });
+    }
     return snapshot;
   }
 
@@ -1005,7 +1256,7 @@ export class SwarmScalePlaneService {
     const targetIds = new Set(agentIds);
     const budgetError = new SwarmMissionBudgetExceededError(
       'wall_clock',
-      `mission wall-clock budget of ${maxWallClockMs}ms exceeded (elapsed ${Math.max(0, elapsedMs)}ms); ${agentIds.length} agent(s) failed without completing.`,
+      wallClockBudgetFailureMessage(maxWallClockMs, elapsedMs, agentIds.length),
     );
     return {
       ...snapshot,
@@ -1038,6 +1289,7 @@ export class SwarmScalePlaneService {
     snapshot: SwarmScaleSnapshot,
     task: SwarmScaleAgentTask,
     options: { allowMutatingTools: boolean; approvalId: string | null; maxOutputBytes: number | null },
+    events: SwarmPlaneEvent[],
   ): Promise<SwarmScaleAgentTask> {
     const completedAt = this.now().toISOString();
     try {
@@ -1087,6 +1339,15 @@ export class SwarmScalePlaneService {
         if (budgetStep) {
           this.completeStep(budgetStep, 'failed', `${error.name}: ${error.message}`, null);
         }
+        // Push the per-agent budget violation; the drain flushes it together
+        // with the agent's failed transition after the merge makes it observable.
+        events.push({
+          kind: 'budget_exceeded',
+          runId: snapshot.runId,
+          agentId: task.agentId,
+          reason: `${error.name}: ${error.message}`,
+          timestamp: this.now().toISOString(),
+        });
       }
       logger.warn('[Swarm Scale Plane] filesystem check failed', error);
       return {
@@ -1525,6 +1786,11 @@ export class SwarmScalePlaneService {
     this.mkdirSyncImpl(path.dirname(this.stateFilePath), { recursive: true });
     this.writeFileSyncImpl(this.stateFilePath, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
   }
+}
+
+/** Single source of the wall-clock budget violation text (agent errors and lifecycle events share it). */
+function wallClockBudgetFailureMessage(maxWallClockMs: number, elapsedMs: number, agentCount: number): string {
+  return `mission wall-clock budget of ${maxWallClockMs}ms exceeded (elapsed ${Math.max(0, elapsedMs)}ms); ${agentCount} agent(s) failed without completing.`;
 }
 
 function normalizePlannerTemplate(value: unknown): { lane: SwarmScaleAgentTask['lane']; title: string; instruction: string } | null {

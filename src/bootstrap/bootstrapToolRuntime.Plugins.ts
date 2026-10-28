@@ -88,16 +88,18 @@ import type { KanbanSQLiteDispatcherService } from '../domain/workspace/KanbanSQ
  * resolves to the exact token object the companion uses.
  */
 const SwarmScalePlaneToken = registerDynamicToken<SwarmScalePlaneService>('companion.SwarmScalePlane');
-/** Read-model projector token; zavorth_delegate re-arms its polling after launching missions. */
+/** Read-model projector token; the companion composition fans plane lifecycle events into its intake, and zavorth_delegate re-arms it (a no-op shim) after launching missions. */
 const SwarmBoardProjectorToken = registerDynamicToken<SwarmBoardProjector>('workspace.SwarmBoardProjector');
 
 /**
  * Wires the swarm board read projector next to the dispatcher this
- * composition root owns. The plane is resolved LAZILY per tick from the
+ * composition root owns. The plane is resolved LAZILY per refresh from the
  * ServiceRegistry: the companion composition registers the plane after the
  * foundation, so an eager resolution here would race the boot order. The
- * projector polls only while swarm missions are active and stops itself
- * when the plane goes idle (see SwarmBoardProjector).
+ * projector is EVENT-DRIVEN: the companion composition (where the plane is
+ * constructed) fans every typed plane lifecycle event into the projector's
+ * onPlaneEvent() intake — there is no polling loop to arm here. dispose()
+ * detaches it at shutdown.
  */
 function createSwarmBoardProjector(kanbanDispatcher: KanbanSQLiteDispatcherService): SwarmBoardProjector | null {
   try {
@@ -108,8 +110,7 @@ function createSwarmBoardProjector(kanbanDispatcher: KanbanSQLiteDispatcherServi
         : null),
     });
     ServiceRegistry.registerOnce(SwarmBoardProjectorToken, projector);
-    projector.startPolling();
-    logger.info('[BOOT] swarm-board-projector ready (polls only while swarm missions are active).');
+    logger.info('[BOOT] swarm-board-projector ready (event-driven: plane lifecycle events refresh the board).');
     return projector;
   } catch (error: unknown) {
     logger.warn('[BOOT] swarm-board-projector wiring failed; board projection disabled for this runtime.', error);
@@ -187,7 +188,7 @@ export function initializePluginRuntime(
 
   const swarmBoardProjector = createSwarmBoardProjector(kanbanDispatcher);
   const disposePluginRuntimeWithProjector = () => {
-    swarmBoardProjector?.stopPolling();
+    swarmBoardProjector?.dispose();
     disposePluginRuntime();
   };
 

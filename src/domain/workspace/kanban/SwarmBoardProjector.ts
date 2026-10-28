@@ -1,4 +1,6 @@
 import { logger } from '../../../logger.js';
+import { parseSwarmPlaneEvent } from '../../../domain/execution/infrastructure/SwarmPlaneEvents.js';
+import type { SwarmPlaneEvent } from '../../../domain/execution/infrastructure/SwarmPlaneEvents.js';
 
 /**
  * Swarm Scale Plane → kanban board read projector.
@@ -8,16 +10,26 @@ import { logger } from '../../../logger.js';
  * of every active plane mission onto the board as one card per worker and
  * never writes back into the plane.
  *
- * There are no bus events for the plane today, so the honest synchronization
- * mechanism is polling: `refresh()` is public, and `startPolling()` runs an
- * unref'd timer that polls ONLY while any run is active (listRuns), stopping
- * itself when the plane goes idle. Push-based re-projection is the follow-up
- * once the plane grows domain events.
+ * Synchronization is PUSH-BASED ("the plane grows events"): the plane emits a
+ * typed, Zod-validated SwarmPlaneEvent at every status transition and the
+ * composition root fans each event out to onPlaneEvent(), which reconciles the
+ * board immediately. The polling timer this projector used to run is GONE —
+ * startPolling()/stopPolling() survive only as documented no-op compatibility
+ * shims for external re-arm call sites (zavorth_delegate). refresh() stays
+ * public: manual reconciliation remains useful.
+ *
+ * Why the composition fans out instead of subscribing to the runtime bus: the
+ * projector is constructed during the FOUNDATION bootstrap while the bus
+ * token is only registered later by the surface runtime, so a subscription
+ * armed at construction would race the boot order. The fan-out resolves the
+ * projector lazily at emission time — registration order can never sever the
+ * connection. dispose() is the unsubscribe: events are ignored afterwards.
  *
  * Idempotency: refresh() reconciles by card metadata (planeRunId + planeAgentId,
  * also mirrored into the card description so searchCards/listCards can find
- * the projection). Re-running refresh() never duplicates cards; status changes
- * move the existing card with a KanbanCallerContext reason.
+ * the projection). Re-running refresh() — including under an event storm for
+ * one run — never duplicates cards; status changes move the existing card
+ * with a KanbanCallerContext reason.
  */
 
 export type SwarmPlaneMissionStatus = 'planned' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';
@@ -81,8 +93,6 @@ export interface KanbanDispatcherLike {
 export const SWARM_MISSION_BOARD_NAME = 'Zavorth Swarm Missions';
 /** Column model owned by the projector (the board API takes arbitrary column names). */
 export const SWARM_MISSION_BOARD_COLUMNS = ['todo', 'in_progress', 'done', 'blocked', 'cancelled'] as const;
-/** Default poll interval used when startPolling() is invoked without an explicit interval. */
-export const SWARM_MISSION_BOARD_DEFAULT_POLL_INTERVAL_MS = 5000;
 
 const COLUMN_FOR_WORKER_STATUS: Record<SwarmPlaneWorkerStatus, string> = {
   queued: 'todo',
@@ -128,59 +138,68 @@ export class SwarmBoardProjector {
   private readonly dispatcher: KanbanDispatcherLike;
   private readonly planeReader: SwarmPlaneReadPortLike | (() => SwarmPlaneReadPortLike | null);
   private readonly boardName: string;
-  private pollTimer: ReturnType<typeof setInterval> | null = null;
-  private pollIntervalMs: number;
+  /** Unsubscribe semantics: a disposed projector ignores further plane events. */
+  private disposed = false;
 
   public constructor(options: {
     dispatcher: KanbanDispatcherLike;
-    /** Direct port, or a lazy provider (e.g. a ServiceRegistry resolver evaluated per tick). */
+    /** Direct port, or a lazy provider (e.g. a ServiceRegistry resolver evaluated per refresh). */
     planeReader: SwarmPlaneReadPortLike | (() => SwarmPlaneReadPortLike | null);
     boardName?: string;
-    pollIntervalMs?: number;
   }) {
     this.dispatcher = options.dispatcher;
     this.planeReader = options.planeReader;
     this.boardName = options.boardName ?? SWARM_MISSION_BOARD_NAME;
-    this.pollIntervalMs = options.pollIntervalMs ?? SWARM_MISSION_BOARD_DEFAULT_POLL_INTERVAL_MS;
-  }
-
-  /** True while the unref'd poll timer is armed. */
-  public isPolling(): boolean {
-    return this.pollTimer !== null;
   }
 
   /**
-   * Arms the unref'd poll timer. The timer polls ONLY while any run is active
-   * and stops itself when the plane goes idle (or is unreachable).
+   * Event intake: the composition root (or any bus consumer) pushes one plane
+   * lifecycle event and the projector reconciles immediately. Zod-validated
+   * at this boundary — an invalid payload is dropped with a warn. Failure-
+   * isolated: a refresh failure NEVER propagates back into the plane's
+   * emission path; the next event (or a manual refresh) reconciles.
    */
-  public startPolling(intervalMs?: number): void {
-    if (intervalMs !== undefined) {
-      if (!Number.isFinite(intervalMs) || intervalMs <= 0) {
-        throw new Error(`SwarmBoardProjector.startPolling requires a positive interval in milliseconds, received: ${String(intervalMs)}`);
-      }
-      this.pollIntervalMs = Math.trunc(intervalMs);
-    }
-    if (this.pollTimer !== null) {
+  public onPlaneEvent(event: SwarmPlaneEvent): void {
+    if (this.disposed) {
       return;
     }
-    this.pollTimer = setInterval(() => {
-      void this.pollTick();
-    }, this.pollIntervalMs);
-    const unref = (this.pollTimer as unknown as { unref?: () => void }).unref;
-    if (typeof unref === 'function') {
-      unref.call(this.pollTimer as unknown as { unref: () => void });
+    const parsed = parseSwarmPlaneEvent(event);
+    if (parsed === null) {
+      logger.warn('[SwarmBoardProjector] invalid swarm plane event ignored.', { event });
+      return;
     }
-    logger.info('[SwarmBoardProjector] polling started.', { intervalMs: this.pollIntervalMs });
+    try {
+      this.refresh();
+    } catch (error: unknown) {
+      logger.warn('[SwarmBoardProjector] event-driven refresh failed; the next event or a manual refresh reconciles.', {
+        kind: parsed.kind,
+        runId: parsed.runId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
-  /** Stops the poll timer (idempotent). */
-  public stopPolling(): void {
-    if (this.pollTimer === null) {
+  /** Stops the projector from reacting to further plane events (idempotent; shutdown hook). */
+  public dispose(): void {
+    if (this.disposed) {
       return;
     }
-    clearInterval(this.pollTimer);
-    this.pollTimer = null;
-    logger.info('[SwarmBoardProjector] polling stopped.');
+    this.disposed = true;
+    logger.info('[SwarmBoardProjector] disposed; plane events are ignored from now on.');
+  }
+
+  /**
+   * @deprecated Compatibility shim — the projector is event-driven now.
+   * Arming is a no-op: the composition fans plane lifecycle events into
+   * onPlaneEvent() unconditionally, so there is nothing to arm.
+   */
+  public startPolling(_intervalMs?: number): void {
+    // Intentional no-op (polling was replaced by push events).
+  }
+
+  /** @deprecated Compatibility shim — the polling loop is gone; nothing to stop. */
+  public stopPolling(): void {
+    // Intentional no-op (polling was replaced by push events).
   }
 
   /**
@@ -313,26 +332,5 @@ export class SwarmBoardProjector {
     }
     const created = this.dispatcher.getBoardsFull().find((board) => board.name === this.boardName);
     return created?.id ?? null;
-  }
-
-  private async pollTick(): Promise<void> {
-    try {
-      const plane = this.resolvePlane();
-      if (!plane) {
-        logger.warn('[SwarmBoardProjector] Swarm Scale Plane not resolvable; polling stopped.');
-        this.stopPolling();
-        return;
-      }
-      const hasActiveRuns = plane.listRuns().some((run) => isMissionActive(run.status));
-      if (!hasActiveRuns) {
-        this.stopPolling();
-        return;
-      }
-      this.refresh();
-    } catch (error: unknown) {
-      // Loud, never silent: a transient tick failure does not disarm the
-      // projector — the next tick retries the projection.
-      logger.warn('[SwarmBoardProjector] poll tick failed.', error);
-    }
   }
 }

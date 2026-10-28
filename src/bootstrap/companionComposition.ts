@@ -25,6 +25,8 @@ import { defaultChannelGatewayRegistry } from '../domain/channels/infrastructure
 import { COMPANION_EVENT_CYCLE } from '../domain/channels/companion/contracts/CompanionVigilanceContracts.js';
 import { SwarmScalePlanePortAdapter } from '../infrastructure/companion/adapters/SwarmScalePlanePortAdapter.js';
 import { SwarmBoardReaderAdapter } from '../infrastructure/companion/adapters/SwarmBoardReaderAdapter.js';
+import { SwarmPlaneEventBusAdapter } from '../infrastructure/companion/adapters/SwarmPlaneEventBusAdapter.js';
+import type { SwarmPlaneEvent } from '../domain/execution/infrastructure/SwarmPlaneEvents.js';
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { CompanionSpendRecorder } from '../infrastructure/companion/adapters/CompanionSpendRecorder.js';
 import { TelemetryLedgerService } from '../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
@@ -76,6 +78,35 @@ function resolveRuntimeBusPort(): CompanionEventBusPort {
       );
     },
   };
+}
+
+/**
+ * Read-model intake token owned by the plugin composition root's registration
+ * name (registerDynamicToken is idempotent per name, so this resolves to the
+ * exact token bootstrapToolRuntime.Plugins registers). Structural: the
+ * companion only needs the projector's event intake, never the projector class.
+ */
+const SwarmBoardProjectorEventIntakeToken = registerDynamicToken<{ onPlaneEvent(event: SwarmPlaneEvent): void }>('workspace.SwarmBoardProjector');
+
+/**
+ * Late-bound typed fan-out of one plane lifecycle event to the swarm board
+ * projector. Resolved per event — registration order can never sever it. A
+ * missing or failing projector is a loud warn, never a mission failure: the
+ * projector reconciles on the next event (or a manual refresh).
+ */
+function deliverSwarmPlaneEventToBoardProjector(event: SwarmPlaneEvent): void {
+  if (!ServiceRegistry.has(SwarmBoardProjectorEventIntakeToken)) {
+    return;
+  }
+  try {
+    ServiceRegistry.get(SwarmBoardProjectorEventIntakeToken).onPlaneEvent(event);
+  } catch (error: unknown) {
+    logger.warn('[Companion] Swarm board projector event delivery failed; the board reconciles on the next event.', {
+      kind: event.kind,
+      runId: event.runId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
 }
 
 export function registerCompanionServices(): void {
@@ -179,7 +210,28 @@ export function registerCompanionServices(): void {
     const swarmLlmRuntime: SwarmScaleLlmRuntimePort = {
       chatDetailed: (messages, tools, options) => llmRuntime.chatDetailed(messages, tools, options),
     };
-    return new SwarmScalePlaneService({ llmRuntime: swarmLlmRuntime });
+    // The plane GROWS EVENTS: every lifecycle transition is pushed through
+    // this sink at emission time. Everything the sink touches resolves LAZILY
+    // per event — the resolveRuntimeBusPort discipline — so boot order can
+    // never sever the wiring:
+    //   1. the canonical runtime bus (registered later by the surface runtime)
+    //      receives every event under its 'swarm.*' topic, visible to any bus
+    //      consumer (dashboard, channels, listeners);
+    //   2. the swarm board projector (registered by the plugin composition
+    //      root) receives the typed event directly — the board refreshes
+    //      push-based and its polling timer is gone.
+    const busAdapter = new SwarmPlaneEventBusAdapter(() =>
+      ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
+        ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
+        : null,
+    );
+    return new SwarmScalePlaneService({
+      llmRuntime: swarmLlmRuntime,
+      eventSink: (event: SwarmPlaneEvent) => {
+        busAdapter.publish(event);
+        deliverSwarmPlaneEventToBoardProjector(event);
+      },
+    });
   });
 
   ServiceRegistry.registerOnce(CompanionServiceTokens.ConversationCoordinatorService, () => {

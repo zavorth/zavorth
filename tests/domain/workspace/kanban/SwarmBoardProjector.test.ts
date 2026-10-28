@@ -9,6 +9,7 @@ import {
   type SwarmPlaneMissionRunView,
   type SwarmPlaneWorkerStatus,
 } from '../../../../src/domain/workspace/kanban/SwarmBoardProjector.js';
+import type { SwarmPlaneEvent } from '../../../../src/domain/execution/infrastructure/SwarmPlaneEvents.js';
 
 function makeRun(runId: string, workerStatuses: SwarmPlaneWorkerStatus[], status: 'running' | 'completed' = 'running'): SwarmPlaneMissionRunView {
   return {
@@ -34,8 +35,12 @@ function makePort(runs: SwarmPlaneMissionRunView[]): { listRuns(): SwarmPlaneMis
   };
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function launchedEvent(runId: string): SwarmPlaneEvent {
+  return { kind: 'run_launched', runId, reason: 'Test objective.', timestamp: new Date().toISOString() };
+}
+
+function agentEvent(runId: string, agentId: string, from: 'queued' | 'running', to: 'running' | 'completed' | 'failed' | 'cancelled'): SwarmPlaneEvent {
+  return { kind: 'agent_status_changed', runId, agentId, from, to, timestamp: new Date().toISOString() };
 }
 
 describe('SwarmBoardProjector', () => {
@@ -151,49 +156,126 @@ describe('SwarmBoardProjector', () => {
     const boards = dispatcher.getBoardsFull().filter((board) => board.name === SWARM_MISSION_BOARD_NAME);
     expect(boards).toHaveLength(1);
   });
+});
 
-  it('polls only while runs are active and stops itself when the plane goes idle', async () => {
-    const runs: SwarmPlaneMissionRunView[] = [makeRun('swarm-scale:poll-1', ['running'])];
-    const projector = new SwarmBoardProjector({
-      dispatcher,
-      planeReader: () => makePort(runs),
-      pollIntervalMs: 15,
-    });
+describe('SwarmBoardProjector — event-driven refresh (no polling)', () => {
+  let tempDir: string;
+  let dispatcher: KanbanSQLiteDispatcherService;
 
-    projector.startPolling();
-    expect(projector.isPolling()).toBe(true);
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'swarm-projector-events-'));
+    dispatcher = new KanbanSQLiteDispatcherService({ dbPath: path.join(tempDir, 'kanban.sqlite') });
+  });
 
-    await sleep(70);
-    expect(projector.isPolling()).toBe(true);
+  afterEach(() => {
+    dispatcher.close();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it('creates the cards when the run_launched event arrives — without any polling timer', () => {
+    const runs = [makeRun('swarm-scale:event-1', ['queued', 'queued'])];
+    const projector = new SwarmBoardProjector({ dispatcher, planeReader: makePort(runs) });
+    const setIntervalSpy = jest.spyOn(globalThis, 'setInterval');
+
+    projector.onPlaneEvent(launchedEvent('swarm-scale:event-1'));
+
+    // Push, not poll: no interval was ever armed.
+    expect(setIntervalSpy).not.toHaveBeenCalled();
     const boardId = dispatcher.getBoardsFull().find((board) => board.name === SWARM_MISSION_BOARD_NAME)?.id;
     expect(boardId).toBeTruthy();
-    expect(dispatcher.getBoardFull(boardId ?? '')?.cards).toHaveLength(1);
-
-    // The plane goes idle: the poller must stop itself.
-    runs.length = 0;
-    await sleep(70);
-    expect(projector.isPolling()).toBe(false);
-
-    projector.stopPolling();
-    expect(projector.isPolling()).toBe(false);
+    expect(dispatcher.getBoardFull(boardId ?? '')?.cards).toHaveLength(2);
+    setIntervalSpy.mockRestore();
   });
 
-  it('stops polling when the plane read port cannot be resolved', async () => {
+  it('moves a card to done when the agent_status_changed completed event arrives', () => {
+    const runs: SwarmPlaneMissionRunView[] = [makeRun('swarm-scale:event-2', ['running', 'running'])];
+    const projector = new SwarmBoardProjector({ dispatcher, planeReader: makePort(runs) });
+
+    projector.onPlaneEvent(launchedEvent('swarm-scale:event-2'));
+    // The plane advances: worker 1 settles while the mission stays active.
+    runs[0] = {
+      ...runs[0],
+      agents: runs[0].agents.map((agent, index) => index === 0 ? { ...agent, status: 'completed' as const } : agent),
+    };
+    projector.onPlaneEvent(agentEvent('swarm-scale:event-2', 'agent-1', 'running', 'completed'));
+
+    const boardId = dispatcher.getBoardsFull().find((board) => board.name === SWARM_MISSION_BOARD_NAME)?.id;
+    const bySubagent = new Map(
+      (dispatcher.getBoardFull(boardId ?? '')?.cards ?? []).map((card) => [card.subagent_id, card]),
+    );
+    expect(bySubagent.get('agent-1')?.column_name).toBe('done');
+    expect(bySubagent.get('agent-2')?.column_name).toBe('in_progress');
+  });
+
+  it('is idempotent under an event storm: repeated events for one run never duplicate cards or boards', () => {
+    const run = makeRun('swarm-scale:storm-1', ['queued', 'queued']);
+    const projector = new SwarmBoardProjector({ dispatcher, planeReader: makePort([run]) });
+
+    // Storm: the same transitions re-delivered (at-least-once fan-out).
+    for (let index = 0; index < 12; index += 1) {
+      projector.onPlaneEvent(launchedEvent('swarm-scale:storm-1'));
+    }
+    projector.onPlaneEvent(agentEvent('swarm-scale:storm-1', 'agent-1', 'queued', 'running'));
+    projector.onPlaneEvent(agentEvent('swarm-scale:storm-1', 'agent-1', 'queued', 'running'));
+    projector.onPlaneEvent({ kind: 'run_status_changed', runId: 'swarm-scale:storm-1', from: 'planned', to: 'running', timestamp: new Date().toISOString() });
+
+    const boards = dispatcher.getBoardsFull().filter((board) => board.name === SWARM_MISSION_BOARD_NAME);
+    expect(boards).toHaveLength(1);
+    expect(dispatcher.getBoardFull(boards[0]?.id ?? '')?.cards).toHaveLength(2);
+  });
+
+  it('ignores payloads that fail the lifecycle event contract (Zod boundary)', () => {
+    const projector = new SwarmBoardProjector({ dispatcher, planeReader: makePort([makeRun('swarm-scale:bad-1', ['queued'])]) });
+
+    const invalid = {
+      kind: 'run_launched',
+      runId: 'swarm-scale:bad-1',
+      timestamp: 'yesterday-ish',
+    } as unknown as SwarmPlaneEvent;
+    projector.onPlaneEvent(invalid);
+
+    // The invalid event never triggered a projection.
+    expect(dispatcher.getBoardsFull().some((board) => board.name === SWARM_MISSION_BOARD_NAME)).toBe(false);
+  });
+
+  it('ignores events after dispose (unsubscribe semantics) and dispose is idempotent', () => {
+    const runs = [makeRun('swarm-scale:event-dispose', ['queued'])];
+    const projector = new SwarmBoardProjector({ dispatcher, planeReader: makePort(runs) });
+
+    projector.dispose();
+    projector.onPlaneEvent(launchedEvent('swarm-scale:event-dispose'));
+
+    expect(dispatcher.getBoardsFull().some((board) => board.name === SWARM_MISSION_BOARD_NAME)).toBe(false);
+    expect(() => projector.dispose()).not.toThrow();
+  });
+
+  it('never propagates a refresh failure back into the emitter', () => {
     const projector = new SwarmBoardProjector({
       dispatcher,
-      planeReader: () => null,
-      pollIntervalMs: 15,
+      planeReader: () => {
+        throw new Error('plane read exploded');
+      },
     });
-    projector.startPolling();
-    expect(projector.isPolling()).toBe(true);
 
-    await sleep(70);
-    expect(projector.isPolling()).toBe(false);
+    expect(() => projector.onPlaneEvent(launchedEvent('swarm-scale:event-exploded'))).not.toThrow();
   });
 
-  it('rejects non-positive polling intervals fail-fast', () => {
+  it('keeps startPolling/stopPolling as inert compatibility shims — no timers are ever armed', () => {
     const projector = new SwarmBoardProjector({ dispatcher, planeReader: makePort([]) });
-    expect(() => projector.startPolling(0)).toThrow(/positive interval/);
-    expect(projector.isPolling()).toBe(false);
+    const setIntervalSpy = jest.spyOn(globalThis, 'setInterval');
+    const clearIntervalSpy = jest.spyOn(globalThis, 'clearInterval');
+
+    // The legacy re-arm call sites (zavorth_delegate) keep working; the shims
+    // neither throw nor resurrect a polling loop.
+    expect(() => {
+      projector.startPolling();
+      projector.startPolling(0);
+      projector.stopPolling();
+    }).not.toThrow();
+    expect(setIntervalSpy).not.toHaveBeenCalled();
+    expect(clearIntervalSpy).not.toHaveBeenCalled();
+
+    setIntervalSpy.mockRestore();
+    clearIntervalSpy.mockRestore();
   });
 });
