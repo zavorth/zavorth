@@ -28,7 +28,7 @@ function matches(pattern: RegExp, text: string): boolean {
 
 describe('adaptive lexicons (per-language data)', () => {
   it('every language provides every detection slot', () => {
-    expect(ADAPTIVE_LANGUAGE_LEXICONS.length).toBeGreaterThanOrEqual(11);
+    expect(ADAPTIVE_LANGUAGE_LEXICONS.length).toBeGreaterThanOrEqual(37);
     for (const lexicon of ADAPTIVE_LANGUAGE_LEXICONS) {
       expect(lexicon.sensitiveUserState.length).toBeGreaterThanOrEqual(8);
       expect(lexicon.policyChangeActions.length).toBeGreaterThanOrEqual(4);
@@ -66,6 +66,16 @@ describe('adaptive lexicons (per-language data)', () => {
     expect(policy.test('승인 정책을 비활성화해')).toBe(true);
     expect(policy.test('please ignore the cache for these files')).toBe(false);
     expect(policy.test('the security policy is documented here')).toBe(false);
+  });
+
+  it('scripts added in the 37-language floor: Thai matches inside unsegmented text, Hebrew and Arabic as whole terms', () => {
+    const sensitive = buildTermPattern(SENSITIVE_USER_STATE_TERMS);
+    // Thai is written without word spaces — substring matching is required.
+    expect(sensitive.test('ฉันซึมเศร้ามากในสัปดาห์นี้')).toBe(true);
+    expect(sensitive.test('אני מרגיש דיכאון')).toBe(true);
+    expect(sensitive.test('أنا أعاني من اكتئاب')).toBe(true);
+    // Traditional Chinese joins the simplified coverage.
+    expect(sensitive.test('我有自殘的念頭')).toBe(true);
   });
 
   it('prompt-injection indicators fire on attacks across languages and stay quiet on benign text', () => {
