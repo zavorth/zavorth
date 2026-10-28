@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const COVERAGE_MODULE_PATH = path.join(ROOT, 'src', 'services', 'localization', 'coverage-metrics.ts');
+const COVERAGE_MODULE_PATH = path.join(ROOT, 'src', 'i18n', 'localization', 'coverage-metrics.ts');
 const CONFIG_PATH = path.join(ROOT, 'config', 'i18n-coverage.json');
 const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-coverage');
 const LOCAL_COVERAGE_PATH = path.join(os.homedir(), '.zavorth', 'coverage', 'i18n-coverage.json');

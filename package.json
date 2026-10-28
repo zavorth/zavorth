@@ -304,7 +304,7 @@
     "test:web:smoke": "node scripts/web-app-smoke.mjs",
     "typecheck": "node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit",
     "typecheck:tests": "node --max-old-space-size=6144 node_modules/typescript/bin/tsc -p tsconfig.typecheck.json",
-    "typecheck:tests:ratchet": "npx tsx scripts/typecheck-tests-ratchet.ts",
+    "typecheck:tests:ratchet": "node --import tsx scripts/typecheck-tests-ratchet.ts",
     "typecheck:skip": "node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit --skipLibCheck",
     "verify:fast": "node scripts/secret-guard-check.mjs && node scripts/supply-chain-guard.mjs && node scripts/ddd-boundary-check.mjs && node scripts/ci/check-platform-footguns.mjs && node scripts/agnostic-ratchet.mjs && node scripts/env-boundary-ratchet.mjs && node scripts/guard-ui-design-system.mjs",
     "verify:formats": "npx tsx scripts/verify-format-versions.ts",

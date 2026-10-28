@@ -1,9 +1,7 @@
 import { logger } from '@/shared/utils/logger';
-import {
-DeveloperWorkspaceSurfacePresenter,
-  DeveloperWorkspaceSurfaceService,
-  type DeveloperWorkspaceSurfaceActionInput,
-} from "../../../../../adapters/codex/index.js";const developerWorkspaceService = new DeveloperWorkspaceSurfaceService();
+import { DeveloperWorkspaceSurfacePresenter } from "../../../../../domain/surface/presentation/developer-workspace/DeveloperWorkspaceSurfacePresenter.js";
+import { DeveloperWorkspaceSurfaceService } from "../../../../../domain/surface/application/developer-workspace/DeveloperWorkspaceSurfaceService.js";
+import type { DeveloperWorkspaceSurfaceActionInput } from "../../../../../domain/surface/application/developer-workspace/DeveloperWorkspaceSurfaceContract.js";const developerWorkspaceService = new DeveloperWorkspaceSurfaceService();
 const developerWorkspacePresenter = new DeveloperWorkspaceSurfacePresenter();
 
 export type DeveloperWorkspaceRouteOptions = {

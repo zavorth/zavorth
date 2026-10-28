@@ -45,7 +45,7 @@ const TYPE_CONFIG = {
   },
 };
 
-function Toast({ notification, onDismiss }: { notification: any; onDismiss: (id: string) => void }) {
+function Toast({ notification, onDismiss }: { notification: any; onDismiss: (id: number) => void }) {
   const [isExiting, setIsExiting] = useState(false);
 
   const handleDismiss = () => {

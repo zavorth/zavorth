@@ -12,7 +12,7 @@ import { asErrorLike } from '../../../utils/errorLike';
 import { randomUUID } from "node:crypto";
 import { getSettings, updateSettings } from "@/lib/localDb";
 import { getRuntimePorts } from "@/lib/runtime/ports";
-import { safeParseInt } from "../utils/safeParseInt.js";
+import { safeParseInt } from "../utils/safeParseInt";
 import { logger } from '@/shared/utils/logger';
 
 const DEFAULT_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours

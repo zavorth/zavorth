@@ -208,7 +208,10 @@ export class FfmpegVideoFrameExtractor implements IVideoFrameExtractor {
     // 1. Try ffmpeg-static if installed
     try {
       // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const loaded = require('ffmpeg-static');
+      const globalScope = globalThis as { __non_webpack_require__?: (id: string) => unknown; require?: (id: string) => unknown };
+      const req = typeof globalScope.__non_webpack_require__ === 'function' ? globalScope.__non_webpack_require__ : (typeof globalScope.require === 'function' ? globalScope.require : null);
+      const mod = 'ffmpeg-static';
+      const loaded = req ? req(mod) : null;
       if (typeof loaded === 'string' && loaded && fs.existsSync(loaded)) {
         return loaded;
       }

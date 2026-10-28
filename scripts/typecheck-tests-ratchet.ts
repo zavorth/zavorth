@@ -29,13 +29,13 @@ function writeBaseline(errorCount: number): void {
 function countTypeErrors(): number {
   const result = spawnSync(
     process.execPath,
-    ['--max-old-space-size=6144', TSC_ENTRY, '-p', 'tsconfig.typecheck.json', '--noEmit'],
-    { cwd: path.resolve(import.meta.dirname, '..'), encoding: 'utf8' },
+    ['--max-old-space-size=8192', TSC_ENTRY, '-p', 'tsconfig.typecheck.json', '--noEmit', '--pretty', 'false'],
+    { cwd: path.resolve(import.meta.dirname, '..'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
   if (result.error) {
     throw result.error;
   }
-  if (result.status !== 0 && result.status !== 2) {
+  if (result.status !== 0 && result.status !== 1 && result.status !== 2) {
     throw new Error(
       `tsc exited abnormally (status ${result.status}, signal ${result.signal}); ` +
         'refusing to count errors from a broken run.',

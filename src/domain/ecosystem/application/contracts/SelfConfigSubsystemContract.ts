@@ -1,7 +1,7 @@
 export type SelfConfigSensitivity = 'normal' | 'sensitive' | 'critical';
 
 export type SelfConfigValidation =
-  | { readonly ok: true }
+  | { readonly ok: true; readonly errors?: undefined }
   | { readonly ok: false; readonly errors: readonly string[] };
 
 export type SelfConfigDescription = {

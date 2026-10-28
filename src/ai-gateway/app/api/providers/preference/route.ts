@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const { ZavorthProviderPreferencePersistenceService } = await import(
-      "../../../../../services/ZavorthProviderPreferencePersistenceService.js"
+      "../../../../../domain/providers/application/services/ZavorthProviderPreferencePersistenceService.js"
     );
     const { resolveUserSelectionBundle } = await import(
       '../../../../../domain/ecosystem/application/UserSelectionResolver.js'
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { ZavorthProviderPreferencePersistenceService } = await import(
-      "../../../../../services/ZavorthProviderPreferencePersistenceService.js"
+      "../../../../../domain/providers/application/services/ZavorthProviderPreferencePersistenceService.js"
     );
     const service = new ZavorthProviderPreferencePersistenceService();
 

@@ -243,4 +243,74 @@ describe('GrantVaultSqliteStore', () => {
 
     store.close();
   });
+
+  it('persists the optional endpoint scope across store re-instantiations (canonical form)', () => {
+    const fixedNow = new Date('2026-05-10T12:00:00.000Z');
+    const storeA = new GrantVaultSqliteStore({ dbPath, now: () => fixedNow });
+
+    const baseLease = {
+      leaseId: 'lease-endpoint-1',
+      subjectId: 'agent-dev',
+      workspaceId: '/workspace/primary',
+      toolQualifiedName: 'send_webhook',
+      toolFingerprint: 'sha256-endpoint',
+      riskClassAtGrant: 'medium' as const,
+      allowedOperations: ['execute'],
+      createdAt: fixedNow.toISOString(),
+      expiresAt: new Date('2026-05-10T13:00:00.000Z').toISOString(),
+      grantReason: 'Endpoint-scoped approval',
+      grantSource: 'test_only' as const,
+      auditCorrelationId: 'audit-endpoint-1',
+    };
+
+    // Endpoint scope round-trips through the canonical identity the
+    // semantic ask side compares against (standard URL parser, host-only
+    // value normalizes to the absolute URL form).
+    storeA.createLease({ ...baseLease, endpoint: 'https://api.partner.example.com' });
+    // Absent endpoint keeps today's tool+workspace semantics.
+    storeA.createLease({ ...baseLease, leaseId: 'lease-endpoint-less', auditCorrelationId: 'audit-endpoint-2' });
+
+    storeA.close();
+
+    const storeB = new GrantVaultSqliteStore({ dbPath, now: () => fixedNow });
+    const scoped = storeB.getLease('lease-endpoint-1');
+    expect(scoped?.endpoint).toBe('https://api.partner.example.com/');
+
+    const endpointLess = storeB.getLease('lease-endpoint-less');
+    expect(endpointLess).toBeDefined();
+    expect(endpointLess?.endpoint).toBeUndefined();
+
+    const found = storeB.findLeaseForSubjectToolWorkspace('agent-dev', 'send_webhook', '/workspace/primary');
+    expect(found).toHaveLength(2);
+    const endpoints = found.map((lease) => lease.endpoint ?? null);
+    expect(endpoints).toContain('https://api.partner.example.com/');
+    expect(endpoints).toContain(null);
+
+    storeB.close();
+  });
+
+  it('fails closed when a lease carries a non-conforming endpoint scope', () => {
+    const fixedNow = new Date('2026-05-10T12:00:00.000Z');
+    const store = new GrantVaultSqliteStore({ dbPath, now: () => fixedNow });
+
+    const baseLease = {
+      leaseId: 'lease-endpoint-invalid',
+      subjectId: 'agent-dev',
+      workspaceId: '/workspace/primary',
+      toolQualifiedName: 'send_webhook',
+      toolFingerprint: 'sha256-endpoint',
+      riskClassAtGrant: 'medium' as const,
+      allowedOperations: ['execute'],
+      createdAt: fixedNow.toISOString(),
+      expiresAt: new Date('2026-05-10T13:00:00.000Z').toISOString(),
+      grantReason: 'Invalid endpoint attempt',
+      grantSource: 'test_only' as const,
+      auditCorrelationId: 'audit-endpoint-3',
+    };
+
+    expect(() => store.createLease({ ...baseLease, endpoint: '' })).toThrow(/Invalid endpoint scope/);
+    expect(() => store.createLease({ ...baseLease, endpoint: '   ' })).toThrow(/Invalid endpoint scope/);
+
+    store.close();
+  });
 });

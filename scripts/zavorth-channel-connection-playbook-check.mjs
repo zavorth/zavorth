@@ -32,11 +32,11 @@ if (failed.length > 0) process.exitCode = 1;
 
 function ruleFilesExist() {
   const files = [
-    'src/contracts/ChannelConnectionPlaybookContract.ts',
+    'src/contracts/channel/ChannelConnectionPlaybookContract.ts',
     'src/domain/channels/application/setup-guidance/ChannelConnectionPlaybookService.ts',
     'scripts/zavorth-channel-connection-playbook.ts',
     'scripts/zavorth-channel-connection-playbook-check.mjs',
-    'tests/services/ChannelConnectionPlaybookService.test.ts',
+    'tests/domain/channels/application/setup-guidance/ChannelConnectionPlaybookService.test.ts',
     'docs/channel-mesh.md',
     'docs/product/channels/index.md',
     'docs/product/concepts/features.md',

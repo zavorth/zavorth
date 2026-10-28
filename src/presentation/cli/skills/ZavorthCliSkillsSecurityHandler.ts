@@ -168,8 +168,8 @@ export function handleRegistryExport(rest: string[], skillsDir: string, writer: 
   const ops = new SkillRegistryOpsService({ skillsDir });
   const written = ops.writeIndex(outPath, { registryBaseUrl: baseUrl || null });
   if (!written.ok) {
-    writer.error(written.message);
-    return { ok: false, handled: true, output: [], error: written.message };
+    writer.error((written as { ok: false; message: string }).message);
+    return { ok: false, handled: true, output: [], error: (written as { ok: false; message: string }).message };
   }
   const msg = `Registry index exported: ${written.path} (${written.count} skill(s))`;
   writer.line(formatCliSuccessEventCard({ title: 'Registry export', body: msg }));
@@ -196,8 +196,8 @@ export function handlePublishPlan(rest: string[], skillsDir: string, writer: Cli
   const ops = new SkillRegistryOpsService({ skillsDir });
   const written = ops.writePublishPlan(outPath, { skillDir, repoUrl: repoUrl || null });
   if (written.ok === false) {
-    writer.error(written.message || 'publish-plan failed');
-    return { ok: false, handled: true, output: [], error: written.message || 'failed' };
+    writer.error((written as { ok: false; message: string }).message || 'publish-plan failed');
+    return { ok: false, handled: true, output: [], error: (written as { ok: false; message: string }).message || 'failed' };
   }
   const plan = written.plan;
   const lines = [

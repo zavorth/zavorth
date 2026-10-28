@@ -194,7 +194,7 @@ export class DeclarativePrismTemplate implements PrismTemplateDescriptor<Record<
   }): PrismTemplateExpansionResult {
     const validated = this.schema.parse(input.props ?? {});
     const size = input.size ?? this.defaultSize;
-    const html = renderTemplateBody(this.declaration.bodyHtml, validated);
+    const html = renderTemplateBody(this.declaration.bodyHtml ?? '', validated);
     const motionToken = this.declaration.motion ?? 'none';
     return {
       templateId: this.id,

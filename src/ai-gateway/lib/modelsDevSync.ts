@@ -27,7 +27,7 @@ import { asErrorLike } from '../../utils/errorLike';
 import { getDbInstance } from "./db/core";
 import { invalidateDbCache } from "./db/readCache";
 import { backupDbFile } from "./db/backup";
-import { safeParseInt } from "../shared/utils/safeParseInt.js";
+import { safeParseInt } from "../shared/utils/safeParseInt";
 import { logger } from "@/shared/utils/logger";
 import type {
   ModelCatalogSnapshot,
@@ -252,8 +252,8 @@ export function transformCatalogToCapabilities(snapshot: ModelCatalogSnapshot): 
         modalities_input: JSON.stringify(model.modalities?.input ?? []),
         modalities_output: JSON.stringify(model.modalities?.output ?? []),
         knowledge_cutoff: model.knowledge ?? null,
-        release_date: model.release_date ?? null,
-        last_updated: model.last_updated ?? null,
+        release_date: ((model as Record<string, unknown>).release_date as string | null | undefined) ?? null,
+        last_updated: ((model as Record<string, unknown>).last_updated as string | null | undefined) ?? null,
         status: model.status ?? null,
         family: model.family ?? null,
         open_weights: model.open_weights ?? null,

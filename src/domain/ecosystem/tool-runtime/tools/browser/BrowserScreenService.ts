@@ -120,7 +120,7 @@ export type BrowserScreenServiceOptions = {
 type ActiveStream = {
     sessionId: string;
     cdp: CDPSession;
-    screencastSessionId: string | null;
+    screencastSessionId: number | string | null;
     lastFrameAt: number;
 };
 
@@ -405,7 +405,7 @@ export class BrowserScreenService {
             const cdp = await session.context.newCDPSession(session.page);
             const stream: ActiveStream = { sessionId, cdp, screencastSessionId: null, lastFrameAt: 0 };
             this.streams.set(sessionId, stream);
-            cdp.on('Page.screencastFrame', (frame: { data: string; sessionId: string; metadata?: { deviceWidth?: number; deviceHeight?: number } }) => {
+            cdp.on('Page.screencastFrame', (frame: { data: string; sessionId: number; metadata?: { deviceWidth?: number; deviceHeight?: number } }) => {
                 void this.handleScreencastFrame(stream, frame);
             });
             await cdp.send('Page.startScreencast', {
@@ -430,7 +430,7 @@ export class BrowserScreenService {
 
     private async handleScreencastFrame(
         stream: ActiveStream,
-        frame: { data: string; sessionId: string; metadata?: { deviceWidth?: number; deviceHeight?: number } },
+        frame: { data: string; sessionId: number; metadata?: { deviceWidth?: number; deviceHeight?: number } },
     ): Promise<void> {
         try {
             await stream.cdp.send('Page.screencastFrameAck', { sessionId: frame.sessionId });

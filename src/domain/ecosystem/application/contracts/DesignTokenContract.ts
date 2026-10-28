@@ -87,7 +87,7 @@ export type ResolvedDesignToken = {
 };
 
 export type DesignTokenResolution =
-  | { ok: true; tokens: ResolvedDesignToken[] }
+  | { ok: true; tokens: ResolvedDesignToken[]; issues?: undefined }
   | { ok: false; issues: string[] };
 
 const REF_CHAIN_LIMIT = 32;
@@ -184,7 +184,7 @@ export function extractDesignTokensFromCss(input: {
   id: string;
   label: string;
   css: string;
-}): { ok: true; set: DesignTokenSet } | { ok: false; issues: string[] } {
+}): { ok: true; set: DesignTokenSet; issues?: undefined } | { ok: false; issues: string[] } {
   const issues: string[] = [];
   const tokens: Record<string, DesignTokenValue> = {};
 
@@ -248,7 +248,7 @@ export function extractDesignTokensFromCss(input: {
 export function applyDesignTokenPatch(
   set: DesignTokenSet,
   patch: Record<string, DesignTokenValue>,
-): { ok: true; set: DesignTokenSet } | { ok: false; issues: string[] } {
+): { ok: true; set: DesignTokenSet; issues?: undefined } | { ok: false; issues: string[] } {
   const issues: string[] = [];
 
   for (const [name, value] of Object.entries(patch)) {

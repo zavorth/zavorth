@@ -208,7 +208,7 @@ export class CompanionVigilanceService {
 
     const payload = this.parseDecisionPayload(rawContent);
     if (!payload.success) {
-      this.warnInvalidPayload(cycleId, payload.error.issues, rawContent);
+      this.warnInvalidPayload(cycleId, (payload as { success: false; error: { issues: any } }).error.issues, rawContent);
       return this.skippedResult(cycleId, startedAt, 'invalid_payload', warnings, this.sources.size, signals.length);
     }
 

@@ -1,4 +1,4 @@
-import { safeParseInt } from "../../shared/utils/safeParseInt.js";
+import { safeParseInt } from "../../shared/utils/safeParseInt";
 
 const DEFAULT_PORT = 20128;
 

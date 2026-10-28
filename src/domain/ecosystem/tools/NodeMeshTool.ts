@@ -219,7 +219,7 @@ export class NodeMeshTool extends BaseTool {
       return this.stringify({
         ok: false,
         action,
-        error: payloadResult.error,
+        error: (payloadResult as { ok: false; error: string }).error,
         nextSafeAction: 'Pass payloadJson as a small JSON object, for example {"path":"README.md"}.',
       });
     }

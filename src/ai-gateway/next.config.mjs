@@ -14,6 +14,10 @@ const nextConfig = {
   },
   webpack(config) {
     config.externals = [...(config.externals || []), { keytar: 'commonjs keytar', 'zlib-sync': 'commonjs zlib-sync' }];
+    config.resolve.modules = [
+      path.resolve(process.cwd(), '../../node_modules'),
+      ...(config.resolve.modules || ['node_modules']),
+    ];
     config.resolve.extensionAlias = {
       ...(config.resolve.extensionAlias || {}),
       '.js': ['.ts', '.tsx', '.js'],

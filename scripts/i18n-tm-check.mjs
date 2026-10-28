@@ -27,8 +27,8 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const TM_MODULE_PATH = path.join(ROOT, 'src', 'services', 'localization', 'translation-memory.ts');
-const PLACEHOLDER_MODULE_PATH = path.join(ROOT, 'src', 'services', 'localization', 'placeholder-validator.ts');
+const TM_MODULE_PATH = path.join(ROOT, 'src', 'i18n', 'localization', 'translation-memory.ts');
+const PLACEHOLDER_MODULE_PATH = path.join(ROOT, 'src', 'i18n', 'localization', 'placeholder-validator.ts');
 const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-tm-check');
 const LOCAL_TM_DIR = path.join(os.homedir(), '.zavorth', 'tm');
 

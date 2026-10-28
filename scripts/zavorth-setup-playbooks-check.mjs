@@ -31,16 +31,16 @@ if (failed.length > 0) process.exitCode = 1;
 
 function filesExist() {
   const files = [
-    'src/contracts/ProviderConnectionPlaybookContract.ts',
-    'src/contracts/ExecutionBackendPlaybookContract.ts',
-    'src/contracts/ZavorthControlSetupChecklistContract.ts',
-    'src/services/ProviderConnectionPlaybookService.ts',
-    'src/services/ExecutionBackendPlaybookService.ts',
-    'src/services/ZavorthControlSetupChecklistService.ts',
+    'src/contracts/provider/ProviderConnectionPlaybookContract.ts',
+    'src/contracts/runtime/ExecutionBackendPlaybookContract.ts',
+    'src/contracts/runtime/ZavorthControlSetupChecklistContract.ts',
+    'src/domain/providers/application/services/ProviderConnectionPlaybookService.ts',
+    'src/domain/execution/application/ExecutionBackendPlaybookService.ts',
+    'src/domain/infrastructure/application/ZavorthControlSetupChecklistService.ts',
     'scripts/zavorth-provider-connection-playbook.ts',
     'scripts/zavorth-execution-backend-playbook.ts',
     'scripts/zavorth-dashboard-setup-checklist.ts',
-    'tests/services/ZavorthSetupPlaybooksService.test.ts',
+    'tests/domain/infrastructure/application/ZavorthSetupPlaybooksService.test.ts',
   ];
   const missing = files.filter((file) => !fs.existsSync(path.join(root, file)));
   return rule('files', missing.length === 0, `${missing.length}/${files.length} files`, missing);
@@ -49,8 +49,8 @@ function filesExist() {
 function markersPresent() {
   const checks = [
     ['src/domain/providers/application/services/ProviderConnectionPlaybookService.ts', ['catalogSupportIsNotLiveProof', 'liveProbeRequiresExplicitAction']],
-    ['src/services/ExecutionBackendPlaybookService.ts', ['dryRunWhenStrongSandboxMissing', 'mutationRequiresApproval']],
-    ['src/services/ZavorthControlSetupChecklistService.ts', [
+    ['src/domain/execution/application/ExecutionBackendPlaybookService.ts', ['dryRunWhenStrongSandboxMissing', 'mutationRequiresApproval']],
+    ['src/domain/infrastructure/application/ZavorthControlSetupChecklistService.ts', [
       'Connect a channel (optional)',
       'Configure safe executor',
       'Review learned memory',

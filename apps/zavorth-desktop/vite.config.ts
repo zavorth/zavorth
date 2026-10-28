@@ -1,6 +1,8 @@
 import babel from '@rolldown/plugin-babel'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { injectGlobalsShimPlugin } from './vite.plugins/inject-globals-shim'
+import { writeShimsAssetPlugin } from './vite.plugins/write-shims-asset'
 
 /** React Compiler preset scoped to modules that can actually contain
  *  components/hooks (JSX syntax or a react-ish import). The preset's default
@@ -114,7 +116,14 @@ const emojibaseAssets = () => ({
 
 export default defineConfig(({ command }) => ({
   base: './',
-  plugins: [react(), babel({ presets: [compilerPreset()] }), tailwindcss(), emojibaseAssets()],
+  plugins: [
+    react(),
+    babel({ presets: [compilerPreset()] }),
+    tailwindcss(),
+    emojibaseAssets(),
+    injectGlobalsShimPlugin(),
+    writeShimsAssetPlugin(),
+  ],
   css: {
     // Pin an explicit (empty) PostCSS config. Tailwind is handled entirely by
     // `@tailwindcss/vite`, so the renderer needs no PostCSS plugins — and
@@ -211,6 +220,16 @@ export default defineConfig(({ command }) => ({
     alias: {
       '@/debug/dev-only': debugEntry(command, process.env as Record<string, string>),
       '@': path.resolve(__dirname, './src'),
+      // Shims puros de JS para built-ins do Node que o renderer sandboxado
+      // não tem. O Rolldown trata `node:path`/`node:fs` como built-ins e os
+      // substituiria por `{}` em tempo de build, quebrando dependências que
+      // chamam `path.join`/`fs.existsSync` sem guarda de ambiente. Apontamos
+      // para shims puros de JS (.js, não .ts, para evitar transformação
+      // desnecessária pelo Rolldown).
+      'node:path': path.resolve(__dirname, './src/shims/node-path.js').replace(/\\/g, '/'),
+      'path': path.resolve(__dirname, './src/shims/node-path.js').replace(/\\/g, '/'),
+      'node:fs': path.resolve(__dirname, './src/shims/node-fs.js').replace(/\\/g, '/'),
+      'fs': path.resolve(__dirname, './src/shims/node-fs.js').replace(/\\/g, '/'),
       '@zavorth/plugin-sdk': path.resolve(__dirname, './src/sdk/index.ts'),
       '@zavorth/shared/billing': path.resolve(__dirname, '../shared/src/billing-types.ts'),
       '@zavorth/shared/color': path.resolve(__dirname, '../shared/src/color.ts'),

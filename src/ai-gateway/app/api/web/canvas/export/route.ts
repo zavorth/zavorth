@@ -98,12 +98,12 @@ export async function POST(request: Request) {
 
   const parsed = parseExportBody(rawBody);
   if (!parsed.ok) {
-    return NextResponse.json({ error: parsed.issues.join(' ') }, { status: 400 });
+    return NextResponse.json({ error: (parsed as { ok: false; issues: string[] }).issues.join(' ') }, { status: 400 });
   }
 
   const resolution = registry.resolve(parsed.body.format);
   if (!resolution.ok) {
-    return NextResponse.json({ error: resolution.issues.join(' ') }, { status: 400 });
+    return NextResponse.json({ error: (resolution as { ok: false; issues: string[] }).issues.join(' ') }, { status: 400 });
   }
 
   const exportRequest: DesignExportRequest = {

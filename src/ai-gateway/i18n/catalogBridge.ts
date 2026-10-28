@@ -36,15 +36,11 @@ export interface GatewayMessageSourceOptions {
   resolveLocalizedMessages?: (locale: string) => Promise<GatewayMessages | null>;
 }
 
-const DEFAULT_MESSAGES_DIR = path.join(
-  process.cwd(),
-  "src",
-  "services",
-  "localization",
-  "catalogs",
-  "gateway",
-  "messages",
-);
+const DEFAULT_MESSAGES_DIR = [
+  path.resolve(process.cwd(), "src/i18n/catalogs/gateway/messages"),
+  path.resolve(process.cwd(), "../../src/i18n/catalogs/gateway/messages"),
+  path.resolve(process.cwd(), "catalogs/gateway/messages"),
+].find((dir) => fs.existsSync(dir)) || path.resolve(process.cwd(), "src/i18n/catalogs/gateway/messages");
 
 const DEFAULT_CACHE_DIR = path.join(os.homedir(), ".zavorth", "locales", "gateway-messages");
 
@@ -67,7 +63,7 @@ function readJsonCatalog(dir: string, locale: Locale): GatewayMessages | null {
 async function readBundledMessages(locale: Locale): Promise<GatewayMessages | null> {
   try {
     const module = await import(
-      `../../../i18n/catalogs/gateway/messages/${locale}.json`
+      `../../i18n/catalogs/gateway/messages/${locale}.json`
     );
     return isMessagesObject(module.default) ? module.default : null;
   } catch {
@@ -89,8 +85,8 @@ function materializeMessages(cacheDir: string, locale: Locale, messages: Gateway
 }
 
 async function resolveThroughLocalizationSystem(locale: Locale): Promise<GatewayMessages | null> {
-  const { resolveGatewayMessages } = await import("../../i18n/localization/gatewaySupport.js");
-  return resolveGatewayMessages(locale);
+  const { getGatewayMessages } = await import("./localization/gatewaySupport");
+  return getGatewayMessages() as unknown as GatewayMessages;
 }
 
 export async function loadGatewayMessages(

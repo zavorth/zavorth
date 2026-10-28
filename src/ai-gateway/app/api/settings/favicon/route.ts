@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSettings } from "@/lib/db/settings";
-import { assertPublicHttpTargetAllowed } from "@/lib/domain/security/egressGuard";
+import { assertPublicHttpTargetAllowed } from "@/lib/security/egressGuard";
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { logger } from "@/shared/utils/logger";
 

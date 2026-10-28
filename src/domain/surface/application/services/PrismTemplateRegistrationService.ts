@@ -26,7 +26,7 @@ export interface PrismTemplateModSource {
 }
 
 export type PrismTemplateRegistrationResult =
-  | { ok: true; templateId: string }
+  | { ok: true; templateId: string; errors?: undefined }
   | { ok: false; errors: readonly string[] };
 
 export interface PrismTemplateSyncResult {
@@ -97,7 +97,7 @@ export class PrismTemplateRegistrationService {
     }
     const parsed = parsePrismTemplateDeclaration(rawDeclaration);
     if (!parsed.ok) {
-      return { ok: false, errors: parsed.errors };
+      return { ok: false, errors: (parsed as { ok: false; errors: string[] }).errors };
     }
 
     const declaration: PrismTemplateDeclaration = parsed.declaration;

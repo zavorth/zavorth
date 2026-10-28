@@ -64,7 +64,7 @@ export async function getSettings() {
 export async function updateSettings(updates: Record<string, unknown>) {
   const db = getDbInstance();
   const insert = db.prepare(
-    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', ..., ...)"
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', ?, ?)"
   );
   const tx = db.transaction(() => {
     for (const [key, value] of Object.entries(updates)) {

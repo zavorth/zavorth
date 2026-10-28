@@ -111,7 +111,7 @@ export class TerminalSessionTool implements IZavorthTool {
     });
     const gate = this.interpretVerdict(verdict);
     if (!gate.ok) {
-      return gate.result;
+      return (gate as { ok: false; result: ToolExecutionResult }).result;
     }
 
     // 2. Jailed spawn through the bound runtime.

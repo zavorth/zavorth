@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const VALIDATOR_PATH = path.join(ROOT, 'src', 'services', 'localization', 'placeholder-validator.ts');
+const VALIDATOR_PATH = path.join(ROOT, 'src', 'i18n', 'localization', 'placeholder-validator.ts');
 const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-icu-check');
 const REPORT_PATH = path.join(ROOT, '.tmp', 'i18n-icu-report.json');
 

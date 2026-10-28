@@ -1,4 +1,4 @@
-import { safeParseInt } from "../shared/utils/safeParseInt.js";
+import { safeParseInt } from "../shared/utils/safeParseInt";
 type ChatMessage = {
   role?: string;
   content?: unknown;

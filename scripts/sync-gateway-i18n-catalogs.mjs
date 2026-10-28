@@ -36,11 +36,11 @@ const HEADER = [
 
 /** Mirrors SupportedLocale by reading the single registry in localeContracts.ts. */
 function readRegistryLocaleTags() {
-  const contractsPath = path.join(ROOT, 'src', 'services', 'localization', 'localeContracts.ts');
+  const contractsPath = path.join(ROOT, 'src', 'i18n', 'localization', 'localeContracts.ts');
   const source = fs.readFileSync(contractsPath, 'utf8');
   const match = source.match(/export const SUPPORTED_LOCALES = \[([\s\S]*?)\] as const;/);
   if (!match) {
-    throw new Error('SUPPORTED_LOCALES not found in src/services/localization/localeContracts.ts');
+    throw new Error('SUPPORTED_LOCALES not found in src/i18n/localization/localeContracts.ts');
   }
   return new Set([...match[1].matchAll(/'([^']+)'/g)].map((entry) => entry[1]));
 }

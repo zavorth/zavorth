@@ -731,19 +731,6 @@ export function ZavorthControlCanvasPanel({
   const handleToggleExportMenu = useCallback(() => {
     setIsExportMenuOpen((prev) => !prev);
   }, []);
-  const handleDesignExport = useCallback(
-    async (format: string) => {
-      const succeeded = await designExport.exportAs({
-        format,
-        title: activeDoc?.title || t('studio.title', 'Interactive Canvas Workspace'),
-        markdownText: localMarkdown,
-      });
-      if (succeeded) {
-        setIsExportMenuOpen(false);
-      }
-    },
-    [designExport, activeDoc, t, localMarkdown],
-  );
 
   const effectiveScore = useMemo(() => {
     const rawScore = critique?.score ?? 96;
@@ -1020,6 +1007,21 @@ export function ZavorthControlCanvasPanel({
     controlledMarkdownContent !== undefined
       ? controlledMarkdownContent
       : `# Zavorth Canvas Live Workspace\n\nInteractive split-screen workspace with multi-tab preview.\n\n### Task Checklist\n- [x] R6 Canvas Workspace Component\n- [x] Resizable Split Pane\n- [ ] Multi-tab switching\n\n| Feature | Status | Protocol |\n| --- | --- | --- |\n| Code Editor | Active | R6 |\n| Markdown | Live | R6 |\n| Diff Viewer | Ready | R6 |\n`
+  );
+
+
+  const handleDesignExport = useCallback(
+    async (format: string) => {
+      const succeeded = await designExport.exportAs({
+        format,
+        title: activeDoc?.title || t('studio.title', 'Interactive Canvas Workspace'),
+        markdownText: localMarkdown,
+      });
+      if (succeeded) {
+        setIsExportMenuOpen(false);
+      }
+    },
+    [designExport, activeDoc, t, localMarkdown],
   );
 
   // Markdown Sub-view mode (preview / split / source)

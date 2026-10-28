@@ -27,7 +27,13 @@ export function GeneratedWidgetFrame({
         motionDurationMs: widget.motionDurationMs,
         motionStaggerMs: widget.motionStaggerMs,
         externalScripts: widget.externalScripts,
-        csp: widget.csp,
+        csp: widget.csp
+          ? {
+              connectOrigins: widget.csp.connectOrigins ?? [],
+              allowedCdns: widget.csp.allowedCdns ?? [],
+              allowInlineScripts: widget.csp.allowInlineScripts ?? false,
+            }
+          : undefined,
       }),
     [widget],
   );

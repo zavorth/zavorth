@@ -17,6 +17,7 @@ type ValidatedSkillArgs =
       description: string;
       toolsJson: string;
       toolsMarkdown: string;
+      message?: undefined;
     }
   | { ok: false; message: string };
 
@@ -69,7 +70,7 @@ export class AutoSkillCreatorTool extends BaseTool {
   public async execute(args: Record<string, unknown>): Promise<string> {
     const validation = this.validateArgs(args);
     if (!validation.ok) {
-      return validation.message;
+      return (validation as { ok: false; message: string }).message;
     }
 
     const { category, skillId, skillName, description, toolsJson, toolsMarkdown } = validation;

@@ -71,7 +71,7 @@ export class DesignConnectorsService {
   }
 
   /** Writes (or replaces) the token for a cataloged service. */
-  public connect(service: string, token: string): { ok: true; connected: true } | { ok: false; issues: string[] } {
+  public connect(service: string, token: string): { ok: true; connected: true; issues?: undefined } | { ok: false; issues: string[] } {
     const fileKey = SERVICE_TO_FILE_KEY[service];
     if (!fileKey) {
       return { ok: false, issues: [`"${service}" is not a connectable design service.`] };
@@ -87,7 +87,7 @@ export class DesignConnectorsService {
   }
 
   /** Removes the token for a cataloged service; absent key is a no-op. */
-  public disconnect(service: string): { ok: true; connected: false } | { ok: false; issues: string[] } {
+  public disconnect(service: string): { ok: true; connected: false; issues?: undefined } | { ok: false; issues: string[] } {
     const fileKey = SERVICE_TO_FILE_KEY[service];
     if (!fileKey) {
       return { ok: false, issues: [`"${service}" is not a connectable design service.`] };

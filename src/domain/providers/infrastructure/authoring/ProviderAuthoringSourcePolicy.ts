@@ -52,7 +52,7 @@ const NETWORK_PERMISSION_KINDS: ReadonlySet<ZavorthPackagePermissionKind> = new 
 ]);
 
 export type ProviderAuthoringSourceVerdict =
-  | { allowed: true }
+  | { allowed: true; violations?: undefined }
   | { allowed: false; violations: string[] };
 
 /**

@@ -1,5 +1,5 @@
 import { asErrorLike } from '../../../utils/errorLike';
-import { computeRetryDelayMs } from '../../../domain/providers/infrastructure/protocols/RetryPolicyEngine.js';
+import { computeRetryDelayMs } from '../../../domain/providers/infrastructure/protocols/RetryPolicyEngine';
 import { resetAllDbModuleState } from "./stateReset";
 /**
  * db/backup.js — Database backup/restore operations.

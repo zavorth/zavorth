@@ -423,7 +423,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       };
       const written = this.manifestWriter.writeEntry(candidate);
       if (!written.ok) {
-        lines.push(`MCP server "${server.name}" install recorded, but the manifest write FAILED: ${written.error}`);
+        lines.push(`MCP server "${server.name}" install recorded, but the manifest write FAILED: ${(written as { ok: false; error: string }).error}`);
         lines.push('  The install record exists; fix the manifest entry manually or retry with a valid config.');
         return lines.join('\n');
       }
@@ -487,7 +487,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       void this.resolveRuntime()?.reloadServer(serverId).catch(() => undefined);
       return `MCP server "${serverId}" install record removed and manifest entry disabled.`;
     }
-    return `MCP server "${serverId}" install record removed. (${disabled.error})`;
+    return `MCP server "${serverId}" install record removed. (${(disabled as { ok: false; error: string }).error})`;
   }
 
   private listInstalled(): string {

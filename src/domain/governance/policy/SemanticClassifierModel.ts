@@ -155,6 +155,22 @@ function parseExternalHttpUrl(target: string | undefined): URL | null {
   }
 }
 
+/**
+ * Canonical endpoint identity for endpoint-scoped semantic asks and the
+ * approval leases that satisfy them (security audit fix). Sourced
+ * exclusively from the structured PolicyContext `target` field through
+ * the standard URL parser — never from user text, never via a regex.
+ * Returns the normalized absolute URL (for example
+ * "https://api.example.com/webhook") or null when the target is absent
+ * or not an external http(s) destination. Ask and lease sides MUST
+ * share this normalization so `lease.endpoint === ask.endpoint` is an
+ * exact-string, fail-closed comparison.
+ */
+export function resolveSemanticEndpoint(target: string | undefined): string | null {
+  const url = parseExternalHttpUrl(target);
+  return url ? url.href : null;
+}
+
 /** Corroborating deterministic signals are cited in the verdict for traceability. */
 function citedSignals(signals: PolicySignal[]): string[] {
   return signals

@@ -495,7 +495,7 @@ export class ZavorthSkillMarketplaceTool extends BaseTool {
     const ops = new SkillRegistryOpsService({ skillsDir: this.skillsDir });
     const written = ops.writePublishPlan(outPath, { skillDir: localPath, repoUrl });
     if (written.ok === false) {
-      return `Error: ${written.message || 'publish_plan failed'}`;
+      return `Error: ${(written as { ok: false; message: string }).message || 'publish_plan failed'}`;
     }
     const p = written.plan;
     return [
@@ -534,7 +534,7 @@ export class ZavorthSkillMarketplaceTool extends BaseTool {
     const baseUrl = String(args.repo_url || args.source || loadSkillsYaml().registryUrl || yamlFirst(null, process.env.ZAVORTH_SKILL_REGISTRY_URL, 'ZAVORTH_SKILL_REGISTRY_URL', 'skills.registryUrl', (raw) => raw.trim(), '') || '').trim() || null;
     const ops = new SkillRegistryOpsService({ skillsDir: this.skillsDir });
     const written = ops.writeIndex(outPath, { registryBaseUrl: baseUrl });
-    if (!written.ok) return `Error: ${written.message}`;
+    if (!written.ok) return `Error: ${(written as { ok: false; message: string }).message}`;
     return `Registry index exported: ${written.path} (${written.count} skill(s))`;
   }
 

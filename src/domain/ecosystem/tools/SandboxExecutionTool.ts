@@ -256,7 +256,7 @@ export class SandboxExecutionTool extends BaseTool {
 
     const parsedArgs = this.parseWasmArgs(rawArgs.args_json);
     if (!parsedArgs.ok) {
-      return `Sandbox failure (wasm): ${parsedArgs.error}`;
+      return `Sandbox failure (wasm): ${(parsedArgs as { ok: false; error: string }).error}`;
     }
 
     const result = await this.wasmSandbox.execute({

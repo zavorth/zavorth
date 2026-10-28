@@ -73,11 +73,11 @@
     "registryLocales": 37,
     "registryDuplicateBaseGroups": 1,
     "localeInventories": 1,
-    "parallelCatalogFiles": 31,
-    "localeDataFiles": 24,
-    "hardcodedLocaleTags": 103,
+    "parallelCatalogFiles": 25,
+    "localeDataFiles": 1,
+    "hardcodedLocaleTags": 96,
     "undeclaredBaseLanguages": 0,
     "rtlGaps": 0
   },
-  "updatedAt": "2026-10-18T11:39:15.378Z"
+  "updatedAt": "2026-10-28T08:08:41.508Z"
 }

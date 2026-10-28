@@ -405,6 +405,13 @@ export async function setupMockBackend(options: MockBackendOptions = {}): Promis
   writeEnvFile(sandbox.zavorthHome)
 
   // 3. Build env + launch
+  // stripCredentials removes ZAVORTH_API_TOKEN / ZAVORTH_WEB_AUTH_TOKEN
+  // (they end in _TOKEN / _AUTH_TOKEN), so the renderer couldn't authenticate
+  // with the backend via `zavorth:api`. We intentionally do NOT re-inject a
+  // hardcoded token here: the backend generates its own session token during
+  // boot (crypto.randomBytes) and the renderer must obtain it via IPC, not
+  // use a stale value. Sending a wrong token causes every /api/* call to
+  // return 404, which is exactly what was breaking refreshProfiles.
   const env = buildAppEnv(sandbox)
   const { app, page } = await launchDesktop(env)
 

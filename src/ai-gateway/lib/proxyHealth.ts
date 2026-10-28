@@ -10,7 +10,7 @@
  */
 
 import { createConnection } from "node:net";
-import { safeParseInt } from "../shared/utils/safeParseInt.js";
+import { safeParseInt } from "../shared/utils/safeParseInt";
 
 // Configurable via env vars
 const FAST_FAIL_TIMEOUT_MS = safeParseInt(process.env.PROXY_FAST_FAIL_TIMEOUT_MS, 2000);

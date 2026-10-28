@@ -1,4 +1,5 @@
 import type { ApprovalLease, ApprovalLeaseRiskClass } from './ApprovalLeaseTypes.js';
+import { parseApprovalLeaseEndpoint } from './ApprovalLeaseTypes.js';
 import type { IGrantVaultStore } from '../../../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from '../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { ApprovalLeasePolicy, type ApprovalLeaseQuery, type ApprovalLeasePolicyConfig } from './ApprovalLeasePolicy.js';
@@ -42,6 +43,14 @@ export class ApprovalLeaseService {
     grantSource: 'user_confirmed' | 'admin_confirmed' | 'test_only';
     auditCorrelationId: string;
     currentTime?: string;
+    /**
+     * Optional endpoint scope (security audit fix): the exact destination
+     * (for example an external URL) the operator approved. Absent keeps
+     * today's tool+workspace scope. A provided value MUST conform to
+     * the boundary schema — an invalid endpoint fails closed instead of
+     * silently granting a vaguer or wider scope.
+     */
+    endpoint?: string;
   }): ApprovalLease {
     if (!params.subjectId || params.subjectId.trim() === '') {
       throw new Error('subjectId is required');
@@ -63,6 +72,16 @@ export class ApprovalLeaseService {
     }
     if (!params.auditCorrelationId || params.auditCorrelationId.trim() === '') {
       throw new Error('auditCorrelationId is required');
+    }
+
+    // Fail-closed endpoint scope validation (security audit fix): the
+    // operator-approved destination must conform to the boundary schema
+    // before it is recorded on the lease.
+    const endpointScope = params.endpoint !== undefined
+      ? parseApprovalLeaseEndpoint(params.endpoint)
+      : null;
+    if (params.endpoint !== undefined && endpointScope === null) {
+      throw new Error('Invalid lease endpoint scope: expected a non-empty string of at most 1024 characters.');
     }
 
     validateNoSecrets(params);
@@ -113,6 +132,7 @@ export class ApprovalLeaseService {
       grantReason: params.grantReason,
       grantSource: params.grantSource,
       auditCorrelationId: params.auditCorrelationId,
+      ...(endpointScope ? { endpoint: endpointScope } : {}),
     };
 
     this.store.createLease(lease);

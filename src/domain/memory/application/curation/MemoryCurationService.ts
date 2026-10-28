@@ -2,7 +2,7 @@ import type {
   MemoryOriginClass,
   ZavorthLearningMemoryEntry,
   ZavorthLearningMemoryReceipt,
-} from '../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
+} from '../../../../contracts/memory/ZavorthMemoryLearningLoopContract.js';
 import type { ZavorthMemoryLearningLoopService } from '../ZavorthMemoryLearningLoopService.js';
 
 export type MemoryCurationExport = {

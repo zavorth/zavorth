@@ -235,7 +235,7 @@ function readSectionTag(
 
 export function validateToolDialectManifest(
   value: unknown,
-): { ok: true; manifest: ToolDialectManifest } | { ok: false; errors: readonly string[] } {
+): { ok: true; manifest: ToolDialectManifest; errors?: undefined } | { ok: false; errors: readonly string[] } {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return { ok: false, errors: ['not an object'] };
   }

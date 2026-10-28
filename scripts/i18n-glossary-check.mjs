@@ -2,7 +2,7 @@
 /**
  * Glossary gate for every locale shipped on each surface.
  *
- * Every neverTranslate glossary term (src/services/localization/glossary.ts)
+ * Every neverTranslate glossary term (src/i18n/localization/glossary.ts)
  * that appears in an English source entry must survive verbatim in EVERY
  * locale file of the surface - machine translation drift anywhere is caught
  * before it ships, not just in the curated pair.
@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const GLOSSARY_MODULE_PATH = path.join(ROOT, 'src', 'services', 'localization', 'glossary.ts');
+const GLOSSARY_MODULE_PATH = path.join(ROOT, 'src', 'i18n', 'localization', 'glossary.ts');
 const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-glossary-check');
 
 const SURFACES = [

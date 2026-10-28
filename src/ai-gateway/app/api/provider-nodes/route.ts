@@ -5,7 +5,8 @@ import {
   ANTHROPIC_COMPATIBLE_PREFIX,
   CLAUDE_CODE_COMPATIBLE_PREFIX,
 } from "@/shared/constants/providers";
-import { generateId } from "@/shared/utils";
+import { randomUUID } from "node:crypto";
+const generateId = () => randomUUID();
 
 import { isCcCompatibleProviderEnabled } from "@/shared/utils/featureFlags";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";

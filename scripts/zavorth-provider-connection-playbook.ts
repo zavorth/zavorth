@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ProviderConnectionPlaybookService } from '../src/domain/providers/application/services/ProviderConnectionPlaybookService.ts.js';
+import { ProviderConnectionPlaybookService } from '../src/domain/providers/application/services/ProviderConnectionPlaybookService.js';
 
 const args = process.argv.slice(2);
 const service = new ProviderConnectionPlaybookService();

@@ -672,7 +672,7 @@ export class ZavorthDelegateTool extends BaseTool {
 
     const spawnParse = this.parseSpawnRequest(args);
     if (!spawnParse.ok) {
-      return spawnParse.error;
+      return (spawnParse as { ok: false; error: string }).error;
     }
 
     const parentId = typeof args.parent_id === 'string' ? args.parent_id : null;
@@ -932,7 +932,7 @@ export class ZavorthDelegateTool extends BaseTool {
         effort: t.effort,
       });
       if (!spawnParse.ok) {
-        return spawnParse.error;
+        return (spawnParse as { ok: false; error: string }).error;
       }
 
       const context = t.context || {};
@@ -1140,7 +1140,7 @@ export class ZavorthDelegateTool extends BaseTool {
       } else {
         const fetched = this.fetchPlaneRun(port, task.plane_run_id);
         if (!fetched.ok) {
-          return fetched.failure;
+          return (fetched as { ok: false; failure: string }).failure;
         }
         const run = fetched.run;
         lines.push(`  - Plane run: ${run.runId} — status: ${run.status}`);
@@ -1186,7 +1186,7 @@ export class ZavorthDelegateTool extends BaseTool {
       } else {
         const cancelled = this.cancelPlaneRun(port, task.plane_run_id);
         if (!cancelled.ok) {
-          return cancelled.failure;
+          return (cancelled as { ok: false; failure: string }).failure;
         }
         missionNote = ` Swarm plane mission ${cancelled.run.runId} cancelled (${cancelled.run.status}).`;
       }
@@ -1251,7 +1251,7 @@ export class ZavorthDelegateTool extends BaseTool {
           if (result.ok) {
             cancelledRuns.push(result.run.runId);
           } else {
-            logger.warn('[Zavorth Delegate] Batch mission cancel failed.', { batchId, runId, failure: result.failure });
+            logger.warn('[Zavorth Delegate] Batch mission cancel failed.', { batchId, runId, failure: (result as { ok: false; failure: string }).failure });
             failedRuns.push(runId);
           }
         }
@@ -1285,7 +1285,7 @@ export class ZavorthDelegateTool extends BaseTool {
       } else {
         const fetched = this.fetchPlaneRun(port, task.plane_run_id);
         if (!fetched.ok) {
-          return fetched.failure;
+          return (fetched as { ok: false; failure: string }).failure;
         }
         const run = fetched.run;
         const worker = run.agents.find((agent) => agent.agentId === taskId) ?? null;

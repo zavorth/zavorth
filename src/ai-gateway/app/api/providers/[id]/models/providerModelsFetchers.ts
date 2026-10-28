@@ -14,7 +14,7 @@ import {
 } from "./providerModelsContext";
 import { jsonError } from "./providerModelsResponse";
 
-import { assertProviderValidationTargetAllowed } from "@/lib/domain/security/egressGuard";
+import { assertProviderValidationTargetAllowed } from "@/lib/security/egressGuard";
 import { OpenAiCompatibleModelDiscoveryAdapter } from "../../../../../../domain/providers/catalog/discovery/OpenAiCompatibleModelDiscoveryAdapter.js";
 import { AnthropicCompatibleModelDiscoveryAdapter } from "../../../../../../domain/providers/catalog/discovery/AnthropicCompatibleModelDiscoveryAdapter.js";
 import { asErrorLike } from '../../../../../../utils/errorLike.js';

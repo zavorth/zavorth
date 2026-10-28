@@ -130,11 +130,11 @@ export function applyDesignTweak(
 
   const patch = applyDesignTokenPatch(set, { [input.name]: tokenValue });
   if (!patch.ok) {
-    return { ok: false, issues: patch.issues };
+    return { ok: false, issues: (patch as { ok: false; issues: string[] }).issues };
   }
   const resolution = resolveDesignTokenSet(patch.set);
   if (!resolution.ok) {
-    return { ok: false, issues: resolution.issues };
+    return { ok: false, issues: (resolution as { ok: false; issues: string[] }).issues };
   }
   return { ok: true, set: patch.set, css: serializeDesignTokensAsCss(resolution.tokens) };
 }

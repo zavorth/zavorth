@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const CONTRACTS_PATH = path.join(ROOT, 'src', 'services', 'localization', 'localeContracts.ts');
+const CONTRACTS_PATH = path.join(ROOT, 'src', 'i18n', 'localization', 'localeContracts.ts');
 const CATALOGS_DIR = path.join(ROOT, 'src', 'i18n', 'catalogs');
 const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-coverage-check');
 const ALLOWLIST_PATH = path.join(ROOT, 'scripts', 'i18n-coverage-allowlist.json');

@@ -1,0 +1,147 @@
+# SESSÃO NOVA — INSTRUÇÕES DE RETOMADA (Prompt de Handover)
+
+Copie e cole este bloco inteiro no início da próxima sessão com o agente. Ele contém tudo o que foi feito, o que falta e de onde continuar.
+
+---
+
+## 1. CONTEXTO GERAL
+
+Estamos construindo o **Review Council** do Zavorth: uma feature de revisão de código multi-revisor, agnóstica, agentica, chat-first, igual ou melhor que o Claude Code Review e o Codex Review — incluindo unificação com o sistema central de swarm já existente no repo.
+
+O Zavorth é um agente governado local-first, provider-agnóstico. Regras obrigatórias:
+- **Inglês** em todo o código (variáveis, funções, classes, tipos, nomes de arquivos, commits, documentação).
+- **Zero dead code**, comentários mínimos, tipagem estrita, comentários apenas o necessário.
+- Zero dead code, zero comentários óbvios, inglês-first, provider-agnostic.
+- **Não rodar `npm run typecheck`** (usa 6GB RAM, trava o notebook). Rodar apenas `node node_modules/jest/bin/jest.js <arquivos> --ci --silent`.
+- **Não criar caminhos paralelos** ao sistema central de swarm (`SwarmScalePlaneService`).
+- Não commitar superfícies (CLI, TUI, chat, canais, dashboards) sem passar pelo gate de design (`zavorth-design-review`).
+- Nenhum emoji, nenhuma aparência fora do padrão visual das surfaces.
+
+---
+
+## 2. O QUE ESTÁ FEITO E COMMITADO (não refazer)
+
+### Review Council — concluído
+- **Motor**: `src/domain/execution/infrastructure/review/` — `ReviewCouncilRegistry`, `ReviewCouncilModelPolicy`, `ReviewCouncilPlanner`, `ReviewCouncilReconciler`, `ReviewCouncilService`, `ReviewCouncilDirective`, `ReviewCouncilFixLoop`, `ReviewCouncilFixDriver`, `ReviewCouncilTypes`, `ReviewCouncilDirective`, `ReviewCouncilActionExecutor`, `ReviewCouncilControlPresenter`, `ReviewCouncilZavorthControlSnapshot`, `ReviewCouncilSwarmPlanePort`, `index`.
+- **Tool agent-callable**: `src/domain/ecosystem/tools/ReviewCouncilTool.ts` — `review_council`, resolve o swarm plane pelo composition root sozinha.
+- **CLI**: `scripts/zavorth-agent-review.ts` — `--council`, `--fix`, `--patch-file`; injeta plano real com LLM do composition root.
+- **Registro nativo**: `skill-library/native/review-council/SKILL.md` + `ZAVORTH_NATIVE_SKILL.json`, registro no pack (`ZavorthNativeIntelligencePackService` + preset developer), README nativo, CHANGELOG.
+- **Wiring**: `src/domain/execution/application/ZavorthAgentReviewService.ts` (o refactor DDD moveu de `src/services/`, que foi dissolvido) — workspace, PR, swarmPlane, modelCatalog.
+- **Testes**: 146/151 verdes em 22 suítes (incluindo review, swarm plane, tool, wiring, loop, swarm escalation, auto skill generator).
+
+### Unificação com o swarm central (concluído)
+- `SwarmScaleLaunchInput.agents` (roster explícito), `SwarmScaleAgentTask.providerName/modelName` passados ao `chatDetailed`, escalação do conselho pelo plano com fallback ao gateway de subagentes quando o plano não está injetado.
+- Colisão com o swarm encerrada.
+
+### Sistemas de skills unificados (concluído)
+- `SkillNameNormalizer` (nomes humanos → slug), schema normalize-then-validate, `displayName` no loader/catálogo, precedência por confiança das gavetas, remoção do loader legado.
+
+### Vermelhos fechados (concluídos)
+- `PromoteSkillUseCase` — migração concluída (path do barril + teste).
+- `SecurityCatalogDeep` — atualizado para os módulos decompostos de definições (core, coding, ecosystem, surface).
+- Gerador `AutoSkillGeneratorService` agora stageia em `skill-library/imported` com manifesto compliant.
+
+### Bateria final
+- 541 testes / 52 suítes verdes (no momento da última verificação).
+- Gate nativo 6/6.
+- ESLint 0 erros nos arquivos do projeto.
+- `auto_*` = 0.
+- Scratch limpo.
+
+---
+
+## 3. O QUE FALTA (próximos passos, em ordem)
+
+### Prioridade 1 — Costura do conselho com o painel visual (FASE 3)
+O motor da revisão já existe e funciona. Faltam as últimas camadas de apresentação:
+
+**a) A skill `review-council` manda apresentar o resultado via widget — FEITO (commit `277b8c4d7`, 28/10/2026).**
+- A seção "Presentation" da SKILL.md existe desde o commit `a0ee3661b`; a costura que faltava foi fechada: a tool `review_council` termina o output com o snapshot do presenter como bloco JSON (`Council control snapshot for zavorth_show_widget:`), o snapshot ganhou `evidence` nos grupos e `dismissed` com reasons (`reviewerId` normalizado para `unattributed`), e o texto da tool ganhou a seção `Dismissals (with reasons):` para a degradação não perder nada.
+- Gate de design aplicado (red team: 5 achados — 4 aplicados, 1 dívida N3 registrada no backlog §4). Suítes afetadas 14/14 verdes (65 testes), eslint 0 erros, pack check 6/6.
+- Deepwork da fase: `.slim/deepwork/review-council-widget-report.md`.
+
+**b) Testar ponta a ponta com o prompt de verificação visual.**
+- Arquivo: `docs/prompts/council-visual-verification.md` (já criado).
+- Esse prompt faz o agente: subir o app, abrir o navegador (Playwright já instalado), rodar 5 pedidos em português, tirar prints de cada um, verificar se o widget aparece, se o console não tem erros, se a degradação para texto funciona em canais que não renderizam, etc.
+
+---
+
+## 4. O QUE FALTA (backlog, não começar agora)
+
+- **Painel no Dashboard** (`/control/reviews`): rota + componentes no gateway do `zavorthControl`. Fora de escopo até você pedir. O presenter já existe; falta apenas rota + componentes.
+- **Roteador de formato** (4a): só com evidência de que a LLM escolhe mal o formato de apresentação. Reusaria o seletor semântico das skills. Não implemente antes de ter evidência.
+- **Templates com código** (4b): campo `renderer` na declaração do mod, executado em sandbox governada. Só se uma peça real não couber na ficha de dados.
+- **Varredura de marcadores de fase** (P7.x): ~18 arquivos de teste têm marcadores como `(P7.d)` que violam a regra de comentários. Faxina mecânica, baixa prioridade.
+- **Duplicatas de arquivos**: `DynamicSystemPromptService.ts` existe em `src/services/` E `src/application/services/` (mesmo arquivo, duas casas). `ChannelGatewayRegistry` também duplicado. Decidir qual casa fica e remover a outra.
+- **Dívida de apresentação (N3 do gate de design, 28/10/2026)**: o snapshot do `ReviewCouncilZavorthControlPresenter` carrega `source` e `route`, de uso exclusivo do painel `/control/reviews`; são payload visível no output da tool em canais que ecoam output cru. Aceito como payload único do presenter (remover quebraria `/control/reviews`); revisar só se um canal reclamar.
+
+---
+
+## 5. COMANDOS ÚTEIS (não use `npm run typecheck`)
+
+```bash
+# Rodar uma suíte específica
+node node_modules/jest/bin/jest.js <caminho do teste> --ci --silent
+
+# Rodar várias suítes
+node node_modules/jest/bin/jest.js tests/domain/execution/infrastructure/review tests/domain/ecosystem/tools/ReviewCouncilTool.test.ts --ci --silent
+
+# Lint em arquivos específicos
+npx eslint <arquivo1> <arquivo2>
+
+# Gerar o pack check (gate nativo)
+node scripts/zavorth-native-intelligence-pack-check.mjs --json
+
+# Scratch (arquivos temporários só aqui)
+C:\DEV WORKSPACE\Projetos\Zavorth\scratch\
+```
+
+**Nunca** use `node -e` com `for` (gerou arquivos colossais de loop infinito no passado). Use `scratch/show-lines.mjs` para ler arquivos por linhas:
+
+```
+node scratch/show-lines.mjs <arquivo> <linha inicial> <linha final>
+```
+
+---
+
+## 6. ARQUIVOS CHAVE (para não se perder)
+
+| O que é | Onde fica |
+|---|---|
+| Motor do conselho | `src/domain/execution/infrastructure/review/` |
+| Tool `review_council` | `src/domain/ecosystem/tools/ReviewCouncilTool.ts` |
+| CLI do conselho | `scripts/zavorth-agent-review.ts` |
+| Skill nativa | `skill-library/native/review-council/SKILL.md` |
+| Wiring do conselho | `src/domain/execution/application/ZavorthAgentReviewService.ts` |
+| Plano central do swarm | `src/domain/execution/infrastructure/SwarmScalePlaneService.ts` |
+| Registry de skills | `src/domain/ecosystem/skills/SkillNameNormalizer.ts` + `SkillFrontmatterSchema.ts` |
+| Config do conselho | `config/review-council.json` |
+| Presenter do dashboard (já existe) | `src/domain/execution/infrastructure/review/ReviewCouncilZavorthControlPresenter.ts` |
+| Prompt de verificação visual | `docs/prompts/council-visual-verification.md` |
+| Este handover | `docs/prompts/SESSION_HANDOVER.md` |
+| Testes do conselho | `tests/domain/execution/infrastructure/review/` |
+
+---
+
+## 7. ALERTA: SOBRESCRITA PARALELA
+
+Seu processo paralelo (dissolução de gavetas) já sobrescreveu arquivos meus **várias vezes** nesta sessão. Se for editar arquivos que eu toquei, use um **worktree isolado** ou espere eu terminar, senão vocês vão sobrescrever um ao outro.
+
+Worktrees (skill `worktrees`):
+```
+git worktree add <nome> <diretório>
+git worktree list
+git worktree remove <diretório>
+```
+
+---
+
+## 8. COMO ACESSAR ESSA SESSÃO NOVAMENTE
+
+Este arquivo está em: `docs/prompts/SESSION_HANDOVER.md`
+
+Cole o conteúdo inteiro na próxima sessão para o agente não perder contexto.
+
+---
+
+**Próximo passo imediato:** executar o `docs/prompts/council-visual-verification.md` com o app rodando — a costura (3a) está commitada em `277b8c4d7`. SEM commit durante o E2E (regra do próprio prompt); consertar o mínimo que falhar e reportar com prints.

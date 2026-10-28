@@ -12,7 +12,7 @@ import { logTranslationEvent } from "@/lib/translatorEvents";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { translatorSendSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
-import { assertProviderRequestTargetAllowed } from "@/lib/domain/security/egressGuard";
+import { assertProviderRequestTargetAllowed } from "@/lib/security/egressGuard";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 function getProviderBaseUrl(providerSpecificData: unknown): string | undefined {

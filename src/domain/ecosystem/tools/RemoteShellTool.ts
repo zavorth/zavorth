@@ -140,7 +140,7 @@ export class RemoteShellTool extends BaseTool {
 
     const parsed = this.parseCommand(command);
     if (!parsed.ok) {
-      return parsed.error;
+      return (parsed as { ok: false; error: string }).error;
     }
 
     const requestedIsolationMode = this.resolveRequestedIsolationMode(parsed.file, args.isolationMode);
@@ -165,7 +165,7 @@ export class RemoteShellTool extends BaseTool {
 
     const policy = this.validateCommand(parsed.file, parsed.args, command, isolationDecision.mode);
     if (!policy.ok) {
-      return policy.error;
+      return (policy as { ok: false; error: string }).error;
     }
 
     try {

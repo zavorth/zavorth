@@ -5,7 +5,7 @@ import { v4 as randomUUID } from 'uuid';
 import { Database } from '../../../../shared/infrastructure/storage/Database.js';
 import { logger } from '../../../../logger.js';
 import type { ApprovalChoice, GrantScope } from '../../../../contracts/approval/UnifiedApprovalContract.js';
-import type { ApprovalLease, ApprovalLeaseRiskClass } from '../../approval-leases/ApprovalLeaseTypes.js';
+import { parseApprovalLeaseEndpoint, type ApprovalLease, type ApprovalLeaseRiskClass } from '../../approval-leases/ApprovalLeaseTypes.js';
 import type {
   PersistedGrantRecord,
   SaveGrantInput,
@@ -67,6 +67,7 @@ interface LeaseRow {
   grant_reason: string;
   grant_source: string;
   audit_correlation_id: string;
+  endpoint: string | null;
 }
 
 export class GrantVaultSqliteStore implements IGrantVaultStore {
@@ -143,6 +144,14 @@ export class GrantVaultSqliteStore implements IGrantVaultStore {
       CREATE INDEX IF NOT EXISTS idx_leases_lookup ON leases(subject_id, tool_qualified_name, workspace_id);
       CREATE INDEX IF NOT EXISTS idx_leases_namespace ON leases(namespace);
     `);
+
+    // Additive lease endpoint scope (security audit fix): existing
+    // databases gain the nullable column; an absent endpoint keeps
+    // today's tool+workspace lease semantics.
+    const leaseColumns = db.prepare('PRAGMA table_info(leases)').all() as Array<{ name: string }>;
+    if (!leaseColumns.some((column) => column.name === 'endpoint')) {
+      db.exec('ALTER TABLE leases ADD COLUMN endpoint TEXT');
+    }
   }
 
   public static isTestEnvironment(): boolean {
@@ -482,14 +491,24 @@ export class GrantVaultSqliteStore implements IGrantVaultStore {
   }
 
   public createLease(lease: ApprovalLease): void {
+    // Fail-closed endpoint validation at the persistence boundary: an
+    // endpoint that does not conform is never persisted (which would
+    // silently widen or narrow the operator's approval scope).
+    const endpointScope = lease.endpoint !== undefined
+      ? parseApprovalLeaseEndpoint(lease.endpoint)
+      : null;
+    if (lease.endpoint !== undefined && endpointScope === null) {
+      throw new Error(`Invalid endpoint scope on lease "${lease.leaseId}": expected a non-empty string of at most 1024 characters.`);
+    }
+
     const namespace = `lease:${lease.toolQualifiedName.toLowerCase()}`;
     this.db.prepare(`
       INSERT OR REPLACE INTO leases (
         lease_id, namespace, subject_id, workspace_id, channel_id,
         tool_qualified_name, tool_fingerprint, risk_class_at_grant,
         allowed_operations_json, created_at, expires_at, revoked_at,
-        grant_reason, grant_source, audit_correlation_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        grant_reason, grant_source, audit_correlation_id, endpoint
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       lease.leaseId,
       namespace,
@@ -506,6 +525,7 @@ export class GrantVaultSqliteStore implements IGrantVaultStore {
       lease.grantReason,
       lease.grantSource,
       lease.auditCorrelationId,
+      endpointScope,
     );
   }
 
@@ -638,6 +658,19 @@ export class GrantVaultSqliteStore implements IGrantVaultStore {
     }
     if (row.revoked_at) {
       lease.revokedAt = row.revoked_at;
+    }
+    if (row.endpoint) {
+      const endpointScope = parseApprovalLeaseEndpoint(row.endpoint);
+      if (endpointScope !== null) {
+        lease.endpoint = endpointScope;
+      } else {
+        // Fail-closed: a corrupt endpoint scope is dropped, so the lease
+        // stays tool+workspace scoped and can never satisfy an
+        // endpoint-scoped semantic ask.
+        logger.warn('Dropping invalid endpoint scope from lease row; the lease remains tool+workspace scoped', {
+          leaseId: row.lease_id,
+        });
+      }
     }
 
     return lease;

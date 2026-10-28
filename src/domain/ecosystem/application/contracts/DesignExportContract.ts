@@ -87,11 +87,11 @@ export interface DesignExportRenderer {
 }
 
 export type DesignExportRendererResolution =
-  | { ok: true; renderer: DesignExportRenderer }
+  | { ok: true; renderer: DesignExportRenderer; issues?: undefined }
   | { ok: false; issues: string[] };
 
 export type DesignExportLineExtraction =
-  | { ok: true; lines: string[] }
+  | { ok: true; lines: string[]; issues?: undefined }
   | { ok: false; issues: string[] };
 
 /** The same page size the PDF service has always paginated by. */

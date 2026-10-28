@@ -99,7 +99,7 @@ export class BoardTool extends BaseTool {
   private async createBoard(args: Record<string, unknown>, sessionId: string): Promise<string> {
     const parsed = this.parseBlock(args.block);
     if (!parsed.success) {
-      return JSON.stringify({ error: 'Invalid board block.', details: parsed.error });
+      return JSON.stringify({ error: 'Invalid board block.', details: (parsed as { success: false; error: unknown }).error });
     }
     const block = this.buildBlock(parsed.data, String(args.widgetId || ''));
     const input: PinWidgetInput = {
@@ -120,7 +120,7 @@ export class BoardTool extends BaseTool {
     }
     const parsed = this.parseBlock(args.block);
     if (!parsed.success) {
-      return JSON.stringify({ error: 'Invalid board block.', details: parsed.error });
+      return JSON.stringify({ error: 'Invalid board block.', details: (parsed as { success: false; error: unknown }).error });
     }
     const block = this.buildBlock(parsed.data, widgetId);
     const receipt = await this.deps.widgetStore.updateWidget(widgetId, block);

@@ -16,6 +16,8 @@ export type SessionLeaseGrantInput = {
   riskClass?: ApprovalPostureRiskLevel;
   auditCorrelationId?: string;
   currentTimeIso?: string;
+  /** Optional endpoint scope the operator approved (security audit fix). */
+  endpoint?: string;
 };
 
 const defaultAuditSink: ApprovalLeaseAuditSink = {
@@ -49,6 +51,7 @@ export class SessionApprovalLeaseCoordinator {
       grantSource: 'user_confirmed',
       auditCorrelationId: correlationId,
       currentTime: input.currentTimeIso,
+      ...(input.endpoint !== undefined ? { endpoint: input.endpoint } : {}),
     });
 
     return {

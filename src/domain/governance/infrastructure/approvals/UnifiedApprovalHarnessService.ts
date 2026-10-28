@@ -1014,6 +1014,8 @@ export class UnifiedApprovalHarnessService {
     readonly grantSource?: 'user_confirmed' | 'admin_confirmed' | 'test_only';
     readonly auditCorrelationId?: string;
     readonly currentTime?: string;
+    /** Optional endpoint scope the operator approved (security audit fix). */
+    readonly endpoint?: string;
   }): ApprovalLease {
     const risk = (params.riskClass || 'medium') as ApprovalPostureRiskLevel;
     this.assertScopeAllowedByPosture(risk, 'duration', params.durationMinutes);
@@ -1033,6 +1035,7 @@ export class UnifiedApprovalHarnessService {
       grantSource: params.grantSource || 'user_confirmed',
       auditCorrelationId: correlationId,
       currentTime: params.currentTime,
+      ...(params.endpoint !== undefined ? { endpoint: params.endpoint } : {}),
     });
 
     this.concedeGrant({

@@ -39,7 +39,7 @@ function resolveToastTone(toast: ToastMessage): ToastType {
 
 /** The tone's mark from the icon library - never a raw glyph character
  *  (the front's no-emoji doctrine). */
-function resolveToastIcon(tone: ToastType): ComponentType<{ className?: string }> {
+function resolveToastIcon(tone: ToastType): ComponentType<{ className?: string; size?: number | string; strokeWidth?: number | string }> {
   switch (tone) {
     case 'success':
       return Check;

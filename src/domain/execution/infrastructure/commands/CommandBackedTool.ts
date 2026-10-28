@@ -32,7 +32,7 @@ export class CommandBackedTool extends BaseTool {
   public readonly name: string;
   public readonly description: string;
   public readonly parameters: ToolDefinition['parameters'];
-  public override readonly metadata: ToolDefinition['metadata'];
+  public declare readonly metadata: ToolDefinition['metadata'];
   private readonly descriptor: UniversalCommandDescriptor;
 
   public constructor(descriptor: UniversalCommandDescriptor) {

@@ -325,7 +325,7 @@ export class ChatFirstMetaToolsBridgeService {
         version: CHAT_FIRST_META_TOOLS_BRIDGE_VERSION,
         intent,
         executionPosture: 'fast-path-immediate',
-        requiredMode: escalation.request?.requiredMode ?? requiredMode,
+        requiredMode: (escalation.request?.requiredMode ?? requiredMode) as ZavorthProductMode,
         canExecuteDirectly: true,
         approvalRequestId: null,
       };
@@ -335,7 +335,7 @@ export class ChatFirstMetaToolsBridgeService {
       version: CHAT_FIRST_META_TOOLS_BRIDGE_VERSION,
       intent,
       executionPosture: 'mode-escalation-required',
-      requiredMode: escalation?.request?.requiredMode ?? requiredMode,
+      requiredMode: (escalation?.request?.requiredMode ?? requiredMode) as ZavorthProductMode,
       escalationReason,
       canExecuteDirectly: false,
       approvalRequestId: escalation?.request?.id ?? null,

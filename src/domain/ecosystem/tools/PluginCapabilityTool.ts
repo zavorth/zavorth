@@ -68,7 +68,7 @@ export class PluginCapabilityTool extends BaseTool {
   readonly name: string;
   readonly description: string;
   readonly parameters: ToolDefinition['parameters'];
-  readonly metadata: ToolDefinition['metadata'];
+  declare readonly metadata: ToolDefinition['metadata'];
   private readonly run: (args: Record<string, unknown>) => Promise<unknown>;
 
   constructor(options: {

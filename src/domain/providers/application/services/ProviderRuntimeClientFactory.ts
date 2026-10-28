@@ -1,4 +1,5 @@
 import { sanitizedProviderFetch } from '../../../../domain/security/SanitizedProviderFetch.js';
+import { LocalEncryptedProviderSecretStore } from './ProviderSecretStore.js';
 import type { ResolvedProviderRuntime } from './ModelSelectionService.js';
 import type {
   ResilientRouteAttempt,
@@ -14,15 +15,8 @@ type ProviderSecretStoreModule = typeof import('./ProviderSecretStore.js');
  * and the store keeps being resolved through the legacy `src/services` shim so
  * existing test mocks of that path keep intercepting the singleton.
  */
-function loadLocalEncryptedProviderSecretStore(): ProviderSecretStoreModule['LocalEncryptedProviderSecretStore'] {
-  const dynamicRequire: NodeRequire | undefined = typeof require !== 'undefined'
-    ? require
-    : (globalThis as { require?: NodeRequire }).require;
-  if (typeof dynamicRequire !== 'function') {
-    throw new Error('Provider secret store is unavailable: the services root could not be loaded in this process.');
-  }
-  return (dynamicRequire('../../../../services/ProviderSecretStore.js') as ProviderSecretStoreModule)
-    .LocalEncryptedProviderSecretStore;
+function loadLocalEncryptedProviderSecretStore(): typeof LocalEncryptedProviderSecretStore {
+  return LocalEncryptedProviderSecretStore;
 }
 
 export interface SanitizedProviderInvocationRequest {

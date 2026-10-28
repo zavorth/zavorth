@@ -24,7 +24,7 @@ import * as path from 'node:path'
 
 import { expect, test } from './test'
 
-import { type MockBackendFixture, setupMockBackend, waitForAppReady } from './fixtures'
+import { type MockBackendFixture, setupMockBackend } from './fixtures'
 import { DESIGN_EXPORT_TRIGGER } from './mock-server'
 
 // The backend's cold boot announces its port in ~550s; the desktop's
@@ -65,6 +65,105 @@ async function dumpBootState(label: string): Promise<void> {
 
 const consoleErrors: string[] = []
 
+/**
+ * Wait for the desktop to finish booting and show the chat UI.
+ *
+ * The renderer mounts before the gateway is open (composer is disabled until
+ * then). We consider the app ready when:
+ *   1. The composer exists in the DOM (mounted, even if disabled), AND
+ *   2. No full-screen overlay (onboarding / connecting / boot-failure) covers
+ *      the viewport centre.
+ *
+ * refreshProfiles() 404s are best-effort (they're caught inside
+ * refreshActiveProfile) and must NOT block boot completion. If the backend
+ * isn't fully serving /api/profiles yet, the app should still reach a usable
+ * state — the composer will enable once the gateway opens.
+ *
+ * If the app never leaves "Standby", we dump diagnostics before failing.
+ */
+async function waitForAppReadyWithOnboarding(fixture: MockBackendFixture, timeoutMs = 1_050_000): Promise<void> {
+  const { page, app } = fixture
+
+  // 1. Wait for the composer to exist in the DOM (mounted once the renderer
+  //    has painted, even while disabled awaiting the gateway).
+  await page.waitForSelector('textarea, [contenteditable="true"]', {
+    state: 'attached',
+    timeout: timeoutMs,
+  })
+
+  // 2. Dismiss any onboarding / provider-picker overlay covering the centre.
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const centreEl = await page.evaluateHandle(() => document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2))
+    const isCovered = await centreEl.evaluate((el) => {
+      let n: Element | null = el
+      while (n) {
+        const cs = window.getComputedStyle(n)
+        if (cs.position === 'fixed') {
+          const rect = n.getBoundingClientRect()
+          if (rect.left <= 0 && rect.top <= 0 && rect.right >= window.innerWidth && rect.bottom >= window.innerHeight) {
+            return true
+          }
+        }
+        n = n.parentElement
+      }
+      return false
+    })
+
+    if (!isCovered) {
+      break
+    }
+
+    // An overlay is up. Try to dismiss it via Playwright locators.
+    const connectButton = page.locator('button').filter({ hasText: /^(Connect|Continue|Get started|Setup|Configure)$/i }).first()
+    if (await connectButton.isVisible({ timeout: 2_000 })) {
+      await connectButton.click()
+      await page.waitForTimeout(500)
+      continue
+    }
+
+    await page.waitForTimeout(500)
+  }
+
+  // 3. Poll until no full-screen overlay covers the viewport centre.
+  await page.waitForFunction(
+    () => {
+      const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2)
+
+      if (!el) return false
+
+      let node: Element | null = el
+      while (node) {
+        const cs = window.getComputedStyle(node)
+        if (cs.position === 'fixed') {
+          const rect = node.getBoundingClientRect()
+          if (rect.left <= 0 && rect.top <= 0 && rect.right >= window.innerWidth && rect.bottom >= window.innerHeight) {
+            return false
+          }
+        }
+        node = node.parentElement
+      }
+      return true
+    },
+    undefined,
+    { timeout: timeoutMs }
+  )
+
+  // 4. Ensure the window is actually visible for interactions.
+  if (app) {
+    const deadline2 = Date.now() + timeoutMs
+    while (Date.now() < deadline2) {
+      const visible = await app.evaluate(({ BrowserWindow }) => {
+        const w = BrowserWindow.getAllWindows()[0]
+        return w ? w.isVisible() : false
+      }).catch(() => false)
+
+      if (visible) break
+      await page.waitForTimeout(500)
+    }
+  }
+}
+
 test.describe('the design connection card', () => {
   test.beforeAll(async () => {
     // Hooks ignore describe.configure's timeout - the documented way to
@@ -78,7 +177,7 @@ test.describe('the design connection card', () => {
       }
     })
     try {
-      await waitForAppReady(fixture, 1_050_000)
+      await waitForAppReadyWithOnboarding(fixture, 1_050_000)
     } catch (error) {
       await dumpBootState('boot-failed')
       throw error

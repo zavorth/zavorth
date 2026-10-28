@@ -22,10 +22,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
 const MODULES = {
-  session: path.join(ROOT, 'src', 'services', 'localization', 'session-locale.ts'),
+  session: path.join(ROOT, 'src', 'i18n', 'localization', 'session-locale.ts'),
   detector: path.join(ROOT, 'src', 'i18n', 'localeDetector.ts'),
-  preferences: path.join(ROOT, 'src', 'services', 'localization', 'ZavorthUserLocalePreferenceService.ts'),
-  shell: path.join(ROOT, 'src', 'services', 'localization', 'session-locale.ts'),
+  preferences: path.join(ROOT, 'src', 'i18n', 'localization', 'ZavorthUserLocalePreferenceService.ts'),
+  shell: path.join(ROOT, 'src', 'i18n', 'localization', 'session-locale.ts'),
 };
 
 const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-session-locale-test');

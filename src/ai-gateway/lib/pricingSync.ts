@@ -14,7 +14,7 @@ import { asErrorLike } from '../../utils/errorLike';
 import { getDbInstance } from "./db/core";
 import { invalidateDbCache } from "./db/readCache";
 import { backupDbFile } from "./db/backup";
-import { safeParseInt } from "../shared/utils/safeParseInt.js";
+import { safeParseInt } from "../shared/utils/safeParseInt";
 import { logger } from "@/shared/utils/logger";
 
 // ─── Types ───────────────────────────────────────────────

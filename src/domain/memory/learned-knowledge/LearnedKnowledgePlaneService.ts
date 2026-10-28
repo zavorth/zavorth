@@ -149,7 +149,7 @@ export class LearnedKnowledgePlaneService {
       Number(input.tokenBudget || flags.injectTokenBudget || 1200) || 1200,
     );
     const baseMaxPer = Math.max(1, Math.min(5, Number(input.maxHitsPerPillar || 3) || 3));
-    const intent = scoreLearnedKnowledgeIntent(input.userMessage);
+    const intent = scoreLearnedKnowledgeIntent(userMessage);
     const hits: LearnedKnowledgeHit[] = [];
     const pillarsQueried: LearnedKnowledgePillar[] = [];
 
@@ -216,7 +216,7 @@ export class LearnedKnowledgePlaneService {
         untrustedContext: true,
         noToolAuthority: true,
         secretsRedacted: true,
-        intentBudgetAllocation: true,
+        noKeywordIntentRouting: true,
       },
     };
   }
@@ -245,7 +245,7 @@ export class LearnedKnowledgePlaneService {
         untrustedContext: true,
         noToolAuthority: true,
         secretsRedacted: true,
-        intentBudgetAllocation: true,
+        noKeywordIntentRouting: true,
       },
     };
   }

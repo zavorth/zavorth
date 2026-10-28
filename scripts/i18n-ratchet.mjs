@@ -69,19 +69,19 @@ const DISPLAY_ORDER = [
 
 const CORRECTION_HINTS = {
   registryLocales:
-    'Registry changes are reviewed by design: add or remove the language in src/services/localization/localeContracts.ts and adjust this ceiling by hand in the same reviewed change.',
+    'Registry changes are reviewed by design: add or remove the language in src/i18n/localization/localeContracts.ts and adjust this ceiling by hand in the same reviewed change.',
   registryDuplicateBaseGroups:
     'Two tags share one base language in the registry. Keep a single canonical tag per base language (aliases are resolved at lookup time, not stored as separate locales).',
   localeInventories:
-    'A new source re-declares the language list. Import SUPPORTED_LOCALES from src/services/localization/localeContracts.ts instead.',
+    'A new source re-declares the language list. Import SUPPORTED_LOCALES from src/i18n/localization/localeContracts.ts instead.',
   parallelCatalogFiles:
     'A known parallel catalog grew. Author catalog text in src/i18n/catalogs and regenerate surface artifacts from it.',
   localeDataFiles:
     'New locale data files appeared outside the canonical catalog. Move the text into src/i18n/catalogs (or declare the surface artifact path in canonicalDataPaths through a reviewed change).',
   hardcodedLocaleTags:
-    "Code hardcodes a locale tag the registry does not declare. Import tags from src/services/localization/localeContracts.ts, or declare the tag in the registry first (or map it through the service's normalizeLocaleTag).",
+    "Code hardcodes a locale tag the registry does not declare. Import tags from src/i18n/localization/localeContracts.ts, or declare the tag in the registry first (or map it through the service's normalizeLocaleTag).",
   undeclaredBaseLanguages:
-    'A language exists in catalogs but not in the registry. Add the locale to src/services/localization/localeContracts.ts or remove the stray catalog entry.',
+    'A language exists in catalogs but not in the registry. Add the locale to src/i18n/localization/localeContracts.ts or remove the stray catalog entry.',
   rtlGaps:
     'RTL declaration and catalog coverage disagree. Align RTL_LOCALES with the catalog contents in the registry.',
 };

@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import type {
   UiExtensionDescriptor,
   UiExtensionSlot,
@@ -10,6 +8,30 @@ import {
 } from '../../governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+
+/**
+ * Obtém built-ins do Node.js (fs, path) no renderer sandboxado do Electron.
+ *
+ * O renderer roda com `contextIsolation: true`, `sandbox: true`,
+ * `nodeIntegration: false`, então built-ins do Node não existem nativamente.
+ * O arquivo `renderer-shims.js` (injetado via index.html ANTES do bundle do
+ * renderer) define `globalThis.require` que retorna shims puros de JS para
+ * `node:fs` e `node:path`.
+ *
+ * Usamos `globalThis.require` em tempo de execução (não `import` estático)
+ * porque o Rolldown substituiria `import fs from 'node:fs'` por `{}`
+ * em tempo de build, quebrando dependências que chamam `fs.existsSync` /
+ * `path.join` sem guarda de ambiente.
+ */
+function getNodeBuiltin<T>(name: 'fs' | 'path'): T {
+  if (typeof globalThis !== 'undefined' && typeof (globalThis as { require?: unknown }).require === 'function') {
+    return (globalThis as { require: (id: string) => unknown }).require(`node:${name}`) as T;
+  }
+  return {} as T;
+}
+
+const fs = getNodeBuiltin<typeof import('node:fs')>('fs');
+const path = getNodeBuiltin<typeof import('node:path')>('path');
 
 const isNodeEnvironment =
   typeof process !== 'undefined' &&

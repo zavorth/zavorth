@@ -27,7 +27,7 @@ export interface McpCostUsage {
 }
 
 export type McpCostReserveResult =
-  | { readonly ok: true; readonly usage: McpCostUsage }
+  | { readonly ok: true; readonly usage: McpCostUsage; readonly code?: undefined; readonly reason?: undefined }
   | {
       readonly ok: false;
       readonly code: 'SESSION_TOOL_CALL_LIMIT' | 'SESSION_COST_LIMIT';

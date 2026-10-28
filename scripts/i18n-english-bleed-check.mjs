@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const UNIT_MODULE_PATH = path.join(ROOT, 'src', 'services', 'localization', 'translation-unit.ts');
+const UNIT_MODULE_PATH = path.join(ROOT, 'src', 'i18n', 'localization', 'translation-unit.ts');
 const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-english-bleed-check');
 const REPORT_PATH = path.join(ROOT, '.tmp', 'i18n-english-bleed-report.json');
 const wantJson = process.argv.includes('--json');

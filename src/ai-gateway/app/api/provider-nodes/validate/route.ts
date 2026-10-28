@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { validateClaudeCodeCompatibleProvider } from "@/lib/providers/validation";
 import { isCcCompatibleProviderEnabled } from "@/shared/utils/featureFlags";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { assertProviderValidationTargetAllowed } from "@/lib/domain/security/egressGuard";
+import { assertProviderValidationTargetAllowed } from "@/lib/security/egressGuard";
 import { providerNodeValidateSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';function sanitizeAnthropicBaseUrl(baseUrl: string) {

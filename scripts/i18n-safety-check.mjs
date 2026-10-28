@@ -29,8 +29,8 @@ const ROOT = path.resolve(__dirname, '..');
 const CONFIG_PATH = path.join(ROOT, 'config', 'i18n-safety.json');
 const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-safety-check');
 
-const MANAGER_PATH = path.join(ROOT, 'src', 'services', 'localization', 'safety-tier-manager.ts');
-const CONTRACTS_PATH = path.join(ROOT, 'src', 'services', 'localization', 'localeContracts.ts');
+const MANAGER_PATH = path.join(ROOT, 'src', 'i18n', 'localization', 'safety-tier-manager.ts');
+const CONTRACTS_PATH = path.join(ROOT, 'src', 'i18n', 'localization', 'localeContracts.ts');
 const EN_CATALOG_PATH = path.join(ROOT, 'src', 'i18n', 'catalogs', 'en.ts');
 const PT_CATALOG_PATH = path.join(ROOT, 'src', 'i18n', 'catalogs', 'pt.ts');
 

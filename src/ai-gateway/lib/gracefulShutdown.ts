@@ -13,7 +13,7 @@ import { asErrorLike } from '../../utils/errorLike';
  * @module lib/gracefulShutdown
  */
 
-import { safeParseInt } from "../shared/utils/safeParseInt.js";
+import { safeParseInt } from "../shared/utils/safeParseInt";
 import { logger } from "@/shared/utils/logger";
 
 /** Grace period before forced exit (default 30s, configurable) */

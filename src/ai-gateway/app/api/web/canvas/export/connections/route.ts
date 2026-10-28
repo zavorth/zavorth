@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     const result = connectors.disconnect(service);
     return result.ok
       ? NextResponse.json({ ok: true, connected: false })
-      : NextResponse.json({ error: result.issues.join(' ') }, { status: 400 });
+      : NextResponse.json({ error: (result as { ok: false; issues: string[] }).issues.join(' ') }, { status: 400 });
   }
 
   if (typeof candidate.token !== 'string') {
@@ -42,5 +42,5 @@ export async function POST(request: Request) {
   const result = connectors.connect(service, candidate.token);
   return result.ok
     ? NextResponse.json({ ok: true, connected: true })
-    : NextResponse.json({ error: result.issues.join(' ') }, { status: 400 });
+    : NextResponse.json({ error: (result as { ok: false; issues: string[] }).issues.join(' ') }, { status: 400 });
 }

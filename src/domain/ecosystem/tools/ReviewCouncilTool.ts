@@ -9,10 +9,32 @@ import {
   type ReviewCouncilModelCatalog,
   type ReviewCouncilResult,
   type ReviewCouncilSwarmPlanePort,
+  type ReviewCouncilZavorthControlSnapshot,
 } from '../../execution/infrastructure/review/index.js';
 import { DynamicModelCatalogService } from '../../providers/catalog/DynamicModelCatalogService.js';
+import { ShowWidgetTool } from './ShowWidgetTool.js';
+import { PrismTemplateCatalog } from '../../surface/infrastructure/templates/PrismTemplateCatalog.js';
+import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+import type { WidgetRenderTranscript } from '../../surface/application/services/WidgetRenderTranscript.js';
+import type { AgentRunRuntimeEventBus } from '../../execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 
 type ModelReference = { providerId: string; modelId: string };
+
+export interface ReviewCouncilWidgetEmitter {
+  execute(args: Record<string, unknown>): Promise<string>;
+  setEventBus?(eventBus: AgentRunRuntimeEventBus | null): void;
+}
+
+export interface ReviewCouncilToolRuntime {
+  service?: ReviewCouncilService | { run: (input: Record<string, unknown>) => Promise<ReviewCouncilResult> | ReviewCouncilResult } | null;
+  swarmPlane?: ReviewCouncilSwarmPlanePort | null;
+  catalog?: ReviewCouncilModelCatalog | null;
+  showWidgetTool?: ReviewCouncilWidgetEmitter | null;
+  transcript?: WidgetRenderTranscript | null;
+  eventBus?: AgentRunRuntimeEventBus | null;
+  runId?: string | null;
+}
 
 function parseModelReferences(value: unknown): { resolved: Record<string, ModelReference>; unknown: string[] } {
   const resolved: Record<string, ModelReference> = {};
@@ -78,18 +100,22 @@ export class ReviewCouncilTool extends BaseTool {
         type: 'string',
         description: 'Pull request number when target is pr.',
       },
+      runId: {
+        type: 'string',
+        description: 'Optional run or session identifier for widget transcript recording.',
+      },
     },
     required: ['request'],
   };
 
   private readonly service: ReviewCouncilService | { run: (input: Record<string, unknown>) => Promise<ReviewCouncilResult> | ReviewCouncilResult } | null;
   private readonly catalog: ReviewCouncilModelCatalog;
+  private showWidgetTool: ReviewCouncilWidgetEmitter | null;
+  private transcript: WidgetRenderTranscript | null;
+  private eventBus: AgentRunRuntimeEventBus | null;
+  private readonly runId: string | null;
 
-  constructor(runtime: {
-    service?: ReviewCouncilService | { run: (input: Record<string, unknown>) => Promise<ReviewCouncilResult> | ReviewCouncilResult } | null;
-    swarmPlane?: ReviewCouncilSwarmPlanePort | null;
-    catalog?: ReviewCouncilModelCatalog | null;
-  } = {}) {
+  constructor(runtime: ReviewCouncilToolRuntime = {}) {
     super();
     this.catalog = runtime.catalog ?? {
       listProviders: () => DynamicModelCatalogService.getAllProviders().map((provider) => ({
@@ -103,6 +129,152 @@ export class ReviewCouncilTool extends BaseTool {
     };
     this.service = runtime.service
       ?? (runtime.swarmPlane ? new ReviewCouncilService({ swarmPlane: runtime.swarmPlane }) : null);
+    this.showWidgetTool = runtime.showWidgetTool ?? null;
+    this.transcript = runtime.transcript
+      ?? (ServiceRegistry.has(ServiceTokens.WidgetRenderTranscript)
+        ? ServiceRegistry.get(ServiceTokens.WidgetRenderTranscript)
+        : null);
+    this.eventBus = runtime.eventBus ?? null;
+    this.runId = runtime.runId ?? null;
+  }
+
+  public setEventBus(eventBus: AgentRunRuntimeEventBus | null): void {
+    this.eventBus = eventBus;
+    if (this.showWidgetTool && typeof this.showWidgetTool.setEventBus === 'function') {
+      this.showWidgetTool.setEventBus(eventBus);
+    }
+  }
+
+  public setTranscript(transcript: WidgetRenderTranscript | null): void {
+    this.transcript = transcript;
+  }
+
+  public getTranscript(): WidgetRenderTranscript | null {
+    return this.transcript ?? (ServiceRegistry.has(ServiceTokens.WidgetRenderTranscript)
+      ? ServiceRegistry.get(ServiceTokens.WidgetRenderTranscript)
+      : null);
+  }
+
+  public getShowWidgetTool(): ReviewCouncilWidgetEmitter {
+    return this.resolveShowWidgetTool();
+  }
+
+  private resolveShowWidgetTool(): ReviewCouncilWidgetEmitter {
+    if (this.showWidgetTool) {
+      return this.showWidgetTool;
+    }
+    const widgetTool = new ShowWidgetTool();
+    const bus = this.eventBus ?? (ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
+      ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
+      : null);
+    if (bus) {
+      widgetTool.setEventBus(bus);
+    }
+    this.showWidgetTool = widgetTool;
+    return widgetTool;
+  }
+
+  private async presentCouncilWidgets(
+    snapshot: ReviewCouncilZavorthControlSnapshot,
+    options: { runId: string },
+  ): Promise<void> {
+    const showWidget = this.resolveShowWidgetTool();
+
+    const metricReport = {
+      label: `Council Verdict: ${snapshot.verdict.toUpperCase()}`,
+      value: `${snapshot.counters.blockingGroups} blocking / ${snapshot.counters.groups} findings`,
+      status: (snapshot.verdict === 'approved' ? 'success' : 'danger') as 'success' | 'danger',
+      badge: `Round ${snapshot.round}`,
+      subtitle: `${snapshot.counters.reviewers} reviewers (${snapshot.counters.blindReviewers} blind) • ${snapshot.counters.challenges} challenges • ${snapshot.counters.dismissed} dismissed`,
+    };
+
+    const findingsRows = snapshot.groups.map((group) => ({
+      severity: group.severity,
+      title: group.title,
+      location: group.location,
+      confidence: group.confidence,
+      reviewers: group.reviewerIds.join(', '),
+    }));
+
+    const tableReport = {
+      columns: [
+        { key: 'severity', label: 'Severity', format: 'badge' as const },
+        { key: 'title', label: 'Finding', format: 'text' as const },
+        { key: 'location', label: 'Location', format: 'text' as const },
+        { key: 'confidence', label: 'Confidence', format: 'number' as const },
+        { key: 'reviewers', label: 'Reviewers', format: 'text' as const },
+      ],
+      rows: findingsRows,
+      summary: snapshot.groups.length === 0 ? 'No findings survived verification.' : undefined,
+    };
+
+    const timelineReport = {
+      items: [
+        {
+          id: `round-${snapshot.round}`,
+          title: `Round ${snapshot.round}: ${snapshot.verdict.toUpperCase()}`,
+          status: (snapshot.verdict === 'approved' ? 'completed' : 'failed') as 'completed' | 'failed',
+          description: snapshot.headline,
+        },
+        {
+          id: `fix-${snapshot.round}`,
+          title: `Next Action: ${snapshot.fixAction}`,
+          status: (snapshot.fixAction === 'complete' ? 'completed' : 'pending') as 'completed' | 'pending',
+          description: snapshot.fixReason,
+        },
+      ],
+    };
+
+    const widgetsToEmit = [
+      {
+        action: 'render',
+        widget_id: `widget_council_metrics_${snapshot.reviewId}`,
+        title: 'Review Council Verdict',
+        template: 'metric-card',
+        report: metricReport,
+        motion: 'reveal',
+      },
+      {
+        action: 'render',
+        widget_id: `widget_council_findings_${snapshot.reviewId}`,
+        title: 'Council Verified Findings',
+        template: 'data-table',
+        report: tableReport,
+        motion: 'reveal-stagger',
+      },
+      {
+        action: 'render',
+        widget_id: `widget_council_timeline_${snapshot.reviewId}`,
+        title: 'Council Fix Loop',
+        template: 'timeline-view',
+        report: timelineReport,
+        motion: 'fade-up',
+      },
+    ];
+
+    const catalog = PrismTemplateCatalog.getInstance();
+
+    for (const widgetDef of widgetsToEmit) {
+      try {
+        await showWidget.execute(widgetDef);
+      } catch (err: unknown) {
+        logger.warn('[ReviewCouncilTool] widget emission failed', { widgetId: widgetDef.widget_id, error: err });
+      }
+
+      const activeTranscript = this.transcript
+        ?? (ServiceRegistry.has(ServiceTokens.WidgetRenderTranscript)
+          ? ServiceRegistry.get(ServiceTokens.WidgetRenderTranscript)
+          : null);
+
+      if (activeTranscript) {
+        try {
+          const textForm = catalog.degradeToText(widgetDef.template, widgetDef.report, widgetDef.title);
+          activeTranscript.add(options.runId, textForm);
+        } catch (err: unknown) {
+          logger.warn('[ReviewCouncilTool] transcript recording failed', { widgetId: widgetDef.widget_id, error: err });
+        }
+      }
+    }
   }
 
   /**
@@ -119,7 +291,7 @@ export class ReviewCouncilTool extends BaseTool {
         llmRuntime: getRuntimeCompositionRoot('tool').getLlmRuntimeService() as any,
         stateFilePath: null,
       });
-      swarmPlane = plane as any;
+      swarmPlane = plane as unknown as ReviewCouncilSwarmPlanePort;
     } catch (error: unknown) {
       logger.warn('[ReviewCouncil] swarm plane unavailable; using the governed subagent gateway', error);
     }
@@ -158,6 +330,10 @@ export class ReviewCouncilTool extends BaseTool {
         actions: { prTarget: args.pr ? String(args.pr) : null },
         fixRound: args.fix === true ? { round: 1, previousSurvivingSeverities: null, approvalAvailable: true } : null,
       });
+
+      const snapshot = buildReviewCouncilZavorthControlSnapshot(result);
+      const effectiveRunId = String(args.runId || this.runId || result.reviewId || 'review-council');
+      await this.presentCouncilWidgets(snapshot, { runId: effectiveRunId });
 
       return formatCouncilReport(result, {
         unknownReferences: [...unknown, ...degraded],
