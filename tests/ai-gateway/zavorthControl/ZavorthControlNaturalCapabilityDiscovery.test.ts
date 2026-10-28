@@ -104,7 +104,7 @@ describe('ZavorthControl Natural Capability Discovery Capability Discovery', () 
 
     expect(projection.capabilityDiscovery).toEqual(expect.objectContaining({
       contractVersion: '2026-05-03.capability-discovery',
-      intentCategory: 'selfmod-preview',
+      intentCategory: 'workspace-inspection',
       recommendedToolNames: expect.arrayContaining(['read_file']),
     }));
   });

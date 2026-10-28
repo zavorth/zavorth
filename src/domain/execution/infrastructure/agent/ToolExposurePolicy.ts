@@ -7,6 +7,7 @@ import type {
   UniversalToolRiskLevel,
 } from './UniversalAgentRuntimeTypes.js';
 import { resolveToolGroupCatalogEntry } from '../../../../shared/runtime/agent/tools/ToolGroupCatalog.js';
+import { TIER_0_INTRINSIC_META_TOOLS } from './NaturalCapabilityDiscoveryService.js';
 
 import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
@@ -14,6 +15,15 @@ import { capabilityTierFromExposureMode } from '../../../../contracts/runtime/Ca
 import { isToolAvailable } from '../../../../application/services/ToolAvailabilityService.js';
 import { filterToolsByPolicy } from '../../../../domain/governance/infrastructure/policy/ToolPolicyPipeline.js';
 import { logger } from '../../../../logger.js';
+
+/**
+ * Tier-0 intrinsic meta-tool ids (lowercased) — the agent's own governance
+ * surface, declared exposure-safe by the discovery service. Single source of
+ * truth: the TIER_0_INTRINSIC_META_TOOLS constant itself.
+ */
+const INTRINSIC_META_TOOL_IDS = new Set<string>(
+  TIER_0_INTRINSIC_META_TOOLS.map((id) => id.toLowerCase()),
+);
 
 export type ToolExposurePolicyInput = {
   requestedTools?: string[];
@@ -118,6 +128,14 @@ function inferRisk(toolId: string): UniversalToolRiskLevel {
   }
 
   const normalized = toolId.toLowerCase();
+  // Tier-0 intrinsic meta-tools are the agent's own governance surface:
+  // exposure-level safe by declaration. Their heavier governance (selfmod is
+  // preview-first, config changes go through proposals) lives in the
+  // dedicated flows, not in exposure risk. Unknown risk here would force a
+  // capability negotiation round for every discovery-hinted run.
+  if (INTRINSIC_META_TOOL_IDS.has(normalized)) {
+    return 'safe';
+  }
   if (DEFAULT_DANGER_TOOLS.has(normalized) || normalized.includes('write') || normalized.includes('delete') || normalized.includes('shell')) {
     return 'danger';
   }

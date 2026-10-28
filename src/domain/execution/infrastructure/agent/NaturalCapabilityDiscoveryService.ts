@@ -146,6 +146,14 @@ export type NaturalCapabilityDiscoveryInput = {
   requestedTools?: string[] | null;
   metadata?: Record<string, unknown> | null;
   generatedAt?: string | null;
+  /**
+   * Whether the request text is a conversation in which the operator/pilot
+   * may literally name tool ids (default: true). Machine-style callers that
+   * reuse discover() with a structured family/category string instead of a
+   * natural query pass false so raw family names never become tool
+   * candidates.
+   */
+  literalToolMentions?: boolean;
 };
 
 type StrongCapabilityCatalogEntry = ReturnType<CapabilityLoopGovernanceService['listCatalog']>[number];
@@ -373,7 +381,7 @@ export class NaturalCapabilityDiscoveryService {
         capabilityIds: requestedTools,
         fallbackTool: null,
       }),
-      ...literalToolIdsFromText(text),
+      ...(input.literalToolMentions === false ? [] : literalToolIdsFromText(text)),
     ]));
     const candidates = this.buildCandidates(text, naturalTools, requestedTools);
     const recommendations = this.dedupeCandidates(candidates)
@@ -947,6 +955,11 @@ export function resolveActivateCapabilitiesCall(
   const snapshot = discoveryService.discover({
     text: effectiveQuery,
     requestedTools,
+    // Machine-style activation (family only, no natural query) must map by
+    // family/category semantics — a family string is not a conversation, so
+    // literal tool-mention extraction stays off and unknown families keep
+    // resolving to the canonical NOT_FOUND failure.
+    literalToolMentions: Boolean(query),
   });
   // Tier-0 intrinsic meta-tools are always-on candidates in every snapshot, so
   // they must not count as "governed capability matched the family": an
