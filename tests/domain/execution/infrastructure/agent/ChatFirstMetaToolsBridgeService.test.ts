@@ -2,60 +2,88 @@ import {
   ChatFirstMetaToolsBridgeService,
   CHAT_FIRST_META_TOOLS_BRIDGE_VERSION,
 } from '../../../../../src/domain/execution/infrastructure/agent/ChatFirstMetaToolsBridgeService.js';
-import type { SystemConfigTool } from '../../../../../src/domain/ecosystem/tools/SystemConfigTool.js';
-import type { SelfmodTool } from '../../../../../src/domain/ecosystem/tools/SelfmodTool.js';
-import type { RememberFactTool } from '../../../../../src/domain/ecosystem/tools/RememberFactTool.js';
-import type { KnowledgeRecallTool } from '../../../../../src/domain/ecosystem/tools/KnowledgeRecallTool.js';
+import { ProofLedgerService } from '../../../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { ModeEscalationService } from '../../../../../src/application/services/ModeEscalationService.js';
+import type { ModeEscalationEvaluation } from '../../../../../src/contracts/core/ModeEscalationContract.js';
+
+function createEscalationEvaluation(allowed: boolean): ModeEscalationEvaluation {
+  return {
+    allowed,
+    request: allowed
+      ? null
+      : {
+          id: 'mode-req-1',
+          sessionId: 'session-2',
+          requiredMode: 'builder',
+          recommendedScope: 'once',
+          reason: 'Executing knowledge modification requires builder mode.',
+          status: 'pending',
+          createdAt: '2026-10-27T12:00:00.000Z',
+          updatedAt: '2026-10-27T12:00:00.000Z',
+          resolution: { decidedAt: null, decidedBy: null, scope: null, grantId: null },
+        },
+    snapshot: {
+      generatedAt: '2026-10-27T12:00:00.000Z',
+      sessionId: 'session-2',
+      baseMode: {
+        id: 'chat',
+        label: 'Chat',
+        summary: '',
+        description: '',
+        defaultRuntimeProfile: 'light',
+        runtimeProfile: 'light',
+        profileAligned: true,
+        visibleSurfaces: [],
+        hiddenByDefault: [],
+        escalationTargets: ['builder'],
+        commands: { show: '', set: '', cliStatus: '', cliSet: '' },
+      },
+      effectiveMode: {
+        id: 'chat',
+        label: 'Chat',
+        summary: '',
+        description: '',
+        defaultRuntimeProfile: 'light',
+        runtimeProfile: 'light',
+        profileAligned: true,
+        visibleSurfaces: [],
+        hiddenByDefault: [],
+        escalationTargets: ['builder'],
+        commands: { show: '', set: '', cliStatus: '', cliSet: '' },
+      },
+      status: allowed ? 'clear' : 'pending',
+      activeGrants: [],
+      pendingRequest: null,
+      recentRequests: [],
+      commands: { show: '', approve: '', reject: '', inspect: '', resolve: '' },
+    },
+  };
+}
 
 describe('ChatFirstMetaToolsBridgeService', () => {
-  let mockSystemConfigTool: jest.Mocked<SystemConfigTool>;
-  let mockSelfmodTool: jest.Mocked<SelfmodTool>;
-  let mockRememberFactTool: jest.Mocked<RememberFactTool>;
-  let mockKnowledgeRecallTool: jest.Mocked<KnowledgeRecallTool>;
-  let mockModeEscalationService: jest.Mocked<ModeEscalationService>;
+  let toolRuntime: { executeTool: jest.Mock; hasTool: jest.Mock };
+  let modeEscalationService: jest.Mocked<Pick<ModeEscalationService, 'evaluateEscalation'>>;
+  let receiptLedger: ProofLedgerService;
   let bridgeService: ChatFirstMetaToolsBridgeService;
 
   beforeEach(() => {
-    mockSystemConfigTool = {
-      name: 'system_config',
-      execute: jest.fn().mockResolvedValue(JSON.stringify({ status: 'ok', updated: true })),
-    } as unknown as jest.Mocked<SystemConfigTool>;
-
-    mockSelfmodTool = {
-      name: 'selfmod',
-      execute: jest.fn().mockResolvedValue(JSON.stringify({ previewId: 'prev-123', success: true })),
-    } as unknown as jest.Mocked<SelfmodTool>;
-
-    mockRememberFactTool = {
-      name: 'remember_fact',
-      execute: jest.fn().mockResolvedValue('Remembered: convention saved in memory.'),
-    } as unknown as jest.Mocked<RememberFactTool>;
-
-    mockKnowledgeRecallTool = {
-      name: 'knowledge_recall',
-      execute: jest.fn().mockResolvedValue('Found 2 facts: rate limit policy is active.'),
-    } as unknown as jest.Mocked<KnowledgeRecallTool>;
-
-    mockModeEscalationService = {
-      evaluateEscalation: jest.fn().mockResolvedValue({
-        status: 'pending',
-        requiredMode: 'builder',
-        reason: 'Safe escalation required',
-      }),
-    } as unknown as jest.Mocked<ModeEscalationService>;
+    toolRuntime = {
+      executeTool: jest.fn(async () => 'tool output'),
+      hasTool: jest.fn(() => true),
+    };
+    modeEscalationService = {
+      evaluateEscalation: jest.fn(async () => createEscalationEvaluation(false)),
+    };
+    receiptLedger = new ProofLedgerService();
 
     bridgeService = new ChatFirstMetaToolsBridgeService({
-      systemConfigTool: mockSystemConfigTool,
-      selfmodTool: mockSelfmodTool,
-      rememberFactTool: mockRememberFactTool,
-      knowledgeRecallTool: mockKnowledgeRecallTool,
-      modeEscalationService: mockModeEscalationService,
-      now: () => new Date('2026-10-27T12:00:00Z'),
+      toolRuntime,
+      modeEscalationService,
+      receiptLedger,
     });
   });
 
-  describe('Semantic Intent Classification', () => {
+  describe('Meta Intent Classification', () => {
     it('classifies empty input as none', () => {
       const result = bridgeService.classifyMetaIntent('');
       expect(result.category).toBe('none');
@@ -134,10 +162,10 @@ describe('ChatFirstMetaToolsBridgeService', () => {
       expect(evaluation.executionPosture).toBe('fast-path-immediate');
       expect(evaluation.canExecuteDirectly).toBe(true);
       expect(evaluation.intent.actionType).toBe('read');
-      expect(mockModeEscalationService.evaluateEscalation).not.toHaveBeenCalled();
+      expect(modeEscalationService.evaluateEscalation).not.toHaveBeenCalled();
     });
 
-    it('enforces mode escalation when a mutation is requested in chat mode', async () => {
+    it('requires escalation when the mode service denies the mutation and surfaces the pending request', async () => {
       const evaluation = await bridgeService.evaluateChatFirstTurn({
         text: 'Lembre-se que em testes usamos jest',
         currentMode: 'chat',
@@ -148,11 +176,27 @@ describe('ChatFirstMetaToolsBridgeService', () => {
       expect(evaluation.executionPosture).toBe('mode-escalation-required');
       expect(evaluation.canExecuteDirectly).toBe(false);
       expect(evaluation.requiredMode).toBe('builder');
+      expect(evaluation.approvalRequestId).toBe('mode-req-1');
       expect(evaluation.escalationReason).toContain('requires builder mode');
-      expect(mockModeEscalationService.evaluateEscalation).toHaveBeenCalledWith(expect.objectContaining({
+      expect(modeEscalationService.evaluateEscalation).toHaveBeenCalledWith(expect.objectContaining({
         sessionId: 'session-2',
         requiredMode: 'builder',
       }));
+    });
+
+    it('executes immediately when the mode service already allows the mutation', async () => {
+      modeEscalationService.evaluateEscalation.mockResolvedValueOnce(createEscalationEvaluation(true));
+
+      const evaluation = await bridgeService.evaluateChatFirstTurn({
+        text: 'Lembre-se que em testes usamos jest',
+        currentMode: 'chat',
+        sessionId: 'session-2',
+      });
+
+      expect(evaluation.executionPosture).toBe('fast-path-immediate');
+      expect(evaluation.canExecuteDirectly).toBe(true);
+      expect(evaluation.approvalRequestId).toBeNull();
+      expect(modeEscalationService.evaluateEscalation).toHaveBeenCalledTimes(1);
     });
 
     it('allows mutation directly when already in builder mode', async () => {
@@ -164,7 +208,7 @@ describe('ChatFirstMetaToolsBridgeService', () => {
 
       expect(evaluation.executionPosture).toBe('fast-path-immediate');
       expect(evaluation.canExecuteDirectly).toBe(true);
-      expect(mockModeEscalationService.evaluateEscalation).not.toHaveBeenCalled();
+      expect(modeEscalationService.evaluateEscalation).not.toHaveBeenCalled();
     });
 
     it('passes unhandled non-meta prompts through gracefully', async () => {
@@ -180,15 +224,30 @@ describe('ChatFirstMetaToolsBridgeService', () => {
   });
 
   describe('Meta Action Execution & Safety', () => {
-    it('executes remember_fact successfully and returns atomic receipt', async () => {
+    it('executes remember_fact through the agent tool runtime', async () => {
       const intent = bridgeService.classifyMetaIntent('Lembre-se que o timeout padrão é 5000ms');
       const result = await bridgeService.executeMetaAction(intent);
 
       expect(result.success).toBe(true);
       expect(result.toolName).toBe('remember_fact');
-      expect(result.receiptId).toBeDefined();
-      expect(mockRememberFactTool.execute).toHaveBeenCalledWith(expect.objectContaining({
+      expect(toolRuntime.executeTool).toHaveBeenCalledWith('remember_fact', expect.objectContaining({
         fact: expect.stringContaining('5000ms'),
+      }));
+    });
+
+    it('writes the execution receipt into the proof ledger', async () => {
+      const intent = bridgeService.classifyMetaIntent('Lembre-se que o timeout padrão é 5000ms');
+      const result = await bridgeService.executeMetaAction(intent);
+
+      const events = receiptLedger.list();
+      expect(events).toHaveLength(1);
+      expect(result.receiptId).toBe(events[0].id);
+      expect(events[0]).toEqual(expect.objectContaining({
+        kind: 'memory',
+        surface: 'chat-first',
+        status: 'ok',
+        riskLevel: 'medium',
+        source: 'ChatFirstMetaToolsBridgeService',
       }));
     });
 
@@ -198,7 +257,7 @@ describe('ChatFirstMetaToolsBridgeService', () => {
 
       expect(result.success).toBe(true);
       expect(result.toolName).toBe('knowledge_recall');
-      expect(mockKnowledgeRecallTool.execute).toHaveBeenCalled();
+      expect(toolRuntime.executeTool).toHaveBeenCalledWith('knowledge_recall', expect.anything());
     });
 
     it('executes system_config proposal successfully', async () => {
@@ -207,7 +266,7 @@ describe('ChatFirstMetaToolsBridgeService', () => {
 
       expect(result.success).toBe(true);
       expect(result.toolName).toBe('system_config');
-      expect(mockSystemConfigTool.execute).toHaveBeenCalled();
+      expect(toolRuntime.executeTool).toHaveBeenCalledWith('system_config', expect.anything());
     });
 
     it('executes selfmod preview successfully', async () => {
@@ -216,25 +275,36 @@ describe('ChatFirstMetaToolsBridgeService', () => {
 
       expect(result.success).toBe(true);
       expect(result.toolName).toBe('selfmod');
-      expect(mockSelfmodTool.execute).toHaveBeenCalled();
+      expect(toolRuntime.executeTool).toHaveBeenCalledWith('selfmod', expect.anything());
     });
 
-    it('gracefully handles missing tool dependencies without crashing', async () => {
+    it('reports a detached tool runtime without crashing', async () => {
       const isolatedBridge = new ChatFirstMetaToolsBridgeService({});
       const intent = bridgeService.classifyMetaIntent('Lembre-se de algo');
       const result = await isolatedBridge.executeMetaAction(intent);
 
       expect(result.success).toBe(false);
-      expect(result.error).toContain('RememberFactTool dependency is not attached');
+      expect(result.error).toContain('Agent tool runtime is not attached');
     });
 
-    it('captures tool execution exceptions and returns structured failure', async () => {
-      mockRememberFactTool.execute.mockRejectedValueOnce(new Error('Database disk full'));
+    it('reports an unregistered tool from the runtime catalog', async () => {
+      toolRuntime.hasTool.mockReturnValueOnce(false);
+      const intent = bridgeService.classifyMetaIntent('Lembre-se de algo');
+      const result = await bridgeService.executeMetaAction(intent);
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('is not registered in the agent tool runtime');
+      expect(toolRuntime.executeTool).not.toHaveBeenCalled();
+    });
+
+    it('captures tool execution exceptions, returns structured failure and records it', async () => {
+      toolRuntime.executeTool.mockRejectedValueOnce(new Error('Database disk full'));
       const intent = bridgeService.classifyMetaIntent('Lembre-se de algo');
       const result = await bridgeService.executeMetaAction(intent);
 
       expect(result.success).toBe(false);
       expect(result.error).toBe('Database disk full');
+      expect(receiptLedger.list()[0]).toEqual(expect.objectContaining({ status: 'failed' }));
     });
   });
 });

@@ -9,15 +9,19 @@
  * Aligns execution with ProductModeService and ModeEscalationService:
  * - Read-only inspections run friction-free in Fast-Path (chat mode).
  * - Mutations enforce sandbox/builder escalation and approval safety gates.
+ *
+ * Consumed by the web conversation turn (`WebAppConversationService`): a turn
+ * whose text maps to a meta-tool either executes through the agent tool
+ * runtime or surfaces the pending mode-escalation request, instead of being
+ * forwarded to the model as free text.
  */
 
 import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
-import type { SystemConfigTool } from '../../../ecosystem/tools/SystemConfigTool.js';
-import type { SelfmodTool } from '../../../ecosystem/tools/SelfmodTool.js';
-import type { RememberFactTool } from '../../../ecosystem/tools/RememberFactTool.js';
-import type { KnowledgeRecallTool } from '../../../ecosystem/tools/KnowledgeRecallTool.js';
 import type { ModeEscalationService } from '../../../../application/services/ModeEscalationService.js';
 import type { ZavorthProductMode } from '../../../../application/services/ProductModeService.js';
+import type { ModeEscalationEvaluation } from '../../../../contracts/core/ModeEscalationContract.js';
+import type { ProofLedgerService } from '../proof/ProofLedgerService.js';
+import type { UniversalAgentToolRuntime } from './flows/AgentRunToolRuntimeHandsExecutor.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export const CHAT_FIRST_META_TOOLS_BRIDGE_VERSION = 'chat-first-meta-tools/v1' as const;
@@ -50,6 +54,8 @@ export type ChatFirstEvaluationResult = {
   readonly requiredMode?: ZavorthProductMode;
   readonly escalationReason?: string;
   readonly canExecuteDirectly: boolean;
+  /** Pending mode-escalation request the operator must resolve, when one exists. */
+  readonly approvalRequestId?: string | null;
 };
 
 export type MetaToolExecutionResult = {
@@ -61,34 +67,31 @@ export type MetaToolExecutionResult = {
 };
 
 export interface ChatFirstMetaToolsBridgeDependencies {
-  readonly systemConfigTool?: SystemConfigTool | null;
-  readonly selfmodTool?: SelfmodTool | null;
-  readonly rememberFactTool?: RememberFactTool | null;
-  readonly knowledgeRecallTool?: KnowledgeRecallTool | null;
-  readonly modeEscalationService?: ModeEscalationService | null;
-  readonly now?: () => Date;
+  /** Canonical agent tool runtime; meta-tools are resolved and executed through it. */
+  readonly toolRuntime?: Pick<UniversalAgentToolRuntime, 'executeTool' | 'hasTool'> | null;
+  readonly modeEscalationService?: Pick<ModeEscalationService, 'evaluateEscalation'> | null;
+  /** Central proof ledger; every executed meta-action leaves a durable receipt. */
+  readonly receiptLedger?: Pick<ProofLedgerService, 'append'> | null;
 }
 
 export class ChatFirstMetaToolsBridgeService {
-  private readonly systemConfigTool: SystemConfigTool | null;
-  private readonly selfmodTool: SelfmodTool | null;
-  private readonly rememberFactTool: RememberFactTool | null;
-  private readonly knowledgeRecallTool: KnowledgeRecallTool | null;
-  private readonly modeEscalationService: ModeEscalationService | null;
-  private readonly now: () => Date;
+  private readonly toolRuntime: Pick<UniversalAgentToolRuntime, 'executeTool' | 'hasTool'> | null;
+  private readonly modeEscalationService: Pick<ModeEscalationService, 'evaluateEscalation'> | null;
+  private readonly receiptLedger: Pick<ProofLedgerService, 'append'> | null;
 
   constructor(deps: ChatFirstMetaToolsBridgeDependencies = {}) {
-    this.systemConfigTool = deps.systemConfigTool ?? null;
-    this.selfmodTool = deps.selfmodTool ?? null;
-    this.rememberFactTool = deps.rememberFactTool ?? null;
-    this.knowledgeRecallTool = deps.knowledgeRecallTool ?? null;
+    this.toolRuntime = deps.toolRuntime ?? null;
     this.modeEscalationService = deps.modeEscalationService ?? null;
-    this.now = deps.now ?? (() => new Date());
+    this.receiptLedger = deps.receiptLedger ?? null;
   }
 
   /**
-   * Semantically classifies incoming conversational requests into meta-tool intents.
-   * Uses robust semantic intent analysis instead of rigid keywords.
+   * Classifies a conversational turn into a meta-tool intent.
+   *
+   * This is a deterministic keyword/phrase table, not a semantic model: each
+   * category below matches explicit operator phrasings (English and
+   * Portuguese). Free-form coding requests intentionally match nothing and
+   * pass through to the agent runtime.
    */
   public classifyMetaIntent(rawText: string): MetaToolIntentResolution {
     const text = String(rawText || '').trim().toLowerCase();
@@ -311,29 +314,55 @@ export class ChatFirstMetaToolsBridgeService {
     const requiredMode: ZavorthProductMode = 'builder';
     const escalationReason = `Executing ${intent.category} modification (${intent.toolName}) requires ${requiredMode} mode for safety and sandbox governance.`;
 
-    if (this.modeEscalationService && request.sessionId) {
-      try {
-        await this.modeEscalationService.evaluateEscalation({
-          sessionId: request.sessionId,
-          intent: request.text,
-          requestedBy: request.userId || null,
-          requiredMode,
-          reason: escalationReason,
-        });
-      } catch (err: unknown) {
-        const error = asErrorLike(err);
-        logger.warn(`[ChatFirstMetaToolsBridge] Mode escalation evaluation warning: ${error.message}`);
-      }
+    const escalation = await this.evaluateEscalation(request, requiredMode, escalationReason);
+
+    // The mode service owns the decision. When the session already holds a
+    // grant covering this mutation the turn proceeds; otherwise the pending
+    // request is surfaced so the operator resolves it explicitly — the
+    // evaluation result is the contract, not a side effect.
+    if (escalation?.allowed) {
+      return {
+        version: CHAT_FIRST_META_TOOLS_BRIDGE_VERSION,
+        intent,
+        executionPosture: 'fast-path-immediate',
+        requiredMode: escalation.request?.requiredMode ?? requiredMode,
+        canExecuteDirectly: true,
+        approvalRequestId: null,
+      };
     }
 
     return {
       version: CHAT_FIRST_META_TOOLS_BRIDGE_VERSION,
       intent,
       executionPosture: 'mode-escalation-required',
-      requiredMode,
+      requiredMode: escalation?.request?.requiredMode ?? requiredMode,
       escalationReason,
       canExecuteDirectly: false,
+      approvalRequestId: escalation?.request?.id ?? null,
     };
+  }
+
+  private async evaluateEscalation(
+    request: ChatFirstEvaluationRequest,
+    requiredMode: ZavorthProductMode,
+    reason: string,
+  ): Promise<ModeEscalationEvaluation | null> {
+    if (!this.modeEscalationService || !request.sessionId) {
+      return null;
+    }
+    try {
+      return await this.modeEscalationService.evaluateEscalation({
+        sessionId: request.sessionId,
+        intent: request.text,
+        requestedBy: request.userId || null,
+        requiredMode,
+        reason,
+      });
+    } catch (err: unknown) {
+      const error = asErrorLike(err);
+      logger.warn(`[ChatFirstMetaToolsBridge] Mode escalation evaluation failed: ${error.message}`);
+      return null;
+    }
   }
 
   /**
@@ -355,48 +384,84 @@ export class ChatFirstMetaToolsBridgeService {
       };
     }
 
+    if (!this.toolRuntime) {
+      return {
+        success: false,
+        toolName,
+        output: null,
+        error: 'Agent tool runtime is not attached.',
+      };
+    }
+
+    if (this.toolRuntime.hasTool && !this.toolRuntime.hasTool(toolName)) {
+      return {
+        success: false,
+        toolName,
+        output: null,
+        error: `Meta-tool ${toolName} is not registered in the agent tool runtime.`,
+      };
+    }
+
     try {
-      let output: unknown = null;
-
-      if (toolName === 'system_config') {
-        if (!this.systemConfigTool) {
-          throw new Error('SystemConfigTool dependency is not attached.');
-        }
-        output = await this.systemConfigTool.execute(parameters);
-      } else if (toolName === 'selfmod') {
-        if (!this.selfmodTool) {
-          throw new Error('SelfmodTool dependency is not attached.');
-        }
-        output = await this.selfmodTool.execute(parameters);
-      } else if (toolName === 'remember_fact') {
-        if (!this.rememberFactTool) {
-          throw new Error('RememberFactTool dependency is not attached.');
-        }
-        output = await this.rememberFactTool.execute(parameters);
-      } else if (toolName === 'knowledge_recall') {
-        if (!this.knowledgeRecallTool) {
-          throw new Error('KnowledgeRecallTool dependency is not attached.');
-        }
-        output = await this.knowledgeRecallTool.execute(parameters);
-      } else {
-        throw new Error(`Unsupported meta-tool: ${toolName}`);
-      }
-
+      const output = await this.toolRuntime.executeTool(toolName, parameters);
+      const receiptId = this.recordReceipt(intent, toolName, 'ok', null);
       return {
         success: true,
         toolName,
         output,
-        receiptId: `receipt-meta-${Date.now()}`,
+        receiptId: receiptId ?? undefined,
       };
     } catch (err: unknown) {
       const error = asErrorLike(err);
       logger.error(`[ChatFirstMetaToolsBridge] Meta action execution failed for ${toolName}: ${error.message}`);
+      this.recordReceipt(intent, toolName, 'failed', error.message);
       return {
         success: false,
         toolName,
         output: null,
         error: error.message,
       };
+    }
+  }
+
+  /**
+   * Writes the governed receipt for an executed meta-action into the central
+   * proof ledger. Returns the durable event id, or null when no ledger is
+   * attached (a missing ledger never blocks the action it is describing).
+   */
+  private recordReceipt(
+    intent: MetaToolIntentResolution,
+    toolName: string,
+    status: 'ok' | 'failed',
+    error: string | null,
+  ): string | null {
+    if (!this.receiptLedger) {
+      return null;
+    }
+    try {
+      const event = this.receiptLedger.append({
+        runId: null,
+        kind: intent.category === 'knowledge' ? 'memory' : intent.category === 'config' ? 'system' : 'action',
+        surface: 'chat-first',
+        title: `chat-first meta-tool: ${toolName}`,
+        summary: intent.summary,
+        status,
+        riskLevel: intent.actionType === 'mutate' ? 'medium' : 'low',
+        approvalId: null,
+        artifacts: [],
+        source: 'ChatFirstMetaToolsBridgeService',
+        metadata: {
+          category: intent.category,
+          actionType: intent.actionType,
+          confidence: intent.confidence,
+          error,
+        },
+      });
+      return event.id;
+    } catch (err: unknown) {
+      const failure = asErrorLike(err);
+      logger.warn(`[ChatFirstMetaToolsBridge] Receipt write failed for ${toolName}: ${failure.message}`);
+      return null;
     }
   }
 }

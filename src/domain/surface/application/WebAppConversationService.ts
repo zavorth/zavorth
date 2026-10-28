@@ -53,6 +53,8 @@ import {
 } from '../../execution/infrastructure/proof/AnnotateEvidenceProof.js';
 import { resolveProofLedgerOnce } from '../../execution/infrastructure/proof/ProofLedgerComposition.js';
 import type { ProofLedgerService } from '../../execution/infrastructure/proof/ProofLedgerService.js';
+import type { ChatFirstMetaToolsBridgeService } from '../../execution/infrastructure/agent/ChatFirstMetaToolsBridgeService.js';
+import type { ZavorthProductMode } from '../../../application/services/ProductModeService.js';
 import { ZavorthConversationalSetupService } from '../../infrastructure/application/ZavorthConversationalSetupService.js';
 import { ZavorthContextualTipsService, CONTEXTUAL_TIP_FLAGS } from '../../../application/services/ZavorthContextualTipsService.js';
 import type { ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
@@ -79,6 +81,8 @@ type WebAppConversationDeps = {
   getSharedSurfaceCommandService?: () => SurfaceCommandBoundary | null;
   taskResourcePlanner?: Pick<TaskResourcePlannerService, 'planChatTask' | 'renderImpactSummary'> | null;
   modeEscalation?: Pick<ModeEscalationService, 'evaluateChatRequest' | 'buildSnapshot'> | null;
+  /** Chat-first meta-tool bridge: conversational turns that name a meta capability. */
+  chatFirstMetaTools?: Pick<ChatFirstMetaToolsBridgeService, 'evaluateChatFirstTurn' | 'executeMetaAction'> | null;
   agentGateway?: ZavorthAgentGateway | null;
   surfaceOperationalIntentService?: Pick<SurfaceOperationalIntentService, 'decideResponse'> | null;
   executionEngineRouter?: Pick<ExecutionEngineRouterService, 'decide'> | null;
@@ -346,6 +350,20 @@ private readonly audioTranscription = new AudioTranscriptionService({
       };
     }
 
+    // Chat-first meta-tools: a turn that explicitly names a meta capability runs
+    // through the governed bridge (execute or escalate) instead of being parsed
+    // by the model as ordinary free text.
+    if (await this.maybeHandleChatFirstMetaTools(sessionId, message)) {
+      return {
+        sessionId,
+        taskId: null,
+        snapshot: await this.deps.realtime.getResolvedSnapshot(sessionId),
+        resourceImpact,
+        modeEscalation: this.deps.modeEscalation?.buildSnapshot(sessionId) || null,
+        responseDecision: null,
+      };
+    }
+
     const responseDecision = await this.decideResponse({
       message,
       mentions: normalizedComposerPayload.mentions,
@@ -578,6 +596,64 @@ private readonly audioTranscription = new AudioTranscriptionService({
   /**
    * Explicit slash / structured callback only — never free-text phrase approve/reject.
    */
+  /**
+   * Routes a conversational turn through the chat-first meta-tool bridge.
+   * Returns true when the bridge owned the turn (the text named a meta
+   * capability), false when it is ordinary conversation and must continue
+   * down the normal path.
+   */
+  private async maybeHandleChatFirstMetaTools(sessionId: string, message: string): Promise<boolean> {
+    const bridge = this.deps.chatFirstMetaTools;
+    if (!bridge) {
+      return false;
+    }
+    const evaluation = await bridge.evaluateChatFirstTurn({
+      text: message,
+      currentMode: this.resolveProductMode(sessionId),
+      sessionId,
+      userId: this.deps.runtime.webUserId,
+      channel: 'web',
+    });
+    if (evaluation.executionPosture === 'unhandled-pass-through') {
+      return false;
+    }
+    if (evaluation.executionPosture === 'mode-escalation-required') {
+      const approvalHint = evaluation.approvalRequestId
+        ? ` A pending escalation (${evaluation.approvalRequestId}) must be approved first.`
+        : '';
+      this.deps.realtime.recordAssistantMessage(
+        sessionId,
+        `Changing ${evaluation.intent.category} settings requires ${evaluation.requiredMode} mode.${approvalHint}`,
+        null,
+        'chat-first-meta-tools-escalation',
+      );
+      return true;
+    }
+
+    const result = await bridge.executeMetaAction(evaluation.intent);
+    if (!result.success) {
+      this.deps.realtime.recordAssistantMessage(
+        sessionId,
+        `Meta action ${result.toolName} failed: ${result.error || 'unknown error'}`,
+        null,
+        'chat-first-meta-tools-failure',
+      );
+      return true;
+    }
+    const output = typeof result.output === 'string' ? result.output.trim() : JSON.stringify(result.output);
+    this.deps.realtime.recordAssistantMessage(
+      sessionId,
+      output || evaluation.intent.summary,
+      null,
+      'chat-first-meta-tools-response',
+    );
+    return true;
+  }
+
+  private resolveProductMode(sessionId: string): ZavorthProductMode {
+    return this.deps.modeEscalation?.buildSnapshot(sessionId)?.effectiveMode.id || 'chat';
+  }
+
   private async maybeResolveUniversalApprovalIntent(sessionId: string, message: string): Promise<boolean> {
     const agentGateway = this.deps.agentGateway || null;
     const text = String(message || '').trim();

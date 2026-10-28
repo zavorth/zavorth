@@ -365,6 +365,8 @@ export type WebAppServiceComposition = {
   sharedSurfaceFactory: WebAppSharedSurfaceFactoryService;
   runtimeContextBridge: WebAppRuntimeContextBridge;
   routeDepsFactory: WebAppRouteDepsFactoryService;
+  /** Canonical agent tool runtime, shared with the chat-first meta-tool bridge. */
+  toolRuntime: UniversalAgentToolRuntime | null;
 };
 
 function createSharedSurfaceBuilders(
@@ -669,6 +671,7 @@ export function createWebAppServiceComposition(
     realtimeTransport,
     runtimeRoutes,
     agentGateway,
+    toolRuntime: options.toolRuntime ?? null,
     selfModificationCommandService,
     permissionAuditService,
     capabilityLifecycle,

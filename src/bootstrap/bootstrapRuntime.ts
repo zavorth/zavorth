@@ -52,6 +52,7 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
     mcpCapabilityControlPlaneService: foundation.mcpCapabilityControlPlaneService,
     legacyUnifiedGateway: foundation.legacyUnifiedGateway ?? null,
     agentGateway: foundation.agentGateway,
+    toolRuntime: foundation.toolRuntime,
   });
   const botGateway = await startZavorthControlSurface(foundation, supervisor);
   const runtimeServices = await startRemoteRuntimeServices(foundation, supervisor);

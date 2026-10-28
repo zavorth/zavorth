@@ -11,6 +11,7 @@ import { ZavorthControlAuthService } from '../../security/application/ZavorthCon
 import { SharedSurfaceCommandService } from '../../workspace/application/SharedSurfaceCommandService.js';
 import type { SharedSurfaceRuntime } from '../../execution/orchestrator/SurfaceRuntime.js';
 import { WebAppConversationService } from './WebAppConversationService.js';
+import { ChatFirstMetaToolsBridgeService } from '../../execution/infrastructure/agent/ChatFirstMetaToolsBridgeService.js';
 import type { WebAppRealtimeInfrastructure } from '../presentation/web-app/WebAppRuntimeInfrastructureService.js';
 import type { WebAppSharedSurfaceFactorySource } from '../presentation/web-app/WebAppSharedSurfaceFactoryService.js';
 import type { UniversalAgentToolRuntime } from '../../execution/infrastructure/agent/AgentRunService.js';
@@ -123,6 +124,13 @@ export class WebAppService {
       getSharedSurfaceCommandService: () => this.getSharedSurfaceCommandService(),
       taskResourcePlanner: this.composition.taskResourcePlanner,
       modeEscalation: this.composition.modeEscalation,
+      chatFirstMetaTools: this.composition.toolRuntime
+        ? new ChatFirstMetaToolsBridgeService({
+            toolRuntime: this.composition.toolRuntime,
+            modeEscalationService: this.composition.modeEscalation,
+            receiptLedger: resolveProofLedgerOnce(),
+          })
+        : null,
       agentGateway: this.composition.agentGateway,
       executionEngineRouter: this.executionEngineRouter,
       proofLedger: resolveProofLedgerOnce(),
