@@ -317,28 +317,28 @@ describe('ZavorthEchoService', () => {
     expect(startListeningEvents).not.toHaveBeenCalled();
   });
 
-  it('synthesizes dashboard audio through Gemini and exposes voice metrics in the snapshot', async () => {
+  it('synthesizes dashboard audio through the speech synthesis adapter and exposes voice metrics in the snapshot', async () => {
     const voiceTelemetry = new VoiceTelemetryService({
       filePath: `C:\\TESTES DEV\\zavorth-core\\Zavorth\\tmp\\voice-metrics-${Date.now()}.jsonl`,
     });
+    const voiceProvider = {
+      providerId: 'gemini',
+      transport: 'http' as const,
+      modelId: null,
+      defaultVoiceId: 'Kore',
+      isAvailable: () => true,
+      listVoices: () => [],
+      synthesize: jest.fn(async () => ({
+        audio: Buffer.alloc(512, 1),
+        format: 'wav',
+        contentType: 'audio/wav',
+        providerEvidence: { providerId: 'gemini', modelId: 'gemini-2.5-flash', metadata: {} },
+      })),
+    };
     const service = new ZavorthEchoService({
       llmProvider: 'gemini',
       voiceTelemetry,
-      geminiVoiceService: {
-        isConfigured: () => true,
-        synthesizeDetailed: jest.fn(async () => ({
-          filePath: __filename,
-          model: 'gemini-2.5-flash',
-          voiceName: 'Kore',
-          languageCode: 'en-US',
-          mimeType: 'audio/wav',
-          sourceMimeType: 'audio/pcm',
-          latencyMs: 55,
-          inputChars: 19,
-          outputBytes: 512,
-        })),
-        cleanup: jest.fn(),
-      } as unknown as { isConfigured: () => boolean; synthesizeDetailed: jest.Mock; cleanup: jest.Mock },
+      voiceProvider,
     });
 
     const result = await service.synthesizeSpeech({
@@ -353,6 +353,7 @@ describe('ZavorthEchoService', () => {
       throw new Error('expected successful audio synthesis');
     }
     expect(result.model).toBe('gemini-2.5-flash');
+    expect(result.voiceName).toBe('Kore');
 
     const snapshot = await service.buildSnapshot();
     expect(snapshot.voiceMetrics).toEqual(

@@ -366,12 +366,18 @@ function roundUsd(value: number): number {
   return Math.round(value * 10000) / 10000;
 }
 
-export function estimateGeminiTtsCostUsd(
+/**
+ * Provider-agnostic TTS cost estimate driven by config data: USD per 1k input
+ * characters. Legacy per-provider env names stay accepted as aliases.
+ */
+export function estimateTtsCostUsd(
   inputChars: number,
   env: NodeJS.ProcessEnv = process.env,
 ): number | null {
   const per1kChars = readNullableEnvNumber(
-    env.ZAVORTH_GEMINI_TTS_USD_PER_1K_CHARS
+    env.ZAVORTH_TTS_USD_PER_1K_CHARS
+    || env.ZAVORTH_TTS_COST_USD_PER_1K_CHARS
+    || env.ZAVORTH_GEMINI_TTS_USD_PER_1K_CHARS
     || env.ZAVORTH_GEMINI_TTS_COST_USD_PER_1K_CHARS,
   );
   if (per1kChars === null) {

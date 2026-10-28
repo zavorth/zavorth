@@ -8,7 +8,7 @@ import { config } from '../../../../../shared/config/index.js';
 import { loadVoiceYaml } from '../../../../../shared/config/voiceGate.js';
 import { yamlFirst } from '../../../../../shared/config/yamlPrecedence.js';
 import {
-    DEFAULT_ECHO_GEMINI_TTS_MODEL,
+    DEFAULT_ECHO_TTS_MODEL,
     SpeechSynthesisService,
 } from '../../../../surface/application/SpeechSynthesisService.js';
 import {
@@ -448,7 +448,7 @@ export class HomeAssistantBridge implements IZavorthTool {
             surface: 'home-assistant',
             requestedBy: `home-assistant:${entityId}`,
             sessionId: String(input.context?.sessionId || '').trim() || entityId,
-            model: this.optionalText(params.attributes?.model) || DEFAULT_ECHO_GEMINI_TTS_MODEL,
+            model: this.optionalText(params.attributes?.model) || DEFAULT_ECHO_TTS_MODEL,
             voiceName: this.optionalText(params.attributes?.voiceName || params.attributes?.voice) || undefined,
             languageCode: this.optionalText(params.attributes?.languageCode) || undefined,
         });

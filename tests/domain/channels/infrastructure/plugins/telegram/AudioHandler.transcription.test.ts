@@ -12,13 +12,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('AudioHandler transcription normalization', () => {
   it('removes Gemini narration and Markdown wrappers from STT output', () => {
-    const handler = new AudioHandler({
-      geminiVoiceService: {
-        isConfigured: () => false,
-        synthesize: jest.fn(),
-        cleanup: jest.fn(),
-      },
-    });
+    const handler = new AudioHandler({});
 
     const normalized = (asPartial(handler)).normalizeTranscriptionText([
       'Aqui esta a transcricao do audio:',
@@ -57,11 +51,6 @@ describe('AudioHandler transcription normalization', () => {
         error: null,
       });
     const handler = asPartial(new AudioHandler({
-      geminiVoiceService: {
-        isConfigured: () => false,
-        synthesize: jest.fn(),
-        cleanup: jest.fn(),
-      },
       audioTranscriptionService: {
         transcribe: mockTranscribe,
       },

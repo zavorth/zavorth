@@ -308,7 +308,6 @@ export function buildProviderConfig(projectRoot?: string) {
     })(),
     geminiCliCommand: getEnv('GEMINI_CLI_COMMAND', process.platform === 'win32' ? 'gemini.cmd' : 'gemini'),
     geminiTranscriptionApiKey: getEnv('GEMINI_TRANSCRIPTION_API_KEY'),
-    geminiVoiceApiKey: getEnv('GEMINI_VOICE_API_KEY', getEnv('GEMINI_API_KEY')),
     aiStudioApiKey: getEnv('AISTUDIO_API_KEY', getEnv('GEMINI_API_KEY')),
     cloudflareTunnelPublicHostname: getEnv('CLOUDFLARE_TUNNEL_PUBLIC_HOSTNAME')
       .trim()
@@ -370,9 +369,6 @@ export function buildProviderConfig(projectRoot?: string) {
     groqModel: getEnv('GROQ_MODEL', ''),
     groqTranscriptionModel: getEnv('GROQ_TRANSCRIPTION_MODEL', ''),
     deepgramTranscriptionModel: getEnv('DEEPGRAM_TRANSCRIPTION_MODEL', ''),
-    geminiVoiceModel: getEnv('GEMINI_VOICE_MODEL', ''),
-    geminiVoiceName: getEnv('GEMINI_VOICE_NAME', 'Kore'),
-    geminiVoiceLanguageCode: getEnv('GEMINI_VOICE_LANGUAGE_CODE', 'en-US'),
     deepseekModel: getEnv('DEEPSEEK_MODEL', ''),
     xaiModel: getEnv('XAI_MODEL', ''),
     mistralModel: getEnv('MISTRAL_MODEL', ''),

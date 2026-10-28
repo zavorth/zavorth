@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-27T06:26:26.190Z",
+  "generatedAt": "2026-10-28T03:01:15.665Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/adapters/codex/index.ts": [
@@ -6616,6 +6616,7 @@
     ],
     "src/domain/ecosystem/plugin-sdk/index.ts": [
       "DynamicMcpPluginTool",
+      "McpToolSchema",
       "PLUGIN_CAPABILITIES",
       "PLUGIN_PERMISSIONS",
       "PluginHotReloadController",
@@ -6942,6 +6943,7 @@
       "BlueprintCompletionGateStatus",
       "CAPABILITY_AUTOPILOT_CONTRACT_VERSION",
       "CAPABILITY_NEGOTIATION_CONTRACT_VERSION",
+      "CHAT_FIRST_META_TOOLS_BRIDGE_VERSION",
       "CROSS_CHANNEL_CONTINUITY_CONTRACT_VERSION",
       "CanonicalColdContextInput",
       "CanonicalColdContextSnapshot",
@@ -6973,6 +6975,10 @@
       "ChannelMeshBridgeSubscription",
       "ChannelMeshEventBusLike",
       "ChannelMeshGatewayEventHandler",
+      "ChatFirstEvaluationRequest",
+      "ChatFirstEvaluationResult",
+      "ChatFirstMetaToolsBridgeDependencies",
+      "ChatFirstMetaToolsBridgeService",
       "ColdContextCanonicalAssembler",
       "ColdContextResolver",
       "ColdContextResolverInput",
@@ -7077,6 +7083,10 @@
       "MemoryWithReceiptsInput",
       "MemoryWithReceiptsService",
       "MemoryWithReceiptsSnapshot",
+      "MetaToolActionType",
+      "MetaToolCategory",
+      "MetaToolExecutionResult",
+      "MetaToolIntentResolution",
       "NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION",
       "NATURAL_FIRST_APPROVAL_SAFETY_CONTRACT_VERSION",
       "NATURAL_FIRST_LLM_RUNTIME_CONTRACT_VERSION",
