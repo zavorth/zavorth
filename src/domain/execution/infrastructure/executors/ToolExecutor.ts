@@ -11,10 +11,12 @@ import { SecuritySessionBreaker } from '../../../../domain/governance/policy/sec
 import { UnifiedPolicyKernel } from '../../../../domain/governance/policy/unifiedPolicyKernel.js';
 import { ExplicitIntentExtractor } from '../../../../domain/governance/policy/explicitIntentExtractor.js';
 import {
+  resolveSemanticEndpoint,
   SemanticClassifierBlockError,
   SemanticClassifierModel,
   type SemanticVerdict,
 } from '../../../../domain/governance/policy/SemanticClassifierModel.js';
+import type { ApprovalLease } from '../../../../domain/governance/approval-leases/ApprovalLeaseTypes.js';
 import type { PolicyContext, PolicySignal } from '../../../../domain/governance/policy/policyTypes.js';
 import { InnerLoopGate } from '../../../../domain/execution/loop/innerLoopGate.js';
 import { ToolExecutionCircuitBreaker } from '../agent/ToolExecutionCircuitBreaker.js';
@@ -375,7 +377,8 @@ export class ToolExecutor {
       toolName,
       workspace || process.cwd(),
     );
-    const validLease = activeLeases.find((l) => !l.revokedAt && (!l.expiresAt || l.expiresAt > new Date().toISOString()));
+    const validLeases = activeLeases.filter((l) => !l.revokedAt && (!l.expiresAt || l.expiresAt > new Date().toISOString()));
+    const validLease = validLeases.length > 0 ? validLeases[0] : undefined;
 
     const postureEvaluation = ApprovalPostureResolver.resolve({
       toolName,
@@ -403,12 +406,16 @@ export class ToolExecutor {
     // A valid, non-revoked lease that the posture resolver accepted as the
     // authorization source already carries the user confirmation for this
     // subject/tool/workspace, so the per-call approval envelope is redundant.
-    const authorizedLeaseId =
+    // The lease OBJECT is kept alongside the id: endpoint-scoped semantic
+    // asks (security audit fix) must additionally verify that the operator
+    // actually approved the exact destination being asked about.
+    const authorizedLease =
       validLease
         && postureEvaluation.decision === 'allow'
         && postureEvaluation.source === 'user_lease'
-        ? validLease.leaseId
+        ? validLease
         : null;
+    const authorizedLeaseId = authorizedLease ? authorizedLease.leaseId : null;
 
     const securityDecision = this.securityGate.evaluateSecurityPolicy(toolName, input, metadata, workspace);
 
@@ -652,9 +659,10 @@ export class ToolExecutor {
     // delegate when one is configured, with the sync structured judge as
     // the deterministic floor underneath. `deny` blocks with a typed
     // error; `ask` reuses the existing approval lease flow (a valid,
-    // accepted lease satisfies it); `allow` and null let the kernel
-    // decision stand. A judge error, LLM failure, or timeout can never
-    // allow.
+    // accepted lease satisfies it — and, when the ask is endpoint-
+    // scoped, only a lease the operator scoped to that exact endpoint
+    // does); `allow` and null let the kernel decision stand. A judge
+    // error, LLM failure, or timeout can never allow.
     const kernelDecision = unifiedEvaluation.decision.decision;
     if (kernelDecision === 'allow' || kernelDecision === 'defer') {
       const semanticContext: PolicyContext = {
@@ -710,19 +718,36 @@ export class ToolExecutor {
         );
       }
       if (semanticVerdict?.decision === 'ask') {
-        if (authorizedLeaseId) {
+        // Endpoint-scoped semantic ask (security audit fix): the ask's
+        // endpoint is sourced exclusively from the structured
+        // PolicyContext `target` field via the standard URL parser —
+        // never from user text, never through a regex. A lease only
+        // satisfies an endpoint-scoped ask when the operator actually
+        // approved that exact endpoint; an endpoint-less lease (the
+        // operator approved something vaguer) and a lease scoped to a
+        // different endpoint both fail closed to approval.
+        const semanticAskEndpoint = resolveSemanticEndpoint(semanticContext.target);
+        const semanticAskLease = this.resolveSemanticAskLease({
+          askEndpoint: semanticAskEndpoint,
+          authorizedLease,
+          validLeases,
+        });
+        if (semanticAskLease) {
           // Reuse the existing approval system: a valid, accepted lease
-          // already carries the operator confirmation for this call.
+          // scoped to exactly what the operator approved carries the
+          // confirmation for this call.
           logger.info('Semantic classifier ask satisfied by active approval lease', {
             toolName,
-            leaseId: authorizedLeaseId,
+            leaseId: semanticAskLease.leaseId,
             semanticRule: semanticVerdict.rule,
+            ...(semanticAskEndpoint ? { semanticAskEndpoint } : {}),
           });
         } else {
           const semanticApprovalMessage = [
             `Tool "${toolName}" requires operator approval before execution (semantic classifier).`,
             `Rule: ${semanticVerdict.rule}.`,
             `Reasons: ${semanticVerdict.reasons.slice(0, 3).join(' ')}`,
+            ...(semanticAskEndpoint ? [`Endpoint scope: ${semanticAskEndpoint}.`] : []),
             'Grant an approval lease for this tool and workspace to proceed.',
           ].join(' ');
           continuity = this.continuityKernel.attachDecision(continuity, {
@@ -738,6 +763,7 @@ export class ToolExecutor {
             summary: semanticApprovalMessage,
             data: {
               semanticRule: semanticVerdict.rule,
+              ...(semanticAskEndpoint ? { semanticAskEndpoint } : {}),
             },
           }));
           continuity = this.continuityKernel.finalizeReceipt(continuity, {});
@@ -748,6 +774,8 @@ export class ToolExecutor {
             semanticRule: semanticVerdict.rule,
             semanticReasons: semanticVerdict.reasons,
             semanticConfidence: semanticVerdict.confidence,
+            ...(semanticAskEndpoint ? { semanticAskEndpoint } : {}),
+            ...(authorizedLease ? { semanticLeaseEndpointMismatch: true } : {}),
           });
           await this.hookPipeline.run({
             event: 'runtime.exec_failed',
@@ -757,6 +785,7 @@ export class ToolExecutor {
               toolName,
               reason: 'semantic_approval_required',
               semanticRule: semanticVerdict.rule,
+              ...(semanticAskEndpoint ? { semanticAskEndpoint } : {}),
             },
           });
           throw new SemanticClassifierBlockError(
@@ -1057,6 +1086,39 @@ export class ToolExecutor {
    * allow a tool. The consult is async: judgeSemanticAsync consults the
    * optional LLM-backed delegate above the sync structured judge.
    */
+  /**
+   * Resolves the approval lease that satisfies a semantic ask (security
+   * audit fix). Without an ask endpoint the lease keeps today's
+   * tool+workspace scope. An endpoint-scoped ask is satisfied ONLY by a
+   * lease the operator explicitly scoped to that exact endpoint
+   * (fail-closed string equality on the canonical endpoint identity):
+   * an endpoint-less lease — the operator approved something vaguer
+   * than what is being asked now — and a lease scoped to a different
+   * endpoint both fail closed to approval. When the posture-accepted
+   * lease does not match, a different active lease the operator
+   * explicitly scoped to the asked endpoint still carries the required
+   * confirmation (all candidates share subject/tool/workspace, so the
+   * posture acceptance transfers; validity — not revoked, not expired —
+   * was already verified for every candidate).
+   */
+  private resolveSemanticAskLease(input: {
+    askEndpoint: string | null;
+    authorizedLease: ApprovalLease | null;
+    validLeases: readonly ApprovalLease[];
+  }): ApprovalLease | null {
+    const { askEndpoint, authorizedLease, validLeases } = input;
+    if (!authorizedLease) {
+      return null;
+    }
+    if (askEndpoint === null) {
+      return authorizedLease;
+    }
+    if (authorizedLease.endpoint === askEndpoint) {
+      return authorizedLease;
+    }
+    return validLeases.find((lease) => lease.endpoint === askEndpoint) ?? null;
+  }
+
   private async consultSemanticClassifier(
     context: PolicyContext,
     signals: PolicySignal[],

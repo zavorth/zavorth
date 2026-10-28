@@ -87,14 +87,39 @@ describe('ToolExecutor hooks', () => {
     const result = await executor.executeTool('read_file', { path: 'README.md' });
 
     expect(result).toBe('conteudo');
+    // One successful execution fans out into TWO before/after emissions
+    // with different scopes and payloads (the pipeline's event-catalog
+    // contract kept by commit d95f12412 — distinct events, each emitted
+    // exactly once per execution, never the same event twice):
+    //  - runtime.before_execute / runtime.after_execute: the coarse
+    //    runtime-lifecycle gate; context carries only argKeys /
+    //    resultLength — no raw input or result values. The before-gate
+    //    fires before the tool is even fetched from the registry.
+    //  - tool.before_execute / tool.after_execute: the tool-scoped mod
+    //    hooks; context carries the full input / result so listeners can
+    //    veto, abort, or rewrite them. They fire after the policy gates
+    //    and wrap the actual tool call.
     expect(run).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
         event: 'runtime.before_execute',
+        context: expect.objectContaining({
+          toolName: 'read_file',
+        }),
       }),
     );
     expect(run).toHaveBeenNthCalledWith(
       2,
+      expect.objectContaining({
+        event: 'tool.before_execute',
+        context: expect.objectContaining({
+          toolName: 'read_file',
+          input: { path: 'README.md' },
+        }),
+      }),
+    );
+    expect(run).toHaveBeenNthCalledWith(
+      3,
       expect.objectContaining({
         event: 'runtime.after_execute',
         context: expect.objectContaining({
@@ -103,6 +128,17 @@ describe('ToolExecutor hooks', () => {
         }),
       }),
     );
+    expect(run).toHaveBeenNthCalledWith(
+      4,
+      expect.objectContaining({
+        event: 'tool.after_execute',
+        context: expect.objectContaining({
+          toolName: 'read_file',
+          resultLength: 8,
+        }),
+      }),
+    );
+    expect(run).toHaveBeenCalledTimes(4);
   });
 
   it('runs exec_failed when the tool execution throws or the tool is missing', async () => {
