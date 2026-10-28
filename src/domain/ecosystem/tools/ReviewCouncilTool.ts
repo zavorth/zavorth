@@ -4,6 +4,7 @@ import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import {
   ReviewCouncilService,
+  buildReviewCouncilZavorthControlSnapshot,
   loadReviewerRegistry,
   type ReviewCouncilModelCatalog,
   type ReviewCouncilResult,
@@ -205,6 +206,13 @@ function formatCouncilReport(
     }
   }
 
+  if (result.reconciliation.dismissed.length > 0) {
+    lines.push('', 'Dismissals (with reasons):');
+    for (const finding of result.reconciliation.dismissed) {
+      lines.push(`- ${finding.reviewerId ?? 'unattributed'}: ${finding.title} — ${finding.reason}`);
+    }
+  }
+
   if (options.unknownReferences.length > 0) {
     lines.push('', 'Notes:');
     for (const reference of options.unknownReferences) {
@@ -222,6 +230,14 @@ function formatCouncilReport(
       );
     }
   }
+
+  lines.push(
+    '',
+    'Council control snapshot for zavorth_show_widget:',
+    '```json',
+    JSON.stringify(buildReviewCouncilZavorthControlSnapshot(result)),
+    '```',
+  );
 
   return lines.join('\n');
 }

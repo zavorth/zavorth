@@ -4,6 +4,12 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### review-council-widget-report
+
+- The `review_council` tool ends its output with the council control snapshot as a JSON block, so the widget path receives the full report losslessly instead of re-authoring it from the text summary
+- The control snapshot carries the dismissals with their reasons next to the verdict, roster, findings, and challenges, completing the skill's output contract on the visual path
+- The skill's Presentation section names the snapshot as the single source for the macro-template reports (`data-table` for findings and dismissals, `metric-card` for counters, `timeline-view` for fix rounds)
+
 ### review-council-registry
 
 - The council roster is data, not code: reviewers are registry entries in `config/review-council.json` (product default) overridable and extendable in `.agents/review-council.json`, merged by id with workspace precedence — add, edit, reorder, or retire reviewers by editing the file or asking the assistant, which edits it through the governed self-modification path

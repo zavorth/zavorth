@@ -34,6 +34,7 @@ export type ReviewCouncilZavorthControlSnapshot = {
     severity: string;
     confidence: number;
     location: string;
+    evidence: string[];
     reviewerIds: string[];
     agreementCount: number;
   }>;
@@ -42,6 +43,12 @@ export type ReviewCouncilZavorthControlSnapshot = {
     reviewerId: string;
     reason: string;
     counterEvidence: string;
+  }>;
+  dismissed: Array<{
+    findingId: string;
+    title: string;
+    reviewerId: string;
+    reason: string;
   }>;
   notes: string[];
 };
@@ -92,6 +99,7 @@ export function buildReviewCouncilZavorthControlSnapshot(
       severity: group.severity,
       confidence: group.confidence,
       location: group.file ? `${group.file}:${group.line ?? 'any'}` : 'no location',
+      evidence: [...new Set(group.findings.flatMap((finding) => finding.evidence))],
       reviewerIds: group.reviewerIds,
       agreementCount: group.agreementCount,
     })),
@@ -100,6 +108,12 @@ export function buildReviewCouncilZavorthControlSnapshot(
       reviewerId: challenge.reviewerId,
       reason: challenge.reason,
       counterEvidence: challenge.counterEvidence,
+    })),
+    dismissed: result.reconciliation.dismissed.map((finding) => ({
+      findingId: finding.findingId,
+      title: finding.title,
+      reviewerId: finding.reviewerId ?? 'unattributed',
+      reason: finding.reason,
     })),
     notes: [
       ...result.plan.reducedIndependenceNotes,

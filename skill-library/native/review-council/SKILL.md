@@ -108,6 +108,7 @@ Return a council report containing: scope and base ref, reviewer roster with res
 ## Presentation
 
 - Offer the report visually before rendering it, unless the operator asked for text: the council result is dense, and a visual often explains it faster. Never force it, and never claim a visual that the surface cannot render.
-- Prefer the light path: pass the report data as a JSON report to macro-templates instead of writing bespoke widget code. `metric-card` for the counters (reviewers, findings, rounds), `data-table` for the verified findings (severity, file, line, confidence, evidence, source lens), `timeline-view` for the fix-loop rounds.
+- Prefer the light path: pass the report data as a JSON report to macro-templates instead of writing bespoke widget code. `metric-card` for the counters (reviewers, findings, rounds), `data-table` for the verified findings (severity, file, line, confidence, evidence, source lens) and the dismissals with reasons, `timeline-view` for the fix-loop rounds — a snapshot covers one round, so a multi-round timeline only assembles from snapshots still in the conversation.
+- The `review_council` tool ends its output with the council control snapshot as a JSON block. That snapshot is the lossless source for those reports: map its fields into the template props and never re-author the data from the text summary.
 - Name a motion token from the universal vocabulary only on surfaces that declare entrance motion; the answer is never animation code.
 - On surfaces that cannot render widgets, deliver the full report as text, including the same sections, so nothing is lost to the degradation.
