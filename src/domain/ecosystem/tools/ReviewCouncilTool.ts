@@ -288,7 +288,7 @@ export class ReviewCouncilTool extends BaseTool {
       const { getRuntimeCompositionRoot } = await import('../../execution/infrastructure/agent/RuntimeCompositionRoot.js');
       const { SwarmScalePlaneService } = await import('../../execution/infrastructure/SwarmScalePlaneService.js');
       const plane = new SwarmScalePlaneService({
-        llmRuntime: getRuntimeCompositionRoot('tool').getLlmRuntimeService() as any,
+        llmRuntime: getRuntimeCompositionRoot('tool').getLlmRuntimeService() as unknown as ConstructorParameters<typeof SwarmScalePlaneService>[0]['llmRuntime'],
         stateFilePath: null,
       });
       swarmPlane = plane as unknown as ReviewCouncilSwarmPlanePort;
