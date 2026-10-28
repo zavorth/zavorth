@@ -123,6 +123,7 @@ export default defineConfig(({ command }) => ({
     tailwindcss(),
     emojibaseAssets(),
     injectGlobalsShimPlugin(),
+    nodeBuiltinsShimPlugin(),
     writeShimsAssetPlugin(),
   ],
   css: {
