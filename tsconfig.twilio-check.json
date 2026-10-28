@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.twilio-check.tsbuildinfo",
+    "types": ["node", "jest"]
+  },
+  "include": [
+    "src/domain/channels/infrastructure/plugins/twilio/**/*.ts",
+    "tests/domain/channels/infrastructure/plugins/twilio/**/*.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

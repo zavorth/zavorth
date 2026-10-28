@@ -26,7 +26,7 @@ export interface IsolatedExecutionInput {
    */
   readonly timeoutMs?: number | null;
   /**
-   * Activity-driven stall guard (Phase P7.b revised): kill the process
+   * Activity-driven stall guard: kill the process
    * after this much SILENCE on stdout/stderr — the timer resets on every
    * output chunk, so a process that keeps producing output runs until it
    * concludes, no matter how long that takes.

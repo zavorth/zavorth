@@ -3,13 +3,13 @@ import { z } from 'zod';
 import type { DeclarativeEngineDefinition } from './DeclarativeCliIsolationRuntimeAdapter.js';
 import { declarativeEngineDefinitionSchema } from './DeclarativeCliIsolationRuntimeAdapter.js';
 
-/** The default one-shot sandbox image for the built-in Docker engine (P7.c/P7.d). */
+/** The default one-shot sandbox image for the built-in Docker engine. */
 export const DEFAULT_SANDBOX_IMAGE = 'zavorth-sandbox:latest';
 
 export const userEnginesFileSchema = z
   .object({
     engines: z.array(declarativeEngineDefinitionSchema),
-    /** The sandbox image for the built-in Docker engine (P7.d): absent -> DEFAULT_SANDBOX_IMAGE. */
+    /** The sandbox image for the built-in Docker engine: absent -> DEFAULT_SANDBOX_IMAGE. */
     dockerImage: z.string().min(1).optional(),
   })
   .strict();
@@ -52,7 +52,7 @@ export function parseUserEnginesFile(raw: unknown): UserEnginesFile {
   return { engines: parsed.engines, dockerImage: parsed.dockerImage ?? null };
 }
 
-/** Backward-compatible view: just the declarative engines (P7.d consumers). */
+/** Backward-compatible view: just the declarative engines. */
 export function parseUserEnginesConfig(raw: unknown): readonly DeclarativeEngineDefinition[] {
   return parseUserEnginesFile(raw).engines;
 }
@@ -71,7 +71,7 @@ export function readUserEnginesFile(configPath: string, io: UserEnginesIo = defa
   return parseUserEnginesFile(raw);
 }
 
-/** Backward-compatible view: just the declarative engines (P7.d consumers). */
+/** Backward-compatible view: just the declarative engines. */
 export function readUserEnginesConfig(
   configPath: string,
   io: UserEnginesIo = defaultIo,

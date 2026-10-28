@@ -27,6 +27,12 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
+  // Allow control plane endpoints (chat, events, actions) for loopback requests
+  // These endpoints have their own auth logic that permits loopback access
+  if (pathname.startsWith("/api/web/zavorthControl/") && isLoopbackRequest(request)) {
+    return response;
+  }
+
   // ──────────────── Pre-flight: Reject during shutdown drain ────────────────
   if (isDraining() && pathname.startsWith("/api/")) {
     return NextResponse.json(

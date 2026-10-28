@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { DeclarativeCapabilityManifest } from './ICapabilitySearchPort.js';
 
 /**
- * Registration-time semantic enrichment port (Phase P7.a.1 — lean Pilar I).
+ * Registration-time semantic enrichment port (lean Pilar I).
  *
  * Multilingual and colloquial understanding belongs to the LLM pilot, never
  * to a hidden sub-brain in the query path. The ONE place semantics may be

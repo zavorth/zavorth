@@ -3,7 +3,7 @@ import type { PhysicalActivityEvidence } from '../budget/PhysicalActivityProbe.j
 import { evaluatePhysicalActivity } from '../budget/PhysicalActivityProbe.js';
 
 /**
- * ExecutionBudgetSupervisor (Phase P7.b revised) — replaces the
+ * ExecutionBudgetSupervisor — replaces the
  * BudgetNegotiationService. Pure, deterministic, ZERO LLM calls: the
  * supervisor never asks permission for time. A process that keeps
  * producing output (or visibly burning CPU) runs until it concludes; the

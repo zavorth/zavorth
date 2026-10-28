@@ -2,7 +2,7 @@ import type { ExecutionOutcomeKind, ReliabilityOutcomeRecord } from './Execution
 import { parseReliabilityOutcomeRecord } from './ExecutionOutcomeKind.js';
 
 /**
- * Agent reliability ledger (Phase P7.a.1 — "harness as armor, LLM as pilot").
+ * Agent reliability ledger ("harness as armor, LLM as pilot").
  *
  * A lean book of records, NOT a reputation engine: the harness keeps the
  * last N objective outcomes per agent (timestamped and categorized) and

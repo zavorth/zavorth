@@ -24,6 +24,7 @@ import { RuntimeRemoteAccessService } from '../../../channels/infrastructure/run
 import type { NodeInvocationCompletion, NodeMeshHostHints } from '../../../../contracts/core/NodeMeshContract.js';
 import type { ZavorthControlAuthService } from '../../../security/application/ZavorthControlAuthService.js';
 import { ZavorthGatewayControlSocketService } from '../../../gateway/application/ZavorthGatewayControlSocketService.js';
+import { BrowserScreenService } from '../../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
 import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { ZavorthGatewayRuntimeService } from '../../../gateway/application/ZavorthGatewayRuntimeService.js';
 import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
@@ -514,6 +515,10 @@ export function createWebAppServiceComposition(
   const zavorthEnsemble = new ZavorthEnsembleService();
   const sessionV2Sockets = new PtyWebSocketServer();
   const gatewayControlSockets = new ZavorthGatewayControlSocketService();
+
+  // Bot Screen service — single instance shared across the composition
+  const screenService = new BrowserScreenService();
+
   // Wire the engine's change signal to the gateway broadcast: every task
   // mutation (create, update, pause, resume, remove, trigger) pushes a
   // cron.changed JSON-RPC notification to every connected desktop window.
@@ -649,6 +654,7 @@ export function createWebAppServiceComposition(
     watchMode: computerUseWatchMode,
     engineeringCore,
     systemOverlordControl,
+    screenService,
     workspaceRoot: process.cwd(),
     runtimeContext: runtimeContextBridge,
     publicApi,
@@ -695,6 +701,7 @@ export function createWebAppServiceComposition(
     swarmScalePlane,
     sessionV2Sockets,
     gatewayControlSockets,
+    screenService,
     surfaceRoutes,
     nodeRoutes,
     channelInstall,

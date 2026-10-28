@@ -48,13 +48,13 @@ export interface DeclarativeCliIsolationRuntime {
   readonly definition: DeclarativeEngineDefinition;
   /** Injectable probe runner — hermetic tests stub; production spawns the probe. */
   readonly probeRunner?: (probeCommand: string) => Promise<boolean>;
-  /** Invoked when the activity-driven idle ladder fires (P7.b revised). */
+  /** Invoked when the activity-driven idle ladder fires. */
   readonly onStall?: (detail: {
     readonly handleId: string;
     readonly idleTimeoutMs: number;
     readonly evidence?: PhysicalActivityEvidence;
   }) => void;
-  /** Invoked for every physical output chunk (P7.d streaming plane). */
+  /** Invoked for every physical output chunk. */
   readonly onActivity?: (detail: {
     readonly handleId: string;
     readonly stream: 'stdout' | 'stderr';
@@ -64,7 +64,7 @@ export interface DeclarativeCliIsolationRuntime {
 }
 
 /**
- * DeclarativeCliIsolationRuntimeAdapter (Phase P7.c) — the user-pluggable
+ * DeclarativeCliIsolationRuntimeAdapter — the user-pluggable
  * engine. A declarative definition (probe + run template + capabilities)
  * becomes a full isolation adapter: the inherited child-process base owns
  * the run mechanics; this class only renders the user's templates. Failures

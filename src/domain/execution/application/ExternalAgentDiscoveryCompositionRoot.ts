@@ -87,7 +87,7 @@ export interface ExternalAgentDiscoveryComposition {
   readonly isolationManager: IsolationPlaneManagerService;
   readonly isolationPreparer: AgentIsolationPreparerService;
   readonly delegatingTool: DelegatingCapabilityTool;
-  /** Shared lean reliability ledger (P7.a.2): tool records, arsenal exposes. */
+  /** Shared lean reliability ledger: tool records, arsenal exposes. */
   readonly reliabilityLedger: AgentReliabilityLedger;
   /** Budget lifecycle events (stall_detected / cancelled) — the composition
    * wires adapter- and tool-originated events through this seam. */
@@ -106,14 +106,14 @@ export interface ExternalAgentDiscoveryCompositionRootRuntime {
   /** Isolation degradation policy (default: fail-closed, no degradation). */
   readonly allowDegradationTo?: IsolationPlaneKind | null;
   /**
-   * Registration-time semantic enrichment (P7.a.2): when provided, runs
+   * Registration-time semantic enrichment: when provided, runs
    * ONCE per discovered capability inside refreshDelegatedArsenal —
    * never in the query path. Default is the no-op port; null disables.
    */
   readonly semanticEnrichment?: ISemanticEnrichmentPort | null;
   /** Budget lifecycle events (stall_detected / cancelled) for the runtime bus. */
   readonly onBudgetEvent?: (event: BudgetEvent) => void;
-  /** Composition-level stall guard (P7.b): applied when the delegation hints none. */
+  /** Composition-level stall guard: applied when the delegation hints none. */
   readonly idleTimeoutMs?: number;
   readonly now?: () => Date;
 }
@@ -202,7 +202,7 @@ async function refreshDelegatedArsenalFromRegistry(
 }
 
 /**
- * Index-time semantic enrichment (P7.a.2): runs ONCE per discovered
+ * Index-time semantic enrichment: runs ONCE per discovered
  * capability inside the refresh — never in the query path. Rejected
  * (hallucinated) or failing enrichment degrades to the un-enriched
  * manifest with a warning: the catalog never blocks on semantics.

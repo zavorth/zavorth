@@ -26,7 +26,7 @@ export interface DelegatedCapabilityMatch {
 export interface DelegatedCapabilityArsenalRuntime {
   /** Retrieval port; defaults to the house offline-first deterministic adapter. */
   readonly port?: ICapabilitySearchPort;
-  /** Lean reliability ledger (P7.a.2): when wired, every search result carries the agent's health facet. */
+  /** Lean reliability ledger: when wired, every search result carries the agent's health facet. */
   readonly health?: Pick<AgentReliabilityLedger, 'healthFacetForAgent'> | null;
 }
 

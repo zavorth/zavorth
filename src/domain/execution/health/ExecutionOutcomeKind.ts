@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Execution outcome taxonomy (Phase P7.a.1 — the lean health contracts).
+ * Execution outcome taxonomy (the lean health contracts).
  *
  * The harness records WHAT HAPPENED as objective facts; the LLM pilot reads
  * them and decides. 'governed-refusal' (Sentinel block, missing approval,

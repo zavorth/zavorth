@@ -37,7 +37,7 @@ import { logger } from '../../../../../logger.js';
  *                          primitives every docker tool uses
  *   probe               -> a real container exec proves the box runs
  *   persiste            -> SandboxProvisioningLedger (the one truth)
- *   stream P7.e         -> delegation.* events through the stream port
+ *   delegation stream         -> delegation.* events through the stream port
  *                          (live cards on every step)
  *   rollback selfmod    -> probe failure tears the half-provisioned box
  *                          down; system_config snapshot/restore reverts
@@ -66,7 +66,7 @@ export interface SandboxProvisioningPorts {
   removeImage(image: string): Promise<{ readonly ok: boolean; readonly detail: string }>;
   /** Runs a trivial command INSIDE the image: proves the box actually executes. */
   probeImage(image: string): Promise<{ readonly ok: boolean; readonly detail: string }>;
-  /** P7.e live cards: start/tick/complete/fail for one governed operation. */
+  /** Live cards: start/tick/complete/fail for one governed operation. */
   startStream(operation: string, label: string): {
     tick(message: string): void;
     complete(summary: string): void;
@@ -376,7 +376,7 @@ export function composeProvisioningPorts(overrides: Partial<SandboxProvisioningP
       )),
     now: overrides.now ?? (() => new Date()),
     startStream: overrides.startStream ?? ((operation: string) => {
-      // P7.e: delegation.* events through the platform lifecycle bus. The
+      // Delegation stream: delegation.* events through the platform lifecycle bus. The
       // stream must never break the governed operation.
       let closed = false;
       let ticks = 0;

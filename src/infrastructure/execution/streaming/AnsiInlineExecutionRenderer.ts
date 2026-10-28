@@ -19,7 +19,7 @@ const CLEAR_PREVIOUS_LINE = '\u001b[1A\u001b[2K'; // cursor up 1 + clear line
 const ANSI_ENABLED_ENV_KEYS = ['CI', 'GITHUB_ACTIONS', 'GITLAB_CI'] as const;
 
 /**
- * AnsiInlineExecutionRenderer (Phase P7.d) — the CLI/terminal surface.
+ * AnsiInlineExecutionRenderer — the CLI/terminal surface.
  *
  * Interactive TTYs get a single in-place status line: every tick/heartbeat
  * clears the previous line (cursor up + clear) and rewrites status, elapsed

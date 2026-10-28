@@ -42,7 +42,7 @@ interface DelegationStreamState {
 const TAIL_MAX_CHARS = 240;
 
 /**
- * DelegationStreamCoordinator (Phase P7.d) — the streaming motor. It turns
+ * DelegationStreamCoordinator — the streaming motor. It turns
  * raw physical activity (output chunks recorded by the isolation adapters,
  * per PhysicalActivityProbe) and delegation lifecycle transitions into the
  * canonical normalized event family:

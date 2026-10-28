@@ -13,6 +13,7 @@ import { SkillTrustPolicyService } from '../../../ecosystem/infrastructure/skill
 import type { GatewayControlSocketDeps } from '../../../gateway/application/ZavorthGatewayControlSocketService.js';
 import type { ZavorthGatewayRuntimeService } from '../../../gateway/application/ZavorthGatewayRuntimeService.js';
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
+import { BrowserScreenService } from '../../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { WebRealtimeService, WebRealtimeEvent } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { WebAppConversationService } from '../../application/WebAppConversationService.js';
@@ -138,6 +139,7 @@ type WebAppRouteDepsFactoryOptions = {
   watchMode: RuntimeRouteDepsLike["watchMode"];
   engineeringCore: RuntimeRouteDepsLike["engineeringCore"];
   systemOverlordControl: RuntimeRouteDepsLike["systemOverlordControl"];
+  screenService: BrowserScreenService;
   workspaceRoot: string;
   runtimeContext: WebAppRuntimeContextBridge;
   publicApi: CanonicalPublicApiService;
@@ -579,6 +581,7 @@ export class WebAppRouteDepsFactoryService {
         this.options.runtimeRoutes.executeCanonicalChatSend(body, this.buildRuntimeRouteDeps()),
       spawnSession: async (body: RequestBody) =>
         this.options.runtimeRoutes.executeCanonicalSpawn(body, this.buildRuntimeRouteDeps()),
+      getScreenService: () => this.options.screenService,
       heartbeatIntervalMs: 15_000,
     };
   }

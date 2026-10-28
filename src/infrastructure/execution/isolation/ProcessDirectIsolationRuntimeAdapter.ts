@@ -34,7 +34,7 @@ let handleSequence = 0;
  */
 export interface ProcessDirectIsolationRuntime {
   readonly now?: () => Date;
-  /** Invoked when the activity-driven idle ladder fires (P7.b revised). */
+  /** Invoked when the activity-driven idle ladder fires. */
   readonly onStall?: (detail: {
     readonly handleId: string;
     readonly idleTimeoutMs: number;
@@ -105,7 +105,7 @@ export class ProcessDirectIsolationRuntimeAdapter implements IIsolationRuntimeAd
       });
       this.children.set(handle.handleId, child);
 
-      // Activity-driven stall ladder (P7.b revised): the timer RESETS on
+      // Activity-driven stall ladder: the timer RESETS on
       // every output chunk — only SILENCE escalates to the hard kill. A
       // process that keeps producing output runs until it concludes.
       const armIdleTimer = () => {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * DelegationStreamEvent (Phase P7.d) — the canonical execution streaming
+ * DelegationStreamEvent — the canonical execution streaming
  * contract. One normalized event family carries delegated execution
  * activity to EVERY surface and channel (CLI, chat, SSE, messaging) through
  * the existing AgentRunRuntimeEventBus — surfaces render, the core never

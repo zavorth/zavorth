@@ -16,7 +16,7 @@ interface ReplayEntry {
 }
 
 /**
- * DelegationSseBridge (Phase P7.d) — the typed SSE seam for the
+ * DelegationSseBridge — the typed SSE seam for the
  * Workbench/PrismUI and any HTTP surface. It keeps a circular buffer of the
  * last N normalized delegation events and serves resilient reconnects: a
  * subscriber that returns with its last seen event id receives exactly the

@@ -42,7 +42,7 @@ export interface SpawnedEngineCommand {
 }
 
 /**
- * ChildProcessIsolationAdapterBase (Phase P7.c) — the shared mechanics every
+ * ChildProcessIsolationAdapterBase — the shared mechanics every
  * CLI-backed isolation engine inherits: capped output capture, the
  * activity-driven idle ladder (P7.b — the timer RESETS on every chunk, only
  * SILENCE escalates SIGTERM -> SIGKILL), an optional absolute wall-clock
@@ -66,7 +66,7 @@ export abstract class ChildProcessIsolationAdapterBase implements IIsolationRunt
     invocation: IsolatedExecutionInput,
   ): SpawnedEngineCommand | null;
   /**
-   * The idle-stall hook (P7.b): the ladder fired because the process went
+   * The idle-stall hook: the ladder fired because the process went
    * silent. The current black-box activity evidence travels with it.
    */
   protected abstract handleIdleStall(
@@ -76,7 +76,7 @@ export abstract class ChildProcessIsolationAdapterBase implements IIsolationRunt
   ): void;
 
   /**
-   * The output-activity hook (P7.d): fired for every physical chunk so the
+   * The output-activity hook: fired for every physical chunk so the
    * delegation streaming plane can publish throttled ticks. Default is a
    * no-op — adapters opt in through their runtime ports.
    */

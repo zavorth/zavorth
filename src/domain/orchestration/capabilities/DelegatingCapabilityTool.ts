@@ -29,7 +29,7 @@ export interface DelegationRequest {
   readonly approvalGranted?: boolean;
   /** Explicitly false + approval => live run; anything else stays dry-run. */
   readonly dryRun?: boolean;
-  /** Activity-driven budget (P7.b revised): idleTimeoutMs is the only automatic cut. */
+  /** Activity-driven budget: idleTimeoutMs is the only automatic cut. */
   readonly budget?: ExecutionBudgetSpec;
 }
 
@@ -51,7 +51,7 @@ export interface IsolationPreparationOutcome {
   readonly reason: string;
 }
 
-/** Clean budget lifecycle events (P7.b revised) — no extension concept exists. */
+/** Clean budget lifecycle events — no extension concept exists. */
 export interface BudgetEvent {
   readonly type: 'agent.budget.stall_detected' | 'agent.budget.cancelled';
   readonly executionId: string;
@@ -60,7 +60,7 @@ export interface BudgetEvent {
 }
 
 /**
- * Isolation port for delegated execution (P1.d/P7.b). prepareForAgent mounts
+ * Isolation port for delegated execution  prepareForAgent mounts
  * the isolation declared by the agent profile BEFORE the load is dispatched
  * (hints carry the activity-driven stall guard); releaseForAgent disposes it
  * afterwards and never rejects. prepared=false means no live handle exists —
@@ -104,14 +104,14 @@ export interface DelegatingCapabilityToolRuntime {
   readonly taintTracker?: AgentContextTaintTracker;
   readonly selectTransport?: TransportSelectionDecisionPort;
   readonly isolation?: DelegationIsolationPort;
-  /** Lean reliability ledger (P7.a.2): when wired, every delegation outcome
+  /** Lean reliability ledger: when wired, every delegation outcome
    * is recorded as an objective typed fact; unwired, behavior is the P1.c
    * original. */
   readonly reliabilityLedger?: Pick<AgentReliabilityLedger, 'recordOutcome'> | null;
   /** Budget lifecycle events (stall_detected / cancelled) — the composition
    * wires this to the runtime event bus. */
   readonly emit?: ((event: BudgetEvent) => void) | null;
-  /** Activity-driven budget supervisor (P7.b revised): when wired with a
+  /** Activity-driven budget supervisor: when wired with a
    * request budget, every delegation opens a supervised session — the ONLY
    * automatic stop is output silence; the user cancels through the port. */
   readonly budgetSupervisor?: Pick<
@@ -228,7 +228,7 @@ export class DelegatingCapabilityTool {
       };
     }
 
-    // Budget supervision (P7.b revised): opens when the caller declares an
+    // Budget supervision: opens when the caller declares an
     // activity-driven budget; the ONLY automatic stop is output silence
     // (enforced by the isolation adapter's stall ladder on the real streams).
     let budgetExecutionId: string | null = null;

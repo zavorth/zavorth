@@ -12,6 +12,7 @@ import {
 import type { DesktopResourceSnapshot } from '../../../contracts/external/DesktopResourceContract.js';
 import type { ZavorthGatewayRuntimeSnapshot } from '../application/ZavorthGatewayRuntimeService.js';
 import type { WebRealtimeEvent } from '../../surface/infrastructure/session/WebRealtimeService.js';
+import { BrowserScreenService } from '../../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
 
 export type GatewayControlReplayMode = 'none' | 'state' | 'full';
 
@@ -274,6 +275,8 @@ export type GatewayControlSocketDeps = {
   buildRuntime: (input: BuildRuntimeParams) => Promise<ZavorthGatewayRuntimeSnapshot>;
   processChatSend: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   spawnSession: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  /** Bot Screen service accessor (composition-owned). Optional — missing replies with typed error. */
+  getScreenService?: () => BrowserScreenService | null | undefined;
   heartbeatIntervalMs?: number;
 };
 

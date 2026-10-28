@@ -24,13 +24,13 @@ export interface ContainerDockerIsolationRuntime {
   readonly image?: string;
   /** Injectable availability probe (defaults to a real `docker version` CLI call). */
   readonly availabilityProbe?: DockerAvailabilityProbe;
-  /** Invoked when the activity-driven idle ladder fires (P7.b revised). */
+  /** Invoked when the activity-driven idle ladder fires. */
   readonly onStall?: (detail: {
     readonly handleId: string;
     readonly idleTimeoutMs: number;
     readonly evidence?: PhysicalActivityEvidence;
   }) => void;
-  /** Invoked for every physical output chunk (P7.d streaming plane). */
+  /** Invoked for every physical output chunk. */
   readonly onActivity?: (detail: {
     readonly handleId: string;
     readonly stream: 'stdout' | 'stderr';
@@ -40,7 +40,7 @@ export interface ContainerDockerIsolationRuntime {
 }
 
 /**
- * ContainerDockerIsolationRuntimeAdapter (Phase P7.c) — the REAL Docker
+ * ContainerDockerIsolationRuntimeAdapter — the REAL Docker
  * driver for the 'container-docker' plane kind. Each execution is a one-shot
  * `docker run --rm ... <image> sh -c "<guest command>"` child process, so
  * the inherited child-process mechanics (capped capture, activity-driven

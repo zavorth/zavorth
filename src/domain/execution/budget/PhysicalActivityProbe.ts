@@ -1,5 +1,5 @@
 /**
- * PhysicalActivityProbe (Phase P7.b.1) — strictly black-box progress evidence.
+ * PhysicalActivityProbe — strictly black-box progress evidence.
  *
  * The harness watches the guest process FROM THE OUTSIDE only: output chunks
  * on stdout/stderr and (when the host can observe it) accumulated CPU time.

@@ -16,7 +16,7 @@ export interface AgentIsolationPreparerRuntime {
    * to that plane when their required one is unavailable.
    */
   readonly allowDegradationTo?: IsolationPlaneKind | null;
-  /** Composition-level stall guard (P7.b): applied when the delegation hints none. */
+  /** Composition-level stall guard: applied when the delegation hints none. */
   readonly idleTimeoutMs?: number;
 }
 

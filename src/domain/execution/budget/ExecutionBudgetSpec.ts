@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * ExecutionBudgetSpec v2 (Phase P7.b revised — activity-driven zero-friction).
+ * ExecutionBudgetSpec v2 (activity-driven zero-friction).
  *
  * The ONLY automatic cut is SILENCE: a delegated process that emits nothing
  * on stdout/stderr for longer than idleTimeoutMs is a zombie and gets

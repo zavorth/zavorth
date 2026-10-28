@@ -14,6 +14,10 @@ import { DesktopSessionResumeCompactionService } from '../../surface/infrastruct
 import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopConfigBridgeService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
 
+// Screen/Bot Screen imports
+import { BrowserScreenService } from '../../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
+import type { ScreenFrameMessage } from '../../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
+
 function parseGatewayControlSocketRequest(rawMessage: string): GatewayControlSocketRequest {
   return JSON.parse(rawMessage);
 }
@@ -543,6 +547,86 @@ export async function handleGatewayControlSocketMessage(input: {
         getUserId: () => input.deps.getUserId() || 'gateway:operator',
       });
       input.sendResponse(requestId, payload);
+      return;
+    }
+
+    // -------------------------------------------------------------------------
+    // screen.* — Bot Screen (hermes desktop parity)
+    // -------------------------------------------------------------------------
+
+    if (method === 'screen.status') {
+      const sessionId = String(params.sessionId || 'default_tenant').trim();
+      const screenService = input.deps.getScreenService?.();
+      if (!screenService) {
+        input.sendError(requestId, 'screen_unavailable', 'Bot Screen service not initialized.');
+        return;
+      }
+      const status = screenService.status(sessionId);
+      input.sendResponse(requestId, status);
+      return;
+    }
+
+    if (method === 'screen.observe') {
+      const sessionId = String(params.sessionId || 'default_tenant').trim();
+      const viewerId = String(params.viewerId || `viewer-${Date.now()}`).trim();
+      const screenService = input.deps.getScreenService?.();
+      if (!screenService) {
+        input.sendError(requestId, 'screen_unavailable', 'Bot Screen service not initialized.');
+        return;
+      }
+      const ticket = screenService.mintTicket(viewerId, sessionId);
+      input.sendResponse(requestId, { ticket: ticket.ticket, viewerId });
+      return;
+    }
+
+    if (method === 'screen.thumbnail') {
+      const sessionId = String(params.sessionId || 'default_tenant').trim();
+      const viewerId = String(params.viewerId || '').trim();
+      const screenService = input.deps.getScreenService?.();
+      if (!screenService) {
+        input.sendError(requestId, 'screen_unavailable', 'Bot Screen service not initialized.');
+        return;
+      }
+      if (!viewerId) {
+        input.sendError(requestId, 'invalid_params', 'screen.thumbnail requires viewerId.');
+        return;
+      }
+      const result = await screenService.thumbnail(viewerId, sessionId);
+      input.sendResponse(requestId, result);
+      return;
+    }
+
+    if (method === 'screen.lease.acquire') {
+      const viewerId = String(params.viewerId || '').trim();
+      const reason = params.reason ? String(params.reason) : undefined;
+      const screenService = input.deps.getScreenService?.();
+      if (!screenService) {
+        input.sendError(requestId, 'screen_unavailable', 'Bot Screen service not initialized.');
+        return;
+      }
+      if (!viewerId) {
+        input.sendError(requestId, 'invalid_params', 'screen.lease.acquire requires viewerId.');
+        return;
+      }
+      const result = screenService.acquireHumanControl(viewerId, reason);
+      input.sendResponse(requestId, result);
+      return;
+    }
+
+    if (method === 'screen.lease.release') {
+      const viewerId = String(params.viewerId || '').trim();
+      const force = params.force === true;
+      const screenService = input.deps.getScreenService?.();
+      if (!screenService) {
+        input.sendError(requestId, 'screen_unavailable', 'Bot Screen service not initialized.');
+        return;
+      }
+      if (!viewerId) {
+        input.sendError(requestId, 'invalid_params', 'screen.lease.release requires viewerId.');
+        return;
+      }
+      const result = screenService.releaseHumanControl(viewerId, force);
+      input.sendResponse(requestId, result);
       return;
     }
 

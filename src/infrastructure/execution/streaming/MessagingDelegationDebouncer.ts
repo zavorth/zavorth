@@ -48,7 +48,7 @@ interface DebounceState {
 const DIGEST_MAX_CHARS = 600;
 
 /**
- * MessagingDelegationDebouncer (Phase P7.d) — the rate-limit shield for
+ * MessagingDelegationDebouncer — the rate-limit shield for
  * messaging channels (WhatsApp, Telegram, Discord...). Rapid delegation
  * ticks are aggregated in a configurable window (3–5s) and delivered as ONE
  * digest with an 'edit' (message in place) or 'react' strategy, so an

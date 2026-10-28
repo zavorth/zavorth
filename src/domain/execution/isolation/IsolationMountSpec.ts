@@ -31,7 +31,7 @@ export const isolationMountSpecSchema = z
     subsystem: z.string().min(1).optional(),
     cpus: z.number().positive().optional(),
     memoryMb: z.number().positive().optional(),
-    /** Activity-driven stall guard (P7.b revised): kill after this much output silence. */
+    /** Activity-driven stall guard: kill after this much output silence. */
     idleTimeoutMs: z
       .number()
       .int()

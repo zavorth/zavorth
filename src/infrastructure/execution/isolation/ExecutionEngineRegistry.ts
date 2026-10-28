@@ -22,7 +22,7 @@ export interface ExecutionEngineDescriptor {
 }
 
 /**
- * ExecutionEngineRegistry (Phase P7.c) — the agnostic engine balcão. Any
+ * ExecutionEngineRegistry — the agnostic engine balcão. Any
  * execution technology (process, docker, podman, wasm, a user's private
  * sandbox) plugs in as a descriptor; the plane kind is the only contract.
  * Registration order is preference order: the FIRST engine registered for
