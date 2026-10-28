@@ -37,6 +37,33 @@ export const TIER_0_INTRINSIC_META_TOOLS: readonly string[] = [
  */
 const INTRINSIC_CANDIDATE_ID_PREFIX = 'intrinsic:';
 
+/**
+ * Extracts tool ids a request text names LITERALLY (e.g. "use write_file and
+ * shell.exec"). Deterministic shape matching only: a token qualifies when it
+ * carries the exact shape of a tool id (lowercase alphanumeric segments joined
+ * by '_' or '.'), never by fuzzy keyword meaning — free text alone never
+ * summons capabilities; the operator/pilot must actually name them.
+ */
+export function literalToolIdsFromText(text: string): string[] {
+  const tokens = String(text || '')
+    .toLowerCase()
+    .split(/[^a-z0-9_.]+/)
+    .filter(Boolean)
+    .map((token) => token.replace(/^[._]+|[._]+$/g, ''));
+  const ids = new Set<string>();
+  for (const token of tokens) {
+    const hasToolIdSeparator = token.includes('_') || token.includes('.');
+    if (token.length < 3 || !hasToolIdSeparator) {
+      continue;
+    }
+    if (!/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/.test(token)) {
+      continue;
+    }
+    ids.add(token);
+  }
+  return Array.from(ids);
+}
+
 export type NaturalCapabilityDiscoveryIntentCategory =
   | 'workspace-inspection'
   | 'workspace-mutation'
@@ -340,11 +367,14 @@ export class NaturalCapabilityDiscoveryService {
     const text = normalizeText(input.text);
     const requestedTools = normalizeList(input.requestedTools);
     const metadata = input.metadata || {};
-    const naturalTools = inferUniversalAgentRequestedTools({
-      text,
-      capabilityIds: requestedTools,
-      fallbackTool: null,
-    });
+    const naturalTools = Array.from(new Set([
+      ...inferUniversalAgentRequestedTools({
+        text,
+        capabilityIds: requestedTools,
+        fallbackTool: null,
+      }),
+      ...literalToolIdsFromText(text),
+    ]));
     const candidates = this.buildCandidates(text, naturalTools, requestedTools);
     const recommendations = this.dedupeCandidates(candidates)
       .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
@@ -365,7 +395,10 @@ export class NaturalCapabilityDiscoveryService {
     const confidence = recommendations.length === 0
       ? 0
       : Math.max(...recommendations.map((entry) => entry.confidence));
-    const intentCategory = this.resolveIntentCategory(text, recommendations);
+    const intentCategory = this.resolveIntentCategory(
+      text,
+      recommendations.filter((entry) => !entry.id.startsWith(INTRINSIC_CANDIDATE_ID_PREFIX)),
+    );
     const quarantine = this.resolveQuarantine(metadata);
     const toolHintProfile: ToolExposurePolicyHintProfile = {
       intentCategory,

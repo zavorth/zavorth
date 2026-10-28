@@ -7,8 +7,8 @@ import {
   TIER_0_INTRINSIC_META_TOOLS,
 } from '../../../src/domain/execution/infrastructure/agent/NaturalCapabilityDiscoveryService.js';
 import { resolveIntentToolNames } from '../../../src/shared/runtime/agent/tools/IntentDrivenExposure.js';
-import { ToolEffectRegistry } from '../../../src/domain/governance/evaluation/index.js';
-import { ZavorthActionGateway } from '../../../src/adapters/codex/index.js';
+import { ToolEffectRegistry } from '../../../src/domain/ecosystem/tools/governance/ToolEffectRegistry.js';
+import { ZavorthActionGateway } from '../../../src/domain/execution/infrastructure/actions/ZavorthActionGateway.js';
 import type { ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.ts.js';
 import type {
   UniversalAgentRequest,
