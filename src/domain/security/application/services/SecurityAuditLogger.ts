@@ -106,14 +106,14 @@ export class SecurityAuditLogger {
 
   // 1. Channel / WhatsApp Events
   public logChannelAccessDecision(payload: {
-    event: 'channel_message_accepted' | 'channel_message_blocked';
+    event: 'channel_message_accepted' | 'channel_message_blocked' | 'channel_call_blocked';
     decision: 'allowed' | 'blocked';
     channel: string;
     chatId: string;
     isGroup: boolean;
     channelUserId: string;
     channelUserIdAllowed: boolean;
-    reason?: 'unauthorized_group' | 'unauthorized_user' | 'blocked_user' | 'group_message_without_trigger' | 'self_message_loopback';
+    reason?: 'unauthorized_group' | 'unauthorized_user' | 'blocked_user' | 'group_message_without_trigger' | 'self_message_loopback' | 'unauthorized_caller';
     triggerType: 'dm' | 'wake_word' | 'mention' | 'reply_to_bot' | 'none';
   }): void {
     const allowedPayloadKeys = [
@@ -123,9 +123,9 @@ export class SecurityAuditLogger {
     this.validateKeys(payload, allowedPayloadKeys);
     this.validatePayloadValues(payload);
 
-    const validEvents = ['channel_message_accepted', 'channel_message_blocked'];
+    const validEvents = ['channel_message_accepted', 'channel_message_blocked', 'channel_call_blocked'];
     const validDecisions = ['allowed', 'blocked'];
-    const validReasons = ['unauthorized_group', 'unauthorized_user', 'blocked_user', 'group_message_without_trigger', 'self_message_loopback'];
+    const validReasons = ['unauthorized_group', 'unauthorized_user', 'blocked_user', 'group_message_without_trigger', 'self_message_loopback', 'unauthorized_caller'];
     const validTriggerTypes = ['dm', 'wake_word', 'mention', 'reply_to_bot', 'none'];
 
     if (!validEvents.includes(payload.event)) {

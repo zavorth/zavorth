@@ -31,6 +31,7 @@ export const PLATFORM_KEYS = [
   'a2a',
   'ntfy',
   'x',
+  'twilio',
 ] as const;
 export const MESSAGE_CHANNELS = [
   ...PLATFORM_KEYS,

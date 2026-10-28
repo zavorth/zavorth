@@ -205,6 +205,16 @@
       "credentials": {
         "bearerToken": "X_BEARER_TOKEN"
       }
+    },
+    {
+      "id": "twilio",
+      "enabled": true,
+      "primary": false,
+      "credentials": {
+        "accountSid": "TWILIO_ACCOUNT_SID",
+        "authToken": "TWILIO_AUTH_TOKEN",
+        "phoneNumber": "TWILIO_PHONE_NUMBER"
+      }
     }
   ]
 }

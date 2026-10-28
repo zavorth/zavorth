@@ -53,13 +53,13 @@ describe('P8/S2 end state — transports extinguished, channels are plugins', ()
     const packageDirs = fs.existsSync(PLUGINS_ROOT)
       ? fs.readdirSync(PLUGINS_ROOT).filter((name) => fs.statSync(path.join(PLUGINS_ROOT, name)).isDirectory())
       : [];
-    // 10 packages: 9 big channels + the simple family (20 webhook channels).
+    // 13 packages: 12 channel packages + the simple family (21 webhook channels).
     const BIG_CHANNEL_IDS = CATALOG_IDS.filter((id) => id !== 'simple' && !SIMPLE_FAMILY_IDS.has(id));
     for (const id of BIG_CHANNEL_IDS) {
       expect(packageDirs).toContain(id);
     }
-    expect(CATALOG_IDS).toHaveLength(32);
-    expect(packageDirs).toHaveLength(12);
+    expect(CATALOG_IDS).toHaveLength(33);
+    expect(packageDirs).toHaveLength(13);
   });
 
   it('keeps plugin implementation inside the plugin (no external imports of plugin internals)', () => {
