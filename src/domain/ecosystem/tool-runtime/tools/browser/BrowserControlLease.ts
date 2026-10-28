@@ -28,6 +28,7 @@ export type BrowserLeaseState = z.infer<typeof browserLeaseStateSchema>;
 /** Constructor options (Zod-validated boundary). */
 const browserLeaseOptionsSchema = z.object({
     leasePath: z.string().min(1).optional(),
+    onTransition: z.custom<((snapshot: BrowserLeaseTransitionSnapshot) => void)>((val) => typeof val === 'function' || val === undefined).optional(),
 });
 
 export type BrowserControlLeaseOptions = z.infer<typeof browserLeaseOptionsSchema>;
@@ -36,6 +37,17 @@ export type BrowserControlLeaseOptions = z.infer<typeof browserLeaseOptionsSchem
 export type BrowserLeaseStatus = {
     holder: BrowserLeaseHolder | null;
     epoch: number;
+};
+
+/**
+ * Snapshot broadcast on every successful lease transition. `holder: null`
+ * means the lease returned to the free state (the on-disk document is
+ * removed, so the epoch restarts at 0 on the next acquisition).
+ */
+export type BrowserLeaseTransitionSnapshot = {
+    holder: BrowserLeaseHolder | null;
+    epoch: number;
+    reason: string | null;
 };
 
 /** Runtime parameters for the lease APIs (Zod-validated boundary). */
@@ -103,12 +115,44 @@ type LeaseRead =
     | { kind: 'held'; state: BrowserLeaseState }
     | { kind: 'corrupt'; raw: string };
 
+/**
+ * Process-wide transition listeners: every BrowserControlLease instance in
+ * this process shares one on-disk document, so a transition made through
+ * ANY instance (the Playwright tool's shared lease, the companion command's
+ * fallback instance, a test lease) must reach the same observers — the same
+ * event-sink pattern the plane's lanes use. Transitions made by another
+ * process are observed by reading, not by callback.
+ */
+const transitionListeners: Array<(snapshot: BrowserLeaseTransitionSnapshot) => void> = [];
+const warnedListeners = new WeakSet<(snapshot: BrowserLeaseTransitionSnapshot) => void>();
+
 export class BrowserControlLease {
     private readonly customLeasePath: string | null;
+
+    /**
+     * Optional per-instance transition sink. Invoked (failure-isolated,
+     * warn-once) after every successful transition of THIS instance. The
+     * class-level registry covers transitions from other instances.
+     */
+    public readonly onTransition?: (snapshot: BrowserLeaseTransitionSnapshot) => void;
+
+    /** Register a process-wide transition listener. Returns the unsubscribe. */
+    public static addTransitionListener(
+        listener: (snapshot: BrowserLeaseTransitionSnapshot) => void,
+    ): () => void {
+        transitionListeners.push(listener);
+        return () => {
+            const index = transitionListeners.indexOf(listener);
+            if (index >= 0) {
+                transitionListeners.splice(index, 1);
+            }
+        };
+    }
 
     public constructor(options?: BrowserControlLeaseOptions) {
         const parsed = browserLeaseOptionsSchema.parse(options ?? {});
         this.customLeasePath = parsed.leasePath ?? null;
+        this.onTransition = parsed.onTransition;
     }
 
     /** Default lease location: `data/runtime/companion/browser-lease.json` under the process cwd. */
@@ -208,6 +252,7 @@ export class BrowserControlLease {
         logger.info(
             `[BrowserControlLease] lease acquired by '${target}' (epoch ${state.epoch}) at ${leasePath}`,
         );
+        this.notifyTransition({ holder: target, epoch: state.epoch, reason: leaseReason ?? null });
         return true;
     }
 
@@ -245,6 +290,9 @@ export class BrowserControlLease {
         logger.info(
             `[BrowserControlLease] lease released by '${target}' (epoch ${read.state.epoch}) at ${leasePath}`,
         );
+        // A released lease is a free lease: the document is gone, so the next
+        // acquisition restarts the epoch at 1.
+        this.notifyTransition({ holder: null, epoch: 0, reason: null });
         return true;
     }
 
@@ -273,6 +321,7 @@ export class BrowserControlLease {
             `[BrowserControlLease] human takeover: holder '${previousHolder ?? 'none'}' (epoch ${previousEpoch}) ` +
                 `preempted by the operator (new epoch ${state.epoch}) at ${leasePath}`,
         );
+        this.notifyTransition({ holder: 'human', epoch: state.epoch, reason: leaseReason ?? null });
         return { holder: 'human', epoch: state.epoch };
     }
 
@@ -290,6 +339,51 @@ export class BrowserControlLease {
             throw new BrowserLeaseCorruptError(leasePath, read.raw);
         }
         return { holder: read.state.holder, epoch: read.state.epoch };
+    }
+
+    /**
+     * Status including the holder's reason string (the screen surfaces show
+     * it while the lease is held). Same corruption semantics as
+     * {@link status}: a corrupt document throws.
+     */
+    public statusWithReason(): BrowserLeaseTransitionSnapshot {
+        const leasePath = this.resolveLeasePath();
+        const read = this.readLease(leasePath);
+        if (read.kind === 'missing') {
+            return { holder: null, epoch: 0, reason: null };
+        }
+        if (read.kind === 'corrupt') {
+            throw new BrowserLeaseCorruptError(leasePath, read.raw);
+        }
+        return { holder: read.state.holder, epoch: read.state.epoch, reason: read.state.reason ?? null };
+    }
+
+    /**
+     * Fan out one transition to the instance callback and every process-wide
+     * listener. Failure-isolated and warn-once per listener: a broken
+     * subscriber must never wedge a lease transition.
+     */
+    private notifyTransition(snapshot: BrowserLeaseTransitionSnapshot): void {
+        const invoke = (listener: (snap: BrowserLeaseTransitionSnapshot) => void): void => {
+            try {
+                listener(snapshot);
+            } catch (error: unknown) {
+                if (!warnedListeners.has(listener)) {
+                    warnedListeners.add(listener);
+                    logger.warn(
+                        `[BrowserControlLease] lease transition listener failed (further failures for this listener are silent): ` +
+                        `${error instanceof Error ? error.message : String(error)}`,
+                    );
+                }
+            }
+        };
+
+        if (this.onTransition) {
+            invoke(this.onTransition);
+        }
+        for (const listener of [...transitionListeners]) {
+            invoke(listener);
+        }
     }
 
     /**

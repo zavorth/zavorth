@@ -47,6 +47,14 @@ export type BrowserSessionState = {
     instanceProfile?: string | null;
 };
 
+/** Session lifecycle event consumed by the Bot Screen runtime seam. */
+export type BrowserSessionLifecycleKind = 'created' | 'closed';
+
+export type BrowserSessionLifecycleEvent = {
+    kind: BrowserSessionLifecycleKind;
+    sessionId: string;
+};
+
 type BrowserInteractiveOutcome =
     | {
         ok: true;
@@ -129,6 +137,58 @@ export class PlaywrightActionTool implements IZavorthTool {
     // Construction is side-effect free: the path is resolved lazily per operation,
     // so importing this module never touches the filesystem.
     private static readonly sharedControlLease = new BrowserControlLease();
+
+    // Failure-isolated lifecycle sink (same event-sink pattern as the lease's
+    // transition listeners): a broken screen listener must never wedge the
+    // browser runtime.
+    private static sessionLifecycleListeners: Array<(event: BrowserSessionLifecycleEvent) => void> = [];
+
+    /**
+     * Controlled seam for the Bot Screen runtime: the active session (and its
+     * live page) for a session key, or null when no browser session exists.
+     * Read-only — the screen service attaches its own CDP session to the page.
+     */
+    public static getActiveBrowserSession(sessionKey: string): BrowserSessionState | null {
+        return PlaywrightActionTool.sessions.get(sessionKey) ?? null;
+    }
+
+    /** Controlled seam: the process-wide shared control lease instance. */
+    public static sharedBrowserControlLease(): BrowserControlLease {
+        return PlaywrightActionTool.sharedControlLease;
+    }
+
+    /**
+     * Subscribe to browser session create/close (drives the `screen.status`
+     * availability events). Returns the unsubscribe. Callbacks are
+     * failure-isolated and warn-once.
+     */
+    public static addBrowserSessionLifecycleListener(
+        listener: (event: BrowserSessionLifecycleEvent) => void,
+    ): () => void {
+        PlaywrightActionTool.sessionLifecycleListeners.push(listener);
+        return () => {
+            const index = PlaywrightActionTool.sessionLifecycleListeners.indexOf(listener);
+            if (index >= 0) {
+                PlaywrightActionTool.sessionLifecycleListeners.splice(index, 1);
+            }
+        };
+    }
+
+    private static emitBrowserSessionLifecycle(
+        kind: BrowserSessionLifecycleKind,
+        sessionId: string,
+    ): void {
+        for (const listener of [...PlaywrightActionTool.sessionLifecycleListeners]) {
+            try {
+                listener({ kind, sessionId });
+            } catch (error: unknown) {
+                logger.warn(
+                    `[PlaywrightActionTool] browser session lifecycle listener failed: ` +
+                    `${error instanceof Error ? error.message : String(error)}`,
+                );
+            }
+        }
+    }
 
     constructor(
         private readonly visionAnalyzer: Pick<EchoVisionAnalysisService, 'suggestBrowserRepair'> = new EchoVisionAnalysisService(),
@@ -632,6 +692,7 @@ export class PlaywrightActionTool implements IZavorthTool {
                 instanceProfile: options?.instanceProfile || null,
             };
             PlaywrightActionTool.sessions.set(sessionId, session);
+            PlaywrightActionTool.emitBrowserSessionLifecycle('created', sessionId);
         }
 
         return session;
@@ -706,6 +767,7 @@ export class PlaywrightActionTool implements IZavorthTool {
                 session.snapshotDir = null;
             }
             PlaywrightActionTool.sessions.delete(sessionId);
+            PlaywrightActionTool.emitBrowserSessionLifecycle('closed', sessionId);
         }
         return lifecycle;
     }
