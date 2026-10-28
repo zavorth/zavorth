@@ -71,7 +71,15 @@ describe('Marco 2: SparkRegistryService Core Domain', () => {
     expect(peer.capabilities).toContain(coder.role);
     expect(peer.status).toBe('available');
 
-    const swarmMesh = new AgentSwarmMeshService({ sparkRegistry: service });
+    // U2 TODO (sparks lane): AgentSwarmMeshService used to auto-sync peers
+    // from a `sparkRegistry` constructor option (plus a syncSparks() method);
+    // that wiring was removed by the i2 seam consolidation (commit b2bcaaed6).
+    // Peers are registered explicitly now — restore constructor-level sync
+    // when U2 re-wires the spark/swarm seam.
+    const swarmMesh = new AgentSwarmMeshService();
+    for (const swarmPeer of service.toSwarmPeers()) {
+      swarmMesh.registerPeer(swarmPeer);
+    }
     const peers = swarmMesh.listPeers();
     expect(peers.length).toBeGreaterThanOrEqual(2);
     expect(swarmMesh.getPeer('coder')?.agentId).toBe('coder');

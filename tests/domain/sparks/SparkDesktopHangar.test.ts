@@ -3,28 +3,29 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import * as http from 'node:http';
-import { SparkRegistryService } from '../../../src/domain/ecosystem/sparks/application/services/SparkRegistryService.js';
 import { WebAppRuntimeExternalAgentRouteService } from '../../../src/domain/surface/presentation/web-app/WebAppRuntimeExternalAgentRouteService.js';
+import { WebAppRuntimeStateRouteService } from '../../../src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.js';
+import type { WebAppRuntimeRouteDeps } from '../../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 import { SharedSurfaceBotCommandPack } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceBotCommandPack.js';
 import { PersonaRegistryService } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import type { IMessageContext } from '../../../src/contracts/core/IMessageBroker.js';
 
 describe('Marco 4: Desktop UI & Channel Unification (Zavorth Spark Hangar & SharedSurface)', () => {
   let tempDir: string;
-  let sparkRegistry: SparkRegistryService;
   let personaRegistry: PersonaRegistryService;
   let commandPack: SharedSurfaceBotCommandPack;
   let routeService: WebAppRuntimeExternalAgentRouteService;
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sparks-hangar-test-'));
-    sparkRegistry = new SparkRegistryService({ storageRoot: tempDir });
     personaRegistry = new PersonaRegistryService({ storageDir: path.join(tempDir, 'bots') });
     commandPack = new SharedSurfaceBotCommandPack({
       personaRegistryService: personaRegistry,
     });
-    // Dummy state route service for testing
-    routeService = new WebAppRuntimeExternalAgentRouteService({} as any, sparkRegistry);
+    // U2 TODO (sparks lane): the sparks REST surface used to receive a
+    // sparkRegistry here; that parameter (and the /api/runtime/sparks routes)
+    // was removed by the i2 seam consolidation (commit b2bcaaed6).
+    routeService = new WebAppRuntimeExternalAgentRouteService(new WebAppRuntimeStateRouteService());
   });
 
   afterEach(() => {
@@ -36,6 +37,15 @@ describe('Marco 4: Desktop UI & Channel Unification (Zavorth Spark Hangar & Shar
   });
 
   describe('WebAppRuntimeExternalAgentRouteService (/api/runtime/sparks)', () => {
+    // U2 TODO (sparks lane): the /api/runtime/sparks REST surface (GET spark
+    // list plus POST create/toggle/delete/run, status codes 200/201 and spark
+    // payload shapes) was removed from this route service by the i2 seam
+    // consolidation (commit b2bcaaed6), along with its sparkRegistry
+    // constructor parameter. Until U2 re-introduces the sparks REST plane via
+    // the canonical ecosystem sparks import, this service must fall through
+    // unhandled for sparks routes so the caller can answer honestly. The
+    // original REST assertions live in git history (commit 3b5ed2b7f) —
+    // restore them together with the routes.
     function createMockDeps() {
       let writtenData: unknown = null;
       let writtenStatus = 200;
@@ -51,123 +61,71 @@ describe('Marco 4: Desktop UI & Channel Unification (Zavorth Spark Hangar & Shar
       };
     }
 
-    it('GET /api/runtime/sparks returns active sparks list', async () => {
+    it('falls through unhandled for /api/runtime/sparks on GET and POST', async () => {
       const deps = createMockDeps();
-      const req = { method: 'GET' } as http.IncomingMessage;
-      const res = {} as http.ServerResponse;
-      const url = new URL('http://localhost:3000/api/runtime/sparks');
+      // The double only carries the members the external-agent branches read;
+      // sparks routes never match, so nothing on it is invoked.
+      const routeDeps = deps as unknown as WebAppRuntimeRouteDeps;
+      const sparksUrl = new URL('http://localhost:3000/api/runtime/sparks');
 
-      const handled = await routeService.handleRequest(req, res, url, '/api/runtime/sparks', deps as any);
-      expect(handled).toBe(true);
-      expect(deps.getStatus()).toBe(200);
+      const getHandled = await routeService.handleRequest(
+        { method: 'GET' } as http.IncomingMessage,
+        {} as http.ServerResponse,
+        sparksUrl,
+        '/api/runtime/sparks',
+        routeDeps,
+      );
+      expect(getHandled).toBe(false);
 
-      const data = deps.getData() as { ok: boolean; sparks: Array<{ id: string; name: string }> };
-      expect(data.ok).toBe(true);
-      expect(data.sparks.length).toBeGreaterThanOrEqual(2);
-      expect(data.sparks.some((s) => s.id === 'architect')).toBe(true);
-      expect(data.sparks.some((s) => s.id === 'coder')).toBe(true);
-    });
+      const postHandled = await routeService.handleRequest(
+        { method: 'POST' } as http.IncomingMessage,
+        {} as http.ServerResponse,
+        sparksUrl,
+        '/api/runtime/sparks',
+        routeDeps,
+      );
+      expect(postHandled).toBe(false);
 
-    it('POST /api/runtime/sparks creates a new spark in Hangar', async () => {
-      const deps = createMockDeps();
-      deps.readJsonBody = async () => ({
-        action: 'create',
-        name: 'qa-sentinel',
-        role: 'Autonomous QA Test Engineer',
-      });
-
-      const req = { method: 'POST' } as http.IncomingMessage;
-      const res = {} as http.ServerResponse;
-      const url = new URL('http://localhost:3000/api/runtime/sparks');
-
-      const handled = await routeService.handleRequest(req, res, url, '/api/runtime/sparks', deps as any);
-      expect(handled).toBe(true);
-      expect(deps.getStatus()).toBe(201);
-
-      const data = deps.getData() as { ok: boolean; spark: { id: string; name: string } };
-      expect(data.ok).toBe(true);
-      expect(data.spark.id).toBe('qa-sentinel');
-    });
-
-    it('POST /api/runtime/sparks toggles swarm status', async () => {
-      const deps = createMockDeps();
-      deps.readJsonBody = async () => ({
-        action: 'toggle',
-        id: 'coder',
-      });
-
-      const req = { method: 'POST' } as http.IncomingMessage;
-      const res = {} as http.ServerResponse;
-      const url = new URL('http://localhost:3000/api/runtime/sparks');
-
-      const handled = await routeService.handleRequest(req, res, url, '/api/runtime/sparks', deps as any);
-      expect(handled).toBe(true);
-      expect(deps.getStatus()).toBe(200);
-
-      const data = deps.getData() as { ok: boolean; spark: { id: string; swarmEnabled: boolean } };
-      expect(data.ok).toBe(true);
-      expect(data.spark.id).toBe('coder');
-    });
-
-    it('POST /api/runtime/sparks targets spark with run action', async () => {
-      const deps = createMockDeps();
-      deps.readJsonBody = async () => ({
-        action: 'run',
-        id: 'architect',
-        prompt: 'audit memory subsystem',
-      });
-
-      const req = { method: 'POST' } as http.IncomingMessage;
-      const res = {} as http.ServerResponse;
-      const url = new URL('http://localhost:3000/api/runtime/sparks');
-
-      const handled = await routeService.handleRequest(req, res, url, '/api/runtime/sparks', deps as any);
-      expect(handled).toBe(true);
-      expect(deps.getStatus()).toBe(200);
-
-      const data = deps.getData() as { ok: boolean; target: { id: string; prompt: string } };
-      expect(data.ok).toBe(true);
-      expect(data.target.id).toBe('architect');
-      expect(data.target.prompt).toBe('audit memory subsystem');
+      expect(deps.getData()).toBeNull();
     });
   });
 
   describe('SharedSurfaceBotCommandPack (/spark, /sparks, and @mention)', () => {
-    function createMockMessageContext(): { ctx: IMessageContext; replies: string[] } {
+    // U2 TODO (sparks lane): the pack's spark integration — /spark and /sparks
+    // dispatch plus @spark mention resolution — was removed by the i2 seam
+    // consolidation (commit b2bcaaed6); the pack now serves the persona/bot
+    // roster only. Restore the spark dispatch expectations (they asserted the
+    // 'Zavorth Sparks' roster for /sparks and the 'Target: System Architect' /
+    // 'Target: Lead Coder' mention replies) when U2 re-introduces the unified
+    // sparks surface.
+    function createMockMessageContext(rawText: string): { ctx: IMessageContext; replies: string[] } {
       const replies: string[] = [];
       const ctx: IMessageContext = {
-        sender: 'test-user',
+        platform: 'cli',
+        userId: 'test-user',
+        chatId: 'test-chat',
+        isGroup: false,
+        rawText,
         reply: async (text: string) => {
           replies.push(text);
         },
-      } as any;
+        editMessage: async (_messageId: string, _text: string) => {},
+      };
       return { ctx, replies };
     }
 
-    it('dispatches /sparks through SharedSurfaceBotCommandPack', async () => {
-      const { ctx, replies } = createMockMessageContext();
-      const handled = await commandPack.maybeHandle(ctx, '/sparks', '');
-      expect(handled).toBe(true);
-      expect(replies.length).toBeGreaterThan(0);
-      expect(replies[0]).toContain('Zavorth Sparks');
-    });
+    it('leaves /sparks unclaimed and resolves @mentions through the persona roster only', async () => {
+      const sparks = createMockMessageContext('/sparks');
+      expect(await commandPack.maybeHandle(sparks.ctx, '/sparks', '')).toBe(false);
+      expect(sparks.replies.length).toBe(0);
 
-    it('dispatches @architect mention through SharedSurface', async () => {
-      const { ctx, replies } = createMockMessageContext();
-      const handled = await commandPack.maybeHandle(ctx, '@architect', 'design data flow');
-      expect(handled).toBe(true);
-      expect(replies.length).toBeGreaterThan(0);
-      expect(replies[0]).toContain('Target: System Architect');
-      expect(replies[0]).toContain('design data flow');
-    });
-
-    it('dispatches @coder: with colon through SharedSurface', async () => {
-      const { ctx, replies } = createMockMessageContext();
-      const handled = await commandPack.maybeHandle(ctx, '@coder:', 'refactor channel dispatch');
-      expect(handled).toBe(true);
-      expect(replies.length).toBeGreaterThan(0);
-      expect(replies[0]).toContain('Target: Lead Coder');
-      expect(replies[0]).toContain('refactor channel dispatch');
+      // '@architect' resolves against the pack's seeded PERSONA roster (not a
+      // spark registry): with no persona runner configured, the pack reports
+      // the missing backend instead of routing a spark.
+      const mention = createMockMessageContext('@architect design data flow');
+      expect(await commandPack.maybeHandle(mention.ctx, '@architect', 'design data flow')).toBe(true);
+      expect(mention.replies.length).toBeGreaterThan(0);
+      expect(mention.replies[0]).not.toContain('Target: System Architect');
     });
   });
 });

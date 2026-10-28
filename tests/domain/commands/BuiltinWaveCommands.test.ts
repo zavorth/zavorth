@@ -1,7 +1,8 @@
 import {
   globalCommandRegistry,
   initializeBuiltinCommands,
-} from '../../../src/adapters/codex/index.js';
+} from '../../../src/domain/execution/infrastructure/commands/index.js';
+import { getBuiltinWaveCommandDescriptors } from '../../../src/domain/execution/infrastructure/commands/BuiltinWaveCommandDescriptors.js';
 import { resolveToolGroupCatalogEntry } from '../../../src/shared/runtime/agent/tools/ToolGroupCatalog.js';
 
 describe('Builtin Wave Commands & Capabilities', () => {
@@ -10,29 +11,39 @@ describe('Builtin Wave Commands & Capabilities', () => {
   });
 
   it('registers all 22 builtin wave commands across waves 1 to 6, governance/harness, redeem, retry and companion mode', () => {
-    const commands = globalCommandRegistry.listAll();
-    expect(commands.length).toBe(22);
+    // The wave descriptor set is the fixed contract: exactly 22 builtin wave
+    // commands. The global registry also hosts CLI-bridged commands (via
+    // registerCliCommandsInUniversalRegistry), so its total is
+    // environment-dependent and must not be pinned here.
+    const waveDescriptors = getBuiltinWaveCommandDescriptors();
+    expect(waveDescriptors.length).toBe(22);
 
-    const commandIds = commands.map((c) => c.id);
-    expect(commandIds).toContain('checkpoint.manage');
-    expect(commandIds).toContain('patch.apply.anchored');
-    expect(commandIds).toContain('resilience.loopbreak');
-    expect(commandIds).toContain('diagram.mermaid');
-    expect(commandIds).toContain('timeline.navigate');
-    expect(commandIds).toContain('diff.view');
-    expect(commandIds).toContain('memory.consolidate');
-    expect(commandIds).toContain('skills.curate');
-    expect(commandIds).toContain('tool.batch.codemode');
-    expect(commandIds).toContain('security.scan');
-    expect(commandIds).toContain('mesh.cache.optimize');
-    expect(commandIds).toContain('satellite.pair');
-    expect(commandIds).toContain('bot.manage');
-    expect(commandIds).toContain('governance.posture');
-    expect(commandIds).toContain('agent.harness');
-    expect(commandIds).toContain('access.redeem_coupon');
-    expect(commandIds).toContain('governance.resource_budget');
-    expect(commandIds).toContain('session.retry');
-    expect(commandIds).toContain('companion.mode');
+    const waveIds = waveDescriptors.map((d) => d.id);
+    expect(waveIds).toContain('checkpoint.manage');
+    expect(waveIds).toContain('patch.apply.anchored');
+    expect(waveIds).toContain('resilience.loopbreak');
+    expect(waveIds).toContain('diagram.mermaid');
+    expect(waveIds).toContain('timeline.navigate');
+    expect(waveIds).toContain('diff.view');
+    expect(waveIds).toContain('memory.consolidate');
+    expect(waveIds).toContain('skills.curate');
+    expect(waveIds).toContain('tool.batch.codemode');
+    expect(waveIds).toContain('security.scan');
+    expect(waveIds).toContain('mesh.cache.optimize');
+    expect(waveIds).toContain('satellite.pair');
+    expect(waveIds).toContain('bot.manage');
+    expect(waveIds).toContain('governance.posture');
+    expect(waveIds).toContain('agent.harness');
+    expect(waveIds).toContain('access.redeem_coupon');
+    expect(waveIds).toContain('governance.resource_budget');
+    expect(waveIds).toContain('session.retry');
+    expect(waveIds).toContain('companion.mode');
+
+    // Every wave descriptor must be present and resolvable in the global
+    // registry by id, alongside the CLI-bridged commands.
+    for (const descriptor of waveDescriptors) {
+      expect(globalCommandRegistry.getById(descriptor.id)).toBe(descriptor);
+    }
   });
 
   it('classifies state-mutating commands behind explicit approval gates', () => {

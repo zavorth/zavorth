@@ -1,11 +1,11 @@
-import { describe, expect, it, beforeEach, afterEach } from '@jest/globals';
+import { describe, expect, it, beforeEach, afterEach, beforeAll } from '@jest/globals';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { SparkRegistryService } from '../../../src/domain/ecosystem/sparks/application/services/SparkRegistryService.js';
-import { SparkCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/builtin/SparkCommandDescriptor.js';
+import { SparkCommandDescriptor, defaultSparkCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/builtin/SparkCommandDescriptor.js';
 import { UnifiedSlashCommandHandler } from '../../../src/presentation/cli/commands/UnifiedSlashCommandHandler.js';
-import { globalCommandRegistry, initializeBuiltinCommands } from '../../../src/adapters/codex/index.js';
+import { globalCommandRegistry, initializeBuiltinCommands } from '../../../src/domain/execution/infrastructure/commands/index.js';
 import type { CliWriter, ZavorthCliRuntime, ZavorthCliFlags } from '../../../src/presentation/cli/ZavorthCliContract.js';
 
 describe('Marco 3: Chat-First Slash Commands & @mention Routing', () => {
@@ -112,15 +112,28 @@ describe('Marco 3: Chat-First Slash Commands & @mention Routing', () => {
   });
 
   describe('UnifiedSlashCommandHandler integration', () => {
+    beforeAll(() => {
+      // The CLI slash handler resolves non-static aliases through the global
+      // universal command registry (globalCommandRegistry.hasAlias), so the
+      // spark descriptor must be registered there for /spark and /sparks to
+      // be recognized. Registering the same singleton instance is idempotent.
+      globalCommandRegistry.register(defaultSparkCommandDescriptor);
+    });
+
     it('recognizes /spark and /sparks commands', () => {
       expect(UnifiedSlashCommandHandler.isSlashCommand('/sparks')).toBe(true);
       expect(UnifiedSlashCommandHandler.isSlashCommand('/spark')).toBe(true);
       expect(UnifiedSlashCommandHandler.isSlashCommand('/bot')).toBe(true);
     });
 
-    it('recognizes @architect as a chat-first command', () => {
+    // U2 TODO (sparks lane): the handler's @spark mention fast-path was removed
+    // by the i2 seam consolidation (commit b2bcaaed6); mention routing now
+    // happens in the chat layer before the CLI slash fast-path. When U2
+    // re-integrates chat-first mentions into the handler, restore the
+    // toBe(true) expectation.
+    it('leaves @spark mentions outside the CLI slash fast-path', () => {
       initializeBuiltinCommands();
-      expect(UnifiedSlashCommandHandler.isSlashCommand('@architect What is the plan?')).toBe(true);
+      expect(UnifiedSlashCommandHandler.isSlashCommand('@architect What is the plan?')).toBe(false);
     });
 
     it('handles /sparks execution directly through CLI fast-path', async () => {
@@ -146,7 +159,11 @@ describe('Marco 3: Chat-First Slash Commands & @mention Routing', () => {
       expect(outputLines.join('\n')).toContain('Zavorth Sparks');
     });
 
-    it('handles @coder mention execution through chat-first handler', async () => {
+    // U2 TODO (sparks lane): the handler no longer dispatches @spark mentions
+    // (the @-mention fast-path was removed in commit b2bcaaed6); mention
+    // routing is owned by the chat layer. Restore the dispatch expectations
+    // when U2 re-integrates chat-first mentions into the handler.
+    it('does not claim @coder mention execution in the CLI slash fast-path', async () => {
       initializeBuiltinCommands();
       const outputLines: string[] = [];
       const mockWriter: CliWriter = {
@@ -164,10 +181,8 @@ describe('Marco 3: Chat-First Slash Commands & @mention Routing', () => {
         mockWriter,
       );
 
-      expect(result).not.toBeNull();
-      expect(result?.ok).toBe(true);
-      expect(outputLines.join('\n')).toContain('Target: Lead Coder');
-      expect(outputLines.join('\n')).toContain('implement Marco 3 unit tests');
+      expect(result).toBeNull();
+      expect(outputLines.join('\n')).not.toContain('Target: Lead Coder');
     });
   });
 });
