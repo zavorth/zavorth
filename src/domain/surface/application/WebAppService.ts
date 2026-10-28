@@ -210,6 +210,7 @@ export class WebAppService {
     this.composition.zavorthEnsemble.shutdown();
     this.composition.gatewayControlSockets.shutdown();
     this.composition.sessionV2Sockets.shutdown();
+    this.composition.screenWsService?.shutdown();
   }
 
   public handleUpgrade(
@@ -229,6 +230,11 @@ export class WebAppService {
         this.composition.routeDepsFactory.buildGatewayControlSocketDeps(),
       )
     ) {
+      return true;
+    }
+
+    // Bot Screen display WebSocket (/api/display/ws)
+    if (this.composition.screenWsService?.handleUpgrade(req, socket, head)) {
       return true;
     }
 

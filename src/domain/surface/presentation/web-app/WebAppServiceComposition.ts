@@ -25,6 +25,7 @@ import type { NodeInvocationCompletion, NodeMeshHostHints } from '../../../../co
 import type { ZavorthControlAuthService } from '../../../security/application/ZavorthControlAuthService.js';
 import { ZavorthGatewayControlSocketService } from '../../../gateway/application/ZavorthGatewayControlSocketService.js';
 import { BrowserScreenService } from '../../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
+import { BrowserScreenWebSocketService } from '../../../../ecosystem/tool-runtime/tools/browser/BrowserScreenWebSocketService.js';
 import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { ZavorthGatewayRuntimeService } from '../../../gateway/application/ZavorthGatewayRuntimeService.js';
 import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
@@ -518,6 +519,15 @@ export function createWebAppServiceComposition(
 
   // Bot Screen service — single instance shared across the composition
   const screenService = new BrowserScreenService();
+  const screenWsService = new BrowserScreenWebSocketService(screenService);
+
+  // Wire ticket minting from screen.observe → screenWsService ticket store
+  const originalMintTicket = screenService.mintTicket.bind(screenService);
+  screenService.mintTicket = (viewerId: string, sessionId?: string) => {
+      const ticket = originalMintTicket(viewerId, sessionId ?? 'default_tenant');
+      screenWsService.registerTicket(ticket.ticket, ticket.viewerId, ticket.sessionId);
+      return ticket;
+  };
 
   // Wire the engine's change signal to the gateway broadcast: every task
   // mutation (create, update, pause, resume, remove, trigger) pushes a
@@ -702,6 +712,7 @@ export function createWebAppServiceComposition(
     sessionV2Sockets,
     gatewayControlSockets,
     screenService,
+    screenWsService,
     surfaceRoutes,
     nodeRoutes,
     channelInstall,

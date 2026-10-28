@@ -2,6 +2,7 @@ import babel from '@rolldown/plugin-babel'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { injectGlobalsShimPlugin } from './vite.plugins/inject-globals-shim'
+import { nodeBuiltinsShimPlugin } from './vite.plugins/node-builtins-shim'
 import { writeShimsAssetPlugin } from './vite.plugins/write-shims-asset'
 
 /** React Compiler preset scoped to modules that can actually contain
