@@ -24,8 +24,8 @@ import { RuntimeRemoteAccessService } from '../../../channels/infrastructure/run
 import type { NodeInvocationCompletion, NodeMeshHostHints } from '../../../../contracts/core/NodeMeshContract.js';
 import type { ZavorthControlAuthService } from '../../../security/application/ZavorthControlAuthService.js';
 import { ZavorthGatewayControlSocketService } from '../../../gateway/application/ZavorthGatewayControlSocketService.js';
-import { BrowserScreenService } from '../../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
-import { BrowserScreenWebSocketService } from '../../../../ecosystem/tool-runtime/tools/browser/BrowserScreenWebSocketService.js';
+import { BrowserScreenService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.ts';
+import { BrowserScreenWebSocketService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenWebSocketService.ts';
 import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { ZavorthGatewayRuntimeService } from '../../../gateway/application/ZavorthGatewayRuntimeService.js';
 import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
