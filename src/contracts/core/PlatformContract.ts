@@ -143,6 +143,28 @@ export function normalizePlatformKey(value: string): PlatformKey | null {
   return isPlatformKey(normalized) ? (normalized as PlatformKey) : null;
 }
 
+export function isMessageChannel(value: string): value is MessageChannel {
+  const normalized = String(value || '').trim().toLowerCase();
+  if (MESSAGE_CHANNELS.includes(normalized as (typeof MESSAGE_CHANNELS)[number])) {
+    return true;
+  }
+  return isPlatformKey(normalized);
+}
+
+export function normalizeMessageChannel(value: string): MessageChannel | null {
+  const normalized = String(value || '').trim().toLowerCase();
+  return isMessageChannel(normalized) ? (normalized as MessageChannel) : null;
+}
+
 export function isTaskSource(value: string): value is TaskSource {
-  return TASK_SOURCES.includes(value as TaskSource);
+  const normalized = String(value || '').trim().toLowerCase();
+  if (TASK_SOURCES.includes(normalized as (typeof TASK_SOURCES)[number])) {
+    return true;
+  }
+  return isPlatformKey(normalized);
+}
+
+export function normalizeTaskSource(value: string): TaskSource | null {
+  const normalized = String(value || '').trim().toLowerCase();
+  return isTaskSource(normalized) ? (normalized as TaskSource) : null;
 }

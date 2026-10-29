@@ -7,6 +7,7 @@ import type {
   ChannelPluginCommandSurface,
   ChannelPluginHooks,
   ChannelPluginModule,
+  ChannelPluginSurfaceDeclaration,
   DefineChannelPluginOptions,
 } from './ChannelPluginContract.js';
 

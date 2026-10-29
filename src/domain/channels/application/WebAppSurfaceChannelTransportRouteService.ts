@@ -359,7 +359,7 @@ export class WebAppSurfaceChannelTransportRouteService {
       const modeScopedSelected =
         selectedId
         && requestedMode
-        && PLATFORM_KEYS.includes(selectedId as PlatformKey)
+        && PLATFORM_KEYS.includes(selectedId as (typeof PLATFORM_KEYS)[number])
         && (CHANNEL_INSTALL_MODES as readonly string[]).includes(requestedMode)
         && typeof deps.channelInstall.buildPlanForChannel === 'function'
           ? deps.channelInstall.buildPlanForChannel(
@@ -398,7 +398,7 @@ export class WebAppSurfaceChannelTransportRouteService {
           deps.writeJson(res, { ok: false, error: 'mode required.' }, 400);
           return true;
         }
-        if (!PLATFORM_KEYS.includes(channelId as PlatformKey)) {
+        if (!PLATFORM_KEYS.includes(channelId as (typeof PLATFORM_KEYS)[number])) {
           deps.writeJson(res, { ok: false, error: 'channelId invalid.' }, 400);
           return true;
         }
