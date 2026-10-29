@@ -325,6 +325,24 @@ export function findElectron(): string {
  * @param env      - the process environment (already has ZAVORTH_HOME etc.)
  * @returns the ElectronApplication + first Page
  */
+/**
+ * Find the primary application window, skipping auxiliary transparent
+ * windows (like the island, wake indicator, or overlay).
+ */
+async function findMainWindow(app: ElectronApplication): Promise<Page> {
+  const deadline = Date.now() + 30_000
+  while (Date.now() < deadline) {
+    for (const win of app.windows()) {
+      const url = win.url()
+      if ((url && !url.includes("win=")) || url.includes("win=main")) {
+        return win
+      }
+    }
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  return app.firstWindow()
+}
+
 export async function launchDesktop(
   env: Record<string, string>,
 ): Promise<{ app: ElectronApplication; page: Page }> {
@@ -345,7 +363,7 @@ export async function launchDesktop(
     cwd: DESKTOP_ROOT,
   })
 
-  const page = await app.firstWindow()
+  const page = await findMainWindow(app)
 
   // Install the error-banner guard so any [role="alert"] that appears
   // during a test is collected and surfaced in afterEach.
@@ -591,7 +609,7 @@ export async function setupPackagedApp(): Promise<PackagedAppFixture> {
     env,
   })
 
-  const page = await app.firstWindow()
+  const page = await findMainWindow(app)
   installErrorBannerGuard(page)
 
   return {
@@ -681,7 +699,7 @@ export async function waitForAppReady(fixture: MockBackendFixture | NoProviderFi
 
     while (Date.now() < deadline) {
       const visible = await app.evaluate(({ BrowserWindow }) => {
-        const w = BrowserWindow.getAllWindows()[0]
+        const w = BrowserWindow.getAllWindows().find((win) => !win.isDestroyed() && !win.webContents?.getURL()?.includes("win=")) || BrowserWindow.getAllWindows()[0]
 
         return w ? w.isVisible() : false
       }).catch(() => false)

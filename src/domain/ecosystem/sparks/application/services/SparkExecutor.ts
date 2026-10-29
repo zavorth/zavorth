@@ -7,25 +7,21 @@
  * Fail-closed: unknown isolationMode → fails fast, never falls back to less isolation.
  */
 
-import { config } from '../../../../shared/config/index.js';
 import { logger } from '../../../../../logger.js';
 import type {
     ISandboxRuntime,
     SandboxSecurityLevel,
     SandboxRequest,
     SandboxResult,
-    DesktopSessionOptions,
-    DesktopSessionHandle,
-} from './ISandboxRuntime.js';
-import { DockerSandboxRuntime } from './DockerSandboxRuntime.js';
-import { FirecrackerSandboxRuntime } from './FirecrackerSandboxRuntime.js';
-import { WasmSandboxRuntime } from './WasmSandboxRuntime.js';
-import { LocalJailSandboxRuntime } from './LocalJailSandboxRuntime.js';
-import { DesktopSandboxRuntime } from './DesktopSandboxRuntime.js';
-import type { SparkIsolationMode } from '../../../../ecosystem/sparks/contracts/SparkContracts.js';
-import { SandboxPolicyService } from './SandboxPolicyService.js';
-import { SandboxPortHuntingService } from './SandboxPortHuntingService.js';
-import { desktopSessionOptionsSchema, type DesktopSessionOptions, type DesktopSessionHandle } from './ISandboxRuntime.js';
+} from '../../../../governance/infrastructure/sandbox/ISandboxRuntime.js';
+import { DockerSandboxRuntime } from '../../../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+import { FirecrackerSandboxRuntime } from '../../../../governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
+import { WasmSandboxRuntime } from '../../../../governance/infrastructure/sandbox/WasmSandboxRuntime.js';
+import { LocalJailSandboxRuntime } from '../../../../governance/infrastructure/sandbox/LocalJailSandboxRuntime.js';
+import { DesktopSandboxRuntime } from '../../../../governance/infrastructure/sandbox/DesktopSandboxRuntime.js';
+import type { SparkIsolationMode } from '../../contracts/SparkContracts.js';
+import type { ToolExecutor } from '../../../../execution/infrastructure/executors/ToolExecutor.js';
+import type { SparkRegistryService } from './SparkRegistryService.js';
 
 export type SparkSecurityLevel = SandboxSecurityLevel;
 
@@ -34,7 +30,7 @@ export const SPARK_ISOLATION_TO_SECURITY_LEVEL: Record<string, SandboxSecurityLe
     'docker': 'container',
     'wsl': 'container',
     'temp-worktree': 'container',
-    'desktop': 'container', // desktop uses container-level security but with VNC desktop
+    'desktop': 'container',
 };
 
 export const SPARK_ISOLATION_NETWORK_DEFAULT: Record<string, 'none' | 'bridge' | 'host' | 'vnc'> = {
@@ -49,13 +45,10 @@ export type SparkNetworkMode = 'none' | 'bridge' | 'host' | 'vnc';
 
 export interface SparkNetworkConfig {
     mode: SparkNetworkMode;
-    /** Custom Docker network name (bridge mode only) */
     networkName?: string;
-    /** Custom host port for VNC (desktop mode only) */
     vncHostPort?: number;
 }
 
-/** Network configuration per spark, optional override of defaults. */
 export interface SparkNetworkConfigInput {
     mode?: SparkNetworkMode;
     networkName?: string;
@@ -74,21 +67,14 @@ export interface SparkExecutionContext {
 }
 
 export class SparkRuntimeResolver {
-    private readonly dockerRuntime: DockerSandboxRuntime | null;
-    private readonly firecrackerRuntime: FirecrackerSandboxRuntime | null;
-    private readonly wasmRuntime: WasmSandboxRuntime | null;
-    private readonly localJailRuntime: LocalJailSandboxRuntime | null;
-    private readonly desktopRuntime: DesktopSandboxRuntime | null;
+    private dockerRuntime: DockerSandboxRuntime | null = null;
+    private firecrackerRuntime: FirecrackerSandboxRuntime | null = null;
+    private wasmRuntime: WasmSandboxRuntime | null = null;
+    private localJailRuntime: LocalJailSandboxRuntime | null = null;
+    private desktopRuntime: DesktopSandboxRuntime | null = null;
     private readonly runtimes = new Map<string, ISandboxRuntime>();
 
-    constructor() {
-        // Lazy initialization: only create runtimes when first requested
-        this.dockerRuntime = null;
-        this.firecrackerRuntime = null;
-        this.wasmRuntime = null;
-        this.localJailRuntime = null;
-        this.desktopRuntime = null;
-    }
+    constructor() {}
 
     /**
      * Resolves the sandbox runtime for a spark's isolation mode.
@@ -97,7 +83,6 @@ export class SparkRuntimeResolver {
     public resolveRuntime(isolationMode: string): ISandboxRuntime {
         const normalized = isolationMode.trim().toLowerCase();
 
-        // Check cache first
         if (this.runtimes.has(normalized)) {
             return this.runtimes.get(normalized)!;
         }
@@ -113,19 +98,7 @@ export class SparkRuntimeResolver {
                 break;
 
             case 'docker':
-                if (!this.dockerRuntime) {
-                    this.dockerRuntime = new DockerSandboxRuntime();
-                }
-                runtime = this.dockerRuntime;
-                break;
-
             case 'wsl':
-                if (!this.dockerRuntime) {
-                    this.dockerRuntime = new DockerSandboxRuntime();
-                }
-                runtime = this.dockerRuntime;
-                break;
-
             case 'temp-worktree':
                 if (!this.dockerRuntime) {
                     this.dockerRuntime = new DockerSandboxRuntime();
@@ -209,7 +182,6 @@ export class SparkRuntimeResolver {
 
         const mode = (overrides?.mode?.toLowerCase() as 'none' | 'bridge' | 'host' | 'vnc') ?? defaultMode;
 
-        // Validate mode compatibility
         const allowedModes: Record<string, ('none' | 'bridge' | 'host' | 'vnc')[]> = {
             'direct': ['none'],
             'docker': ['bridge', 'host', 'none'],
@@ -245,7 +217,10 @@ export class SparkRuntimeResolver {
     public async isRuntimeAvailable(isolationMode: string): Promise<boolean> {
         try {
             const runtime = this.resolveRuntime(isolationMode);
-            return await runtime.isAvailable();
+            if (!runtime.isAvailable) {
+                return true;
+            }
+            return await Promise.resolve(runtime.isAvailable());
         } catch {
             return false;
         }
@@ -253,8 +228,6 @@ export class SparkRuntimeResolver {
 
     /** Shuts down all runtimes (cleanup). */
     public async shutdownAll(): Promise<void> {
-        // Runtimes manage their own cleanup; this is a no-op for now.
-        // Individual runtimes implement their own cleanup in their execute/serve methods.
         this.runtimes.clear();
         this.dockerRuntime = null;
         this.firecrackerRuntime = null;
@@ -269,11 +242,11 @@ export class SparkRuntimeResolver {
  */
 export class SparkExecutor {
     private readonly resolver: SparkRuntimeResolver;
-    private readonly toolExecutor: import('../../../execution/infrastructure/executors/ToolExecutor.js').ToolExecutor | null;
+    private readonly toolExecutor: ToolExecutor | null;
 
     constructor(
         resolver: SparkRuntimeResolver,
-        toolExecutor: import('../../../execution/infrastructure/executors/ToolExecutor.js').ToolExecutor | null = null
+        toolExecutor: ToolExecutor | null = null
     ) {
         this.resolver = resolver;
         this.toolExecutor = toolExecutor ?? null;
@@ -289,8 +262,8 @@ export class SparkExecutor {
         isolationMode: string,
         taskInstruction: string,
         options: {
-            allowedTools?: string[];
-            allowedDomains?: string[];
+            allowedTools?: readonly string[];
+            allowedDomains?: readonly string[];
             networkConfig?: { mode: 'none' | 'bridge' | 'host' | 'vnc'; networkName?: string; vncHostPort?: number };
             timeoutMs?: number;
             maxOutputBytes?: number;
@@ -299,20 +272,9 @@ export class SparkExecutor {
         } = {}
     ): Promise<{ output: string; summary: string; error?: string }> {
         const runtime = this.resolver.resolveRuntime(isolationMode);
-        const networkConfig = this.resolver.resolveNetworkConfig(isolationMode, options.networkConfig);
-
-        // Build execution context for governed tool execution
-        const executionContext = {
-            sessionId: `spark-${Date.now()}`,
-            runId: `spark-${Date.now()}`,
-            taskId: `spark-${Date.now()}`,
-            actorId: 'spark-executor',
-            sourceSurface: 'spark-runtime',
-            continuityId: `spark-${Date.now()}`,
-        };
+        this.resolver.resolveNetworkConfig(isolationMode, options.networkConfig);
 
         try {
-            // Build tool execution metadata for governed execution
             const toolExecutionMetadata = {
                 sessionId: `spark-${Date.now()}`,
                 runId: `spark-${Date.now()}`,
@@ -322,26 +284,22 @@ export class SparkExecutor {
                 continuityId: `spark-${Date.now()}`,
             };
 
-            // Prepare the sandbox request
-            const request = {
+            const request: SandboxRequest = {
                 code: taskInstruction,
-                language: 'javascript', // default; could be extended per spark
+                language: 'javascript',
                 timeoutMs: options.timeoutMs ?? 300000,
             };
 
-            // Execute via governed tool executor when available, else raw runtime
             let output: string;
             if (this.toolExecutor) {
                 const toolArgs = {
                     ...request,
                     metadata: {
-                        ...request.metadata,
                         ...toolExecutionMetadata,
                     },
                 };
                 output = await this.toolExecutor.executeTool('zavorth_sandbox_cloud', toolArgs);
             } else {
-                // Fallback: direct runtime execution (no governance)
                 const result = await runtime.execute(request);
                 output = result.stdout ?? result.stderr ?? '';
             }
@@ -356,13 +314,14 @@ export class SparkExecutor {
             return { output: '', summary: 'Execution failed', error: err };
         }
     }
+}
 
 /**
  * Factory for creating SparkExecutor with full governance stack.
  */
 export async function createSparkExecutor(
-    sparkRegistry: import('../../../../ecosystem/sparks/application/services/SparkRegistryService.js').SparkRegistryService,
-    toolExecutor: import('../../../execution/infrastructure/executors/ToolExecutor.js').ToolExecutor | null = null
+    sparkRegistry: SparkRegistryService,
+    toolExecutor: ToolExecutor | null = null
 ): Promise<SparkExecutor> {
     const resolver = new SparkRuntimeResolver();
     return new SparkExecutor(resolver, toolExecutor);

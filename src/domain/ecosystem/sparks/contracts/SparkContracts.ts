@@ -1,5 +1,13 @@
 export type SparkIsolationMode = 'direct' | 'docker' | 'temp-worktree' | 'wsl' | 'desktop';
 
+export type SparkNetworkMode = 'none' | 'bridge' | 'host' | 'vnc';
+
+export interface SparkNetworkConfig {
+  readonly mode: SparkNetworkMode;
+  readonly networkName?: string;
+  readonly vncHostPort?: number;
+}
+
 export interface SparkRoutine {
   readonly id: string;
   readonly name: string;
@@ -20,6 +28,7 @@ export interface SparkDefinition {
   readonly allowedTools?: readonly string[];
   readonly allowedDomains?: readonly string[];
   readonly isolationMode: SparkIsolationMode;
+  readonly networkConfig?: SparkNetworkConfig;
   readonly swarmEnabled: boolean;
   readonly pricePerTaskSatoshis: number;
   readonly maxConcurrency: number;
@@ -39,6 +48,7 @@ export interface CreateSparkInput {
   readonly allowedTools?: readonly string[];
   readonly allowedDomains?: readonly string[];
   readonly isolationMode?: SparkIsolationMode;
+  readonly networkConfig?: SparkNetworkConfig;
   readonly swarmEnabled?: boolean;
   readonly pricePerTaskSatoshis?: number;
   readonly maxConcurrency?: number;
@@ -55,6 +65,7 @@ export interface UpdateSparkInput {
   readonly allowedTools?: readonly string[];
   readonly allowedDomains?: readonly string[];
   readonly isolationMode?: SparkIsolationMode;
+  readonly networkConfig?: SparkNetworkConfig;
   readonly swarmEnabled?: boolean;
   readonly pricePerTaskSatoshis?: number;
   readonly maxConcurrency?: number;

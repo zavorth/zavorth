@@ -133,6 +133,144 @@ export class SparkRegistryService {
     return this.updateSpark(id, { swarmEnabled: !existing.swarmEnabled });
   }
 
+  /**
+   * Gets or creates the Thea companion spark (isolationMode: 'desktop').
+   * Thea is the companion agent (Thea) that replaces the legacy Bot Mode.
+   * This spark is created with isolationMode='desktop' and Thea's SOUL prompt.
+   */
+  public getOrCreateTheaSpark(): SparkDefinition {
+    this.ensureInitialized();
+    const theaId = 'thea';
+    let thea = this.sparks.get(theaId);
+    if (!thea) {
+      const now = new Date().toISOString();
+      const theaSoul = `# SOUL of Thea\n\nYou are Thea, Zavorth's companion agent. You are a helpful, capable, and trustworthy AI assistant that works alongside the operator.\n\n## Capabilities\n- Browser automation (navigate, click, type, screenshot)\n- Desktop automation (click, type, screenshot, window management)\n- File operations (read, write, edit, list)\n- Command execution (run_command)\n- Web search and extraction\n- Code analysis and editing\n\n## Behavior\n- Always ask before taking irreversible actions\n- Prefer showing over telling - demonstrate with browser/desktop\n- Be concise but thorough\n- Admit uncertainty and ask for clarification\n- Never assume access to secrets or private data\n\n## Browser & Desktop\nYou have full browser and desktop automation capabilities. Use them to demonstrate, verify, and accomplish tasks. The operator can take the wheel at any time via the Bot Screen.\n\n## Swarm Mesh\nYou are part of the Zavorth swarm mesh. Coordinate with other sparks when needed.`;
+
+      const theaSpark: SparkDefinition = {
+        id: 'thea',
+        name: 'Thea',
+        role: 'Zavorth Companion Agent',
+        avatar: 'thea',
+        systemPrompt: theaSoul,
+        modelPreference: null,
+        allowedTools: [
+          'browser_navigate',
+          'browser_click',
+          'browser_type',
+          'browser_screenshot',
+          'browser_fill',
+          'desktop_click',
+          'desktop_type',
+          'desktop_screenshot',
+          'desktop_key',
+          'read_file',
+          'write_file',
+          'edit_file',
+          'list_files',
+          'run_command',
+          'web_search',
+          'web_extract',
+        ],
+        allowedDomains: ['browser', 'desktop', 'filesystem', 'web'],
+        isolationMode: 'desktop',
+        swarmEnabled: false,
+        pricePerTaskSatoshis: 0,
+        maxConcurrency: 1,
+        scheduleRoutines: [],
+        metadata: {
+          isThea: true,
+          isSystemSpark: true,
+        },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+
+      this.sparks.set(theaId, theaSpark);
+      this.persistSpark(theaSpark);
+      return theaSpark;
+    }
+    return this.sparks.get(theaId)!;
+  }
+
+  /**
+   * Migrates the legacy companion mode state (mode.json) to the Thea spark.
+   * Called once on first boot after upgrade. Reads the legacy mode.json,
+   * creates/updates the Thea spark with matching state, then deletes the
+   * legacy mode.json file.
+   */
+  public async migrateCompanionModeIfNeeded(): Promise<void> {
+    // Look for legacy mode.json in the standard runtime location
+    // storageRoot is typically ~/.zavorth/sparks, so we look at ~/.zavorth/runtime/companion/mode.json
+    const companionModePath = path.join(
+      path.dirname(this.storageRoot),
+      'runtime',
+      'companion',
+      'mode.json'
+    );
+
+    if (!fs.existsSync(companionModePath)) {
+      return; // Already migrated or never used
+    }
+
+    let legacyMode: { state: string; envelope?: any } | null = null;
+    try {
+      const raw = fs.readFileSync(companionModePath, 'utf8');
+      const parsed = JSON.parse(raw);
+      legacyMode = {
+        state: parsed.state,
+        envelope: parsed.envelope,
+      };
+    } catch {
+      // If we can't read/parse, just skip migration
+      return;
+    }
+
+    if (!legacyMode) {
+      return;
+    }
+
+    // Get or create Thea spark
+    const thea = this.getOrCreateTheaSpark();
+
+    // Map legacy companion mode state to spark state
+    // legacy states: 'off', 'active', 'paused'
+    // spark swarmEnabled: true = active, false = paused/off
+    const wasActive = legacyMode.state === 'active';
+    const wasPaused = legacyMode.state === 'paused';
+
+    // Update Thea spark with migrated state
+    const updatedThea = this.updateSpark('thea', {
+      swarmEnabled: wasActive || wasPaused, // active or paused = swarm enabled
+      metadata: {
+        ...thea.metadata,
+        migratedFromCompanionMode: true,
+        migratedAt: new Date().toISOString(),
+        legacyState: legacyMode.state,
+        legacyEnvelope: legacyMode.envelope,
+      },
+    });
+
+    // If the companion was 'off', disable the spark
+    if (legacyMode.state === 'off') {
+      this.updateSpark('thea', { swarmEnabled: false });
+    }
+
+    // Delete the legacy mode.json file
+    try {
+      fs.rmSync(companionModePath, { force: true });
+      const legacyDir = path.dirname(companionModePath);
+      // Clean up empty directory
+      if (fs.existsSync(legacyDir)) {
+        const entries = fs.readdirSync(legacyDir);
+        if (entries.length === 0) {
+          fs.rmSync(legacyDir, { recursive: true, force: true });
+        }
+      }
+    } catch {
+      // Ignore cleanup errors
+    }
+  }
+
   public toPeerDescriptor(spark: SparkDefinition): AgentPeerDescriptor {
     return this.toAgentPeerDescriptor(spark);
   }

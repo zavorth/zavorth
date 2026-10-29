@@ -154,7 +154,7 @@ async function waitForAppReadyWithOnboarding(fixture: MockBackendFixture, timeou
     const deadline2 = Date.now() + timeoutMs
     while (Date.now() < deadline2) {
       const visible = await app.evaluate(({ BrowserWindow }) => {
-        const w = BrowserWindow.getAllWindows()[0]
+        const w = BrowserWindow.getAllWindows().find((win) => !win.isDestroyed() && !win.webContents?.getURL()?.includes("win=")) || BrowserWindow.getAllWindows()[0]
         return w ? w.isVisible() : false
       }).catch(() => false)
 
