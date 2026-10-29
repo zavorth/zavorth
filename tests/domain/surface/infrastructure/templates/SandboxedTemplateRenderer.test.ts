@@ -57,10 +57,20 @@ describe('SandboxedTemplateRenderer', () => {
   });
 
   it('never throws for hostile input', async () => {
-    const loop = await Promise.race([
-      renderer.render('(props) => { while(true){} }', {}),
-      new Promise<{ ok: boolean }>((resolve) => setTimeout(() => resolve({ ok: false }), 12_000)),
-    ]);
-    expect(loop.ok).toBe(false);
+    let fallbackTimer: NodeJS.Timeout | undefined;
+    try {
+      const loop = await Promise.race([
+        renderer.render('(props) => { while(true){} }', {}),
+        new Promise<{ ok: boolean }>((resolve) => {
+          fallbackTimer = setTimeout(() => resolve({ ok: false }), 12_000);
+          fallbackTimer.unref?.();
+        }),
+      ]);
+      expect(loop.ok).toBe(false);
+    } finally {
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+      }
+    }
   });
 });

@@ -16,6 +16,7 @@ import type {
 } from '../../application/contracts/IPrismTemplateRepository.js';
 import type { PrismTemplateDeclaration } from '../../application/contracts/PrismTemplateDeclarationContract.js';
 import { escapeHtml, getBasePrismStyles, resolveSizeHeight } from './templateUtils.js';
+import { SandboxedTemplateRenderer } from './SandboxedTemplateRenderer.js';
 
 /**
  * Stamps the motion intent on the first root element as a data attribute.
@@ -194,16 +195,36 @@ export class DeclarativePrismTemplate implements PrismTemplateDescriptor<Record<
   }): PrismTemplateExpansionResult {
     const validated = this.schema.parse(input.props ?? {});
     const size = input.size ?? this.defaultSize;
-    const html = renderTemplateBody(this.declaration.bodyHtml ?? '', validated);
+    let html = renderTemplateBody(this.declaration.bodyHtml ?? '', validated);
+    let css = [getBasePrismStyles(), this.declaration.css ?? ''].filter(Boolean).join('\n');
+    let jsFunctions = '';
+    let jsExpressions: readonly string[] = [];
+
+    if (this.declaration.renderer) {
+      const sandboxedRenderer = new SandboxedTemplateRenderer();
+      const renderResult = sandboxedRenderer.renderSync(this.declaration.renderer, validated);
+      if (renderResult.ok) {
+        html = renderResult.result.html;
+        if (renderResult.result.css) {
+          css = [getBasePrismStyles(), this.declaration.css ?? '', renderResult.result.css].filter(Boolean).join('\n');
+        }
+        if (renderResult.result.jsFunctions) {
+          jsFunctions = renderResult.result.jsFunctions;
+        }
+        if (renderResult.result.jsExpressions) {
+          jsExpressions = renderResult.result.jsExpressions;
+        }
+      }
+    }
     const motionToken = this.declaration.motion ?? 'none';
     return {
       templateId: this.id,
       title: input.title,
       size,
       html: motionToken === 'none' ? html : applyMotionAttribute(html, motionToken),
-      css: [getBasePrismStyles(), this.declaration.css ?? ''].filter(Boolean).join('\n'),
-      jsFunctions: '',
-      jsExpressions: [],
+      css,
+      jsFunctions,
+      jsExpressions,
       externalScripts: [],
       initialHeight: resolveSizeHeight(size, 260),
     };
