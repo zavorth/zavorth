@@ -1,6 +1,6 @@
 import { CORS_HEADERS } from "../utils/cors";
-import { loadContextYaml } from "../config/contextGate";
-import { yamlFirst } from "../config/yamlPrecedence";
+import { loadContextYaml } from "../../../shared/config/contextGate.js";
+import { yamlFirst } from "../../../shared/config/yamlPrecedence.js";
 
 /**
  * Body Size Guard — E-1 Critical Fix

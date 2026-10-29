@@ -63,6 +63,13 @@ O motor da revisão já existe e funciona. Faltam as últimas camadas de apresen
 **b) Testar ponta a ponta com o prompt de verificação visual.**
 - Arquivo: `docs/prompts/council-visual-verification.md` (já criado).
 - Esse prompt faz o agente: subir o app, abrir o navegador (Playwright já instalado), rodar 5 pedidos em português, tirar prints de cada um, verificar se o widget aparece, se o console não tem erros, se a degradação para texto funciona em canais que não renderizam, etc.
+- **TENTATIVA FEITA EM 29/10/2026 — ledger completo em `.slim/deepwork/review-council-visual-verification.md` (sem commit). Resumo:**
+  - Gateway sobe limpo com `next dev --webpack` (Next 16 defaulta Turbopack, que **ignora** o `webpack.extensionAlias` do repo e quebra todo import `.js` — sempre usar `--webpack`).
+  - O 401 do loopback era **typo no `.env`**: as vars são `ZAVORTH_TRUST_LOCAL_REQUESTS=true` e `ZAVORTH_WEB_HOST=127.0.0.1` (com V de ZAVORTH; eu tinha escrito `ZAWORTH_*`). O `.env` correto está em `src/ai-gateway/.env`.
+  - **Bloqueio B1 (real, do gateway)**: `POST /api/web/zavorthControl/chat-v1` → 500 `The experience agent gateway is not configured` (`app/api/experience/experienceRouteSupport.ts:86-90`). Nada em `src/ai-gateway` injeta `agentGateway` no `ExperienceCoreService`; o wiring existe só no lado motor (`WebAppServiceComposition.ts:451` via `ZavorthControlPresentationDepsBridgeService`). Isso é débito de arquitetura do gateway — candidato a próxima tarefa.
+  - **Bloqueio B2 (da lane paralela)**: o motor (`src/host.ts`) crasha em `MODULE_NOT_FOUND: BrowserScreenService.js` importado de `src/domain/surface/presentation/web-app/WebAppServiceComposition.ts:27` — arquivo da lane, in-flight, não commitado. Retestar depois do commit deles.
+  - Matriz multilíngue (pt/en/fr/de) + prints + motion/degradação: **não executados** — dependem de agente rodando (B1/B2).
+  - Árvore limpa: todas as minhas edições temporárias de import foram revertidas; 7 arquivos rastreados que deletei por engano foram restaurados com `git checkout --` (a lane os tinha removido do disco).
 
 ---
 
@@ -74,6 +81,8 @@ O motor da revisão já existe e funciona. Faltam as últimas camadas de apresen
 - **Varredura de marcadores de fase** (P7.x): ~18 arquivos de teste têm marcadores como `(P7.d)` que violam a regra de comentários. Faxina mecânica, baixa prioridade.
 - **Duplicatas de arquivos**: `DynamicSystemPromptService.ts` existe em `src/services/` E `src/application/services/` (mesmo arquivo, duas casas). `ChannelGatewayRegistry` também duplicado. Decidir qual casa fica e remover a outra.
 - **Dívida de apresentação (N3 do gate de design, 28/10/2026)**: o snapshot do `ReviewCouncilZavorthControlPresenter` carrega `source` e `route`, de uso exclusivo do painel `/control/reviews`; são payload visível no output da tool em canais que ecoam output cru. Aceito como payload único do presenter (remover quebraria `/control/reviews`); revisar só se um canal reclamar.
+- **D1 — wiring do chat no gateway (débito real, achado na Fase B, 29/10/2026)**: `/api/web/zavorthControl/chat-v1` constrói `ExperienceCoreService` sem `agentGateway`; nada em `src/ai-gateway` injeta (o wiring vive só no lado motor). Correção cirúrgica: construir o serviço com o mesmo `agentGateway` de `WebAppServiceComposition.ts:451`. Sem isso, o E2E visual do conselho não roda pelo `/control`.
+- **D2 — runbook de boot do gateway (débito real, pequeno)**: documentar `next dev --webpack` (Next 16 defaulta Turbopack, que quebra os imports `.js` do repo) e as vars com grafia exata (`ZAVORTH_TRUST_LOCAL_REQUESTS`, `ZAVORTH_WEB_HOST`); idealmente um smoke de boot/rota para pegar "not configured" no CI, não no E2E.
 
 ---
 

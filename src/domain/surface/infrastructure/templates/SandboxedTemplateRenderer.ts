@@ -82,7 +82,6 @@ export class SandboxedTemplateRenderer {
                 () => reject(new Error(`Script execution timed out after ${timeout}ms`)),
                 timeout,
               );
-              timer.unref?.();
             }),
           ]);
         } finally {

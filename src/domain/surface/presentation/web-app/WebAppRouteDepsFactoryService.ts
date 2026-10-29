@@ -13,7 +13,7 @@ import { SkillTrustPolicyService } from '../../../ecosystem/infrastructure/skill
 import type { GatewayControlSocketDeps } from '../../../gateway/application/ZavorthGatewayControlSocketService.js';
 import type { ZavorthGatewayRuntimeService } from '../../../gateway/application/ZavorthGatewayRuntimeService.js';
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
-import { BrowserScreenService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.ts';
+import { BrowserScreenService } from '../../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { WebRealtimeService, WebRealtimeEvent } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { WebAppConversationService } from '../../application/WebAppConversationService.js';

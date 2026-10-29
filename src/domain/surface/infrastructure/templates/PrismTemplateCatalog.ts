@@ -12,6 +12,7 @@ import { DataTableTemplate } from './DataTableTemplate.js';
 import { InteractiveFormTemplate } from './InteractiveFormTemplate.js';
 import { TimelineViewTemplate } from './TimelineViewTemplate.js';
 import { MapViewTemplate } from './MapViewTemplate.js';
+import { SandboxedTemplateRenderer } from './SandboxedTemplateRenderer.js';
 import { logger } from '../../../../logger.js';
 
 /** Namespace prefix for every runtime-registered template. Core ids never contain dots. */
@@ -19,7 +20,8 @@ export const DYNAMIC_TEMPLATE_NAMESPACE = 'mod';
 
 export class PrismTemplateCatalog implements IPrismTemplateRepository {
   private static instance: PrismTemplateCatalog | null = null;
-  private readonly templates = new Map<string, PrismTemplateDescriptor<any>>();
+  private readonly templates = new Map<string, PrismTemplateDescriptor<unknown>>();
+  private readonly sandboxedRenderer = new SandboxedTemplateRenderer();
 
   public constructor() {
     this.registerDefaults();
@@ -122,6 +124,39 @@ export class PrismTemplateCatalog implements IPrismTemplateRepository {
     } catch {
       return `[WIDGET: ${title || descriptor.name}] ${JSON.stringify(props)}`;
     }
+  }
+
+  public getSandboxedRenderer(): SandboxedTemplateRenderer {
+    return this.sandboxedRenderer;
+  }
+
+  public async expandDynamicCode(
+    code: string,
+    props: Record<string, unknown>,
+    options?: {
+      readonly title?: string;
+      readonly size?: PrismWidgetSize;
+      readonly timeoutMs?: number;
+    },
+  ): Promise<PrismTemplateExpansionResult> {
+    const renderResult = await this.sandboxedRenderer.render(code, props, {
+      timeoutMs: options?.timeoutMs,
+    });
+    if (!renderResult.ok) {
+      throw new Error(`Dynamic template rendering failed: ${renderResult.reason}`);
+    }
+    const size = options?.size ?? 'md';
+    return {
+      templateId: `${DYNAMIC_TEMPLATE_NAMESPACE}.dynamic`,
+      title: options?.title ?? 'Dynamic Template',
+      size,
+      html: renderResult.result.html,
+      css: renderResult.result.css ?? '',
+      jsFunctions: renderResult.result.jsFunctions ?? '',
+      jsExpressions: [],
+      externalScripts: [],
+      initialHeight: 320,
+    };
   }
 
   public generatePromptCatalog(): string {

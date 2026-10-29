@@ -492,4 +492,28 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
     requiresConfirmation: true,
     description: 'Commercial sales intelligence — lead evaluation, objection handling, and governed autonomous discount limits (≤15% autonomous; above requires supervisor handoff).',
   },
+  {
+    toolName: 'x_search',
+    surface: 'native-tool',
+    capabilities: ['network', 'untrusted-input'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'X (Twitter) research — searches recent posts with author and metrics; read-only, share the channel bearer seam.',
+  },
+  {
+    toolName: 'x_read_post',
+    surface: 'native-tool',
+    capabilities: ['network', 'untrusted-input'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'X (Twitter) post read — reads specific posts by id or status URL; read-only, share the channel bearer seam.',
+  },
+  {
+    toolName: 'x_user_posts',
+    surface: 'native-tool',
+    capabilities: ['network', 'untrusted-input'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'X (Twitter) user posts — reads a specific account\'s recent posts; read-only, share the channel bearer seam.',
+  },
 ];

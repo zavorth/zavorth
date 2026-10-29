@@ -11,7 +11,7 @@ import { loadContextYaml } from "../../shared/config/contextGate.js";
 import { yamlFirst } from "../../shared/config/yamlPrecedence.js";
 
 import crypto from "crypto";
-import { safeParseInt } from "../shared/utils/safeParseInt";
+import { safeParseInt } from "../shared/utils/safeParseInt.js";
 import { logger } from '@/shared/utils/logger';
 
 /**

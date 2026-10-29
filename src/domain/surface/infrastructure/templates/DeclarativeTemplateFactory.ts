@@ -156,11 +156,11 @@ export function degradeDeclarationToText(
     if (Array.isArray(value)) {
       lines.push(`- ${field.label}: ${value.length} item(s)`);
       for (const item of value.slice(0, 12)) {
-        lines.push(`  - ${typeof item === 'object' ? JSON.stringify(item) : escapeHtml(String(item))}`);
+        lines.push(`  - ${typeof item === 'object' ? JSON.stringify(item) : String(item)}`);
       }
       continue;
     }
-    lines.push(`- ${field.label}: ${escapeHtml(String(value))}`);
+    lines.push(`- ${field.label}: ${String(value)}`);
   }
   return lines.join('\n');
 }

@@ -486,8 +486,29 @@ export class DefaultSemanticIntentClassifier implements IUserIntentSemanticClass
     const isText = format === 'text';
     const isVisual = format === 'html5-micro' || format === 'metric-card' || format === 'timeline-view';
 
+    let requestedMode: RequestedFormatIntent;
+    switch (format) {
+      case 'text':
+        requestedMode = 'text';
+        break;
+      case 'data-table':
+        requestedMode = 'data_table';
+        break;
+      case 'metric-card':
+        requestedMode = 'metric_card';
+        break;
+      case 'timeline-view':
+        requestedMode = 'timeline_view';
+        break;
+      case 'html5-micro':
+        requestedMode = 'canvas_visual';
+        break;
+      default:
+        requestedMode = 'auto';
+    }
+
     return {
-      requestedMode: isText ? 'text' : (format.replace('-', '_') as RequestedFormatIntent),
+      requestedMode,
       explicitFormatOverride: format,
       userRequestedTextOnly: isText,
       userRequestedVisualization: isVisual,
@@ -938,9 +959,11 @@ export class SurfaceFormatDecisionRouter implements ISurfaceFormatDecisionRouter
     if (payload.columns && payload.columns.length > 0 && payload.rows) {
       if (targetFormat === 'data-table' && affordances.supportsTables) {
         // Render markdown table
-        const header = `| ${payload.columns.join(' | ')} |`;
+        const sanitizeCell = (val: unknown): string =>
+          String(val ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+        const header = `| ${payload.columns.map(sanitizeCell).join(' | ')} |`;
         const separator = `| ${payload.columns.map(() => '---').join(' | ')} |`;
-        const bodyRows = payload.rows.map((row) => `| ${row.map((cell) => String(cell ?? '')).join(' | ')} |`);
+        const bodyRows = payload.rows.map((row) => `| ${row.map(sanitizeCell).join(' | ')} |`);
         return [header, separator, ...bodyRows].join('\n');
       }
 

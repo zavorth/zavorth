@@ -136,6 +136,10 @@ export function configureCanonicalPublicApi(
   });
   const commandBridge = new DesktopCommandBridgeService();
 
+  router.register('GET', /^\/api\/profiles$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, { ok: true, data: [], traceId: createTraceId() });
+  }, { access: 'public' });
+
   router.register('GET', /^\/(?:api\/v1\/status|api\/status)$/, async (_req, res) => {
     const runtimeStatus = service.readRuntimeStatus();
     PublicApiRouter.sendJson(res, 200, {

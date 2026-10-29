@@ -15,8 +15,8 @@ import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapter
 import { handleCronManage } from './controlSocketCronManage.js';
 
 // Screen/Bot Screen imports
-import { BrowserScreenService } from '../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.ts';
-import type { ScreenFrameMessage } from '../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.ts';
+import { BrowserScreenService } from '../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
+import type { ScreenFrameMessage } from '../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
 
 function parseGatewayControlSocketRequest(rawMessage: string): GatewayControlSocketRequest {
   return JSON.parse(rawMessage);

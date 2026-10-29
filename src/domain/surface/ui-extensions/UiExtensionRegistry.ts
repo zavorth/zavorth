@@ -10,33 +10,54 @@ import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 /**
- * Obtém built-ins do Node.js (fs, path) no renderer sandboxado do Electron.
+ * Obtém built-ins do Node.js (fs, path) em ambientes onde estão disponíveis.
  *
- * O renderer roda com `contextIsolation: true`, `sandbox: true`,
- * `nodeIntegration: false`, então built-ins do Node não existem nativamente.
- * O arquivo `renderer-shims.js` (injetado via index.html ANTES do bundle do
- * renderer) define `globalThis.require` que retorna shims puros de JS para
- * `node:fs` e `node:path`.
+ * No renderer sandboxado do Electron (`contextIsolation + sandbox +
+ * nodeIntegration=false`), built-ins do Node não existem nativamente. O arquivo
+ * `renderer-shims.js` (injetado via index.html ANTES do bundle do renderer)
+ * define `globalThis.require` que retorna shims puros de JS para `node:fs` e
+ * `node:path`.
  *
- * Usamos `globalThis.require` em tempo de execução (não `import` estático)
- * porque o Rolldown substituiria `import fs from 'node:fs'` por `{}`
- * em tempo de build, quebrando dependências que chamam `fs.existsSync` /
+ * No backend Node nativo, `require` está disponível (CommonJS) ou pode ser
+ * obtido via `createRequire` (ESM).
+ *
+ * Usamos resolução em tempo de execução (não `import` estático) porque o
+ * Rolldown substituiria `import fs from 'node:fs'` por `{}` em tempo de build
+ * no renderer, quebrando dependências que chamam `fs.existsSync` /
  * `path.join` sem guarda de ambiente.
  */
-function getNodeBuiltin<T>(name: 'fs' | 'path'): T {
-  if (typeof globalThis !== 'undefined' && typeof (globalThis as { require?: unknown }).require === 'function') {
-    return (globalThis as { require: (id: string) => unknown }).require(`node:${name}`) as T;
+function getNodeBuiltin<T>(name: 'fs' | 'path'): T | null {
+  // 1. Renderer com shim: globalThis.require definido por renderer-shims.js
+  if (
+    typeof globalThis !== 'undefined' &&
+    typeof (globalThis as { require?: unknown }).require === 'function'
+  ) {
+    return (globalThis as { require: (id: string) => unknown }).require(
+      `node:${name}`,
+    ) as T;
   }
-  return {} as T;
+
+  // 2. Backend Node nativo (CommonJS): require está disponível globalmente
+  if (typeof require !== 'undefined' && typeof require === 'function') {
+    return require(`node:${name}`) as T;
+  }
+
+  // 3. Backend Node nativo (ESM) ou outro ambiente sem require síncrono:
+  // não há built-ins disponíveis. Retorna null para chamadores defensivos.
+  return null;
 }
 
-const fs = getNodeBuiltin<typeof import('node:fs')>('fs');
-const path = getNodeBuiltin<typeof import('node:path')>('path');
+function getFs() {
+  return getNodeBuiltin<typeof import('node:fs')>('fs');
+}
+
+function getPath() {
+  return getNodeBuiltin<typeof import('node:path')>('path');
+}
 
 const isNodeEnvironment =
   typeof process !== 'undefined' &&
-  Boolean(process.versions?.node) &&
-  typeof fs?.existsSync === 'function';
+  Boolean(process.versions?.node);
 
 export interface UiExtensionRegistryOptions {
   readonly lifecycleBus?: SystemLifecycleBus;
@@ -51,14 +72,18 @@ export class UiExtensionRegistry {
 
   constructor(options: UiExtensionRegistryOptions = {}) {
     this.lifecycleBus = options.lifecycleBus ?? getSystemLifecycleBus();
+    const path = getPath();
     const defaultPersistencePath =
-      isNodeEnvironment && typeof process.cwd === 'function' && typeof path?.resolve === 'function'
+      isNodeEnvironment &&
+      typeof process.cwd === 'function' &&
+      path !== null &&
+      typeof path.resolve === 'function'
         ? path.resolve(process.cwd(), 'data', 'operational-memory', 'selfconfig', 'ui-extensions.json')
         : 'data/operational-memory/selfconfig/ui-extensions.json';
 
     this.persistencePath = options.persistencePath ?? defaultPersistencePath;
 
-    if (isNodeEnvironment) {
+    if (isNodeEnvironment && path !== null) {
       this.loadPersistedState();
     }
   }
@@ -133,19 +158,24 @@ export class UiExtensionRegistry {
 
   private lastLoadedMtimeMs = 0;
 
-  public getExtensionsForSlot(slot: UiExtensionSlot): readonly UiExtensionDescriptor[] {
-    if (isNodeEnvironment) {
-      try {
-        if (fs.existsSync(this.persistencePath)) {
-          const stat = fs.statSync(this.persistencePath);
-          if (stat.mtimeMs > this.lastLoadedMtimeMs) {
-            this.loadPersistedState();
-          }
+  private maybeReloadFromDisk(): void {
+    if (!isNodeEnvironment) return;
+    const fs = getFs();
+    if (fs === null) return;
+    try {
+      if (fs.existsSync(this.persistencePath)) {
+        const stat = fs.statSync(this.persistencePath);
+        if (stat.mtimeMs > this.lastLoadedMtimeMs) {
+          this.loadPersistedState();
         }
-      } catch {
-        // Safe fallback on file lock/concurrency
       }
+    } catch {
+      // Safe fallback on file lock/concurrency
     }
+  }
+
+  public getExtensionsForSlot(slot: UiExtensionSlot): readonly UiExtensionDescriptor[] {
+    this.maybeReloadFromDisk();
     const result: UiExtensionDescriptor[] = [];
     for (const ext of this.extensions.values()) {
       if (ext.slot === slot && ext.enabled !== false) {
@@ -156,16 +186,7 @@ export class UiExtensionRegistry {
   }
 
   public listAll(): readonly UiExtensionDescriptor[] {
-    if (isNodeEnvironment) {
-      try {
-        if (fs.existsSync(this.persistencePath)) {
-          const stat = fs.statSync(this.persistencePath);
-          if (stat.mtimeMs > this.lastLoadedMtimeMs) {
-            this.loadPersistedState();
-          }
-        }
-      } catch {}
-    }
+    this.maybeReloadFromDisk();
     return Array.from(this.extensions.values());
   }
 
@@ -190,6 +211,10 @@ export class UiExtensionRegistry {
 
   private loadPersistedState(): void {
     if (!isNodeEnvironment) {
+      return;
+    }
+    const fs = getFs();
+    if (fs === null) {
       return;
     }
     try {
@@ -229,6 +254,11 @@ export class UiExtensionRegistry {
 
   private savePersistedState(): void {
     if (!isNodeEnvironment) {
+      return;
+    }
+    const fs = getFs();
+    const path = getPath();
+    if (fs === null || path === null) {
       return;
     }
     try {

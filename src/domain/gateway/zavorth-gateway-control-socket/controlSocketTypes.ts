@@ -12,7 +12,7 @@ import {
 import type { DesktopResourceSnapshot } from '../../../contracts/external/DesktopResourceContract.js';
 import type { ZavorthGatewayRuntimeSnapshot } from '../application/ZavorthGatewayRuntimeService.js';
 import type { WebRealtimeEvent } from '../../surface/infrastructure/session/WebRealtimeService.js';
-import { BrowserScreenService } from '../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.ts';
+import { BrowserScreenService } from '../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
 
 export type GatewayControlReplayMode = 'none' | 'state' | 'full';
 

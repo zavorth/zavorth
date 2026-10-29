@@ -37,12 +37,15 @@ export interface ReviewCouncilToolRuntime {
 }
 
 function parseModelReferences(value: unknown): { resolved: Record<string, ModelReference>; unknown: string[] } {
-  const resolved: Record<string, ModelReference> = {};
+  const resolved: Record<string, ModelReference> = Object.create(null);
   const unknown: string[] = [];
   if (!value || typeof value !== 'object') {
     return { resolved, unknown };
   }
   for (const [reviewerId, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (reviewerId === '__proto__' || reviewerId === 'constructor' || reviewerId === 'prototype') {
+      continue;
+    }
     const text = String(raw ?? '').trim();
     if (!text || text.toLowerCase() === 'auto') {
       continue;

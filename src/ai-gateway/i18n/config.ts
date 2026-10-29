@@ -13,7 +13,7 @@ import {
   SUPPORTED_LOCALES,
   RTL_LOCALES as REGISTRY_RTL_LOCALES,
   type SupportedLocale,
-} from "./localization/localeContracts";
+} from "../../i18n/localization/localeContracts.js";
 
 export type Locale = SupportedLocale;
 

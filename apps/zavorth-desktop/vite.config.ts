@@ -223,15 +223,17 @@ export default defineConfig(({ command }) => ({
       '@/debug/dev-only': debugEntry(command, process.env as Record<string, string>),
       '@': path.resolve(__dirname, './src'),
       // Shims puros de JS para built-ins do Node que o renderer sandboxado
-      // não tem. O Rolldown trata `node:path`/`node:fs` como built-ins e os
+      // não tem. O Rolldown trata built-ins do Node como built-ins e os
       // substituiria por `{}` em tempo de build, quebrando dependências que
-      // chamam `path.join`/`fs.existsSync` sem guarda de ambiente. Apontamos
-      // para shims puros de JS (.js, não .ts, para evitar transformação
-      // desnecessária pelo Rolldown).
+      // chamam `path.join`/`fs.existsSync`/`process.env`/etc. sem guarda de
+      // ambiente. Apontamos para shims puros de JS (.js, não .ts, para evitar
+      // transformação desnecessária pelo Rolldown).
       'node:path': path.resolve(__dirname, './src/shims/node-path.js').replace(/\\/g, '/'),
       'path': path.resolve(__dirname, './src/shims/node-path.js').replace(/\\/g, '/'),
       'node:fs': path.resolve(__dirname, './src/shims/node-fs.js').replace(/\\/g, '/'),
       'fs': path.resolve(__dirname, './src/shims/node-fs.js').replace(/\\/g, '/'),
+      'node:process': path.resolve(__dirname, './src/shims/node-process.js').replace(/\\/g, '/'),
+      'process': path.resolve(__dirname, './src/shims/node-process.js').replace(/\\/g, '/'),
       '@zavorth/plugin-sdk': path.resolve(__dirname, './src/sdk/index.ts'),
       '@zavorth/shared/billing': path.resolve(__dirname, '../shared/src/billing-types.ts'),
       '@zavorth/shared/color': path.resolve(__dirname, '../shared/src/color.ts'),

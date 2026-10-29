@@ -1,7 +1,7 @@
 import { logger } from '../../../../../logger.js';
 import type * as http from 'http';
 import type { Duplex } from 'stream';
-import { WebSocketServer, type WebSocket } from 'ws';
+import { WebSocketServer, WebSocket } from 'ws';
 import { BrowserScreenService, type ScreenFrameMessage, type ScreenInputMessage, type ScreenViewerConnection, screenTicketSchema, screenInputMessageSchema } from './BrowserScreenService.js';
 
 const DISPLAY_WS_PATH = '/api/display/ws';

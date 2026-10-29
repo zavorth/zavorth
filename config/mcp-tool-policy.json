@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-10-25T05:45:59.587Z",
+  "updatedAt": "2026-10-29T06:13:42.729Z",
   "profile": "safe",
   "allowlist": [
     "create_file",
@@ -93,10 +93,10 @@
     },
     "filesystem:get_file_info": {
       "status": "pending_approval",
-      "fingerprint": "bedd69447bdaad16946c0a7aa53befd726d1857e68e782bcc46df5d036600d8a",
-      "lastSeenDescription": "Retrieve detailed metadata about a file or directory. Returns comprehensive information including size, creation time, last modified time, permissions, and type. This tool is perfect for understanding file characteristics without reading the actual content. Only works within allowed directories.",
-      "lastSeenAt": "2026-10-25T04:48:05.372Z",
-      "pendingReason": "new_tool"
+      "fingerprint": "da61caa954a21649c4310c5e070738d5ca9f4ef041cbb4dd212ec597f18977c9",
+      "lastSeenDescription": "Retrieve detailed metadata about a file or directory. Returns comprehensive information including size, creation time, last modified time, permissions, type and hard-link count. This tool is perfect for understanding file characteristics without reading the actual content. Only works within allowed directories.",
+      "lastSeenAt": "2026-10-29T06:13:42.715Z",
+      "pendingReason": "schema_drift"
     },
     "filesystem:list_allowed_directories": {
       "status": "approved",

@@ -224,7 +224,8 @@ async function callNvidiaLlm(userPrompt: string): Promise<{
         parsedArgs = typeof tc.function?.arguments === 'string'
           ? JSON.parse(tc.function.arguments)
           : tc.function?.arguments || {};
-      } catch {
+      } catch (parseErr: unknown) {
+        console.debug(`[council-live-e2e] Failed to parse tool call arguments: ${parseErr instanceof Error ? parseErr.message : String(parseErr)}`);
         parsedArgs = {};
       }
       toolCalls.push({
@@ -247,7 +248,8 @@ async function callNvidiaLlm(userPrompt: string): Promise<{
         });
         cleanContent = null;
       }
-    } catch {
+    } catch (tagErr: unknown) {
+      console.debug(`[council-live-e2e] Non-JSON python_tag detected: ${tagErr instanceof Error ? tagErr.message : String(tagErr)}`);
       // Keep content as text
     }
   }

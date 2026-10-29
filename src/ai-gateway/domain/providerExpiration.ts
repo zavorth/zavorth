@@ -9,7 +9,7 @@
  * expires silently and requests start failing with 401/402 errors.
  */
 
-import { safeParseInt } from "../shared/utils/safeParseInt";
+import { safeParseInt } from "../shared/utils/safeParseInt.js";
 
 /** Types of expiration events */
 export type ExpiryType = "oauth_token" | "subscription" | "api_credits" | "free_tier_reset";
