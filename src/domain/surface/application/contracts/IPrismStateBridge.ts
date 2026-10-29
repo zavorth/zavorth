@@ -71,6 +71,7 @@ export const PrismInboundActionSchema = z.object({
   tenantId: z.string().optional(),
   action: z.string().min(1),
   payload: z.unknown().optional(),
+  displayKind: z.enum(['hidden', 'visible']).optional(),
   userActivation: z.boolean().optional(),
 });
 
@@ -81,6 +82,7 @@ export const PrismInboundPromptSchema = z.object({
   sessionId: z.string().min(1),
   tenantId: z.string().optional(),
   text: z.string().min(1),
+  displayKind: z.enum(['hidden', 'visible']).optional(),
   userActivation: z.boolean().optional(),
 });
 
